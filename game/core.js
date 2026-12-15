@@ -1,0 +1,67 @@
+import * as THREE from 'three';
+
+export const $ = id => document.getElementById(id);
+export const lerp = (a, b, t) => a + (b - a) * t;
+export const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+export const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+export function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function hash2(x, y) { let h = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263); h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; }
+export function vnoise(x, y) {
+  const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi;
+  const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+  const a = hash2(xi, yi), b = hash2(xi + 1, yi), c = hash2(xi, yi + 1), d = hash2(xi + 1, yi + 1);
+  return lerp(lerp(a, b, u), lerp(c, d, u), v) * 2 - 1;
+}
+export const fbm = (x, y) => vnoise(x, y) * 0.5 + vnoise(x * 2.1, y * 2.1) * 0.27 + vnoise(x * 4.3, y * 4.3) * 0.15 + vnoise(x * 8.7, y * 8.7) * 0.08;
+export const isMobile = matchMedia('(hover:none)').matches;
+export const C = h => new THREE.Color(h);
+
+export const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, isMobile ? 1.5 : 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.prepend(renderer.domElement);
+export const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0xc4e6f4, 0.0008);
+export const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.15, 20000);
+
+// ---------- infinite road path ----------
+export const DS = 4;
+export const PX = [0], PZ = [0], PH = [0];
+const pathK = s => 0.0032 * Math.sin(s * 0.0041 + 0.6) + 0.0022 * Math.sin(s * 0.0117 + 2.1) + 0.0011 * Math.sin(s * 0.027);
+export const roadY = s => 1.7 + 0.8 * Math.sin(s * 0.0049) + 0.5 * Math.sin(s * 0.0131 + 1.0);
+export function ensure(i) { while (PX.length <= i + 2) { const n = PX.length, s = (n - 1) * DS; const h = PH[n - 1] + pathK(s) * DS; PH.push(h); PX.push(PX[n - 1] + Math.sin(h) * DS); PZ.push(PZ[n - 1] + Math.cos(h) * DS); } }
+export function pathAt(s, out = {}) {
+  s = Math.max(0, s); const f = s / DS, i = Math.floor(f), t = f - i; ensure(i + 1);
+  out.x = lerp(PX[i], PX[i + 1], t); out.z = lerp(PZ[i], PZ[i + 1], t); out.h = lerp(PH[i], PH[i + 1], t); out.y = roadY(s);
+  return out;
+}
+const tp = {};
+// +u = left of travel direction = sea side
+export function worldAt(s, u, out = new THREE.Vector3()) { pathAt(s, tp); return out.set(tp.x + Math.cos(tp.h) * u, 0, tp.z - Math.sin(tp.h) * u); }
+export function project(x, z, sGuess) {
+  let s = sGuess;
+  for (let k = 0; k < 5; k++) { pathAt(s, tp); const a = (x - tp.x) * Math.sin(tp.h) + (z - tp.z) * Math.cos(tp.h); s = Math.max(0, s + a); if (Math.abs(a) < 0.01) break; }
+  pathAt(s, tp); return { s, u: (x - tp.x) * Math.cos(tp.h) - (z - tp.z) * Math.sin(tp.h), h: tp.h };
+}
+export const beachW = s => 40 + 12 * vnoise(s * 0.004, 7.3);
+export function heightAt(s, u) {
+  const ry = roadY(s), n = fbm(s * 0.012, u * 0.03);
+  if (u >= 0) {
+    if (u <= 5.0) return ry - 0.1;
+    if (u < 10) return ry - 0.12 - (u - 5) * 0.035 + n * 0.08;
+    const bw = beachW(s);
+    if (u < bw) return lerp(ry - 0.35, 0.4, sstep(10, bw, u)) + n * 0.22 + 0.06 * Math.sin(u * 0.9 + s * 0.05);
+    return 0.4 - (u - bw) / (112 - bw) * 4.6 + n * 0.3;
+  }
+  const a = -u;
+  if (a <= 5.0) return ry - 0.1;
+  if (a < 12) return ry - 0.08 + (a - 5) * 0.05 + n * 0.2;
+  const H = 24 + 46 * (0.5 + 0.5 * Math.sin(s * 0.0029 + 0.8)) + 16 * fbm(s * 0.006, 3.1);
+  const k = (a - 12) / 128;
+  const ridge = 1 - Math.abs(vnoise(s * 0.02, a * 0.025));
+  return ry + 0.3 + Math.pow(k, 1.3) * H + n * (0.8 + 9 * k) + ridge * ridge * 7 * k;
+}
+export function groundAt(s, u) { return Math.abs(u) < 4.75 ? roadY(s) + 0.02 : heightAt(s, u); }

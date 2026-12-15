@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>PULLI Island Drive</title>
+<meta name="claude:search" content="A 3D kart-style driving game in the browser: a red racing convertible with the plate PULLI, driven by two cartoon characters, races along an endless procedurally generated tropical coast road. White beaches, turquoise sea, jumping dolphins, limestone karst islands, palm trees and jungle, with cockatiels flying around the car. Accelerate, steer, drift for a turbo boost and collect millet sprays.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pacifico&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#0a4f6e;font-family:Nunito,system-ui,sans-serif;color:#fff;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{display:block}
+#hud{position:fixed;inset:0;pointer-events:none}
+#top{position:absolute;top:12px;left:14px;right:14px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+#brand{font-family:Pacifico,cursive;font-size:clamp(20px,3.4vw,30px);text-shadow:0 2px 10px rgba(0,0,0,.35);line-height:1.1}
+#seed{display:inline-flex;align-items:center;gap:6px;margin-top:6px;font:900 18px Nunito,sans-serif;background:rgba(0,0,0,.28);border-radius:20px;padding:4px 12px 4px 8px}
+#seed i{width:12px;height:22px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fff3b0,#e2b33c 60%,#a5791c);display:inline-block;transform:rotate(18deg)}
+#stats{text-align:right;text-shadow:0 2px 8px rgba(0,0,0,.4)}
+#spd{font-size:clamp(30px,5vw,46px);font-weight:900;line-height:1}
+#spd span{font-size:14px;opacity:.85;margin-left:4px}
+#km{font-size:14px;font-weight:800;opacity:.92}
+#drift{position:absolute;left:50%;top:18%;transform:translateX(-50%);font:900 26px Nunito,sans-serif;letter-spacing:.02em;text-shadow:0 3px 0 rgba(0,0,0,.35);opacity:0;transition:opacity .2s}
+#tools{position:absolute;top:96px;right:12px;display:flex;flex-direction:column;gap:8px;pointer-events:auto}
+button{font:800 14px Nunito,sans-serif;color:#063a4f;background:rgba(255,255,255,.88);border:0;border-radius:22px;min-height:44px;padding:0 16px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
+#pad{position:absolute;bottom:max(18px,env(safe-area-inset-bottom));left:14px;right:14px;display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none}
+#pad .g{display:flex;gap:14px;align-items:flex-end;pointer-events:auto}
+#pad button{width:78px;height:78px;border-radius:50%;padding:0;font:900 30px Nunito,sans-serif;background:rgba(255,255,255,.5);color:#063a4f;border:3px solid rgba(255,255,255,.85);backdrop-filter:blur(4px)}
+#pad #pG{width:96px;height:96px;background:rgba(56,200,90,.75);color:#fff;font-size:18px}
+#pad #pD{background:rgba(255,140,30,.75);color:#fff;font-size:15px;margin-bottom:46px}
+#pad #pB{width:58px;height:58px;font-size:20px}
+#pad button.on{filter:brightness(1.25);transform:scale(.94)}
+#hint{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);font-size:13px;font-weight:800;opacity:.9;text-shadow:0 1px 6px rgba(0,0,0,.6);white-space:nowrap}
+@media (hover:none){#hint{display:none}}
+@media (hover:hover) and (pointer:fine){#pad{display:none}}
+#start{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(180deg,#25b6d9 0%,#0b86b3 50%,#f3e7c9 50.2%,#efdcb2 100%);z-index:5;transition:opacity .8s}
+#start.hide{opacity:0;pointer-events:none}
+#card{text-align:center;padding:24px;max-width:600px}
+#card h1{font-family:Pacifico,cursive;font-weight:400;font-size:clamp(44px,9vw,84px);margin:0;line-height:1.05;text-shadow:0 4px 0 #e0352b,0 10px 30px rgba(0,0,0,.25)}
+#card p{font-size:17px;font-weight:700;margin:14px auto 22px;max-width:30em;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.3)}
+#go{font-size:20px;padding:0 34px;min-height:56px;background:#e0352b;color:#fff;border-radius:30px}
+#keys{margin-top:18px;font-size:14px;font-weight:800;color:#5b3d12;line-height:1.7}
+#keys b{background:#fff8e6;border-radius:6px;padding:1px 7px;border:1px solid #d8c39a}
+#plate{display:inline-flex;align-items:stretch;border:2px solid #222;border-radius:6px;background:#fff;color:#111;font:800 26px 'Arial Black',Nunito,sans-serif;letter-spacing:.12em;overflow:hidden;margin-bottom:10px}
+#plate i{background:#003399;width:22px}
+#plate b{padding:2px 12px}
+#err{display:none;position:fixed;inset:auto 12px 12px 12px;background:#b3261e;padding:12px;border-radius:10px;z-index:9}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"}}</script>
+</head>
+<body>
+<div id="start"><div id="card">
+<div id="plate"><i></i><b>PULLI</b><i></i></div>
+<h1>Island Drive</h1>
+<p>Corsa senza fine lungo la costa tropicale. Derapa in curva per caricare il turbo e raccogli le spighe di miglio per le calopsite.</p>
+<button id="go">Parti!</button>
+<div id="keys"><b>↑</b> accelera · <b>← →</b> sterza · <b>Spazio</b> derapata · <b>↓</b> frena<br><b>C</b> visuale · <b>T</b> ora del giorno · <b>M</b> audio</div>
+</div></div>
+<div id="hud">
+ <div id="top">
+  <div><div id="brand">PULLI Island Drive</div><div id="seed"><i></i><span id="seedN">0</span></div></div>
+  <div id="stats"><div id="spd">0<span>km/h</span></div><div id="km">0,0 km</div></div>
+ </div>
+ <div id="drift">TURBO!</div>
+ <div id="tools">
+  <button id="bCam" aria-label="Cambia visuale">Visuale: Dietro</button>
+  <button id="bTime" aria-label="Ora del giorno">Giorno</button>
+  <button id="bSnd" aria-label="Audio">Audio sì</button>
+ </div>
+ <div id="pad">
+  <div class="g"><button id="pL" aria-label="Sinistra">◀</button><button id="pR" aria-label="Destra">▶</button></div>
+  <div class="g"><button id="pB" aria-label="Frena">▼</button><button id="pD" aria-label="Derapata">DRIFT</button><button id="pG" aria-label="Accelera">GAS</button></div>
+ </div>
+ <div id="hint">↑ accelera · ← → sterza · Spazio derapata · C visuale</div>
+</div>
+<div id="err"></div>
+<script type="module" src="./game.js"></script>
+</body>
+</html>

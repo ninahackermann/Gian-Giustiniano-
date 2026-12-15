@@ -24,13 +24,17 @@ canvas{display:block}
 #tools{position:absolute;top:96px;right:12px;display:flex;flex-direction:column;gap:8px;pointer-events:auto}
 button{font:800 14px Nunito,sans-serif;color:#063a4f;background:rgba(255,255,255,.88);border:0;border-radius:22px;min-height:44px;padding:0 16px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.18)}
 button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
-#pad{position:absolute;bottom:max(18px,env(safe-area-inset-bottom));left:14px;right:14px;display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none}
-#pad .g{display:flex;gap:14px;align-items:flex-end;pointer-events:auto}
-#pad button{width:78px;height:78px;border-radius:50%;padding:0;font:900 30px Nunito,sans-serif;background:rgba(255,255,255,.5);color:#063a4f;border:3px solid rgba(255,255,255,.85);backdrop-filter:blur(4px)}
-#pad #pG{width:96px;height:96px;background:rgba(56,200,90,.75);color:#fff;font-size:18px}
-#pad #pD{background:rgba(255,140,30,.75);color:#fff;font-size:15px;margin-bottom:46px}
-#pad #pB{width:58px;height:58px;font-size:20px}
+#pad{position:absolute;bottom:calc(16px + env(safe-area-inset-bottom));left:calc(16px + env(safe-area-inset-left));right:calc(16px + env(safe-area-inset-right));display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none}
+#pad .g{display:flex;flex-direction:column;gap:12px;align-items:center;pointer-events:auto}
+#pad button{width:86px;height:86px;border-radius:50%;padding:0;font:900 32px Nunito,sans-serif;background:rgba(255,255,255,.5);color:#063a4f;border:3px solid rgba(255,255,255,.85);backdrop-filter:blur(4px);touch-action:none;-webkit-user-select:none;user-select:none}
+#pad .dr{width:68px;height:68px;background:rgba(255,140,30,.78);color:#fff;font-size:14px;letter-spacing:.02em}
 #pad button.on{filter:brightness(1.25);transform:scale(.94)}
+#countWrap{position:absolute;inset:0;display:none;place-items:center;pointer-events:none}
+#countWrap.show{display:grid}
+#count{font:900 min(34vw,190px) Nunito,sans-serif;text-shadow:0 8px 0 rgba(0,0,0,.3),0 0 40px rgba(0,0,0,.25);-webkit-text-stroke:4px rgba(6,58,79,.55)}
+#count.pop{animation:pop .9s ease-out both}
+@keyframes pop{0%{transform:scale(2.2);opacity:0}18%{transform:scale(1);opacity:1}75%{opacity:1}100%{transform:scale(.85);opacity:0}}
+#countTip{position:absolute;bottom:22%;left:0;right:0;text-align:center;font:900 17px Nunito,sans-serif;text-shadow:0 2px 6px rgba(0,0,0,.6);padding:0 20px}
 #hint{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);font-size:13px;font-weight:800;opacity:.9;text-shadow:0 1px 6px rgba(0,0,0,.6);white-space:nowrap}
 @media (hover:none){#hint{display:none}}
 @media (hover:hover) and (pointer:fine){#pad{display:none}}
@@ -53,9 +57,9 @@ button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
 <div id="start"><div id="card">
 <div id="plate"><i></i><b>PULLI</b><i></i></div>
 <h1>Island Drive</h1>
-<p>Corsa senza fine lungo la costa tropicale. Derapa in curva per caricare il turbo e raccogli le spighe di miglio per le calopsite.</p>
+<p>Corsa senza fine lungo la costa tropicale. Al via tieni premuto lo schermo quando compare il <b>2</b> per la partenza turbo. Poi l'auto va da sola: sterza, derapa in curva per caricare il turbo e raccogli le spighe di miglio per le calopsite.</p>
 <button id="go">Parti!</button>
-<div id="keys"><b>↑</b> accelera · <b>← →</b> sterza · <b>Spazio</b> derapata · <b>↓</b> frena<br><b>C</b> visuale · <b>T</b> ora del giorno · <b>M</b> audio</div>
+<div id="keys"><b>← →</b> sterza · <b>Spazio</b> derapata (tieni in curva, rilascia per il turbo)<br>Al via: tieni <b>Spazio</b> o <b>↑</b> sul 2 · <b>C</b> visuale · <b>T</b> ora del giorno · <b>M</b> audio</div>
 </div></div>
 <div id="hud">
  <div id="top">
@@ -69,10 +73,11 @@ button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
   <button id="bSnd" aria-label="Audio">Audio sì</button>
  </div>
  <div id="pad">
-  <div class="g"><button id="pL" aria-label="Sinistra">◀</button><button id="pR" aria-label="Destra">▶</button></div>
-  <div class="g"><button id="pB" aria-label="Frena">▼</button><button id="pD" aria-label="Derapata">DRIFT</button><button id="pG" aria-label="Accelera">GAS</button></div>
+  <div class="g"><button id="pD" class="dr" aria-label="Derapata">DRIFT</button><button id="pL" aria-label="Sinistra">◀</button></div>
+  <div class="g"><button id="pD2" class="dr" aria-label="Derapata">DRIFT</button><button id="pR" aria-label="Destra">▶</button></div>
  </div>
- <div id="hint">↑ accelera · ← → sterza · Spazio derapata · C visuale</div>
+ <div id="countWrap"><div id="count"></div><div id="countTip">Tieni premuto lo schermo sul 2 per la partenza turbo!</div></div>
+ <div id="hint">← → sterza · Spazio derapata · C visuale</div>
 </div>
 <div id="err"></div>
 <script type="module" src="./game.js"></script>

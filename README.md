@@ -7,10 +7,11 @@ Apri `game/index.html` da un server web locale (ad esempio `python3 -m http.serv
 
 | Azione | Tastiera | Touch |
 | --- | --- | --- |
-| Accelera | ↑ / W | GAS |
+| Partenza turbo (tieni premuto quando compare il **2** del conto alla rovescia) | Spazio / ↑ | tieni premuto lo schermo |
 | Sterza | ← → / A D | ◀ ▶ |
-| Derapata (tieni premuto in curva, rilascia per il turbo) | Spazio / Shift | DRIFT |
-| Frena / retromarcia | ↓ / S | ▼ |
+| Derapata (tieni premuto in curva, rilascia per il turbo) | Spazio / Shift | DRIFT (uno per lato) |
 | Visuale, ora del giorno, audio | C, T, M | pulsanti in alto |
+
+Dopo il via l'auto accelera da sola e non si ferma mai: tu sterzi e derapi. Se premi troppo presto durante il conto alla rovescia, l'auto si ingolfa per un attimo.
 
 Raccogli le spighe di miglio e passa sulle pedane turbo.

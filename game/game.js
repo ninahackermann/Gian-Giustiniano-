@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { $, lerp, clamp, sstep, renderer, scene, camera, DS, pathAt, worldAt, project, roadY, heightAt, groundAt } from './core.js';
+import { isMobile, $, lerp, clamp, sstep, renderer, scene, camera, DS, pathAt, worldAt, project, roadY, heightAt, groundAt } from './core.js';
 import { chunks, CH, buildChunk, boats, foamMat, water, floor, sky, clouds, sun, sunDir, waterU, swayU, applyTime, TIMES } from './world.js';
 import { car, body, wheels, steeringWheel, flames, driver, passenger, poseArms, birds, dolphins, emit, updateParts, makeMillet, makePad, padTex } from './actors.js';
 
@@ -44,14 +44,43 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; for (const k in pad) pad[k] = false; });
-for (const [id, k] of [['pL', 'L'], ['pR', 'R'], ['pG', 'G'], ['pB', 'B'], ['pD', 'D']]) {
+for (const [id, k] of [['pL', 'L'], ['pR', 'R'], ['pD', 'D'], ['pD2', 'D2']]) {
   const el = $(id);
   const on = e => { e.preventDefault(); pad[k] = true; el.classList.add('on'); try { el.setPointerCapture(e.pointerId); } catch (_) { } };
   const off = e => { e.preventDefault(); pad[k] = false; el.classList.remove('on'); };
   el.addEventListener('pointerdown', on); el.addEventListener('pointerup', off); el.addEventListener('pointercancel', off); el.addEventListener('lostpointercapture', off);
 }
 $('bCam').onclick = cycleCam; $('bTime').onclick = cycleTime; $('bSnd').onclick = toggleSound;
-$('go').onclick = () => { started = true; $('start').classList.add('hide'); initAudio(); if (AC && AC.state === 'suspended') AC.resume(); };
+// ---- kart-style start: 3, 2, 1, VIA! — hold during "2" for a rocket start ----
+let phase = 'menu', countT = 0, holdFrom = -1, stall = 0, lastNum = -1;
+const touches = new Set();
+addEventListener('pointerdown', e => { if (phase === 'count') touches.add(e.pointerId); });
+addEventListener('pointerup', e => touches.delete(e.pointerId));
+addEventListener('pointercancel', e => touches.delete(e.pointerId));
+const holdingStart = () => touches.size > 0 || keys.ArrowUp || keys.KeyW || keys.Space || keys.KeyX;
+function showCount(t, col) { const c = $('count'); c.textContent = t; c.style.color = col; c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); }
+$('go').onclick = () => {
+  if (phase !== 'menu') return;
+  phase = 'count'; countT = 0; lastNum = -1; holdFrom = -1;
+  $('start').classList.add('hide'); $('countWrap').classList.add('show');
+  if (!isMobile) $('countTip').textContent = 'Tieni premuto Spazio (o ↑) sul 2 per la partenza turbo!';
+  initAudio(); if (AC && AC.state === 'suspended') AC.resume();
+};
+function updateCount(dt) {
+  countT += dt;
+  const h = holdingStart();
+  if (h && holdFrom < 0) holdFrom = countT; if (!h) holdFrom = -1;
+  const n = Math.floor(countT);
+  if (n !== lastNum && n < 3) { lastNum = n; showCount(String(3 - n), ['#ff5a4a', '#ffc93a', '#7be36b'][n]); beep(440, 440, 0.18, 0.12, 'square'); }
+  if (countT >= 3) {
+    lastNum = 3; showCount('VIA!', '#ffffff'); beep(880, 880, 0.45, 0.14, 'square');
+    setTimeout(() => $('countWrap').classList.remove('show'), 700);
+    phase = 'race'; started = true;
+    if (holdFrom >= 0 && holdFrom >= 0.85 && holdFrom <= 2.35) { st.boost = 1.6; st.v = 22; flash('Partenza turbo!', '#ffb347'); beep(300, 1000, 0.5, 0.1, 'sawtooth'); cheerT = 1.6; }
+    else if (holdFrom >= 0 && holdFrom < 0.85) { stall = 1.1; flash('Troppo presto!', '#ff6b5a'); }
+  }
+}
+
 
 // ---------- car state ----------
 const P0 = pathAt(30, {});
@@ -64,8 +93,9 @@ function flash(text, color) { const d = $('drift'); d.textContent = text; d.styl
 
 function updateChunks(buildAll) {
   const c0 = Math.floor(st.s / DS / CH); let built = 0;
-  for (let c = c0 - 1; c <= c0 + 7; c++) if (c >= 0 && !chunks.has(c) && (buildAll || built < 1 || Math.abs(c - c0) <= 1)) { chunks.set(c, buildChunk(c, extras)); built++; }
-  for (const [c, g] of chunks) if (c < c0 - 2 || c > c0 + 8) {
+  const AHEAD = isMobile ? 5 : 7;
+  for (let c = c0 - 1; c <= c0 + AHEAD; c++) if (c >= 0 && !chunks.has(c) && (buildAll || built < 1 || Math.abs(c - c0) <= 1)) { chunks.set(c, buildChunk(c, extras)); built++; }
+  for (const [c, g] of chunks) if (c < c0 - 2 || c > c0 + AHEAD + 1) {
     scene.remove(g); g.traverse(o => { if (o.geometry && !o.userData.keep && !o.isSprite) o.geometry.dispose(); }); chunks.delete(c);
     for (let i = boats.length - 1; i >= 0; i--) if (!boats[i].parent || !boats[i].parent.parent) boats.splice(i, 1);
   }
@@ -90,10 +120,12 @@ function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.05, (now - last) / 1000); last = now; T += dt;
   // ---- input ----
-  const gas = started && (keys.ArrowUp || keys.KeyW || keys.KeyX || pad.G);
-  const brake = started && (keys.ArrowDown || keys.KeyS || pad.B);
+  if (phase === 'count') updateCount(dt);
+  if (stall > 0) stall -= dt;
+  const gas = started && stall <= 0; // once moving the car never stops
+  const brake = false;
   const lf = keys.ArrowLeft || keys.KeyA || pad.L, rt = keys.ArrowRight || keys.KeyD || pad.R;
-  const driftBtn = started && (keys.Space || keys.ShiftLeft || keys.ShiftRight || keys.KeyZ || pad.D);
+  const driftBtn = started && (keys.Space || keys.ShiftLeft || keys.ShiftRight || keys.KeyZ || pad.D || pad.D2);
   const steerIn = started ? (lf ? 1 : 0) - (rt ? 1 : 0) : 0;
   st.steer = lerp(st.steer, steerIn, 1 - Math.exp(-dt * 10));
   const offroad = Math.abs(st.u) > 4.9;
@@ -116,7 +148,7 @@ function frame(now) {
   if (brake) st.v -= (st.v > 0 ? 28 : 8) * dt;
   if (st.v > maxV) st.v = lerp(st.v, maxV, dt * 1.5);
   st.v = clamp(st.v, -9, 60);
-  if (!gas && !brake && Math.abs(st.v) < 0.3 && st.boost <= 0) st.v = 0;
+  if (!started && Math.abs(st.v) < 0.3) st.v = 0;
   // ---- steering ----
   const vf = clamp(Math.abs(st.v) / 10, 0, 1) * (st.v < 0 ? -1 : 1);
   let yawRate;
@@ -241,11 +273,11 @@ function frame(now) {
   for (const c of clouds) c.position.set(camera.position.x + c.userData.x, c.userData.y, camera.position.z + c.userData.z);
   sun.position.copy(carW).addScaledVector(sunDir, 150); sun.target.position.copy(carW).addScaledVector(fwd, 15); sun.target.updateMatrixWorld();
   waterU.uTime.value = T; waterU.uCam.value.copy(camera.position); swayU.uTime.value = T;
-  if (eng && soundOn) { const f = 40 + Math.abs(st.v) * 2.6 + (st.boost > 0 ? 25 : 0); eng.o1.frequency.value = f; eng.o2.frequency.value = f * 0.5; eng.lp.frequency.value = 300 + Math.abs(st.v) * 20; eng.sg.gain.value = lerp(eng.sg.gain.value, st.drift ? 0.05 : 0, dt * 8); }
+  if (eng && soundOn) { const f = 40 + Math.abs(st.v) * 2.6 + (st.boost > 0 ? 25 : 0) + (phase === 'count' && holdingStart() ? 55 + 15 * Math.sin(T * 30) : 0); eng.o1.frequency.value = f; eng.o2.frequency.value = f * 0.5; eng.lp.frequency.value = 300 + Math.abs(st.v) * 20; eng.sg.gain.value = lerp(eng.sg.gain.value, st.drift ? 0.05 : 0, dt * 8); }
   $('spd').firstChild.nodeValue = Math.round(Math.abs(st.v) * 3.6);
   $('km').textContent = (st.dist / 1000).toFixed(1).replace('.', ',') + ' km';
   renderer.render(scene, camera);
 }
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 requestAnimationFrame(frame);
-window.__game = { st, keys, setCam: m => { camMode = m; }, start: () => $('go').click(), turn: () => { turnTimer = 0; }, driver, passenger };
+window.__game = { st, keys, setCam: m => { camMode = m; }, start: () => $('go').click(), phase: () => phase, touches, turn: () => { turnTimer = 0; }, driver, passenger };

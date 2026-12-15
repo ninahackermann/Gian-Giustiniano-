@@ -201,7 +201,7 @@ function tree(seed) {
   for (const l of lobes.slice(1)) { const len = l.length(); S.geo(new THREE.CylinderGeometry(0.06, 0.12, len, 5), new THREE.Matrix4().compose(l.clone().multiplyScalar(0.5).add(V3(0, H * 0.35, 0)), new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), l.clone().sub(V3(0, H * 0.7, 0)).normalize()), V3(1, 1, 1)), C('#5a4836'), 0.4); }
   const center = V3(0, H + 0.6, 0), reg2 = r() < 0.5 ? REG.leaf : REG.leaf2, base = C('#ffffff').multiplyScalar(0.8 + r() * 0.35);
   for (const l of lobes) {
-    const n = 16 + (r() * 6 | 0), rad = 1.6 + r() * 1.2;
+    const n = (isMobile ? 10 : 16) + (r() * 6 | 0), rad = 1.6 + r() * 1.2;
     for (let i = 0; i < n; i++) {
       const d = V3(r() * 2 - 1, r() * 2 - 1, r() * 2 - 1).normalize(), p = l.clone().addScaledVector(d, rad * (0.4 + 0.6 * r()));
       const ax = V3(r() * 2 - 1, r() * 0.6 - 0.3, r() * 2 - 1).normalize(), upv = V3().crossVectors(ax, V3(r() - .5, 1, r() - .5)).normalize();
@@ -304,6 +304,7 @@ function boat(r) {
 }
 
 // ---------- terrain chunks ----------
+export const QV = isMobile ? 0.35 : 1, QB = isMobile ? 0.6 : 1;
 export const CH = 40; // samples per chunk -> 160 m
 export const chunks = new Map();
 const COLS = [112, 95, 82, 70, 60, 52, 45, 39, 34, 29.5, 25.5, 22, 18.5, 15.5, 13, 10.8, 8.8, 7, 5.0, -5.0, -6.5, -8.2, -10, -12, -14.5, -17.5, -21, -25, -30, -36, -43, -51, -60, -70, -81, -93, -106, -122, -140];
@@ -359,13 +360,13 @@ export function buildChunk(ci, extras) {
   const pick = a => a[(r() * a.length) | 0], S0 = i0 * DS, SL = CH * DS, rs = () => S0 + r() * SL;
   for (let i = 0; i < 9; i++) { const s = rs(), u = 11 + r() * 20; pathAt(s, extras.tmp); put(pick(T.palm), s, u, 0.85 + r() * 0.45, extras.tmp.h + Math.PI / 2 + (r() - 0.5) * 1.2); }
   for (let i = 0; i < 8; i++) { const s = rs(), u = -(10 + r() * 7); pathAt(s, extras.tmp); put(pick(T.palm), s, u, 0.85 + r() * 0.4, extras.tmp.h - Math.PI / 2 + (r() - 0.5) * 1.2); }
-  for (let i = 0; i < 105; i++) { const s = rs(), u = -(16 + Math.pow(r(), 0.9) * 124); put(r() < 0.18 ? pick(T.palm) : pick(T.tree), s, u, 1.0 + r() * 1.0); }
-  for (let i = 0; i < 40; i++) { const s = rs(), u = -(14 + r() * 120); put(pick(T.bush), s, u, 2.2 + r() * 1.8); }
-  for (let i = 0; i < 12; i++) { const s = rs(), sd = r() < 0.65 ? -1 : 1, u = sd * (sd < 0 ? 9 + r() * 7 : 9.8 + r() * 2); put(r() < 0.6 ? pick(T.flower) : pick(T.bush), s, u, 0.8 + r() * 0.6); }
-  for (let i = 0; i < 7; i++) { const s = rs(), u = -(10 + r() * 9); put(pick(T.banana), s, u, 0.9 + r() * 0.5); }
-  for (let i = 0; i < 10; i++) { const s = rs(), u = -(8.8 + r() * 12); put(pick(T.fern), s, u, 0.9 + r() * 0.6); }
-  for (let i = 0; i < 110; i++) { const s = rs(), sd = r() < 0.6 ? -1 : 1, u = sd * (5.2 + r() * (sd < 0 ? 12 : 6)); put(pick(T.tuft), s, u, 0.7 + r() * 0.8); }
-  for (let i = 0; i < 30; i++) { const s = rs(), u = 11 + r() * 16; put(pick(T.dry), s, u, 0.7 + r() * 0.7); }
+  for (let i = 0; i < Math.round(105 * QV); i++) { const s = rs(), u = -(16 + Math.pow(r(), 0.9) * 124); put(r() < 0.18 ? pick(T.palm) : pick(T.tree), s, u, 1.0 + r() * 1.0); }
+  for (let i = 0; i < Math.round(40 * QV); i++) { const s = rs(), u = -(14 + r() * 120); put(pick(T.bush), s, u, 2.2 + r() * 1.8); }
+  for (let i = 0; i < Math.round(12 * QB); i++) { const s = rs(), sd = r() < 0.65 ? -1 : 1, u = sd * (sd < 0 ? 9 + r() * 7 : 9.8 + r() * 2); put(r() < 0.6 ? pick(T.flower) : pick(T.bush), s, u, 0.8 + r() * 0.6); }
+  for (let i = 0; i < Math.round(7 * QB); i++) { const s = rs(), u = -(10 + r() * 9); put(pick(T.banana), s, u, 0.9 + r() * 0.5); }
+  for (let i = 0; i < Math.round(10 * QB); i++) { const s = rs(), u = -(8.8 + r() * 12); put(pick(T.fern), s, u, 0.9 + r() * 0.6); }
+  for (let i = 0; i < Math.round(110 * QV); i++) { const s = rs(), sd = r() < 0.6 ? -1 : 1, u = sd * (5.2 + r() * (sd < 0 ? 12 : 6)); put(pick(T.tuft), s, u, 0.7 + r() * 0.8); }
+  for (let i = 0; i < Math.round(30 * QV); i++) { const s = rs(), u = 11 + r() * 16; put(pick(T.dry), s, u, 0.7 + r() * 0.7); }
   for (let i = 0; i < 5; i++) { const s = rs(), u = 26 + r() * 30, p = worldAt(s, u), y = heightAt(s, u), sc = 0.5 + r() * 1.5; const rg2 = new THREE.DodecahedronGeometry(1, 1); S.geo(rg2, new THREE.Matrix4().compose(V3(p.x, y, p.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(r() * 3, r() * 3, 0)), V3(sc * 1.4, sc * 0.7, sc)), C(['#8d8475', '#6f6a60', '#a39882'][i % 3])); }
   const sm = new THREE.Mesh(S.build(), solidMat); sm.castShadow = true; sm.receiveShadow = true; grp.add(sm);
   const lm = new THREE.Mesh(L.build(), leafMat); lm.castShadow = true; lm.receiveShadow = true; grp.add(lm);
@@ -457,8 +458,8 @@ export const sky = new THREE.Mesh(new THREE.SphereGeometry(8000, 32, 16), skyMat
 export const sunDir = V3();
 export const sun = new THREE.DirectionalLight(0xfff1dc, 3.2);
 sun.castShadow = true;
-sun.shadow.mapSize.set(isMobile ? 2048 : 4096, isMobile ? 2048 : 4096);
-{ const c = sun.shadow.camera; c.left = -45; c.right = 45; c.top = 45; c.bottom = -45; c.near = 1; c.far = 300; }
+sun.shadow.mapSize.set(isMobile ? 1024 : 4096, isMobile ? 1024 : 4096);
+{ const c = sun.shadow.camera; const E = isMobile ? 30 : 45; c.left = -E; c.right = E; c.top = E; c.bottom = -E; c.near = 1; c.far = 300; }
 sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.05; sun.shadow.radius = 3;
 scene.add(sun, sun.target);
 const hemi = new THREE.HemisphereLight(0xcfeeff, 0x9c8a5a, 0.5); scene.add(hemi);

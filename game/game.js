@@ -77,24 +77,48 @@ function showCount(t, col) { const c = $('count'); c.textContent = t; c.style.co
 $('go').onclick = () => {
   if (phase !== 'menu') return;
   placeGoal(); $('result').classList.add('hide'); $('hud').classList.add('racing');
-  phase = 'count'; countT = 0; lastNum = -1; holdFrom = -1;
+  phase = 'count'; countT = 0; lastNum = -1; holdFrom = -1; Object.assign(rk, { prev: holdingStart(), start: -1, fail: false, rel: -1, pending: false });
   $('start').classList.add('hide'); $('countWrap').classList.add('show');
-  if (!isMobile) $('countTip').textContent = 'Tieni premuto Spazio (o ↑) sul 2 per la partenza turbo!';
+  $('countTip').textContent = isMobile ? 'Tocca e tieni premuto quando compare il 2, poi lascia al VIA!' : 'Tieni premuto Spazio (o ↑) quando compare il 2, poi lascia al VIA!';
   unlockAudio(); if (music) music.play('race');
 };
+// Rocket start, Mario Kart Tour rules:
+//  - touch and hold as the "2" appears (touching during the "3" is too early: the engine stalls);
+//  - then let go: through "GO!" still holding = rocket start, release on the "1" = better, release right on "GO!" = the best.
+const rk = { prev: false, start: -1, fail: false, rel: -1, pending: false };
 function updateCount(dt) {
   countT += dt;
   const h = holdingStart();
-  if (h && holdFrom < 0) holdFrom = countT; if (!h) holdFrom = -1;
+  if (h && !rk.prev) { rk.start = countT; rk.rel = -1; if (countT < 0.88) rk.fail = true; }
+  if (!h && rk.prev && rk.start >= 0) rk.rel = countT;
+  rk.prev = h;
   const n = Math.floor(countT);
   if (n !== lastNum && n < 3) { lastNum = n; showCount(String(3 - n), ['#ff5a4a', '#ffc93a', '#7be36b'][n]); beep(440, 440, 0.18, 0.12, 'square'); }
+  // engine revs and puffs of smoke while you hold
+  if (h && Math.random() < 0.3) for (const f of flames) emit(f.getWorldPosition(new THREE.Vector3()), new THREE.Vector3((Math.random() - .5) * 0.6, 0.8, 0).addScaledVector(fwd, -1.5), rk.fail ? 0x555555 : 0xdddddd, 0.6, 0.6, false, -0.3);
   if (countT >= 3) {
     lastNum = 3; showCount('VIA!', '#ffffff'); beep(880, 880, 0.45, 0.14, 'square');
     setTimeout(() => $('countWrap').classList.remove('show'), 700);
     phase = 'race'; started = true; raceT = 0;
-    if (holdFrom >= 0 && holdFrom >= 0.85 && holdFrom <= 2.35) { st.boost = 1.6; st.v = 22; flash('Partenza turbo!', '#ffb347'); beep(300, 1000, 0.5, 0.1, 'sawtooth'); cheerT = 1.6; }
-    else if (holdFrom >= 0 && holdFrom < 0.85) { stall = 1.1; flash('Troppo presto!', '#ff6b5a'); }
+    if (rk.fail) { stall = 1.3; st.spin = 1.3; flash('Troppo presto!', '#ff6b5a'); beep(200, 80, 0.6, 0.08, 'sawtooth'); }
+    else if (rk.start >= 0.88 && rk.start <= 2.05 && (h || rk.rel >= 1.95)) rk.pending = true;
+    else if (rk.start > 2.05) flash('Troppo tardi!', '#ffffff');
+    else if (rk.start >= 0) flash('Lasciato troppo presto!', '#ffffff');
   }
+}
+// decide the rocket start a moment after "GO!", once we know when the finger was lifted
+function updateRocket(dt) {
+  if (!rk.pending) return;
+  countT += dt; const h = holdingStart();
+  if (!h && rk.prev) rk.rel = countT; rk.prev = h;
+  let lvl = 0;
+  if (rk.rel >= 2.82 && rk.rel <= 3.18) lvl = 3; else if (rk.rel >= 1.95 && rk.rel < 2.82) lvl = 2; else if (countT > 3.18) lvl = 1;
+  if (!lvl) return;
+  rk.pending = false;
+  st.boost = Math.max(st.boost, [0, 1.3, 1.8, 2.4][lvl]); st.v = Math.max(st.v, [0, 20, 24, 28][lvl]);
+  flash(['', 'Partenza a razzo!', 'Super partenza!', 'Partenza perfetta!'][lvl], ['', '#7cc8ff', '#ffb347', '#e08bff'][lvl]);
+  beep(300, 1000 + lvl * 150, 0.5, 0.1, 'sawtooth'); cheerT = 1.6;
+  for (let k = 0; k < 10 + lvl * 6; k++) emit(carW.clone().add(new THREE.Vector3(0, 0.4, 0)), new THREE.Vector3((Math.random() - .5) * 6, 1 + Math.random() * 3, (Math.random() - .5) * 6).addScaledVector(fwd, -4), DRIFT_COLS[lvl], 0.6, 0.5, true, 4, true);
 }
 
 
@@ -103,7 +127,7 @@ const P0 = pathAt(30, {});
 const st = { x: P0.x - Math.cos(P0.h) * 2.2, z: P0.z + Math.sin(P0.h) * 2.2, y: P0.y, h: P0.h, v: 0, s: 30, u: -2.2, steer: 0, slip: 0, drift: 0, dDir: 0, charge: 0, boost: 0, hopY: 0, hopV: 0, seeds: 0, dist: 0, wheelA: 0 };
 const tmp = {}, fwd = new THREE.Vector3(), left = new THREE.Vector3(), carW = new THREE.Vector3(), tv = new THREE.Vector3();
 const extras = { foamMat, makeMillet, makePad, makeBox, makeRamp, RAMP, tmp: {} };
-st.uv = 0; st.holdT = 0; st.holdDir = 0; st.driftT = 0; st.center = 0; st.air = false; st.trick = 0; st.tricked = false; st.rampY = 0;
+st.uv = 0; st.holdT = 0; st.holdDir = 0; st.driftT = 0; st.center = 0; st.air = false; st.trick = 0; st.tricked = false; st.rampY = 0; st.spin = 0;
 const ST0 = { ...st };
 const DRIFT_COLS = [null, 0x4fb2ff, 0xff9a1f, 0xd45bff];
 const DRIFT_T = [5, 7, 9]; // seconds of drifting for blue, orange and purple sparks
@@ -365,7 +389,7 @@ function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.05, (now - last) / 1000) * (window.__ts || 1); last = now; T += dt;
   // ---- input ----
-  if (phase === 'count') updateCount(dt);
+  if (phase === 'count') updateCount(dt); else updateRocket(dt);
   const racing = phase === 'race';
   if (racing) raceT += dt;
   if (stall > 0) stall -= dt;
@@ -431,7 +455,8 @@ function frame(now) {
   carW.set(st.x, st.y + st.hopY + st.rampY, st.z); car.position.copy(carW);
   const gF = groundAt(st.s + 2, st.u), gB = groundAt(st.s - 2, st.u), gL = groundAt(st.s, st.u + 0.9), gR = groundAt(st.s, st.u - 0.9);
   const pitch = -Math.atan2(gF - gB, 4) * Math.cos(st.h - roadH), roll = Math.atan2(gL - gR, 1.8) * 0.6;
-  const spin = st.trick > 0 ? (1 - st.trick / 0.6) * Math.PI * 2 : 0, rampP = st.rampY > 0 ? -Math.atan2(RAMP.H, RAMP.L) : 0;
+  if (st.spin > 0) { st.spin -= dt; if (Math.random() < 0.5) emit(carW.clone().add(new THREE.Vector3(0, 0.4, 0)), new THREE.Vector3((Math.random() - .5) * 2, 1, (Math.random() - .5) * 2), 0x666666, 1, 0.8, false, -0.3); }
+  const spin = st.trick > 0 ? (1 - st.trick / 0.6) * Math.PI * 2 : st.spin > 0 ? (1 - st.spin / 1.3) * Math.PI * 2 : 0, rampP = st.rampY > 0 ? -Math.atan2(RAMP.H, RAMP.L) : 0;
   car.rotation.set(st.air ? clamp(-st.hopV * 0.025, -0.3, 0.3) : pitch + rampP, st.h + st.slip + spin, 0, 'YXZ');
   body.rotation.z = lerp(body.rotation.z, roll - (st.drift ? 0 : st.steer * 0.03 * Math.min(1, st.v / 20)) - st.slip * 0.12, dt * 4);
     for (const w of wheels) { w.w.rotation.x += st.v * dt / 0.36; if (w.front) w.piv.rotation.y = st.drift ? -st.slip * 0.7 : st.steer * 0.4 - st.slip * 0.6; }
@@ -602,4 +627,4 @@ function frame(now) {
 }
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 requestAnimationFrame(frame);
-window.__game = { chunks, audio: () => ({ ac: AC && AC.state, song: music && music.name }), bump: d => { if (phase === 'finish') finishT += d; }, finT: () => finishT, st, keys, tp, useItem, startRoll, startFrenzy: () => { rollRes = [ITEMS[0], ITEMS[0], ITEMS[0]]; startFrenzy(); }, finishNow: () => finish(), tele: s => { st.s = s; firstCam = true; }, frenzy: () => frenzyT, slots: () => slots, sGoal: () => sGoal, setGoal: s => { goalSec = s; }, setCam: m => { camMode = m; }, start: () => $('go').click(), phase: () => phase, touches, turn: () => { turnTimer = 0; }, driver, passenger };
+window.__game = { step: d => { if (phase === 'count') updateCount(d); else updateRocket(d); }, countT: () => countT, chunks, audio: () => ({ ac: AC && AC.state, song: music && music.name }), bump: d => { if (phase === 'finish') finishT += d; }, finT: () => finishT, st, keys, tp, useItem, startRoll, startFrenzy: () => { rollRes = [ITEMS[0], ITEMS[0], ITEMS[0]]; startFrenzy(); }, finishNow: () => finish(), tele: s => { st.s = s; firstCam = true; }, frenzy: () => frenzyT, slots: () => slots, sGoal: () => sGoal, setGoal: s => { goalSec = s; }, setCam: m => { camMode = m; }, start: () => $('go').click(), phase: () => phase, touches, turn: () => { turnTimer = 0; }, driver, passenger };

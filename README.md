@@ -9,12 +9,18 @@ Nella schermata iniziale (il sole sorge e tramonta sul mare, le calopsite volano
 
 | Azione | Tastiera | Touch |
 | --- | --- | --- |
-| Partenza turbo (tieni premuto quando compare il **2** del conto alla rovescia) | Spazio / ↑ | tieni premuto lo schermo |
+| Partenza a razzo (regole di Mario Kart Tour, vedi sotto) | Spazio / ↑ | tocca e tieni premuto lo schermo |
 | Sposta l'auto tra le corsie | ← → / A D | scorri il dito a destra/sinistra (niente pulsanti) |
 | Derapata (in curva; scintille blu, arancioni, viola; rilascia per il turbo) | Spazio / Shift | come in Mario Kart Tour: con il dito giù spostalo di lato e l'auto entra morbida in derapata; il verso scelto resta fisso finché non alzi il dito, e muovendo il dito l'auto si sposta solo di lato. Le scintille blu arrivano dopo 5 s di derapata (arancioni a 7 s, viola a 9 s); alza il dito per il mini-turbo |
 | Usa oggetto | E / X | scorri in su o tocca gli oggetti in alto |
 | Acrobazia in volo sui trampolini | Spazio / ↑ | tocca o scorri lo schermo mentre l'auto è in aria |
 | Visuale, ora del giorno, audio e musica | C, T, M | pulsanti a destra (audio anche nella schermata iniziale) |
+
+**Partenza a razzo** (come in Mario Kart Tour): tocca e tieni premuto quando compare il **2**. Se tocchi già sul **3** il motore si ingolfa e l'auto gira su se stessa. Poi:
+- tieni premuto oltre il VIA → *Partenza a razzo*;
+- lascia sull'**1** → *Super partenza* (turbo più lungo);
+- lascia esattamente al **VIA!** → *Partenza perfetta* (il turbo più lungo);
+- se lasci ancora sul 2, o premi solo sull'1, nessun turbo.
 
 Dopo il via l'auto accelera da sola e non si ferma mai. La guida è semi-automatica (smart steering): l'auto segue la strada da sola, anche nei tratti sul mare, e rallenta lo spostamento prima del bordo, così non ci sbatte mai.
 

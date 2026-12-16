@@ -416,6 +416,42 @@ export function cockatiel(lutino) {
   for (const x of [-1, 1]) add(SPH, std(0xd9a0a0, 0.6), x * 0.022, -0.06, 0.0, 0, 0, 0, 0.012, 0.01, 0.02, g);
   g.scale.setScalar(2.0); g.userData.wings = wings; return g;
 }
+// ======================= RIVAL: THE ANCESTRAL COCKATIEL =======================
+// An ancient, earthy-feathered cockatiel with a dino-spiked back and a bone necklace, driving a stone-age log kart.
+export function makeRival() {
+  const g = new THREE.Group(), k = new THREE.Group(); g.add(k);
+  const bark = std(0x7a4a24, 0.95), ring = std(0xd2a46a, 0.8), stone = std(0x8d8a82, 1), boneM = std(0xf1ead8, 0.6), leaf = std(0x3fa34d, 0.7, { side: THREE.DoubleSide });
+  const log = add(new THREE.CylinderGeometry(0.72, 0.78, 3.4, 14), bark, 0, 0.85, 0, Math.PI / 2, 0, 0, 1, 1, 1, k); log.castShadow = true;
+  for (const z of [-1.71, 1.71]) add(new THREE.CylinderGeometry(0.7, 0.7, 0.04, 14), ring, 0, 0.85, z, Math.PI / 2, 0, 0, 1, 1, 1, k);
+  add(SPH, std(0x3b2412, 1), 0, 1.5, -0.2, 0, 0, 0, 0.5, 0.12, 0.8, k);
+  const wheels = [];
+  for (const x of [-1.05, 1.05]) for (const z of [-1.15, 1.15]) { const w = add(new THREE.CylinderGeometry(0.55, 0.55, 0.42, 9), stone, x, 0.55, z, 0, 0, Math.PI / 2, 1, 1, 1, k); w.castShadow = true; wheels.push(w); }
+  for (const z of [-1.15, 1.15]) add(new THREE.CylinderGeometry(0.06, 0.06, 2.3, 6), bark, 0, 0.55, z, 0, 0, Math.PI / 2, 1, 1, 1, k);
+  // bone spoiler and a leaf flag
+  const bone = (x, y, z, rz) => { const b = new THREE.Group(); b.position.set(x, y, z); b.rotation.z = rz; k.add(b); add(new THREE.CylinderGeometry(0.06, 0.06, 1.1, 6), boneM, 0, 0, 0, 0, 0, Math.PI / 2, 1, 1, 1, b); for (const sx of [-0.55, 0.55]) for (const dy of [-0.06, 0.06]) add(SPH, boneM, sx, dy, 0, 0, 0, 0, 0.1, 0.1, 0.1, b); };
+  bone(0, 1.75, -1.6, 0); add(new THREE.CylinderGeometry(0.04, 0.04, 0.5, 5), boneM, -0.4, 1.5, -1.6, 0, 0, 0, 1, 1, 1, k); add(new THREE.CylinderGeometry(0.04, 0.04, 0.5, 5), boneM, 0.4, 1.5, -1.6, 0, 0, 0, 1, 1, 1, k);
+  add(new THREE.CylinderGeometry(0.03, 0.03, 1.6, 5), bark, 0.6, 2.0, -1.3, 0, 0, 0, 1, 1, 1, k);
+  const lf = new THREE.Shape(); lf.moveTo(0, 0); lf.quadraticCurveTo(0.35, 0.25, 0.8, 0); lf.quadraticCurveTo(0.35, -0.25, 0, 0);
+  const flag = new THREE.Mesh(new THREE.ShapeGeometry(lf), leaf); flag.position.set(0.6, 2.65, -1.3); flag.rotation.y = Math.PI / 2; k.add(flag);
+  // the bird, perched upright in the log
+  const bird = cockatiel(false); bird.scale.setScalar(6.4); bird.position.set(0, 1.75, 0.2); bird.rotation.x = -0.75; g.add(bird);
+  const crestMats = [];
+  bird.traverse(o => { if (!o.isMesh) return; const m = o.material, h = m.color.getHex();
+    if (m.vertexColors) m.color.setHex(0xc4a27a);
+    else if (h === 0xe9d35a) { m.color.setHex(0xff6a2a); m.emissive = new THREE.Color(0); crestMats.push(m); }
+    else if (h === 0x6c6d72 || h === 0x5a5b60) m.color.setHex(0x5b4630);
+    else if (h === 0x85868a) m.color.setHex(0x8a6a44);
+    else if (h === 0xf6f5f0) m.color.setHex(0xe8c27a); });
+  // dino spikes along the back, angry-able brows, bone-bead necklace
+  const spike = std(0x9b5a2a, 0.7);
+  for (let i = 0; i < 5; i++) add(new THREE.ConeGeometry(0.014, 0.04, 6), spike, 0, 0.062 - i * 0.004, 0.06 - i * 0.045, -0.4, 0, 0, 1, 1, 1, bird);
+  const brows = [-1, 1].map(x => add(new THREE.BoxGeometry(0.034, 0.007, 0.008), std(0x2a1a0e, 0.8), x * 0.037, 0.034, 0.195, 0, 0, 0, 1, 1, 1, bird));
+  for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2; add(SPH, boneM, Math.cos(a) * 0.055, -0.04 + Math.sin(a) * 0.02, 0.12 + Math.sin(a) * 0.04, 0, 0, 0, 0.008, 0.008, 0.012, bird); }
+  for (const w of bird.userData.wings) w.piv.rotation.z = w.sx * 0.05;
+  g.userData = { bird, wings: bird.userData.wings, brows, crestMats, wheels };
+  g.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  return g;
+}
 export const birds = [];
 for (let i = 0; i < 7; i++) { const b = cockatiel(i % 2 === 0); scene.add(b); b.userData.p = { R: 3.5 + Math.random() * 5, w: 0.25 + Math.random() * 0.35, ph: Math.random() * 6.28, hy: 3 + Math.random() * 3.5, fz: -2 + Math.random() * 10, fl: 9 + Math.random() * 6, dir: Math.random() < 0.5 ? -1 : 1 }; birds.push(b); }
 
@@ -447,11 +483,12 @@ export const starTex = canvasTex(128, 128, g => {
   const gr = g.createRadialGradient(64, 64, 0, 64, 64, 40); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.25, 'rgba(255,255,255,.5)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
   g.fillStyle = '#fff'; for (const [w, L] of [[7, 62], [4, 34]]) for (let k = 0; k < (L > 40 ? 4 : 4); k++) { g.save(); g.translate(64, 64); g.rotate(k * Math.PI / 2 + (L > 40 ? 0 : Math.PI / 4)); g.beginPath(); g.moveTo(0, -L); g.quadraticCurveTo(w * 0.4, -w, w, 0); g.lineTo(-w, 0); g.quadraticCurveTo(-w * 0.4, -w, 0, -L); g.fill(); g.restore(); }
 });
+export const petalTex = canvasTex(64, 64, g => { g.fillStyle = '#fff'; g.beginPath(); g.moveTo(32, 4); g.bezierCurveTo(60, 18, 54, 50, 32, 60); g.bezierCurveTo(10, 50, 4, 18, 32, 4); g.fill(); g.fillStyle = 'rgba(255,200,220,.8)'; g.beginPath(); g.ellipse(32, 44, 5, 12, 0, 0, 6.3); g.fill(); });
 export function emit(pos, vel, color, size, life, additive = true, grav = 9.8, star = false) {
   let s = parts.find(p => !p.visible);
   if (!s) { if (parts.length > 320) return; s = new THREE.Sprite(new THREE.SpriteMaterial({ map: dotTex, transparent: true, depthWrite: false, toneMapped: false })); scene.add(s); parts.push(s); }
   s.visible = true; s.material.color.set(color); s.material.blending = additive ? THREE.AdditiveBlending : THREE.NormalBlending;
-  s.material.map = star ? starTex : dotTex; s.material.rotation = Math.random() * 6;
+  s.material.map = star === 'petal' ? petalTex : star ? starTex : dotTex; s.material.rotation = Math.random() * 6;
   s.position.copy(pos); s.userData = { v: vel.clone(), life, max: life, size, grav, spin: star ? (Math.random() - 0.5) * 8 : 0 }; s.scale.setScalar(size);
 }
 export function updateParts(dt) {
@@ -496,8 +533,9 @@ rampTex.wrapT = THREE.RepeatWrapping; rampTex.repeat.set(1, 2);
 const rampMat = new THREE.MeshStandardMaterial({ map: rampTex, emissiveMap: rampTex, emissive: 0xffffff, emissiveIntensity: 0.35, roughness: 0.35, metalness: 0.1 });
 const rampSide = new THREE.MeshStandardMaterial({ color: 0xff3b5c, roughness: 0.4, metalness: 0.2, side: THREE.DoubleSide });
 export const RAMP = { L: 8, H: 1.35, W: 9.4 };
-const rampGeo = (() => {
-  const { L, H, W } = RAMP, x0 = -W / 2, x1 = W / 2;
+const rampGeos = {};
+const rampGeoFor = (W, L, H) => rampGeos[W + ',' + L + ',' + H] ||= (() => {
+  const x0 = -W / 2, x1 = W / 2;
   const g = new THREE.BufferGeometry();
   // top slope (textured), back wall, two sides
   const P = [x0, 0, 0, x1, 0, 0, x1, H, L, x0, H, L, /* back */ x0, H, L, x1, H, L, x1, 0, L, x0, 0, L, /* sides */ x0, 0, 0, x0, H, L, x0, 0, L, x1, 0, 0, x1, 0, L, x1, H, L];
@@ -505,13 +543,13 @@ const rampGeo = (() => {
   g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
   g.setIndex([0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7, 8, 9, 10, 11, 12, 13]); g.addGroup(0, 6, 0); g.addGroup(6, 12, 1); g.computeVertexNormals(); return g;
 })();
-export function makeRamp() {
-  const g = new THREE.Group(), m = new THREE.Mesh(rampGeo, [rampMat, rampSide]); m.userData.keep = true; m.castShadow = true; m.receiveShadow = true; g.add(m);
+export function makeRamp(W = RAMP.W, L = RAMP.L, H = RAMP.H) {
+  const g = new THREE.Group(), m = new THREE.Mesh(rampGeoFor(W, L, H), [rampMat, rampSide]); m.userData.keep = true; m.castShadow = true; m.receiveShadow = true; g.add(m);
   // red and white side rails and two flags at the lip
-  const rail = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.25, RAMP.L * 1.03), rampSide); rail.userData.keep = false;
-  for (const sx of [-1, 1]) { const r = rail.clone(); r.position.set(sx * RAMP.W / 2, RAMP.H / 2 + 0.12, RAMP.L / 2); r.rotation.x = -Math.atan2(RAMP.H, RAMP.L); g.add(r);
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.2, 6), std(0xffffff, 0.4)); pole.position.set(sx * (RAMP.W / 2 + 0.2), RAMP.H + 1.1, RAMP.L); g.add(pole);
-    const flag = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.55), new THREE.MeshStandardMaterial({ color: 0xffe14d, side: THREE.DoubleSide, emissive: 0x553300 })); flag.position.set(sx * (RAMP.W / 2 + 0.2) - sx * 0.45, RAMP.H + 1.95, RAMP.L); g.add(flag); }
+  const rail = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.25, L * 1.03), rampSide); rail.userData.keep = false;
+  for (const sx of [-1, 1]) { const r = rail.clone(); r.position.set(sx * W / 2, H / 2 + 0.12, L / 2); r.rotation.x = -Math.atan2(H, L); g.add(r);
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.2, 6), std(0xffffff, 0.4)); pole.position.set(sx * (W / 2 + 0.2), H + 1.1, L); g.add(pole);
+    const flag = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.55), new THREE.MeshStandardMaterial({ color: 0xffe14d, side: THREE.DoubleSide, emissive: 0x553300 })); flag.position.set(sx * (W / 2 + 0.2) - sx * 0.45, H + 1.95, L); g.add(flag); }
   return g;
 }
 

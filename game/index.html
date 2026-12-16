@@ -52,6 +52,8 @@ canvas{display:block}
 #rCard h2{margin:0 0 6px;font:900 26px Nunito,sans-serif;color:#e0352b}
 #rStars{font-size:40px;color:#ffb400;letter-spacing:3px}
 #rTime{font-variant-numeric:tabular-nums}
+#pos{display:none;align-items:baseline;gap:4px;margin-top:6px;font:900 28px Nunito,sans-serif;color:#fff;text-shadow:0 3px 0 #b8341f,0 4px 10px rgba(0,0,0,.4)}#pos small{font-size:14px}#posTip{font-size:12px;font-weight:800;text-shadow:0 1px 4px rgba(0,0,0,.6);margin-left:6px}#hud.racing #pos{display:flex}
+#speedFx{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .25s;background:repeating-conic-gradient(from 0deg at 50% 55%,rgba(255,255,255,.55) 0 .6deg,transparent .6deg 7deg);-webkit-mask:radial-gradient(ellipse at 50% 55%,transparent 38%,#000 75%);mask:radial-gradient(ellipse at 50% 55%,transparent 38%,#000 75%)}
 #seedStars{font-style:normal;color:#ffd23f;font-size:14px;letter-spacing:1px;margin-left:4px}
 #verdict{position:absolute;left:50%;top:21%;transform:translate(-50%,-50%) scale(.3);font:900 min(11vw,64px) Nunito,sans-serif;color:#ffd23f;text-shadow:0 5px 0 #b86a00,0 10px 30px rgba(0,0,0,.4);opacity:0;transition:all .5s cubic-bezier(.2,1.6,.4,1);white-space:nowrap}
 #verdict i{font-style:normal;color:#5b6270;text-shadow:0 5px 0 #2d3138,0 10px 30px rgba(0,0,0,.4);opacity:.65}
@@ -120,13 +122,14 @@ button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
   <button data-sec="300">Maratona · 5 min<small></small></button>
  </div>
  <button id="back">← Indietro</button><button id="go">Parti!</button>
- <p id="how">Al via tieni premuto sul <b>2</b> per la partenza turbo. L'auto va avanti da sola e resta sempre in strada. <b>Derapata:</b> tieni il dito giù e spostalo di lato: l'auto entra morbida in derapata e mantiene il verso scelto finché non alzi il dito; muovendo il dito si sposta solo di lato. Dopo 5 secondi di derapata compaiono le scintille <b style="color:#4fb2ff">blu</b> (poi <b style="color:#ff9a1f">arancioni</b> a 7 s e <b style="color:#d45bff">viola</b> a 9 s): alza il dito per il mini-turbo. Sui <b>trampolini</b> tocca lo schermo in volo per l'acrobazia e il salto turbo. Porta tanto miglio a mamma calopsita: più ne porti, più stelle!</p>
+ <p id="how">Al via tieni premuto sul <b>2</b> per la partenza turbo. L'auto va avanti da sola e resta sempre in strada. <b>Derapata:</b> tieni il dito giù e spostalo di lato: l'auto entra morbida in derapata e mantiene il verso scelto finché non alzi il dito; muovendo il dito si sposta solo di lato. Dopo 5 secondi di derapata compaiono le scintille <b style="color:#4fb2ff">blu</b> (poi <b style="color:#ff9a1f">arancioni</b> a 7 s e <b style="color:#d45bff">viola</b> a 9 s): alza il dito per il mini-turbo. Sui <b>trampolini</b> tocca lo schermo in volo per l'acrobazia e il salto turbo. Supera la <b>Calopsita Ancestrale</b> (si arrabbia!). Oggetti: 🥥 tempesta di cocchi che lasciano miglio sulla strada, 🌺 vortice di petali che raccoglie il miglio, 🧲 calamita, 🌾 pioggia d'oro. Porta tanto miglio a mamma calopsita: più ne porti, più stelle!</p>
  <div id="keys"><b>← →</b> sterza · <b>Spazio</b> derapata (tieni in curva, rilascia per il turbo) · <b>E</b> usa oggetto<br>Al via: tieni <b>Spazio</b> o <b>↑</b> sul 2 · <b>C</b> visuale · <b>T</b> ora del giorno · <b>M</b> audio</div>
 </div></div>
 </div></div>
+<div id="speedFx"></div>
 <div id="hud">
  <div id="top">
-  <div><div id="brand">PULLI Island Drive</div><div id="seed"><i></i><span id="seedN">0</span><em id="seedStars">☆☆☆☆☆</em></div></div>
+  <div><div id="brand">PULLI Island Drive</div><div id="seed"><i></i><span id="seedN">0</span><em id="seedStars">☆☆☆☆☆</em></div><div id="pos"><b id="posN">2°</b><small>/2</small><span id="posTip">🦤 Calopsita Ancestrale davanti</span></div></div>
   <div id="stats"><div id="spd">0<span>km/h</span></div><div id="km">0,0 km</div></div>
  </div>
  <div id="prog"><div id="bar"><div id="fill"></div><i id="pcar">🚗</i><i id="pnest">🏁</i></div><div id="time">0:00.0</div></div>

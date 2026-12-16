@@ -30,7 +30,7 @@ Tutte le calopsite del percorso volano dalla mamma; i due ragazzi consegnano il 
 - ⭐⭐⭐–⭐⭐⭐⭐: la mamma fischietta felice e muove il collo su e giù a tempo.
 - ⭐–⭐⭐: la mamma prende il nido e vola via sul mare; i due ragazzi si abbracciano e piangono. Se premi troppo presto durante il conto alla rovescia, l'auto si ingolfa per un attimo.
 
-Le spighe di miglio brillano e suonano come monete quando le prendi. I cubi **?** danno tre oggetti: 🥥 cocco turbo, 🧲 calamita per il miglio, 🌺 ibisco magico (velocità extra), 🌾 spiga d'oro. Se escono tre oggetti uguali parte la **Frenesia** per 15 secondi: l'auto diventa arcobaleno, sputa miglio a raffica e le calopsite si radunano felici attorno all'auto.
+Le spighe di miglio brillano e suonano come monete quando le prendi. I cubi **?** danno tre oggetti: 🥥 cocco turbo (turbo + tempesta di cocchi che cadono sulla strada davanti, mai sull'auto, e aprendosi lasciano miglio), 🧲 calamita (scintille rosse e blu che attirano il miglio), 🌺 vortice di petali (velocità extra e un turbine di petali che raccoglie il miglio vicino), 🌾 spiga d'oro (pioggia di miglio d'oro). Se escono tre oggetti uguali parte la **Frenesia** per 15 secondi: l'auto diventa arcobaleno, sputa miglio a raffica e le calopsite si radunano felici attorno all'auto.
 
 ### Trampolini, musica e colori
 - Ogni ~500 m c'è un **trampolino turbo** che attraversa tutta la strada, con una fila di miglio in aria. Atterrando prendi un turbo; se fai l'acrobazia in volo (tocco o scorrimento) il turbo è più forte.
@@ -38,3 +38,9 @@ Le spighe di miglio brillano e suonano come monete quando le prendi. I cubi **?*
 - Su iPhone l'audio si sblocca al primo tocco anche con il tasto silenzioso attivo.
 - Colori saturi e caldi con una correzione colore dedicata.
 - A fine partita: **Gioca ancora** o **Schermata principale**.
+
+### Pista e rivale
+- Il miglio è disposto in figure, come le monete delle piste kart: file dritte, curve che cambiano corsia e anelli che girano su se stessi (circa un gruppo ogni 160 m).
+- Oltre ai trampolini grandi ci sono **rampe laterali** su una sola corsia, con qualche spiga in aria.
+- **La Calopsita Ancestrale**: una calopsita antica dalle piume color terra, spine da dinosauro sulla schiena e collana d'ossa, su un kart di tronco con ruote di pietra. Corre con te ma non ti tocca; quando la superi si infuria (cresta rossa, ali spalancate, strilli), quando ti risupera fa la spavalda. In alto a sinistra vedi se sei 1° o 2°.
+- Mini-turbo più fluidi: la spinta cresce gradualmente invece di uno scatto, con linee di velocità sullo schermo.

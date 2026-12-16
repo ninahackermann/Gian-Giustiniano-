@@ -20,8 +20,40 @@ canvas{display:block}
 #spd{font-size:clamp(30px,5vw,46px);font-weight:900;line-height:1}
 #spd span{font-size:14px;opacity:.85;margin-left:4px}
 #km{font-size:14px;font-weight:800;opacity:.92}
-#drift{position:absolute;left:50%;top:18%;transform:translateX(-50%);font:900 26px Nunito,sans-serif;letter-spacing:.02em;text-shadow:0 3px 0 rgba(0,0,0,.35);opacity:0;transition:opacity .2s}
+#drift{position:absolute;left:50%;top:27%;white-space:nowrap;transform:translateX(-50%);font:900 26px Nunito,sans-serif;letter-spacing:.02em;text-shadow:0 3px 0 rgba(0,0,0,.35);opacity:0;transition:opacity .2s}
 #tools{position:absolute;top:96px;right:12px;display:flex;flex-direction:column;gap:8px;pointer-events:auto}
+#tools button{width:46px;height:46px;min-height:0;padding:0;border-radius:50%;font-size:21px;background:rgba(255,255,255,.72)}
+#seed.bump{animation:bump .25s ease-out}
+@keyframes bump{50%{transform:scale(1.22);box-shadow:0 0 18px #ffe680}}
+#prog{position:absolute;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(34vw,320px);text-align:center;display:none}
+#hud.racing #prog,#hud.racing #slots{display:block}
+#bar{position:relative;height:10px;border-radius:6px;background:rgba(0,0,0,.3);margin:12px 14px 0}
+#fill{position:absolute;left:0;top:0;bottom:0;border-radius:6px;background:linear-gradient(90deg,#ffd23f,#ff8a3d);width:0}
+#bar i{position:absolute;top:50%;font-style:normal;font-size:20px;transform:translate(-50%,-55%)}
+#pcar{left:0;transform:translate(-50%,-55%) scaleX(-1)!important}
+#pnest{left:100%}
+#time{font:900 20px Nunito,sans-serif;margin-top:8px;text-shadow:0 2px 6px rgba(0,0,0,.45);font-variant-numeric:tabular-nums}
+#slots{position:absolute;top:calc(76px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:none;pointer-events:auto;padding:6px;border-radius:18px;background:rgba(0,0,0,.25)}
+#slots .row{display:flex;gap:6px}
+#slots .sl{width:50px;height:50px;border-radius:13px;background:rgba(255,255,255,.22);border:2px solid rgba(255,255,255,.65);display:grid;place-items:center;font-size:30px;line-height:1}
+#slots .sl:first-child.full{border-color:#ffe680;box-shadow:0 0 12px rgba(255,230,128,.8)}
+#frzBar{height:6px;margin-top:5px;border-radius:4px;background:rgba(255,255,255,.25);display:none}
+#frz{height:100%;width:100%;border-radius:4px;background:linear-gradient(90deg,#ff4d6d,#ffb13b,#ffe14d,#5ee07a,#4db8ff,#b46bff)}
+#slots.frenzy{animation:rainbow 0.6s linear infinite}
+#slots.frenzy #frzBar{display:block}
+@keyframes rainbow{0%{background:rgba(255,77,109,.55)}33%{background:rgba(94,224,122,.55)}66%{background:rgba(77,184,255,.55)}100%{background:rgba(255,77,109,.55)}}
+#dist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-width:420px;margin:0 auto 16px}
+#dist button{min-height:58px;border-radius:16px;background:#fff8e6;color:#5a3a10;border:2px solid #e8cf9a;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;padding:6px}
+#dist button small{font-size:12px;font-weight:700;opacity:.75}
+#dist button.sel{background:#ffd23f;border-color:#e0352b;color:#3a1a00}
+#result{position:fixed;inset:0;display:grid;place-items:center;background:rgba(6,40,60,.45);z-index:6;transition:opacity .5s}
+#result.hide{opacity:0;pointer-events:none}
+#rCard{background:#fffaf0;color:#3a2a10;border-radius:24px;padding:24px 28px;text-align:center;min-width:min(86vw,320px);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+#rCard h2{margin:0 0 6px;font:900 26px Nunito,sans-serif;color:#e0352b}
+#rStars{font-size:42px;color:#ffb400;letter-spacing:4px}
+#rTime{font:900 40px Nunito,sans-serif;font-variant-numeric:tabular-nums}
+#rCard p{margin:4px 0;font-weight:700}
+#again{margin-top:14px;background:#e0352b;color:#fff;font-size:18px;padding:0 30px;min-height:52px}
 button{font:800 14px Nunito,sans-serif;color:#063a4f;background:rgba(255,255,255,.88);border:0;border-radius:22px;min-height:44px;padding:0 16px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.18)}
 button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
 #pad{position:absolute;bottom:calc(16px + env(safe-area-inset-bottom));left:calc(16px + env(safe-area-inset-left));right:calc(16px + env(safe-area-inset-right));display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none}
@@ -40,6 +72,8 @@ button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
 @media (hover:hover) and (pointer:fine){#pad{display:none}}
 #start{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(180deg,#25b6d9 0%,#0b86b3 50%,#f3e7c9 50.2%,#efdcb2 100%);z-index:5;transition:opacity .8s}
 #start.hide{opacity:0;pointer-events:none}
+#start{overflow-y:auto}
+@media (max-width:700px){#hud.racing #brand{display:none}#prog{width:44vw}}
 #card{text-align:center;padding:24px;max-width:600px}
 #card h1{font-family:Pacifico,cursive;font-weight:400;font-size:clamp(44px,9vw,84px);margin:0;line-height:1.05;text-shadow:0 4px 0 #e0352b,0 10px 30px rgba(0,0,0,.25)}
 #card p{font-size:17px;font-weight:700;margin:14px auto 22px;max-width:30em;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.3)}
@@ -57,28 +91,46 @@ button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
 <div id="start"><div id="card">
 <div id="plate"><i></i><b>PULLI</b><i></i></div>
 <h1>Island Drive</h1>
-<p>Corsa senza fine lungo la costa tropicale. Al via tieni premuto lo schermo quando compare il <b>2</b> per la partenza turbo. Poi l'auto va da sola: sterza, derapa in curva per caricare il turbo e raccogli le spighe di miglio per le calopsite.</p>
+<p>Raggiungi il nido delle calopsite lungo la costa tropicale. Al via tieni premuto sul <b>2</b> per la partenza turbo, poi l'auto va da sola: trascina il dito per sterzare, trascina forte in curva per derapare e alza il dito per il turbo. Prendi i cubi <b>?</b>: tre oggetti uguali scatenano la <b>Frenesia</b>!</p>
+<p style="margin:6px 0 8px;font-weight:800">Quanto è lontano il nido delle calopsite?</p>
+<div id="dist">
+ <button data-sec="60">Sprint · 1 min<small></small></button>
+ <button data-sec="100">Classica · 1:40<small></small></button>
+ <button data-sec="180">Lunga · 3 min<small></small></button>
+ <button data-sec="300">Maratona · 5 min<small></small></button>
+</div>
 <button id="go">Parti!</button>
-<div id="keys"><b>← →</b> sterza · <b>Spazio</b> derapata (tieni in curva, rilascia per il turbo)<br>Al via: tieni <b>Spazio</b> o <b>↑</b> sul 2 · <b>C</b> visuale · <b>T</b> ora del giorno · <b>M</b> audio</div>
+<div id="keys"><b>← →</b> sterza · <b>Spazio</b> derapata (tieni in curva, rilascia per il turbo) · <b>E</b> usa oggetto<br>Al via: tieni <b>Spazio</b> o <b>↑</b> sul 2 · <b>C</b> visuale · <b>T</b> ora del giorno · <b>M</b> audio</div>
 </div></div>
 <div id="hud">
  <div id="top">
   <div><div id="brand">PULLI Island Drive</div><div id="seed"><i></i><span id="seedN">0</span></div></div>
   <div id="stats"><div id="spd">0<span>km/h</span></div><div id="km">0,0 km</div></div>
  </div>
+ <div id="prog"><div id="bar"><div id="fill"></div><i id="pcar">🚗</i><i id="pnest">🏁</i></div><div id="time">0:00.0</div></div>
+ <div id="slots" aria-label="Oggetti: tocca per usare"><div class="row"><div class="sl"></div><div class="sl"></div><div class="sl"></div></div><div id="frzBar"><div id="frz"></div></div></div>
  <div id="drift">TURBO!</div>
  <div id="tools">
-  <button id="bCam" aria-label="Cambia visuale">Visuale: Dietro</button>
-  <button id="bTime" aria-label="Ora del giorno">Giorno</button>
-  <button id="bSnd" aria-label="Audio">Audio sì</button>
+  <button id="bCam" aria-label="Cambia visuale" title="Visuale (C)">📷</button>
+  <button id="bTime" aria-label="Ora del giorno" title="Ora del giorno (T)">🌅</button>
+  <button id="bSnd" aria-label="Audio" title="Audio (M)">🔊</button>
  </div>
  <div id="pad">
   <div class="g"><button id="pD" class="dr" aria-label="Derapata">DRIFT</button><button id="pL" aria-label="Sinistra">◀</button></div>
   <div class="g"><button id="pD2" class="dr" aria-label="Derapata">DRIFT</button><button id="pR" aria-label="Destra">▶</button></div>
  </div>
  <div id="countWrap"><div id="count"></div><div id="countTip">Tieni premuto lo schermo sul 2 per la partenza turbo!</div></div>
- <div id="hint">← → sterza · Spazio derapata · C visuale</div>
+ <div id="hint">← → sterza · Spazio derapata · E oggetto · C visuale</div>
 </div>
+<div id="result" class="hide"><div id="rCard">
+ <h2>Sei arrivato al nido!</h2>
+ <div id="rStars">★★★</div>
+ <div id="rTime">0:00.0</div>
+ <p id="rTarget"></p>
+ <p>Miglio raccolto: <b id="rSeeds">0</b></p>
+ <p id="rBest"></p>
+ <button id="again">Gioca ancora</button>
+</div></div>
 <div id="err"></div>
 <script type="module" src="./game.js"></script>
 </body>

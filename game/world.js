@@ -382,6 +382,7 @@ export function buildChunk(ci, extras) {
   grp.userData.items = [];
   if (ci > 0) {
     for (let k = 0; k < 2; k++) { const s0 = rs(), u0 = (r() - 0.5) * 6, du = (r() - 0.5) * 0.5; for (let j = 0; j < 5; j++) { const s = s0 + j * 6, u = clamp(u0 + du * j * 2, -3.6, 3.6); const m = extras.makeMillet(); const p = worldAt(s, u); m.position.set(p.x, roadY(s) + 1.0, p.z); grp.add(m); grp.userData.items.push({ kind: 'millet', m, s, u }); } }
+    if (ci > 1 && ci % 2 === 0) { const s = rs(); pathAt(s, extras.tmp); for (const u of [-3.3, -1.1, 1.1, 3.3]) { const m = extras.makeBox(); const p = worldAt(s, u); m.position.set(p.x, roadY(s) + 1.1, p.z); grp.add(m); grp.userData.items.push({ kind: 'box', m, s, u }); } }
     if (r() < 0.8) { const s = rs(), u = (r() - 0.5) * 5; const m = extras.makePad(); const p = worldAt(s, u); pathAt(s, extras.tmp); m.position.set(p.x, roadY(s) + 0.045, p.z); m.rotation.y = extras.tmp.h; grp.add(m); grp.userData.items.push({ kind: 'pad', m, s, u }); }
   }
   scene.add(grp); return grp;

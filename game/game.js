@@ -211,8 +211,8 @@ function placeGoal() {
   sGoal = st.s + goalSec * AVG; expMillet = Math.max(10, Math.round((sGoal - 30) / 160 * 10)); renderStars();
   goal = makeGoal(); const p = worldAt(sGoal, 0); pathAt(sGoal, tmp);
   goal.position.set(p.x, roadY(sGoal), p.z); goal.rotation.y = tmp.h; scene.add(goal);
-  const sN = sGoal + 62, uN = 15, pn = worldAt(sN, uN); pathAt(sN, tmp);
-  nest = makeNest(); nest.position.set(pn.x, Math.max(0.2, heightAt(sN, uN)) - 0.5, pn.z); nest.rotation.y = tmp.h; scene.add(nest);
+  const sN = sGoal + 62, uN = 17, pn = worldAt(sN, uN); pathAt(sN, tmp);
+  nest = makeNest(); nest.position.set(pn.x, Math.max(0.2, heightAt(sN, uN)) - 0.5, pn.z); nest.rotation.y = tmp.h; nest.scale.setScalar(2); scene.add(nest);
   nest.userData.base = nest.position.clone();
 }
 // ---------- the finish: deliver the millet to the giant mother cockatiel ----------
@@ -237,17 +237,17 @@ function finish() {
   $('rTitle').textContent = { joy: 'Sono nati i pulli!', happy: 'Mamma calopsita è felice!', sad: 'Oh no... mamma calopsita se n\'è andata' }[fin.kind];
 }
 function updateFinish(dt) {
-  const t = finishT, ud = nest.userData, mom = ud.pivot, nTop = nest.position.clone().add(new THREE.Vector3(0, 4.2, 0));
+  const t = finishT, ud = nest.userData, mom = ud.pivot, nTop = nest.position.clone().add(new THREE.Vector3(0, 8.4, 0));
   // millet flies from the car into the nest, one spike after another
   const vis = Math.min(fin.seeds, 40);
-  if (t > 3 && fin.sent < vis) { fin.sendT -= dt; if (fin.sendT <= 0) { fin.sendT = 2.2 / vis; fin.sent++;
+  if (t > 3 && fin.sent < vis) { fin.sendT -= dt; while (fin.sendT <= 0 && fin.sent < vis) { fin.sendT += 2.2 / vis; fin.sent++;
     let g = gifts.find(x => !x.visible); if (!g) { g = makeMillet(true); g.scale.setScalar(0.9); scene.add(g); gifts.push(g); }
     g.visible = true; g.userData.a = carW.clone().add(new THREE.Vector3(0, 1.4, 0)); g.userData.t = 0; g.position.copy(g.userData.a); ding();
     $('seedN').textContent = Math.round(fin.seeds * (1 - fin.sent / vis)); } }
   for (const g of gifts) { if (!g.visible) continue; const u = g.userData; u.t += dt / 0.9; const k = Math.min(1, u.t);
     g.position.lerpVectors(u.a, nTop, k); g.position.y += Math.sin(Math.PI * k) * 5; g.rotation.y += dt * 9;
     if (k >= 1) { g.visible = false; for (let i = 0; i < 5; i++) emit(nTop, new THREE.Vector3((Math.random() - .5) * 4, 2 + Math.random() * 2, (Math.random() - .5) * 4), 0xffe680, 0.7, 0.5, true, 4, true); } }
-  if (t > 3 && fin.sent >= vis && !fin.verdict && t > 6) { fin.verdict = true; fin.vT = t; const v = $('verdict'); v.textContent = starStr(fin.stars); v.classList.add('show'); beep(880, 1320, 0.3, 0.06, 'triangle'); }
+  if (t > 3 && fin.sent >= vis && !fin.verdict && t > 6) { fin.verdict = true; fin.vT = t; const v = $('verdict'); v.innerHTML = '★'.repeat(fin.stars) + '<i>' + '★'.repeat(5 - fin.stars) + '</i>'; v.classList.add('show'); beep(880, 1320, 0.3, 0.06, 'triangle'); }
   const since = fin.verdict ? t - fin.vT : -1;
   // the mother: breathing while she waits, then reacting
   mom.rotation.z = 0.02 * Math.sin(T * 1.5); mom.position.y = 2.0 + 0.04 * Math.sin(T * 1.5);
@@ -259,9 +259,9 @@ function updateFinish(dt) {
       fin.whT -= dt; if (fin.whT <= 0) { fin.whT = fin.kind === 'joy' ? 0.75 : 1.0; whistle(fin.kind); }
       cheerT = Math.max(cheerT, 0.6);
       if (fin.kind === 'joy') ud.eggs.forEach((e, i) => { const k = since - 0.8 - i * 0.45; if (k > 0) {
-        if (!e.cracked) { e.cracked = true; beep(1800, 900, 0.08, 0.05, 'square'); for (let j = 0; j < 8; j++) emit(e.eg.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, 0.9, 0)), new THREE.Vector3((Math.random() - .5) * 3, 2 + Math.random() * 2, (Math.random() - .5) * 3), 0xfff6e0, 0.5, 0.6, true, 6, true); }
+        if (!e.cracked) { e.cracked = true; e.p0 = e.eg.position.clone(); beep(1800, 900, 0.08, 0.05, 'square'); for (let j = 0; j < 8; j++) emit(e.eg.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, 0.9, 0)), new THREE.Vector3((Math.random() - .5) * 3, 2 + Math.random() * 2, (Math.random() - .5) * 3), 0xfff6e0, 0.5, 0.6, true, 6, true); }
         e.top.position.y = 0.5 + Math.min(1.2, k * 3); e.top.rotation.z = Math.min(1.4, k * 2.5); e.top.position.x = Math.min(0.7, k * 1.5);
-        const cs = sstep(0, 0.6, k); e.chick.scale.setScalar(Math.max(0.001, cs)); e.chick.position.y = 0.2 + 0.12 * Math.abs(Math.sin(T * 6 + i)); e.chick.userData.head.rotation.x = 0.25 * Math.sin(T * 8 + i);
+        const cs = sstep(0, 0.6, k), up = sstep(0.4, 1.4, k); e.eg.position.set(lerp(e.p0.x, -2.3, up), e.p0.y + 0.45 * up, lerp(e.p0.z, (i - 1.5) * 1.7, up)); e.chick.scale.setScalar(Math.max(0.001, cs * (1 + 0.15 * up))); e.chick.position.y = 0.2 + 0.7 * up + 0.15 * Math.abs(Math.sin(T * 6 + i)); e.chick.userData.head.rotation.x = 0.25 * Math.sin(T * 8 + i);
         if (Math.random() < dt * 2) beep(3000 + Math.random() * 800, 3800, 0.05, 0.025, 'sine'); } });
       if (fin.kind === 'joy' && Math.random() < 0.6) emit(nTop.clone().add(new THREE.Vector3((Math.random() - .5) * 10, 2 + Math.random() * 4, (Math.random() - .5) * 10)), new THREE.Vector3(0, 1, 0), new THREE.Color().setHSL(Math.random(), 1, 0.6), 0.7, 1.4, true, 2, true);
     } else {
@@ -274,7 +274,7 @@ function updateFinish(dt) {
       fin.whT -= dt; if (fin.whT <= 0 && since < 5) { fin.whT = 1.4; whistle('sad'); }
     }
   }
-  if (t > (fin.kind === 'sad' ? 14 : 13) && !fin.shown) { fin.shown = true; $('verdict').classList.remove('show'); $('result').classList.remove('hide'); $('hud').classList.remove('racing'); }
+  if (fin.verdict && t - fin.vT > (fin.kind === 'sad' ? 8 : 7) && !fin.shown) { fin.shown = true; $('verdict').classList.remove('show'); $('result').classList.remove('hide'); $('hud').classList.remove('racing'); }
 }
 function resetRace() {
   for (const [, g] of chunks) { scene.remove(g); g.traverse(o => { if (o.geometry && !o.userData.keep && !o.isSprite) o.geometry.dispose(); }); }
@@ -295,7 +295,7 @@ updateChunks(true);
 
 function frame(now) {
   requestAnimationFrame(frame);
-  const dt = Math.min(0.05, (now - last) / 1000); last = now; T += dt;
+  const dt = Math.min(0.05, (now - last) / 1000) * (window.__ts || 1); last = now; T += dt;
   // ---- input ----
   if (phase === 'count') updateCount(dt);
   const racing = phase === 'race';
@@ -451,13 +451,13 @@ function frame(now) {
   // ---- cockatiels ----
   const yawV = st.h + st.slip, bf = new THREE.Vector3(Math.sin(yawV), 0, Math.cos(yawV)), bl = new THREE.Vector3(Math.cos(yawV), 0, -Math.sin(yawV));
   const gather = frenzyT > 0 ? 1 : 0;
-  const nestW = nest && birdsHome ? nest.position.clone().add(new THREE.Vector3(0, 2, 0)) : null;
+  const nestW = nest && birdsHome ? nest.position.clone().add(new THREE.Vector3(0, 4, 0)) : null;
   for (const b of [...birds, ...extraBirds]) {
     if (!b.visible) continue;
     const p = b.userData.p; p.g = lerp(p.g || 0, gather, dt * 2); const a = T * p.w * p.dir * (1 + p.g * 1.5) + p.ph;
     const R = lerp(p.R, 1.6 + (p.ph % 1.2), p.g), hy = lerp(p.hy, 1.9 + (p.ph % 0.8), p.g), fz = lerp(p.fz, 0.3, p.g);
     let np = carW.clone().addScaledVector(bl, Math.cos(a) * R).addScaledVector(bf, fz + Math.sin(a) * R * 0.7); np.y += hy + Math.sin(T * (0.9 + p.g * 3) + p.ph) * (0.8 - p.g * 0.4);
-    if (nestW) { const k = sstep(0, 3, finishT); const hp = nestW.clone().add(new THREE.Vector3(Math.cos(a * 0.6) * (5 + p.R * 0.3), 3.5 + p.hy * 0.6 + Math.sin(T * 2 + p.ph), Math.sin(a * 0.6) * (5 + p.R * 0.3))); np = np.lerp(hp, k); }
+    if (nestW) { const k = sstep(0, 3, finishT); const hp = nestW.clone().add(new THREE.Vector3(Math.cos(a * 0.6) * (9 + p.R * 0.3), 6 + p.hy * 0.6 + Math.sin(T * 2 + p.ph), Math.sin(a * 0.6) * (9 + p.R * 0.3))); np = np.lerp(hp, k); }
     const vel = np.clone().sub(b.position); b.position.lerp(np, Math.min(1, dt * (b.userData.extra ? (b.userData.k = Math.min(60, (b.userData.k || 2) + dt * 25)) : 60))); if (vel.lengthSq() > 1e-6) b.lookAt(b.position.clone().add(vel));
     for (const w of b.userData.wings) w.piv.rotation.z = w.sx * (Math.sin(T * p.fl + p.ph) * 0.9 + 0.2);
   }
@@ -479,7 +479,7 @@ function frame(now) {
   const loc = (x, y, z, out) => out.copy(carW).addScaledVector(left, x).addScaledVector(fwd, z).add(tv.set(0, y, 0));
   let stiff = 6;
   camYaw = lerp(camYaw, st.h + st.slip * 0.45, 1 - Math.exp(-dt * 4));
-  if (phase === 'finish') { const c = worldAt(sGoal + 36, -8); camTarget.set(c.x, roadY(sGoal + 36) + 5, c.z); if (finishT < 2.5) { loc(-5, 3.5, -8, camTarget); } lookTarget.copy(carW).add(tv.set(0, 1.5, 0)); if (nestW) lookTarget.lerp(nestW.clone().add(tv.set(0, 2.5, 0)), sstep(0.5, 3, finishT) * 0.6); stiff = 1.8; }
+  if (phase === 'finish') { const c = worldAt(sGoal + 40, -7); camTarget.set(c.x, roadY(sGoal + 40) + 6.5, c.z); if (finishT < 2.5) { loc(-5, 3.5, -8, camTarget); } if (fin && fin.kind === 'sad' && fin.verdict && finishT - fin.vT > 3) { const c2 = worldAt(st.s + 5, st.u - 4); camTarget.set(c2.x, st.y + 2.6, c2.z); } lookTarget.copy(carW).add(tv.set(0, 1.5, 0)); if (nestW) { const nb = nest.userData.base.clone().add(tv.set(0, 7, 0)); lookTarget.lerp(nb, sstep(0.5, 3, finishT) * 0.7 * (fin && fin.kind === 'sad' && fin.verdict ? 1 - sstep(2.5, 4.5, finishT - fin.vT) : 1)); } stiff = 1.8; }
   else if (camMode === 0) {
     const look = clamp(-driver.yaw / 2.3, 0, 1) - clamp(passenger.yaw / 2.2, 0, 1);
     const cf = new THREE.Vector3(Math.sin(camYaw), 0, Math.cos(camYaw)), cl = new THREE.Vector3(Math.cos(camYaw), 0, -Math.sin(camYaw));

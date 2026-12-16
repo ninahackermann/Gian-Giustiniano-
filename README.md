@@ -44,3 +44,7 @@ Le spighe di miglio brillano e suonano come monete quando le prendi. I cubi **?*
 - Oltre ai trampolini grandi ci sono **rampe laterali** su una sola corsia, con qualche spiga in aria.
 - **La Calopsita Ancestrale**: una calopsita antica dalle piume color terra, spine da dinosauro sulla schiena e collana d'ossa, su un kart di tronco con ruote di pietra. Corre con te ma non ti tocca; quando la superi si infuria (cresta rossa, ali spalancate, strilli), quando ti risupera fa la spavalda. In alto a sinistra vedi se sei 1° o 2°.
 - Mini-turbo più fluidi: la spinta cresce gradualmente invece di uno scatto, con linee di velocità sullo schermo.
+
+### Strada larga e planata
+- La carreggiata è larga circa una volta e mezza rispetto a prima (14 m), come una pista kart: terreno, vegetazione, oggetti, rivale e arco del traguardo seguono la nuova larghezza.
+- **Rampe di planata** (azzurre con ali bianche, circa ogni 1 km): l'auto vola in alto, si apre un deltaplano con ali di piume di calopsita e plana lentamente per circa 4 secondi. Spostando il dito si guida in volo e si raccoglie una scia di miglio a zig-zag; all'atterraggio c'è un piccolo turbo.

@@ -49,22 +49,24 @@ export function project(x, z, sGuess) {
   for (let k = 0; k < 5; k++) { pathAt(s, tp); const a = (x - tp.x) * Math.sin(tp.h) + (z - tp.z) * Math.cos(tp.h); s = Math.max(0, s + a); if (Math.abs(a) < 0.01) break; }
   pathAt(s, tp); return { s, u: (x - tp.x) * Math.cos(tp.h) - (z - tp.z) * Math.sin(tp.h), h: tp.h };
 }
+export const ROAD_HW = 7; // half width of the road (wide, kart-track style)
+const RD = ROAD_HW - 4.75;
 export const beachW = s => 40 + 12 * vnoise(s * 0.004, 7.3);
 export function heightAt(s, u) {
   const ry = roadY(s), n = fbm(s * 0.012, u * 0.03);
   if (u >= 0) {
-    if (u <= 5.0) return ry - 0.1;
-    if (u < 10) return ry - 0.12 - (u - 5) * 0.035 + n * 0.08;
+    if (u <= 5.0 + RD) return ry - 0.1;
+    if (u < 10 + RD) return ry - 0.12 - (u - 5 - RD) * 0.035 + n * 0.08;
     const bw = beachW(s);
-    if (u < bw) return lerp(ry - 0.35, 0.4, sstep(10, bw, u)) + n * 0.22 + 0.06 * Math.sin(u * 0.9 + s * 0.05);
+    if (u < bw) return lerp(ry - 0.35, 0.4, sstep(10 + RD, bw, u)) + n * 0.22 + 0.06 * Math.sin(u * 0.9 + s * 0.05);
     return 0.4 - (u - bw) / (112 - bw) * 4.6 + n * 0.3;
   }
   const a = -u;
-  if (a <= 5.0) return ry - 0.1;
-  if (a < 12) return ry - 0.08 + (a - 5) * 0.05 + n * 0.2;
+  if (a <= 5.0 + RD) return ry - 0.1;
+  if (a < 12 + RD) return ry - 0.08 + (a - 5 - RD) * 0.05 + n * 0.2;
   const H = 24 + 46 * (0.5 + 0.5 * Math.sin(s * 0.0029 + 0.8)) + 16 * fbm(s * 0.006, 3.1);
-  const k = (a - 12) / 128;
+  const k = (a - 12 - RD) / 128;
   const ridge = 1 - Math.abs(vnoise(s * 0.02, a * 0.025));
   return ry + 0.3 + Math.pow(k, 1.3) * H + n * (0.8 + 9 * k) + ridge * ridge * 7 * k;
 }
-export function groundAt(s, u) { return Math.abs(u) < 4.75 ? roadY(s) + 0.02 : heightAt(s, u); }
+export function groundAt(s, u) { return Math.abs(u) < ROAD_HW ? roadY(s) + 0.02 : heightAt(s, u); }

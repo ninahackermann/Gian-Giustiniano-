@@ -521,6 +521,31 @@ const padMat = new THREE.MeshBasicMaterial({ map: padTex, transparent: true, dep
 const padGeo = new THREE.PlaneGeometry(3.0, 4.0).rotateX(-Math.PI / 2);
 export function makePad() { const m = new THREE.Mesh(padGeo, padMat); m.userData.keep = true; return m; }
 
+// ======================= GLIDER (cockatiel-wing hang glider) =======================
+const wingTex = canvasTex(512, 256, (g, w, h) => {
+  const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#a9abb2'); gr.addColorStop(1, '#6f7178'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#ffd23f'; g.fillRect(0, 0, w, 26);
+  g.fillStyle = '#f6f5ee'; for (const cx of [130, 382]) { g.beginPath(); g.ellipse(cx, 120, 70, 34, 0, 0, 6.3); g.fill(); }
+  g.strokeStyle = 'rgba(40,40,48,.45)'; g.lineWidth = 3; for (let x = 8; x < w; x += 26) { g.beginPath(); g.moveTo(x, 30); g.lineTo(x + (x - w / 2) * 0.08, h); g.stroke(); }
+  g.fillStyle = '#ff7a2a'; g.beginPath(); g.arc(w / 2, 70, 22, 0, 6.3); g.fill();
+});
+export function makeGlider() {
+  const g = new THREE.Group(), wing = new THREE.Group(); g.add(wing);
+  const sh = new THREE.Shape(), SPAN = 3.8; sh.moveTo(-SPAN, -0.6);
+  sh.quadraticCurveTo(-SPAN * 0.6, 1.3, 0, 1.5); sh.quadraticCurveTo(SPAN * 0.6, 1.3, SPAN, -0.6);
+  for (let i = 0; i < 10; i++) { const x = SPAN - i * SPAN * 0.2; sh.quadraticCurveTo(x - SPAN * 0.1, -1.25 + Math.abs(x) * 0.08, x - SPAN * 0.2, -0.6 - (i % 2 ? 0 : 0.0)); }
+  const geo = new THREE.ShapeGeometry(sh, 16); const p = geo.attributes.position, uv = geo.attributes.uv;
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i); uv.setXY(i, (x + SPAN) / (2 * SPAN), (y + 1.3) / 2.8); p.setZ(i, -0.06 * x * x); }
+  geo.rotateX(Math.PI / 2); geo.computeVertexNormals();
+  const wm = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: wingTex, side: THREE.DoubleSide, roughness: 0.7 })); wm.castShadow = true; wing.add(wm);
+  const bar = std(0xffd23f, 0.4, { metalness: 0.4 });
+  add(new THREE.CylinderGeometry(0.05, 0.05, 2.9, 6), bar, 0, -0.05, -0.1, Math.PI / 2, 0, 0, 1, 1, 1, wing);
+  for (const [x, z] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) add(new THREE.CylinderGeometry(0.035, 0.035, 1.7, 5), bar, x * 0.6, -0.8, z * 0.5, z * 0.25, 0, -x * 0.35, 1, 1, 1, g);
+  wing.scale.setScalar(1.25); wing.rotation.x = -0.1;
+  g.position.set(0, 3.0, -0.2); g.scale.setScalar(0.001); g.visible = false; g.userData.wing = wing;
+  return g;
+}
+
 // ======================= TURBO JUMP RAMP =======================
 export const rampTex = canvasTex(256, 256, (g, w, h) => {
   const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, '#1d5cff'); gr.addColorStop(0.5, '#3fa9ff'); gr.addColorStop(1, '#1d5cff');
@@ -531,8 +556,8 @@ export const rampTex = canvasTex(256, 256, (g, w, h) => {
 });
 rampTex.wrapT = THREE.RepeatWrapping; rampTex.repeat.set(1, 2);
 const rampMat = new THREE.MeshStandardMaterial({ map: rampTex, emissiveMap: rampTex, emissive: 0xffffff, emissiveIntensity: 0.35, roughness: 0.35, metalness: 0.1 });
-const rampSide = new THREE.MeshStandardMaterial({ color: 0xff3b5c, roughness: 0.4, metalness: 0.2, side: THREE.DoubleSide });
-export const RAMP = { L: 8, H: 1.35, W: 9.4 };
+const rampSideM = new THREE.MeshStandardMaterial({ color: 0xff3b5c, roughness: 0.4, metalness: 0.2, side: THREE.DoubleSide });
+export const RAMP = { L: 8, H: 1.35, W: 13.6 };
 const rampGeos = {};
 const rampGeoFor = (W, L, H) => rampGeos[W + ',' + L + ',' + H] ||= (() => {
   const x0 = -W / 2, x1 = W / 2;
@@ -543,8 +568,19 @@ const rampGeoFor = (W, L, H) => rampGeos[W + ',' + L + ',' + H] ||= (() => {
   g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
   g.setIndex([0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7, 8, 9, 10, 11, 12, 13]); g.addGroup(0, 6, 0); g.addGroup(6, 12, 1); g.computeVertexNormals(); return g;
 })();
-export function makeRamp(W = RAMP.W, L = RAMP.L, H = RAMP.H) {
-  const g = new THREE.Group(), m = new THREE.Mesh(rampGeoFor(W, L, H), [rampMat, rampSide]); m.userData.keep = true; m.castShadow = true; m.receiveShadow = true; g.add(m);
+// glide ramp: sky-blue with white wing chevrons
+export const glideTex = canvasTex(256, 256, (g, w, h) => {
+  const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, '#00a2ff'); gr.addColorStop(0.5, '#5fe1ff'); gr.addColorStop(1, '#00a2ff'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#ffffff'; g.strokeStyle = '#0060c0'; g.lineWidth = 5;
+  for (const y0 of [30, 158]) { g.beginPath(); g.moveTo(128, y0); g.quadraticCurveTo(190, y0 + 20, 236, y0 + 70); g.lineTo(200, y0 + 78); g.quadraticCurveTo(165, y0 + 50, 128, y0 + 44); g.quadraticCurveTo(91, y0 + 50, 56, y0 + 78); g.lineTo(20, y0 + 70); g.quadraticCurveTo(66, y0 + 20, 128, y0); g.fill(); g.stroke(); }
+  g.fillStyle = '#ffe14d'; g.fillRect(0, 0, 14, h); g.fillRect(w - 14, 0, 14, h);
+});
+glideTex.wrapT = THREE.RepeatWrapping; glideTex.repeat.set(1, 2);
+const glideMat = new THREE.MeshStandardMaterial({ map: glideTex, emissiveMap: glideTex, emissive: 0xffffff, emissiveIntensity: 0.4, roughness: 0.3 });
+const glideSide = new THREE.MeshStandardMaterial({ color: 0xffd23f, roughness: 0.4, side: THREE.DoubleSide });
+export function makeRamp(W = RAMP.W, L = RAMP.L, H = RAMP.H, glide = false) {
+  const rampSide = glide ? glideSide : rampSideM;
+  const g = new THREE.Group(), m = new THREE.Mesh(rampGeoFor(W, L, H), [glide ? glideMat : rampMat, rampSide]); m.userData.keep = true; m.castShadow = true; m.receiveShadow = true; g.add(m);
   // red and white side rails and two flags at the lip
   const rail = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.25, L * 1.03), rampSide); rail.userData.keep = false;
   for (const sx of [-1, 1]) { const r = rail.clone(); r.position.set(sx * W / 2, H / 2 + 0.12, L / 2); r.rotation.x = -Math.atan2(H, L); g.add(r);
@@ -571,7 +607,7 @@ export function makeBox() { const g = new THREE.Group(); const m = new THREE.Mes
 export function makeGoal() {
   const g = new THREE.Group();
   const wood = std(0x8a5a32, 0.85), bamboo = std(0xc9a55a, 0.6);
-  for (const x of [-6.4, 6.4]) {
+  for (const x of [-8.8, 8.8]) {
     add(new THREE.CylinderGeometry(0.28, 0.34, 9, 14), bamboo, x, 2.5, 0, 0, 0, 0, 1, 1, 1, g);
     for (let k = 0; k < 6; k++) add(new THREE.TorusGeometry(0.31, 0.05, 6, 16), wood, x, -1 + k * 1.4, 0, Math.PI / 2, 0, 0, 1, 1, 1, g);
     for (let k = 0; k < 5; k++) { const a = k / 5 * 6.28; add(new THREE.ConeGeometry(0.5, 2.2, 4), std(0x3f9a3a, 0.7, { side: THREE.DoubleSide }), x + Math.cos(a) * 0.9, 7.2, Math.sin(a) * 0.9, Math.sin(a) * 1.2, 0, -Math.cos(a) * 1.2, 0.5, 1, 0.12, g); }
@@ -582,8 +618,8 @@ export function makeGoal() {
     c.font = '900 64px Nunito, Arial Black, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#e0352b'; c.fillText('NIDO DELLE CALOPSITE', w / 2, h / 2 + 4, w - 180);
   });
   const ban = std(0xffffff, 0.6, { map: banTex, side: THREE.DoubleSide });
-  const b1 = add(new THREE.PlaneGeometry(12.4, 2.3), ban, 0, 6.2, 0, 0, 0, 0, 1, 1, 1, g);
-  const b2 = add(new THREE.PlaneGeometry(12.4, 2.3), ban, 0, 6.2, -0.02, 0, Math.PI, 0, 1, 1, 1, g);
+  const b1 = add(new THREE.PlaneGeometry(17.2, 2.3), ban, 0, 6.2, 0, 0, 0, 0, 1, 1, 1, g);
+  const b2 = add(new THREE.PlaneGeometry(17.2, 2.3), ban, 0, 6.2, -0.02, 0, Math.PI, 0, 1, 1, 1, g);
   for (const b of [b1, b2]) b.castShadow = false;
   g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   return g;

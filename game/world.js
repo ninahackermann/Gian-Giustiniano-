@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { renderer, scene, C, rng, vnoise, fbm, lerp, clamp, sstep, isMobile, DS, PX, PZ, PH, ensure, pathAt, worldAt, roadY, heightAt, beachW } from './core.js';
+import { renderer, scene, C, rng, vnoise, fbm, lerp, clamp, sstep, isMobile, DS, PX, PZ, PH, ensure, pathAt, worldAt, roadY, heightAt, beachW, ROAD_HW } from './core.js';
+const RD = ROAD_HW - 4.75;
 
 const ANISO = renderer.capabilities.getMaxAnisotropy();
 export function canvasTex(w, h, draw, rep = false, srgb = true) {
@@ -307,7 +308,7 @@ function boat(r) {
 export const QV = isMobile ? 0.35 : 1, QB = isMobile ? 0.6 : 1;
 export const CH = 40; // samples per chunk -> 160 m
 export const chunks = new Map();
-const COLS = [112, 95, 82, 70, 60, 52, 45, 39, 34, 29.5, 25.5, 22, 18.5, 15.5, 13, 10.8, 8.8, 7, 5.0, -5.0, -6.5, -8.2, -10, -12, -14.5, -17.5, -21, -25, -30, -36, -43, -51, -60, -70, -81, -93, -106, -122, -140];
+const COLS = [112, 95, 82, 70, 60, 52, 45, 39, 34, 29.5, 25.5, 22, 18.5, 15.5, 13, 10.8, 8.8, 7, 5.0, -5.0, -6.5, -8.2, -10, -12, -14.5, -17.5, -21, -25, -30, -36, -43, -51, -60, -70, -81, -93, -106, -122, -140].map(u => Math.abs(u) <= 22 ? u + Math.sign(u) * RD : u);
 const millets = []; export const pads = [];
 export function buildChunk(ci, extras) {
   const r = rng(ci * 7919 + 13), grp = new THREE.Group();
@@ -321,13 +322,13 @@ export function buildChunk(ci, extras) {
       const n = vnoise(s * 0.03, u * 0.05);
       let w = [0, 0, 0, 0], c = 1;
       if (u >= 0) {
-        const sa = sstep(9, 13, u); w = [1 - sa, sa, 0, 0];
+        const sa = sstep(9 + RD, 13 + RD, u); w = [1 - sa, sa, 0, 0];
         c = 0.95 + n * 0.08;
-        if (y < 0.55 && u > 12) c *= 0.82 + 0.18 * sstep(0.0, 0.55, y);
+        if (y < 0.55 && u > 12 + RD) c *= 0.82 + 0.18 * sstep(0.0, 0.55, y);
         if (y < 0) c *= 0.95;
       } else {
         const a = -u, slope = Math.abs(heightAt(s, u - 2) - heightAt(s, u + 2)) / 4;
-        const j = sstep(10, 14, a) * (0.85 + 0.15 * n), rk = clamp((slope - 0.55) * 2 + n * 0.5, 0, 1) * sstep(14, 30, a);
+        const j = sstep(10 + RD, 14 + RD, a) * (0.85 + 0.15 * n), rk = clamp((slope - 0.55) * 2 + n * 0.5, 0, 1) * sstep(14 + RD, 30 + RD, a);
         w = [(1 - j) * (1 - rk), 0, rk, j * (1 - rk)]; c = 0.9 + n * 0.12;
       }
       tc.push(c, c, c); tw.push(...w);
@@ -337,7 +338,7 @@ export function buildChunk(ci, extras) {
   for (let i = 0; i < CH; i++) for (let j = 0; j < NC - 1; j++) { const a = i * NC + j, b = a + 1, c = a + NC, d = c + 1; idx.push(a, c, b, b, c, d); }
   const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.Float32BufferAttribute(tp, 3)); tg.setAttribute('color', new THREE.Float32BufferAttribute(tc, 3)); tg.setAttribute('tw', new THREE.Float32BufferAttribute(tw, 4)); tg.setIndex(idx);
   // road
-  const rp = [], ruv = [], ri = [], RW = 4.75;
+  const rp = [], ruv = [], ri = [], RW = ROAD_HW;
   for (let i = i0; i <= i1; i++) { const s = i * DS, h = PH[i], lx = Math.cos(h), lz = -Math.sin(h), y = roadY(s) + 0.02; rp.push(PX[i] + lx * RW, y, PZ[i] + lz * RW, PX[i] - lx * RW, y, PZ[i] - lz * RW); ruv.push(0, s / 16, 1, s / 16); }
   for (let i = 0; i < CH; i++) { const a = i * 2; ri.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
   const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(rp, 3)); rg.setAttribute('uv', new THREE.Float32BufferAttribute(ruv, 2)); rg.setIndex(ri);
@@ -347,7 +348,7 @@ export function buildChunk(ci, extras) {
   // foam line
   const fp = [], fuv = [], fi = [];
   for (let i = i0; i <= i1; i++) {
-    const s = i * DS; let lo = 12, hi = 112; for (let k = 0; k < 16; k++) { const m = (lo + hi) / 2; if (heightAt(s, m) > 0.03) lo = m; else hi = m; }
+    const s = i * DS; let lo = 12 + RD, hi = 112; for (let k = 0; k < 16; k++) { const m = (lo + hi) / 2; if (heightAt(s, m) > 0.03) lo = m; else hi = m; }
     const h = PH[i], lx = Math.cos(h), lz = -Math.sin(h);
     for (const [du, ux] of [[-2.2, 0], [4.5, 1]]) { const u = lo + du; fp.push(PX[i] + lx * u, 0.06, PZ[i] + lz * u); fuv.push(ux, s / 8); }
   }
@@ -358,15 +359,15 @@ export function buildChunk(ci, extras) {
   const S = new Builder(), L = new Builder();
   const put = (tpl, s, u, sc, rot) => { const p = worldAt(s, u), y = heightAt(s, u) - 0.06, m = mat4(p.x, y, p.z, rot ?? r() * 6.28, sc); S.append(tpl.S, m); L.append(tpl.L, m); };
   const pick = a => a[(r() * a.length) | 0], S0 = i0 * DS, SL = CH * DS, rs = () => S0 + r() * SL;
-  for (let i = 0; i < 9; i++) { const s = rs(), u = 11 + r() * 20; pathAt(s, extras.tmp); put(pick(T.palm), s, u, 0.85 + r() * 0.45, extras.tmp.h + Math.PI / 2 + (r() - 0.5) * 1.2); }
-  for (let i = 0; i < 8; i++) { const s = rs(), u = -(10 + r() * 7); pathAt(s, extras.tmp); put(pick(T.palm), s, u, 0.85 + r() * 0.4, extras.tmp.h - Math.PI / 2 + (r() - 0.5) * 1.2); }
-  for (let i = 0; i < Math.round(105 * QV); i++) { const s = rs(), u = -(16 + Math.pow(r(), 0.9) * 124); put(r() < 0.18 ? pick(T.palm) : pick(T.tree), s, u, 1.0 + r() * 1.0); }
-  for (let i = 0; i < Math.round(40 * QV); i++) { const s = rs(), u = -(14 + r() * 120); put(pick(T.bush), s, u, 2.2 + r() * 1.8); }
-  for (let i = 0; i < Math.round(12 * QB); i++) { const s = rs(), sd = r() < 0.65 ? -1 : 1, u = sd * (sd < 0 ? 9 + r() * 7 : 9.8 + r() * 2); put(r() < 0.6 ? pick(T.flower) : pick(T.bush), s, u, 0.8 + r() * 0.6); }
-  for (let i = 0; i < Math.round(7 * QB); i++) { const s = rs(), u = -(10 + r() * 9); put(pick(T.banana), s, u, 0.9 + r() * 0.5); }
-  for (let i = 0; i < Math.round(10 * QB); i++) { const s = rs(), u = -(8.8 + r() * 12); put(pick(T.fern), s, u, 0.9 + r() * 0.6); }
-  for (let i = 0; i < Math.round(110 * QV); i++) { const s = rs(), sd = r() < 0.6 ? -1 : 1, u = sd * (5.2 + r() * (sd < 0 ? 12 : 6)); put(pick(T.tuft), s, u, 0.7 + r() * 0.8); }
-  for (let i = 0; i < Math.round(30 * QV); i++) { const s = rs(), u = 11 + r() * 16; put(pick(T.dry), s, u, 0.7 + r() * 0.7); }
+  for (let i = 0; i < 9; i++) { const s = rs(), u = 11 + RD + r() * 20; pathAt(s, extras.tmp); put(pick(T.palm), s, u, 0.85 + r() * 0.45, extras.tmp.h + Math.PI / 2 + (r() - 0.5) * 1.2); }
+  for (let i = 0; i < 8; i++) { const s = rs(), u = -(10 + RD + r() * 7); pathAt(s, extras.tmp); put(pick(T.palm), s, u, 0.85 + r() * 0.4, extras.tmp.h - Math.PI / 2 + (r() - 0.5) * 1.2); }
+  for (let i = 0; i < Math.round(105 * QV); i++) { const s = rs(), u = -(16 + RD + Math.pow(r(), 0.9) * 124); put(r() < 0.18 ? pick(T.palm) : pick(T.tree), s, u, 1.0 + r() * 1.0); }
+  for (let i = 0; i < Math.round(40 * QV); i++) { const s = rs(), u = -(14 + RD + r() * 120); put(pick(T.bush), s, u, 2.2 + r() * 1.8); }
+  for (let i = 0; i < Math.round(12 * QB); i++) { const s = rs(), sd = r() < 0.65 ? -1 : 1, u = sd * (RD + (sd < 0 ? 9 + r() * 7 : 9.8 + r() * 2)); put(r() < 0.6 ? pick(T.flower) : pick(T.bush), s, u, 0.8 + r() * 0.6); }
+  for (let i = 0; i < Math.round(7 * QB); i++) { const s = rs(), u = -(10 + RD + r() * 9); put(pick(T.banana), s, u, 0.9 + r() * 0.5); }
+  for (let i = 0; i < Math.round(10 * QB); i++) { const s = rs(), u = -(8.8 + RD + r() * 12); put(pick(T.fern), s, u, 0.9 + r() * 0.6); }
+  for (let i = 0; i < Math.round(110 * QV); i++) { const s = rs(), sd = r() < 0.6 ? -1 : 1, u = sd * (5.2 + RD + r() * (sd < 0 ? 12 : 6)); put(pick(T.tuft), s, u, 0.7 + r() * 0.8); }
+  for (let i = 0; i < Math.round(30 * QV); i++) { const s = rs(), u = 11 + RD + r() * 16; put(pick(T.dry), s, u, 0.7 + r() * 0.7); }
   for (let i = 0; i < 5; i++) { const s = rs(), u = 26 + r() * 30, p = worldAt(s, u), y = heightAt(s, u), sc = 0.5 + r() * 1.5; const rg2 = new THREE.DodecahedronGeometry(1, 1); S.geo(rg2, new THREE.Matrix4().compose(V3(p.x, y, p.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(r() * 3, r() * 3, 0)), V3(sc * 1.4, sc * 0.7, sc)), C(['#8d8475', '#6f6a60', '#a39882'][i % 3])); }
   const sm = new THREE.Mesh(S.build(), solidMat); sm.castShadow = true; sm.receiveShadow = true; grp.add(sm);
   const lm = new THREE.Mesh(L.build(), leafMat); lm.castShadow = true; lm.receiveShadow = true; grp.add(lm);
@@ -385,26 +386,33 @@ export function buildChunk(ci, extras) {
     const mil = (sm, u, extra) => { const m = extras.makeMillet(); const p = worldAt(sm, u); m.position.set(p.x, roadY(sm) + 1.0, p.z); grp.add(m); grp.userData.items.push({ kind: 'millet', m, s: sm, u, ...extra }); };
     if (r() < 0.9) {
       const kind = pick(['line', 'curve', 'ring']), s0 = S0 + 20 + r() * 70;
-      if (kind === 'line') { const u = pick([-2.4, 0, 2.4]); for (let j = 0; j < 6; j++) mil(s0 + j * 5, u); }
-      else if (kind === 'curve') { const u0 = pick([-1, 1]) * 2.6; for (let j = 0; j < 7; j++) mil(s0 + j * 5, u0 * Math.cos(j / 6 * Math.PI)); }
-      else { const cu = pick([-2, 0, 2]), cs = s0 + 10; for (let j = 0; j < 6; j++) mil(cs, cu, { ring: { cs, cu, a0: j / 6 * Math.PI * 2, R: 1.7 } }); }
+      if (kind === 'line') { const u = pick([-3.8, 0, 3.8]); for (let j = 0; j < 6; j++) mil(s0 + j * 5, u); }
+      else if (kind === 'curve') { const u0 = pick([-1, 1]) * 4.2; for (let j = 0; j < 7; j++) mil(s0 + j * 5, u0 * Math.cos(j / 6 * Math.PI)); }
+      else { const cu = pick([-3.4, 0, 3.4]), cs = s0 + 10; for (let j = 0; j < 6; j++) mil(cs, cu, { ring: { cs, cu, a0: j / 6 * Math.PI * 2, R: 1.7 } }); }
     }
-    if (ci > 1 && ci % 2 === 0) { const s = S0 + 8 + r() * 10; pathAt(s, extras.tmp); for (const u of [-3.3, -1.1, 1.1, 3.3]) { const m = extras.makeBox(); const p = worldAt(s, u); m.position.set(p.x, roadY(s) + 1.1, p.z); grp.add(m); grp.userData.items.push({ kind: 'box', m, s, u }); } }
+    if (ci > 1 && ci % 2 === 0) { const s = S0 + 8 + r() * 10; pathAt(s, extras.tmp); for (const u of [-5.1, -1.7, 1.7, 5.1]) { const m = extras.makeBox(); const p = worldAt(s, u); m.position.set(p.x, roadY(s) + 1.1, p.z); grp.add(m); grp.userData.items.push({ kind: 'box', m, s, u }); } }
     // turbo jump ramp across the whole road, with a line of millet in the air that only a jump can reach
     if (ci > 2 && ci % 3 === 1) {
-      const s = S0 + 100 + r() * 30, L = extras.RAMP.L, H = extras.RAMP.H; pathAt(s, extras.tmp); const p = worldAt(s, 0);
-      const m = extras.makeRamp(); m.position.set(p.x, roadY(s) - 0.02, p.z); m.rotation.y = extras.tmp.h; grp.add(m);
-      grp.userData.items.push({ kind: 'ramp', m, s, u: 0, L, H, W: extras.RAMP.W });
-      const vy = 7 + 38 * 0.12, v = 38; for (let j = 1; j <= 6; j++) { const t = j * 0.17, sj = s + L + v * t, h = H + vy * t - 10 * t * t + 0.4; if (h < 1.6) break; const mm = extras.makeMillet(); const pj = worldAt(sj, 0); mm.position.set(pj.x, roadY(sj) + h, pj.z); grp.add(mm); grp.userData.items.push({ kind: 'millet', m: mm, s: sj, u: 0, air: h }); }
+      const glide = ci % 6 === 4, s = S0 + 100 + r() * 30, L = glide ? 11 : extras.RAMP.L, H = glide ? 2.0 : extras.RAMP.H; pathAt(s, extras.tmp); const p = worldAt(s, 0);
+      const m = extras.makeRamp(extras.RAMP.W, L, H, glide); m.position.set(p.x, roadY(s) - 0.02, p.z); m.rotation.y = extras.tmp.h; grp.add(m);
+      grp.userData.items.push({ kind: 'ramp', m, s, u: 0, L, H, W: extras.RAMP.W, glide });
+      if (glide) {
+        // a weaving line of millet along the glide (same physics as the game: up at 20 m/s², then a slow 1.6 m/s sink)
+        let h = H, vy = 13, sj = s + L, t = 0; const v = 40;
+        for (let j = 0; t < 4.2; j++) { const dt = 0.05; t += dt; vy = vy > 0 ? vy - 20 * dt : Math.max(vy - 4 * dt, -1.6); h += vy * dt; sj += v * dt; if (h < 1.4) break;
+          if (j % 7 === 6 && t > 0.6) { const u = 4.5 * Math.sin(t * 1.6); const mm = extras.makeMillet(); const pj = worldAt(sj, u); mm.position.set(pj.x, roadY(sj) + h + 0.4, pj.z); grp.add(mm); grp.userData.items.push({ kind: 'millet', m: mm, s: sj, u, air: h + 0.4 }); } }
+      } else {
+        const vy = 7 + 38 * 0.12, v = 38; for (let j = 1; j <= 6; j++) { const t = j * 0.17, sj = s + L + v * t, h = H + vy * t - 10 * t * t + 0.4; if (h < 1.6) break; const mm = extras.makeMillet(); const pj = worldAt(sj, 0); mm.position.set(pj.x, roadY(sj) + h, pj.z); grp.add(mm); grp.userData.items.push({ kind: 'millet', m: mm, s: sj, u: 0, air: h }); }
+      }
     }
     else if (ci > 2 && r() < 0.75) {
       // a narrow side ramp on one lane
-      const s = S0 + 105 + r() * 30, u = pick([-2.6, 2.6]), W = 3.4, L = extras.RAMP.L * 0.8, H = extras.RAMP.H * 0.9; pathAt(s, extras.tmp); const p = worldAt(s, u);
+      const s = S0 + 105 + r() * 30, u = pick([-4.3, 4.3]), W = 4.4, L = extras.RAMP.L * 0.8, H = extras.RAMP.H * 0.9; pathAt(s, extras.tmp); const p = worldAt(s, u);
       const m = extras.makeRamp(W, L, H); m.position.set(p.x, roadY(s) - 0.02, p.z); m.rotation.y = extras.tmp.h; grp.add(m);
       grp.userData.items.push({ kind: 'ramp', m, s, u, L, H, W });
       for (let j = 1; j <= 3; j++) { const t = j * 0.2, sj = s + L + 38 * t, h = H + 10.5 * t - 10 * t * t + 0.4; const mm = extras.makeMillet(); const pj = worldAt(sj, u); mm.position.set(pj.x, roadY(sj) + h, pj.z); grp.add(mm); grp.userData.items.push({ kind: 'millet', m: mm, s: sj, u, air: h }); }
     }
-    if (r() < 0.6) { const s = S0 + 40 + r() * 40, u = (r() - 0.5) * 5; const m = extras.makePad(); const p = worldAt(s, u); pathAt(s, extras.tmp); m.position.set(p.x, roadY(s) + 0.045, p.z); m.rotation.y = extras.tmp.h; grp.add(m); grp.userData.items.push({ kind: 'pad', m, s, u }); }
+    if (r() < 0.6) { const s = S0 + 40 + r() * 40, u = (r() - 0.5) * 8; const m = extras.makePad(); const p = worldAt(s, u); pathAt(s, extras.tmp); m.position.set(p.x, roadY(s) + 0.045, p.z); m.rotation.y = extras.tmp.h; grp.add(m); grp.userData.items.push({ kind: 'pad', m, s, u }); }
   }
   scene.add(grp); return grp;
 }

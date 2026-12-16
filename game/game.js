@@ -106,11 +106,12 @@ const extras = { foamMat, makeMillet, makePad, makeBox, makeRamp, RAMP, tmp: {} 
 st.uv = 0; st.holdT = 0; st.holdDir = 0; st.driftT = 0; st.center = 0; st.air = false; st.trick = 0; st.tricked = false; st.rampY = 0;
 const ST0 = { ...st };
 const DRIFT_COLS = [null, 0x4fb2ff, 0xff9a1f, 0xd45bff];
-const driftLevel = c => c > 2.5 ? 3 : c > 1.5 ? 2 : c > 0.65 ? 1 : 0;
+const DRIFT_T = [5, 7, 9]; // seconds of drifting for blue, orange and purple sparks
+const driftLevel = c => c > DRIFT_T[2] ? 3 : c > DRIFT_T[1] ? 2 : c > DRIFT_T[0] ? 1 : 0;
 let sparkBurst = 0;
 function startDrift(dir) {
   st.drift = 1; st.dDir = dir; st.charge = 0; st.driftT = 0; st.center = 0; st.holdT = 0;
-  st.hopV = 4.2; st.hopY = 0.001; st.slip += dir * 0.12;
+  st.hopV = 2.4; st.hopY = 0.001;
   beep(220, 520, 0.09, 0.05, 'square');
 }
 function endDrift() {
@@ -381,15 +382,13 @@ function frame(now) {
   // Lift the finger, bring it back to the centre, or swing hard to the other side = mini-turbo (and, if you swing, a new drift).
   if (st.drift) {
     st.driftT += dt;
-    const rel = steerIn * st.dDir;
-    if (held && rel < 0.12) st.center += dt; else st.center = 0;
-    const swing = held && rel < -0.45;
-    if (!racing || st.air || (!held && !keyDrift) || (held && st.center > 0.3) || swing) { endDrift(); if (swing) { st.holdDir = Math.sign(steerIn); st.holdT = 0.1; } }
+    // the direction chosen at the start stays until the finger is lifted: moving the finger only slides the kart across the road
+    if (!racing || st.air || (!held && !keyDrift)) endDrift();
   }
   if (!st.drift) {
     const want = racing && held && Math.abs(steerIn) > 0.38 && st.v > 10 && !st.air;
     if (want) { if (st.holdDir === Math.sign(steerIn)) st.holdT += dt; else { st.holdDir = Math.sign(steerIn); st.holdT = 0; } } else if (!held) { st.holdT = 0; st.holdDir = 0; } else st.holdT = Math.max(0, st.holdT - dt);
-    if (racing && st.v > 10 && !st.air && (st.holdT > 0.12 || (keyDrift && Math.abs(steerIn) > 0.2))) startDrift(Math.sign(steerIn));
+    if (racing && st.v > 10 && !st.air && (st.holdT > 0.2 || (keyDrift && Math.abs(steerIn) > 0.2))) startDrift(Math.sign(steerIn));
   }
   // ---- speed ----
   let maxV = 38 * Math.min(1.12, 1 + st.seeds * 0.002);
@@ -405,13 +404,14 @@ function frame(now) {
   const HW = 3.6;
   let uVel;
   if (st.drift) {
-    const rel = clamp(st.steer * st.dDir, -0.45, 1);
-    uVel = st.dDir * (0.7 + 2.6 * rel);
+    // fixed drift pose; the finger moves the kart sideways (smoothly), it does not turn it
+    const ease = sstep(0, 0.45, st.driftT);
+    uVel = st.steer * 4.2 * clamp(st.v / 15, 0, 1) * (0.35 + 0.65 * ease);
     const lv0 = driftLevel(st.charge);
-    st.charge += dt * (0.85 + 0.6 * Math.max(0, rel)) + Math.min(dt * 1.6, Math.abs(st.steer - (st.lastSteer || 0)) * 0.5); // into the turn and swinging the finger charge faster
+    st.charge += dt;
     const lv1 = driftLevel(st.charge);
     if (lv1 > lv0) { beep([0, 1200, 1500, 1800][lv1], [0, 1500, 1900, 2300][lv1], 0.12, 0.05, 'triangle'); sparkBurst = 0.25; }
-    st.slip = lerp(st.slip, st.dDir * (0.34 + 0.2 * Math.max(0, rel)), 1 - Math.exp(-dt * 8));
+    st.slip = lerp(st.slip, st.dDir * 0.4 * ease, 1 - Math.exp(-dt * 5));
   } else { uVel = st.steer * 8 * clamp(st.v / 15, 0, 1); st.slip = lerp(st.slip, 0, 1 - Math.exp(-dt * 6)); }
   st.lastSteer = st.steer;
   if (phase === 'finish') uVel = (2.8 - st.u) * 1.2;
@@ -420,7 +420,8 @@ function frame(now) {
   st.u = clamp(st.u + st.uv * dt, -HW, HW);
   st.s += st.v * dt; st.dist += st.v * dt;
   pathAt(st.s, tmp); const roadH = tmp.h, wp0 = worldAt(st.s, st.u); st.x = wp0.x; st.z = wp0.z;
-  st.h = roadH + Math.atan2(st.uv, Math.max(st.v, 4)) * 0.8;
+  st.yawOff = lerp(st.yawOff || 0, st.drift ? 0 : Math.atan2(st.uv, Math.max(st.v, 4)) * 0.8, 1 - Math.exp(-dt * 6));
+  st.h = roadH + st.yawOff;
   fwd.set(Math.sin(st.h), 0, Math.cos(st.h));
   // ---- height, hop, attitude ----
   const gy = groundAt(st.s, st.u);
@@ -432,9 +433,9 @@ function frame(now) {
   const pitch = -Math.atan2(gF - gB, 4) * Math.cos(st.h - roadH), roll = Math.atan2(gL - gR, 1.8) * 0.6;
   const spin = st.trick > 0 ? (1 - st.trick / 0.6) * Math.PI * 2 : 0, rampP = st.rampY > 0 ? -Math.atan2(RAMP.H, RAMP.L) : 0;
   car.rotation.set(st.air ? clamp(-st.hopV * 0.025, -0.3, 0.3) : pitch + rampP, st.h + st.slip + spin, 0, 'YXZ');
-  body.rotation.z = lerp(body.rotation.z, roll - st.steer * 0.03 * Math.min(1, st.v / 20) - st.slip * 0.12, dt * 6);
-    for (const w of wheels) { w.w.rotation.x += st.v * dt / 0.36; if (w.front) w.piv.rotation.y = st.steer * 0.4 - st.slip * 0.6; }
-  st.wheelA = lerp(st.wheelA, st.steer * 1.4 + st.slip * 1.2, dt * 10);
+  body.rotation.z = lerp(body.rotation.z, roll - (st.drift ? 0 : st.steer * 0.03 * Math.min(1, st.v / 20)) - st.slip * 0.12, dt * 4);
+    for (const w of wheels) { w.w.rotation.x += st.v * dt / 0.36; if (w.front) w.piv.rotation.y = st.drift ? -st.slip * 0.7 : st.steer * 0.4 - st.slip * 0.6; }
+  st.wheelA = lerp(st.wheelA, st.drift ? st.slip * 1.6 : st.steer * 1.4 + st.slip * 1.2, dt * 8);
   steeringWheel.rotation.set(-0.5, 0, st.wheelA, 'XYZ');
   left.set(Math.cos(st.h), 0, -Math.sin(st.h));
   car.updateMatrixWorld();
@@ -443,7 +444,7 @@ function frame(now) {
   for (const w of wheels) if (!w.front) {
     const wp = new THREE.Vector3(w.x, 0.05, w.z).applyMatrix4(car.matrixWorld);
     if (lvl) for (let k = 0; k < (isMobile ? 2 : 3) + (sparkBurst > 0 ? 4 : 0); k++) emit(wp, new THREE.Vector3((Math.random() - .5) * 2.6, 1 + Math.random() * 2.6, (Math.random() - .5) * 2.6).addScaledVector(fwd, -2).addScaledVector(left, -st.dDir * 1.5), DRIFT_COLS[lvl], 0.36 + lvl * 0.08, 0.32, true, 9, k === 0);
-    else if (st.drift && Math.random() < 0.5) emit(wp, new THREE.Vector3((Math.random() - .5) * 2, 0.8 + Math.random(), (Math.random() - .5) * 2).addScaledVector(fwd, -2), 0xfff2c0, 0.18, 0.22, true, 9);
+    else if (st.drift && Math.random() < 0.45) emit(wp, new THREE.Vector3((Math.random() - .5) * 1.5, 0.5 + Math.random() * 0.8, (Math.random() - .5) * 1.5).addScaledVector(fwd, -1.5), 0xe8e8e8, 0.7, 0.7, false, -0.4);
     if ((st.drift && Math.random() < 0.6) || (offroad && st.v > 8 && Math.random() < 0.5)) emit(wp, new THREE.Vector3(Math.random() - .5, 0.6 + Math.random(), Math.random() - .5).addScaledVector(fwd, -1), offroad ? 0xd9c9a0 : 0xdddddd, 0.9, 0.9, false, -0.5);
   }
   for (const f of flames) { const s = st.boost > 0 || frenzyT > 0 ? 1 + Math.random() * 0.4 : 0.001; f.scale.set(s, s, s * (1.2 + Math.random() * 0.6)); }
@@ -566,7 +567,7 @@ function frame(now) {
   // ---- camera ----
   const loc = (x, y, z, out) => out.copy(carW).addScaledVector(left, x).addScaledVector(fwd, z).add(tv.set(0, y, 0));
   let stiff = 6;
-  camYaw = lerp(camYaw, st.h + st.slip * 0.45, 1 - Math.exp(-dt * 4));
+  camYaw = lerp(camYaw, st.h + st.slip * 0.35, 1 - Math.exp(-dt * 3));
   if (phase === 'finish') { const c = worldAt(sGoal + 40, -7); camTarget.set(c.x, roadY(sGoal + 40) + 6.5, c.z); if (finishT < 2.5) { loc(-5, 3.5, -8, camTarget); } if (fin && fin.kind === 'sad' && fin.verdict && finishT - fin.vT > 3) { const c2 = worldAt(st.s + 5, st.u - 4); camTarget.set(c2.x, st.y + 2.6, c2.z); } lookTarget.copy(carW).add(tv.set(0, 1.5, 0)); if (nestW) { const nb = nest.userData.base.clone().add(tv.set(0, 7, 0)); lookTarget.lerp(nb, sstep(0.5, 3, finishT) * 0.7 * (fin && fin.kind === 'sad' && fin.verdict ? 1 - sstep(2.5, 4.5, finishT - fin.vT) : 1)); } stiff = 1.8; }
   else if (camMode === 0) {
     const look = clamp(-driver.yaw / 2.3, 0, 1) - clamp(passenger.yaw / 2.2, 0, 1);

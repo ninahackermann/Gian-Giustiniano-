@@ -11,7 +11,7 @@ Nella schermata iniziale (il sole sorge e tramonta sul mare, le calopsite volano
 | --- | --- | --- |
 | Partenza turbo (tieni premuto quando compare il **2** del conto alla rovescia) | Spazio / ↑ | tieni premuto lo schermo |
 | Sposta l'auto tra le corsie | ← → / A D | scorri il dito a destra/sinistra (niente pulsanti) |
-| Derapata (in curva; scintille blu, arancioni, viola; rilascia per il turbo) | Spazio / Shift | come in Mario Kart Tour: con il dito giù spostalo di lato e l'auto salta subito in derapata; spingere verso la curva o far oscillare il dito carica più in fretta (blu → arancione → viola); alza il dito o torna al centro per il mini-turbo; spostando il dito dall'altra parte parte il turbo e una nuova derapata |
+| Derapata (in curva; scintille blu, arancioni, viola; rilascia per il turbo) | Spazio / Shift | come in Mario Kart Tour: con il dito giù spostalo di lato e l'auto entra morbida in derapata; il verso scelto resta fisso finché non alzi il dito, e muovendo il dito l'auto si sposta solo di lato. Le scintille blu arrivano dopo 5 s di derapata (arancioni a 7 s, viola a 9 s); alza il dito per il mini-turbo |
 | Usa oggetto | E / X | scorri in su o tocca gli oggetti in alto |
 | Acrobazia in volo sui trampolini | Spazio / ↑ | tocca o scorri lo schermo mentre l'auto è in aria |
 | Visuale, ora del giorno, audio e musica | C, T, M | pulsanti a destra (audio anche nella schermata iniziale) |

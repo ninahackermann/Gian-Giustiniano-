@@ -39,7 +39,7 @@ const cycleTime = () => { timeIdx = (timeIdx + 1) % TIMES.length; flash(applyTim
 const toggleSound = () => { soundOn = !soundOn; $('bSnd').textContent = soundOn ? '🔊' : '🔇'; if (eng) eng.master.gain.value = soundOn ? 0.5 : 0; };
 addEventListener('keydown', e => {
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
-  if (!keys[e.code]) { if (e.code === 'KeyC') cycleCam(); if (e.code === 'KeyT') cycleTime(); if (e.code === 'KeyM') toggleSound(); if (phase === 'menu' && e.code === 'Enter') $('go').click(); if (phase === 'race' && (e.code === 'KeyE' || e.code === 'KeyX')) useItem(); }
+  if (!keys[e.code]) { if (e.code === 'KeyC') cycleCam(); if (e.code === 'KeyT') cycleTime(); if (e.code === 'KeyM') toggleSound(); if (phase === 'menu' && e.code === 'Enter') { if ($('start').dataset.screen === 'title') $('toModes').click(); else $('go').click(); } if (phase === 'race' && (e.code === 'KeyE' || e.code === 'KeyX')) useItem(); }
   keys[e.code] = true;
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
@@ -113,13 +113,15 @@ respawnPod(0, 0); respawnPod(1, 200);
 function splash(p) { for (let i = 0; i < 12; i++) emit(tv.set(p.x + (Math.random() - .5), 0.2, p.z + (Math.random() - .5)), new THREE.Vector3((Math.random() - .5) * 2.5, 2 + Math.random() * 3.5, (Math.random() - .5) * 2.5), 0xffffff, 0.7, 1, false, 9.8); }
 
 // ---------- touch steering (drag a finger anywhere, Mario Kart Tour style) ----------
-// drag left/right to steer; drag hard to one side at speed and the car hops into a drift that lasts while the finger stays down;
-// lift the finger (or swing hard the other way) to fire the mini-turbo. A quick swipe up uses the item.
+// Mario Kart Tour "manual drift": while the car is moving, keep a finger on the screen and slide it left/right to steer.
+// Touching hops the car; sliding to a side while the finger is down puts it into a drift that lasts as long as the
+// finger stays down. Sliding into the curve (and wiggling left-right) charges blue → orange → purple sparks;
+// lift the finger to fire the mini-turbo. A quick swipe up uses the item.
 const tp = { id: null, x0: 0, y0: 0, t0: 0, steer: 0, drift: false, swiped: false };
 renderer.domElement.addEventListener('pointerdown', e => { if (phase !== 'race' || tp.id !== null) return; Object.assign(tp, { id: e.pointerId, x0: e.clientX, y0: e.clientY, t0: performance.now(), steer: 0, drift: false, swiped: false }); });
 addEventListener('pointermove', e => {
   if (e.pointerId !== tp.id) return;
-  const range = Math.min(innerWidth, 900) * 0.16; let dx = e.clientX - tp.x0;
+  const range = Math.min(innerWidth, 900) * 0.14; let dx = e.clientX - tp.x0;
   if (dx > range) { tp.x0 = e.clientX - range; dx = range; } else if (dx < -range) { tp.x0 = e.clientX + range; dx = -range; }
   tp.steer = -dx / range;
   const dy = e.clientY - tp.y0;
@@ -227,12 +229,12 @@ function resetRace() {
   Object.assign(st, ST0); slots = [null, null, null]; roll = 0; magnetT = ibiscoT = 0; renderSlots(); $('seedN').textContent = 0;
   for (const f of flies) f.visible = false;
   phase = 'menu'; started = false; raceT = 0; birdsHome = false; camYaw = st.h; firstCam = true; camMode = 0;
-  updateChunks(true); renderDist(); $('result').classList.add('hide'); $('start').classList.remove('hide');
+  updateChunks(true); renderDist(); $('result').classList.add('hide'); $('start').dataset.screen = 'modes'; $('start').classList.remove('hide');
 }
 $('again').onclick = resetRace;
 
 // ---------- loop ----------
-let last = performance.now(), T = 0, turnTimer = 6, turnState = null, pTurnTimer = 11, pTurn = null, chirpT = 2, cheerT = 0;
+let chat = null, chatT = 6, last = performance.now(), T = 0, turnTimer = 6, turnState = null, pTurnTimer = 11, pTurn = null, chirpT = 2, cheerT = 0;
 const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), camTarget = new THREE.Vector3(), lookTarget = new THREE.Vector3();
 let camYaw = st.h, firstCam = true;
 applyTime(0);
@@ -250,8 +252,7 @@ function frame(now) {
   if (phase === 'finish') { st.v = Math.max(0, st.v - 9 * dt); finishT += dt; }
   const brake = false;
   const lf = keys.ArrowLeft || keys.KeyA || pad.L, rt = keys.ArrowRight || keys.KeyD || pad.R;
-  if (tp.id !== null && !tp.drift && !st.drift && Math.abs(tp.steer) > 0.78 && st.v > 11) tp.drift = true;
-  if (tp.drift && st.drift && tp.steer * st.dDir < -0.7) tp.drift = false;
+  tp.drift = tp.id !== null && !tp.swiped; // a finger held on the screen is the drift button
   const driftBtn = racing && (keys.Space || keys.ShiftLeft || keys.ShiftRight || keys.KeyZ || pad.D || pad.D2 || tp.drift);
   const steerIn = racing ? clamp((lf ? 1 : 0) - (rt ? 1 : 0) + tp.steer, -1, 1) : 0;
   st.steer = lerp(st.steer, steerIn, 1 - Math.exp(-dt * 10));
@@ -259,7 +260,7 @@ function frame(now) {
   // ---- drift: hop, then slide while held; release for a turbo ----
   if (driftBtn && !st.drift && !st.wasDrift && st.hopY <= 0.001 && st.v > 2) { st.hopV = 3.4; st.hopY = 0.001; }
   st.wasDrift = driftBtn;
-  if (driftBtn && !st.drift && Math.abs(steerIn) > 0 && st.v > 11) { st.drift = 1; st.dDir = Math.sign(steerIn); st.charge = 0; }
+  if (driftBtn && !st.drift && Math.abs(steerIn) > 0.22 && st.v > 11) { st.drift = 1; st.dDir = Math.sign(steerIn); st.charge = 0; }
   if (st.drift && (!driftBtn || st.v < 8)) {
     const lvl = driftLevel(st.charge);
     if (lvl && st.v >= 8) { st.boost = Math.max(st.boost, [0, 0.7, 1.25, 1.9][lvl]); flash(['', 'Turbo!', 'Super turbo!', 'Ultra turbo!'][lvl], ['', '#7cc8ff', '#ffb347', '#e08bff'][lvl]); beep(300, 900, 0.35, 0.08, 'sawtooth'); cheerT = 1.4; }
@@ -285,7 +286,7 @@ function frame(now) {
   if (st.drift) {
     const into = st.steer * st.dDir;
     yawRate = st.dDir * (0.85 + 0.55 * into) * 1.15;
-    st.charge += dt * (1 + 0.8 * Math.max(0, into)) + Math.abs(st.steer - (st.lastSteer || 0)) * 0.25; // a little waggle charges faster, as in the kart games
+    st.charge += dt * (1 + 0.8 * Math.max(0, into)) + Math.abs(st.steer - (st.lastSteer || 0)) * 0.6; // a little waggle charges faster, as in the kart games
     st.slip = lerp(st.slip, st.dDir * (0.38 + 0.12 * into), dt * 6);
   } else { yawRate = st.steer * 1.55 / (1 + Math.abs(st.v) / 70) * vf; st.slip = lerp(st.slip, 0, dt * 6); }
   st.lastSteer = st.steer; st.h += yawRate * dt;
@@ -371,11 +372,29 @@ function frame(now) {
   if (!pTurn && pTurnTimer < 0 && !turnState) pTurn = { t: 0, dur: 3 + Math.random() };
   if (pTurn) { pTurn.t += dt; const k = pTurn.t / pTurn.dur; passenger.yaw = 2.2 * sstep(0, 0.25, k) * sstep(1, 0.75, k); passenger.tw = 0.5 * Math.sin(Math.min(1, k) * Math.PI); passenger.wave = sstep(0.15, 0.35, k) * sstep(0.95, 0.7, k); if (k >= 1) { pTurn = null; pTurnTimer = 9 + Math.random() * 8; } }
   else { passenger.yaw = 0.45 * Math.sin(T * 0.23) * (0.5 + 0.5 * Math.sin(T * 0.11)) + st.steer * 0.2; passenger.tw = 0; passenger.wave = 0; }
+  // ---- little scenes so they are never still: chatting, pointing at dolphins, one-handed driving ----
+  chatT -= dt;
+  if (!chat && chatT < 0 && !turnState && !pTurn && phase !== 'menu') chat = { t: 0, dur: 5 + Math.random() * 2, first: Math.random() < 0.5 ? driver : passenger };
+  driver.talk = passenger.talk = 0; driver.laugh = lerp(driver.laugh, 0, dt * 3); passenger.laugh = lerp(passenger.laugh, 0, dt * 3);
+  if (chat) {
+    chat.t += dt; const k = chat.t / chat.dur, look = sstep(0, 0.12, k) * sstep(1, 0.85, k);
+    driver.yaw = lerp(driver.yaw, -0.7 + Math.sin(T * 0.8) * 0.1, look * (st.drift ? 0.3 : 0.7)); passenger.yaw = lerp(passenger.yaw, 0.8, look);
+    const second = chat.first === driver ? passenger : driver;
+    if (k > 0.08 && k < 0.45) chat.first.talk = 1; else if (k > 0.45 && k < 0.8) second.talk = 1; else if (k >= 0.8) { driver.laugh = passenger.laugh = 1; }
+    if (k >= 1) { chat = null; chatT = 7 + Math.random() * 8; }
+  }
+  let seaShow = 0; for (const d of dolphins) if (d.visible && d.position.distanceTo(carW) < 140) seaShow = 1;
+  passenger.point = lerp(passenger.point, seaShow && !chat && !pTurn ? 1 : 0, dt * 3);
+  if (passenger.point > 0.05) passenger.yaw = lerp(passenger.yaw, 1.15, passenger.point);
+  driver.relax = lerp(driver.relax, !st.drift && Math.abs(st.steer) < 0.3 && !turnState && Math.sin(T * 0.13) > 0.2 ? 1 : 0, dt * 2.5);
   cheerT = Math.max(0, cheerT - dt);
   const cheer = sstep(0, 0.25, cheerT);
   for (const p of [driver, passenger]) {
     p.cheer = lerp(p.cheer, cheer, dt * 8);
-    p.torso.rotation.y = p.tw; p.head.rotation.y = p.yaw - p.tw * 0.2; p.head.rotation.x = -0.05 + 0.04 * Math.sin(T * 2.1 + p.o.x) - p.cheer * 0.15;
+    p.torso.rotation.y = p.tw; p.head.rotation.y = p.yaw - p.tw * 0.2;
+    p.head.rotation.x = -0.05 + (p === driver ? 0.035 * Math.sin(T * 7.4) : 0.025 * Math.sin(T * 2.1)) - p.cheer * 0.15 - p.laugh * 0.12 * Math.abs(Math.sin(T * 9)) + p.talk * 0.03 * Math.sin(T * 11);
+    p.head.rotation.z = (p === passenger ? 0.06 * Math.sin(T * 0.7) : 0.03 * Math.sin(T * 3.7)) - st.steer * 0.08 * Math.min(1, st.v / 15);
+    p.P.rotation.x = lerp(p.P.rotation.x, st.boost > 0 ? -0.12 : 0, dt * 5);
     p.P.rotation.z = lerp(p.P.rotation.z, st.steer * 0.12 * Math.min(1, st.v / 15) + st.slip * 0.25, dt * 6);
     p.P.position.y = 0.68 + Math.sin(T * 11 + p.o.x) * 0.004 * st.v / 20 + (offroad ? (Math.random() - 0.5) * 0.02 : 0);
     for (const e of p.eyes) e.rotation.y = lerp(e.rotation.y, st.steer * 0.25, dt * 5);

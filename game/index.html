@@ -70,16 +70,30 @@ button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
 #hint{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);font-size:13px;font-weight:800;opacity:.9;text-shadow:0 1px 6px rgba(0,0,0,.6);white-space:nowrap}
 @media (hover:none){#hint{display:none}}
 @media (hover:hover) and (pointer:fine){#pad{display:none}}
-#start{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(180deg,#25b6d9 0%,#0b86b3 50%,#f3e7c9 50.2%,#efdcb2 100%);z-index:5;transition:opacity .8s}
+#start{position:fixed;inset:0;display:grid;place-items:center;background:#1689cf;z-index:5;transition:opacity .8s}
+#homeBg{position:fixed;inset:0;width:100%;height:100%;display:block}
 #start.hide{opacity:0;pointer-events:none}
 #start{overflow-y:auto}
 @media (max-width:700px){#hud.racing #brand{display:none}#prog{width:44vw}}
-#card{text-align:center;padding:24px;max-width:600px}
+#card{position:relative;text-align:center;padding:24px;max-width:600px;width:100%}
+#start[data-screen=title] #s2,#start[data-screen=modes] #s1{display:none}
+#s1{animation:fadeUp .6s ease-out both}#s2{animation:fadeUp .45s ease-out both}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+#card .tag{font-size:18px;margin:8px auto 26px}
+#toModes{font-size:20px;min-height:62px;padding:0 30px;border-radius:32px;background:linear-gradient(180deg,#ffd84a,#ffb11f);color:#5a2a00;box-shadow:0 6px 0 #c9780c,0 12px 30px rgba(0,0,0,.25);animation:breathe 2.2s ease-in-out infinite}
+@keyframes breathe{50%{transform:scale(1.05)}}
+#toModes:active{transform:translateY(4px);box-shadow:0 2px 0 #c9780c}
+#s2 h2{font:900 26px Nunito,sans-serif;margin:0 0 4px;text-shadow:0 2px 8px rgba(0,0,0,.35)}
+#s2 .sub{margin:0 auto 14px;font-size:15px}
+.glass{background:rgba(255,255,255,.16);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.35);border-radius:24px;padding:18px 16px}
+#back{background:rgba(255,255,255,.75);margin-right:8px}
+#how{font-size:14px;font-weight:700;line-height:1.5;margin:14px auto 0;max-width:34em;text-shadow:0 1px 6px rgba(0,0,0,.45)}
 #card h1{font-family:Pacifico,cursive;font-weight:400;font-size:clamp(44px,9vw,84px);margin:0;line-height:1.05;text-shadow:0 4px 0 #e0352b,0 10px 30px rgba(0,0,0,.25)}
 #card p{font-size:17px;font-weight:700;margin:14px auto 22px;max-width:30em;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.3)}
 #go{font-size:20px;padding:0 34px;min-height:56px;background:#e0352b;color:#fff;border-radius:30px}
-#keys{margin-top:18px;font-size:14px;font-weight:800;color:#5b3d12;line-height:1.7}
-#keys b{background:#fff8e6;border-radius:6px;padding:1px 7px;border:1px solid #d8c39a}
+#keys{margin-top:12px;font-size:13px;font-weight:800;color:#fff;line-height:1.8;text-shadow:0 1px 6px rgba(0,0,0,.5)}
+@media (hover:none){#keys{display:none}}
+#keys b{background:#fff8e6;color:#5b3d12;text-shadow:none;border-radius:6px;padding:1px 7px;border:1px solid #d8c39a}
 #plate{display:inline-flex;align-items:stretch;border:2px solid #222;border-radius:6px;background:#fff;color:#111;font:800 26px 'Arial Black',Nunito,sans-serif;letter-spacing:.12em;overflow:hidden;margin-bottom:10px}
 #plate i{background:#003399;width:22px}
 #plate b{padding:2px 12px}
@@ -88,19 +102,26 @@ button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"}}</script>
 </head>
 <body>
-<div id="start"><div id="card">
-<div id="plate"><i></i><b>PULLI</b><i></i></div>
-<h1>Island Drive</h1>
-<p>Raggiungi il nido delle calopsite lungo la costa tropicale. Al via tieni premuto sul <b>2</b> per la partenza turbo, poi l'auto va da sola: trascina il dito per sterzare, trascina forte in curva per derapare e alza il dito per il turbo. Prendi i cubi <b>?</b>: tre oggetti uguali scatenano la <b>Frenesia</b>!</p>
-<p style="margin:6px 0 8px;font-weight:800">Quanto è lontano il nido delle calopsite?</p>
-<div id="dist">
- <button data-sec="60">Sprint · 1 min<small></small></button>
- <button data-sec="100">Classica · 1:40<small></small></button>
- <button data-sec="180">Lunga · 3 min<small></small></button>
- <button data-sec="300">Maratona · 5 min<small></small></button>
+<div id="start" data-screen="title"><canvas id="homeBg"></canvas><div id="card">
+<div id="s1">
+ <div id="plate"><i></i><b>PULLI</b><i></i></div>
+ <h1>Island Drive</h1>
+ <p class="tag">Corri lungo la costa tropicale fino al nido delle calopsite!</p>
+ <button id="toModes">Scegli la modalità di gioco</button>
 </div>
-<button id="go">Parti!</button>
-<div id="keys"><b>← →</b> sterza · <b>Spazio</b> derapata (tieni in curva, rilascia per il turbo) · <b>E</b> usa oggetto<br>Al via: tieni <b>Spazio</b> o <b>↑</b> sul 2 · <b>C</b> visuale · <b>T</b> ora del giorno · <b>M</b> audio</div>
+<div id="s2"><div class="glass">
+ <h2>Scegli la modalità</h2>
+ <p class="sub">Quanto è lontano il nido delle calopsite?</p>
+ <div id="dist">
+  <button data-sec="60">Sprint · 1 min<small></small></button>
+  <button data-sec="100">Classica · 1:40<small></small></button>
+  <button data-sec="180">Lunga · 3 min<small></small></button>
+  <button data-sec="300">Maratona · 5 min<small></small></button>
+ </div>
+ <button id="back">← Indietro</button><button id="go">Parti!</button>
+ <p id="how">Al via tieni premuto sul <b>2</b> per la partenza turbo. Poi tieni il dito sullo schermo e spostalo a destra e sinistra: in curva l'auto derapa, alza il dito per il turbo. Tre oggetti uguali dai cubi <b>?</b> scatenano la <b>Frenesia</b>!</p>
+ <div id="keys"><b>← →</b> sterza · <b>Spazio</b> derapata (tieni in curva, rilascia per il turbo) · <b>E</b> usa oggetto<br>Al via: tieni <b>Spazio</b> o <b>↑</b> sul 2 · <b>C</b> visuale · <b>T</b> ora del giorno · <b>M</b> audio</div>
+</div></div>
 </div></div>
 <div id="hud">
  <div id="top">
@@ -132,6 +153,7 @@ button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
  <button id="again">Gioca ancora</button>
 </div></div>
 <div id="err"></div>
+<script type="module" src="./home.js"></script>
 <script type="module" src="./game.js"></script>
 </body>
 </html>

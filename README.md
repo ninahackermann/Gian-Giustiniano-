@@ -11,9 +11,10 @@ Nella schermata iniziale (il sole sorge e tramonta sul mare, le calopsite volano
 | --- | --- | --- |
 | Partenza turbo (tieni premuto quando compare il **2** del conto alla rovescia) | Spazio / ↑ | tieni premuto lo schermo |
 | Sposta l'auto tra le corsie | ← → / A D | scorri il dito a destra/sinistra (niente pulsanti) |
-| Derapata (in curva; scintille blu, arancioni, viola; rilascia per il turbo) | Spazio / Shift | come in Mario Kart Tour: tieni la sterzata per circa mezzo secondo e l'auto salta in derapata da sola; resta in derapata finché tieni giù il dito; sterzare verso l'interno e muovere il dito avanti e indietro carica più in fretta; alza il dito per il turbo |
+| Derapata (in curva; scintille blu, arancioni, viola; rilascia per il turbo) | Spazio / Shift | come in Mario Kart Tour: con il dito giù spostalo di lato e l'auto salta subito in derapata; spingere verso la curva o far oscillare il dito carica più in fretta (blu → arancione → viola); alza il dito o torna al centro per il mini-turbo; spostando il dito dall'altra parte parte il turbo e una nuova derapata |
 | Usa oggetto | E / X | scorri in su o tocca gli oggetti in alto |
-| Visuale, ora del giorno, audio | C, T, M | pulsanti a destra |
+| Acrobazia in volo sui trampolini | Spazio / ↑ | tocca o scorri lo schermo mentre l'auto è in aria |
+| Visuale, ora del giorno, audio e musica | C, T, M | pulsanti a destra (audio anche nella schermata iniziale) |
 
 Dopo il via l'auto accelera da sola e non si ferma mai. La guida è semi-automatica (smart steering): l'auto segue la strada da sola, anche nei tratti sul mare, e rallenta lo spostamento prima del bordo, così non ci sbatte mai.
 
@@ -24,3 +25,10 @@ Tutte le calopsite del percorso volano dalla mamma; i due ragazzi consegnano il 
 - ⭐–⭐⭐: la mamma prende il nido e vola via sul mare; i due ragazzi si abbracciano e piangono. Se premi troppo presto durante il conto alla rovescia, l'auto si ingolfa per un attimo.
 
 Le spighe di miglio brillano e suonano come monete quando le prendi. I cubi **?** danno tre oggetti: 🥥 cocco turbo, 🧲 calamita per il miglio, 🌺 ibisco magico (velocità extra), 🌾 spiga d'oro. Se escono tre oggetti uguali parte la **Frenesia** per 15 secondi: l'auto diventa arcobaleno, sputa miglio a raffica e le calopsite si radunano felici attorno all'auto.
+
+### Trampolini, musica e colori
+- Ogni ~500 m c'è un **trampolino turbo** che attraversa tutta la strada, con una fila di miglio in aria. Atterrando prendi un turbo; se fai l'acrobazia in volo (tocco o scorrimento) il turbo è più forte.
+- La **musica** è pop estivo strumentale (tropical house, reggaeton, steel pan e marimba) composta in tempo reale dal gioco con Web Audio, senza voci: un brano per il menu, tre brani di corsa scelti a caso, uno festoso e uno triste per il finale. Con la Frenesia accelera e si arricchisce.
+- Su iPhone l'audio si sblocca al primo tocco anche con il tasto silenzioso attivo.
+- Colori saturi e caldi con una correzione colore dedicata.
+- A fine partita: **Gioca ancora** o **Schermata principale**.

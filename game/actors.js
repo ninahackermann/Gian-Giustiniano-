@@ -484,6 +484,37 @@ const padMat = new THREE.MeshBasicMaterial({ map: padTex, transparent: true, dep
 const padGeo = new THREE.PlaneGeometry(3.0, 4.0).rotateX(-Math.PI / 2);
 export function makePad() { const m = new THREE.Mesh(padGeo, padMat); m.userData.keep = true; return m; }
 
+// ======================= TURBO JUMP RAMP =======================
+export const rampTex = canvasTex(256, 256, (g, w, h) => {
+  const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, '#1d5cff'); gr.addColorStop(0.5, '#3fa9ff'); gr.addColorStop(1, '#1d5cff');
+  g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#ffe14d'; g.strokeStyle = '#ff8a00'; g.lineWidth = 6;
+  for (const y0 of [24, 152]) { g.beginPath(); g.moveTo(40, y0 + 80); g.lineTo(128, y0); g.lineTo(216, y0 + 80); g.lineTo(216, y0 + 112); g.lineTo(128, y0 + 40); g.lineTo(40, y0 + 112); g.closePath(); g.fill(); g.stroke(); }
+  g.fillStyle = '#fff'; g.fillRect(0, 0, 14, h); g.fillRect(w - 14, 0, 14, h);
+});
+rampTex.wrapT = THREE.RepeatWrapping; rampTex.repeat.set(1, 2);
+const rampMat = new THREE.MeshStandardMaterial({ map: rampTex, emissiveMap: rampTex, emissive: 0xffffff, emissiveIntensity: 0.35, roughness: 0.35, metalness: 0.1 });
+const rampSide = new THREE.MeshStandardMaterial({ color: 0xff3b5c, roughness: 0.4, metalness: 0.2, side: THREE.DoubleSide });
+export const RAMP = { L: 8, H: 1.35, W: 9.4 };
+const rampGeo = (() => {
+  const { L, H, W } = RAMP, x0 = -W / 2, x1 = W / 2;
+  const g = new THREE.BufferGeometry();
+  // top slope (textured), back wall, two sides
+  const P = [x0, 0, 0, x1, 0, 0, x1, H, L, x0, H, L, /* back */ x0, H, L, x1, H, L, x1, 0, L, x0, 0, L, /* sides */ x0, 0, 0, x0, H, L, x0, 0, L, x1, 0, 0, x1, 0, L, x1, H, L];
+  const U = [0, 0, 1, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 0.05, 0, 0.05, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
+  g.setIndex([0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7, 8, 9, 10, 11, 12, 13]); g.addGroup(0, 6, 0); g.addGroup(6, 12, 1); g.computeVertexNormals(); return g;
+})();
+export function makeRamp() {
+  const g = new THREE.Group(), m = new THREE.Mesh(rampGeo, [rampMat, rampSide]); m.userData.keep = true; m.castShadow = true; m.receiveShadow = true; g.add(m);
+  // red and white side rails and two flags at the lip
+  const rail = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.25, RAMP.L * 1.03), rampSide); rail.userData.keep = false;
+  for (const sx of [-1, 1]) { const r = rail.clone(); r.position.set(sx * RAMP.W / 2, RAMP.H / 2 + 0.12, RAMP.L / 2); r.rotation.x = -Math.atan2(RAMP.H, RAMP.L); g.add(r);
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.2, 6), std(0xffffff, 0.4)); pole.position.set(sx * (RAMP.W / 2 + 0.2), RAMP.H + 1.1, RAMP.L); g.add(pole);
+    const flag = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.55), new THREE.MeshStandardMaterial({ color: 0xffe14d, side: THREE.DoubleSide, emissive: 0x553300 })); flag.position.set(sx * (RAMP.W / 2 + 0.2) - sx * 0.45, RAMP.H + 1.95, RAMP.L); g.add(flag); }
+  return g;
+}
+
 // ======================= ITEM BOX =======================
 const boxTex = canvasTex(256, 256, (g, w, h) => {
   const gr = g.createLinearGradient(0, 0, w, h); ['#ff4d6d', '#ffb13b', '#ffe14d', '#5ee07a', '#4db8ff', '#b46bff'].forEach((c, i, a) => gr.addColorStop(i / (a.length - 1), c));

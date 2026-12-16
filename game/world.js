@@ -383,6 +383,13 @@ export function buildChunk(ci, extras) {
   if (ci > 0) {
     for (let k = 0; k < 2; k++) { const s0 = rs(), u0 = (r() - 0.5) * 6, du = (r() - 0.5) * 0.5; for (let j = 0; j < 5; j++) { const s = s0 + j * 6, u = clamp(u0 + du * j * 2, -3.6, 3.6); const m = extras.makeMillet(); const p = worldAt(s, u); m.position.set(p.x, roadY(s) + 1.0, p.z); grp.add(m); grp.userData.items.push({ kind: 'millet', m, s, u }); } }
     if (ci > 1 && ci % 2 === 0) { const s = rs(); pathAt(s, extras.tmp); for (const u of [-3.3, -1.1, 1.1, 3.3]) { const m = extras.makeBox(); const p = worldAt(s, u); m.position.set(p.x, roadY(s) + 1.1, p.z); grp.add(m); grp.userData.items.push({ kind: 'box', m, s, u }); } }
+    // turbo jump ramp across the whole road, with a line of millet in the air that only a jump can reach
+    if (ci > 2 && ci % 3 === 1) {
+      const s = S0 + 40 + r() * 60, L = extras.RAMP.L, H = extras.RAMP.H; pathAt(s, extras.tmp); const p = worldAt(s, 0);
+      const m = extras.makeRamp(); m.position.set(p.x, roadY(s) - 0.02, p.z); m.rotation.y = extras.tmp.h; grp.add(m);
+      grp.userData.items.push({ kind: 'ramp', m, s, u: 0, L, H });
+      const vy = 7 + 38 * 0.12, v = 38; for (let j = 1; j <= 6; j++) { const t = j * 0.17, sj = s + L + v * t, h = H + vy * t - 10 * t * t + 0.4; if (h < 1.6) break; const mm = extras.makeMillet(); const pj = worldAt(sj, 0); mm.position.set(pj.x, roadY(sj) + h, pj.z); grp.add(mm); grp.userData.items.push({ kind: 'millet', m: mm, s: sj, u: 0, air: h }); }
+    }
     if (r() < 0.8) { const s = rs(), u = (r() - 0.5) * 5; const m = extras.makePad(); const p = worldAt(s, u); pathAt(s, extras.tmp); m.position.set(p.x, roadY(s) + 0.045, p.z); m.rotation.y = extras.tmp.h; grp.add(m); grp.userData.items.push({ kind: 'pad', m, s, u }); }
   }
   scene.add(grp); return grp;

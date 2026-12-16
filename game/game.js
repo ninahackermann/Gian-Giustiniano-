@@ -1,26 +1,44 @@
 import * as THREE from 'three';
 import { isMobile, $, lerp, clamp, sstep, renderer, scene, camera, DS, pathAt, worldAt, project, roadY, heightAt, groundAt } from './core.js';
 import { chunks, CH, buildChunk, boats, foamMat, water, floor, sky, clouds, sun, sunDir, waterU, swayU, applyTime, TIMES } from './world.js';
-import { car, body, wheels, steeringWheel, flames, driver, passenger, poseArms, birds, dolphins, emit, updateParts, makeMillet, makePad, padTex, paint, boxMat, makeBox, makeGoal, makeNest, extraBirds } from './actors.js';
+import { createMusic } from './music.js';
+import { car, body, wheels, steeringWheel, flames, driver, passenger, poseArms, birds, dolphins, emit, updateParts, makeMillet, makePad, padTex, paint, boxMat, makeBox, makeGoal, makeNest, extraBirds, makeRamp, RAMP, rampTex } from './actors.js';
 
 const showErr = m => { const e = $('err'); e.style.display = 'block'; e.textContent = 'Errore: ' + m; };
 addEventListener('error', e => showErr(e.message));
 
 // ---------- audio ----------
-let AC = null, eng = null, soundOn = true;
+let AC = null, eng = null, soundOn = localStorage.getItem('pulli_snd') !== '0', music = null, silentEl = null;
+// iPhone: Web Audio is muted by the silent switch unless the page also plays a media element,
+// and the audio session is "playback". Both happen on the first touch.
+function silentWav() { const n = 4410, b = new ArrayBuffer(44 + n * 2), v = new DataView(b), w = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 44100, true); v.setUint32(28, 88200, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
+  return URL.createObjectURL(new Blob([b], { type: 'audio/wav' })); }
+function unlockAudio() {
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+  if (!silentEl) { try { silentEl = new Audio(silentWav()); silentEl.loop = true; silentEl.setAttribute('playsinline', ''); silentEl.volume = 0.01; } catch (e) {} }
+  if (silentEl && silentEl.paused) silentEl.play().catch(() => {});
+  initAudio(); if (AC && AC.state !== 'running') AC.resume().catch(() => {});
+  if (music && !music.name) music.play(phase === 'menu' ? 'menu' : 'race');
+}
+for (const ev of ['pointerdown', 'touchend', 'keydown', 'click']) addEventListener(ev, unlockAudio, { capture: true });
+document.addEventListener('visibilitychange', () => { if (!AC) return; if (document.hidden) AC.suspend(); else AC.resume(); });
 function initAudio() {
+  if (AC) return;
   try {
     AC = new (window.AudioContext || window.webkitAudioContext)();
     const master = AC.createGain(); master.gain.value = 0.5; master.connect(AC.destination);
     const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 500; lp.connect(master);
-    const eg = AC.createGain(); eg.gain.value = 0.07; eg.connect(lp);
+    const eg = AC.createGain(); eg.gain.value = 0.045; eg.connect(lp);
     const o1 = AC.createOscillator(); o1.type = 'sawtooth'; const o2 = AC.createOscillator(); o2.type = 'square'; o1.connect(eg); o2.connect(eg); o1.start(); o2.start();
     const nb = AC.createBuffer(1, AC.sampleRate * 3, AC.sampleRate), d = nb.getChannelData(0); let l = 0; for (let i = 0; i < d.length; i++) { l = (l + 0.02 * (Math.random() * 2 - 1)) / 1.02; d[i] = l * 3.5; }
     const ns = AC.createBufferSource(); ns.buffer = nb; ns.loop = true; const ng = AC.createGain(); ng.gain.value = 0.22; ns.connect(ng); ng.connect(master); ns.start();
     const lfo = AC.createOscillator(); lfo.frequency.value = 0.12; const lg = AC.createGain(); lg.gain.value = 0.14; lfo.connect(lg); lg.connect(ng.gain); lfo.start();
     const wb = AC.createBuffer(1, AC.sampleRate, AC.sampleRate), wd = wb.getChannelData(0); for (let i = 0; i < wd.length; i++) wd[i] = Math.random() * 2 - 1;
     const ws = AC.createBufferSource(); ws.buffer = wb; ws.loop = true; const bp = AC.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2400; bp.Q.value = 8; const sg = AC.createGain(); sg.gain.value = 0; ws.connect(bp); bp.connect(sg); sg.connect(master); ws.start();
-    eng = { o1, o2, lp, master, sg };
+    eng = { o1, o2, lp, master, sg }; master.gain.value = soundOn ? 0.5 : 0;
+    const sfx = AC.createGain(); sfx.gain.value = 1; sfx.connect(master); eng.sfx = sfx;
+    music = createMusic(AC, master);
   } catch (e) { AC = null; }
 }
 function beep(f0, f1, dur, vol = 0.06, type = 'sine') {
@@ -36,10 +54,12 @@ let timeIdx = 0, camMode = 0, started = false;
 const CAMS = ['Dietro', 'Frontale', 'Laterale', 'Calopsita'];
 const cycleCam = () => { camMode = (camMode + 1) % CAMS.length; flash('Visuale: ' + CAMS[camMode], '#ffffff'); };
 const cycleTime = () => { timeIdx = (timeIdx + 1) % TIMES.length; flash(applyTime(timeIdx), '#ffffff'); };
-const toggleSound = () => { soundOn = !soundOn; $('bSnd').textContent = soundOn ? '🔊' : '🔇'; if (eng) eng.master.gain.value = soundOn ? 0.5 : 0; };
+const toggleSound = () => { soundOn = !soundOn; localStorage.setItem('pulli_snd', soundOn ? '1' : '0'); $('bSnd').textContent = $('sndHome').textContent = soundOn ? '🔊' : '🔇'; unlockAudio(); if (eng) eng.master.gain.value = soundOn ? 0.5 : 0; flash(soundOn ? 'Audio acceso' : 'Audio spento', '#ffffff'); };
+$('bSnd').textContent = $('sndHome').textContent = soundOn ? '🔊' : '🔇';
+$('sndHome').onclick = e => { e.stopPropagation(); toggleSound(); };
 addEventListener('keydown', e => {
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
-  if (!keys[e.code]) { if (e.code === 'KeyC') cycleCam(); if (e.code === 'KeyT') cycleTime(); if (e.code === 'KeyM') toggleSound(); if (phase === 'menu' && e.code === 'Enter') { if ($('start').dataset.screen === 'title') $('toModes').click(); else $('go').click(); } if (phase === 'race' && (e.code === 'KeyE' || e.code === 'KeyX')) useItem(); }
+  if (!keys[e.code]) { if (e.code === 'KeyC') cycleCam(); if (e.code === 'KeyT') cycleTime(); if (e.code === 'KeyM') toggleSound(); if (phase === 'menu' && e.code === 'Enter') { if ($('start').dataset.screen === 'title') $('toModes').click(); else $('go').click(); } if (phase === 'race' && (e.code === 'KeyE' || e.code === 'KeyX')) useItem(); if (st.air && ['Space', 'ArrowUp', 'KeyW'].includes(e.code)) doTrick(); }
   keys[e.code] = true;
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
@@ -60,7 +80,7 @@ $('go').onclick = () => {
   phase = 'count'; countT = 0; lastNum = -1; holdFrom = -1;
   $('start').classList.add('hide'); $('countWrap').classList.add('show');
   if (!isMobile) $('countTip').textContent = 'Tieni premuto Spazio (o ↑) sul 2 per la partenza turbo!';
-  initAudio(); if (AC && AC.state === 'suspended') AC.resume();
+  unlockAudio(); if (music) music.play('race');
 };
 function updateCount(dt) {
   countT += dt;
@@ -82,11 +102,43 @@ function updateCount(dt) {
 const P0 = pathAt(30, {});
 const st = { x: P0.x - Math.cos(P0.h) * 2.2, z: P0.z + Math.sin(P0.h) * 2.2, y: P0.y, h: P0.h, v: 0, s: 30, u: -2.2, steer: 0, slip: 0, drift: 0, dDir: 0, charge: 0, boost: 0, hopY: 0, hopV: 0, seeds: 0, dist: 0, wheelA: 0 };
 const tmp = {}, fwd = new THREE.Vector3(), left = new THREE.Vector3(), carW = new THREE.Vector3(), tv = new THREE.Vector3();
-const extras = { foamMat, makeMillet, makePad, makeBox, tmp: {} };
-st.uv = 0; st.holdT = 0; st.holdDir = 0;
+const extras = { foamMat, makeMillet, makePad, makeBox, makeRamp, RAMP, tmp: {} };
+st.uv = 0; st.holdT = 0; st.holdDir = 0; st.driftT = 0; st.center = 0; st.air = false; st.trick = 0; st.tricked = false; st.rampY = 0;
 const ST0 = { ...st };
 const DRIFT_COLS = [null, 0x4fb2ff, 0xff9a1f, 0xd45bff];
-const driftLevel = c => c > 3.4 ? 3 : c > 2.0 ? 2 : c > 0.9 ? 1 : 0;
+const driftLevel = c => c > 2.5 ? 3 : c > 1.5 ? 2 : c > 0.65 ? 1 : 0;
+let sparkBurst = 0;
+function startDrift(dir) {
+  st.drift = 1; st.dDir = dir; st.charge = 0; st.driftT = 0; st.center = 0; st.holdT = 0;
+  st.hopV = 4.2; st.hopY = 0.001; st.slip += dir * 0.12;
+  beep(220, 520, 0.09, 0.05, 'square');
+}
+function endDrift() {
+  const lvl = driftLevel(st.charge);
+  if (lvl && phase === 'race') {
+    st.boost = Math.max(st.boost, [0, 0.8, 1.35, 2.0][lvl]); st.v = Math.max(st.v, [0, 40, 43, 46][lvl]);
+    flash(['', 'Mini-turbo!', 'Super turbo!', 'Ultra turbo!'][lvl], ['', '#7cc8ff', '#ffb347', '#e08bff'][lvl]); beep(300, 900 + lvl * 150, 0.35, 0.08, 'sawtooth'); cheerT = 1.4;
+    for (const w of wheels) if (!w.front) { const wp = new THREE.Vector3(w.x, 0.2, w.z).applyMatrix4(car.matrixWorld); for (let k = 0; k < 10; k++) emit(wp, new THREE.Vector3((Math.random() - .5) * 5, 1 + Math.random() * 3, (Math.random() - .5) * 5), DRIFT_COLS[lvl], 0.5, 0.5, true, 6, true); }
+  }
+  st.drift = 0; st.dDir = 0; st.charge = 0; st.center = 0;
+}
+// ---- turbo jumps: fly off the ramp, tap (or swipe) in the air for a trick, land for a boost ----
+function launch(it) {
+  if (st.drift) endDrift();
+  st.air = true; st.tricked = false; st.hopY = st.rampY; st.rampY = 0; st.hopV = 7 + Math.max(st.v, 20) * 0.12;
+  beep(400, 900, 0.25, 0.06, 'triangle'); cheerT = 1.2; flash('Tocca per l\'acrobazia!', '#7cf0ff');
+}
+function doTrick() {
+  if (!st.air || st.tricked || phase !== 'race') return;
+  st.tricked = true; st.trick = 0.6; beep(900, 1800, 0.18, 0.06, 'square'); flash('Acrobazia!', '#ffe14d'); cheerT = 1.5;
+  for (let k = 0; k < 12; k++) emit(carW.clone().add(new THREE.Vector3(0, 1, 0)), new THREE.Vector3((Math.random() - .5) * 6, 1 + Math.random() * 3, (Math.random() - .5) * 6), [0xffe14d, 0x7cf0ff, 0xff7ad9][k % 3], 0.6, 0.6, true, 3, true);
+}
+function land() {
+  st.air = false; st.trick = 0;
+  const b = st.tricked ? 1.6 : 0.9; st.boost = Math.max(st.boost, b); st.v = Math.max(st.v, st.tricked ? 46 : 41);
+  flash(st.tricked ? 'Super salto turbo!' : 'Salto turbo!', st.tricked ? '#ff9a1f' : '#7cc8ff'); beep(250, 1000, 0.35, 0.08, 'sawtooth'); cheerT = 1.4;
+  for (let k = 0; k < 16; k++) { const a = k / 16 * 6.28; emit(carW.clone().add(new THREE.Vector3(0, 0.2, 0)), new THREE.Vector3(Math.cos(a) * 5, 0.8 + Math.random(), Math.sin(a) * 5), 0xfff2d0, 0.9, 0.5, false, 2); }
+}
 function flash(text, color) { const d = $('drift'); d.textContent = text; d.style.color = color; d.style.opacity = 1; clearTimeout(flash.t); flash.t = setTimeout(() => d.style.opacity = 0, 900); }
 
 function updateChunks(buildAll) {
@@ -113,12 +165,13 @@ function splash(p) { for (let i = 0; i < 12; i++) emit(tv.set(p.x + (Math.random
 // The drift lasts while the finger stays down (steer into it and wiggle to charge blue → orange → purple sparks);
 // lift the finger to fire the mini-turbo. A quick swipe up uses the item.
 const tp = { id: null, x0: 0, y0: 0, t0: 0, steer: 0, drift: false, swiped: false };
-renderer.domElement.addEventListener('pointerdown', e => { if ((phase !== 'race' && phase !== 'count') || tp.id !== null) return; Object.assign(tp, { id: e.pointerId, x0: e.clientX, y0: e.clientY, t0: performance.now(), steer: 0, drift: false, swiped: false }); });
+renderer.domElement.addEventListener('pointerdown', e => { if (st.air) doTrick(); if ((phase !== 'race' && phase !== 'count') || tp.id !== null) return; Object.assign(tp, { id: e.pointerId, x0: e.clientX, y0: e.clientY, t0: performance.now(), steer: 0, drift: false, swiped: false }); });
 addEventListener('pointermove', e => {
   if (e.pointerId !== tp.id) return;
   const range = Math.min(innerWidth, 900) * 0.14; let dx = e.clientX - tp.x0;
   if (dx > range) { tp.x0 = e.clientX - range; dx = range; } else if (dx < -range) { tp.x0 = e.clientX + range; dx = -range; }
   tp.steer = -dx / range;
+  if (st.air && Math.abs(e.movementY || 0) + Math.abs(e.movementX || 0) > 22) doTrick();
   const dy = e.clientY - tp.y0;
   if (!tp.swiped && dy < -70 && Math.abs(dx) < range * 0.7 && performance.now() - tp.t0 < 450) { tp.swiped = true; tp.steer = 0; useItem(); }
 });
@@ -169,13 +222,13 @@ function useItem() {
 }
 const PAINT0 = paint.color.getHex();
 function startFrenzy() {
-  frenzyT = 15; slots = [null, null, null];
+  frenzyT = 15; slots = [null, null, null]; if (music) { music.setEnergy(1.5); music.setRate(1.08); }
   slotEls.forEach(e => { e.textContent = rollRes[0].icon; e.classList.add('full'); });
   $('slots').classList.add('frenzy'); flash('FRENESIA!', '#ff7ad9'); cheerT = 2;
   for (const b of extraBirds) { b.visible = true; b.userData.k = 2; b.position.copy(carW).add(new THREE.Vector3((Math.random() - .5) * 30, 12, (Math.random() - .5) * 30)); }
 }
 function endFrenzy() {
-  frenzyT = 0; paint.color.setHex(PAINT0); paint.emissive.setHex(0); renderSlots();
+  frenzyT = 0; if (music) { music.setEnergy(1); music.setRate(1); } paint.color.setHex(PAINT0); paint.emissive.setHex(0); renderSlots();
   $('slots').classList.remove('frenzy'); for (const b of extraBirds) b.visible = false;
 }
 // millet that pops out of the car during the frenzy and flies back in
@@ -217,14 +270,27 @@ function placeGoal() {
 }
 // ---------- the finish: deliver the millet to the giant mother cockatiel ----------
 const gifts = [];
+// cockatiel whistle: a pure tone with vibrato that slides between notes, like a real tiel singing a tune
+function wNote(f0, f1, t, dur, vol = 0.11) {
+  if (!AC || !soundOn) return; const o = AC.createOscillator(), g = AC.createGain(), lf = AC.createOscillator(), lg = AC.createGain();
+  o.type = 'sine'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur * 0.8);
+  lf.frequency.value = 7; lg.gain.value = f0 * 0.018; lf.connect(lg); lg.connect(o.frequency);
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.025); g.gain.setValueAtTime(vol, t + dur * 0.7); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(eng.master); o.start(t); lf.start(t); o.stop(t + dur + 0.05); lf.stop(t + dur + 0.05);
+}
+let wIdx = 0;
 function whistle(kind) {
-  if (kind === 'sad') { beep(700, 420, 0.5, 0.05, 'triangle'); setTimeout(() => beep(520, 300, 0.7, 0.05, 'triangle'), 520); return; }
-  const n = kind === 'joy' ? [[1568, 2093], [2093, 2637], [2637, 2093], [1760, 2349]] : [[1397, 1760], [1760, 2093], [2093, 1568]];
-  n.forEach(([a, b], i) => setTimeout(() => beep(a, b, 0.14, 0.06, 'sine'), i * (kind === 'joy' ? 110 : 160)));
-  if (kind === 'joy') for (let k = 0; k < 4; k++) setTimeout(() => beep(3200 + Math.random() * 600, 3600, 0.06, 0.03, 'sine'), 250 + k * 90);
+  if (!AC) return; const t = AC.currentTime + 0.02;
+  if (kind === 'sad') { wNote(1400, 900, t, 0.6, 0.09); wNote(1100, 650, t + 0.7, 0.9, 0.08); return; }
+  // a few happy tunes the mother sings in turn (the chicks add tiny peeps on top)
+  const tunes = kind === 'joy'
+    ? [[[1568, 1568, .14], [2093, 2093, .14], [2637, 2637, .14], [3136, 2637, .3]], [[2093, 2637, .12], [2349, 2349, .12], [2637, 3136, .25], [2093, 2093, .2]], [[1760, 2349, .2], [1400, 2800, .35]]]
+    : [[[1397, 1760, .2], [1760, 2093, .2], [2093, 1568, .3]], [[1568, 1568, .15], [1760, 1760, .15], [2093, 2093, .3]], [[1300, 2600, .3], [1800, 1200, .3]]];
+  let tt = t; for (const [a, b, d] of tunes[wIdx++ % tunes.length]) { wNote(a, b, tt, d); tt += d + 0.04; }
+  if (kind === 'joy') for (let k = 0; k < 5; k++) beep(3200 + Math.random() * 700, 3800, 0.06, 0.035, 'sine');
 }
 function finish() {
-  phase = 'finish'; finishT = 0; birdsHome = true; cheerT = 3; if (frenzyT > 0) endFrenzy();
+  phase = 'finish'; finishT = 0; birdsHome = true; cheerT = 3; if (frenzyT > 0) endFrenzy(); if (music) music.stop();
   flash('Al nido!', '#ffe680'); for (let k = 0; k < 4; k++) setTimeout(chirp, k * 250);
   beep(523, 523, 0.15, 0.07, 'square'); setTimeout(() => beep(659, 659, 0.15, 0.07, 'square'), 160); setTimeout(() => beep(784, 784, 0.15, 0.07, 'square'), 320); setTimeout(() => beep(1047, 1047, 0.5, 0.07, 'square'), 480);
   for (const b of extraBirds) { b.visible = true; b.userData.k = 2; b.position.copy(carW).add(new THREE.Vector3((Math.random() - .5) * 40, 15, (Math.random() - .5) * 40)); }
@@ -247,7 +313,7 @@ function updateFinish(dt) {
   for (const g of gifts) { if (!g.visible) continue; const u = g.userData; u.t += dt / 0.9; const k = Math.min(1, u.t);
     g.position.lerpVectors(u.a, nTop, k); g.position.y += Math.sin(Math.PI * k) * 5; g.rotation.y += dt * 9;
     if (k >= 1) { g.visible = false; for (let i = 0; i < 5; i++) emit(nTop, new THREE.Vector3((Math.random() - .5) * 4, 2 + Math.random() * 2, (Math.random() - .5) * 4), 0xffe680, 0.7, 0.5, true, 4, true); } }
-  if (t > 3 && fin.sent >= vis && !fin.verdict && t > 6) { fin.verdict = true; fin.vT = t; const v = $('verdict'); v.innerHTML = '★'.repeat(fin.stars) + '<i>' + '★'.repeat(5 - fin.stars) + '</i>'; v.classList.add('show'); beep(880, 1320, 0.3, 0.06, 'triangle'); }
+  if (t > 3 && fin.sent >= vis && !fin.verdict && t > 6) { fin.verdict = true; fin.vT = t; const v = $('verdict'); v.innerHTML = '★'.repeat(fin.stars) + '<i>' + '★'.repeat(5 - fin.stars) + '</i>'; v.classList.add('show'); beep(880, 1320, 0.3, 0.06, 'triangle'); if (music) { music.play(fin.kind === 'sad' ? 'sad' : 'joy'); music.setRate(fin.kind === 'happy' ? 0.85 : 1); } }
   const since = fin.verdict ? t - fin.vT : -1;
   // the mother: breathing while she waits, then reacting
   mom.rotation.z = 0.02 * Math.sin(T * 1.5); mom.position.y = 2.0 + 0.04 * Math.sin(T * 1.5);
@@ -256,7 +322,7 @@ function updateFinish(dt) {
       const beat = fin.kind === 'joy' ? 3 : 2, b = Math.max(0, Math.sin(T * Math.PI * beat));
       mom.rotation.z = 0.22 * b; mom.position.y = (fin.kind === 'joy' ? 2.9 : 2.0) + 0.25 * b;
       for (const w of ud.mom.userData.wings) w.piv.rotation.z = w.sx * (fin.kind === 'joy' ? 0.3 + 0.5 * Math.abs(Math.sin(T * 6)) : 0.1);
-      fin.whT -= dt; if (fin.whT <= 0) { fin.whT = fin.kind === 'joy' ? 0.75 : 1.0; whistle(fin.kind); }
+      fin.whT -= dt; if (fin.whT <= 0) { fin.whT = fin.kind === 'joy' ? 1.6 : 2.0; whistle(fin.kind); }
       cheerT = Math.max(cheerT, 0.6);
       if (fin.kind === 'joy') ud.eggs.forEach((e, i) => { const k = since - 0.8 - i * 0.45; if (k > 0) {
         if (!e.cracked) { e.cracked = true; e.p0 = e.eg.position.clone(); beep(1800, 900, 0.08, 0.05, 'square'); for (let j = 0; j < 8; j++) emit(e.eg.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, 0.9, 0)), new THREE.Vector3((Math.random() - .5) * 3, 2 + Math.random() * 2, (Math.random() - .5) * 3), 0xfff6e0, 0.5, 0.6, true, 6, true); }
@@ -276,15 +342,16 @@ function updateFinish(dt) {
   }
   if (fin.verdict && t - fin.vT > (fin.kind === 'sad' ? 8 : 7) && !fin.shown) { fin.shown = true; $('verdict').classList.remove('show'); $('result').classList.remove('hide'); $('hud').classList.remove('racing'); }
 }
-function resetRace() {
+function resetRace(toHome) {
   for (const [, g] of chunks) { scene.remove(g); g.traverse(o => { if (o.geometry && !o.userData.keep && !o.isSprite) o.geometry.dispose(); }); }
   chunks.clear(); boats.length = 0; if (frenzyT > 0) endFrenzy();
   Object.assign(st, ST0); st.uv = 0; slots = [null, null, null]; roll = 0; magnetT = ibiscoT = 0; renderSlots(); $('seedN').textContent = 0;
   for (const f of [...flies, ...gifts]) f.visible = false; fin = null; driver.hug = passenger.hug = 0; $('verdict').classList.remove('show'); for (const b of extraBirds) b.visible = false; renderStars();
   phase = 'menu'; started = false; raceT = 0; birdsHome = false; camYaw = st.h; firstCam = true; camMode = 0;
-  updateChunks(true); renderDist(); $('result').classList.add('hide'); $('start').dataset.screen = 'modes'; $('start').classList.remove('hide');
+  updateChunks(true); renderDist(); $('result').classList.add('hide'); $('start').dataset.screen = toHome ? 'title' : 'modes'; $('start').classList.remove('hide');
+  if (music) music.play('menu');
 }
-$('again').onclick = resetRace;
+$('again').onclick = () => resetRace(false); $('home').onclick = () => resetRace(true);
 
 // ---------- loop ----------
 let chat = null, chatT = 6, last = performance.now(), T = 0, turnTimer = 6, turnState = null, pTurnTimer = 11, pTurn = null, chirpT = 2, cheerT = 0;
@@ -308,15 +375,21 @@ function frame(now) {
   const steerIn = racing ? clamp((lf ? 1 : 0) - (rt ? 1 : 0) + tp.steer, -1, 1) : 0;
   st.steer = lerp(st.steer, steerIn, 1 - Math.exp(-dt * 9));
   const offroad = false;
-  // ---- drift: holding a steer starts it, lifting the finger (or Space) releases the mini-turbo ----
-  if (!st.drift) {
-    if (held && Math.abs(steerIn) > 0.45 && st.v > 12) { if (st.holdDir === Math.sign(steerIn)) st.holdT += dt; else { st.holdDir = Math.sign(steerIn); st.holdT = 0; } } else st.holdT = 0;
-    if (racing && st.v > 12 && (st.holdT > 0.45 || (keyDrift && Math.abs(steerIn) > 0.2))) { st.drift = 1; st.dDir = Math.sign(steerIn); st.charge = 0; st.hopV = 3.4; st.hopY = 0.001; beep(500, 300, 0.08, 0.04, 'square'); }
+  // ---- drift, Mario Kart Tour style ----
+  // finger down + slide to one side = the kart hops and drifts that way at once (a short tap-slide only changes lane).
+  // While drifting: slide further into the turn to tighten it, ease off to widen it, swing the finger to charge faster.
+  // Lift the finger, bring it back to the centre, or swing hard to the other side = mini-turbo (and, if you swing, a new drift).
+  if (st.drift) {
+    st.driftT += dt;
+    const rel = steerIn * st.dDir;
+    if (held && rel < 0.12) st.center += dt; else st.center = 0;
+    const swing = held && rel < -0.45;
+    if (!racing || st.air || (!held && !keyDrift) || (held && st.center > 0.3) || swing) { endDrift(); if (swing) { st.holdDir = Math.sign(steerIn); st.holdT = 0.1; } }
   }
-  if (st.drift && (!(held || keyDrift) || !racing)) {
-    const lvl = driftLevel(st.charge);
-    if (lvl && racing) { st.boost = Math.max(st.boost, [0, 0.7, 1.25, 1.9][lvl]); flash(['', 'Turbo!', 'Super turbo!', 'Ultra turbo!'][lvl], ['', '#7cc8ff', '#ffb347', '#e08bff'][lvl]); beep(300, 900, 0.35, 0.08, 'sawtooth'); cheerT = 1.4; }
-    st.drift = 0; st.dDir = 0; st.charge = 0; st.holdT = 0;
+  if (!st.drift) {
+    const want = racing && held && Math.abs(steerIn) > 0.38 && st.v > 10 && !st.air;
+    if (want) { if (st.holdDir === Math.sign(steerIn)) st.holdT += dt; else { st.holdDir = Math.sign(steerIn); st.holdT = 0; } } else if (!held) { st.holdT = 0; st.holdDir = 0; } else st.holdT = Math.max(0, st.holdT - dt);
+    if (racing && st.v > 10 && !st.air && (st.holdT > 0.12 || (keyDrift && Math.abs(steerIn) > 0.2))) startDrift(Math.sign(steerIn));
   }
   // ---- speed ----
   let maxV = 38 * Math.min(1.12, 1 + st.seeds * 0.002);
@@ -332,11 +405,14 @@ function frame(now) {
   const HW = 3.6;
   let uVel;
   if (st.drift) {
-    const into = st.steer * st.dDir;
-    uVel = st.dDir * (2.2 + 3.6 * into);
-    st.charge += dt * (1 + 0.8 * Math.max(0, into)) + Math.abs(st.steer - (st.lastSteer || 0)) * 0.6; // steering in and wiggling charge faster
-    st.slip = lerp(st.slip, st.dDir * (0.42 + 0.12 * into), dt * 6);
-  } else { uVel = st.steer * 8 * clamp(st.v / 15, 0, 1); st.slip = lerp(st.slip, 0, dt * 6); }
+    const rel = clamp(st.steer * st.dDir, -0.45, 1);
+    uVel = st.dDir * (0.7 + 2.6 * rel);
+    const lv0 = driftLevel(st.charge);
+    st.charge += dt * (0.85 + 0.6 * Math.max(0, rel)) + Math.min(dt * 1.6, Math.abs(st.steer - (st.lastSteer || 0)) * 0.5); // into the turn and swinging the finger charge faster
+    const lv1 = driftLevel(st.charge);
+    if (lv1 > lv0) { beep([0, 1200, 1500, 1800][lv1], [0, 1500, 1900, 2300][lv1], 0.12, 0.05, 'triangle'); sparkBurst = 0.25; }
+    st.slip = lerp(st.slip, st.dDir * (0.34 + 0.2 * Math.max(0, rel)), 1 - Math.exp(-dt * 8));
+  } else { uVel = st.steer * 8 * clamp(st.v / 15, 0, 1); st.slip = lerp(st.slip, 0, 1 - Math.exp(-dt * 6)); }
   st.lastSteer = st.steer;
   if (phase === 'finish') uVel = (2.8 - st.u) * 1.2;
   st.uv = lerp(st.uv, uVel, 1 - Math.exp(-dt * 8));
@@ -348,12 +424,14 @@ function frame(now) {
   fwd.set(Math.sin(st.h), 0, Math.cos(st.h));
   // ---- height, hop, attitude ----
   const gy = groundAt(st.s, st.u);
-  st.hopV -= 22 * dt; st.hopY = Math.max(0, st.hopY + st.hopV * dt); if (st.hopY === 0) st.hopV = 0;
+  st.hopV -= (st.air ? 20 : 22) * dt; st.hopY = Math.max(0, st.hopY + st.hopV * dt); if (st.hopY === 0) { if (st.air) land(); st.hopV = 0; }
+  if (st.trick > 0) st.trick -= dt;
   st.y = lerp(st.y, gy, 1 - Math.exp(-dt * 18));
-  carW.set(st.x, st.y + st.hopY, st.z); car.position.copy(carW);
+  carW.set(st.x, st.y + st.hopY + st.rampY, st.z); car.position.copy(carW);
   const gF = groundAt(st.s + 2, st.u), gB = groundAt(st.s - 2, st.u), gL = groundAt(st.s, st.u + 0.9), gR = groundAt(st.s, st.u - 0.9);
   const pitch = -Math.atan2(gF - gB, 4) * Math.cos(st.h - roadH), roll = Math.atan2(gL - gR, 1.8) * 0.6;
-  car.rotation.set(pitch, st.h + st.slip, 0, 'YXZ');
+  const spin = st.trick > 0 ? (1 - st.trick / 0.6) * Math.PI * 2 : 0, rampP = st.rampY > 0 ? -Math.atan2(RAMP.H, RAMP.L) : 0;
+  car.rotation.set(st.air ? clamp(-st.hopV * 0.025, -0.3, 0.3) : pitch + rampP, st.h + st.slip + spin, 0, 'YXZ');
   body.rotation.z = lerp(body.rotation.z, roll - st.steer * 0.03 * Math.min(1, st.v / 20) - st.slip * 0.12, dt * 6);
     for (const w of wheels) { w.w.rotation.x += st.v * dt / 0.36; if (w.front) w.piv.rotation.y = st.steer * 0.4 - st.slip * 0.6; }
   st.wheelA = lerp(st.wheelA, st.steer * 1.4 + st.slip * 1.2, dt * 10);
@@ -364,17 +442,26 @@ function frame(now) {
   const lvl = st.drift ? driftLevel(st.charge) : 0;
   for (const w of wheels) if (!w.front) {
     const wp = new THREE.Vector3(w.x, 0.05, w.z).applyMatrix4(car.matrixWorld);
-    if (lvl) for (let k = 0; k < 2; k++) emit(wp, new THREE.Vector3((Math.random() - .5) * 2, 1 + Math.random() * 2.2, (Math.random() - .5) * 2).addScaledVector(fwd, -2), DRIFT_COLS[lvl], 0.28 + lvl * 0.05, 0.35, true, 9);
+    if (lvl) for (let k = 0; k < (isMobile ? 2 : 3) + (sparkBurst > 0 ? 4 : 0); k++) emit(wp, new THREE.Vector3((Math.random() - .5) * 2.6, 1 + Math.random() * 2.6, (Math.random() - .5) * 2.6).addScaledVector(fwd, -2).addScaledVector(left, -st.dDir * 1.5), DRIFT_COLS[lvl], 0.36 + lvl * 0.08, 0.32, true, 9, k === 0);
+    else if (st.drift && Math.random() < 0.5) emit(wp, new THREE.Vector3((Math.random() - .5) * 2, 0.8 + Math.random(), (Math.random() - .5) * 2).addScaledVector(fwd, -2), 0xfff2c0, 0.18, 0.22, true, 9);
     if ((st.drift && Math.random() < 0.6) || (offroad && st.v > 8 && Math.random() < 0.5)) emit(wp, new THREE.Vector3(Math.random() - .5, 0.6 + Math.random(), Math.random() - .5).addScaledVector(fwd, -1), offroad ? 0xd9c9a0 : 0xdddddd, 0.9, 0.9, false, -0.5);
   }
   for (const f of flames) { const s = st.boost > 0 || frenzyT > 0 ? 1 + Math.random() * 0.4 : 0.001; f.scale.set(s, s, s * (1.2 + Math.random() * 0.6)); }
+  if (sparkBurst > 0) sparkBurst -= dt;
   // ---- items ----
+  let onRamp = false;
   for (const [, g] of chunks) for (const it of g.userData.items || []) {
     if (it.taken) continue;
     if (Math.abs(it.s - st.s) > 90) continue;
+    if (it.kind === 'ramp') {
+      const d = st.s - it.s;
+      if (d >= 0 && d < it.L && !st.air) { st.rampY = it.H * d / it.L; onRamp = true; }
+      else if (d >= it.L && d < it.L + 4 && !it.used && !st.air && st.rampY > 0.4 * it.H) { it.used = true; launch(it); }
+      continue;
+    }
     if (it.kind === 'millet') {
       it.m.rotation.y = T * 2.6 + it.s;
-      if (!it.pulled) it.m.position.y = roadY(it.s) + 1.0 + Math.sin(T * 3 + it.s) * 0.12;
+      if (!it.pulled) it.m.position.y = roadY(it.s) + (it.air || 1.0) + Math.sin(T * 3 + it.s) * 0.12;
       for (const tw of it.m.userData.tw) tw.scale.setScalar(0.75 * Math.max(0, Math.sin(T * 4 + tw.userData.ph)) ** 3 + 0.05);
       if (magnetT > 0 || frenzyT > 0) { const d = it.m.position.distanceTo(carW); if (d < 13) { it.pulled = true; it.m.position.lerp(tv.copy(carW).add(new THREE.Vector3(0, 1, 0)), 1 - Math.exp(-dt * 7)); if (d < 1.8) { it.taken = true; it.m.visible = false; collectMillet(it.m.position); continue; } } }
     }
@@ -382,20 +469,21 @@ function frame(now) {
       if (it.hidden) { if (T > it.back) { it.hidden = false; it.m.visible = true; it.pop = 0; } else continue; }
       it.pop = Math.min(1, (it.pop ?? 1) + dt * 3); it.m.userData.cube.rotation.set(T * 0.7 + it.u, T * 1.1 + it.u, 0); it.m.scale.setScalar(sstep(0, 1, it.pop)); it.m.position.y = roadY(it.s) + 1.1 + Math.sin(T * 2.2 + it.u) * 0.15;
     }
-    if (Math.abs(it.s - st.s) < 2.4 && Math.abs(it.u - st.u) < (it.kind === 'pad' ? 1.9 : it.kind === 'box' ? 1.35 : 1.4) && st.hopY < 1.5 && phase !== 'menu') {
+    if (Math.abs(it.s - st.s) < 2.4 && Math.abs(it.u - st.u) < (it.air ? 2.8 : it.kind === 'pad' ? 1.9 : it.kind === 'box' ? 1.35 : 1.4) && (it.air ? Math.abs(it.m.position.y - carW.y - 0.8) < 2.2 : st.hopY < 1.5) && phase !== 'menu') {
       if (it.kind === 'millet') { it.taken = true; it.m.visible = false; collectMillet(it.m.position); }
       else if (it.kind === 'box') { it.hidden = true; it.m.visible = false; it.back = T + 3; startRoll(); beep(900, 400, 0.12, 0.05, 'triangle'); for (let i = 0; i < 14; i++) emit(it.m.position, new THREE.Vector3((Math.random() - .5) * 7, 1 + Math.random() * 4, (Math.random() - .5) * 7), [0xff6b8a, 0xffd23f, 0x6bff9a, 0x6bc8ff, 0xc77dff][i % 5], 0.6, 0.6, true, 6, true); }
       else if (st.boost < 0.6) { st.boost = 1.3; st.v = Math.max(st.v, 40); flash('Turbo!', '#ffd23f'); beep(400, 1200, 0.3, 0.07, 'sawtooth'); cheerT = 1; }
     }
   }
-  padTex.offset.y = (T * 1.6) % 1;
+  if (!onRamp) st.rampY = 0;
+  padTex.offset.y = (T * 1.6) % 1; rampTex.offset.y = (-T * 1.2) % 1;
   boxMat.color.setHSL((T * 0.15) % 1, 0.6, 0.85);
   updateRoll(dt); updateFlies(dt);
   if (frenzyT > 0) {
     frenzyT -= dt; cheerT = Math.max(cheerT, 0.5);
     paint.color.setHSL((T * 0.7) % 1, 0.9, 0.42); paint.emissive.setHSL((T * 0.7 + 0.5) % 1, 1, 0.1);
     flyT -= dt; if (flyT < 0) { flyT = 0.13; spawnFly(); }
-    arpT -= dt; if (arpT < 0) { arpT = 0.11; const n = [523, 659, 784, 1047, 784, 659][arpI++ % 6]; beep(n, n, 0.1, 0.03, 'triangle'); }
+    arpT -= dt; if (arpT < 0 && !music) { arpT = 0.11; const n = [523, 659, 784, 1047, 784, 659][arpI++ % 6]; beep(n, n, 0.1, 0.03, 'triangle'); }
     if (Math.random() < 0.5) emit(tv.copy(carW).add(new THREE.Vector3((Math.random() - .5) * 2, 0.4 + Math.random(), (Math.random() - .5) * 2)), new THREE.Vector3(0, 1, 0).addScaledVector(fwd, -3), new THREE.Color().setHSL(Math.random(), 1, 0.6), 0.5, 0.6, true, 0, true);
     $('frz').style.width = (frenzyT / 15 * 100) + '%';
     if (frenzyT <= 0) endFrenzy();
@@ -513,4 +601,4 @@ function frame(now) {
 }
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 requestAnimationFrame(frame);
-window.__game = { bump: d => { if (phase === 'finish') finishT += d; }, finT: () => finishT, st, keys, tp, useItem, startRoll, startFrenzy: () => { rollRes = [ITEMS[0], ITEMS[0], ITEMS[0]]; startFrenzy(); }, finishNow: () => finish(), tele: s => { st.s = s; firstCam = true; }, frenzy: () => frenzyT, slots: () => slots, sGoal: () => sGoal, setGoal: s => { goalSec = s; }, setCam: m => { camMode = m; }, start: () => $('go').click(), phase: () => phase, touches, turn: () => { turnTimer = 0; }, driver, passenger };
+window.__game = { chunks, audio: () => ({ ac: AC && AC.state, song: music && music.name }), bump: d => { if (phase === 'finish') finishT += d; }, finT: () => finishT, st, keys, tp, useItem, startRoll, startFrenzy: () => { rollRes = [ITEMS[0], ITEMS[0], ITEMS[0]]; startFrenzy(); }, finishNow: () => finish(), tele: s => { st.s = s; firstCam = true; }, frenzy: () => frenzyT, slots: () => slots, sGoal: () => sGoal, setGoal: s => { goalSec = s; }, setCam: m => { camMode = m; }, start: () => $('go').click(), phase: () => phase, touches, turn: () => { turnTimer = 0; }, driver, passenger };

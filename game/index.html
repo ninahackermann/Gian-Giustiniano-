@@ -50,17 +50,15 @@ canvas{display:block}
 #result.hide{opacity:0;pointer-events:none}
 #rCard{background:#fffaf0;color:#3a2a10;border-radius:24px;padding:24px 28px;text-align:center;min-width:min(86vw,320px);box-shadow:0 20px 60px rgba(0,0,0,.35)}
 #rCard h2{margin:0 0 6px;font:900 26px Nunito,sans-serif;color:#e0352b}
-#rStars{font-size:42px;color:#ffb400;letter-spacing:4px}
-#rTime{font:900 40px Nunito,sans-serif;font-variant-numeric:tabular-nums}
+#rStars{font-size:40px;color:#ffb400;letter-spacing:3px}
+#rTime{font-variant-numeric:tabular-nums}
+#seedStars{font-style:normal;color:#ffd23f;font-size:14px;letter-spacing:1px;margin-left:4px}
+#verdict{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%) scale(.3);font:900 min(13vw,84px) Nunito,sans-serif;color:#ffd23f;text-shadow:0 5px 0 #b86a00,0 10px 30px rgba(0,0,0,.4);opacity:0;transition:all .5s cubic-bezier(.2,1.6,.4,1);white-space:nowrap}
+#verdict.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
 #rCard p{margin:4px 0;font-weight:700}
 #again{margin-top:14px;background:#e0352b;color:#fff;font-size:18px;padding:0 30px;min-height:52px}
 button{font:800 14px Nunito,sans-serif;color:#063a4f;background:rgba(255,255,255,.88);border:0;border-radius:22px;min-height:44px;padding:0 16px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.18)}
 button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
-#pad{position:absolute;bottom:calc(16px + env(safe-area-inset-bottom));left:calc(16px + env(safe-area-inset-left));right:calc(16px + env(safe-area-inset-right));display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none}
-#pad .g{display:flex;flex-direction:column;gap:12px;align-items:center;pointer-events:auto}
-#pad button{width:86px;height:86px;border-radius:50%;padding:0;font:900 32px Nunito,sans-serif;background:rgba(255,255,255,.5);color:#063a4f;border:3px solid rgba(255,255,255,.85);backdrop-filter:blur(4px);touch-action:none;-webkit-user-select:none;user-select:none}
-#pad .dr{width:68px;height:68px;background:rgba(255,140,30,.78);color:#fff;font-size:14px;letter-spacing:.02em}
-#pad button.on{filter:brightness(1.25);transform:scale(.94)}
 #countWrap{position:absolute;inset:0;display:none;place-items:center;pointer-events:none}
 #countWrap.show{display:grid}
 #count{font:900 min(34vw,190px) Nunito,sans-serif;text-shadow:0 8px 0 rgba(0,0,0,.3),0 0 40px rgba(0,0,0,.25);-webkit-text-stroke:4px rgba(6,58,79,.55)}
@@ -69,7 +67,6 @@ button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
 #countTip{position:absolute;bottom:22%;left:0;right:0;text-align:center;font:900 17px Nunito,sans-serif;text-shadow:0 2px 6px rgba(0,0,0,.6);padding:0 20px}
 #hint{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);font-size:13px;font-weight:800;opacity:.9;text-shadow:0 1px 6px rgba(0,0,0,.6);white-space:nowrap}
 @media (hover:none){#hint{display:none}}
-@media (hover:hover) and (pointer:fine){#pad{display:none}}
 #start{position:fixed;inset:0;display:grid;place-items:center;background:#1689cf;z-index:5;transition:opacity .8s}
 #homeBg{position:fixed;inset:0;width:100%;height:100%;display:block}
 #start.hide{opacity:0;pointer-events:none}
@@ -119,36 +116,33 @@ button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
   <button data-sec="300">Maratona · 5 min<small></small></button>
  </div>
  <button id="back">← Indietro</button><button id="go">Parti!</button>
- <p id="how">Al via tieni premuto sul <b>2</b> per la partenza turbo. Poi tieni il dito sullo schermo e spostalo a destra e sinistra: in curva l'auto derapa, alza il dito per il turbo. Tre oggetti uguali dai cubi <b>?</b> scatenano la <b>Frenesia</b>!</p>
+ <p id="how">Al via tieni premuto sul <b>2</b> per la partenza turbo. L'auto va avanti da sola e resta sempre in strada: scorri il dito per spostarti. Se tieni la sterzata per un attimo l'auto derapa, alza il dito per il turbo. Raccogli tanto miglio per mamma calopsita: più ne porti, più stelle! Tre oggetti uguali dai cubi <b>?</b> scatenano la <b>Frenesia</b>.</p>
  <div id="keys"><b>← →</b> sterza · <b>Spazio</b> derapata (tieni in curva, rilascia per il turbo) · <b>E</b> usa oggetto<br>Al via: tieni <b>Spazio</b> o <b>↑</b> sul 2 · <b>C</b> visuale · <b>T</b> ora del giorno · <b>M</b> audio</div>
 </div></div>
 </div></div>
 <div id="hud">
  <div id="top">
-  <div><div id="brand">PULLI Island Drive</div><div id="seed"><i></i><span id="seedN">0</span></div></div>
+  <div><div id="brand">PULLI Island Drive</div><div id="seed"><i></i><span id="seedN">0</span><em id="seedStars">☆☆☆☆☆</em></div></div>
   <div id="stats"><div id="spd">0<span>km/h</span></div><div id="km">0,0 km</div></div>
  </div>
  <div id="prog"><div id="bar"><div id="fill"></div><i id="pcar">🚗</i><i id="pnest">🏁</i></div><div id="time">0:00.0</div></div>
  <div id="slots" aria-label="Oggetti: tocca per usare"><div class="row"><div class="sl"></div><div class="sl"></div><div class="sl"></div></div><div id="frzBar"><div id="frz"></div></div></div>
  <div id="drift">TURBO!</div>
+ <div id="verdict"></div>
  <div id="tools">
   <button id="bCam" aria-label="Cambia visuale" title="Visuale (C)">📷</button>
   <button id="bTime" aria-label="Ora del giorno" title="Ora del giorno (T)">🌅</button>
   <button id="bSnd" aria-label="Audio" title="Audio (M)">🔊</button>
  </div>
- <div id="pad">
-  <div class="g"><button id="pD" class="dr" aria-label="Derapata">DRIFT</button><button id="pL" aria-label="Sinistra">◀</button></div>
-  <div class="g"><button id="pD2" class="dr" aria-label="Derapata">DRIFT</button><button id="pR" aria-label="Destra">▶</button></div>
- </div>
  <div id="countWrap"><div id="count"></div><div id="countTip">Tieni premuto lo schermo sul 2 per la partenza turbo!</div></div>
  <div id="hint">← → sterza · Spazio derapata · E oggetto · C visuale</div>
 </div>
 <div id="result" class="hide"><div id="rCard">
- <h2>Sei arrivato al nido!</h2>
+ <h2 id="rTitle">Sei arrivato al nido!</h2>
  <div id="rStars">★★★</div>
- <div id="rTime">0:00.0</div>
  <p id="rTarget"></p>
- <p>Miglio raccolto: <b id="rSeeds">0</b></p>
+ <p>Miglio consegnato: <b id="rSeeds">0</b></p>
+ <p id="rTime2">Tempo: <b id="rTime">0:00.0</b></p>
  <p id="rBest"></p>
  <button id="again">Gioca ancora</button>
 </div></div>

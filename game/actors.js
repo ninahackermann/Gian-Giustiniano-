@@ -132,7 +132,7 @@ function paintFace(o, mode) {
     g.fillStyle = 'rgba(170,90,70,0.28)'; g.beginPath(); g.ellipse(FX + 3, FY + 30, 9, 5, 0, 0, 7); g.fill();
     // brows
     g.lineCap = 'round'; g.strokeStyle = o.browCss; g.lineWidth = o.browW;
-    for (const sx of [-1, 1]) { const by = FY - 52 - (mode === 'happy' ? 7 : 0); g.beginPath(); g.moveTo(FX + sx * 30, by + 4 - o.browTilt * 6); g.quadraticCurveTo(FX + sx * 56, by - 9, FX + sx * 82, by + 3 + o.browTilt * 6); g.stroke(); }
+    for (const sx of [-1, 1]) { const by = FY - 52 - (mode === 'happy' ? 7 : 0), st = mode === 'sad' ? -1.4 : o.browTilt; g.beginPath(); g.moveTo(FX + sx * 30, by + 4 - st * 6 - (mode === 'sad' ? 10 : 0)); g.quadraticCurveTo(FX + sx * 56, by - 9, FX + sx * 82, by + 3 + st * 6); g.stroke(); }
     // eyes
     for (const sx of [-1, 1]) {
       const ex = FX + sx * 55, ey = FY + 2, rx = 29, ry = 37 * o.eyeH;
@@ -154,6 +154,8 @@ function paintFace(o, mode) {
         g.strokeStyle = o.lashCss; g.lineWidth = o.liner ? 6 : 5;
         g.beginPath();
         if (mode === 'blink') { g.moveTo(ex - rx, ey + 4); g.quadraticCurveTo(ex, ey + 16, ex + rx, ey + 4); }
+        else if (mode === 'sad') { g.moveTo(ex - rx, ey + 2); g.quadraticCurveTo(ex, ey + 14, ex + rx, ey + 2); g.stroke(); g.beginPath();
+          g.fillStyle = 'rgba(120,200,255,0.9)'; g.beginPath(); g.moveTo(ex - 10, ey + 10); g.quadraticCurveTo(ex - 18, ey + 60, ex - 6, ey + 92); g.quadraticCurveTo(ex + 4, ey + 60, ex + 2, ey + 10); g.fill(); g.fillStyle = 'rgba(255,255,255,.7)'; g.fillRect(ex - 8, ey + 20, 3, 40); g.beginPath(); }
         else { g.moveTo(ex - rx, ey + 6); g.quadraticCurveTo(ex, ey - 18, ex + rx, ey + 6); }
         g.stroke();
         if (o.liner) { g.lineWidth = 3.5; g.beginPath(); g.moveTo(ex + sx * rx, ey + 5); g.lineTo(ex + sx * (rx + 9), ey - 3); g.stroke(); }
@@ -162,7 +164,10 @@ function paintFace(o, mode) {
     // mouth
     const my = FY + 58;
     g.lineCap = 'round'; g.lineJoin = 'round';
-    if (mode === 'talk') {
+    if (mode === 'sad') {
+      g.fillStyle = '#6b1f2a'; g.beginPath(); g.moveTo(FX - 22, my + 18); g.quadraticCurveTo(FX, my - 8, FX + 22, my + 18); g.quadraticCurveTo(FX, my + 10, FX - 22, my + 18); g.fill();
+      g.strokeStyle = o.lipCss; g.lineWidth = 3.5; g.stroke();
+    } else if (mode === 'talk') {
       g.fillStyle = '#6b1f2a'; g.beginPath(); g.ellipse(FX, my + 6, 13, 10, 0, 0, 7); g.fill();
       g.fillStyle = '#f07a88'; g.beginPath(); g.ellipse(FX, my + 12, 8, 4, 0, 0, 7); g.fill();
       g.strokeStyle = o.lipCss; g.lineWidth = o.lipstick ? 5 : 3; g.beginPath(); g.ellipse(FX, my + 6, 14, 11, 0, 0, 7); g.stroke();
@@ -267,7 +272,7 @@ function person(o) {
   const head = new THREE.Group(); head.position.set(0, 0.79, 0.02); torso.add(head);
   const R = 0.275, sc = V3(1, 0.97, 0.94);
   Object.assign(o, { skinCss: css(o.skin), browCss: css(o.brow), lashCss: css(o.lash), lipCss: css(o.lip) });
-  const faces = { normal: paintFace(o, 'normal'), blink: paintFace(o, 'blink'), happy: paintFace(o, 'happy'), talk: paintFace(o, 'talk') };
+  const faces = { normal: paintFace(o, 'normal'), blink: paintFace(o, 'blink'), happy: paintFace(o, 'happy'), talk: paintFace(o, 'talk'), sad: paintFace(o, 'sad') };
   const faceMat = new THREE.MeshStandardMaterial({ map: faces.normal, roughness: 0.5 });
   const hm = add(HEAD, faceMat, 0, 0, 0, 0, 0, 0, R * sc.x, R * sc.y, R * sc.z, head);
   feature(head, SPH, skin, R, sc, 0, -0.17, -0.012, [0.03, 0.026, 0.03]); // nose
@@ -280,9 +285,9 @@ function person(o) {
   const mk = m => { const s = new THREE.Mesh(cyl, m); s.castShadow = true; P.add(s); return s; };
   const arms = [0, 1].map(() => ({ up: mk(skin), sl: mk(sleeveM), lo: mk(skin), hand: add(SPH, skin, 0, 0, 0, 0, 0, 0, 0.056, 0.05, 0.064, P), th: add(SPH, skin, 0, 0, 0, 0, 0, 0, 0.022, 0.022, 0.03, P), elb: add(SPH, skin, 0, 0, 0, 0, 0, 0, 0.044, 0.044, 0.044, P), sh: add(SPH, sleeveM, 0, 0, 0, 0, 0, 0, o.sleeve, o.sleeve, o.sleeve, P) }));
   for (const x of [-0.08, 0.08]) { add(new THREE.CylinderGeometry(0.08, 0.075, 0.44, 14), shorts, x, 0.06, 0.24, Math.PI / 2 - 0.12, 0, 0, 1, 1, 1, P); add(new THREE.CylinderGeometry(0.05, 0.045, 0.4, 12), skin, x, -0.1, 0.52, 0.35, 0, 0, 1, 1, 1, P); }
-  const p = { P, torso, head, arms, eyes: [], o, yaw: 0, tw: 0, wave: 0, cheer: 0, talk: 0, laugh: 0, point: 0, relax: 0 };
+  const p = { P, torso, head, arms, eyes: [], o, yaw: 0, tw: 0, wave: 0, cheer: 0, talk: 0, laugh: 0, point: 0, relax: 0, hug: 0 };
   let cur = faces.normal;
-  p.setFace = (t, mode) => { const blink = mode !== 'happy' && ((t + 20 + o.x * 3.1) % o.blinkP) < 0.13; const f = blink ? faces.blink : faces[mode] || faces.normal; if (f !== cur) { cur = f; faceMat.map = f; } };
+  p.setFace = (t, mode) => { const blink = mode !== 'happy' && mode !== 'sad' && ((t + 20 + o.x * 3.1) % o.blinkP) < 0.13; const f = blink ? faces.blink : faces[mode] || faces.normal; if (f !== cur) { cur = f; faceMat.map = f; } };
   return p;
 }
 export const driver = person({
@@ -364,10 +369,11 @@ export function poseArms(p, t, wheelA) {
       if (k === 1 && p.talk > 0.5) hP.lerp(V3(-0.12 + Math.sin(t * 4) * 0.06, 0.42 + Math.abs(Math.sin(t * 5)) * 0.08, 0.32), 0.7); // talking with her hands
       if (p.cheer > 0.01) hP.lerp(V3(sx * 0.3, 1.1, 0.15), p.cheer);
     }
+    if (p.hug > 0.01) { const inner = p === driver ? k === 1 : k === 0, d = p === driver ? -1 : 1; hP.lerp(inner ? V3(d * 0.62, 0.5, -0.06) : V3(d * 0.3, 0.42, 0.24), p.hug); }
     eP.addVectors(sP, hP).multiplyScalar(0.5).add(tv.set(sx * 0.09, -0.1, -0.05));
     limb(a.up, sP, eP, 0.05); limb(a.sl, sP, tv2.lerpVectors(sP, eP, 0.6), 0.066); limb(a.lo, eP, hP, 0.042); a.hand.position.copy(hP); a.th.position.copy(hP).add(tv.set(-sx * 0.03, 0.03, 0.02)); a.elb.position.copy(eP); a.sh.position.copy(sP);
   }
-  p.setFace(t, p.wave > 0.3 || p.cheer > 0.3 || p.laugh > 0.5 ? 'happy' : p.talk > 0.5 && Math.sin(t * 17 + p.o.x * 5) + 0.6 * Math.sin(t * 6.3) > -0.2 ? 'talk' : 'normal');
+  p.setFace(t, p.hug > 0.5 ? 'sad' : p.wave > 0.3 || p.cheer > 0.3 || p.laugh > 0.5 ? 'happy' : p.talk > 0.5 && Math.sin(t * 17 + p.o.x * 5) + 0.6 * Math.sin(t * 6.3) > -0.2 ? 'talk' : 'normal');
 }
 
 // ======================= COCKATIELS (more natural) =======================
@@ -510,17 +516,48 @@ export function makeGoal() {
   const b1 = add(new THREE.PlaneGeometry(12.4, 2.3), ban, 0, 6.2, 0, 0, 0, 0, 1, 1, 1, g);
   const b2 = add(new THREE.PlaneGeometry(12.4, 2.3), ban, 0, 6.2, -0.02, 0, Math.PI, 0, 1, 1, 1, g);
   for (const b of [b1, b2]) b.castShadow = false;
-  // the nest: a woven ring of twigs on a stump, eggs and cockatiels at home
-  const nest = new THREE.Group(); nest.position.set(10.5, 0, 6); g.add(nest);
-  add(new THREE.CylinderGeometry(1.5, 1.9, 4.2, 16), std(0x7a5233, 0.9), 0, 0.2, 0, 0, 0, 0, 1, 1, 1, nest);
-  const twig = std(0xa47a46, 0.95), twig2 = std(0x7d5630, 0.95), tg = new THREE.CylinderGeometry(0.06, 0.06, 1.6, 5), r = rng(5);
-  for (let i = 0; i < 150; i++) { const a = r() * 6.28, rr = 1.55 + r() * 0.45, y = 2.3 + r() * 0.8; add(tg, r() < 0.5 ? twig : twig2, Math.cos(a) * rr, y, Math.sin(a) * rr, (r() - 0.5) * 0.6, -a + (r() - 0.5) * 0.4, Math.PI / 2 + (r() - 0.5) * 0.5, 1, 0.6 + r() * 0.6, 1, nest); }
-  add(new THREE.CylinderGeometry(1.6, 1.3, 0.5, 20), std(0x9a7444, 1), 0, 2.4, 0, 0, 0, 0, 1, 1, 1, nest);
-  for (let k = 0; k < 3; k++) add(SPH, std(0xfbf6ea, 0.4), Math.cos(k * 2.1) * 0.5, 2.85, Math.sin(k * 2.1) * 0.5, 0.2, k, 0, 0.26, 0.34, 0.26, nest);
-  const sitters = [];
-  for (let k = 0; k < 4; k++) { const b = cockatiel(k % 2 === 1); const a = k / 4 * 6.28 + 0.4; b.position.set(Math.cos(a) * 1.75, 3.2, Math.sin(a) * 1.75); b.rotation.y = -a + Math.PI; b.scale.setScalar(3); nest.add(b); sitters.push(b); }
-  g.userData.nest = nest; g.userData.sitters = sitters;
   g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  return g;
+}
+// ---- the giant nest at the finish, with an enormous mother cockatiel brooding her eggs ----
+function chick() {
+  const g = new THREE.Group(), fluff = std(0xf7e9a8, 1), pink = std(0xf2a7a0, 0.6);
+  add(SPH, fluff, 0, 0.32, 0, 0, 0, 0, 0.36, 0.34, 0.36, g);
+  const head = new THREE.Group(); head.position.set(0, 0.72, 0.08); g.add(head);
+  add(SPH, fluff, 0, 0, 0, 0, 0, 0, 0.26, 0.25, 0.26, head);
+  for (const sx of [-1, 1]) { add(SPH, std(0x111111, 0.2), sx * 0.11, 0.05, 0.2, 0, 0, 0, 0.045, 0.05, 0.03, head); add(SPH, std(0xffffff, 0.1), sx * 0.12 - 0.01, 0.07, 0.225, 0, 0, 0, 0.014, 0.014, 0.01, head); add(SPH, std(0xff9a5a, 0.8), sx * 0.15, -0.05, 0.16, 0, 0, 0, 0.05, 0.04, 0.03, head); }
+  add(new THREE.ConeGeometry(0.07, 0.14, 10), pink, 0, -0.04, 0.27, Math.PI / 2 + 0.4, 0, 0, 1, 1, 1, head);
+  for (let k = 0; k < 4; k++) add(new THREE.ConeGeometry(0.03, 0.18, 6), fluff, (k - 1.5) * 0.04, 0.27, 0.04 - k * 0.03, -0.4, 0, (k - 1.5) * 0.2, 1, 1, 1, head);
+  for (const sx of [-1, 1]) add(SPH, fluff, sx * 0.33, 0.36, -0.02, 0, 0, sx * 0.6, 0.08, 0.2, 0.16, g);
+  g.userData.head = head; return g;
+}
+export function makeNest() {
+  const g = new THREE.Group(), B = new Builder(), r = rng(9), tg = new THREE.CylinderGeometry(0.09, 0.09, 1, 5), m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
+  const cols = ['#a47a46', '#7d5630', '#bb9258', '#6a4a2a'].map(C);
+  for (let i = 0; i < 520; i++) {
+    const a = r() * Math.PI * 2, h = r(), rad = 2.6 + 1.4 * Math.sin(Math.PI * h) + r() * 0.3, y = 0.2 + h * 2.4;
+    e.set((r() - 0.5) * 0.7, -a + (r() - 0.5) * 0.6, Math.PI / 2 + (r() - 0.5) * 0.6); q.setFromEuler(e);
+    m.compose(V3(Math.cos(a) * rad, y, Math.sin(a) * rad), q, V3(1, 1.6 + r() * 1.6, 1)); B.geo(tg, m, cols[i % 4]);
+  }
+  for (let i = 0; i < 60; i++) { const a = r() * 6.28, rr = r() * 2.6; e.set(Math.PI / 2, r() * 6, 0); q.setFromEuler(e); m.compose(V3(Math.cos(a) * rr, 1.9 + r() * 0.2, Math.sin(a) * rr), q, V3(1, 1.5, 1)); B.geo(tg, m, cols[(i + 1) % 4]); }
+  const nm = new THREE.Mesh(B.build(), std(0xffffff, 0.95, { vertexColors: true })); nm.castShadow = nm.receiveShadow = true; g.add(nm);
+  add(new THREE.CylinderGeometry(2.9, 2.2, 0.6, 24), std(0x9a7444, 1), 0, 1.9, 0, 0, 0, 0, 1, 1, 1, g);
+  // eggs (each with two shell halves and a chick waiting inside)
+  const shell = std(0xfbf5e6, 0.45), eggs = [];
+  for (let k = 0; k < 4; k++) {
+    const a = k / 4 * Math.PI * 2 + 0.4, eg = new THREE.Group(); eg.position.set(Math.cos(a) * 1.0, 2.25, Math.sin(a) * 1.0); g.add(eg);
+    const bot = add(new THREE.SphereGeometry(0.5, 20, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), shell, 0, 0.5, 0, 0, 0, 0, 1, 1.3, 1, eg);
+    const top = add(new THREE.SphereGeometry(0.5, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), shell, 0, 0.5, 0, 0, 0, 0, 1, 1.3, 1, eg);
+    bot.material = shell.clone(); bot.material.side = THREE.DoubleSide; top.material = bot.material;
+    const c = chick(); c.scale.setScalar(0.001); c.rotation.y = -Math.PI / 2; eg.add(c);
+    eggs.push({ eg, top, bot, chick: c, a });
+  }
+  // the mother: a cockatiel nine times the size of the little ones
+  const pivot = new THREE.Group(); pivot.position.set(0, 2.0, 0); g.add(pivot);
+  const mom = cockatiel(false); mom.scale.setScalar(9); mom.position.set(0, 1.25, 0); mom.rotation.y = -Math.PI / 2; pivot.add(mom);
+  for (const w of mom.userData.wings) w.piv.rotation.z = w.sx * 0.08;
+  g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  g.userData = { pivot, mom, eggs };
   return g;
 }
 export const extraBirds = [];

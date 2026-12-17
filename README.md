@@ -95,3 +95,11 @@ Le spighe di miglio brillano e suonano come monete quando le prendi. I cubi **?*
 - **Le tue uova colpiscono davvero:** le avversarie non schivano più la tua corsia, e quando vengono colpite si fermano ~2 secondi.
 - **Frenesia:** sei invincibile alle uova e se tocchi un'avversaria la travolgi (si ferma come colpita da un guscio). Fuori dalla Frenesia ci si urta e si rimbalza, non si passa più attraverso.
 - **Scudo di petali:** dura 9 secondi.
+
+## Aggiornamento: oggetti più chiari, cubi giusti, colline in più
+- **Usare gli oggetti come nei kart:** basta un tocco veloce in qualsiasi punto dello schermo (o un secondo dito mentre derapi). Sotto i riquadri compare la scritta che spiega cosa fare.
+- **Uova che colpiscono davvero:** quando colpisci un'avversaria compare un grande fumetto "COLPITA!", schizzi di tuorlo, lei gira e si ferma ~2 secondi e tu guadagni +3 spighe. Anche il cocco e la Frenesia mostrano il fumetto.
+- **Nuovo oggetto 🌾10:** aggiunge subito 10 spighe di miglio.
+- **Cubi "?":** 3 file per ogni minuto di gara, ognuna con 6 cubi su tutta la larghezza della strada (impossibile non prenderne uno), e mai vicino a salti turbo o planate.
+- **Le avversarie prendono un po' di miglio**, ma sono maldestre: solo quello sulla loro corsia, e lo mancano spesso.
+- **Più colline:** oltre alla grande collina ce n'è una appena dopo il via e un'altra dopo il tratto sott'acqua.

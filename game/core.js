@@ -46,7 +46,8 @@ function cliffLift(s) { const ci = Math.round((s - 74) / 160); if (!chasmChunk(c
 // real hills: the road climbs a long soft hill and comes down the other side, never next to a jump
 export function hillY(s) { const n = Math.floor(s / 2400), c = s - n * 2400;
   let x = (c - 1170) / 300; if (Math.abs(x) < 1) { const b = 1 - x * x; return (16 + 3 * ((n * 5) % 3)) * b * b; }
-  x = (c - 310) / 165; if (n > 0 && Math.abs(x) < 1) { const b = 1 - x * x; return 8 * b * b; } return 0; }
+  x = (c - 300) / 175; if (Math.abs(x) < 1) { const b = 1 - x * x; return (n ? 9 : 7) * b * b; }
+  x = (c - 2255) / 150; if (Math.abs(x) < 1) { const b = 1 - x * x; return 10 * b * b; } return 0; }
 export const roadY = s => 3.4 + 1.5 * Math.sin(s * 0.0023 + 0.4) + 0.8 * Math.sin(s * 0.0049) + 0.4 * Math.sin(s * 0.0131 + 1.0) - 14 * seaDip(s) + hillY(s);
 export function chasmK(s, pad = 0) { const ci = Math.floor(s / 160); if (!chasmChunk(ci)) return 0; const d = s - ci * 160 - CHASM.off; return sstep(-pad - 0.01, 0, d) * sstep(CHASM.len + pad + 0.01, CHASM.len, d); }
 export function ensure(i) { while (PX.length <= i + 2) { const n = PX.length, s = (n - 1) * DS; const h = PH[n - 1] + pathK(s) * DS; PH.push(h); PX.push(PX[n - 1] + Math.sin(h) * DS); PZ.push(PZ[n - 1] + Math.cos(h) * DS); } }

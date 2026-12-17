@@ -59,3 +59,7 @@ Le spighe di miglio brillano e suonano come monete quando le prendi. I cubi **?*
 - **Burroni** (circa ogni 800 m): la strada sale su una scogliera, poi c'è un salto sul mare con trampolino e una scia di miglio in aria. Non si cade mai.
 - **Planata con su e giù**: dito giù = l'auto sale, dito su = scende e accelera (da tastiera ↓ e ↑).
 - **Tratti sott'acqua** (circa ogni 2,4 km): la strada scende sotto il mare, una cupola di vetro protegge i ragazzi, ci sono bolle, coralli, banchi di pesci colorati e delfini che nuotano accanto all'auto; la musica si fa ovattata.
+
+### Correzioni: derapata e nascita dei pulli
+- **Derapata ripristinata**: uno scorrimento in diagonale del pollice veniva scambiato per "usa oggetto" e spegneva la derapata. Ora l'oggetto si usa solo con un colpetto rapido e nettamente verticale, mai durante la derapata. Il dito non viene più ricentrato: l'auto resta piegata nella curva (circa 30°) e scivola verso l'interno finché tieni premuto.
+- **Nascita dei pulli più realistica**: la mamma si alza e arretra in fondo al nido scoprendo le uova. Ogni uovo dondola, si crepa, perde la calotta e il pulcino esce dal guscio, poi saltella fino al bordo del nido; lì i pulcini stanno in fila, sbattono le alette e guardano la mamma che si china verso di loro. Pulcini nuovi: piumino giallo, pancia rosa, occhi grandi, ciuffetto e zampette. La telecamera si avvicina al nido.

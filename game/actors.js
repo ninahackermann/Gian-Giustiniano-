@@ -658,15 +658,28 @@ export function makeGoal() {
 }
 // ---- the giant nest at the finish, with an enormous mother cockatiel brooding her eggs ----
 function chick() {
-  const g = new THREE.Group(), fluff = std(0xf7e9a8, 1), pink = std(0xf2a7a0, 0.6);
-  add(SPH, fluff, 0, 0.32, 0, 0, 0, 0, 0.36, 0.34, 0.36, g);
-  const head = new THREE.Group(); head.position.set(0, 0.72, 0.08); g.add(head);
-  add(SPH, fluff, 0, 0, 0, 0, 0, 0, 0.26, 0.25, 0.26, head);
-  for (const sx of [-1, 1]) { add(SPH, std(0x111111, 0.2), sx * 0.11, 0.05, 0.2, 0, 0, 0, 0.045, 0.05, 0.03, head); add(SPH, std(0xffffff, 0.1), sx * 0.12 - 0.01, 0.07, 0.225, 0, 0, 0, 0.014, 0.014, 0.01, head); add(SPH, std(0xff9a5a, 0.8), sx * 0.15, -0.05, 0.16, 0, 0, 0, 0.05, 0.04, 0.03, head); }
-  add(new THREE.ConeGeometry(0.07, 0.14, 10), pink, 0, -0.04, 0.27, Math.PI / 2 + 0.4, 0, 0, 1, 1, 1, head);
-  for (let k = 0; k < 4; k++) add(new THREE.ConeGeometry(0.03, 0.18, 6), fluff, (k - 1.5) * 0.04, 0.27, 0.04 - k * 0.03, -0.4, 0, (k - 1.5) * 0.2, 1, 1, 1, head);
-  for (const sx of [-1, 1]) add(SPH, fluff, sx * 0.33, 0.36, -0.02, 0, 0, sx * 0.6, 0.08, 0.2, 0.16, g);
-  g.userData.head = head; return g;
+  // a cockatiel hatchling: pale yellow down over pink skin, big dark eyes, tiny crest tuft, pink feet
+  const g = new THREE.Group(), down = std(0xfbedb0, 1), down2 = std(0xf3dc8e, 1), skinP = std(0xf4b8a8, 0.7), beakM = std(0xe8a08a, 0.5), eyeM = std(0x0d0b0b, 0.15), shine = std(0xffffff, 0.1);
+  add(SPH, down, 0, 0.34, 0, 0, 0, 0, 0.34, 0.33, 0.37, g);
+  add(SPH, skinP, 0, 0.3, 0.12, 0, 0, 0, 0.22, 0.2, 0.24, g); // pink belly showing through the down
+  for (let k = 0; k < 22; k++) { const a = k * 2.39996, y = 0.18 + (k / 22) * 0.36, r = 0.3 * Math.sin(Math.PI * (0.2 + 0.7 * k / 22)); if (Math.cos(a) > 0.55 && y < 0.45) continue;
+    add(SPH, k % 3 ? down : down2, Math.sin(a) * r, y, Math.cos(a) * r * 1.05 - 0.02, 0, a, 0, 0.1, 0.09, 0.1, g); }
+  for (const sx of [-1, 1]) { const w = add(SPH, down2, sx * 0.31, 0.36, -0.04, 0.3, 0, sx * 0.5, 0.07, 0.17, 0.14, g); w.userData.wing = sx;
+    for (let t = 0; t < 3; t++) add(new THREE.CylinderGeometry(0.018, 0.012, 0.11, 6), skinP, sx * 0.12 + (t - 1) * 0.035 * sx, 0.03, 0.08 + (t === 1 ? 0.04 : 0), 1.3, (t - 1) * 0.5, 0, 1, 1, 1, g);
+    add(new THREE.CylinderGeometry(0.03, 0.03, 0.1, 6), skinP, sx * 0.12, 0.08, 0.02, 0, 0, 0, 1, 1, 1, g); }
+  const head = new THREE.Group(); head.position.set(0, 0.72, 0.06); g.add(head);
+  add(SPH, down, 0, 0, 0, 0, 0, 0, 0.25, 0.24, 0.25, head);
+  for (let k = 0; k < 10; k++) { const a = k * 2.39996; add(SPH, k % 2 ? down : down2, Math.sin(a) * 0.19, 0.02 + (k % 3) * 0.03, Math.cos(a) * 0.17 - 0.06, 0, 0, 0, 0.07, 0.055, 0.07, head); }
+  for (const sx of [-1, 1]) {
+    add(SPH, eyeM, sx * 0.12, 0.04, 0.19, 0, 0, 0, 0.055, 0.06, 0.035, head); add(SPH, shine, sx * 0.13 - 0.015, 0.07, 0.218, 0, 0, 0, 0.016, 0.016, 0.01, head);
+    add(SPH, skinP, sx * 0.12, 0.04, 0.185, 0, 0, 0, 0.068, 0.072, 0.03, head); // pink eye ring
+    add(SPH, std(0xffa560, 0.8, { transparent: true, opacity: 0.7 }), sx * 0.16, -0.06, 0.15, 0, 0, 0, 0.05, 0.04, 0.03, head);
+  }
+  add(new THREE.ConeGeometry(0.065, 0.13, 10), beakM, 0, -0.05, 0.26, Math.PI / 2 + 0.5, 0, 0, 1, 1, 1, head);
+  add(SPH, beakM, 0, -0.01, 0.23, 0, 0, 0, 0.06, 0.035, 0.04, head);
+  for (let k = 0; k < 5; k++) add(new THREE.ConeGeometry(0.022, 0.16, 6), down2, (k - 2) * 0.03, 0.26, 0.02 - Math.abs(k - 2) * 0.02, -0.5, 0, (k - 2) * 0.25, 1, 1, 1, head);
+  g.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  g.userData.head = head; g.userData.wings = g.children.filter(o => o.userData.wing); return g;
 }
 export function makeNest() {
   const g = new THREE.Group(), B = new Builder(), r = rng(9), tg = new THREE.CylinderGeometry(0.09, 0.09, 1, 5), m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
@@ -682,12 +695,15 @@ export function makeNest() {
   // eggs (each with two shell halves and a chick waiting inside)
   const shell = std(0xfbf5e6, 0.45), eggs = [];
   for (let k = 0; k < 4; k++) {
-    const a = k / 4 * Math.PI * 2 + 0.4, eg = new THREE.Group(); eg.position.set(Math.cos(a) * 1.0, 2.25, Math.sin(a) * 1.0); g.add(eg);
+    const a = k, eg = new THREE.Group(); eg.position.set(-0.75 - (k % 2) * 0.25, 1.95, (k - 1.5) * 0.85); eg.rotation.y = (k - 1.5) * 0.3; g.add(eg);
     const bot = add(new THREE.SphereGeometry(0.5, 20, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), shell, 0, 0.5, 0, 0, 0, 0, 1, 1.3, 1, eg);
     const top = add(new THREE.SphereGeometry(0.5, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), shell, 0, 0.5, 0, 0, 0, 0, 1, 1.3, 1, eg);
-    bot.material = shell.clone(); bot.material.side = THREE.DoubleSide; top.material = bot.material;
+    bot.material = shell.clone(); bot.material.side = THREE.DoubleSide; top.material = bot.material; bot.scale.multiplyScalar(0.82); top.scale.multiplyScalar(0.82); bot.position.y = top.position.y = 0.41;
+    // a jagged crack line that appears just before hatching
+    const crack = add(new THREE.TorusGeometry(0.41, 0.012, 4, 24), std(0x9a8a70, 0.9), 0, 0.41, 0, Math.PI / 2, 0, 0, 1.03, 1.03, 1.03, eg); crack.visible = false;
+    const pa = crack.geometry.attributes.position; for (let i = 0; i < pa.count; i++) pa.setZ(i, pa.getZ(i) + 0.04 * Math.sin(Math.atan2(pa.getY(i), pa.getX(i)) * 9)); crack.userData.k = 1;
     const c = chick(); c.scale.setScalar(0.001); c.rotation.y = -Math.PI / 2; eg.add(c);
-    eggs.push({ eg, top, bot, chick: c, a });
+    eggs.push({ eg, top, bot, chick: c, a, crack });
   }
   // the mother: a cockatiel nine times the size of the little ones
   const pivot = new THREE.Group(); pivot.position.set(0, 2.0, 0); g.add(pivot);

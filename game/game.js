@@ -142,7 +142,6 @@ const glider = makeGlider(); car.add(glider);
 function startDrift(dir) {
   st.drift = 1; st.dDir = dir; st.charge = 0; st.driftT = 0; st.center = 0; st.holdT = 0;
   st.hopV = 2.4; st.hopY = 0.001;
-  if (tp.id !== null) { const range = Math.min(innerWidth, 900) * 0.14; tp.x0 = tp.x + dir * 0.25 * range; tp.steer = dir * 0.25; }
   beep(220, 520, 0.09, 0.05, 'square');
 }
 function endDrift() {
@@ -201,7 +200,7 @@ function splash(p) { for (let i = 0; i < 12; i++) emit(tv.set(p.x + (Math.random
 // The drift lasts while the finger stays down (steer into it and wiggle to charge blue → orange → purple sparks);
 // lift the finger to fire the mini-turbo. A quick swipe up uses the item.
 const tp = { id: null, x0: 0, y0: 0, x: 0, y: 0, t0: 0, steer: 0, pitch: 0, drift: false, swiped: false };
-renderer.domElement.addEventListener('pointerdown', e => { if (st.air) doTrick(); if ((phase !== 'race' && phase !== 'count') || tp.id !== null) return; Object.assign(tp, { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, t0: performance.now(), steer: 0, pitch: 0, drift: false, swiped: false }); });
+renderer.domElement.addEventListener('pointerdown', e => { if (st.air) doTrick(); if ((phase !== 'race' && phase !== 'count') || tp.id !== null) return; Object.assign(tp, { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, x0s: e.clientX, t0: performance.now(), steer: 0, pitch: 0, drift: false, swiped: false }); });
 addEventListener('pointermove', e => {
   if (e.pointerId !== tp.id) return;
   tp.x = e.clientX; tp.y = e.clientY;
@@ -212,7 +211,8 @@ addEventListener('pointermove', e => {
   let dy = e.clientY - tp.y0;
   // gliding: the finger works like a joystick for the nose (down = climb, up = dive)
   if (st.glide) { const rg = range * 1.1; if (dy > rg) { tp.y0 = e.clientY - rg; dy = rg; } else if (dy < -rg) { tp.y0 = e.clientY + rg; dy = -rg; } tp.pitch = dy / rg; return; }
-  if (!tp.swiped && Math.abs(dy) > 70 && Math.abs(dx) < range * 0.7 && performance.now() - tp.t0 < 450) { tp.swiped = true; tp.steer = 0; useItem(dy < 0 ? 1 : -1); }
+  // a quick, clearly vertical flick uses the item; it never cancels a drift and is ignored with no item to use
+  if (!tp.swiped && !st.drift && roll <= 0 && slots.some(Boolean) && Math.abs(dy) > 70 && Math.abs(dy) > Math.abs(e.clientX - tp.x0s) * 1.6 && performance.now() - tp.t0 < 350) { tp.swiped = true; tp.steer = 0; useItem(dy < 0 ? 1 : -1); }
 });
 const tpEnd = e => { if (e.pointerId !== tp.id) return; tp.id = null; tp.steer = 0; tp.pitch = 0; tp.drift = false; };
 addEventListener('pointerup', tpEnd); addEventListener('pointercancel', tpEnd);
@@ -498,19 +498,34 @@ function updateFinish(dt) {
   if (t > 3 && fin.sent >= vis && !fin.verdict && t > 6) { fin.verdict = true; fin.vT = t; const v = $('verdict'); v.innerHTML = '★'.repeat(fin.stars) + '<i>' + '★'.repeat(5 - fin.stars) + '</i>'; v.classList.add('show'); beep(880, 1320, 0.3, 0.06, 'triangle'); if (music) { music.play(fin.kind === 'sad' ? 'sad' : 'joy'); music.setRate(fin.kind === 'happy' ? 0.85 : 1); } }
   const since = fin.verdict ? t - fin.vT : -1;
   // the mother: breathing while she waits, then reacting
-  mom.rotation.z = 0.02 * Math.sin(T * 1.5); mom.position.y = 2.0 + 0.04 * Math.sin(T * 1.5);
+  mom.rotation.z = 0.02 * Math.sin(T * 1.5); mom.position.y = 2.25 + 0.04 * Math.sin(T * 1.5);
   if (since > 0.6) {
     if (fin.kind !== 'sad') {
       const beat = fin.kind === 'joy' ? 3 : 2, b = Math.max(0, Math.sin(T * Math.PI * beat));
-      mom.rotation.z = 0.22 * b; mom.position.y = (fin.kind === 'joy' ? 2.9 : 2.0) + 0.25 * b;
+      if (fin.kind === 'joy') {
+        // she stands up and steps to the back of the nest so the clutch is uncovered, then bows lovingly to her chicks
+        const rise = sstep(0, 1.2, since - 0.6), lov = sstep(4.5, 6, since);
+        mom.position.set(1.9 * rise, 2.25 + 0.35 * rise + 0.1 * b * (1 - lov), 0); mom.rotation.z = 0.12 * b * (1 - lov) + 0.3 * lov + 0.05 * Math.sin(T * 2) * lov;
+      } else { mom.rotation.z = 0.22 * b; mom.position.y = 2.25 + 0.25 * b; }
       for (const w of ud.mom.userData.wings) w.piv.rotation.z = w.sx * (fin.kind === 'joy' ? 0.3 + 0.5 * Math.abs(Math.sin(T * 6)) : 0.1);
       fin.whT -= dt; if (fin.whT <= 0) { fin.whT = fin.kind === 'joy' ? 1.6 : 2.0; whistle(fin.kind); }
       cheerT = Math.max(cheerT, 0.6);
-      if (fin.kind === 'joy') ud.eggs.forEach((e, i) => { const k = since - 0.8 - i * 0.45; if (k > 0) {
-        if (!e.cracked) { e.cracked = true; e.p0 = e.eg.position.clone(); beep(1800, 900, 0.08, 0.05, 'square'); for (let j = 0; j < 8; j++) emit(e.eg.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, 0.9, 0)), new THREE.Vector3((Math.random() - .5) * 3, 2 + Math.random() * 2, (Math.random() - .5) * 3), 0xfff6e0, 0.5, 0.6, true, 6, true); }
-        e.top.position.y = 0.5 + Math.min(1.2, k * 3); e.top.rotation.z = Math.min(1.4, k * 2.5); e.top.position.x = Math.min(0.7, k * 1.5);
-        const cs = sstep(0, 0.6, k), up = sstep(0.4, 1.4, k); e.eg.position.set(lerp(e.p0.x, -2.3, up), e.p0.y + 0.45 * up, lerp(e.p0.z, (i - 1.5) * 1.7, up)); e.chick.scale.setScalar(Math.max(0.001, cs * (1 + 0.15 * up))); e.chick.position.y = 0.2 + 0.7 * up + 0.15 * Math.abs(Math.sin(T * 6 + i)); e.chick.userData.head.rotation.x = 0.25 * Math.sin(T * 8 + i);
-        if (Math.random() < dt * 2) beep(3000 + Math.random() * 800, 3800, 0.05, 0.025, 'sine'); } });
+      if (fin.kind === 'joy') ud.eggs.forEach((e, i) => { const k = since - 2.0 - i * 0.7; if (k <= -0.6) return;
+        // 1) the egg rocks and a crack appears, 2) the cap pops off, 3) the chick pushes up out of the shell, 4) it hops to the front rim and peeps at mum
+        if (k < 0) { e.eg.rotation.z = Math.sin(T * 40) * 0.12 * sstep(-0.6, 0, k); e.crack.visible = k > -0.3; return; }
+        if (!e.cracked) { e.cracked = true; e.eg.rotation.z = 0; e.crack.visible = false; nest.attach(e.chick); e.chick.scale.setScalar(0.001); e.c0 = e.chick.position.clone(); e.topV = new THREE.Vector3(-1.2 - Math.random(), 3.5, (Math.random() - 0.5) * 2); e.topP = e.top.position.clone();
+          beep(1800, 900, 0.08, 0.05, 'square'); for (let j = 0; j < 10; j++) emit(e.eg.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, 1.4, 0)), new THREE.Vector3((Math.random() - .5) * 3, 2 + Math.random() * 2, (Math.random() - .5) * 3), 0xfff6e0, 0.35, 0.6, false, 9); }
+        // the cap flies off in a little arc and lands on the nest lining
+        const tk = Math.min(k, 0.55); e.top.position.set(e.topP.x + e.topV.x * tk * 0.5, Math.max(0.1, e.topP.y + e.topV.y * tk - 9 * tk * tk), e.topP.z + e.topV.z * tk * 0.5); e.top.rotation.z = Math.min(2.6, k * 6);
+        const ch = e.chick, emerge = sstep(0, 0.5, k), out = sstep(0.9, 2.2, k);
+        const tx = -2.1, tz = (i - 1.5) * 1.2, hop = out > 0 && out < 1 ? Math.abs(Math.sin(out * Math.PI * 3)) * 0.45 : 0;
+        ch.scale.setScalar(Math.max(0.001, 0.95 * emerge + 0.15 * out));
+        ch.position.set(lerp(e.c0.x, tx, out), e.c0.y + 0.15 + 0.45 * emerge - 0.15 * out + hop + (out >= 1 ? 0.06 * Math.abs(Math.sin(T * 5 + i)) : 0), lerp(e.c0.z, tz, out));
+        ch.rotation.set(0, out > 0 && out < 1 ? Math.atan2(tx - e.c0.x, tz - e.c0.z) : -Math.PI / 2 + (i - 1.5) * 0.35 * sstep(2.2, 2.8, k), 0);
+        // looking up at mum, beaks open and wings fluttering
+        ch.userData.head.rotation.x = out >= 1 ? -0.3 + 0.15 * Math.sin(T * 7 + i) : 0.2 * Math.sin(T * 9 + i);
+        for (const w of ch.userData.wings) w.rotation.z = w.userData.wing * (0.5 + 0.35 * Math.abs(Math.sin(T * 14 + i)));
+        if (Math.random() < dt * 2.5) beep(3000 + Math.random() * 800, 3800, 0.05, 0.025, 'sine'); });
       if (fin.kind === 'joy' && Math.random() < 0.6) emit(nTop.clone().add(new THREE.Vector3((Math.random() - .5) * 10, 2 + Math.random() * 4, (Math.random() - .5) * 10)), new THREE.Vector3(0, 1, 0), new THREE.Color().setHSL(Math.random(), 1, 0.6), 0.7, 1.4, true, 2, true);
     } else {
       // she picks up her nest and flies away over the sea; the two hug and cry
@@ -522,7 +537,7 @@ function updateFinish(dt) {
       fin.whT -= dt; if (fin.whT <= 0 && since < 5) { fin.whT = 1.4; whistle('sad'); }
     }
   }
-  if (fin.verdict && t - fin.vT > (fin.kind === 'sad' ? 8 : 7) && !fin.shown) { fin.shown = true; $('verdict').classList.remove('show'); $('result').classList.remove('hide'); $('hud').classList.remove('racing'); }
+  if (fin.verdict && t - fin.vT > (fin.kind === 'sad' ? 8 : fin.kind === 'joy' ? 11 : 7) && !fin.shown) { fin.shown = true; $('verdict').classList.remove('show'); $('result').classList.remove('hide'); $('hud').classList.remove('racing'); }
 }
 function resetRace(toHome) {
   for (const [, g] of chunks) { scene.remove(g); g.traverse(o => { if (o.geometry && !o.userData.keep && !o.isSprite) o.geometry.dispose(); }); }
@@ -589,16 +604,16 @@ function frame(now) {
     // fixed drift pose; the finger moves the kart sideways (smoothly), it does not turn it
     const ease = sstep(0, 0.45, st.driftT);
     // the kart always curls a little into the turn, the finger widens or tightens the line
-    uVel = (st.steer * 6.8 * (0.35 + 0.65 * ease) + st.dDir * 1.2 * ease) * clamp(st.v / 15, 0, 1);
+    uVel = (st.steer * 6.8 * (0.35 + 0.65 * ease) + st.dDir * 1.6 * ease) * clamp(st.v / 15, 0, 1);
     const lv0 = driftLevel(st.charge);
     st.charge += dt;
     const lv1 = driftLevel(st.charge);
     if (lv1 > lv0) { beep([0, 1200, 1500, 1800][lv1], [0, 1500, 1900, 2300][lv1], 0.12, 0.05, 'triangle'); sparkBurst = 0.25; }
-    st.slip = lerp(st.slip, st.dDir * 0.4 * ease, 1 - Math.exp(-dt * 5));
+    st.slip = lerp(st.slip, st.dDir * 0.5 * ease, 1 - Math.exp(-dt * 5));
   } else { uVel = st.steer * 12 * clamp(st.v / 15, 0, 1); st.slip = lerp(st.slip, 0, 1 - Math.exp(-dt * 6)); }
   st.lastSteer = st.steer;
   if (phase === 'finish') uVel = (6.5 - st.u) * 1.2;
-  st.uv = lerp(st.uv, uVel, 1 - Math.exp(-dt * (st.drift ? 5 : 8)));
+  st.uv = lerp(st.uv, uVel, 1 - Math.exp(-dt * (st.drift ? 6 : 8)));
   if (st.uv * st.u > 0) st.uv *= 1 - sstep(HW - 0.9, HW, Math.abs(st.u)); // ease off before the edge, never hit it
   st.u = clamp(st.u + st.uv * dt, -HW, HW);
   st.s += st.v * dt; st.dist += st.v * dt;
@@ -764,7 +779,9 @@ function frame(now) {
   const loc = (x, y, z, out) => out.copy(carW).addScaledVector(left, x).addScaledVector(fwd, z).add(tv.set(0, y, 0));
   let stiff = 6;
   camYaw = lerp(camYaw, st.h + st.slip * 0.35, 1 - Math.exp(-dt * 3));
-  if (phase === 'finish') { const c = worldAt(sGoal + 40, -11); camTarget.set(c.x, roadY(sGoal + 40) + 6.5, c.z); if (finishT < 2.5) { loc(-5, 3.5, -8, camTarget); } if (fin && fin.kind === 'sad' && fin.verdict && finishT - fin.vT > 3) { const c2 = worldAt(st.s + 5, st.u - 4); camTarget.set(c2.x, st.y + 2.6, c2.z); } lookTarget.copy(carW).add(tv.set(0, 1.5, 0)); if (nestW) { const nb = nest.userData.base.clone().add(tv.set(0, 7, 0)); lookTarget.lerp(nb, sstep(0.5, 3, finishT) * 0.7 * (fin && fin.kind === 'sad' && fin.verdict ? 1 - sstep(2.5, 4.5, finishT - fin.vT) : 1)); } stiff = 1.8; }
+  if (phase === 'finish') { const c = worldAt(sGoal + 40, -11); camTarget.set(c.x, roadY(sGoal + 40) + 6.5, c.z); if (finishT < 2.5) { loc(-5, 3.5, -8, camTarget); } if (fin && fin.kind === 'sad' && fin.verdict && finishT - fin.vT > 3) { const c2 = worldAt(st.s + 5, st.u - 4); camTarget.set(c2.x, st.y + 2.6, c2.z); } lookTarget.copy(carW).add(tv.set(0, 1.5, 0)); if (nestW) { const nb = nest.userData.base.clone().add(tv.set(0, 7, 0)); lookTarget.lerp(nb, sstep(0.5, 3, finishT) * 0.7 * (fin && fin.kind === 'sad' && fin.verdict ? 1 - sstep(2.5, 4.5, finishT - fin.vT) : 1)); }
+    if (fin && fin.kind === 'joy' && fin.verdict) { const kk = sstep(0.8, 2.6, finishT - fin.vT); camTarget.lerp(nest.localToWorld(tv.set(-8.5, 5.2, -3.2)), kk); lookTarget.lerp(nest.localToWorld(tv.set(-1.2, 2.7, 0)), kk); }
+    stiff = 1.8; }
   else if (camMode === 0) {
     const look = clamp(-driver.yaw / 2.3, 0, 1) - clamp(passenger.yaw / 2.2, 0, 1);
     const cf = new THREE.Vector3(Math.sin(camYaw), 0, Math.cos(camYaw)), cl = new THREE.Vector3(Math.cos(camYaw), 0, -Math.sin(camYaw));

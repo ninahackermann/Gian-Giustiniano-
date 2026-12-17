@@ -35,20 +35,34 @@ export const DS = 4;
 export const PX = [0], PZ = [0], PH = [0];
 const pathK = s => 0.0032 * Math.sin(s * 0.0041 + 0.6) + 0.0022 * Math.sin(s * 0.0117 + 2.1) + 0.0011 * Math.sin(s * 0.027);
 // underwater stretches: every 2.4 km the road dives under the sea for a while
-export function seaDip(s) { const k = Math.floor((s - 1500) / 2400); if (k < 0) return 0; const d = s - (1500 + k * 2400); return d < 560 ? sstep(0, 140, d) * sstep(560, 420, d) : 0; }
+export let THEME = 'coast'; // 'coast' (the island coast) or 'roma' (Visita Roma)
+export function setTheme(t) { THEME = t; }
+export function seaDip(s) { if (THEME === 'roma') return 0; const k = Math.floor((s - 1500) / 2400); if (k < 0) return 0; const d = s - (1500 + k * 2400); return d < 560 ? sstep(0, 140, d) * sstep(560, 420, d) : 0; }
 // chasms: a gap in the road to jump, every fifth 160 m chunk (never underwater); the road climbs onto a cliff first
 export const CHASM = { off: 60, len: 28 };
-export function chasmChunk(ci) { const c = ci * 160 + 74; return ci > 3 && ci % 15 === 0 && seaDip(c - 300) === 0 && seaDip(c) === 0 && seaDip(c + 300) === 0; }
+export function chasmChunk(ci) { if (THEME === 'roma') return false; const c = ci * 160 + 74; return ci > 3 && ci % 15 === 0 && seaDip(c - 300) === 0 && seaDip(c) === 0 && seaDip(c + 300) === 0; }
 // a long, gentle climb up to the cliff edge and an equally gentle way down after the gap
 function cliffLift(s) { const ci = Math.round((s - 74) / 160); if (!chasmChunk(ci)) return 0; const c = ci * 160 + 74; return sstep(c - 290, c - 40, s) * sstep(c + 290, c + 50, s); }
 // rolling coastal hills (long, soft waves the landscape follows), dives under the sea and cliff tops before the chasms
 // the coast repeats every 2.4 km: chasm (from the 2nd lap) → glide ramp → a big soft hill → dive under the sea
 // real hills: the road climbs a long soft hill and comes down the other side, never next to a jump
 export function hillY(s) { const n = Math.floor(s / 2400), c = s - n * 2400;
-  let x = (c - 1170) / 300; if (Math.abs(x) < 1) { const b = 1 - x * x; return (16 + 3 * ((n * 5) % 3)) * b * b; }
-  x = (c - 300) / 175; if (Math.abs(x) < 1) { const b = 1 - x * x; return (n ? 9 : 7) * b * b; }
-  x = (c - 2255) / 150; if (Math.abs(x) < 1) { const b = 1 - x * x; return 10 * b * b; } return 0; }
-export const roadY = s => 3.4 + 1.5 * Math.sin(s * 0.0023 + 0.4) + 0.8 * Math.sin(s * 0.0049) + 0.4 * Math.sin(s * 0.0131 + 1.0) - 14 * seaDip(s) + hillY(s);
+  let x = (c - 1170) / 300; if (Math.abs(x) < 1) { const b = 1 - x * x; return (27 + 5 * ((n * 5) % 3)) * b * b; }
+  x = (c - 300) / 175; if (Math.abs(x) < 1) { const b = 1 - x * x; return (n ? 15 : 12) * b * b; }
+  x = (c - 2255) / 150; if (Math.abs(x) < 1) { const b = 1 - x * x; return 16 * b * b; } return 0; }
+// the coast road now rolls between ~2 m and ~18 m above the sea, plus the hills; under the sea it dives to -10.6 m
+const coastBase = s => 10 + 5 * Math.sin(s * 0.0017 + 0.4) + 2.5 * Math.sin(s * 0.0041) + 0.5 * Math.sin(s * 0.0131 + 1.0);
+const coastY = s => { const d = seaDip(s); return (coastBase(s) + hillY(s)) * (1 - d) - 10.6 * d; };
+// Visita Roma: valley of the Colosseum, the Campidoglio, the Spanish Steps up to the Pincio, down to Piazza del Popolo, the Gianicolo
+const bell = (s, c, r) => { const x = (s - c) / r; if (Math.abs(x) >= 1) return 0; const b = 1 - x * x; return b * b; };
+const romaY = s => 20 + 1.2 * Math.sin(s * 0.0031 + 0.7) + 12 * bell(s, 1000, 260) + 16 * clamp((s - 1830) / 80, 0, 1) - 16 * sstep(2560, 2760, s) + 14 * bell(s, 3800, 200);
+export const STAIRS = [[830, 905], [1830, 1910], [2615, 2705], [3650, 3725], [3880, 3950]]; // up the Cordonata, up Trinità dei Monti, DOWN the Pincio ramps, up and DOWN the Gianicolo
+export const roadY = s => THEME === 'roma' ? romaY(s) : coastY(s);
+export function inStairs(s, pad = 0) { if (THEME !== 'roma') return false; for (const [a, b] of STAIRS) if (s > a - pad && s < b + pad) return true; return false; }
+export const STEP_H = 0.34;
+// on a staircase the wheels ride on the steps: the smooth ramp plus what is left to the next step
+export function stairExtra(s) { if (THEME !== 'roma') return 0; for (const [a, b] of STAIRS) if (s > a && s < b) { const x = roadY(s) - roadY(a); return Math.max(0, Math.ceil(x / STEP_H - 1e-4) * STEP_H - x); } return 0; }
+export function flatAt(s) { return THEME === 'roma' ? Math.abs(roadY(s + 25) - roadY(s - 25)) < 0.9 && !inStairs(s, 50) : !hillY(s); }
 export function chasmK(s, pad = 0) { const ci = Math.floor(s / 160); if (!chasmChunk(ci)) return 0; const d = s - ci * 160 - CHASM.off; return sstep(-pad - 0.01, 0, d) * sstep(CHASM.len + pad + 0.01, CHASM.len, d); }
 export function ensure(i) { while (PX.length <= i + 2) { const n = PX.length, s = (n - 1) * DS; const h = PH[n - 1] + pathK(s) * DS; PH.push(h); PX.push(PX[n - 1] + Math.sin(h) * DS); PZ.push(PZ[n - 1] + Math.cos(h) * DS); } }
 export function pathAt(s, out = {}) {
@@ -73,6 +87,8 @@ export function heightAt(s, u) {
 }
 function heightAt0(s, u) {
   const ry = roadY(s), n = fbm(s * 0.012, u * 0.03);
+  if (THEME === 'roma') { const a = Math.abs(u); if (a <= ROAD_HW + 0.5) return ry - 0.1; const k = sstep(60, 130, a);
+    return lerp(ry - 0.12 + n * 0.12, 19.6 + 5 * Math.max(0, fbm(s * 0.004, u * 0.006 + 5)) * sstep(100, 140, a), k); }
   if (u >= 0) {
     if (u <= 5.0 + RD) return ry - 0.1;
     if (u < 10 + RD) return ry - 0.12 - (u - 5 - RD) * 0.035 + n * 0.08;
@@ -88,4 +104,4 @@ function heightAt0(s, u) {
   const ridge = 1 - Math.abs(vnoise(s * 0.02, a * 0.025));
   return ry + 0.3 + Math.pow(k, 1.3) * H + n * (0.8 + 9 * k) + ridge * ridge * 7 * k;
 }
-export function groundAt(s, u) { return Math.abs(u) < ROAD_HW && !chasmK(s) ? roadY(s) + 0.02 : heightAt(s, u); }
+export function groundAt(s, u) { return Math.abs(u) < ROAD_HW && !chasmK(s) ? roadY(s) + 0.02 + stairExtra(s) : heightAt(s, u); }

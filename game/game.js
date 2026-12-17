@@ -1,7 +1,8 @@
 import * as THREE from 'three';
-import { ROAD_HW, isMobile, $, lerp, clamp, sstep, renderer, scene, camera, DS, pathAt, worldAt, project, roadY, heightAt, groundAt, chasmK, chasmChunk, CHASM, seaDip } from './core.js';
-import { chunks, CH, buildChunk, buildChunkSteps, boats, foamMat, water, floor, sky, clouds, sun, sunDir, waterU, swayU, applyTime, applyTimeK, TIMES, farHills } from './world.js';
+import { ROAD_HW, isMobile, $, lerp, clamp, sstep, renderer, scene, camera, DS, pathAt, worldAt, project, roadY, heightAt, groundAt, chasmK, chasmChunk, CHASM, seaDip, THEME, setTheme } from './core.js';
+import { chunks, CH, buildChunk, buildChunkSteps, boats, foamMat, water, floor, sky, clouds, sun, sunDir, waterU, swayU, applyTime, applyTimeK, TIMES, farHills, applyTheme } from './world.js';
 import { createMusic } from './music.js';
+import { TOUR } from './roma.js';
 import { car, body, wheels, steeringWheel, flames, driver, passenger, poseArms, birds, dolphins, emit, updateParts, makeMillet, makePad, padTex, paint, boxMat, makeBox, makeGoal, makeNest, extraBirds, makeRamp, RAMP, rampTex, makeRival, makeGlider, glideTex, dolphin, makeBot } from './actors.js';
 
 const showErr = m => { const e = $('err'); e.style.display = 'block'; e.textContent = 'Errore: ' + m; };
@@ -80,14 +81,14 @@ $('go').onclick = () => {
   // cinematic intro first: a crane shot from above, the two turn round and introduce themselves, a little pre-race tune
   phase = 'intro'; introT = 0; greet = null; firstCam = true; turnTimer = 99; pTurn = null; pTurnTimer = 99; chat = null; chatT = 20;
   $('start').classList.add('hide');
-  unlockAudio(); if (music) music.play('intro'); rivalStart(); sayAloud(' ', 1, 0); // wakes the speech voice up inside the tap (iPhone)
+  unlockAudio(); if (music) music.play('intro'); rivalStart(); sayAloud(' ', 'f', 0); // wakes the speech voice up inside the tap (iPhone)
   manual = localStorage.getItem('pulli_drive') === 'manual'; st.stalled = false; st.rehold = 0; $('manTip').style.display = 'none';
 };
 let introT = 0;
 function updateIntro(dt) {
   introT += dt;
-  if (introT >= 1.9 && introT < 3 && !greet) { greet = { t: 0 }; turnState = { t: 0, dur: 2.9 }; sayAloud('Ciao, sono Gabri!', 0.95); }
-  if (greet && greet.t >= 2.8 && !greet.said) { greet.said = true; sayAloud('Ciao, sono il sergente McNugget!', 1.35); }
+  if (introT >= 1.9 && introT < 3 && !greet) { greet = { t: 0 }; turnState = { t: 0, dur: 2.9 }; sayAloud('Ciao... sono Gabri.', 'm'); }
+  if (greet && greet.t >= 2.8 && !greet.said) { greet.said = true; sayAloud('Ciao... sono il sergente Mecnàgghet.', 'f'); }
   if (introT >= 8.2) { greet = null; $('sayD').style.opacity = $('sayP').style.opacity = 0; startCount(); }
 }
 function startCount() {
@@ -293,10 +294,18 @@ function useItem(dir = 1, aim = 0) {
   if (it.id === 'dieci') { for (let k = 0; k < 10; k++) setTimeout(() => collectMillet(carW.clone().add(new THREE.Vector3((Math.random() - .5) * 2, 1.5, (Math.random() - .5) * 2))), k * 90); cheerT = 1.5; }
 }
 const PAINT0 = paint.color.getHex();
+function showPostcard(m) { const el = $('postcard'); el.innerHTML = '<b>🏛️ ' + m.name + '</b><span>' + m.fact + '</span>'; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); clearTimeout(showPostcard.t); showPostcard.t = setTimeout(() => el.classList.remove('show'), 4200); }
 // speech: a comic bubble that follows the head, plus a spoken line where the device has an Italian voice
 const _hp = new THREE.Vector3();
 function bubble(el, pp, on) { el.style.opacity = on ? 1 : 0; if (!on) return; pp.head.getWorldPosition(_hp); _hp.y += 0.55; _hp.project(camera); const hw = el.offsetWidth / 2 + 8; el.style.left = clamp((_hp.x * 0.5 + 0.5) * innerWidth, hw, innerWidth - hw) + 'px'; el.style.top = ((-_hp.y * 0.5 + 0.5) * innerHeight) + 'px'; }
-function sayAloud(text, pitch, vol = 1) { try { if (!('speechSynthesis' in window) || !soundOn) return; const u = new SpeechSynthesisUtterance(text); u.lang = 'it-IT'; const v = speechSynthesis.getVoices().find(v => /^it/i.test(v.lang)); if (v) u.voice = v; u.pitch = pitch; u.rate = 1.05; u.volume = vol; speechSynthesis.speak(u); } catch (e) {} }
+// pick a real Italian man's voice for Gabri and a woman's voice for McNugget (best quality first); no voice → bubble only
+const MALE = /luca|diego|cosimo|giorgio|lorenzo|marco|riccardo|giuseppe|male|uomo/i, FEMALE = /alice|federica|elsa|paola|emma|chiara|bianca|isabella|female|donna/i;
+function pickVoice(male) { const vs = speechSynthesis.getVoices().filter(v => /^it/i.test(v.lang)); const want = vs.filter(v => (male ? MALE : FEMALE).test(v.name));
+  const q = v => (/premium|enhanced|neural|natural|siri/i.test(v.name) ? 2 : 0) + (v.localService ? 0 : 1); return want.sort((a, b) => q(b) - q(a))[0] || null; }
+function sayAloud(text, who, vol = 1) { try { if (!('speechSynthesis' in window) || !soundOn) return; const u = new SpeechSynthesisUtterance(text); u.lang = 'it-IT';
+  if (vol > 0) { const v = pickVoice(who === 'm'); if (!v) return; u.voice = v; } // warm, unhurried delivery
+  u.pitch = who === 'm' ? 0.9 : 1.0; u.rate = 0.92; u.volume = vol; speechSynthesis.speak(u); } catch (e) {} }
+if ('speechSynthesis' in window) speechSynthesis.getVoices();
 function startFrenzy() {
   frenzyT = 15; slots = [null, null, null]; if (music) { music.setEnergy(1.5); music.setRate(1.08); }
   slotEls.forEach(e => { e.textContent = rollRes[0].icon; e.classList.add('full'); });
@@ -565,7 +574,14 @@ const starsFor = n => { const r = n / expMillet; return r >= 0.6 ? 5 : r >= 0.45
 const starStr = k => '★'.repeat(k) + '☆'.repeat(5 - k);
 function renderStars() { $('seedStars').textContent = starStr(starsFor(st.seeds)); }
 function renderDist() { for (const b of document.querySelectorAll('#dist button')) { const sec = +b.dataset.sec, best = bestOf(sec); b.classList.toggle('sel', sec === goalSec); const bs = +localStorage.getItem('pulli_stars_' + sec) || 0; b.querySelector('small').textContent = best ? '★' + bs + ' · record ' + fmt(best) : (sec * AVG / 1000).toFixed(1).replace('.', ',') + ' km'; } }
-for (const b of document.querySelectorAll('#dist button')) b.onclick = () => { goalSec = +b.dataset.sec; localStorage.setItem('pulli_sec', goalSec); renderDist(); };
+for (const b of document.querySelectorAll('#dist button')) b.onclick = () => { goalSec = +b.dataset.sec; localStorage.setItem('pulli_sec', goalSec); renderDist(); switchTrack(b.dataset.track || 'coast'); };
+// the island coast or Visita Roma: swap the world and rebuild the road around the car
+function switchTrack(t) {
+  localStorage.setItem('pulli_track', t); if (THEME === t) return;
+  setTheme(t); applyTheme(t);
+  for (const [, g] of chunks) { scene.remove(g); g.traverse(o => { if (o.geometry && !o.userData.keep && !o.isSprite) o.geometry.dispose(); }); }
+  chunks.clear(); boats.length = 0; firstCam = true; updateChunks(true);
+}
 renderDist();
 function placeGoal() {
   if (goal) scene.remove(goal); if (nest) scene.remove(nest);
@@ -697,8 +713,9 @@ $('again').onclick = () => resetRace(false); $('home').onclick = () => resetRace
 // ---------- loop ----------
 let greet = null; let chat = null, chatT = 6, last = performance.now(), T = 0, turnTimer = 6, turnState = null, pTurnTimer = 11, pTurn = null, chirpT = 2, cheerT = 0;
 const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), camTarget = new THREE.Vector3(), lookTarget = new THREE.Vector3();
-let camYaw = st.h, firstCam = true;
+let camYaw = st.h, firstCam = true, tourK = 0, tourI = 0;
 applyTimeK(0); dayKShown = 0;
+{ const t = localStorage.getItem('pulli_track'); if (t === 'roma' && goalSec === 120) { setTheme('roma'); applyTheme('roma'); } }
 updateChunks(true);
 
 const perf = { n: 0, t: 0, last0: performance.now() };
@@ -976,6 +993,12 @@ function frame(now) {
     const dist = 6.4 + Math.min(Math.abs(st.v), 50) * 0.03 + (st.boost > 0 ? 0.8 : 0) + glideCam * 2.5;
     camTarget.copy(carW).addScaledVector(cf, -dist).addScaledVector(cl, -look * 1.4).add(tv.set(0, 2.35 + glideCam * 3.2, 0));
     lookTarget.copy(carW).addScaledVector(cf, 3).add(tv.set(0, 1.15, 0)); stiff = 9;
+    // Visita Roma: the camera turns towards the monument you are driving past
+    if (THEME === 'roma') { let best = 0, side = 0; for (const m of TOUR) { if (!m.side) continue; const d = m.s - st.s, k = sstep(-40, 10, d) * sstep(170, 70, d); if (k > best) { best = k; side = m.side; } }
+      if (st.glide) best *= 0.55; // over Trevi the camera still glances at the fountain
+      tourK = lerp(tourK, best * side, 1 - Math.exp(-dt * 1.5));
+      if (Math.abs(tourK) > 0.01) { const a = tourK * 0.62, ca = Math.cos(a), sa = Math.sin(a), rf = new THREE.Vector3(cf.x * ca + cl.x * sa, 0, cf.z * ca + cl.z * sa);
+        camTarget.copy(carW).addScaledVector(rf, -dist * (1 - 0.25 * Math.abs(tourK))).add(tv.set(0, 2.35 + 2.2 * Math.abs(tourK), 0)); lookTarget.copy(carW).addScaledVector(rf, 3 + 30 * Math.abs(tourK)).addScaledVector(cl, 28 * tourK).add(tv.set(0, 1.15 + 9 * Math.abs(tourK), 0)); stiff = 5; } }
   } else if (camMode === 1) { loc(-0.3 + Math.sin(T * 0.3) * 0.6, 1.65, 4.4, camTarget); loc(0, 1.35, -0.4, lookTarget); }
   else if (camMode === 2) { loc(-4.2, 1.5, 2 + Math.sin(T * 0.25) * 2, camTarget); loc(2, 1.1, -0.5, lookTarget); stiff = 5; }
   else { camTarget.copy(birds[0].position).addScaledVector(fwd, -1.6).add(tv.set(0, 0.5, 0)); loc(0, 1.0, 0, lookTarget); stiff = 3; }
@@ -991,6 +1014,7 @@ function frame(now) {
   water.position.set(Math.round(camera.position.x / 50) * 50, 0, Math.round(camera.position.z / 50) * 50);
   floor.position.x = camera.position.x; floor.position.z = camera.position.z;
   { let dp = 0; for (let k = -3; k <= 8; k++) dp = Math.max(dp, seaDip(st.s + k * 60)); floor.position.y = dp > 0 ? -60 : -5; }
+  if (THEME === 'roma' && phase === 'race') { while (tourI < TOUR.length && TOUR[tourI].s - st.s < 150) { const m = TOUR[tourI++]; if (m.s - st.s > -40) showPostcard(m); } } else if (phase !== 'race') tourI = 0;
   seaCamera(); farHills.position.set(camera.position.x, 0, camera.position.z); farHills.visible = !underwater;
   { const want = phase === 'race' ? clamp(1 - (sGoal - st.s) / (goalSec * AVG), 0, 1) * 0.94 : phase === 'finish' ? 1 : phase === 'menu' ? 0 : dayK;
     dayK = phase === 'menu' ? want : lerp(dayK, want, 1 - Math.exp(-dt * (phase === 'finish' ? 0.5 : 2)));
@@ -1010,4 +1034,4 @@ function frame(now) {
 }
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 requestAnimationFrame(frame);
-window.__game = { rv, bots, throwEggAt: b => throwEggAt(b), setIbisco: x => { ibiscoT = x; }, bench: () => { const t0 = performance.now(); for (let c = 40; c < 48; c++) buildChunk(c, extras); return ((performance.now() - t0) / 8).toFixed(1); }, give: id => { slots = [ITEMS.find(x => x.id === id), null, null]; renderSlots(); }, step: d => { if (phase === 'count') updateCount(d); else updateRocket(d); }, countT: () => countT, chunks, audio: () => ({ ac: AC && AC.state, song: music && music.name }), bump: d => { if (phase === 'finish') finishT += d; }, finT: () => finishT, st, keys, tp, useItem, startRoll, startFrenzy: () => { rollRes = [ITEMS[0], ITEMS[0], ITEMS[0]]; startFrenzy(); }, finishNow: () => finish(), tele: s => { st.s = s; firstCam = true; updateChunks(true); }, rvSet: o => Object.assign(rv, o), setTs: x => { window.__ts = x; }, frenzy: () => frenzyT, slots: () => slots, sGoal: () => sGoal, setGoal: s => { goalSec = s; }, setCam: m => { camMode = m; }, start: () => $('go').click(), phase: () => phase, introT: () => introT, touches, turn: () => { turnTimer = 0; }, driver, passenger };
+window.__game = { rv, bots, throwEggAt: b => throwEggAt(b), setIbisco: x => { ibiscoT = x; }, bench: () => { const t0 = performance.now(); for (let c = 40; c < 48; c++) buildChunk(c, extras); return ((performance.now() - t0) / 8).toFixed(1); }, give: id => { slots = [ITEMS.find(x => x.id === id), null, null]; renderSlots(); }, step: d => { if (phase === 'count') updateCount(d); else updateRocket(d); }, countT: () => countT, chunks, audio: () => ({ ac: AC && AC.state, song: music && music.name }), bump: d => { if (phase === 'finish') finishT += d; }, finT: () => finishT, st, keys, tp, useItem, startRoll, startFrenzy: () => { rollRes = [ITEMS[0], ITEMS[0], ITEMS[0]]; startFrenzy(); }, finishNow: () => finish(), tele: s => { st.s = s; firstCam = true; updateChunks(true); }, rvSet: o => Object.assign(rv, o), setTs: x => { window.__ts = x; }, frenzy: () => frenzyT, slots: () => slots, sGoal: () => sGoal, setGoal: s => { goalSec = s; }, setCam: m => { camMode = m; }, start: () => $('go').click(), phase: () => phase, track: t => switchTrack(t), introT: () => introT, touches, turn: () => { turnTimer = 0; }, driver, passenger };

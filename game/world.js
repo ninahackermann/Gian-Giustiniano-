@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { renderer, scene, C, rng, vnoise, fbm, lerp, clamp, sstep, isMobile, DS, PX, PZ, PH, ensure, pathAt, worldAt, roadY, heightAt, beachW, ROAD_HW, CHASM, chasmChunk, chasmK, seaDip, hillY } from './core.js';
+import { renderer, scene, C, rng, vnoise, fbm, lerp, clamp, sstep, isMobile, DS, PX, PZ, PH, ensure, pathAt, worldAt, roadY, heightAt, beachW, ROAD_HW, CHASM, chasmChunk, chasmK, seaDip, hillY, THEME, inStairs, flatAt } from './core.js';
+import { romaChunk, romaPark } from './roma.js';
 const RD = ROAD_HW - 4.75;
 
 const ANISO = renderer.capabilities.getMaxAnisotropy();
@@ -332,11 +333,14 @@ export function* buildChunkSteps(ci, extras) {
       const y = heightAt(s, u); tp.push(cx + lx * u, y, cz + lz * u);
       const n = vnoise(s * 0.03, u * 0.05);
       let w = [0, 0, 0, 0], c = 1;
-      if (u >= 0) {
+      if (THEME === 'roma') { const a = Math.abs(u), gr = romaPark(s) ? sstep(13, 16, a) : sstep(70, 90, a); w = [gr, 1 - gr, 0, 0]; c = (gr ? 0.95 : 0.82) + n * 0.06; }
+      else if (u >= 0) {
         const sa = sstep(9 + RD, 13 + RD, u); w = [1 - sa, sa, 0, 0];
         c = 0.95 + n * 0.08;
         if (y < 0.55 && u > 12 + RD) c *= 0.82 + 0.18 * sstep(0.0, 0.55, y);
         if (y < 0) c *= 0.95;
+        const slope = Math.abs(heightAt(s, u - 2) - heightAt(s, u + 2)) / 4, rk = clamp((slope - 0.45) * 2.2, 0, 1) * sstep(12 + RD, 16 + RD, u) * sstep(0.5, 2.5, y);
+        if (rk > 0) w = [w[0] * (1 - rk), w[1] * (1 - rk), rk, 0]; // the higher road now sits on rocky sea cliffs
       } else {
         const a = -u, slope = Math.abs(heightAt(s, u - 2) - heightAt(s, u + 2)) / 4;
         const j = sstep(10 + RD, 14 + RD, a) * (0.85 + 0.15 * n), rk = clamp((slope - 0.55) * 2 + n * 0.5, 0, 1) * sstep(14 + RD, 30 + RD, a);
@@ -353,7 +357,7 @@ export function* buildChunkSteps(ci, extras) {
   // road
   const rp = [], ruv = [], ri = [], rsd = [], RW = ROAD_HW;
   for (let i = i0; i <= i1; i++) { const s = i * DS, h = PH[i], lx = Math.cos(h), lz = -Math.sin(h), y = roadY(s) + 0.02, sk = sstep(0.12, 0.45, seaDip(s)); rp.push(PX[i] + lx * RW, y, PZ[i] + lz * RW, PX[i] - lx * RW, y, PZ[i] - lz * RW); ruv.push(0, s / 16, 1, s / 16); rsd.push(sk, sk); }
-  for (let i = 0; i < CH; i++) { if (chasmK((i0 + i) * DS + DS / 2)) continue; const a = i * 2; ri.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+  for (let i = 0; i < CH; i++) { if (chasmK((i0 + i) * DS + DS / 2) || inStairs((i0 + i) * DS + DS / 2, 2)) continue; const a = i * 2; ri.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
   const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(rp, 3)); rg.setAttribute('uv', new THREE.Float32BufferAttribute(ruv, 2)); rg.setAttribute('sandK', new THREE.Float32BufferAttribute(rsd, 1)); rg.setIndex(ri);
   for (const g of [tg, rg]) { g.computeVertexNormals(); const n = g.attributes.normal; let sum = 0; for (let i = 0; i < n.count; i++) sum += n.getY(i); if (sum < 0) { const ix = g.index.array; for (let i = 0; i < ix.length; i += 3) { const t = ix[i + 1]; ix[i + 1] = ix[i + 2]; ix[i + 2] = t; } g.computeVertexNormals(); } }
   const terr = new THREE.Mesh(tg, terrainMat); terr.receiveShadow = true; grp.add(terr);
@@ -361,14 +365,17 @@ export function* buildChunkSteps(ci, extras) {
   // track-side barrier: bamboo posts with red and white rails, like a kart circuit (not across chasms or under the sea)
   { const FB = new Builder(), m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), FU = ROAD_HW + 4.6;
     const postC = C(0xc9a55a), railC = [C(0xe0352b), C(0xf6f4ee)];
-    for (let i = i0; i < i1; i += 2) { const s0 = i * DS, s1 = s0 + 2 * DS; if (chasmK(s0, 6) || chasmK(s1, 6) || seaDip(s0) > 0.05 || seaDip(s1) > 0.05) continue;
+    for (let i = i0; i < i1; i += 2) { const s0 = i * DS, s1 = s0 + 2 * DS; if (chasmK(s0, 6) || chasmK(s1, 6) || seaDip(s0) > 0.05 || seaDip(s1) > 0.05 || inStairs(s0, 4) || inStairs(s1, 4)) continue;
       for (const sd of [-1, 1]) { const u = sd * FU, a0 = worldAt(s0, u), a1 = worldAt(s1, u), y0 = roadY(s0), y1 = roadY(s1);
         const g0 = heightAt(s0, u); if (g0 < y0 - 1.2 || g0 > y0 + 1.2) continue;
         m.compose(V3(a0.x, y0 + 0.45, a0.z), q.identity(), V3(1, 1, 1)); FB.geo(fencePost, m, postC);
         const dx = a1.x - a0.x, dz = a1.z - a0.z, L = Math.hypot(dx, dz); e.set(-Math.atan2(y1 - y0, L), Math.atan2(dx, dz), 0, 'YXZ'); q.setFromEuler(e);
         m.compose(V3((a0.x + a1.x) / 2, (y0 + y1) / 2 + 0.55, (a0.z + a1.z) / 2), q, V3(1, 1, L)); FB.geo(fenceRail, m, railC[(i >> 1) % 2]); } }
     if (FB.p.length) { const fm = new THREE.Mesh(FB.build(), fenceMat); fm.castShadow = true; fm.receiveShadow = true; grp.add(fm); } }
+  const pick = a => a[(r() * a.length) | 0], S0 = i0 * DS, SL = CH * DS, rs = () => S0 + r() * SL;
   yield;
+  if (THEME === 'roma') { yield* romaChunk(ci, grp, extras); }
+  else {
   // foam line
   const fp = [], fuv = [], fi = [];
   for (let i = i0; i <= i1; i++) {
@@ -383,7 +390,6 @@ export function* buildChunkSteps(ci, extras) {
   // vegetation
   const S = new Builder(), L = new Builder();
   const put = (tpl, s, u, sc, rot) => { const p = worldAt(s, u), y = heightAt(s, u) - 0.06; if (y < 0.15 && (seaDip(s) > 0 || chasmK(s, 8))) return; const m = mat4(p.x, y, p.z, rot ?? r() * 6.28, sc); S.append(tpl.S, m); L.append(tpl.L, m); };
-  const pick = a => a[(r() * a.length) | 0], S0 = i0 * DS, SL = CH * DS, rs = () => S0 + r() * SL;
   for (let i = 0; i < 9; i++) { const s = rs(), u = 11 + RD + r() * 20; pathAt(s, extras.tmp); put(pick(T.palm), s, u, 0.85 + r() * 0.45, extras.tmp.h + Math.PI / 2 + (r() - 0.5) * 1.2); }
   for (let i = 0; i < 8; i++) { const s = rs(), u = -(10 + RD + r() * 7); pathAt(s, extras.tmp); put(pick(T.palm), s, u, 0.85 + r() * 0.4, extras.tmp.h - Math.PI / 2 + (r() - 0.5) * 1.2); }
   for (let i = 0; i < Math.round(105 * QV); i++) { const s = rs(), u = -(16 + RD + Math.pow(r(), 0.9) * 124); put(r() < 0.18 ? pick(T.palm) : pick(T.tree), s, u, 1.0 + r() * 1.0); }
@@ -407,6 +413,7 @@ export function* buildChunkSteps(ci, extras) {
   }
   if (r() < 0.6) for (let k = 0; k < 1 + (r() * 2 | 0); k++) { const s = rs(), u = 62 + r() * 45, p = worldAt(s, u); pathAt(s, extras.tmp); const b = boat(r); b.position.set(p.x, 0, p.z); b.rotation.y = extras.tmp.h + (r() - .5) * 2; grp.add(b); boats.push(b); }
   yield;
+  }
   // gameplay items: millet lines and boost pads
   grp.userData.items = [];
   if (ci > 0) {
@@ -419,7 +426,7 @@ export function* buildChunkSteps(ci, extras) {
       else if (kind === 'curve') { const u0 = pick([-1, 1]) * 5.6; for (let j = 0; j < 7; j++) mil(s0 + j * 5, u0 * Math.cos(j / 6 * Math.PI)); }
       else { const cu = pick([-4.6, 0, 4.6]), cs = s0 + 10; for (let j = 0; j < 6; j++) mil(cs, cu, { ring: { cs, cu, a0: j / 6 * Math.PI * 2, R: 1.7 } }); }
     }
-    if ([2, 6, 11, 14].includes(ci % 15)) { const s = S0 + 30; pathAt(s, extras.tmp); for (const u of [-8.5, -5.1, -1.7, 1.7, 5.1, 8.5]) { const m = extras.makeBox(); const p = worldAt(s, u); m.position.set(p.x, roadY(s) + 1.1, p.z); grp.add(m); grp.userData.items.push({ kind: 'box', m, s, u }); } }
+    if (THEME === 'roma' ? [2, 6, 11, 17, 25].includes(ci) : [2, 6, 11, 14].includes(ci % 15)) { const s = S0 + 30; pathAt(s, extras.tmp); for (const u of [-8.5, -5.1, -1.7, 1.7, 5.1, 8.5]) { const m = extras.makeBox(); const p = worldAt(s, u); m.position.set(p.x, roadY(s) + 1.1, p.z); grp.add(m); grp.userData.items.push({ kind: 'box', m, s, u }); } }
     if (isChasm) {
       const gs = S0 + CHASM.off, L = extras.RAMP.L, H = extras.RAMP.H, s = gs - L - 2; pathAt(s, extras.tmp); const p = worldAt(s, 0);
       const m = extras.makeRamp(); m.position.set(p.x, roadY(s) - 0.02, p.z); m.rotation.y = extras.tmp.h; grp.add(m);
@@ -438,8 +445,9 @@ export function* buildChunkSteps(ci, extras) {
         m.position.set(p.x, y + 0.04, p.z); m.rotation.set(star ? 0 : -0.2, r() * 6.28, 0); m.scale.setScalar(star ? 0.8 + r() * 0.7 : 0.6 + r() * 0.8); grp.add(m); }
     }
     // turbo jump ramp across the whole road, with a line of millet in the air that only a jump can reach
-    const glideHere = ci % 15 === 3;
-    if (glideHere || (ci > 2 && ci % 3 === 1 && ci % 15 !== 4 && !hillY(S0 + 100) && !hillY(S0 + 140))) {
+    // Visita Roma copies Rome Avanti: a glide at the gates of Villa Borghese and one over the Fontana di Trevi
+    const glideHere = THEME === 'roma' ? (ci === 13 || ci === 20) : ci % 15 === 3, afterGlide = THEME === 'roma' ? (ci === 14 || ci === 21) : ci % 15 === 4;
+    if ((glideHere && flatAt(S0 + 110)) || (ci > 2 && ci % 3 === 1 && !afterGlide && flatAt(S0 + 100) && flatAt(S0 + 140))) {
       const glide = glideHere, s = S0 + 100 + r() * 30, L = glide ? 11 : extras.RAMP.L, H = glide ? 2.0 : extras.RAMP.H; pathAt(s, extras.tmp); const p = worldAt(s, 0);
       const m = extras.makeRamp(extras.RAMP.W, L, H, glide); m.position.set(p.x, roadY(s) - 0.02, p.z); m.rotation.y = extras.tmp.h; grp.add(m);
       grp.userData.items.push({ kind: 'ramp', m, s, u: 0, L, H, W: extras.RAMP.W, glide });
@@ -452,7 +460,7 @@ export function* buildChunkSteps(ci, extras) {
         const vy = 7 + 38 * 0.12, v = 38; for (let j = 1; j <= 6; j++) { const t = j * 0.17, sj = s + L + v * t, h = H + vy * t - 10 * t * t + 0.4; if (h < 1.6) break; const mm = extras.makeMillet(); const pj = worldAt(sj, 0); mm.position.set(pj.x, roadY(sj) + h, pj.z); grp.add(mm); grp.userData.items.push({ kind: 'millet', m: mm, s: sj, u: 0, air: h }); }
       }
     }
-    else if (ci > 2 && r() < 0.75 && ci % 15 !== 4 && !hillY(S0 + 105) && !hillY(S0 + 150)) {
+    else if (ci > 2 && r() < 0.75 && !afterGlide && flatAt(S0 + 105) && flatAt(S0 + 150)) {
       // a narrow side ramp on one lane
       const s = S0 + 105 + r() * 30, u = pick([-5.8, 5.8]), W = 5, L = extras.RAMP.L * 0.8, H = extras.RAMP.H * 0.9; pathAt(s, extras.tmp); const p = worldAt(s, u);
       const m = extras.makeRamp(W, L, H); m.position.set(p.x, roadY(s) - 0.02, p.z); m.rotation.y = extras.tmp.h; grp.add(m);
@@ -595,4 +603,17 @@ export const farHills = new THREE.Group(); farHills.renderOrder = -1;
     const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: l.col, side: THREE.DoubleSide, fog: true })); m.frustumCulled = false; m.renderOrder = -1 - li; farHills.add(m);
   });
   scene.add(farHills);
+}
+
+// ---------- switching between the island coast and Rome ----------
+const cobbleTex = canvasTex(512, 1024, (g, w, h) => { // sampietrini: small dark basalt cobbles in arcs
+  g.fillStyle = '#3c3a38'; g.fillRect(0, 0, w, h);
+  for (let y = 0; y < h + 20; y += 15) for (let x = (y / 15 % 2) * 8; x < w + 16; x += 16) { const v = rnd(70, 115) | 0; g.fillStyle = `rgb(${v},${v - 3},${v - 8})`; g.beginPath(); g.roundRect(x + rnd(-1, 1), y + rnd(-1, 1), 13.5, 12.5, 3); g.fill(); g.fillStyle = 'rgba(255,255,255,.07)'; g.fillRect(x + 2, y + 2, 8, 3); }
+  g.fillStyle = '#e8e2d4'; g.fillRect(0, 0, w * 0.035, h); g.fillRect(w * 0.965, 0, w * 0.035, h);
+}, true);
+export function applyTheme(t) {
+  const roma = t === 'roma'; water.visible = !roma;
+  floor.material.color.set(roma ? 0x9c9a74 : 0x0b3352); floor.position.y = roma ? 19.4 : -5;
+  roadMat.map = roma ? cobbleTex : roadTex; roadMat.needsUpdate = true;
+  for (const m of farHills.children) m.visible = true;
 }

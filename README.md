@@ -111,3 +111,9 @@ Le spighe di miglio brillano e suonano come monete quando le prendi. I cubi **?*
 
 ## Aggiornamento: intro cinematografica
 - Prima del conto alla rovescia c'è un'intro di circa 8 secondi con una musichetta tranquilla: la telecamera scende dall'alto sulla macchina, poi inquadra da vicino Gabri che si gira, saluta e dice "Ciao, sono Gabri!", poi il sergente McNugget che fa lo stesso. Alla fine la visuale torna dolcemente dietro la macchina e parte il 3-2-1 con la partenza a razzo come prima.
+
+## Aggiornamento: Visita Roma, più dislivello, voci nuove
+- **Nuovo percorso 🏛️ Visita Roma (2 minuti):** strade di sampietrini tra i palazzi, con Arco di Costantino (ci passi sotto), Colosseo, Fori, Vittoriano, Trinità dei Monti, Pincio e Villa Borghese, piazza del Popolo, Pantheon, Fontana di Trevi, Castel Sant'Angelo, Gianicolo e San Pietro. Quando passi accanto a un monumento la telecamera si gira verso di lui e compare una cartolina con una curiosità.
+- **Dislivello come nelle piste di città dei kart** (studiando Rome Avanti di Mario Kart Tour): la strada sale e scende davvero. Si sale la Cordonata del Campidoglio, si salgono gli scalini di Trinità dei Monti e poi si fa una planata sui pini di Villa Borghese. Si scendono gli scalini del Pincio verso piazza del Popolo, si plana sopra la Fontana di Trevi, e il Gianicolo si sale e si scende a gradini.
+- **Costa più mossa:** colline più alte (la strada sale fino a ~40 m) e scogliere rocciose sul lato del mare.
+- **Voci dell'intro:** Gabri usa una voce maschile e il sergente McNugget una femminile, scelte tra le voci italiane più naturali del telefono; "McNugget" si pronuncia all'inglese.

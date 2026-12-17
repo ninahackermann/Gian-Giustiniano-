@@ -1,0 +1,349 @@
+// Visita Roma: palazzi along the road, umbrella pines and cypresses in the parks, staircases on the road
+// and the great monuments, all built from simple shapes and merged per chunk so they stream fast.
+import * as THREE from 'three';
+import { rng, clamp, sstep, lerp, worldAt, pathAt, roadY, heightAt, ROAD_HW, STAIRS, STEP_H, isMobile, renderer } from './core.js';
+function canvasTex(w, h, draw, rep = false) { // (own copy: world.js imports this module)
+  const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; }
+
+const V3 = (x, y, z) => new THREE.Vector3(x, y, z), C = h => new THREE.Color(h);
+const q0 = new THREE.Quaternion(), e0 = new THREE.Euler();
+const mtx = (x, y, z, ry = 0, sx = 1, sy = 1, sz = 1, rx = 0, rz = 0) => new THREE.Matrix4().compose(V3(x, y, z), q0.clone().setFromEuler(e0.set(rx, ry, rz, 'YXZ')), V3(sx, sy, sz));
+
+// ---------- textures & materials ----------
+const R0 = rng(777), rnd = (a = 0, b = 1) => a + (b - a) * R0();
+const stoneTex = canvasTex(256, 256, (g, w, h) => {
+  g.fillStyle = '#e6e2da'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 4000; i++) { const v = rnd(200, 245) | 0; g.fillStyle = `rgba(${v},${v - 4},${v - 12},${rnd(.2, .6)})`; g.fillRect(rnd(0, w), rnd(0, h), rnd(1, 4), rnd(1, 2)); }
+  g.strokeStyle = 'rgba(150,140,125,.35)'; g.lineWidth = 1.2; for (let y = 0; y < h; y += 32) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); for (let x = (y / 32) % 2 * 32; x < w; x += 64) { g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + 32); g.stroke(); } }
+}, true);
+const facadeTex = canvasTex(256, 256, (g, w, h) => {
+  g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 1500; i++) { g.fillStyle = `rgba(0,0,0,${rnd(.02, .06)})`; g.fillRect(rnd(0, w), rnd(0, h), rnd(2, 6), rnd(2, 6)); }
+  g.fillStyle = 'rgba(255,255,255,.9)'; g.fillRect(0, 0, w, 14); g.fillStyle = 'rgba(0,0,0,.12)'; g.fillRect(0, 14, w, 3);
+  for (const x of [40, 152]) {
+    g.fillStyle = '#f7f3ea'; g.fillRect(x - 8, 62, 80, 148); // stone frame
+    g.fillStyle = '#2b2d33'; g.fillRect(x, 72, 64, 128); // glass
+    g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(x + 4, 76, 20, 120);
+    g.fillStyle = '#3e6a44'; g.fillRect(x - 26, 70, 20, 132); g.fillRect(x + 70, 70, 20, 132); // green shutters
+    g.strokeStyle = '#2f5335'; g.lineWidth = 2; for (let y = 76; y < 200; y += 8) { g.beginPath(); g.moveTo(x - 25, y); g.lineTo(x - 7, y); g.moveTo(x + 71, y); g.lineTo(x + 89, y); g.stroke(); }
+    g.fillStyle = '#f7f3ea'; g.fillRect(x - 12, 46, 88, 12); // little cornice over the window
+  }
+}, true);
+const columnTex = canvasTex(64, 256, (g, w, h) => { // fluted column / spiral relief helper
+  g.fillStyle = '#efebe3'; g.fillRect(0, 0, w, h); for (let x = 0; x < w; x += 8) { g.fillStyle = 'rgba(120,110,95,.28)'; g.fillRect(x, 0, 3, h); }
+}, true);
+const trajanTex = canvasTex(256, 256, (g, w, h) => {
+  g.fillStyle = '#ebe6dc'; g.fillRect(0, 0, w, h);
+  for (let k = -2; k < 4; k++) { g.save(); g.translate(0, k * 64); g.transform(1, -0.25, 0, 1, 0, 0); g.fillStyle = 'rgba(110,100,85,.45)'; g.fillRect(0, 60, w, 4);
+    for (let i = 0; i < 26; i++) { g.fillStyle = `rgba(90,80,70,${rnd(.15, .4)})`; g.fillRect(i * 10 + rnd(0, 4), 22 + rnd(0, 20), 4, 26); } g.restore(); }
+}, true);
+const stoneMat = new THREE.MeshStandardMaterial({ map: stoneTex, vertexColors: true, roughness: 0.82 });
+const facadeMat = new THREE.MeshStandardMaterial({ map: facadeTex, vertexColors: true, roughness: 0.9 });
+const columnMat = new THREE.MeshStandardMaterial({ map: columnTex, vertexColors: true, roughness: 0.7 });
+const trajanMat = new THREE.MeshStandardMaterial({ map: trajanTex, roughness: 0.8 });
+const bronzeMat = new THREE.MeshStandardMaterial({ color: 0x4f7d64, metalness: 0.65, roughness: 0.38 });
+const goldMat = new THREE.MeshStandardMaterial({ color: 0xc9a24a, metalness: 0.8, roughness: 0.3 });
+const darkMat = new THREE.MeshStandardMaterial({ color: 0x2a2520, roughness: 1 });
+const leafMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, flatShading: true });
+const poolMat = new THREE.MeshStandardMaterial({ color: 0x3fd3d6, emissive: 0x0b4f55, roughness: 0.08, metalness: 0.2, transparent: true, opacity: 0.92 });
+const shared = [stoneMat, facadeMat, columnMat, trajanMat, bronzeMat, goldMat, darkMat, leafMat, poolMat];
+
+// ---------- merged geometry builder ----------
+const BOX = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0).toNonIndexed();
+const CYL = n => new THREE.CylinderGeometry(1, 1, 1, n, 1).translate(0, 0.5, 0).toNonIndexed();
+const CYL8 = CYL(8), CYL12 = CYL(12), CYL24 = CYL(24), CYL40 = CYL(40);
+const CONE4 = new THREE.ConeGeometry(1, 1, 4, 1).translate(0, 0.5, 0).rotateY(Math.PI / 4).toNonIndexed(), CONE10 = new THREE.ConeGeometry(1, 1, 10, 1).translate(0, 0.5, 0).toNonIndexed();
+const TAPER = new THREE.CylinderGeometry(0.7, 1, 1, 4, 1).translate(0, 0.5, 0).rotateY(Math.PI / 4).toNonIndexed();
+const DOME = new THREE.SphereGeometry(1, 28, 12, 0, Math.PI * 2, 0, Math.PI / 2).toNonIndexed(), BALL = new THREE.IcosahedronGeometry(1, 1).toNonIndexed(), ROCK = new THREE.DodecahedronGeometry(1, 0).toNonIndexed();
+const PRISM = new THREE.CylinderGeometry(1, 1, 1, 3, 1).rotateZ(Math.PI / 2).rotateX(-Math.PI / 2).toNonIndexed(); // triangle, apex up, extruded along z: a pediment
+class M {
+  constructor() { this.p = []; this.n = []; this.c = []; this.uv = []; }
+  add(geo, m, col, us = 1, vs = 1) {
+    const P = geo.attributes.position, N = geo.attributes.normal, U = geo.attributes.uv, nm = new THREE.Matrix3().getNormalMatrix(m), v = V3(0, 0, 0), n = V3(0, 0, 0), c = typeof col === 'number' ? C(col) : col;
+    for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(m); n.fromBufferAttribute(N, i).applyMatrix3(nm).normalize(); this.p.push(v.x, v.y, v.z); this.n.push(n.x, n.y, n.z); this.c.push(c.r, c.g, c.b); this.uv.push(U ? U.getX(i) * us : 0, U ? U.getY(i) * vs : 0); }
+  }
+  mesh(mat, shadow = true) {
+    if (!this.p.length) return null; const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2));
+    g.computeBoundingSphere(); const me = new THREE.Mesh(g, mat); me.castShadow = shadow; me.receiveShadow = true; return me;
+  }
+}
+// a kit of merged builders for one monument, in its own local frame (x = away from the road, z = along the road, y = up)
+class Kit {
+  constructor() { this.st = new M(); this.col = new M(); this.dk = new M(); this.lf = new M(); this.extra = []; }
+  box(w, h, d, x, y, z, col = 0xece6da, ry = 0, b = this.st) { b.add(BOX, mtx(x, y, z, ry, w, h, d), col, Math.max(1, (w + d) / 8), Math.max(1, h / 8)); }
+  cyl(r, h, x, y, z, col = 0xece6da, g = CYL12, b = this.st, sx = 1, sz = 1) { b.add(g, mtx(x, y, z, 0, r * sx, h, r * sz), col, Math.max(1, r), Math.max(1, h / 8)); }
+  column(r, h, x, y, z, col = 0xf1ece2) { this.box(r * 2.6, r * 0.8, r * 2.6, x, y, z, col); this.col.add(CYL12, mtx(x, y + r * 0.8, z, 0, r, h - r * 1.6, r), col, 1, Math.max(1, h / 10)); this.box(r * 2.6, r * 0.8, r * 2.6, x, y + h - r * 0.8, z, col); }
+  pediment(w, h, d, x, y, z, col = 0xf1ece2) { this.st.add(PRISM, mtx(x, y + h / 3, z, 0, d, h / 1.5, w / 1.732), col); }
+  statue(x, y, z, s = 1, mat = 'st', col = 0xf4f1ea) { const b = mat === 'br' ? (this.br ||= new M()) : this.st; b.add(CYL8, mtx(x, y, z, 0, 0.45 * s, 2.1 * s, 0.35 * s), col); b.add(BALL, mtx(x, y + 2.45 * s, z, 0, 0.36 * s, 0.4 * s, 0.36 * s), col); }
+  group() {
+    const g = new THREE.Group();
+    for (const [b, m] of [[this.st, stoneMat], [this.col, columnMat], [this.dk, darkMat], [this.lf, leafMat], [this.br, bronzeMat], [this.gd, goldMat], [this.pool, poolMat]]) if (b) { const me = b.mesh(m, m !== poolMat); if (me) g.add(me); }
+    for (const e of this.extra) g.add(e); return g;
+  }
+}
+
+// ---------- the monuments ----------
+const TRAV = 0xeadfc8, MARBLE = 0xf4f1ea, BRICK = 0xc8956c, LEAD = 0xa9b7bd;
+function arcoCostantino() { // spans the road: drive through the central arch
+  const k = new Kit(), W = 23, D = 10;
+  for (const sx of [-1, 1]) {
+    k.box(7, 20, D, sx * 19.5, 0, 0, TRAV); // pier
+    k.box(3.4, 9, 0.4, sx * 19.5, 0, D / 2 + 0.05, 0x3a332b, 0, k.dk); k.box(3.4, 9, 0.4, sx * 19.5, 0, -D / 2 - 0.05, 0x3a332b, 0, k.dk); // little side arches
+    for (const z of [-1, 1]) {
+      for (const x of [16.9, 22.1]) { k.box(2.2, 3.2, 2.2, sx * x, 0, z * (D / 2 + 1.1), TRAV); k.column(0.7, 13.5, sx * x, 3.2, z * (D / 2 + 1.1), 0xf0e6d2); k.box(2.2, 1.2, 2.2, sx * x, 16.7, z * (D / 2 + 1.1), TRAV); k.statue(sx * x, 17.9, z * (D / 2 + 1.1), 1.25); }
+      k.cyl(1.6, 0.3, sx * 19.5, 12.5, z * (D / 2 + 0.05), 0xe2d6bf, CYL24, k.st);
+    }
+  }
+  k.box(W + 0.2, 5, D, 0, 15, 0, TRAV); // over the opening
+  k.box(46, 1.4, D + 1.2, 0, 19.6, 0, 0xf0e6d2); // cornice
+  k.box(46, 7, D, 0, 21, 0, TRAV); // attic
+  for (const z of [-1, 1]) k.box(15, 5, 0.3, 0, 22, z * (D / 2 + 0.1), 0xd9ccb2); // inscription panels
+  k.box(47, 1, D + 1.4, 0, 28, 0, 0xf0e6d2);
+  const arc = new THREE.Mesh(new THREE.TorusGeometry(11.6, 0.7, 8, 32, Math.PI), stoneMat); arc.position.set(0, 3.6, 0); arc.scale.z = 15; arc.castShadow = true; k.extra.push(arc);
+  return k.group();
+}
+function colosseo() { // the amphitheatre: three arcaded rings, the attic, the broken outer ring on the far side
+  const k = new Kit(), a = 50, b = 42, N = 72, LV = [[0, 10.5], [10.5, 11.5], [22, 11.5]];
+  const pt = (t, sc = 1) => V3(Math.cos(t) * b * sc, 0, Math.sin(t) * a * sc);
+  for (let i = 0; i < N; i++) {
+    const t0 = i / N * Math.PI * 2, t1 = (i + 1) / N * Math.PI * 2, p0 = pt(t0), p1 = pt(t1), mid = p0.clone().add(p1).multiplyScalar(0.5), L = p0.distanceTo(p1), ry = Math.atan2(p1.x - p0.x, p1.z - p0.z) + Math.PI / 2;
+    const out = V3(mid.x / b, 0, mid.z / a).normalize(), cosx = Math.cos(t0);
+    const levels = cosx > 0.62 ? 2 : cosx > 0.4 ? 3 : 4; // the far side is broken, like the real one
+    const at = (r, y) => [mid.x - out.x * r, y, mid.z - out.z * r];
+    for (let l = 0; l < Math.min(3, levels); l++) {
+      const [y, h] = LV[l];
+      const pier = p0.clone().lerp(p1, 0.0); k.box(L * 0.34, h, 2.6, pier.x, y, pier.z, TRAV, ry);
+      const [sx, sy, sz] = at(0, y + h - 2.6); k.box(L, 2.6, 2.6, sx, sy, sz, TRAV, ry); // spandrel + entablature
+      k.box(L * 1.02, 0.6, 3.2, sx, y + h - 0.6, sz, 0xf2e8d4, ry);
+      const [dx, dy, dz] = at(2.2, y); k.box(L, h - 2.6, 0.4, dx, dy, dz, 0x3b342c, ry, k.dk); // shadowed ambulatory behind the arches
+      k.col.add(CYL8, mtx(pier.x + out.x * 1.4, y, pier.z + out.z * 1.4, 0, 0.45, h - 2.6, 0.45), C(0xf1e7d3), 1, 1);
+    }
+    if (levels === 4) { const [sx, , sz] = at(0, 0); k.box(L * 1.01, 8.5, 2.6, sx, 33.5, sz, TRAV, ry); if (i % 2 === 0) { const [wx, , wz] = at(-1.35, 0); k.box(L * 0.3, 1.6, 0.2, wx, 37, wz, 0x3b342c, ry, k.dk); } }
+    // the inner ring and the seating
+    const q0 = pt(t0, 0.86), q1 = pt(t1, 0.86); k.box(q0.distanceTo(q1) * 1.02, 26, 2.2, (q0.x + q1.x) / 2, 0, (q0.z + q1.z) / 2, 0xd9cdb4, ry);
+  }
+  k.st.add(new THREE.CylinderGeometry(1, 0.62, 1, 48, 1, true).translate(0, 0.5, 0).toNonIndexed(), mtx(0, 8, 0, 0, b * 0.84, 18, a * 0.84), C(0xcbbd9f));
+  k.st.add(CYL40, mtx(0, 0, 0, 0, b * 0.52, 8.2, a * 0.52), C(0xd8b98a)); // the arena floor
+  return k.group();
+}
+function fori() { // Roman Forum: temple of Saturn, the three columns of Castor and Pollux, broken columns, Trajan's column
+  const k = new Kit(), rr = rng(51);
+  k.box(12, 6, 22, 14, 0, -30, 0xd8ccb3); for (let i = 0; i < 6; i++) k.column(0.75, 11, 9, 6, -30 - 8 + i * 3.2); for (const z of [-38, -22]) k.column(0.75, 11, 12, 6, z);
+  k.box(5, 2.4, 20, 10.5, 17, -30, 0xefe7d6); k.box(5.6, 0.7, 20.6, 10.5, 19.4, -30, 0xf4ecdd);
+  k.box(10, 7, 10, 30, 0, 18, 0xd8ccb3); for (let i = 0; i < 3; i++) k.column(0.85, 12.5, 27, 7, 14 + i * 4); k.box(3.6, 2.6, 12.5, 27, 19.5, 18, 0xefe7d6);
+  for (let i = 0; i < 16; i++) { const x = 8 + rr() * 50, z = -60 + rr() * 120; if (rr() < 0.6) k.column(0.6, 1 + rr() * 4.5, x, 0, z, 0xe8e0cf); else k.col.add(CYL12, mtx(x, 0.6, z, rr() * 3, 0.6, 3 + rr() * 3, 0.6, Math.PI / 2), C(0xe8e0cf)); }
+  for (let i = 0; i < 6; i++) k.box(6 + rr() * 6, 0.6 + rr() * 2, 4 + rr() * 6, 15 + rr() * 40, 0, -60 + rr() * 120, 0xcdbfa4, rr() * 2);
+  k.box(5.6, 5.6, 5.6, 22, 0, 62, 0xe6dcc8); const tc = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 1.95, 30, 24), trajanMat); tc.material.map.repeat.set(2, 5); tc.position.set(22, 20.6, 62); tc.castShadow = true; k.extra.push(tc);
+  k.box(4.2, 1.2, 4.2, 22, 35.6, 62, 0xe6dcc8); k.statue(22, 36.8, 62, 1.1, 'br', 0x5a8a70);
+  return k.group();
+}
+function vittoriano() { // the "Altare della Patria": stairs, terraces, the long colonnade, two bronze quadrigas
+  const k = new Kit(), W = 50;
+  for (let i = 0; i < 10; i++) k.box(1.4, (i + 1) * 1.0, 40, i * 1.4 + 0.7, 0, 0, MARBLE);
+  k.box(31, 10, 2 * W, 29.5, 0, 0, MARBLE); k.box(31.4, 0.8, 2 * W + 0.4, 29.5, 10, 0, 0xffffff);
+  k.box(8, 7, 6, 20, 10.8, 0, MARBLE); // pedestal of the equestrian statue
+  { const br = (k.br ||= new M()); br.add(BOX, mtx(20, 19.4, 0, 0, 1.6, 2.4, 6), C(0x4f7d64)); for (const [dx, dz] of [[-0.5, -2.2], [0.5, -2.2], [-0.5, 2.2], [0.5, 2.2]]) br.add(CYL8, mtx(20 + dx, 17.8, dz, 0, 0.3, 2.2, 0.3), C(0x4f7d64)); br.add(BOX, mtx(20, 20.8, -3.3, -0.0, 1, 2.6, 1.4, -0.5), C(0x4f7d64)); k.statue(20, 21.6, 0.3, 1.2, 'br', 0x4f7d64); }
+  for (let i = 0; i < 8; i++) k.box(1.2, 10.8 + (i + 1) * 1.15, 22, 18.5 + i * 1.2, 0, 0, MARBLE);
+  k.box(21, 20, 2 * W, 34.5, 0, 0, MARBLE);
+  for (let i = 0; i < 16; i++) { const z = -36 + i * 4.8; k.column(0.9, 15, 26.5, 20, z, 0xfbf8f2); }
+  k.box(6, 15, 76, 31.5, 20, 0, 0xf0ece4); k.box(9.5, 3.4, 80, 29, 35, 0, 0xffffff);
+  for (const sz of [-1, 1]) {
+    k.box(16, 20, 12, 32, 20, sz * 44, MARBLE); for (const dz of [-3.6, 3.6]) k.column(0.9, 15, 23.6, 20, sz * 44 + dz, 0xfbf8f2);
+    k.box(17, 2.6, 13, 32, 40, sz * 44, 0xffffff);
+    const br = (k.br ||= new M()); br.add(BOX, mtx(30, 42.6, sz * 44, 0, 3, 2.6, 4), C(0x4f7d64));
+    for (let h = 0; h < 4; h++) { br.add(BOX, mtx(26.5, 43.2, sz * 44 - 3 + h * 2, 0, 3.2, 1.6, 0.9), C(0x4f7d64)); br.add(BOX, mtx(25.2, 44.4, sz * 44 - 3 + h * 2, 0, 1.0, 1.6, 0.7, 0, 0.5), C(0x4f7d64)); }
+    k.statue(31, 45.2, sz * 44, 1.3, 'br', 0x4f7d64);
+  }
+  return k.group();
+}
+function trinita() { // Trinità dei Monti at the top of the Spanish Steps
+  const k = new Kit(), P = 0xf1ddc9;
+  k.box(5, 22, 28, 2.5, 0, 0, P); k.box(5.6, 1.2, 28.6, 2.5, 22, 0, 0xfaf0e2);
+  k.box(0.4, 7, 4, -0.1, 0, 0, 0x3b2f27, 0, k.dk);
+  k.pediment(14, 4, 5, 2.5, 22, 0, P);
+  for (const sz of [-1, 1]) { k.box(5, 12, 5, 2.5, 23, sz * 10.5, P); k.box(0.3, 4.5, 2, -0.05, 28, sz * 10.5, 0x3b2f27, 0, k.dk); k.st.add(CONE10, mtx(2.5, 35, sz * 10.5, 0, 3, 4, 3), C(0x8a8f92)); }
+  for (const z of [-7, -3, 3, 7]) k.column(0.55, 10, -0.6, 0, z, 0xfaf0e2);
+  k.box(18, 20, 24, 14, 0, 0, P);
+  return k.group();
+}
+function obelisk(h = 16, base = 3) { const k = new Kit(); k.box(base * 1.6, base, base * 1.6, 0, 0, 0, 0xe8ddc6); k.box(base * 1.2, 0.8, base * 1.2, 0, base, 0, 0xf2ead8); k.st.add(TAPER, mtx(0, base + 0.8, 0, 0, base * 0.42, h, base * 0.42), C(0xe0cfae)); k.st.add(CONE4, mtx(0, base + 0.8 + h, 0, 0, base * 0.3, base * 0.6, base * 0.3), C(0xe0cfae)); k.statue(0, base + 1.2 + h + base * 0.5, 0, 0.35, 'br', 0x4f7d64); return k.group(); }
+function barcaccia() { const k = new Kit(); k.cyl(7, 0.8, 0, 0, 0, 0xd9cdb4, CYL24); (k.pool = new M()).add(CYL24, mtx(0, 0.6, 0, 0, 6.4, 0.3, 6.4), C(0xffffff)); k.st.add(BALL, mtx(0, 0.8, 0, 0, 2.2, 1.0, 4.4), C(0xe4d8c0)); k.st.add(BOX, mtx(0, 1.2, 0, 0, 1.4, 1.2, 3), C(0xd2c5ab)); return k.group(); }
+function twinChurch() { // Piazza del Popolo: one of the "twin" churches
+  const k = new Kit(); k.box(16, 14, 16, 8, 0, 0, 0xeee4d2); for (const z of [-4.5, -1.5, 1.5, 4.5]) k.column(0.6, 10, -1.2, 0, z, 0xfaf5ea); k.box(2.6, 1.6, 12, -0.5, 10, 0, 0xfaf5ea); k.pediment(12, 3, 2.6, -0.5, 11.6, 0, 0xfaf5ea);
+  k.cyl(6, 5, 8, 14, 0, 0xe9dcc4, CYL24); k.st.add(DOME, mtx(8, 19, 0, 0, 6.4, 7, 6.4), C(LEAD)); k.cyl(1, 2.4, 8, 25.6, 0, 0xf2ead8, CYL12); k.st.add(CONE10, mtx(8, 28, 0, 0, 1.2, 2.4, 1.2), C(LEAD));
+  return k.group();
+}
+function pantheon() {
+  const k = new Kit(), G = 0xe3d9c4;
+  for (let i = 0; i < 3; i++) k.box(10 - i * 0.8, 0.7 * (i + 1), 36, 4 + i * 0.4, 0, 0, 0xddd2bb);
+  for (let i = 0; i < 8; i++) k.column(0.8, 12.5, 2.2, 2.1, -15 + i * 4.3, 0xe9e1d0);
+  for (const z of [-15, -10.7, 10.7, 15]) k.column(0.8, 12.5, 6.5, 2.1, z, 0xe9e1d0);
+  k.box(9.6, 2.6, 34, 4.5, 14.6, 0, G); k.box(0.2, 1.2, 18, -0.4, 15.3, 0, 0x9d8f78, 0, k.dk);
+  k.pediment(34, 7, 9.6, 4.5, 17.2, 0, G);
+  k.box(7, 23, 30, 12.5, 0, 0, G); k.box(0.4, 9, 6, 9, 2.1, 0, 0x2f2a24, 0, k.dk);
+  k.cyl(22, 22, 37, 0, 0, 0xd6c6a6, CYL40); for (const y of [7, 14, 21]) k.cyl(22.4, 0.7, 37, y, 0, 0xe6dcc6, CYL40);
+  for (let i = 0; i < 3; i++) k.cyl(22.6 - i * 1.6, 1.2, 37, 22 + i * 1.2, 0, 0xc9bfae, CYL40);
+  k.st.add(DOME, mtx(37, 23, 0, 0, 21.5, 16, 21.5), C(0xb5b8b4)); k.cyl(4.2, 0.25, 37, 38.9, 0, 0x2a2622, CYL24, k.dk);
+  return k.group();
+}
+function trevi() {
+  const k = new Kit(), cream = 0xf3e6cf;
+  k.facade = new M(); k.facade.add(BOX, mtx(10, 0, 0, 0, 18, 26, 54), C(0xf1dcc0), 54 / 5, 26 / 3.6);
+  k.box(3, 27, 18, -0.5, 0, 0, cream); k.box(3.6, 1.4, 54.6, -0.8, 26, 0, 0xfbf3e3);
+  for (const z of [-7, -3, 3, 7]) k.column(0.95, 18, -2.6, 6, z, 0xfaf4e8);
+  k.box(1, 14, 5, -2.2, 6, 0, 0x463d33, 0, k.dk); k.st.add(DOME, mtx(-2.4, 20, 0, 0, 2.6, 2.6, 2.6, -Math.PI / 2), C(0xece0ca));
+  for (const z of [-7, -3, 3, 7]) k.statue(-2.6, 27.4, z, 0.9);
+  k.statue(-5, 4.6, 0, 1.9, 'st', 0xffffff); // Oceanus
+  for (const z of [-5, 5]) { k.st.add(BOX, mtx(-9, 2.2, z * 0.6, 0, 1.4, 1.8, 3.4), C(0xfbfbf8)); k.st.add(BOX, mtx(-10.4, 3.6, z * 0.6, 0, 0.9, 1.8, 0.9, 0, 0.6), C(0xfbfbf8)); }
+  const rr = rng(9); for (let i = 0; i < 26; i++) k.st.add(ROCK, mtx(-3 - rr() * 7, rr() * 3, -16 + rr() * 32, rr() * 3, 1.4 + rr() * 2, 1 + rr() * 1.8, 1.4 + rr() * 2, rr()), C(0xece6d8));
+  k.box(17, 1.2, 38, -12.5, 0, 0, 0xdcd0b8); (k.pool = new M()).add(BOX, mtx(-12.5, 0.4, 0, 0, 15.8, 1.0, 36.6), C(0xffffff));
+  const g = k.group(); const f = k.facade.mesh(facadeMat); if (f) g.add(f); return g;
+}
+function castello() { // Castel Sant'Angelo
+  const k = new Kit();
+  k.box(56, 9, 56, 38, 0, 0, 0xcfa985); for (const [x, z] of [[11, -27], [65, -27], [11, 27], [65, 27]]) k.cyl(5, 12, x, 0, z, 0xc99f79, CYL24);
+  k.cyl(26, 22, 38, 9, 0, BRICK, CYL40); k.cyl(26.6, 1.4, 38, 30, 0, 0xe8dcc4, CYL40);
+  k.box(28, 9, 26, 40, 31, 0, 0xe0c39f); k.box(14, 7, 14, 40, 40, 0, 0xe7d4b8); for (let i = 0; i < 8; i++) k.box(0.3, 2.2, 1.6, 25.9, 33, -10 + i * 2.8, 0x3a3029, 0, k.dk);
+  const br = (k.br ||= new M()); br.add(CYL8, mtx(40, 47, 0, 0, 0.9, 4.5, 0.9), C(0x5f8f76)); br.add(BALL, mtx(40, 52, 0, 0, 0.7, 0.7, 0.7), C(0x5f8f76));
+  for (const sz of [-1, 1]) br.add(BOX, mtx(40.4, 49.5, sz * 1.6, 0, 0.3, 3.4, 2.4, 0, sz * 0.3), C(0x5f8f76));
+  return k.group();
+}
+function sanPietro() { // St Peter's: Bernini's colonnade, the obelisk, the facade and the great dome
+  const k = new Kit(), T2 = 0xf1e6d0;
+  for (const sz of [-1, 1]) for (let i = 0; i <= 20; i++) { const t = (i / 20) * Math.PI * 0.62 + 0.25, x = 30 - Math.cos(t) * 32, z = sz * Math.sin(t) * 34; k.column(0.85, 12, x, 0, z, 0xf7f0e2); if (i % 2 === 0) k.statue(x, 13.2, z, 0.8); }
+  for (const sz of [-1, 1]) for (let i = 0; i < 20; i++) { const t0 = (i / 20) * Math.PI * 0.62 + 0.25, t1 = ((i + 1) / 20) * Math.PI * 0.62 + 0.25, x0 = 30 - Math.cos(t0) * 32, z0 = sz * Math.sin(t0) * 34, x1 = 30 - Math.cos(t1) * 32, z1 = sz * Math.sin(t1) * 34; k.box(Math.hypot(x1 - x0, z1 - z0) * 1.05, 1.4, 3, (x0 + x1) / 2, 11.8, (z0 + z1) / 2, 0xf3ead8, Math.atan2(x1 - x0, z1 - z0) + Math.PI / 2); }
+  const ob = obelisk(22, 3); ob.position.set(30, 0, 0); k.extra.push(ob);
+  for (let i = 0; i < 5; i++) k.box(4, 0.6 * (i + 1), 60, 64 + i * 1.2, 0, 0, 0xe4dac6);
+  k.box(8, 46, 70, 74, 0, 0, T2); for (let i = 0; i < 8; i++) k.column(1.4, 30, 69.4, 3, -26 + i * 7.4, 0xfaf4e8);
+  k.box(9, 3, 72, 73.5, 33, 0, 0xfbf5ea); for (let i = 0; i < 13; i++) k.statue(70, 46.2, -30 + i * 5, 1.3);
+  k.box(1, 8, 4, 69.8, 3, 0, 0x2f2924, 0, k.dk); for (const z of [-11, 11]) k.box(1, 6, 3, 69.8, 3, z, 0x2f2924, 0, k.dk);
+  k.box(60, 42, 44, 108, 0, 0, 0xeadcc4);
+  k.cyl(20, 15, 112, 42, 0, 0xf0e4cc, CYL40); for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; k.column(0.8, 13, 112 + Math.cos(a) * 20.6, 42, Math.sin(a) * 20.6, 0xfaf4e8); }
+  k.st.add(DOME, mtx(112, 57, 0, 0, 20, 27, 20), C(0x9fb5bf));
+  for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; k.st.add(new THREE.TorusGeometry(1, 0.016, 4, 24, Math.PI / 2).rotateY(Math.PI / 2).toNonIndexed(), mtx(112, 57, 0, a, 20, 27, 20), C(0xe8eef0)); }
+  k.cyl(3.4, 7, 112, 83.5, 0, 0xf3ead8, CYL12); k.st.add(CONE10, mtx(112, 90.5, 0, 0, 3.6, 4, 3.6), C(0x9fb5bf)); (k.gd = new M()).add(BALL, mtx(112, 95, 0, 0, 0.9, 0.9, 0.9), C(0xffffff));
+  for (const sz of [-1, 1]) { k.cyl(6, 6, 104, 42, sz * 26, 0xf0e4cc, CYL24); k.st.add(DOME, mtx(104, 48, sz * 26, 0, 6, 8, 6), C(0x9fb5bf)); }
+  return k.group();
+}
+function fountain() { const k = new Kit(); k.cyl(6, 0.9, 0, 0, 0, 0xd9cdb4, CYL24); (k.pool = new M()).add(CYL24, mtx(0, 0.6, 0, 0, 5.4, 0.4, 5.4), C(0xffffff)); k.cyl(1.2, 2.6, 0, 0, 0, 0xe4d8c0, CYL12); k.cyl(2.6, 0.5, 0, 2.6, 0, 0xe4d8c0, CYL24); k.statue(0, 3.1, 0, 0.6); return k.group(); }
+
+// where each monument goes: s along the road, u to the side (+ = left), and which stretch of buildings it clears
+const MON = [
+  { s: 330, u: 0, make: arcoCostantino, span: true, clear: [292, 368, 0] },
+  { s: 650, u: 20, make: colosseo, offX: 42, clear: [470, 715, 1] },
+  { s: 1060, u: -24, make: fori, clear: [930, 1140, -1] },
+  { s: 1455, u: -26, make: vittoriano, clear: [1300, 1515, -1] },
+  { s: 1808, u: -17, make: barcaccia },
+  { s: 1925, u: -17, make: () => obelisk(14, 2.6) },
+  { s: 1950, u: 26, make: trinita },
+  { s: 2210, u: 26, make: fountain },
+  { s: 2830, u: -22, make: () => obelisk(24, 3.2) },
+  { s: 2800, u: 30, make: twinChurch }, { s: 2846, u: 30, make: twinChurch },
+  { s: 3110, u: 20, make: pantheon, clear: [2990, 3140, 1] },
+  { s: 3360, u: -40, make: trevi, clear: [3250, 3395, -1] },
+  { s: 3520, u: 22, make: castello, clear: [3410, 3560, 1] },
+  { s: 4470, u: -20, make: sanPietro },
+];
+// the guided tour: a postcard caption, and the camera turns towards the monument as you drive past (s = where it is, side +1 left / -1 right, 0 = straight ahead)
+export const TOUR = [
+  { s: 330, side: 0, name: 'Arco di Costantino', fact: 'Arco trionfale del 315 d.C.: ci passi sotto!' },
+  { s: 662, side: 1, name: 'Colosseo', fact: "L'Anfiteatro Flavio, inaugurato nell'80 d.C." },
+  { s: 1070, side: -1, name: 'Foro Romano', fact: 'Il cuore della Roma antica e la Colonna Traiana' },
+  { s: 1460, side: -1, name: 'Altare della Patria', fact: 'Il Vittoriano, in piazza Venezia' },
+  { s: 1840, side: 0, name: 'Scalinata di Trinità dei Monti', fact: 'Su per i gradini di piazza di Spagna!' },
+  { s: 2150, side: 0, name: 'Pincio e Villa Borghese', fact: 'In cima alla scalinata: planata sui pini!' },
+  { s: 2600, side: 0, name: 'Rampe del Pincio', fact: 'Giù per gli scalini verso piazza del Popolo!' },
+  { s: 2830, side: 1, name: 'Piazza del Popolo', fact: "L'obelisco e le due chiese gemelle" },
+  { s: 3115, side: 1, name: 'Pantheon', fact: "La cupola con l'oculo, da quasi 2000 anni" },
+  { s: 3365, side: -1, name: 'Fontana di Trevi', fact: 'Ci voli sopra in planata: lancia una moneta!' },
+  { s: 3540, side: 1, name: "Castel Sant'Angelo", fact: 'Il mausoleo di Adriano, con il suo angelo' },
+  { s: 3660, side: 0, name: 'Gianicolo', fact: 'Scalini e pini, con vista su tutta Roma' },
+  { s: 4300, side: -1, name: 'San Pietro', fact: 'Il colonnato del Bernini e la cupola di Michelangelo' },
+];
+const CLEAR = [[292, 368, 0], [1790, 2600, 0], [2760, 2900, 0], [3600, 4000, 0], [4250, 4700, 0], ...MON.filter(m => m.clear).map(m => m.clear)];
+const PARKS = [[1910, 2600], [3600, 4000], [760, 960], [4250, 4700]];
+export const romaPark = s => PARKS.some(([a, b]) => s > a && s < b);
+const cleared = (s, side) => CLEAR.some(([a, b, sd]) => s > a && s < b && (sd === 0 || sd === side));
+
+function placeMon(m, extras) {
+  const g = m.make(); pathAt(m.s, extras.tmp); const right = m.u < 0;
+  const p = worldAt(m.s, m.u); g.position.set(p.x, m.span ? roadY(m.s) : heightAt(m.s, m.u + (right ? -6 : 6)) - 0.1, p.z);
+  g.rotation.y = extras.tmp.h + (!m.span && right ? Math.PI : 0);
+  if (m.offX) { const o = V3(m.offX, 0, 0).applyAxisAngle(V3(0, 1, 0), g.rotation.y); g.position.add(o); }
+  g.traverse(o => { if (o.geometry) o.userData.keep = false; });
+  return g;
+}
+
+// ---------- palazzi, pines and cypresses ----------
+const WALLS = [0xe9b56c, 0xdc8a5e, 0xf1d9a8, 0xf0c06a, 0xe6a08a, 0xd7b089, 0xf3e3c4, 0xc97a52];
+function pine(T, x, y, z, s, r) {
+  const H = (10 + r() * 6) * s, lean = (r() - 0.5) * 0.25;
+  T.st.add(CYL8, mtx(x, y, z, 0, 0.32 * s, H, 0.32 * s, lean, lean * 0.5), C(0x6b4a33));
+  const tx = x + Math.sin(lean * 0.5) * H * 0.3, tz = z - Math.sin(lean) * H * 0.6;
+  for (let i = 0; i < 4; i++) { const a = i * 1.7 + r(), d = i ? 2.4 * s : 0; T.lf.add(BALL, mtx(tx + Math.cos(a) * d, y + H + (i ? -0.4 : 0.3) * s, tz + Math.sin(a) * d, r() * 3, (5 + r() * 1.5) * s, (1.5 + r() * 0.5) * s, (5 + r() * 1.5) * s), C([0x2f5a2c, 0x3b6a33, 0x355f2e][i % 3])); }
+}
+function cypress(T, x, y, z, s) { T.st.add(CYL8, mtx(x, y, z, 0, 0.25 * s, 1.5 * s, 0.25 * s), C(0x5a3e2a)); T.lf.add(CONE10, mtx(x, y + 1 * s, z, 0, 1.3 * s, 11 * s, 1.3 * s), C(0x23472b)); }
+
+function stairsInChunk(B, S0, S1) {
+  for (const [a, b] of STAIRS) {
+    if (b < S0 || a > S1) continue;
+    const y0 = roadY(a); let sPrev = a, kPrev = 0;
+    for (let s = a + 0.05; s <= b + 0.05; s += 0.05) {
+      const k = s >= b ? 1e9 : Math.ceil((roadY(s) - y0) / STEP_H - 1e-4);
+      if (k !== kPrev || s >= b) {
+        const mid = (sPrev + s) / 2;
+        if (mid >= S0 && mid < S1 && s - sPrev > 0.2) {
+          const top = y0 + kPrev * STEP_H, bot = roadY(sPrev) - 0.8, p = worldAt(mid, 0); pathAt(mid, B.tmp);
+          const col = (kPrev % 2) ? 0xeee5d2 : 0xe5dbc6;
+          B.st.add(BOX, mtx(p.x, bot, p.z, B.tmp.h, ROAD_HW * 2 + 1.2, Math.max(0.2, top - bot), s - sPrev + 0.02), C(col), 4, 1);
+          for (const sd of [-1, 1]) { const w = worldAt(mid, sd * (ROAD_HW + 0.9)); B.st.add(BOX, mtx(w.x, bot, w.z, B.tmp.h, 0.9, top - bot + 1.1, s - sPrev + 0.02), C(0xf2ebdc)); if (kPrev % 6 === 0) B.lf.add(BALL, mtx(w.x, top + 1.3, w.z, 0, 0.7, 0.5, 0.7), C(0xff6fae)); }
+        }
+        sPrev = s; kPrev = k;
+      }
+    }
+  }
+}
+
+// everything Roman in one chunk (yields between the heavy parts so streaming stays smooth)
+export function* romaChunk(ci, grp, extras) {
+  const r = rng(ci * 131 + 7), S0 = ci * 160, S1 = S0 + 160;
+  const B = { st: new M(), lf: new M(), fa: new M(), tmp: {} };
+  stairsInChunk(B, S0, S1);
+  // palazzi: a continuous street front, with a second, taller row behind
+  for (const side of [-1, 1]) {
+    let s = S0 + r() * 6;
+    while (s < S1) {
+      const w = 13 + r() * 13, sm = s + w / 2; s += w + 0.6 + (r() < 0.15 ? 8 + r() * 10 : 0);
+      if (sm > S1) break; if (cleared(sm, side) || cleared(sm - w / 2, side) || cleared(sm + w / 2, side)) continue;
+      for (const row of [0, 1]) {
+        if (row && r() < 0.35) continue;
+        const u0 = row ? 44 + r() * 6 : 19.5 + r() * 2.5, dep = 14 + r() * 9, H = row ? 18 + r() * 12 : 13 + r() * 11;
+        const uc = side * (u0 + dep / 2), p = worldAt(sm, uc); pathAt(sm, B.tmp);
+        const yb = Math.min(heightAt(sm, side * u0), heightAt(sm, uc), heightAt(sm, side * (u0 + dep))) - 3, top = heightAt(sm, side * u0) + H;
+        const col = C(WALLS[(r() * WALLS.length) | 0]);
+        B.fa.add(BOX, mtx(p.x, yb, p.z, B.tmp.h, dep, top - yb, w), col, w / 4.2, (top - yb) / 3.6);
+        B.st.add(BOX, mtx(p.x, top, p.z, B.tmp.h, dep + 0.9, 0.7, w + 0.9), C(0xf3eadb), 2, 1); // cornice
+        B.st.add(BOX, mtx(p.x, top + 0.7, p.z, B.tmp.h, dep - 0.6, 1.2, w - 0.6), C(0xb4583a), 2, 1); // terracotta roof
+        if (r() < 0.25) { const q = worldAt(sm, side * (u0 + 3)); B.lf.add(BOX, mtx(q.x, top + 1.9, q.z, B.tmp.h, 2.4, 0.8, w * 0.5), C(0x4f8a3c)); } // roof garden
+      }
+    }
+  }
+  yield;
+  // trees: parks get umbrella pines and cypresses; streets get a few pines at the gaps
+  const park = romaPark(S0 + 80) || romaPark(S0 + 20) || romaPark(S0 + 140);
+  const n = Math.round((park ? 46 : 10) * (isMobile ? 0.6 : 1));
+  for (let i = 0; i < n; i++) {
+    const s = S0 + r() * 160, side = r() < 0.5 ? -1 : 1, u = side * (ROAD_HW + 5 + r() * (park ? 90 : 7));
+    if (!park && !cleared(s, side) && Math.abs(u) > 18) continue;
+    if (MON.some(m => Math.abs(m.s - s) < 70 && Math.sign(m.u || 1) === side && Math.abs(u) > 15 && !m.span && m.make !== fountain && m.make !== barcaccia)) continue;
+    if (Math.abs(u) < ROAD_HW + 4 || (s > 4290 && s < 4500 && side > 0)) continue;
+    const p = worldAt(s, u), y = heightAt(s, u) - 0.1;
+    if (r() < 0.72) pine(B, p.x, y, p.z, 0.8 + r() * 0.5, r); else cypress(B, p.x, y, p.z, 0.8 + r() * 0.5);
+  }
+  for (const [b, m] of [[B.st, stoneMat], [B.lf, leafMat], [B.fa, facadeMat]]) { const me = b.mesh(m); if (me) grp.add(me); }
+  yield;
+  for (const m of MON) if (m.s >= S0 && m.s < S1) { grp.add(placeMon(m, extras)); yield; }
+}
+export function disposeRoma(o) { if (o.material && !shared.includes(o.material) && o.material.dispose) o.material.dispose(); }

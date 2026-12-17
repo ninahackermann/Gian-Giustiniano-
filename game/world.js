@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { renderer, scene, C, rng, vnoise, fbm, lerp, clamp, sstep, isMobile, DS, PX, PZ, PH, ensure, pathAt, worldAt, roadY, heightAt, beachW, ROAD_HW, CHASM, chasmChunk, chasmK, seaDip } from './core.js';
+import { renderer, scene, C, rng, vnoise, fbm, lerp, clamp, sstep, isMobile, DS, PX, PZ, PH, ensure, pathAt, worldAt, roadY, heightAt, beachW, ROAD_HW, CHASM, chasmChunk, chasmK, seaDip, hillY } from './core.js';
 const RD = ROAD_HW - 4.75;
 
 const ANISO = renderer.capabilities.getMaxAnisotropy();
@@ -438,8 +438,9 @@ export function* buildChunkSteps(ci, extras) {
         m.position.set(p.x, y + 0.04, p.z); m.rotation.set(star ? 0 : -0.2, r() * 6.28, 0); m.scale.setScalar(star ? 0.8 + r() * 0.7 : 0.6 + r() * 0.8); grp.add(m); }
     }
     // turbo jump ramp across the whole road, with a line of millet in the air that only a jump can reach
-    if (ci > 2 && ci % 3 === 1) {
-      const glide = ci % 6 === 4 && !seaDip(S0 + 100) && !seaDip(S0 + 300), s = S0 + 100 + r() * 30, L = glide ? 11 : extras.RAMP.L, H = glide ? 2.0 : extras.RAMP.H; pathAt(s, extras.tmp); const p = worldAt(s, 0);
+    const glideHere = ci % 15 === 3;
+    if (glideHere || (ci > 2 && ci % 3 === 1 && ci % 15 !== 4 && !hillY(S0 + 100) && !hillY(S0 + 140))) {
+      const glide = glideHere, s = S0 + 100 + r() * 30, L = glide ? 11 : extras.RAMP.L, H = glide ? 2.0 : extras.RAMP.H; pathAt(s, extras.tmp); const p = worldAt(s, 0);
       const m = extras.makeRamp(extras.RAMP.W, L, H, glide); m.position.set(p.x, roadY(s) - 0.02, p.z); m.rotation.y = extras.tmp.h; grp.add(m);
       grp.userData.items.push({ kind: 'ramp', m, s, u: 0, L, H, W: extras.RAMP.W, glide });
       if (glide) {
@@ -451,7 +452,7 @@ export function* buildChunkSteps(ci, extras) {
         const vy = 7 + 38 * 0.12, v = 38; for (let j = 1; j <= 6; j++) { const t = j * 0.17, sj = s + L + v * t, h = H + vy * t - 10 * t * t + 0.4; if (h < 1.6) break; const mm = extras.makeMillet(); const pj = worldAt(sj, 0); mm.position.set(pj.x, roadY(sj) + h, pj.z); grp.add(mm); grp.userData.items.push({ kind: 'millet', m: mm, s: sj, u: 0, air: h }); }
       }
     }
-    else if (ci > 2 && r() < 0.75) {
+    else if (ci > 2 && r() < 0.75 && ci % 15 !== 4 && !hillY(S0 + 105) && !hillY(S0 + 150)) {
       // a narrow side ramp on one lane
       const s = S0 + 105 + r() * 30, u = pick([-5.8, 5.8]), W = 5, L = extras.RAMP.L * 0.8, H = extras.RAMP.H * 0.9; pathAt(s, extras.tmp); const p = worldAt(s, u);
       const m = extras.makeRamp(W, L, H); m.position.set(p.x, roadY(s) - 0.02, p.z); m.rotation.y = extras.tmp.h; grp.add(m);
@@ -560,5 +561,38 @@ export function applyTime(i) {
 const cloudTex = canvasTex(512, 256, (g, w, h) => {
   for (let i = 0; i < 60; i++) { const x = w * (0.15 + rnd(0, 0.7)), y = h * (0.38 + rnd(0, 0.28)) - Math.sin((x / w) * Math.PI) * 40, rr = rnd(22, 60); const gr = g.createRadialGradient(x, y - rr * 0.3, 0, x, y, rr); gr.addColorStop(0, 'rgba(255,255,255,.95)'); gr.addColorStop(0.6, 'rgba(236,242,250,.6)'); gr.addColorStop(1, 'rgba(210,222,238,0)'); g.fillStyle = gr; g.beginPath(); g.arc(x, y, rr, 0, 7); g.fill(); }
 });
+// smooth time of day: k = 0 morning, 0.5 midday, 1 sunset over the sea
+const _ca = new THREE.Color(), _cb = new THREE.Color(); let envK = -1;
+const lc = (a, b, t, out) => out.set(_ca.set(a).lerp(_cb.set(b), t));
+export function applyTimeK(k) {
+  k = Math.min(1, Math.max(0, k)); const A = k < 0.5 ? TIMES[2] : TIMES[0], B = k < 0.5 ? TIMES[0] : TIMES[1]; let t = k < 0.5 ? k * 2 : (k - 0.5) * 2; t = t * t * (3 - 2 * t);
+  const L = (x, y) => x + (y - x) * t;
+  sunDir.setFromSphericalCoords(1, THREE.MathUtils.degToRad(90 - L(A.elev, B.elev)), THREE.MathUtils.degToRad(L(A.az, B.az)));
+  skyU.uSun.value.copy(sunDir); lc(A.skyH, B.skyH, t, skyU.uHz.value); lc(A.skyZ, B.skyZ, t, skyU.uZn.value); lc(A.sun, B.sun, t, skyU.uSunCol.value);
+  lc(A.fog, B.fog, t, scene.fog.color); renderer.toneMappingExposure = L(A.exp, B.exp); lc(A.sun, B.sun, t, sun.color); sun.intensity = L(A.si, B.si);
+  waterU.uSun.value.copy(sunDir); waterU.uHz.value.set(...A.hz.map((v, i) => L(v, B.hz[i]))); waterU.uZn.value.set(...A.zn.map((v, i) => L(v, B.zn[i]))); waterU.uSunCol.value.copy(sun.color);
+  const cc = k > 0.5 ? (k - 0.5) * 2 : 0; for (const c of clouds) lc(0xffffff, 0xffd2b0, cc, c.material.color);
+  if (Math.abs(k - envK) > 0.06 || envK < 0) { envK = k; if (envRT) envRT.dispose(); envRT = pmrem.fromScene(skyScene); scene.environment = envRT.texture; }
+}
 export const clouds = [];
 for (let i = 0; i < 30; i++) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: cloudTex, fog: false, depthWrite: false, opacity: 0.92, toneMapped: false })); const a = rnd(0, 6.28), d = rnd(900, 3600), s = rnd(300, 900); m.userData = { x: Math.cos(a) * d, z: Math.sin(a) * d, y: rnd(260, 700) }; m.scale.set(s * 2, s, 1); scene.add(m); clouds.push(m); }
+
+// ---------- layered far mountains: three rings of ridges that fade into the haze (aerial perspective, follows the time of day) ----------
+export const farHills = new THREE.Group(); farHills.renderOrder = -1;
+{
+  const L = [{ r: 760, h0: 40, h1: 150, col: 0x3d7448, f: 3.0 }, { r: 1150, h0: 70, h1: 230, col: 0x4e7c78, f: 2.2 }, { r: 1650, h0: 110, h1: 330, col: 0x6f8fa6, f: 1.6 }];
+  L.forEach((l, li) => {
+    const N = 480, pos = [], idx = [];
+    for (let i = 0; i <= N; i++) {
+      const a = i / N * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
+      // ridge profile: big shapes + sharp karst peaks; seamless around the circle
+      const n = fbm(ca * l.f + li * 7.1 + 10, sa * l.f + li * 3.3 + 10), p = Math.pow(Math.abs(Math.sin(a * (5 + li * 3) + li)), 3) * (0.5 + n);
+      const h = l.h0 + (l.h1 - l.h0) * Math.max(0, n * 1.25 - 0.1) + p * 30 * (li + 1);
+      pos.push(ca * l.r, -30, sa * l.r, ca * l.r, h, sa * l.r);
+      if (i < N) { const k = i * 2; idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); }
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
+    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: l.col, side: THREE.DoubleSide, fog: true })); m.frustumCulled = false; m.renderOrder = -1 - li; farHills.add(m);
+  });
+  scene.add(farHills);
+}

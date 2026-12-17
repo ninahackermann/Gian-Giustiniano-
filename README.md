@@ -86,3 +86,12 @@ Le spighe di miglio brillano e suonano come monete quando le prendi. I cubi **?*
 - **🥥 Tempesta di cocchi:** colpisce in testa le avversarie vicine, che si fermano stordite per ~2 secondi (stelline e barcollamento).
 - **🌺 Scudo di petali:** una bolla rosa intorno all'auto che blocca le uova lanciate dalle avversarie.
 - **Avversarie che attaccano:** se sono dietro di te ogni tanto ti lanciano un uovo rosso; se ti prende l'auto gira su sé stessa e rallenta.
+
+## Aggiornamento: planata, colline, tramonto e avversarie più giuste
+- **Planata in ogni percorso:** anche nello Sprint c'è sempre una rampa azzurra con un grande arco "PLANATA".
+- **Colline vere:** la strada sale su una grande collina e poi scende dall'altra parte (mai vicino ai salti). Sullo sfondo ci sono tre file di montagne che sfumano nella foschia, così il paesaggio sembra più profondo.
+- **Il giorno passa da solo:** si parte di mattina, a metà gara è pieno giorno e al nido arrivi al tramonto sul mare (il pulsante 🌅 è stato tolto).
+- **Difficoltà media:** le avversarie lanciano meno uova, una alla volta, e quasi metà dei lanci va storta; gli inseguimenti si possono seminare col turbo. Rincorrono meno forte, così si può vincere.
+- **Le tue uova colpiscono davvero:** le avversarie non schivano più la tua corsia, e quando vengono colpite si fermano ~2 secondi.
+- **Frenesia:** sei invincibile alle uova e se tocchi un'avversaria la travolgi (si ferma come colpita da un guscio). Fuori dalla Frenesia ci si urta e si rimbalza, non si passa più attraverso.
+- **Scudo di petali:** dura 9 secondi.

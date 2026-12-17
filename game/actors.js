@@ -610,6 +610,12 @@ export const glideTex = canvasTex(256, 256, (g, w, h) => {
 glideTex.wrapT = THREE.RepeatWrapping; glideTex.repeat.set(1, 2);
 const glideMat = new THREE.MeshStandardMaterial({ map: glideTex, emissiveMap: glideTex, emissive: 0xffffff, emissiveIntensity: 0.4, roughness: 0.3 });
 const glideSide = new THREE.MeshStandardMaterial({ color: 0xffd23f, roughness: 0.4, side: THREE.DoubleSide });
+const glidePostGeo = new THREE.CylinderGeometry(0.28, 0.34, 8.4, 10), glidePostMat = new THREE.MeshStandardMaterial({ color: 0x2fb8ff, roughness: 0.4 });
+const glideBanTex = canvasTex(1024, 128, (g, w, h) => {
+  const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, '#1fa2ff'); gr.addColorStop(0.5, '#5fe1ff'); gr.addColorStop(1, '#1fa2ff'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  g.font = '900 92px Nunito, Arial Black, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 10; g.strokeStyle = '#0b4a7a'; g.strokeText('🪂 PLANATA 🪂', w / 2, h / 2 + 4); g.fillStyle = '#fff'; g.fillText('🪂 PLANATA 🪂', w / 2, h / 2 + 4);
+});
+const glideBanMat = new THREE.MeshBasicMaterial({ map: glideBanTex, side: THREE.DoubleSide, toneMapped: false });
 export function makeRamp(W = RAMP.W, L = RAMP.L, H = RAMP.H, glide = false) {
   const rampSide = glide ? glideSide : rampSideM;
   const g = new THREE.Group(), m = new THREE.Mesh(rampGeoFor(W, L, H), [glide ? glideMat : rampMat, rampSide]); m.userData.keep = true; m.castShadow = true; m.receiveShadow = true; g.add(m);
@@ -618,6 +624,10 @@ export function makeRamp(W = RAMP.W, L = RAMP.L, H = RAMP.H, glide = false) {
   for (const sx of [-1, 1]) { const r = rail.clone(); r.position.set(sx * W / 2, H / 2 + 0.12, L / 2); r.rotation.x = -Math.atan2(H, L); g.add(r);
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.2, 6), std(0xffffff, 0.4)); pole.position.set(sx * (W / 2 + 0.2), H + 1.1, L); g.add(pole);
     const flag = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.55), new THREE.MeshStandardMaterial({ color: 0xffe14d, side: THREE.DoubleSide, emissive: 0x553300 })); flag.position.set(sx * (W / 2 + 0.2) - sx * 0.45, H + 1.95, L); g.add(flag); }
+  if (glide) { // a big arch with a "PLANATA" banner, visible from far away
+    for (const sx of [-1, 1]) { const post = new THREE.Mesh(glidePostGeo, glidePostMat); post.position.set(sx * (W / 2 + 0.6), 4.2, -6); post.castShadow = true; g.add(post); }
+    const ban = new THREE.Mesh(new THREE.PlaneGeometry(W + 1.2, 2.4), glideBanMat); ban.position.set(0, 8.2, -6); ban.rotation.y = Math.PI; g.add(ban);
+  }
   return g;
 }
 

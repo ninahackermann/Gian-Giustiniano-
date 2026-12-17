@@ -38,11 +38,16 @@ const pathK = s => 0.0032 * Math.sin(s * 0.0041 + 0.6) + 0.0022 * Math.sin(s * 0
 export function seaDip(s) { const k = Math.floor((s - 1500) / 2400); if (k < 0) return 0; const d = s - (1500 + k * 2400); return d < 560 ? sstep(0, 140, d) * sstep(560, 420, d) : 0; }
 // chasms: a gap in the road to jump, every fifth 160 m chunk (never underwater); the road climbs onto a cliff first
 export const CHASM = { off: 60, len: 28 };
-export function chasmChunk(ci) { const c = ci * 160 + 74; return ci > 3 && ci % 5 === 2 && seaDip(c - 300) === 0 && seaDip(c) === 0 && seaDip(c + 300) === 0; }
+export function chasmChunk(ci) { const c = ci * 160 + 74; return ci > 3 && ci % 15 === 0 && seaDip(c - 300) === 0 && seaDip(c) === 0 && seaDip(c + 300) === 0; }
 // a long, gentle climb up to the cliff edge and an equally gentle way down after the gap
 function cliffLift(s) { const ci = Math.round((s - 74) / 160); if (!chasmChunk(ci)) return 0; const c = ci * 160 + 74; return sstep(c - 290, c - 40, s) * sstep(c + 290, c + 50, s); }
 // rolling coastal hills (long, soft waves the landscape follows), dives under the sea and cliff tops before the chasms
-export const roadY = s => 3.4 + 1.5 * Math.sin(s * 0.0023 + 0.4) + 0.8 * Math.sin(s * 0.0049) + 0.4 * Math.sin(s * 0.0131 + 1.0) - 14 * seaDip(s);
+// the coast repeats every 2.4 km: chasm (from the 2nd lap) → glide ramp → a big soft hill → dive under the sea
+// real hills: the road climbs a long soft hill and comes down the other side, never next to a jump
+export function hillY(s) { const n = Math.floor(s / 2400), c = s - n * 2400;
+  let x = (c - 1170) / 300; if (Math.abs(x) < 1) { const b = 1 - x * x; return (16 + 3 * ((n * 5) % 3)) * b * b; }
+  x = (c - 310) / 165; if (n > 0 && Math.abs(x) < 1) { const b = 1 - x * x; return 8 * b * b; } return 0; }
+export const roadY = s => 3.4 + 1.5 * Math.sin(s * 0.0023 + 0.4) + 0.8 * Math.sin(s * 0.0049) + 0.4 * Math.sin(s * 0.0131 + 1.0) - 14 * seaDip(s) + hillY(s);
 export function chasmK(s, pad = 0) { const ci = Math.floor(s / 160); if (!chasmChunk(ci)) return 0; const d = s - ci * 160 - CHASM.off; return sstep(-pad - 0.01, 0, d) * sstep(CHASM.len + pad + 0.01, CHASM.len, d); }
 export function ensure(i) { while (PX.length <= i + 2) { const n = PX.length, s = (n - 1) * DS; const h = PH[n - 1] + pathK(s) * DS; PH.push(h); PX.push(PX[n - 1] + Math.sin(h) * DS); PZ.push(PZ[n - 1] + Math.cos(h) * DS); } }
 export function pathAt(s, out = {}) {

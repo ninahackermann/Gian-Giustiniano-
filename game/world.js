@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { renderer, scene, C, rng, vnoise, fbm, lerp, clamp, sstep, isMobile, DS, PX, PZ, PH, ensure, pathAt, worldAt, roadY, heightAt, beachW, ROAD_HW } from './core.js';
+import { renderer, scene, C, rng, vnoise, fbm, lerp, clamp, sstep, isMobile, DS, PX, PZ, PH, ensure, pathAt, worldAt, roadY, heightAt, beachW, ROAD_HW, CHASM, chasmChunk, chasmK, seaDip } from './core.js';
 const RD = ROAD_HW - 4.75;
 
 const ANISO = renderer.capabilities.getMaxAnisotropy();
@@ -340,7 +340,7 @@ export function buildChunk(ci, extras) {
   // road
   const rp = [], ruv = [], ri = [], RW = ROAD_HW;
   for (let i = i0; i <= i1; i++) { const s = i * DS, h = PH[i], lx = Math.cos(h), lz = -Math.sin(h), y = roadY(s) + 0.02; rp.push(PX[i] + lx * RW, y, PZ[i] + lz * RW, PX[i] - lx * RW, y, PZ[i] - lz * RW); ruv.push(0, s / 16, 1, s / 16); }
-  for (let i = 0; i < CH; i++) { const a = i * 2; ri.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+  for (let i = 0; i < CH; i++) { if (chasmK((i0 + i) * DS + DS / 2)) continue; const a = i * 2; ri.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
   const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(rp, 3)); rg.setAttribute('uv', new THREE.Float32BufferAttribute(ruv, 2)); rg.setIndex(ri);
   for (const g of [tg, rg]) { g.computeVertexNormals(); const n = g.attributes.normal; let sum = 0; for (let i = 0; i < n.count; i++) sum += n.getY(i); if (sum < 0) { const ix = g.index.array; for (let i = 0; i < ix.length; i += 3) { const t = ix[i + 1]; ix[i + 1] = ix[i + 2]; ix[i + 2] = t; } g.computeVertexNormals(); } }
   const terr = new THREE.Mesh(tg, terrainMat); terr.receiveShadow = true; grp.add(terr);
@@ -357,7 +357,7 @@ export function buildChunk(ci, extras) {
   grp.add(new THREE.Mesh(fg, extras.foamMat));
   // vegetation
   const S = new Builder(), L = new Builder();
-  const put = (tpl, s, u, sc, rot) => { const p = worldAt(s, u), y = heightAt(s, u) - 0.06, m = mat4(p.x, y, p.z, rot ?? r() * 6.28, sc); S.append(tpl.S, m); L.append(tpl.L, m); };
+  const put = (tpl, s, u, sc, rot) => { const p = worldAt(s, u), y = heightAt(s, u) - 0.06; if (y < 0.15 && (seaDip(s) > 0 || chasmK(s, 8))) return; const m = mat4(p.x, y, p.z, rot ?? r() * 6.28, sc); S.append(tpl.S, m); L.append(tpl.L, m); };
   const pick = a => a[(r() * a.length) | 0], S0 = i0 * DS, SL = CH * DS, rs = () => S0 + r() * SL;
   for (let i = 0; i < 9; i++) { const s = rs(), u = 11 + RD + r() * 20; pathAt(s, extras.tmp); put(pick(T.palm), s, u, 0.85 + r() * 0.45, extras.tmp.h + Math.PI / 2 + (r() - 0.5) * 1.2); }
   for (let i = 0; i < 8; i++) { const s = rs(), u = -(10 + RD + r() * 7); pathAt(s, extras.tmp); put(pick(T.palm), s, u, 0.85 + r() * 0.4, extras.tmp.h - Math.PI / 2 + (r() - 0.5) * 1.2); }
@@ -384,35 +384,48 @@ export function buildChunk(ci, extras) {
   if (ci > 0) {
     // millet in neat figures, as coins on a kart track: a straight row, a lane-changing curve, or a spinning ring
     const mil = (sm, u, extra) => { const m = extras.makeMillet(); const p = worldAt(sm, u); m.position.set(p.x, roadY(sm) + 1.0, p.z); grp.add(m); grp.userData.items.push({ kind: 'millet', m, s: sm, u, ...extra }); };
-    if (r() < 0.9) {
+    const isChasm = chasmChunk(ci);
+    if (r() < 0.9 && !isChasm) {
       const kind = pick(['line', 'curve', 'ring']), s0 = S0 + 20 + r() * 70;
-      if (kind === 'line') { const u = pick([-3.8, 0, 3.8]); for (let j = 0; j < 6; j++) mil(s0 + j * 5, u); }
-      else if (kind === 'curve') { const u0 = pick([-1, 1]) * 4.2; for (let j = 0; j < 7; j++) mil(s0 + j * 5, u0 * Math.cos(j / 6 * Math.PI)); }
-      else { const cu = pick([-3.4, 0, 3.4]), cs = s0 + 10; for (let j = 0; j < 6; j++) mil(cs, cu, { ring: { cs, cu, a0: j / 6 * Math.PI * 2, R: 1.7 } }); }
+      if (kind === 'line') { const u = pick([-5, 0, 5]); for (let j = 0; j < 6; j++) mil(s0 + j * 5, u); }
+      else if (kind === 'curve') { const u0 = pick([-1, 1]) * 5.6; for (let j = 0; j < 7; j++) mil(s0 + j * 5, u0 * Math.cos(j / 6 * Math.PI)); }
+      else { const cu = pick([-4.6, 0, 4.6]), cs = s0 + 10; for (let j = 0; j < 6; j++) mil(cs, cu, { ring: { cs, cu, a0: j / 6 * Math.PI * 2, R: 1.7 } }); }
     }
-    if (ci > 1 && ci % 2 === 0) { const s = S0 + 8 + r() * 10; pathAt(s, extras.tmp); for (const u of [-5.1, -1.7, 1.7, 5.1]) { const m = extras.makeBox(); const p = worldAt(s, u); m.position.set(p.x, roadY(s) + 1.1, p.z); grp.add(m); grp.userData.items.push({ kind: 'box', m, s, u }); } }
+    if (ci > 1 && ci % 2 === 0) { const s = S0 + 8 + r() * 10; pathAt(s, extras.tmp); for (const u of [-6.6, -2.2, 2.2, 6.6]) { const m = extras.makeBox(); const p = worldAt(s, u); m.position.set(p.x, roadY(s) + 1.1, p.z); grp.add(m); grp.userData.items.push({ kind: 'box', m, s, u }); } }
+    if (isChasm) {
+      const gs = S0 + CHASM.off, L = extras.RAMP.L, H = extras.RAMP.H, s = gs - L - 2; pathAt(s, extras.tmp); const p = worldAt(s, 0);
+      const m = extras.makeRamp(); m.position.set(p.x, roadY(s) - 0.02, p.z); m.rotation.y = extras.tmp.h; grp.add(m);
+      grp.userData.items.push({ kind: 'ramp', m, s, u: 0, L, H, W: extras.RAMP.W, clear: gs + CHASM.len + 6 });
+      for (const [sw, k] of [[gs, 1], [gs + CHASM.len, -1]]) { pathAt(sw, extras.tmp); const pw = worldAt(sw, 0); const w = new THREE.Mesh(new THREE.BoxGeometry(ROAD_HW * 2 + 6, 26, 3), extras.rockMat); w.position.set(pw.x, roadY(sw) - 13.05, pw.z); w.rotation.y = extras.tmp.h; w.translateZ(-k * 1.5); w.receiveShadow = true; grp.add(w); }
+      for (let j = 0; j < 7; j++) { const t = 0.15 + j * 0.13, sj = s + L + 38 * t, h = H + 11.5 * t - 10 * t * t + 0.6; if (h < 1.6) continue; const mm = extras.makeMillet(); const pj = worldAt(sj, 0); mm.position.set(pj.x, roadY(sj) + h, pj.z); grp.add(mm); grp.userData.items.push({ kind: 'millet', m: mm, s: sj, u: 0, air: h }); }
+    }
+    if (seaDip(S0 + 80) > 0.3) {
+      const cols = [0xff6f91, 0xffa94d, 0xb197fc, 0x63e6be, 0xffd43b];
+      for (let k = 0; k < 26; k++) { const s = rs(), u = (r() < 0.5 ? -1 : 1) * (ROAD_HW + 1.5 + r() * 14), p = worldAt(s, u), y = heightAt(s, u);
+        if (y > -1) continue; const c = new THREE.Mesh(r() < 0.5 ? extras.coralGeoA : extras.coralGeoB, extras.coralMat(pick(cols))); c.userData.keep = true; c.position.set(p.x, y, p.z); c.scale.setScalar(0.8 + r() * 1.6); c.rotation.y = r() * 6; grp.add(c); }
+    }
     // turbo jump ramp across the whole road, with a line of millet in the air that only a jump can reach
     if (ci > 2 && ci % 3 === 1) {
-      const glide = ci % 6 === 4, s = S0 + 100 + r() * 30, L = glide ? 11 : extras.RAMP.L, H = glide ? 2.0 : extras.RAMP.H; pathAt(s, extras.tmp); const p = worldAt(s, 0);
+      const glide = ci % 6 === 4 && !seaDip(S0 + 100) && !seaDip(S0 + 300), s = S0 + 100 + r() * 30, L = glide ? 11 : extras.RAMP.L, H = glide ? 2.0 : extras.RAMP.H; pathAt(s, extras.tmp); const p = worldAt(s, 0);
       const m = extras.makeRamp(extras.RAMP.W, L, H, glide); m.position.set(p.x, roadY(s) - 0.02, p.z); m.rotation.y = extras.tmp.h; grp.add(m);
       grp.userData.items.push({ kind: 'ramp', m, s, u: 0, L, H, W: extras.RAMP.W, glide });
       if (glide) {
         // a weaving line of millet along the glide (same physics as the game: up at 20 m/s², then a slow 1.6 m/s sink)
         let h = H, vy = 13, sj = s + L, t = 0; const v = 40;
         for (let j = 0; t < 4.2; j++) { const dt = 0.05; t += dt; vy = vy > 0 ? vy - 20 * dt : Math.max(vy - 4 * dt, -1.6); h += vy * dt; sj += v * dt; if (h < 1.4) break;
-          if (j % 7 === 6 && t > 0.6) { const u = 4.5 * Math.sin(t * 1.6); const mm = extras.makeMillet(); const pj = worldAt(sj, u); mm.position.set(pj.x, roadY(sj) + h + 0.4, pj.z); grp.add(mm); grp.userData.items.push({ kind: 'millet', m: mm, s: sj, u, air: h + 0.4 }); } }
+          if (j % 7 === 6 && t > 0.6) { const u = 6 * Math.sin(t * 1.6); const mm = extras.makeMillet(); const pj = worldAt(sj, u); mm.position.set(pj.x, roadY(sj) + h + 0.4, pj.z); grp.add(mm); grp.userData.items.push({ kind: 'millet', m: mm, s: sj, u, air: h + 0.4 }); } }
       } else {
         const vy = 7 + 38 * 0.12, v = 38; for (let j = 1; j <= 6; j++) { const t = j * 0.17, sj = s + L + v * t, h = H + vy * t - 10 * t * t + 0.4; if (h < 1.6) break; const mm = extras.makeMillet(); const pj = worldAt(sj, 0); mm.position.set(pj.x, roadY(sj) + h, pj.z); grp.add(mm); grp.userData.items.push({ kind: 'millet', m: mm, s: sj, u: 0, air: h }); }
       }
     }
     else if (ci > 2 && r() < 0.75) {
       // a narrow side ramp on one lane
-      const s = S0 + 105 + r() * 30, u = pick([-4.3, 4.3]), W = 4.4, L = extras.RAMP.L * 0.8, H = extras.RAMP.H * 0.9; pathAt(s, extras.tmp); const p = worldAt(s, u);
+      const s = S0 + 105 + r() * 30, u = pick([-5.8, 5.8]), W = 5, L = extras.RAMP.L * 0.8, H = extras.RAMP.H * 0.9; pathAt(s, extras.tmp); const p = worldAt(s, u);
       const m = extras.makeRamp(W, L, H); m.position.set(p.x, roadY(s) - 0.02, p.z); m.rotation.y = extras.tmp.h; grp.add(m);
       grp.userData.items.push({ kind: 'ramp', m, s, u, L, H, W });
       for (let j = 1; j <= 3; j++) { const t = j * 0.2, sj = s + L + 38 * t, h = H + 10.5 * t - 10 * t * t + 0.4; const mm = extras.makeMillet(); const pj = worldAt(sj, u); mm.position.set(pj.x, roadY(sj) + h, pj.z); grp.add(mm); grp.userData.items.push({ kind: 'millet', m: mm, s: sj, u, air: h }); }
     }
-    if (r() < 0.6) { const s = S0 + 40 + r() * 40, u = (r() - 0.5) * 8; const m = extras.makePad(); const p = worldAt(s, u); pathAt(s, extras.tmp); m.position.set(p.x, roadY(s) + 0.045, p.z); m.rotation.y = extras.tmp.h; grp.add(m); grp.userData.items.push({ kind: 'pad', m, s, u }); }
+    if (r() < 0.6 && !isChasm) { const s = S0 + 40 + r() * 40, u = (r() - 0.5) * 10; const m = extras.makePad(); const p = worldAt(s, u); pathAt(s, extras.tmp); m.position.set(p.x, roadY(s) + 0.045, p.z); m.rotation.y = extras.tmp.h; grp.add(m); grp.userData.items.push({ kind: 'pad', m, s, u }); }
   }
   scene.add(grp); return grp;
 }

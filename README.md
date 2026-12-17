@@ -48,3 +48,14 @@ Le spighe di miglio brillano e suonano come monete quando le prendi. I cubi **?*
 ### Strada larga e planata
 - La carreggiata è larga circa una volta e mezza rispetto a prima (14 m), come una pista kart: terreno, vegetazione, oggetti, rivale e arco del traguardo seguono la nuova larghezza.
 - **Rampe di planata** (azzurre con ali bianche, circa ogni 1 km): l'auto vola in alto, si apre un deltaplano con ali di piume di calopsita e plana lentamente per circa 4 secondi. Spostando il dito si guida in volo e si raccoglie una scia di miglio a zig-zag; all'atterraggio c'è un piccolo turbo.
+
+### Novità: burroni, mare e uova
+- **Derapata più facile e fluida**: basta tenere il dito e spostarlo di poco di lato; l'auto entra subito in derapata e curva da sola verso l'interno, il dito allarga o stringe la traiettoria. Le scintille arrivano sempre dopo 5 secondi.
+- **Auto da corsa platinata**: vernice metallizzata platino, strisce rosse da gara con filetti neri, numero 1 sulle fiancate, alettone posteriore in carbonio, splitter, minigonne, diffusore, cerchi scuri e pinze dei freni rosse.
+- **Costume da cosplay più elaborato** per la ragazza (sempre con i capelli lisci e neri): abito da palco a tema calopsita con stelline, spilla a stella, maniche a sbuffo con polsini dorati, cintura dorata, gonna di tulle a strati e mantellina gialla.
+- **Carreggiata ancora più larga** (18 m).
+- **Uova di calopsita** 🥚 nei cubi "?": scorri in su per lanciarle avanti, in giù per lasciarle dietro. Rimbalzano e puntano la Calopsita Ancestrale: se la colpisci gira su se stessa e rallenta.
+- **La rivale resta vicina**: se resta indietro accelera molto, se è troppo avanti rallenta.
+- **Burroni** (circa ogni 800 m): la strada sale su una scogliera, poi c'è un salto sul mare con trampolino e una scia di miglio in aria. Non si cade mai.
+- **Planata con su e giù**: dito giù = l'auto sale, dito su = scende e accelera (da tastiera ↓ e ↑).
+- **Tratti sott'acqua** (circa ogni 2,4 km): la strada scende sotto il mare, una cupola di vetro protegge i ragazzi, ci sono bolle, coralli, banchi di pesci colorati e delfini che nuotano accanto all'auto; la musica si fa ovattata.

@@ -34,7 +34,14 @@ export const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 
 export const DS = 4;
 export const PX = [0], PZ = [0], PH = [0];
 const pathK = s => 0.0032 * Math.sin(s * 0.0041 + 0.6) + 0.0022 * Math.sin(s * 0.0117 + 2.1) + 0.0011 * Math.sin(s * 0.027);
-export const roadY = s => 1.7 + 0.8 * Math.sin(s * 0.0049) + 0.5 * Math.sin(s * 0.0131 + 1.0);
+// underwater stretches: every 2.4 km the road dives under the sea for a while
+export function seaDip(s) { const k = Math.floor((s - 1500) / 2400); if (k < 0) return 0; const d = s - (1500 + k * 2400); return d < 560 ? sstep(0, 140, d) * sstep(560, 420, d) : 0; }
+// chasms: a gap in the road to jump, every fifth 160 m chunk (never underwater); the road climbs onto a cliff first
+export const CHASM = { off: 60, len: 28 };
+export function chasmChunk(ci) { return ci > 2 && ci % 5 === 2 && seaDip(ci * 160 + CHASM.off) === 0 && seaDip(ci * 160 + CHASM.off + CHASM.len) === 0; }
+function cliffLift(s) { const ci = Math.round((s - 74) / 160); if (!chasmChunk(ci)) return 0; const c = ci * 160 + 74; return sstep(c - 150, c - 45, s) * sstep(c + 150, c + 45, s); }
+export const roadY = s => 1.7 + 0.8 * Math.sin(s * 0.0049) + 0.5 * Math.sin(s * 0.0131 + 1.0) - 12 * seaDip(s) + 10 * cliffLift(s);
+export function chasmK(s, pad = 0) { const ci = Math.floor(s / 160); if (!chasmChunk(ci)) return 0; const d = s - ci * 160 - CHASM.off; return sstep(-pad - 0.01, 0, d) * sstep(CHASM.len + pad + 0.01, CHASM.len, d); }
 export function ensure(i) { while (PX.length <= i + 2) { const n = PX.length, s = (n - 1) * DS; const h = PH[n - 1] + pathK(s) * DS; PH.push(h); PX.push(PX[n - 1] + Math.sin(h) * DS); PZ.push(PZ[n - 1] + Math.cos(h) * DS); } }
 export function pathAt(s, out = {}) {
   s = Math.max(0, s); const f = s / DS, i = Math.floor(f), t = f - i; ensure(i + 1);
@@ -49,10 +56,14 @@ export function project(x, z, sGuess) {
   for (let k = 0; k < 5; k++) { pathAt(s, tp); const a = (x - tp.x) * Math.sin(tp.h) + (z - tp.z) * Math.cos(tp.h); s = Math.max(0, s + a); if (Math.abs(a) < 0.01) break; }
   pathAt(s, tp); return { s, u: (x - tp.x) * Math.cos(tp.h) - (z - tp.z) * Math.sin(tp.h), h: tp.h };
 }
-export const ROAD_HW = 7; // half width of the road (wide, kart-track style)
+export const ROAD_HW = 9; // half width of the road (wide, kart-track style)
 const RD = ROAD_HW - 4.75;
 export const beachW = s => 40 + 12 * vnoise(s * 0.004, 7.3);
 export function heightAt(s, u) {
+  const ck = chasmK(s, 4); const h0 = heightAt0(s, u); if (!ck) return h0;
+  return lerp(h0, roadY(s) - 26, ck * sstep(46, 30, Math.abs(u)));
+}
+function heightAt0(s, u) {
   const ry = roadY(s), n = fbm(s * 0.012, u * 0.03);
   if (u >= 0) {
     if (u <= 5.0 + RD) return ry - 0.1;
@@ -69,4 +80,4 @@ export function heightAt(s, u) {
   const ridge = 1 - Math.abs(vnoise(s * 0.02, a * 0.025));
   return ry + 0.3 + Math.pow(k, 1.3) * H + n * (0.8 + 9 * k) + ridge * ridge * 7 * k;
 }
-export function groundAt(s, u) { return Math.abs(u) < ROAD_HW ? roadY(s) + 0.02 : heightAt(s, u); }
+export function groundAt(s, u) { return Math.abs(u) < ROAD_HW && !chasmK(s) ? roadY(s) + 0.02 : heightAt(s, u); }

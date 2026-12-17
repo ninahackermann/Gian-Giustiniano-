@@ -461,15 +461,31 @@ function wNote(f0, f1, t, dur, vol = 0.11) {
   o.connect(g); g.connect(eng.master); o.start(t); lf.start(t); o.stop(t + dur + 0.05); lf.stop(t + dur + 0.05);
 }
 let wIdx = 0;
+// famous tunes that pet cockatiels are known to whistle (all public domain), sung in the cockatiel's high whistle range.
+// Each note: [semitones from C6 (null = rest), length in beats]
+const SONGS = {
+  // "Tanti auguri a te": the chicks were just born, so it is their birthday!
+  auguri: { beat: 0.3, n: [[-5, .75], [-5, .25], [-3, 1], [-5, 1], [0, 1], [-1, 2], [-5, .75], [-5, .25], [-3, 1], [-5, 1], [2, 1], [0, 2], [-5, .75], [-5, .25], [7, 1], [4, 1], [0, 1], [-1, 1], [-3, 2], [5, .75], [5, .25], [4, 1], [0, 1], [2, 1], [0, 2.5]] },
+  // "La Cucaracha", a cockatiel favourite
+  cucaracha: { beat: 0.19, n: [[-5, 1], [-5, 1], [-5, 1], [0, 2], [4, 3], [null, 1], [-5, 1], [-5, 1], [-5, 1], [0, 2], [4, 3], [null, 1], [0, 1.5], [0, .5], [-1, 1], [-1, 1], [-3, 1], [-3, 1], [-5, 4]] },
+  // "Pop Goes the Weasel"
+  weasel: { beat: 0.17, n: [[0, 2], [0, 1], [2, 2], [2, 1], [4, 1], [7, 1], [4, 1], [0, 3], [-5, 1], [0, 2], [0, 1], [2, 2], [2, 1], [4, 3], [0, 3], [0, 2], [0, 1], [2, 2], [2, 1], [4, 1], [7, 1], [4, 1], [0, 3], [9, 3], [2, 2], [5, 1], [4, 3], [0, 3]] },
+  // "Shave and a haircut... two bits!" followed by the classic cockatiel wolf whistle
+  barba: { beat: 0.22, n: [[0, 1], [-5, .5], [-5, .5], [-3, 1], [-5, 1], [null, 1], [-1, 1], [0, 1.5]], wolf: true },
+};
+function sing(name) {
+  if (!AC || !soundOn) return 2; const song = SONGS[name]; let tt = AC.currentTime + 0.05;
+  for (const [sm, len] of song.n) { const d = len * song.beat; if (sm !== null) { const f = 1047 * Math.pow(2, sm / 12); wNote(f * 0.96, f, tt, d * 0.9, 0.1); } tt += d; }
+  if (song.wolf) { tt += 0.4; wNote(1300, 3000, tt, 0.42, 0.1); wNote(1700, 2500, tt + 0.6, 0.25, 0.1); wNote(2500, 1100, tt + 0.82, 0.5, 0.1); tt += 1.4; }
+  return tt - AC.currentTime;
+}
 function whistle(kind) {
-  if (!AC) return; const t = AC.currentTime + 0.02;
-  if (kind === 'sad') { wNote(1400, 900, t, 0.6, 0.09); wNote(1100, 650, t + 0.7, 0.9, 0.08); return; }
-  // a few happy tunes the mother sings in turn (the chicks add tiny peeps on top)
-  const tunes = kind === 'joy'
-    ? [[[1568, 1568, .14], [2093, 2093, .14], [2637, 2637, .14], [3136, 2637, .3]], [[2093, 2637, .12], [2349, 2349, .12], [2637, 3136, .25], [2093, 2093, .2]], [[1760, 2349, .2], [1400, 2800, .35]]]
-    : [[[1397, 1760, .2], [1760, 2093, .2], [2093, 1568, .3]], [[1568, 1568, .15], [1760, 1760, .15], [2093, 2093, .3]], [[1300, 2600, .3], [1800, 1200, .3]]];
-  let tt = t; for (const [a, b, d] of tunes[wIdx++ % tunes.length]) { wNote(a, b, tt, d); tt += d + 0.04; }
+  if (!AC) return 2; const t = AC.currentTime + 0.02;
+  if (kind === 'sad') { wNote(1400, 900, t, 0.6, 0.09); wNote(1100, 650, t + 0.7, 0.9, 0.08); return 1.4; }
+  const list = kind === 'joy' ? ['auguri', 'cucaracha', 'weasel'] : ['cucaracha', 'barba', 'weasel'];
+  const dur = sing(list[wIdx++ % list.length]);
   if (kind === 'joy') for (let k = 0; k < 5; k++) beep(3200 + Math.random() * 700, 3800, 0.06, 0.035, 'sine');
+  return dur;
 }
 function finish() {
   phase = 'finish'; finishT = 0; birdsHome = true; cheerT = 3; if (frenzyT > 0) endFrenzy(); if (music) music.stop();
@@ -508,7 +524,9 @@ function updateFinish(dt) {
         mom.position.set(1.9 * rise, 2.25 + 0.35 * rise + 0.1 * b * (1 - lov), 0); mom.rotation.z = 0.12 * b * (1 - lov) + 0.3 * lov + 0.05 * Math.sin(T * 2) * lov;
       } else { mom.rotation.z = 0.22 * b; mom.position.y = 2.25 + 0.25 * b; }
       for (const w of ud.mom.userData.wings) w.piv.rotation.z = w.sx * (fin.kind === 'joy' ? 0.3 + 0.5 * Math.abs(Math.sin(T * 6)) : 0.1);
-      fin.whT -= dt; if (fin.whT <= 0) { fin.whT = fin.kind === 'joy' ? 1.6 : 2.0; whistle(fin.kind); }
+      fin.whT -= dt; if (fin.whT <= 0) { fin.whT = whistle(fin.kind) + 1.2; fin.singT = fin.whT - 1.2; if (music) music.duck(0.3); }
+      if (music && fin.singT > 0 && fin.singT - dt <= 0) music.duck(1);
+      fin.singT = (fin.singT || 0) - dt; { const hd = ud.mom.userData.head; if (hd) { const sg = fin.singT > 0 ? 1 : 0; hd.rotation.x = sg * (-0.15 + 0.12 * Math.sin(T * 9)); hd.rotation.z = sg * 0.15 * Math.sin(T * 2.3); } }
       cheerT = Math.max(cheerT, 0.6);
       if (fin.kind === 'joy') ud.eggs.forEach((e, i) => { const k = since - 2.0 - i * 0.7; if (k <= -0.6) return;
         // 1) the egg rocks and a crack appears, 2) the cap pops off, 3) the chick pushes up out of the shell, 4) it hops to the front rim and peeps at mum
@@ -557,9 +575,15 @@ let camYaw = st.h, firstCam = true;
 applyTime(0);
 updateChunks(true);
 
+const perf = { n: 0, t: 0, last0: performance.now() };
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.05, (now - last) / 1000) * (window.__ts || 1); last = now; T += dt;
+  // adaptive resolution: keep the game smooth on slower phones (drops the pixel ratio a little when frames get slow, raises it back when there is headroom)
+  if (!window.__ts) { perf.n++; perf.t += Math.min(100, now - perf.last0); perf.last0 = now; if (perf.n >= 90) { const ms = perf.t / perf.n; perf.n = 0; perf.t = 0;
+    const max = Math.min(devicePixelRatio, isMobile ? 1.5 : 2); let pr = renderer.getPixelRatio();
+    if (ms > 21 && pr > 0.75) pr = Math.max(0.75, pr - 0.15); else if (ms < 13 && pr < max) pr = Math.min(max, pr + 0.1); else pr = null;
+    if (pr) renderer.setPixelRatio(pr); } }
   // ---- input ----
   if (phase === 'count') updateCount(dt); else updateRocket(dt);
   const racing = phase === 'race';
@@ -780,7 +804,7 @@ function frame(now) {
   let stiff = 6;
   camYaw = lerp(camYaw, st.h + st.slip * 0.35, 1 - Math.exp(-dt * 3));
   if (phase === 'finish') { const c = worldAt(sGoal + 40, -11); camTarget.set(c.x, roadY(sGoal + 40) + 6.5, c.z); if (finishT < 2.5) { loc(-5, 3.5, -8, camTarget); } if (fin && fin.kind === 'sad' && fin.verdict && finishT - fin.vT > 3) { const c2 = worldAt(st.s + 5, st.u - 4); camTarget.set(c2.x, st.y + 2.6, c2.z); } lookTarget.copy(carW).add(tv.set(0, 1.5, 0)); if (nestW) { const nb = nest.userData.base.clone().add(tv.set(0, 7, 0)); lookTarget.lerp(nb, sstep(0.5, 3, finishT) * 0.7 * (fin && fin.kind === 'sad' && fin.verdict ? 1 - sstep(2.5, 4.5, finishT - fin.vT) : 1)); }
-    if (fin && fin.kind === 'joy' && fin.verdict) { const kk = sstep(0.8, 2.6, finishT - fin.vT); camTarget.lerp(nest.localToWorld(tv.set(-8.5, 5.2, -3.2)), kk); lookTarget.lerp(nest.localToWorld(tv.set(-1.2, 2.7, 0)), kk); }
+    if (fin && fin.kind === 'joy' && fin.verdict) { const kk = sstep(0.8, 2.6, finishT - fin.vT); camTarget.lerp(nest.localToWorld(tv.set(-9, 5.6, -3.2)), kk); lookTarget.lerp(nest.localToWorld(tv.set(-1.2, 4.1, 0)), kk); }
     stiff = 1.8; }
   else if (camMode === 0) {
     const look = clamp(-driver.yaw / 2.3, 0, 1) - clamp(passenger.yaw / 2.2, 0, 1);

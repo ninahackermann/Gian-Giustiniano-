@@ -63,3 +63,8 @@ Le spighe di miglio brillano e suonano come monete quando le prendi. I cubi **?*
 ### Correzioni: derapata e nascita dei pulli
 - **Derapata ripristinata**: uno scorrimento in diagonale del pollice veniva scambiato per "usa oggetto" e spegneva la derapata. Ora l'oggetto si usa solo con un colpetto rapido e nettamente verticale, mai durante la derapata. Il dito non viene più ricentrato: l'auto resta piegata nella curva (circa 30°) e scivola verso l'interno finché tieni premuto.
 - **Nascita dei pulli più realistica**: la mamma si alza e arretra in fondo al nido scoprendo le uova. Ogni uovo dondola, si crepa, perde la calotta e il pulcino esce dal guscio, poi saltella fino al bordo del nido; lì i pulcini stanno in fila, sbattono le alette e guardano la mamma che si china verso di loro. Pulcini nuovi: piumino giallo, pancia rosa, occhi grandi, ciuffetto e zampette. La telecamera si avvicina al nido.
+
+### Mamma calopsita nuova e canzoni famose
+- **Mamma calopsita nuova**: più tonda e cicciottina, seduta sul nido, con piumaggio disegnato piuma per piuma, petto vaporoso, faccia gialla, guance arancioni, occhi lucidi, becco con narici, una cresta lunga ed elegante, ali con penne lunghe che si aprono quando è felice e una coda lunga.
+- **Canzoni famose fischiettate**: come le calopsite dei video virali, la mamma fischietta canzoni conosciute (tutte di pubblico dominio): *Tanti auguri a te* quando nascono i pulli (è il loro compleanno!), *La Cucaracha*, *Pop Goes the Weasel* e *Shave and a Haircut* seguito dal classico fischio "da apprezzamento". Mentre canta muove la testa e la musica si abbassa per farla sentire.
+- **Più fluido sui telefoni**: la risoluzione si adatta da sola alla velocità del telefono.

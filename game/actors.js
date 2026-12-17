@@ -681,6 +681,76 @@ function chick() {
   g.traverse(o => { if (o.isMesh) o.castShadow = true; });
   g.userData.head = head; g.userData.wings = g.children.filter(o => o.userData.wing); return g;
 }
+// ---- the mother cockatiel: a plump, fluffy, sitting hen (faces +z, body centre at the origin, about 0.3 tall) ----
+function featherTex(base, light, dark) {
+  return canvasTex(512, 512, (g, w, h) => {
+    g.fillStyle = base; g.fillRect(0, 0, w, h);
+    for (let y = -10; y < h + 20; y += 18) for (let x = -20; x < w + 20; x += 26) {
+      const ox = (Math.round(y / 18) % 2) * 13, cx = x + ox, gr = g.createRadialGradient(cx, y, 2, cx, y + 4, 18);
+      gr.addColorStop(0, light); gr.addColorStop(0.75, base); gr.addColorStop(1, dark);
+      g.fillStyle = gr; g.beginPath(); g.ellipse(cx, y + 6, 14, 13, 0, 0, Math.PI); g.fill();
+      g.strokeStyle = 'rgba(255,255,255,.12)'; g.lineWidth = 1; g.beginPath(); g.moveTo(cx, y - 2); g.lineTo(cx, y + 16); g.stroke();
+    }
+  });
+}
+function plumpCockatiel() {
+  const g = new THREE.Group();
+  const bodyTex = featherTex('#9b9da4', '#b9bbc1', '#7c7e86'), bellyTex = featherTex('#b3b4b9', '#cdced2', '#97989e'), wingTex = featherTex('#7f8189', '#9a9ca3', '#62646b');
+  const bodyM = std(0xfff1e2, 0.92, { map: bodyTex }), bellyM = std(0xfff3e6, 0.95, { map: bellyTex }), wingM = std(0xfff1e2, 0.85, { map: wingTex });
+  // chubby body: a big round torso, a fluffed-out chest and a soft belly
+  add(SPH, bodyM, 0, 0, -0.01, -0.35, 0, 0, 0.118, 0.13, 0.128, g);
+  add(SPH, bellyM, 0, -0.005, 0.045, -0.25, 0, 0, 0.1, 0.115, 0.09, g);
+  for (let k = 0; k < 9; k++) { const a = (k / 8 - 0.5) * 2.2; add(SPH, k % 2 ? bellyM : bodyM, Math.sin(a) * 0.085, -0.07 + (k % 3) * 0.035, 0.055 + Math.cos(a) * 0.03, 0, 0, 0, 0.05, 0.045, 0.045, g); }
+  // neck and head
+  add(SPH, bodyM, 0, 0.1, 0.03, 0, 0, 0, 0.07, 0.065, 0.07, g);
+  const head = new THREE.Group(); head.position.set(0, 0.155, 0.045); g.add(head);
+  const faceTex = canvasTex(512, 256, (c, w, h) => {
+    c.fillStyle = '#a3a5ab'; c.fillRect(0, 0, w, h);
+    const fy = c.createRadialGradient(w * 0.25, h * 0.42, 10, w * 0.25, h * 0.42, w * 0.2); fy.addColorStop(0, '#ffe45a'); fy.addColorStop(0.7, '#f7d43e'); fy.addColorStop(1, 'rgba(247,212,62,0)');
+    c.fillStyle = fy; c.beginPath(); c.ellipse(w * 0.25, h * 0.42, w * 0.21, h * 0.4, 0, 0, 7); c.fill();
+    for (const sx of [-1, 1]) { const cx = w * (0.25 + sx * 0.125), cy = h * 0.6, gr = c.createRadialGradient(cx, cy, 2, cx, cy, 30); gr.addColorStop(0, '#ff7a1a'); gr.addColorStop(0.65, '#ff8a2a'); gr.addColorStop(1, 'rgba(255,140,42,0)'); c.fillStyle = gr; c.beginPath(); c.arc(cx, cy, 30, 0, 7); c.fill(); }
+  });
+  add(new THREE.SphereGeometry(1, 40, 28), std(0xffffff, 0.85, { map: faceTex }), 0, 0, 0, 0, 0, 0, 0.074, 0.07, 0.072, head);
+  for (let k = 0; k < 6; k++) { const a = k * 1.1; add(SPH, bodyM, Math.sin(a) * 0.045, -0.02 - (k % 2) * 0.02, -0.035 + Math.cos(a) * 0.02, 0, 0, 0, 0.035, 0.03, 0.03, head); }
+  const eyeM = std(0x0a0808, 0.08, { metalness: 0.2 }), shineM = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  for (const sx of [-1, 1]) {
+    const ex = sx * Math.sin(0.95) * 0.068, ez = Math.cos(0.95) * 0.068;
+    add(SPH, eyeM, ex, 0.012, ez, 0, 0, 0, 0.014, 0.016, 0.012, head);
+    add(SPH, shineM, ex + sx * -0.002, 0.018, ez + 0.009, 0, 0, 0, 0.004, 0.004, 0.003, head);
+    add(SPH, std(0x6f6e70, 0.9), ex, 0.027, ez - 0.002, 0.2, 0, sx * 0.25, 0.014, 0.004, 0.01, head); // little brow line of feathers
+  }
+  const beakM = std(0xb8a29a, 0.45), beakD = std(0x8c7a74, 0.5);
+  add(SPH, beakM, 0, -0.008, 0.066, 0, 0, 0, 0.022, 0.02, 0.018, head);
+  add(new THREE.ConeGeometry(0.018, 0.035, 12), beakM, 0, -0.022, 0.078, Math.PI / 2 + 0.85, 0, 0, 1, 1, 1, head);
+  add(SPH, beakD, 0, -0.03, 0.068, 0, 0, 0, 0.014, 0.008, 0.012, head);
+  for (const sx of [-1, 1]) add(SPH, std(0xd9c6be, 0.6), sx * 0.006, 0.006, 0.071, 0, 0, 0, 0.003, 0.003, 0.003, head); // nostrils on the cere
+  // the crest: long, elegant, curling back; yellow at the base fading to grey at the tips
+  const crestY = std(0xf3d34a, 0.7), crestG = std(0xc9c07a, 0.75);
+  for (let i = 0; i < 8; i++) {
+    const dx = (i - 3.5) * 0.007, f = Math.abs(i - 3.5) / 3.5, L = 1 - f * 0.35;
+    const cur = new THREE.CatmullRomCurve3([V3(dx, 0.045, 0.045), V3(dx * 1.2, 0.1 * L, 0.05), V3(dx * 1.6, 0.16 * L, 0.02), V3(dx * 2, 0.19 * L, -0.03 * L), V3(dx * 2.2, 0.185 * L, -0.07 * L)]);
+    const tg = new THREE.TubeGeometry(cur, 24, 0.0065, 6); const pa = tg.attributes.position;
+    // taper each feather towards the tip
+    for (let j = 0; j < pa.count; j++) { const seg = Math.floor(j / 7) / 24, p = cur.getPointAt(Math.min(1, seg)), sc = 1 - 0.85 * seg; pa.setXYZ(j, p.x + (pa.getX(j) - p.x) * sc, p.y + (pa.getY(j) - p.y) * sc, p.z + (pa.getZ(j) - p.z) * sc); }
+    tg.computeVertexNormals(); add(tg, i % 3 === 1 ? crestG : crestY, 0, 0, 0, 0, 0, 0, 1, 1, 1, head);
+  }
+  // folded wings on hinges, so she can open them; each has a white shoulder patch and long primaries
+  const patchM = std(0xf6f4ee, 0.85), primM = std(0x5e6068, 0.75, { side: THREE.DoubleSide });
+  const wings = [];
+  for (const sx of [-1, 1]) {
+    const piv = new THREE.Group(); piv.position.set(sx * 0.1, 0.07, 0.0); g.add(piv);
+    add(SPH, wingM, sx * 0.012, -0.06, -0.04, 0.55, 0, sx * 0.08, 0.035, 0.11, 0.07, piv);
+    add(SPH, patchM, sx * 0.04, -0.05, -0.05, 0.55, 0, sx * 0.08, 0.01, 0.04, 0.035, piv);
+    for (let k = 0; k < 5; k++) add(SPH, primM, sx * (0.008 + k * 0.003), -0.12 - k * 0.012, -0.1 - k * 0.012, 0.9, 0, sx * 0.05, 0.016, 0.085, 0.012, piv);
+    wings.push({ piv, sx });
+  }
+  // long, graceful tail
+  const tailM = std(0x6a6c73, 0.8, { side: THREE.DoubleSide });
+  for (let k = 0; k < 5; k++) { const a = (k - 2) * 0.09; add(SPH, tailM, Math.sin(a) * 0.05, -0.07 - Math.abs(k - 2) * 0.005, -0.2 - (2 - Math.abs(k - 2)) * 0.025, 1.15, a, 0, 0.022, 0.15 - Math.abs(k - 2) * 0.02, 0.008, g); }
+  g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  g.userData = { wings, head };
+  return g;
+}
 export function makeNest() {
   const g = new THREE.Group(), B = new Builder(), r = rng(9), tg = new THREE.CylinderGeometry(0.09, 0.09, 1, 5), m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
   const cols = ['#a47a46', '#7d5630', '#bb9258', '#6a4a2a'].map(C);
@@ -707,7 +777,7 @@ export function makeNest() {
   }
   // the mother: a cockatiel nine times the size of the little ones
   const pivot = new THREE.Group(); pivot.position.set(0, 2.0, 0); g.add(pivot);
-  const mom = cockatiel(false); mom.scale.setScalar(9); mom.position.set(0, 1.25, 0); mom.rotation.y = -Math.PI / 2; pivot.add(mom);
+  const mom = plumpCockatiel(); mom.scale.setScalar(10); mom.position.set(0, 1.25, 0); mom.rotation.y = -Math.PI / 2; pivot.add(mom);
   for (const w of mom.userData.wings) w.piv.rotation.z = w.sx * 0.08;
   g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   g.userData = { pivot, mom, eggs };

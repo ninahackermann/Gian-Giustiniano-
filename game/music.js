@@ -104,6 +104,7 @@ export function createMusic(AC, out) {
     },
     stop() { song = null; bus.gain.setTargetAtTime(0, AC.currentTime, 0.2); },
     setRate(r) { rate = r; }, setEnergy(e) { energy = e; },
+    duck(k) { if (song && on) bus.gain.setTargetAtTime(vol * k, AC.currentTime, 0.25); },
     setOn(v) { on = v; bus.gain.setTargetAtTime(v && song ? vol : 0, AC.currentTime, 0.1); },
     get name() { return song ? Object.keys(SONGS).find(k => SONGS[k] === song) : null; },
   };

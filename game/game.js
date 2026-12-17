@@ -76,15 +76,27 @@ const holdingStart = () => touches.size > 0 || keys.ArrowUp || keys.KeyW || keys
 function showCount(t, col) { const c = $('count'); c.textContent = t; c.style.color = col; c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); }
 $('go').onclick = () => {
   if (phase !== 'menu') return;
-  placeGoal(); $('result').classList.add('hide'); $('hud').classList.add('racing');
-  phase = 'count'; countT = 0; lastNum = -1; holdFrom = -1; Object.assign(rk, { prev: holdingStart(), start: -1, fail: false, rel: -1, pending: false });
-  $('start').classList.add('hide'); $('countWrap').classList.add('show');
-  $('countTip').textContent = isMobile ? 'Tocca e tieni premuto quando compare il 2, poi lascia al VIA!' : 'Tieni premuto Spazio (o ↑) quando compare il 2, poi lascia al VIA!';
-  unlockAudio(); if (music) music.play('race'); rivalStart();
-  greet = { t: 0 }; turnState = { t: 0, dur: 2.9 }; pTurn = null; pTurnTimer = 99; chat = null; chatT = 12;
-  sayAloud('Ciao, sono Gabri!', 0.95); sayAloud('Ciao, sono il sergente McNugget!', 1.35);
+  placeGoal(); $('result').classList.add('hide');
+  // cinematic intro first: a crane shot from above, the two turn round and introduce themselves, a little pre-race tune
+  phase = 'intro'; introT = 0; greet = null; firstCam = true; turnTimer = 99; pTurn = null; pTurnTimer = 99; chat = null; chatT = 20;
+  $('start').classList.add('hide');
+  unlockAudio(); if (music) music.play('intro'); rivalStart(); sayAloud(' ', 1, 0); // wakes the speech voice up inside the tap (iPhone)
   manual = localStorage.getItem('pulli_drive') === 'manual'; st.stalled = false; st.rehold = 0; $('manTip').style.display = 'none';
 };
+let introT = 0;
+function updateIntro(dt) {
+  introT += dt;
+  if (introT >= 1.9 && introT < 3 && !greet) { greet = { t: 0 }; turnState = { t: 0, dur: 2.9 }; sayAloud('Ciao, sono Gabri!', 0.95); }
+  if (greet && greet.t >= 2.8 && !greet.said) { greet.said = true; sayAloud('Ciao, sono il sergente McNugget!', 1.35); }
+  if (introT >= 8.2) { greet = null; $('sayD').style.opacity = $('sayP').style.opacity = 0; startCount(); }
+}
+function startCount() {
+  $('hud').classList.add('racing');
+  phase = 'count'; countT = 0; lastNum = -1; holdFrom = -1; Object.assign(rk, { prev: holdingStart(), start: -1, fail: false, rel: -1, pending: false });
+  $('countWrap').classList.add('show');
+  $('countTip').textContent = isMobile ? 'Tocca e tieni premuto quando compare il 2, poi lascia al VIA!' : 'Tieni premuto Spazio (o ↑) quando compare il 2, poi lascia al VIA!';
+  if (music) music.play('race'); turnTimer = 12; pTurnTimer = 16;
+}
 let manual = false;
 // Rocket start, Mario Kart Tour rules:
 //  - touch and hold as the "2" appears (touching during the "3" is too early: the engine stalls);
@@ -284,7 +296,7 @@ const PAINT0 = paint.color.getHex();
 // speech: a comic bubble that follows the head, plus a spoken line where the device has an Italian voice
 const _hp = new THREE.Vector3();
 function bubble(el, pp, on) { el.style.opacity = on ? 1 : 0; if (!on) return; pp.head.getWorldPosition(_hp); _hp.y += 0.55; _hp.project(camera); const hw = el.offsetWidth / 2 + 8; el.style.left = clamp((_hp.x * 0.5 + 0.5) * innerWidth, hw, innerWidth - hw) + 'px'; el.style.top = ((-_hp.y * 0.5 + 0.5) * innerHeight) + 'px'; }
-function sayAloud(text, pitch) { try { if (!('speechSynthesis' in window) || !soundOn) return; const u = new SpeechSynthesisUtterance(text); u.lang = 'it-IT'; const v = speechSynthesis.getVoices().find(v => /^it/i.test(v.lang)); if (v) u.voice = v; u.pitch = pitch; u.rate = 1.05; u.volume = 1; speechSynthesis.speak(u); } catch (e) {} }
+function sayAloud(text, pitch, vol = 1) { try { if (!('speechSynthesis' in window) || !soundOn) return; const u = new SpeechSynthesisUtterance(text); u.lang = 'it-IT'; const v = speechSynthesis.getVoices().find(v => /^it/i.test(v.lang)); if (v) u.voice = v; u.pitch = pitch; u.rate = 1.05; u.volume = vol; speechSynthesis.speak(u); } catch (e) {} }
 function startFrenzy() {
   frenzyT = 15; slots = [null, null, null]; if (music) { music.setEnergy(1.5); music.setRate(1.08); }
   slotEls.forEach(e => { e.textContent = rollRes[0].icon; e.classList.add('full'); });
@@ -699,7 +711,7 @@ function frame(now) {
     if (ms > 24 && pr > 1) pr = Math.max(1, pr - 0.15); else if (ms < 14.5 && pr < max) pr = Math.min(max, pr + 0.1); else pr = null;
     if (pr) renderer.setPixelRatio(pr); } }
   // ---- input ----
-  if (phase === 'count') updateCount(dt); else updateRocket(dt);
+  if (phase === 'intro') updateIntro(dt); else if (phase === 'count') updateCount(dt); else updateRocket(dt);
   const racing = phase === 'race';
   if (racing) raceT += dt;
   if (stall > 0) stall -= dt;
@@ -880,7 +892,7 @@ function frame(now) {
     bubble($('sayD'), driver, greet.t > 0.35 && greet.t < 2.8);
     if (greet.t >= 2.8 && !greet.p) { greet.p = true; pTurn = { t: 0, dur: 3.2 }; }
     bubble($('sayP'), passenger, greet.t > 3.1 && greet.t < 5.9);
-    if (greet.t > 6.2 || phase === 'menu') { greet = null; $('sayD').style.opacity = $('sayP').style.opacity = 0; pTurnTimer = 10; } }
+    if (greet.t > 6.3 || phase === 'menu' || phase === 'race') { greet = null; $('sayD').style.opacity = $('sayP').style.opacity = 0; pTurnTimer = 10; } }
   // ---- little scenes so they are never still: chatting, pointing at dolphins, one-handed driving ----
   chatT -= dt;
   if (!chat && chatT < 0 && !turnState && !pTurn && phase !== 'menu') chat = { t: 0, dur: 5 + Math.random() * 2, first: Math.random() < 0.5 ? driver : passenger };
@@ -949,6 +961,14 @@ function frame(now) {
   if (phase === 'finish') { const c = worldAt(sGoal + 40, -13); camTarget.set(c.x, roadY(sGoal + 40) + 6.5, c.z); if (finishT < 2.5) { loc(-5, 3.5, -8, camTarget); } if (fin && fin.kind === 'sad' && fin.verdict && finishT - fin.vT > 3) { const c2 = worldAt(st.s + 5, st.u - 4); camTarget.set(c2.x, st.y + 2.6, c2.z); } lookTarget.copy(carW).add(tv.set(0, 1.5, 0)); if (nestW) { const nb = nest.userData.base.clone().add(tv.set(0, 7, 0)); lookTarget.lerp(nb, sstep(0.5, 3, finishT) * 0.7 * (fin && fin.kind === 'sad' && fin.verdict ? 1 - sstep(2.5, 4.5, finishT - fin.vT) : 1)); }
     if (fin && fin.kind === 'joy' && fin.verdict) { const kk = sstep(0.8, 2.6, finishT - fin.vT); camTarget.lerp(nest.localToWorld(tv.set(-9, 5.6, -3.2)), kk); lookTarget.lerp(nest.localToWorld(tv.set(-1.2, 4.1, 0)), kk); }
     stiff = 1.8; }
+  else if (phase === 'intro') {
+    const k = introT;
+    // 0–2 s: from high above the coast down onto the car; then a close 3/4 shot from behind on Gabri, then on McNugget; then ease into the race camera
+    const a = sstep(0, 2.2, k), side = k < 4.6 ? -1.6 : 1.6, sideK = sstep(1.8, 3, k) * (1 - sstep(4.3, 5.1, k)) + sstep(4.3, 5.1, k);
+    loc(lerp(9, side * sideK, a), lerp(26, 2.9, a), lerp(-16, -4.6, a), camTarget);
+    if (k > 7.2) { const cf = new THREE.Vector3(Math.sin(camYaw), 0, Math.cos(camYaw)); tv.copy(carW).addScaledVector(cf, -6.4).add(new THREE.Vector3(0, 2.35, 0)); camTarget.lerp(tv, sstep(7.2, 8.2, k)); }
+    loc(0, lerp(0.4, 1.35, a), lerp(0, 0.3, a), lookTarget); stiff = k < 0.1 ? 60 : 3.2;
+  }
   else if (camMode === 0) {
     const look = clamp(-driver.yaw / 2.3, 0, 1) - clamp(passenger.yaw / 2.2, 0, 1);
     const cf = new THREE.Vector3(Math.sin(camYaw), 0, Math.cos(camYaw)), cl = new THREE.Vector3(Math.cos(camYaw), 0, -Math.sin(camYaw));
@@ -990,4 +1010,4 @@ function frame(now) {
 }
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 requestAnimationFrame(frame);
-window.__game = { rv, bots, throwEggAt: b => throwEggAt(b), setIbisco: x => { ibiscoT = x; }, bench: () => { const t0 = performance.now(); for (let c = 40; c < 48; c++) buildChunk(c, extras); return ((performance.now() - t0) / 8).toFixed(1); }, give: id => { slots = [ITEMS.find(x => x.id === id), null, null]; renderSlots(); }, step: d => { if (phase === 'count') updateCount(d); else updateRocket(d); }, countT: () => countT, chunks, audio: () => ({ ac: AC && AC.state, song: music && music.name }), bump: d => { if (phase === 'finish') finishT += d; }, finT: () => finishT, st, keys, tp, useItem, startRoll, startFrenzy: () => { rollRes = [ITEMS[0], ITEMS[0], ITEMS[0]]; startFrenzy(); }, finishNow: () => finish(), tele: s => { st.s = s; firstCam = true; updateChunks(true); }, rvSet: o => Object.assign(rv, o), setTs: x => { window.__ts = x; }, frenzy: () => frenzyT, slots: () => slots, sGoal: () => sGoal, setGoal: s => { goalSec = s; }, setCam: m => { camMode = m; }, start: () => $('go').click(), phase: () => phase, touches, turn: () => { turnTimer = 0; }, driver, passenger };
+window.__game = { rv, bots, throwEggAt: b => throwEggAt(b), setIbisco: x => { ibiscoT = x; }, bench: () => { const t0 = performance.now(); for (let c = 40; c < 48; c++) buildChunk(c, extras); return ((performance.now() - t0) / 8).toFixed(1); }, give: id => { slots = [ITEMS.find(x => x.id === id), null, null]; renderSlots(); }, step: d => { if (phase === 'count') updateCount(d); else updateRocket(d); }, countT: () => countT, chunks, audio: () => ({ ac: AC && AC.state, song: music && music.name }), bump: d => { if (phase === 'finish') finishT += d; }, finT: () => finishT, st, keys, tp, useItem, startRoll, startFrenzy: () => { rollRes = [ITEMS[0], ITEMS[0], ITEMS[0]]; startFrenzy(); }, finishNow: () => finish(), tele: s => { st.s = s; firstCam = true; updateChunks(true); }, rvSet: o => Object.assign(rv, o), setTs: x => { window.__ts = x; }, frenzy: () => frenzyT, slots: () => slots, sGoal: () => sGoal, setGoal: s => { goalSec = s; }, setCam: m => { camMode = m; }, start: () => $('go').click(), phase: () => phase, introT: () => introT, touches, turn: () => { turnTimer = 0; }, driver, passenger };

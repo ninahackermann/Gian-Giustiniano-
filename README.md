@@ -108,3 +108,6 @@ Le spighe di miglio brillano e suonano come monete quando le prendi. I cubi **?*
 - **Il nido non finisce più sott'acqua:** se la distanza scelta farebbe arrivare il traguardo in mare (o su un crepaccio), viene spostato al primo tratto di strada asciutta subito dopo.
 - **Via la bolla d'aria:** sott'acqua Gabri e il sergente McNugget indossano due caschi da palombaro di vetro con il collare dorato.
 - **Saluti al via:** durante il conto alla rovescia il ragazzo biondo si gira, saluta e dice "Ciao, sono Gabri!"; poi la ragazza si gira e dice "Ciao, sono il sergente McNugget!" (fumetto sopra la testa e, se il telefono ha una voce italiana e l'audio è acceso, anche a voce).
+
+## Aggiornamento: intro cinematografica
+- Prima del conto alla rovescia c'è un'intro di circa 8 secondi con una musichetta tranquilla: la telecamera scende dall'alto sulla macchina, poi inquadra da vicino Gabri che si gira, saluta e dice "Ciao, sono Gabri!", poi il sergente McNugget che fa lo stesso. Alla fine la visuale torna dolcemente dietro la macchina e parte il 3-2-1 con la partenza a razzo come prima.

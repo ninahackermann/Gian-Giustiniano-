@@ -3,6 +3,7 @@
 // Melodies come from a seeded generator, so every song keeps its own hooks and repeats them like a real track (A A B A).
 
 const SONGS = {
+  intro: { bpm: 100, root: 55, prog: [[0, 4, 7, 11], [5, 9, 12, 16], [2, 5, 9, 12], [7, 11, 14, 17]], seed: 31, lead: 'marimba', groove: 'chill', swing: 0.14 },
   menu: { bpm: 98, root: 53, prog: [[0, 4, 7, 11], [9, 12, 16, 19], [2, 5, 9, 12], [7, 11, 14, 17]], seed: 7, lead: 'pan', groove: 'chill', swing: 0.12 },
   race1: { bpm: 116, root: 53, prog: [[0, 4, 7], [7, 11, 14], [9, 12, 16], [5, 9, 12]], seed: 21, lead: 'pan', groove: 'house', swing: 0.04 },
   race2: { bpm: 122, root: 57, prog: [[0, 3, 7], [-4, 0, 3], [3, 7, 10], [-2, 2, 5]], seed: 42, lead: 'marimba', groove: 'reggaeton', swing: 0 },

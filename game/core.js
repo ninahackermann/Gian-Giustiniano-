@@ -38,9 +38,11 @@ const pathK = s => 0.0032 * Math.sin(s * 0.0041 + 0.6) + 0.0022 * Math.sin(s * 0
 export function seaDip(s) { const k = Math.floor((s - 1500) / 2400); if (k < 0) return 0; const d = s - (1500 + k * 2400); return d < 560 ? sstep(0, 140, d) * sstep(560, 420, d) : 0; }
 // chasms: a gap in the road to jump, every fifth 160 m chunk (never underwater); the road climbs onto a cliff first
 export const CHASM = { off: 60, len: 28 };
-export function chasmChunk(ci) { return ci > 2 && ci % 5 === 2 && seaDip(ci * 160 + CHASM.off) === 0 && seaDip(ci * 160 + CHASM.off + CHASM.len) === 0; }
-function cliffLift(s) { const ci = Math.round((s - 74) / 160); if (!chasmChunk(ci)) return 0; const c = ci * 160 + 74; return sstep(c - 150, c - 45, s) * sstep(c + 150, c + 45, s); }
-export const roadY = s => 1.7 + 0.8 * Math.sin(s * 0.0049) + 0.5 * Math.sin(s * 0.0131 + 1.0) - 12 * seaDip(s) + 10 * cliffLift(s);
+export function chasmChunk(ci) { const c = ci * 160 + 74; return ci > 3 && ci % 5 === 2 && seaDip(c - 300) === 0 && seaDip(c) === 0 && seaDip(c + 300) === 0; }
+// a long, gentle climb up to the cliff edge and an equally gentle way down after the gap
+function cliffLift(s) { const ci = Math.round((s - 74) / 160); if (!chasmChunk(ci)) return 0; const c = ci * 160 + 74; return sstep(c - 290, c - 40, s) * sstep(c + 290, c + 50, s); }
+// rolling coastal hills (long, soft waves the landscape follows), dives under the sea and cliff tops before the chasms
+export const roadY = s => 3.4 + 1.5 * Math.sin(s * 0.0023 + 0.4) + 0.8 * Math.sin(s * 0.0049) + 0.4 * Math.sin(s * 0.0131 + 1.0) - 14 * seaDip(s) + 9 * cliffLift(s);
 export function chasmK(s, pad = 0) { const ci = Math.floor(s / 160); if (!chasmChunk(ci)) return 0; const d = s - ci * 160 - CHASM.off; return sstep(-pad - 0.01, 0, d) * sstep(CHASM.len + pad + 0.01, CHASM.len, d); }
 export function ensure(i) { while (PX.length <= i + 2) { const n = PX.length, s = (n - 1) * DS; const h = PH[n - 1] + pathK(s) * DS; PH.push(h); PX.push(PX[n - 1] + Math.sin(h) * DS); PZ.push(PZ[n - 1] + Math.cos(h) * DS); } }
 export function pathAt(s, out = {}) {
@@ -56,7 +58,7 @@ export function project(x, z, sGuess) {
   for (let k = 0; k < 5; k++) { pathAt(s, tp); const a = (x - tp.x) * Math.sin(tp.h) + (z - tp.z) * Math.cos(tp.h); s = Math.max(0, s + a); if (Math.abs(a) < 0.01) break; }
   pathAt(s, tp); return { s, u: (x - tp.x) * Math.cos(tp.h) - (z - tp.z) * Math.sin(tp.h), h: tp.h };
 }
-export const ROAD_HW = 9; // half width of the road (wide, kart-track style)
+export const ROAD_HW = 10.5; // half width of the road (wide, kart-track style)
 const RD = ROAD_HW - 4.75;
 export const beachW = s => 40 + 12 * vnoise(s * 0.004, 7.3);
 export function heightAt(s, u) {

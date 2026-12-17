@@ -114,5 +114,7 @@ requestAnimationFrame(frame);
 
 // two-step menu: title → game modes
 const show = s => { start.dataset.screen = s; };
-document.getElementById('toModes').onclick = () => show('modes');
-document.getElementById('back').onclick = () => show('title');
+document.getElementById('toModes').onclick = () => show('drive');
+document.getElementById('back2').onclick = () => show('title');
+document.getElementById('back').onclick = () => show('drive');
+for (const b of document.querySelectorAll('#drive button')) b.onclick = () => { localStorage.setItem('pulli_drive', b.dataset.drive); document.getElementById('driveLbl').textContent = (b.dataset.drive === 'manual' ? 'Guida manuale' : 'Guida automatica') + ' · quanto è lontano il nido?'; show('modes'); };

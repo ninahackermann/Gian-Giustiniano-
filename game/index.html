@@ -79,8 +79,13 @@ button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
 #start{overflow-y:auto}
 @media (max-width:700px){#hud.racing #brand{display:none}#prog{width:44vw}}
 #card{position:relative;text-align:center;padding:24px;max-width:600px;width:100%}
-#start[data-screen=title] #s2,#start[data-screen=modes] #s1{display:none}
-#s1{animation:fadeUp .6s ease-out both}#s2{animation:fadeUp .45s ease-out both}
+#start:not([data-screen=title]) #s1,#start:not([data-screen=modes]) #s2,#start:not([data-screen=drive]) #s3{display:none}
+#s1{animation:fadeUp .6s ease-out both}#s2,#s3{animation:fadeUp .45s ease-out both}
+#s3 h2{font:900 26px Nunito,sans-serif;margin:0 0 4px;text-shadow:0 2px 8px rgba(0,0,0,.35)}#s3 .sub{margin:0 auto 14px;font-size:15px}
+#drive{display:grid;gap:12px;max-width:440px;margin:0 auto 14px}
+#drive button{border-radius:20px;background:#fff8e6;color:#5a3a10;border:2px solid #e8cf9a;padding:14px 16px;text-align:left;display:flex;gap:14px;align-items:center;font:900 20px Nunito,sans-serif}
+#drive button i{font-style:normal;font-size:38px}#drive button small{display:block;font-size:13px;font-weight:700;opacity:.8;margin-top:2px}
+#drive button:active{transform:scale(.98)}#manTip{position:fixed;left:50%;top:44%;transform:translate(-50%,-50%);font:900 26px Nunito,sans-serif;color:#fff;text-shadow:0 3px 10px rgba(0,0,0,.6);background:rgba(224,53,43,.85);padding:12px 22px;border-radius:20px;display:none;z-index:5;pointer-events:none;text-align:center}
 @keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 #card .tag{font-size:18px;margin:8px auto 26px}
 #toModes{font-size:20px;min-height:62px;padding:0 30px;border-radius:32px;background:linear-gradient(180deg,#ffd84a,#ffb11f);color:#5a2a00;box-shadow:0 6px 0 #c9780c,0 12px 30px rgba(0,0,0,.25);animation:breathe 2.2s ease-in-out infinite}
@@ -101,6 +106,8 @@ button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
 #plate i{background:#003399;width:22px}
 #plate b{padding:2px 12px}
 #err{display:none;position:fixed;inset:auto 12px 12px 12px;background:#b3261e;padding:12px;border-radius:10px;z-index:9}
+#slots .red{filter:sepia(1) saturate(7) hue-rotate(-35deg) brightness(.95)}
+#posN.pop{animation:posPop .45s ease-out}@keyframes posPop{0%{transform:scale(1.6)}100%{transform:scale(1)}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"}}</script>
 </head>
@@ -110,11 +117,20 @@ button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
  <div id="plate"><i></i><b>PULLI</b><i></i></div>
  <h1>Island Drive</h1>
  <p class="tag">Corri lungo la costa tropicale fino al nido delle calopsite!</p>
- <button id="toModes">Scegli la modalità di gioco</button>
+ <button id="toModes">Gioca</button>
 </div>
+<div id="s3"><div class="glass">
+ <h2>Come vuoi guidare?</h2>
+ <p class="sub">Scegli il tipo di guida</p>
+ <div id="drive">
+  <button data-drive="auto"><i>🛞</i><span>Automatica<small>L'auto resta sempre in strada e non perde velocità ai bordi. Tu pensi a derapate, turbo e oggetti.</small></span></button>
+  <button data-drive="manual"><i>🏎️</i><span>Manuale<small>Nelle curve l'auto tende ad allargare: se esci di strada rallenti, se sbatti ti fermi e tieni premuto per ripartire a razzo.</small></span></button>
+ </div>
+ <button id="back2">← Indietro</button>
+</div></div>
 <div id="s2"><div class="glass">
- <h2>Scegli la modalità</h2>
- <p class="sub">Quanto è lontano il nido delle calopsite?</p>
+ <h2>Scegli il percorso</h2>
+ <p class="sub" id="driveLbl">Quanto è lontano il nido delle calopsite?</p>
  <div id="dist">
   <button data-sec="60">Sprint · 1 min<small></small></button>
   <button data-sec="100">Classica · 1:40<small></small></button>
@@ -123,14 +139,14 @@ button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
  </div>
  <button id="back">← Indietro</button><button id="go">Parti!</button>
  <p id="how">Al via tieni premuto sul <b>2</b> per la partenza turbo. L'auto va avanti da sola e resta sempre in strada. <b>Derapata:</b> tieni il dito giù e spostalo di lato: l'auto entra morbida in derapata e mantiene il verso scelto finché non alzi il dito; muovendo il dito si sposta solo di lato. Dopo 5 secondi di derapata compaiono le scintille <b style="color:#4fb2ff">blu</b> (poi <b style="color:#ff9a1f">arancioni</b> a 7 s e <b style="color:#d45bff">viola</b> a 9 s): alza il dito per il mini-turbo. Sui <b>trampolini</b> tocca lo schermo in volo per l'acrobazia e il salto turbo; sulle <b>rampe azzurre</b> si apre il deltaplano: plana e sposta il dito per prendere il miglio in aria. Supera la <b>Calopsita Ancestrale</b> (si arrabbia!). Oggetti: 🥥 tempesta di cocchi che lasciano miglio sulla strada, 🌺 vortice di petali che raccoglie il miglio, 🧲 calamita, 🌾 pioggia d'oro. Porta tanto miglio a mamma calopsita: più ne porti, più stelle!</p>
- <p id="how2"><b>Uova 🥚:</b> scorri in su per lanciarle avanti, in giù per lasciarle dietro: cercano la Calopsita Ancestrale. <b>Planata:</b> dito giù = sali, dito su = scendi (come un joystick). Salta i <b>burroni</b> con il trampolino e attraversa i tratti <b>sott'acqua</b>.</p>
- <div id="keys"><b>← →</b> sterza · <b>Spazio</b> derapata (tieni in curva, rilascia per il turbo) · <b>E</b> usa oggetto<br>Al via: tieni <b>Spazio</b> o <b>↑</b> sul 2 · In planata <b>↓</b> sali, <b>↑</b> scendi · <b>C</b> visuale · <b>T</b> ora del giorno · <b>M</b> audio</div>
+ <p id="how2"><b>Avversarie:</b> Calopsita Ancestrale, Lutina, Perla e Faccia Bianca corrono con te (in alto vedi la tua posizione su 5). <b>Uova:</b> 🥚 bianco va dritto e rimbalza sulle barriere; 🥚 rosso insegue chi ti sta davanti. Mentre un dito guida, <b>tocca con un secondo dito</b> per lanciare: scorrendo a destra o sinistra mira, scorrendo in giù lancia dietro. <b>Planata:</b> dito giù = sali, dito su = scendi. Salta i <b>burroni</b> e attraversa i tratti <b>sott'acqua</b> su strada di sabbia.</p>
+ <div id="keys"><b>← →</b> sterza · <b>Spazio</b> derapata (tieni in curva, rilascia per il turbo) · <b>E</b> lancia avanti · <b>Q</b> lancia dietro<br>Al via: tieni <b>Spazio</b> o <b>↑</b> sul 2 · In planata <b>↓</b> sali, <b>↑</b> scendi · <b>C</b> visuale · <b>T</b> ora del giorno · <b>M</b> audio</div>
 </div></div>
 </div></div>
-<div id="speedFx"></div>
+<div id="speedFx"></div><div id="manTip">Tieni premuto per ripartire! 🚀</div>
 <div id="hud">
  <div id="top">
-  <div><div id="brand">PULLI Island Drive</div><div id="seed"><i></i><span id="seedN">0</span><em id="seedStars">☆☆☆☆☆</em></div><div id="pos"><b id="posN">2°</b><small>/2</small><span id="posTip">🦤 Calopsita Ancestrale davanti</span></div></div>
+  <div><div id="brand">PULLI Island Drive</div><div id="seed"><i></i><span id="seedN">0</span><em id="seedStars">☆☆☆☆☆</em></div><div id="pos"><b id="posN">5°</b><small>/5</small><span id="posTip">🦤 Calopsita Ancestrale davanti</span></div></div>
   <div id="stats"><div id="spd">0<span>km/h</span></div><div id="km">0,0 km</div></div>
  </div>
  <div id="prog"><div id="bar"><div id="fill"></div><i id="pcar">🚗</i><i id="pnest">🏁</i></div><div id="time">0:00.0</div></div>

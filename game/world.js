@@ -98,6 +98,13 @@ leafMat.onBeforeCompile = sh => {
     .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * 0.09;');
 };
 export const roadMat = new THREE.MeshStandardMaterial({ map: roadTex, roughness: 0.9, metalness: 0 });
+// under the sea the asphalt gives way to rippled sand (blended per vertex)
+roadMat.onBeforeCompile = sh => {
+  sh.uniforms.tS = { value: sandTex };
+  sh.vertexShader = 'attribute float sandK; varying float vSand; varying vec2 vRw;\n' + sh.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\n vSand = sandK; vRw = position.xz;');
+  sh.fragmentShader = 'uniform sampler2D tS; varying float vSand; varying vec2 vRw;\n' + sh.fragmentShader.replace('#include <map_fragment>',
+    '#include <map_fragment>\n vec3 sd = texture2D(tS, vRw * 0.09).rgb * (0.92 + 0.08 * sin(vRw.x * 1.7 + vRw.y * 1.3)); diffuseColor.rgb = mix(diffuseColor.rgb, sd * vec3(1.0, 0.96, 0.86), vSand);');
+};
 export const terrainMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 });
 terrainMat.onBeforeCompile = sh => {
   Object.assign(sh.uniforms, { tG: { value: grassTex }, tS: { value: sandTex }, tR: { value: rockTex }, tJ: { value: jungleTex } });
@@ -114,6 +121,8 @@ terrainMat.onBeforeCompile = sh => {
 export const rockMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, map: rockTex });
 
 // ---------- geometry builder ----------
+const fencePost = new THREE.CylinderGeometry(0.09, 0.11, 0.9, 6), fenceRail = new THREE.BoxGeometry(0.12, 0.28, 1);
+const fenceMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 });
 export class Builder {
   constructor() { this.p = []; this.n = []; this.c = []; this.s = []; this.uv = []; }
   v(x, y, z, nx, ny, nz, r, g, b, sw, u = 0.5, vv = 0.5) { this.p.push(x, y, z); this.n.push(nx, ny, nz); this.c.push(r, g, b); this.s.push(sw); this.uv.push(u, vv); }
@@ -331,6 +340,7 @@ export function buildChunk(ci, extras) {
         const j = sstep(10 + RD, 14 + RD, a) * (0.85 + 0.15 * n), rk = clamp((slope - 0.55) * 2 + n * 0.5, 0, 1) * sstep(14 + RD, 30 + RD, a);
         w = [(1 - j) * (1 - rk), 0, rk, j * (1 - rk)]; c = 0.9 + n * 0.12;
       }
+      { const sk = sstep(-0.2, -1.6, y); if (sk > 0) { w = w.map((x, q) => x * (1 - sk) + (q === 1 ? sk : 0)); c *= 1 - 0.08 * sk; } } // the sea floor is sand
       tc.push(c, c, c); tw.push(...w);
     }
   }
@@ -338,13 +348,23 @@ export function buildChunk(ci, extras) {
   for (let i = 0; i < CH; i++) for (let j = 0; j < NC - 1; j++) { const a = i * NC + j, b = a + 1, c = a + NC, d = c + 1; idx.push(a, c, b, b, c, d); }
   const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.Float32BufferAttribute(tp, 3)); tg.setAttribute('color', new THREE.Float32BufferAttribute(tc, 3)); tg.setAttribute('tw', new THREE.Float32BufferAttribute(tw, 4)); tg.setIndex(idx);
   // road
-  const rp = [], ruv = [], ri = [], RW = ROAD_HW;
-  for (let i = i0; i <= i1; i++) { const s = i * DS, h = PH[i], lx = Math.cos(h), lz = -Math.sin(h), y = roadY(s) + 0.02; rp.push(PX[i] + lx * RW, y, PZ[i] + lz * RW, PX[i] - lx * RW, y, PZ[i] - lz * RW); ruv.push(0, s / 16, 1, s / 16); }
+  const rp = [], ruv = [], ri = [], rsd = [], RW = ROAD_HW;
+  for (let i = i0; i <= i1; i++) { const s = i * DS, h = PH[i], lx = Math.cos(h), lz = -Math.sin(h), y = roadY(s) + 0.02, sk = sstep(0.12, 0.45, seaDip(s)); rp.push(PX[i] + lx * RW, y, PZ[i] + lz * RW, PX[i] - lx * RW, y, PZ[i] - lz * RW); ruv.push(0, s / 16, 1, s / 16); rsd.push(sk, sk); }
   for (let i = 0; i < CH; i++) { if (chasmK((i0 + i) * DS + DS / 2)) continue; const a = i * 2; ri.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
-  const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(rp, 3)); rg.setAttribute('uv', new THREE.Float32BufferAttribute(ruv, 2)); rg.setIndex(ri);
+  const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(rp, 3)); rg.setAttribute('uv', new THREE.Float32BufferAttribute(ruv, 2)); rg.setAttribute('sandK', new THREE.Float32BufferAttribute(rsd, 1)); rg.setIndex(ri);
   for (const g of [tg, rg]) { g.computeVertexNormals(); const n = g.attributes.normal; let sum = 0; for (let i = 0; i < n.count; i++) sum += n.getY(i); if (sum < 0) { const ix = g.index.array; for (let i = 0; i < ix.length; i += 3) { const t = ix[i + 1]; ix[i + 1] = ix[i + 2]; ix[i + 2] = t; } g.computeVertexNormals(); } }
   const terr = new THREE.Mesh(tg, terrainMat); terr.receiveShadow = true; grp.add(terr);
   const road = new THREE.Mesh(rg, roadMat); road.receiveShadow = true; grp.add(road);
+  // track-side barrier: bamboo posts with red and white rails, like a kart circuit (not across chasms or under the sea)
+  { const FB = new Builder(), m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), FU = ROAD_HW + 4.6;
+    const postC = C(0xc9a55a), railC = [C(0xe0352b), C(0xf6f4ee)];
+    for (let i = i0; i < i1; i += 2) { const s0 = i * DS, s1 = s0 + 2 * DS; if (chasmK(s0, 6) || chasmK(s1, 6) || seaDip(s0) > 0.05 || seaDip(s1) > 0.05) continue;
+      for (const sd of [-1, 1]) { const u = sd * FU, a0 = worldAt(s0, u), a1 = worldAt(s1, u), y0 = roadY(s0), y1 = roadY(s1);
+        const g0 = heightAt(s0, u); if (g0 < y0 - 1.2 || g0 > y0 + 1.2) continue;
+        m.compose(V3(a0.x, y0 + 0.45, a0.z), q.identity(), V3(1, 1, 1)); FB.geo(fencePost, m, postC);
+        const dx = a1.x - a0.x, dz = a1.z - a0.z, L = Math.hypot(dx, dz); e.set(-Math.atan2(y1 - y0, L), Math.atan2(dx, dz), 0, 'YXZ'); q.setFromEuler(e);
+        m.compose(V3((a0.x + a1.x) / 2, (y0 + y1) / 2 + 0.55, (a0.z + a1.z) / 2), q, V3(1, 1, L)); FB.geo(fenceRail, m, railC[(i >> 1) % 2]); } }
+    if (FB.p.length) { const fm = new THREE.Mesh(FB.build(), fenceMat); fm.castShadow = true; fm.receiveShadow = true; grp.add(fm); } }
   // foam line
   const fp = [], fuv = [], fi = [];
   for (let i = i0; i <= i1; i++) {
@@ -403,6 +423,11 @@ export function buildChunk(ci, extras) {
       const cols = [0xff6f91, 0xffa94d, 0xb197fc, 0x63e6be, 0xffd43b];
       for (let k = 0; k < 26; k++) { const s = rs(), u = (r() < 0.5 ? -1 : 1) * (ROAD_HW + 1.5 + r() * 14), p = worldAt(s, u), y = heightAt(s, u);
         if (y > -1) continue; const c = new THREE.Mesh(r() < 0.5 ? extras.coralGeoA : extras.coralGeoB, extras.coralMat(pick(cols))); c.userData.keep = true; c.position.set(p.x, y, p.z); c.scale.setScalar(0.8 + r() * 1.6); c.rotation.y = r() * 6; grp.add(c); }
+      // shells and starfish lining the sandy road
+      const scols = [0xfff1e6, 0xffc9d6, 0xffb38a, 0xe8d5ff, 0xff8a65];
+      for (let k = 0; k < 34; k++) { const s = rs(), side = r() < 0.5 ? -1 : 1, u = side * (ROAD_HW + 0.4 + r() * 3.5), p = worldAt(s, u), y = heightAt(s, u); if (y > -1.2) continue;
+        const star = r() < 0.35, m = new THREE.Mesh(star ? extras.starGeo : extras.shellGeo, extras.coralMat(star ? pick([0xff7043, 0xffa726, 0xec407a]) : pick(scols))); m.userData.keep = true;
+        m.position.set(p.x, y + 0.04, p.z); m.rotation.set(star ? 0 : -0.2, r() * 6.28, 0); m.scale.setScalar(star ? 0.8 + r() * 0.7 : 0.6 + r() * 0.8); grp.add(m); }
     }
     // turbo jump ramp across the whole road, with a line of millet in the air that only a jump can reach
     if (ci > 2 && ci % 3 === 1) {

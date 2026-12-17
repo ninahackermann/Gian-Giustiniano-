@@ -589,7 +589,7 @@ export const rampTex = canvasTex(256, 256, (g, w, h) => {
 rampTex.wrapT = THREE.RepeatWrapping; rampTex.repeat.set(1, 2);
 const rampMat = new THREE.MeshStandardMaterial({ map: rampTex, emissiveMap: rampTex, emissive: 0xffffff, emissiveIntensity: 0.35, roughness: 0.35, metalness: 0.1 });
 const rampSideM = new THREE.MeshStandardMaterial({ color: 0xff3b5c, roughness: 0.4, metalness: 0.2, side: THREE.DoubleSide });
-export const RAMP = { L: 8, H: 1.35, W: 17.6 };
+export const RAMP = { L: 8, H: 1.35, W: 20.6 };
 const rampGeos = {};
 const rampGeoFor = (W, L, H) => rampGeos[W + ',' + L + ',' + H] ||= (() => {
   const x0 = -W / 2, x1 = W / 2;
@@ -639,7 +639,7 @@ export function makeBox() { const g = new THREE.Group(); const m = new THREE.Mes
 export function makeGoal() {
   const g = new THREE.Group();
   const wood = std(0x8a5a32, 0.85), bamboo = std(0xc9a55a, 0.6);
-  for (const x of [-10.8, 10.8]) {
+  for (const x of [-12.3, 12.3]) {
     add(new THREE.CylinderGeometry(0.28, 0.34, 9, 14), bamboo, x, 2.5, 0, 0, 0, 0, 1, 1, 1, g);
     for (let k = 0; k < 6; k++) add(new THREE.TorusGeometry(0.31, 0.05, 6, 16), wood, x, -1 + k * 1.4, 0, Math.PI / 2, 0, 0, 1, 1, 1, g);
     for (let k = 0; k < 5; k++) { const a = k / 5 * 6.28; add(new THREE.ConeGeometry(0.5, 2.2, 4), std(0x3f9a3a, 0.7, { side: THREE.DoubleSide }), x + Math.cos(a) * 0.9, 7.2, Math.sin(a) * 0.9, Math.sin(a) * 1.2, 0, -Math.cos(a) * 1.2, 0.5, 1, 0.12, g); }
@@ -650,8 +650,8 @@ export function makeGoal() {
     c.font = '900 64px Nunito, Arial Black, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#e0352b'; c.fillText('NIDO DELLE CALOPSITE', w / 2, h / 2 + 4, w - 180);
   });
   const ban = std(0xffffff, 0.6, { map: banTex, side: THREE.DoubleSide });
-  const b1 = add(new THREE.PlaneGeometry(21.2, 2.3), ban, 0, 6.2, 0, 0, 0, 0, 1, 1, 1, g);
-  const b2 = add(new THREE.PlaneGeometry(21.2, 2.3), ban, 0, 6.2, -0.02, 0, Math.PI, 0, 1, 1, 1, g);
+  const b1 = add(new THREE.PlaneGeometry(24.2, 2.3), ban, 0, 6.2, 0, 0, 0, 0, 1, 1, 1, g);
+  const b2 = add(new THREE.PlaneGeometry(24.2, 2.3), ban, 0, 6.2, -0.02, 0, Math.PI, 0, 1, 1, 1, g);
   for (const b of [b1, b2]) b.castShadow = false;
   g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   return g;
@@ -693,9 +693,9 @@ function featherTex(base, light, dark) {
     }
   });
 }
-function plumpCockatiel() {
+export function plumpCockatiel(o = {}) {
   const g = new THREE.Group();
-  const bodyTex = featherTex('#9b9da4', '#b9bbc1', '#7c7e86'), bellyTex = featherTex('#b3b4b9', '#cdced2', '#97989e'), wingTex = featherTex('#7f8189', '#9a9ca3', '#62646b');
+  const bodyTex = featherTex(...(o.feath || ['#9b9da4', '#b9bbc1', '#7c7e86'])), bellyTex = featherTex(...(o.belly || ['#b3b4b9', '#cdced2', '#97989e'])), wingTex = featherTex(...(o.wing || ['#7f8189', '#9a9ca3', '#62646b']));
   const bodyM = std(0xfff1e2, 0.92, { map: bodyTex }), bellyM = std(0xfff3e6, 0.95, { map: bellyTex }), wingM = std(0xfff1e2, 0.85, { map: wingTex });
   // chubby body: a big round torso, a fluffed-out chest and a soft belly
   add(SPH, bodyM, 0, 0, -0.01, -0.35, 0, 0, 0.118, 0.13, 0.128, g);
@@ -705,10 +705,10 @@ function plumpCockatiel() {
   add(SPH, bodyM, 0, 0.1, 0.03, 0, 0, 0, 0.07, 0.065, 0.07, g);
   const head = new THREE.Group(); head.position.set(0, 0.155, 0.045); g.add(head);
   const faceTex = canvasTex(512, 256, (c, w, h) => {
-    c.fillStyle = '#a3a5ab'; c.fillRect(0, 0, w, h);
-    const fy = c.createRadialGradient(w * 0.25, h * 0.42, 10, w * 0.25, h * 0.42, w * 0.2); fy.addColorStop(0, '#ffe45a'); fy.addColorStop(0.7, '#f7d43e'); fy.addColorStop(1, 'rgba(247,212,62,0)');
+    c.fillStyle = o.crown || '#a3a5ab'; c.fillRect(0, 0, w, h);
+    const fy = c.createRadialGradient(w * 0.25, h * 0.42, 10, w * 0.25, h * 0.42, w * 0.2); fy.addColorStop(0, o.face || '#ffe45a'); fy.addColorStop(0.7, o.face || '#f7d43e'); fy.addColorStop(1, 'rgba(247,212,62,0)');
     c.fillStyle = fy; c.beginPath(); c.ellipse(w * 0.25, h * 0.42, w * 0.21, h * 0.4, 0, 0, 7); c.fill();
-    for (const sx of [-1, 1]) { const cx = w * (0.25 + sx * 0.125), cy = h * 0.6, gr = c.createRadialGradient(cx, cy, 2, cx, cy, 30); gr.addColorStop(0, '#ff7a1a'); gr.addColorStop(0.65, '#ff8a2a'); gr.addColorStop(1, 'rgba(255,140,42,0)'); c.fillStyle = gr; c.beginPath(); c.arc(cx, cy, 30, 0, 7); c.fill(); }
+    if (o.cheek !== false) for (const sx of [-1, 1]) { const cx = w * (0.25 + sx * 0.125), cy = h * 0.6, gr = c.createRadialGradient(cx, cy, 2, cx, cy, 30); gr.addColorStop(0, '#ff7a1a'); gr.addColorStop(0.65, '#ff8a2a'); gr.addColorStop(1, 'rgba(255,140,42,0)'); c.fillStyle = gr; c.beginPath(); c.arc(cx, cy, 30, 0, 7); c.fill(); }
   });
   add(new THREE.SphereGeometry(1, 40, 28), std(0xffffff, 0.85, { map: faceTex }), 0, 0, 0, 0, 0, 0, 0.074, 0.07, 0.072, head);
   for (let k = 0; k < 6; k++) { const a = k * 1.1; add(SPH, bodyM, Math.sin(a) * 0.045, -0.02 - (k % 2) * 0.02, -0.035 + Math.cos(a) * 0.02, 0, 0, 0, 0.035, 0.03, 0.03, head); }
@@ -725,7 +725,7 @@ function plumpCockatiel() {
   add(SPH, beakD, 0, -0.03, 0.068, 0, 0, 0, 0.014, 0.008, 0.012, head);
   for (const sx of [-1, 1]) add(SPH, std(0xd9c6be, 0.6), sx * 0.006, 0.006, 0.071, 0, 0, 0, 0.003, 0.003, 0.003, head); // nostrils on the cere
   // the crest: long, elegant, curling back; yellow at the base fading to grey at the tips
-  const crestY = std(0xf3d34a, 0.7), crestG = std(0xc9c07a, 0.75);
+  const crestY = std(o.crestA ?? 0xf3d34a, 0.7), crestG = std(o.crestB ?? 0xc9c07a, 0.75);
   for (let i = 0; i < 8; i++) {
     const dx = (i - 3.5) * 0.007, f = Math.abs(i - 3.5) / 3.5, L = 1 - f * 0.35;
     const cur = new THREE.CatmullRomCurve3([V3(dx, 0.045, 0.045), V3(dx * 1.2, 0.1 * L, 0.05), V3(dx * 1.6, 0.16 * L, 0.02), V3(dx * 2, 0.19 * L, -0.03 * L), V3(dx * 2.2, 0.185 * L, -0.07 * L)]);
@@ -735,7 +735,7 @@ function plumpCockatiel() {
     tg.computeVertexNormals(); add(tg, i % 3 === 1 ? crestG : crestY, 0, 0, 0, 0, 0, 0, 1, 1, 1, head);
   }
   // folded wings on hinges, so she can open them; each has a white shoulder patch and long primaries
-  const patchM = std(0xf6f4ee, 0.85), primM = std(0x5e6068, 0.75, { side: THREE.DoubleSide });
+  const patchM = std(0xf6f4ee, 0.85), primM = std(o.prim ?? 0x5e6068, 0.75, { side: THREE.DoubleSide });
   const wings = [];
   for (const sx of [-1, 1]) {
     const piv = new THREE.Group(); piv.position.set(sx * 0.1, 0.07, 0.0); g.add(piv);
@@ -745,10 +745,34 @@ function plumpCockatiel() {
     wings.push({ piv, sx });
   }
   // long, graceful tail
-  const tailM = std(0x6a6c73, 0.8, { side: THREE.DoubleSide });
+  const tailM = std(o.tail ?? 0x6a6c73, 0.8, { side: THREE.DoubleSide });
   for (let k = 0; k < 5; k++) { const a = (k - 2) * 0.09; add(SPH, tailM, Math.sin(a) * 0.05, -0.07 - Math.abs(k - 2) * 0.005, -0.2 - (2 - Math.abs(k - 2)) * 0.025, 1.15, a, 0, 0.022, 0.15 - Math.abs(k - 2) * 0.02, 0.008, g); }
   g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   g.userData = { wings, head };
+  return g;
+}
+// ---- rival karts: a rounded racing kart with a plump cockatiel driver of a given colour variety ----
+const BIRD_VARIETIES = {
+  lutino: { feath: ['#f6efd8', '#fffaf0', '#e2d8bc'], belly: ['#fbf5e4', '#fffdf6', '#e9e0c8'], wing: ['#f1e8cc', '#fff8e6', '#dbcfae'], crown: '#f3eccf', face: '#ffe14a', crestA: 0xf7dc4a, crestB: 0xf3e6a0, prim: 0xe9dcb4, tail: 0xeee3c2 },
+  pearl: { feath: ['#9c8670', '#efe0bf', '#76624c'], belly: ['#c9b48f', '#f3e6c8', '#a8916c'], wing: ['#8e7862', '#f0deb8', '#6a5844'], crown: '#a08a72', face: '#ffe066', crestA: 0xf0cf52, crestB: 0xb8a67a, prim: 0x6e5c48, tail: 0x8a745e },
+  white: { crown: '#9a9ca2', face: '#f7f7f4', cheek: false, crestA: 0xe8e8e6, crestB: 0xbfc0c4 },
+};
+export function makeBot(kartCol, variety) {
+  const g = new THREE.Group(), k = new THREE.Group(); g.add(k);
+  const paintB = new THREE.MeshPhysicalMaterial({ color: kartCol, metalness: 0.35, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.05 });
+  const dark = std(0x1d1f24, 0.5), tyre = std(0x16161a, 0.9), rimM = std(0xd8dce2, 0.3, { metalness: 1 });
+  const sh = new THREE.Shape(); sh.moveTo(1.9, 0.3); sh.quadraticCurveTo(2.05, 0.62, 1.4, 0.72); sh.lineTo(0.5, 0.78); sh.quadraticCurveTo(0, 1.1, -0.7, 0.82); sh.lineTo(-1.7, 0.9); sh.quadraticCurveTo(-1.95, 0.6, -1.85, 0.3); sh.lineTo(1.9, 0.3);
+  const bg = new THREE.ExtrudeGeometry(sh, { depth: 1.3, bevelEnabled: true, bevelThickness: 0.18, bevelSize: 0.16, bevelSegments: 4, curveSegments: 10 }); bg.rotateY(-Math.PI / 2); bg.translate(0.65, 0, 0);
+  add(bg, paintB, 0, 0, 0, 0, 0, 0, 1, 1, 1, k);
+  add(new THREE.BoxGeometry(1.0, 0.1, 1.1), dark, 0, 0.84, -0.35, 0, 0, 0, 1, 1, 1, k); // seat well
+  add(new THREE.BoxGeometry(1.9, 0.08, 0.42), dark, 0, 1.28, -1.75, 0.1, 0, 0, 1, 1, 1, k); // wing
+  for (const x of [-0.7, 0.7]) add(new THREE.BoxGeometry(0.06, 0.42, 0.12), dark, x, 1.05, -1.7, 0, 0, 0, 1, 1, 1, k);
+  add(new THREE.BoxGeometry(1.95, 0.06, 0.4), dark, 0, 0.28, 2.05, 0, 0, 0, 1, 1, 1, k); // front bumper
+  const wheels = [];
+  for (const x of [-0.98, 0.98]) for (const z of [-1.2, 1.25]) { const w = new THREE.Group(); w.position.set(x, 0.42, z); k.add(w); add(new THREE.CylinderGeometry(0.42, 0.42, 0.36, 18), tyre, 0, 0, 0, 0, 0, Math.PI / 2, 1, 1, 1, w); add(new THREE.CylinderGeometry(0.22, 0.22, 0.38, 12), rimM, 0, 0, 0, 0, 0, Math.PI / 2, 1, 1, 1, w); wheels.push(w); }
+  const bird = plumpCockatiel(BIRD_VARIETIES[variety] || {}); bird.scale.setScalar(5.2); bird.position.set(0, 1.55, -0.3); g.add(bird);
+  g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  g.userData = { bird, wings: bird.userData.wings, wheels, head: bird.userData.head };
   return g;
 }
 export function makeNest() {

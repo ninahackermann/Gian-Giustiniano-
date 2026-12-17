@@ -68,3 +68,14 @@ Le spighe di miglio brillano e suonano come monete quando le prendi. I cubi **?*
 - **Mamma calopsita nuova**: più tonda e cicciottina, seduta sul nido, con piumaggio disegnato piuma per piuma, petto vaporoso, faccia gialla, guance arancioni, occhi lucidi, becco con narici, una cresta lunga ed elegante, ali con penne lunghe che si aprono quando è felice e una coda lunga.
 - **Canzoni famose fischiettate**: come le calopsite dei video virali, la mamma fischietta canzoni conosciute (tutte di pubblico dominio): *Tanti auguri a te* quando nascono i pulli (è il loro compleanno!), *La Cucaracha*, *Pop Goes the Weasel* e *Shave and a Haircut* seguito dal classico fischio "da apprezzamento". Mentre canta muove la testa e la musica si abbassa per farla sentire.
 - **Più fluido sui telefoni**: la risoluzione si adatta da sola alla velocità del telefono.
+
+### Modalità di guida, avversarie e colline
+- **Colline morbide**: la strada sale e scende con onde lunghe che il paesaggio segue; prima dei burroni c'è una salita lunga e dolce fino alla scogliera, e dopo una discesa altrettanto dolce.
+- **Sott'acqua la strada diventa sabbia** (senza strisce), il fondale è sabbioso, con conchiglie e stelle marine ai bordi oltre ai coralli.
+- **Carreggiata ancora più larga** (21 m) con **barriere** di bambù e cordoli rossi e bianchi a bordo pista.
+- **Due tipi di guida**, da scegliere dopo "Gioca" e prima del percorso:
+  - *Automatica*: l'auto resta sempre in strada e non rallenta ai bordi.
+  - *Manuale*: nelle curve l'auto tende ad allargare (derapando verso l'interno lo eviti); fuori dall'asfalto rallenti, sull'erba poco e più in là molto; se sbatti contro le barriere ti fermi e compare "Tieni premuto per ripartire!": tieni il dito giù e riparti con una partenza a razzo.
+- **Quattro avversarie**: Calopsita Ancestrale, Lutina (lutino, kart giallo), Perla (perlata, kart blu) e Faccia Bianca (faccia bianca, kart verde). Corrono vicino a te e si superano a vicenda per tutta la gara; in alto vedi la tua posizione su 5 e chi ti sta davanti; a fine gara vedi la posizione d'arrivo.
+- **Uova come i gusci dei kart**: 🥚 bianco va dritto dove miri e rimbalza sulle barriere; 🥚 rosso insegue l'avversaria subito davanti (lanciato all'indietro va dritto). Le avversarie colpite girano su se stesse e rallentano. Le uova rosse escono più spesso quando sei indietro.
+- **Lancio col secondo dito**: mentre un dito guida o derapa, tocca con un altro dito: un tocco lancia dritto, scorrendo a destra o a sinistra miri, scorrendo in giù lanci all'indietro. Da tastiera: E avanti, Q indietro.

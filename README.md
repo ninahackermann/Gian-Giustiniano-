@@ -117,3 +117,9 @@ Le spighe di miglio brillano e suonano come monete quando le prendi. I cubi **?*
 - **Dislivello come nelle piste di città dei kart** (studiando Rome Avanti di Mario Kart Tour): la strada sale e scende davvero. Si sale la Cordonata del Campidoglio, si salgono gli scalini di Trinità dei Monti e poi si fa una planata sui pini di Villa Borghese. Si scendono gli scalini del Pincio verso piazza del Popolo, si plana sopra la Fontana di Trevi, e il Gianicolo si sale e si scende a gradini.
 - **Costa più mossa:** colline più alte (la strada sale fino a ~40 m) e scogliere rocciose sul lato del mare.
 - **Voci dell'intro:** Gabri usa una voce maschile e il sergente McNugget una femminile, scelte tra le voci italiane più naturali del telefono; "McNugget" si pronuncia all'inglese.
+
+## Aggiornamento: Roma romantica e Carbonara Gigante
+- **Si parte al tramonto e si arriva di sera:** durante la gara cala la sera, si accendono le finestre dei palazzi, i lampioni verdi e le luci sui monumenti, e in cielo compaiono le stelle.
+- **Strade più "da kart":** cordoli arancioni e bianchi, lampioni con il braccio sopra la strada, bancarelle con le tende a righe e la frutta.
+- **Nuovi luoghi:** piazza Navona con la Fontana dei Quattro Fiumi e Sant'Agnese, la Bocca della Verità con il campanile di Santa Maria in Cosmedin, e un vicolo di Trastevere con i panni stesi sopra la strada.
+- **🍝 Carbonara Gigante:** un monumento con un piatto enorme di spaghetti, guanciale, pecorino, pepe, il tuorlo e la forchetta che li arrotola, con tanto di cartolina.

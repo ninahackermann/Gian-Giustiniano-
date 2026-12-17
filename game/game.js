@@ -580,7 +580,7 @@ function switchTrack(t) {
   localStorage.setItem('pulli_track', t); if (THEME === t) return;
   setTheme(t); applyTheme(t);
   for (const [, g] of chunks) { scene.remove(g); g.traverse(o => { if (o.geometry && !o.userData.keep && !o.isSprite) o.geometry.dispose(); }); }
-  chunks.clear(); boats.length = 0; firstCam = true; updateChunks(true);
+  chunks.clear(); boats.length = 0; firstCam = true; updateChunks(true); applyTimeK(0); dayKShown = 0;
 }
 renderDist();
 function placeGoal() {

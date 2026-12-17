@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { renderer, scene, C, rng, vnoise, fbm, lerp, clamp, sstep, isMobile, DS, PX, PZ, PH, ensure, pathAt, worldAt, roadY, heightAt, beachW, ROAD_HW, CHASM, chasmChunk, chasmK, seaDip, hillY, THEME, inStairs, flatAt } from './core.js';
-import { romaChunk, romaPark } from './roma.js';
+import { romaChunk, romaPark, romaNight } from './roma.js';
 const RD = ROAD_HW - 4.75;
 
 const ANISO = renderer.capabilities.getMaxAnisotropy();
@@ -554,7 +554,9 @@ let envRT = null;
 export const TIMES = [
   { name: 'Giorno', elev: 46, az: 205, skyH: 0xc9ecf8, skyZ: 0x2b86d9, fog: 0xc4e6f4, exp: 0.66, sun: 0xfff1dc, si: 3.4, hz: [0.78, 0.92, 0.97], zn: [0.17, 0.52, 0.85] },
   { name: 'Tramonto', elev: 7, az: 235, skyH: 0xffb27a, skyZ: 0x4a5fa8, fog: 0xf2b98c, exp: 0.58, sun: 0xffb070, si: 2.8, hz: [1.0, 0.68, 0.48], zn: [0.30, 0.38, 0.62] },
+  { name: 'Sera', elev: 3, az: 250, skyH: 0xf0905e, skyZ: 0x141c4e, fog: 0x6a5a86, exp: 0.68, sun: 0xff8a5c, si: 1.1, hz: [0.6, 0.45, 0.5], zn: [0.1, 0.12, 0.3] },
   { name: 'Mattina', elev: 20, az: 120, skyH: 0xf4e6d4, skyZ: 0x4f95d6, fog: 0xd8e6ee, exp: 0.62, sun: 0xffe2b8, si: 3.0, hz: [0.86, 0.86, 0.88], zn: [0.30, 0.52, 0.80] },
+  { name: 'Tramonto romano', elev: 16, az: 240, skyH: 0xffc896, skyZ: 0x5a78b8, fog: 0xeec4a0, exp: 0.6, sun: 0xffd2a0, si: 1.9, hz: [1.0, 0.7, 0.5], zn: [0.3, 0.4, 0.62] },
 ];
 export function applyTime(i) {
   const t = TIMES[i];
@@ -570,17 +572,20 @@ const cloudTex = canvasTex(512, 256, (g, w, h) => {
   for (let i = 0; i < 60; i++) { const x = w * (0.15 + rnd(0, 0.7)), y = h * (0.38 + rnd(0, 0.28)) - Math.sin((x / w) * Math.PI) * 40, rr = rnd(22, 60); const gr = g.createRadialGradient(x, y - rr * 0.3, 0, x, y, rr); gr.addColorStop(0, 'rgba(255,255,255,.95)'); gr.addColorStop(0.6, 'rgba(236,242,250,.6)'); gr.addColorStop(1, 'rgba(210,222,238,0)'); g.fillStyle = gr; g.beginPath(); g.arc(x, y, rr, 0, 7); g.fill(); }
 });
 // smooth time of day: k = 0 morning, 0.5 midday, 1 sunset over the sea
-const _ca = new THREE.Color(), _cb = new THREE.Color(); let envK = -1;
+const _ca = new THREE.Color(), _cb = new THREE.Color(); let envK = -1, envRoma = false;
 const lc = (a, b, t, out) => out.set(_ca.set(a).lerp(_cb.set(b), t));
 export function applyTimeK(k) {
-  k = Math.min(1, Math.max(0, k)); const A = k < 0.5 ? TIMES[2] : TIMES[0], B = k < 0.5 ? TIMES[0] : TIMES[1]; let t = k < 0.5 ? k * 2 : (k - 0.5) * 2; t = t * t * (3 - 2 * t);
+  k = Math.min(1, Math.max(0, k)); const roma = THEME === 'roma';
+  // the coast goes morning -> midday -> sunset; Rome ("Roma romantica") goes from golden sunset to a starry evening
+  const A = roma ? TIMES[4] : k < 0.5 ? TIMES[3] : TIMES[0], B = roma ? TIMES[2] : k < 0.5 ? TIMES[0] : TIMES[1]; let t = roma ? Math.min(1, k / 0.8) : k < 0.5 ? k * 2 : (k - 0.5) * 2; t = t * t * (3 - 2 * t);
   const L = (x, y) => x + (y - x) * t;
   sunDir.setFromSphericalCoords(1, THREE.MathUtils.degToRad(90 - L(A.elev, B.elev)), THREE.MathUtils.degToRad(L(A.az, B.az)));
   skyU.uSun.value.copy(sunDir); lc(A.skyH, B.skyH, t, skyU.uHz.value); lc(A.skyZ, B.skyZ, t, skyU.uZn.value); lc(A.sun, B.sun, t, skyU.uSunCol.value);
   lc(A.fog, B.fog, t, scene.fog.color); renderer.toneMappingExposure = L(A.exp, B.exp); lc(A.sun, B.sun, t, sun.color); sun.intensity = L(A.si, B.si);
   waterU.uSun.value.copy(sunDir); waterU.uHz.value.set(...A.hz.map((v, i) => L(v, B.hz[i]))); waterU.uZn.value.set(...A.zn.map((v, i) => L(v, B.zn[i]))); waterU.uSunCol.value.copy(sun.color);
-  const cc = k > 0.5 ? (k - 0.5) * 2 : 0; for (const c of clouds) lc(0xffffff, 0xffd2b0, cc, c.material.color);
-  if (Math.abs(k - envK) > 0.06 || envK < 0) { envK = k; if (envRT) envRT.dispose(); envRT = pmrem.fromScene(skyScene); scene.environment = envRT.texture; }
+  if (roma) for (const c of clouds) lc(0xffd2b0, 0x8a76a8, t, c.material.color); else { const cc = k > 0.5 ? (k - 0.5) * 2 : 0; for (const c of clouds) lc(0xffffff, 0xffd2b0, cc, c.material.color); }
+  const night = roma ? t : 0; romaNight(night); hemi.intensity = 0.5 - 0.2 * night; starMat.opacity = night; stars.visible = night > 0.03;
+  if (Math.abs(k - envK) > 0.06 || envK < 0 || envRoma !== roma) { envK = k; envRoma = roma; if (envRT) envRT.dispose(); envRT = pmrem.fromScene(skyScene); scene.environment = envRT.texture; }
 }
 export const clouds = [];
 for (let i = 0; i < 30; i++) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: cloudTex, fog: false, depthWrite: false, opacity: 0.92, toneMapped: false })); const a = rnd(0, 6.28), d = rnd(900, 3600), s = rnd(300, 900); m.userData = { x: Math.cos(a) * d, z: Math.sin(a) * d, y: rnd(260, 700) }; m.scale.set(s * 2, s, 1); scene.add(m); clouds.push(m); }
@@ -604,12 +609,16 @@ export const farHills = new THREE.Group(); farHills.renderOrder = -1;
   });
   scene.add(farHills);
 }
+// stars for the Roman evening (they ride along with the far hills, i.e. with the camera)
+const starMat = new THREE.PointsMaterial({ color: 0xfff6e0, size: 2.2, sizeAttenuation: false, transparent: true, opacity: 0, fog: false, depthWrite: false, toneMapped: false });
+const stars = (() => { const p = []; for (let i = 0; i < 900; i++) { const a = rnd(0, 6.283), e = Math.asin(rnd(0.12, 1)), R = 1500; p.push(Math.cos(a) * Math.cos(e) * R, Math.sin(e) * R, Math.sin(a) * Math.cos(e) * R); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); const m = new THREE.Points(g, starMat); m.frustumCulled = false; m.visible = false; farHills.add(m); return m; })();
 
 // ---------- switching between the island coast and Rome ----------
 const cobbleTex = canvasTex(512, 1024, (g, w, h) => { // sampietrini: small dark basalt cobbles in arcs
   g.fillStyle = '#3c3a38'; g.fillRect(0, 0, w, h);
   for (let y = 0; y < h + 20; y += 15) for (let x = (y / 15 % 2) * 8; x < w + 16; x += 16) { const v = rnd(70, 115) | 0; g.fillStyle = `rgb(${v},${v - 3},${v - 8})`; g.beginPath(); g.roundRect(x + rnd(-1, 1), y + rnd(-1, 1), 13.5, 12.5, 3); g.fill(); g.fillStyle = 'rgba(255,255,255,.07)'; g.fillRect(x + 2, y + 2, 8, 3); }
-  g.fillStyle = '#e8e2d4'; g.fillRect(0, 0, w * 0.035, h); g.fillRect(w * 0.965, 0, w * 0.035, h);
+  for (let y = 0; y < h; y += 64) { g.fillStyle = (y / 64) % 2 ? '#f6f1e6' : '#f08a24'; g.fillRect(0, y, w * 0.035, 64); g.fillRect(w * 0.965, y, w * 0.035, 64); } // orange and white kerbs
 }, true);
 export function applyTheme(t) {
   const roma = t === 'roma'; water.visible = !roma;

@@ -123,3 +123,10 @@ Le spighe di miglio brillano e suonano come monete quando le prendi. I cubi **?*
 - **Strade più "da kart":** cordoli arancioni e bianchi, lampioni con il braccio sopra la strada, bancarelle con le tende a righe e la frutta.
 - **Nuovi luoghi:** piazza Navona con la Fontana dei Quattro Fiumi e Sant'Agnese, la Bocca della Verità con il campanile di Santa Maria in Cosmedin, e un vicolo di Trastevere con i panni stesi sopra la strada.
 - **🍝 Carbonara Gigante:** un monumento con un piatto enorme di spaghetti, guanciale, pecorino, pepe, il tuorlo e la forchetta che li arrotola, con tanto di cartolina.
+
+## Aggiornamento: Roma come una pista di città dei kart, dossi e dune sull'isola
+- **Visita Roma ridisegnata:** ogni rettilineo punta dritto su un monumento (Colosseo dietro l'Arco di Costantino, Vittoriano in cima al colle, Carbonara Gigante, Trinità dei Monti in cima alla scalinata, piazza del Popolo, Pantheon, Fontana di Trevi, Castel Sant'Angelo, San Pietro in fondo), poi una curva a 90° ci gira intorno. La telecamera resta sempre dietro l'auto.
+- **Etichette piccole** che restano sopra il monumento e durano circa un secondo e mezzo.
+- **Nuovo ponte Sant'Angelo** sopra il Tevere, con gli angeli sui parapetti e i muraglioni; dossi in via del Corso; palazzi con negozi, tende a righe, balconi fioriti; ringhiere di ferro su paletti di travertino.
+- **Isola tropicale:** un promontorio ripido (~17°) fino a ~45 m con una cresta da cui l'auto stacca, una lunga discesa verso il mare con due dossi, e dopo il tratto sott'acqua una fila di **dune di sabbia** da saltare.
+- **Salti sui dossi come nei kart:** se la strada scende più in fretta di quanto l'auto possa seguirla, l'auto stacca da terra; tocca lo schermo in volo per l'acrobazia e prendi il turbo all'atterraggio.

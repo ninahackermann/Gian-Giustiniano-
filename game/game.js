@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { ROAD_HW, isMobile, $, lerp, clamp, sstep, renderer, scene, camera, DS, pathAt, worldAt, project, roadY, heightAt, groundAt, chasmK, chasmChunk, CHASM, seaDip, THEME, setTheme } from './core.js';
 import { chunks, CH, buildChunk, buildChunkSteps, boats, foamMat, water, floor, sky, clouds, sun, sunDir, waterU, swayU, applyTime, applyTimeK, TIMES, farHills, applyTheme } from './world.js';
 import { createMusic } from './music.js';
-import { TOUR } from './roma.js';
+import { romaLayout } from './roma.js';
 import { car, body, wheels, steeringWheel, flames, driver, passenger, poseArms, birds, dolphins, emit, updateParts, makeMillet, makePad, padTex, paint, boxMat, makeBox, makeGoal, makeNest, extraBirds, makeRamp, RAMP, rampTex, makeRival, makeGlider, glideTex, dolphin, makeBot } from './actors.js';
 
 const showErr = m => { const e = $('err'); e.style.display = 'block'; e.textContent = 'Errore: ' + m; };
@@ -190,6 +190,8 @@ function doTrick() {
 }
 function land() {
   st.air = false; st.trick = 0;
+  if (st.crest) { st.crest = false; const tk = st.tricked; st.tricked = false; if (!tk) { st.shake = Math.max(st.shake || 0, 0.12); return; } // a plain hop over a crest: no reward
+    st.boost = Math.max(st.boost, 0.9); boostKick = 1; flash('Acrobazia turbo!', '#ffb347'); beep(250, 1000, 0.3, 0.07, 'sawtooth'); cheerT = 1.2; return; }
   if (st.glide) { st.glide = false; st.boost = Math.max(st.boost, 0.9); boostKick = 1; flash('Atterraggio!', '#5fe1ff'); beep(250, 800, 0.3, 0.07, 'sawtooth'); for (let k = 0; k < 16; k++) { const a = k / 16 * 6.28; emit(carW.clone().add(new THREE.Vector3(0, 0.2, 0)), new THREE.Vector3(Math.cos(a) * 5, 0.8 + Math.random(), Math.sin(a) * 5), 0xfff2d0, 0.9, 0.5, false, 2); } return; }
   const b = st.tricked ? 1.6 : 0.9; st.boost = Math.max(st.boost, b); st.v = Math.max(st.v, st.tricked ? 46 : 41);
   flash(st.tricked ? 'Super salto turbo!' : 'Salto turbo!', st.tricked ? '#ff9a1f' : '#7cc8ff'); beep(250, 1000, 0.35, 0.08, 'sawtooth'); cheerT = 1.4;
@@ -717,7 +719,7 @@ $('again').onclick = () => resetRace(false); $('home').onclick = () => resetRace
 // ---------- loop ----------
 let greet = null; let chat = null, chatT = 6, last = performance.now(), T = 0, turnTimer = 6, turnState = null, pTurnTimer = 11, pTurn = null, chirpT = 2, cheerT = 0;
 const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), camTarget = new THREE.Vector3(), lookTarget = new THREE.Vector3();
-let camYaw = st.h, firstCam = true, tourK = 0, tourI = 0;
+let camYaw = st.h, firstCam = true, tourI = 0, tag = null;
 applyTimeK(0); dayKShown = 0;
 { const t = localStorage.getItem('pulli_track'); if (t === 'roma' && goalSec === 120) { setTheme('roma'); applyTheme('roma'); } }
 updateChunks(true);
@@ -817,6 +819,10 @@ function frame(now) {
   // ---- height, hop, attitude ----
   const overGap = chasmK(st.s) > 0, gy = overGap ? roadY(st.s) + 0.02 : groundAt(st.s, st.u);
   if (overGap && !st.air && phase !== 'menu') launch({ clear: Math.floor(st.s / 160) * 160 + CHASM.off + CHASM.len + 6 }); // never fall in
+  // kart-style crest jumps: when the road drops away faster than gravity can follow, the kart takes off (tap = trick + turbo)
+  { const vr = (roadY(st.s + 1.5) - roadY(st.s - 1.5)) / 3 * st.v, dvr = st.vrPrev === undefined ? 0 : vr - st.vrPrev; st.vrPrev = vr;
+    if (phase === 'race' && !st.air && !st.glide && st.hopY === 0 && !overGap && dt > 0 && dvr / dt < -16) { st.air = true; st.crest = true; st.tricked = false; st.hopV = 0; st.hopY = 0.001; }
+    if (st.crest && st.air) st.hopV = Math.min(9, st.hopV - dvr); }
   if (st.glide && !st.glideUp && st.hopV <= 0) st.glideUp = true;
   if (st.glide && st.glideUp) {
     // glide control: finger down (or arrow down) = nose up and climb, finger up = dive and gain speed
@@ -825,7 +831,7 @@ function frame(now) {
     const tv0 = st.glidePitch > 0 ? -1.4 + st.glidePitch * 7 * sstep(14, 9, st.hopY) : -1.4 + st.glidePitch * 8;
     st.hopV = lerp(st.hopV, tv0, 1 - Math.exp(-dt * 4));
     if (st.glidePitch > 0) st.v = Math.max(28, st.v - st.glidePitch * 5 * dt); else st.v = Math.min(52, st.v - st.glidePitch * 9 * dt);
-  } else st.hopV -= (st.glide ? 20 : st.air ? 20 : 22) * dt; st.hopY = Math.max(0, st.hopY + st.hopV * dt); if (st.hopY === 0) { if (st.air) land(); st.hopV = 0; }
+  } else st.hopV -= (st.glide ? 20 : st.crest ? 14 : st.air ? 20 : 22) * dt; st.hopY = Math.max(0, st.hopY + st.hopV * dt); if (st.hopY === 0) { if (st.air) land(); st.hopV = 0; }
   if (st.trick > 0) st.trick -= dt;
   st.y = lerp(st.y, gy, 1 - Math.exp(-dt * 18));
   carW.set(st.x, st.y + st.hopY + st.rampY, st.z); car.position.copy(carW);
@@ -997,12 +1003,6 @@ function frame(now) {
     const dist = 6.4 + Math.min(Math.abs(st.v), 50) * 0.03 + (st.boost > 0 ? 0.8 : 0) + glideCam * 2.5;
     camTarget.copy(carW).addScaledVector(cf, -dist).addScaledVector(cl, -look * 1.4).add(tv.set(0, 2.35 + glideCam * 3.2, 0));
     lookTarget.copy(carW).addScaledVector(cf, 3).add(tv.set(0, 1.15, 0)); stiff = 9;
-    // Visita Roma: the camera turns towards the monument you are driving past
-    if (false) { let best = 0, side = 0; for (const m of TOUR) { if (!m.side) continue; const d = m.s - st.s, k = sstep(-40, 10, d) * sstep(170, 70, d); if (k > best) { best = k; side = m.side; } }
-      if (st.glide) best *= 0.55; // over Trevi the camera still glances at the fountain
-      tourK = lerp(tourK, best * side, 1 - Math.exp(-dt * 1.5));
-      if (Math.abs(tourK) > 0.01) { const a = tourK * 0.62, ca = Math.cos(a), sa = Math.sin(a), rf = new THREE.Vector3(cf.x * ca + cl.x * sa, 0, cf.z * ca + cl.z * sa);
-        camTarget.copy(carW).addScaledVector(rf, -dist * (1 - 0.25 * Math.abs(tourK))).add(tv.set(0, 2.35 + 2.2 * Math.abs(tourK), 0)); lookTarget.copy(carW).addScaledVector(rf, 3 + 30 * Math.abs(tourK)).addScaledVector(cl, 28 * tourK).add(tv.set(0, 1.15 + 9 * Math.abs(tourK), 0)); stiff = 5; } }
   } else if (camMode === 1) { loc(-0.3 + Math.sin(T * 0.3) * 0.6, 1.65, 4.4, camTarget); loc(0, 1.35, -0.4, lookTarget); }
   else if (camMode === 2) { loc(-4.2, 1.5, 2 + Math.sin(T * 0.25) * 2, camTarget); loc(2, 1.1, -0.5, lookTarget); stiff = 5; }
   else { camTarget.copy(birds[0].position).addScaledVector(fwd, -1.6).add(tv.set(0, 0.5, 0)); loc(0, 1.0, 0, lookTarget); stiff = 3; }
@@ -1018,7 +1018,12 @@ function frame(now) {
   water.position.set(Math.round(camera.position.x / 50) * 50, 0, Math.round(camera.position.z / 50) * 50);
   floor.position.x = camera.position.x; floor.position.z = camera.position.z;
   { let dp = 0; for (let k = -3; k <= 8; k++) dp = Math.max(dp, seaDip(st.s + k * 60)); floor.position.y = dp > 0 ? -60 : -5; }
-  if (THEME === 'roma' && phase === 'race') { while (tourI < TOUR.length && TOUR[tourI].s - st.s < 150) { const m = TOUR[tourI++]; if (m.s - st.s > -40) showPostcard(m); } } else if (phase !== 'race') tourI = 0;
+  // Visita Roma: a small name tag floats above each monument as it comes into view, for about a second and a half
+  if (THEME === 'roma' && phase === 'race') { const T0 = romaLayout(); while (tourI < T0.length && st.s >= T0[tourI].s) { const m = T0[tourI++]; if (st.s - m.s < 60) tag = { m, t: 0 }; } } else if (phase !== 'race') { tourI = 0; tag = null; }
+  { const el = $('postcard'); if (tag) { tag.t += dt; _hp.copy(tag.m.anchor).project(camera);
+      const vis = _hp.z < 1 && tag.t < 1.9; if (tag.t === dt || !el.dataset.n || el.dataset.n !== tag.m.name) { el.dataset.n = tag.m.name; el.innerHTML = '<b>' + tag.m.name + '</b><span>' + tag.m.fact + '</span>'; }
+      const hw = el.offsetWidth / 2 + 6; el.style.left = clamp((_hp.x * 0.5 + 0.5) * innerWidth, hw, innerWidth - hw) + 'px'; el.style.top = clamp((-_hp.y * 0.5 + 0.5) * innerHeight, 182, innerHeight * 0.36) + 'px';
+      el.style.opacity = vis ? Math.min(1, tag.t / 0.2, (1.9 - tag.t) / 0.3) : 0; if (tag.t > 2) tag = null; } else el.style.opacity = 0; }
   seaCamera(); farHills.position.set(camera.position.x, 0, camera.position.z); farHills.visible = !underwater;
   { const want = phase === 'race' ? clamp(1 - (sGoal - st.s) / (goalSec * AVG), 0, 1) * 0.94 : phase === 'finish' ? 1 : phase === 'menu' ? 0 : dayK;
     dayK = phase === 'menu' ? want : lerp(dayK, want, 1 - Math.exp(-dt * (phase === 'finish' ? 0.5 : 2)));
@@ -1038,4 +1043,4 @@ function frame(now) {
 }
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 requestAnimationFrame(frame);
-window.__game = { rv, bots, throwEggAt: b => throwEggAt(b), setIbisco: x => { ibiscoT = x; }, bench: () => { const t0 = performance.now(); for (let c = 40; c < 48; c++) buildChunk(c, extras); return ((performance.now() - t0) / 8).toFixed(1); }, give: id => { slots = [ITEMS.find(x => x.id === id), null, null]; renderSlots(); }, step: d => { if (phase === 'count') updateCount(d); else updateRocket(d); }, countT: () => countT, chunks, audio: () => ({ ac: AC && AC.state, song: music && music.name }), bump: d => { if (phase === 'finish') finishT += d; }, finT: () => finishT, st, keys, tp, useItem, startRoll, startFrenzy: () => { rollRes = [ITEMS[0], ITEMS[0], ITEMS[0]]; startFrenzy(); }, finishNow: () => finish(), tele: s => { st.s = s; firstCam = true; updateChunks(true); }, rvSet: o => Object.assign(rv, o), setTs: x => { window.__ts = x; }, frenzy: () => frenzyT, slots: () => slots, sGoal: () => sGoal, setGoal: s => { goalSec = s; }, setCam: m => { camMode = m; }, start: () => $('go').click(), phase: () => phase, track: t => switchTrack(t), introT: () => introT, touches, turn: () => { turnTimer = 0; }, driver, passenger };
+window.__game = { tour: () => romaLayout(), rv, bots, throwEggAt: b => throwEggAt(b), setIbisco: x => { ibiscoT = x; }, bench: () => { const t0 = performance.now(); for (let c = 40; c < 48; c++) buildChunk(c, extras); return ((performance.now() - t0) / 8).toFixed(1); }, give: id => { slots = [ITEMS.find(x => x.id === id), null, null]; renderSlots(); }, step: d => { if (phase === 'count') updateCount(d); else updateRocket(d); }, countT: () => countT, chunks, audio: () => ({ ac: AC && AC.state, song: music && music.name }), bump: d => { if (phase === 'finish') finishT += d; }, finT: () => finishT, st, keys, tp, useItem, startRoll, startFrenzy: () => { rollRes = [ITEMS[0], ITEMS[0], ITEMS[0]]; startFrenzy(); }, finishNow: () => finish(), tele: s => { st.s = s; st.glide = false; st.air = false; st.crest = false; st.hopY = 0; st.hopV = 0; st.vrPrev = undefined; firstCam = true; updateChunks(true); }, rvSet: o => Object.assign(rv, o), setTs: x => { window.__ts = x; }, frenzy: () => frenzyT, slots: () => slots, sGoal: () => sGoal, setGoal: s => { goalSec = s; }, setCam: m => { camMode = m; }, start: () => $('go').click(), phase: () => phase, track: t => switchTrack(t), introT: () => introT, touches, turn: () => { turnTimer = 0; }, driver, passenger };

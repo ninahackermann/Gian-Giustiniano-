@@ -33,10 +33,16 @@ export const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 
 // ---------- infinite road path ----------
 export const DS = 4;
 export const PX = [0], PZ = [0], PH = [0];
-const pathK = s => 0.0032 * Math.sin(s * 0.0041 + 0.6) + 0.0022 * Math.sin(s * 0.0117 + 2.1) + 0.0011 * Math.sin(s * 0.027);
+const coastK = s => 0.0032 * Math.sin(s * 0.0041 + 0.6) + 0.0022 * Math.sin(s * 0.0117 + 2.1) + 0.0011 * Math.sin(s * 0.027);
+// Visita Roma is laid out like a kart city course: each straight points right at a monument, then a 90° bend
+// turns around it (start of bend, +1 = left / -1 = right). R = bend radius, ramps of RB_A metres in and out.
+export const ROMA_BENDS = [[300, -1], [800, 1], [1200, -1], [1600, 1], [2330, -1], [2760, 1], [3170, -1], [3540, 1], [4420, -1]];
+export const RB_R = 90, RB_A = 25, RB_LEN = Math.PI / 2 * RB_R + RB_A;
+function romaK(s) { let k = 0; for (const [b, d] of ROMA_BENDS) { const x = s - b; if (x < 0 || x > RB_LEN) continue; k += d / RB_R * Math.min(1, x / RB_A, (RB_LEN - x) / RB_A); } return k; }
+const pathK = s => THEME === 'roma' ? romaK(s) : coastK(s);
 // underwater stretches: every 2.4 km the road dives under the sea for a while
 export let THEME = 'coast'; // 'coast' (the island coast) or 'roma' (Visita Roma)
-export function setTheme(t) { THEME = t; }
+export function setTheme(t) { if (THEME !== t) { PX.length = PZ.length = PH.length = 1; } THEME = t; } // the road is re-laid for the new course
 export function seaDip(s) { if (THEME === 'roma') return 0; const k = Math.floor((s - 1500) / 2400); if (k < 0) return 0; const d = s - (1500 + k * 2400); return d < 560 ? sstep(0, 140, d) * sstep(560, 420, d) : 0; }
 // chasms: a gap in the road to jump, every fifth 160 m chunk (never underwater); the road climbs onto a cliff first
 export const CHASM = { off: 60, len: 28 };
@@ -46,17 +52,29 @@ function cliffLift(s) { const ci = Math.round((s - 74) / 160); if (!chasmChunk(c
 // rolling coastal hills (long, soft waves the landscape follows), dives under the sea and cliff tops before the chasms
 // the coast repeats every 2.4 km: chasm (from the 2nd lap) → glide ramp → a big soft hill → dive under the sea
 // real hills: the road climbs a long soft hill and comes down the other side, never next to a jump
+// Mario Kart-style relief, every 2.4 km: a short hill after the start, then the HEADLAND: a steep climb (~17°) up to
+// ~45 m with a sharp crest (the kart takes off), a long fast descent towards the sea with two kicker bumps, the dive
+// under the sea and, back on the beach, a row of sand DUNES to hop over
+const bump = (x, c, r) => { const t = (x - c) / r; if (Math.abs(t) >= 1) return 0; const b = 1 - t * t; return b * b; };
+export function duneK(s) { if (THEME === 'roma') return 0; const c = s - Math.floor(s / 2400) * 2400; return sstep(2080, 2120, c) * sstep(2420, 2380, c); }
 export function hillY(s) { const n = Math.floor(s / 2400), c = s - n * 2400;
-  let x = (c - 1170) / 300; if (Math.abs(x) < 1) { const b = 1 - x * x; return (27 + 5 * ((n * 5) % 3)) * b * b; }
-  x = (c - 300) / 175; if (Math.abs(x) < 1) { const b = 1 - x * x; return (n ? 15 : 12) * b * b; }
-  x = (c - 2255) / 150; if (Math.abs(x) < 1) { const b = 1 - x * x; return 16 * b * b; } return 0; }
+  let y = (n ? 15 : 12) * bump(c, 300, 175);
+  const H = 38 + 6 * ((n * 5) % 3);
+  y += H * sstep(760, 960, c) * (1 - sstep(1090, 1440, c)) + 5 * bump(c, 1000, 34) + 4 * bump(c, 1185, 30) + 4 * bump(c, 1315, 30);
+  for (const d of [2140, 2215, 2290, 2365]) y += 4.2 * bump(c, d, 30);
+  return y; }
 // the coast road now rolls between ~2 m and ~18 m above the sea, plus the hills; under the sea it dives to -10.6 m
 const coastBase = s => 10 + 5 * Math.sin(s * 0.0017 + 0.4) + 2.5 * Math.sin(s * 0.0041) + 0.5 * Math.sin(s * 0.0131 + 1.0);
 const coastY = s => { const d = seaDip(s); return (coastBase(s) + hillY(s)) * (1 - d) - 10.6 * d; };
 // Visita Roma: valley of the Colosseum, the Campidoglio, the Spanish Steps up to the Pincio, down to Piazza del Popolo, the Gianicolo
 const bell = (s, c, r) => { const x = (s - c) / r; if (Math.abs(x) >= 1) return 0; const b = 1 - x * x; return b * b; };
-const romaY = s => 20 + 1.2 * Math.sin(s * 0.0031 + 0.7) + 12 * bell(s, 1000, 260) + 16 * clamp((s - 1830) / 80, 0, 1) - 16 * sstep(2560, 2760, s) + 14 * bell(s, 3800, 200);
-export const STAIRS = [[830, 905], [1830, 1910], [2615, 2705], [3650, 3725], [3880, 3950]]; // up the Cordonata, up Trinità dei Monti, DOWN the Pincio ramps, up and DOWN the Gianicolo
+const ramp = (s, a, b) => clamp((s - a) / (b - a), 0, 1);
+const romaY = s => 20 + 12 * ramp(s, 600, 670) - 12 * sstep(1000, 1150, s) + 16 * ramp(s, 1450, 1530) - 16 * ramp(s, 2170, 2260)
+  + 3 * bell(s, 2560, 30) + 3 * bell(s, 2655, 30) + 2.5 * bell(s, 3450, 70) + 14 * ramp(s, 3760, 3830) - 14 * ramp(s, 3930, 4000);
+// up the Cordonata to the Campidoglio, up the Spanish Steps, DOWN the Pincio ramps, up and DOWN the Gianicolo
+export const STAIRS = [[600, 670], [1450, 1530], [2170, 2260], [3760, 3830], [3930, 4000]];
+export const TIBER = [3412, 3488]; // the river under Ponte Sant'Angelo
+export const tiberK = s => THEME === 'roma' ? sstep(TIBER[0] - 6, TIBER[0] + 8, s) * sstep(TIBER[1] + 6, TIBER[1] - 8, s) : 0;
 export const roadY = s => THEME === 'roma' ? romaY(s) : coastY(s);
 export function inStairs(s, pad = 0) { if (THEME !== 'roma') return false; for (const [a, b] of STAIRS) if (s > a - pad && s < b + pad) return true; return false; }
 export const STEP_H = 0.34;
@@ -87,8 +105,8 @@ export function heightAt(s, u) {
 }
 function heightAt0(s, u) {
   const ry = roadY(s), n = fbm(s * 0.012, u * 0.03);
-  if (THEME === 'roma') { const a = Math.abs(u); if (a <= ROAD_HW + 0.5) return ry - 0.1; const k = sstep(60, 130, a);
-    return lerp(ry - 0.12 + n * 0.12, 19.6 + 5 * Math.max(0, fbm(s * 0.004, u * 0.006 + 5)) * sstep(100, 140, a), k); }
+  if (THEME === 'roma') { const a = Math.abs(u), tk = tiberK(s); if (a <= ROAD_HW + 0.5 && !tk) return ry - 0.1; const k = sstep(110, 210, a);
+    return lerp(ry - 0.12 + n * 0.12, 19.6 + 5 * Math.max(0, fbm(s * 0.004, u * 0.006 + 5)) * sstep(180, 240, a), k) - 11 * tk; }
   if (u >= 0) {
     if (u <= 5.0 + RD) return ry - 0.1;
     if (u < 10 + RD) return ry - 0.12 - (u - 5 - RD) * 0.035 + n * 0.08;
@@ -98,6 +116,10 @@ function heightAt0(s, u) {
   }
   const a = -u;
   if (a <= 5.0 + RD) return ry - 0.1;
+  const dk = duneK(s); if (dk > 0) { const dune = ry - 0.2 + (a - 5 - RD) * 0.04 + 3.2 * Math.pow(Math.abs(Math.sin(s * 0.045 + a * 0.06 + n)), 1.6) * sstep(12, 26, a) + n * 0.4;
+    const rest = heightAt0Land(s, a, ry, n); return lerp(rest, lerp(dune, rest, sstep(55, 125, a)), dk); }
+  return heightAt0Land(s, a, ry, n); }
+function heightAt0Land(s, a, ry, n) {
   if (a < 12 + RD) return ry - 0.08 + (a - 5 - RD) * 0.05 + n * 0.2;
   const H = 24 + 46 * (0.5 + 0.5 * Math.sin(s * 0.0029 + 0.8)) + 16 * fbm(s * 0.006, 3.1);
   const k = (a - 12 - RD) / 128;

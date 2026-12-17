@@ -1,7 +1,7 @@
 // Visita Roma: palazzi along the road, umbrella pines and cypresses in the parks, staircases on the road
 // and the great monuments, all built from simple shapes and merged per chunk so they stream fast.
 import * as THREE from 'three';
-import { rng, clamp, sstep, lerp, worldAt, pathAt, roadY, heightAt, ROAD_HW, STAIRS, STEP_H, isMobile, renderer, inStairs } from './core.js';
+import { rng, clamp, sstep, lerp, worldAt, pathAt, roadY, heightAt, ROAD_HW, STAIRS, STEP_H, isMobile, renderer, inStairs, ROMA_BENDS, RB_LEN, project, TIBER, tiberK } from './core.js';
 function canvasTex(w, h, draw, rep = false) { // (own copy: world.js imports this module)
   const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; }
@@ -319,55 +319,66 @@ function carbonara() { // a giant plate of spaghetti alla carbonara on a travert
 }
 function fountain() { const k = new Kit(); k.cyl(6, 0.9, 0, 0, 0, 0xd9cdb4, CYL24); (k.pool = new M()).add(CYL24, mtx(0, 0.6, 0, 0, 5.4, 0.4, 5.4), C(0xffffff)); k.cyl(1.2, 2.6, 0, 0, 0, 0xe4d8c0, CYL12); k.cyl(2.6, 0.5, 0, 2.6, 0, 0xe4d8c0, CYL24); k.statue(0, 3.1, 0, 0.6); return k.group(); }
 
-// where each monument goes: s along the road, u to the side (+ = left), and which stretch of buildings it clears
+function ponte() { // Ponte Sant'Angelo: travertine arches over the Tiber, the angels on the parapets, embankment walls
+  const k = new Kit(), L = TIBER[1] - TIBER[0] + 14, W = ROAD_HW + 1.6;
+  k.box(2 * W + 1, 1.6, L, 0, -1.7, 0, TRAV); // deck
+  for (const sx of [-1, 1]) { k.box(0.9, 1.3, L, sx * (W + 0.1), -0.1, 0, 0xf0e6d2); for (let z = -L / 2 + 6; z < L / 2 - 3; z += 9) { k.box(1.3, 1.6, 1.3, sx * (W + 0.1), 1.2, z, 0xf0e6d2); k.statue(sx * (W + 0.1), 2.8, z, 0.85, 'st', MARBLE); } }
+  for (const z of [-L / 2 + 16, 0, L / 2 - 16]) { k.box(2 * W - 2, 12, 5, 0, -13, z, TRAV); k.box(2 * W - 1, 1, 7, 0, -12.5, z, 0xe2d5bc); }
+  for (let i = 0; i < 2; i++) { const arc = new THREE.Mesh(new THREE.TorusGeometry(9, 1.3, 6, 20, Math.PI), stoneMat); arc.position.set(0, -11.6, (i - 0.5) * (L - 32)); arc.rotation.y = Math.PI / 2; arc.scale.z = W * 1.7; k.extra.push(arc); }
+  for (const sz of [-1, 1]) k.box(520, 11, 3, 0, -11, sz * (L / 2 + 1), 0xd9ccb0); // the "muraglioni" along the river
+  (k.pool = new M()).add(BOX, mtx(0, -8.6, 0, 0, 520, 0.4, L + 2), C(0x6fb8b0));
+  for (const sz of [-1, 1]) for (const sx of [-1, 1]) for (let x = 20; x < 240; x += 24) kitLamp(k, sx * x, 0.1, sz * (L / 2 + 3));
+  return k.group();
+}
+
+// where each monument goes. VISTA monuments stand dead ahead at the end of a straight (bend = index in ROMA_BENDS,
+// L = metres beyond the start of the bend, z = sideways shift), so you see them coming while you drive, then the road
+// turns around them. The others stand beside the road (s, u: + = left).
 const MON = [
-  { s: 330, u: 0, make: arcoCostantino, span: true, clear: [292, 368, 0] },
-  { s: 650, u: 20, make: colosseo, offX: 42, clear: [470, 715, 1] },
-  { s: 1060, u: -24, make: fori, clear: [930, 1140, -1] },
-  { s: 1212, u: 22, make: carbonara, clear: [1160, 1265, 1] },
-  { s: 1455, u: -26, make: vittoriano, clear: [1300, 1515, -1] },
-  { s: 1808, u: -17, make: barcaccia },
-  { s: 1925, u: -17, make: () => obelisk(14, 2.6) },
-  { s: 1950, u: 26, make: trinita },
-  { s: 2210, u: 26, make: fountain },
-  { s: 2830, u: -22, make: () => obelisk(24, 3.2) },
-  { s: 2800, u: 30, make: twinChurch }, { s: 2846, u: 30, make: twinChurch },
-  { s: 3030, u: -24, make: navona, clear: [2950, 3110, -1] },
-  { s: 3110, u: 20, make: pantheon, clear: [2990, 3140, 1] },
-  { s: 3360, u: -40, make: trevi, clear: [3250, 3395, -1] },
-  { s: 3520, u: 22, make: castello, clear: [3410, 3560, 1] },
-  { s: 4110, u: 17, make: bocca, clear: [4072, 4150, 1] },
-  { s: 4470, u: -20, make: sanPietro },
+  { s: 170, u: 0, make: arcoCostantino, span: true, name: 'Arco di Costantino', fact: 'Del 315 d.C.: ci passi sotto!', h: 30 },
+  { bend: 0, L: 168, make: colosseo, name: 'Colosseo', fact: "L'Anfiteatro Flavio, dell'80 d.C.", h: 52 },
+  { s: 520, u: -21, make: fori, name: 'Foro Romano', fact: 'Templi, colonne e la Colonna Traiana', h: 26, clear: [440, 600, -1] },
+  { bend: 1, L: 121, make: vittoriano, name: 'Altare della Patria', fact: 'Il Vittoriano, in cima al colle', h: 50 },
+  { bend: 2, L: 120, sc: 1.45, make: carbonara, name: 'Carbonara Gigante', fact: 'Guanciale, uovo, pecorino e pepe!', h: 32 },
+  { s: 1410, u: 17, make: barcaccia },
+  { bend: 3, L: 122, make: trinita, name: 'Trinità dei Monti', fact: 'In cima alla Scalinata di piazza di Spagna', h: 40 },
+  { s: 1990, u: 24, make: fountain, name: 'Villa Borghese', fact: 'Il parco dei pini: plana!', h: 14 },
+  { bend: 4, L: 126, make: () => obelisk(24, 3.2), name: 'Piazza del Popolo', fact: "L'obelisco e le chiese gemelle", h: 36 },
+  { bend: 4, L: 160, z: -24, make: twinChurch }, { bend: 4, L: 160, z: 24, make: twinChurch },
+  { s: 2600, u: -22, make: navona, name: 'Piazza Navona', fact: 'La Fontana dei Quattro Fiumi', h: 28, clear: [2510, 2700, -1] },
+  { bend: 5, L: 122, make: pantheon, name: 'Pantheon', fact: "La cupola con l'oculo, di 2000 anni fa", h: 44 },
+  { bend: 6, L: 142, make: trevi, name: 'Fontana di Trevi', fact: 'Plana sopra e lancia una moneta!', h: 32 },
+  { s: (TIBER[0] + TIBER[1]) / 2, u: 0, make: ponte, span: true, name: "Ponte Sant'Angelo", fact: 'Gli angeli sul Tevere', h: 8, clear: [TIBER[0] - 40, TIBER[1] + 40, 0] },
+  { bend: 7, L: 118, make: castello, name: "Castel Sant'Angelo", fact: 'Il mausoleo di Adriano', h: 56 },
+  { s: 4080, u: 17, make: bocca, name: 'Bocca della Verità', fact: 'Niente bugie!', h: 14, clear: [4040, 4122, 1] },
+  { bend: 8, L: 123, make: sanPietro, name: 'San Pietro', fact: 'Il colonnato e la cupola', h: 100 },
 ];
-// the guided tour: a postcard caption, and the camera turns towards the monument as you drive past (s = where it is, side +1 left / -1 right, 0 = straight ahead)
-export const TOUR = [
-  { s: 330, side: 0, name: 'Arco di Costantino', fact: 'Arco trionfale del 315 d.C.: ci passi sotto!' },
-  { s: 662, side: 1, name: 'Colosseo', fact: "L'Anfiteatro Flavio, inaugurato nell'80 d.C." },
-  { s: 1070, side: -1, name: 'Foro Romano', fact: 'Il cuore della Roma antica e la Colonna Traiana' },
-  { s: 1215, side: 1, name: 'Carbonara Gigante', fact: 'Guanciale, uovo, pecorino e pepe: niente panna!' },
-  { s: 1460, side: -1, name: 'Altare della Patria', fact: 'Il Vittoriano, in piazza Venezia' },
-  { s: 1840, side: 0, name: 'Scalinata di Trinità dei Monti', fact: 'Su per i gradini di piazza di Spagna!' },
-  { s: 2150, side: 0, name: 'Pincio e Villa Borghese', fact: 'In cima alla scalinata: planata sui pini!' },
-  { s: 2600, side: 0, name: 'Rampe del Pincio', fact: 'Giù per gli scalini verso piazza del Popolo!' },
-  { s: 2830, side: 1, name: 'Piazza del Popolo', fact: "L'obelisco e le due chiese gemelle" },
-  { s: 3035, side: -1, name: 'Piazza Navona', fact: 'La Fontana dei Quattro Fiumi del Bernini' },
-  { s: 3115, side: 1, name: 'Pantheon', fact: "La cupola con l'oculo, da quasi 2000 anni" },
-  { s: 3365, side: -1, name: 'Fontana di Trevi', fact: 'Ci voli sopra in planata: lancia una moneta!' },
-  { s: 3540, side: 1, name: "Castel Sant'Angelo", fact: 'Il mausoleo di Adriano, con il suo angelo' },
-  { s: 3660, side: 0, name: 'Gianicolo', fact: 'Scalini e pini, con vista su tutta Roma' },
-  { s: 4112, side: 1, name: 'Bocca della Verità', fact: 'Metti la mano... ma solo se non dici bugie!' },
-  { s: 4300, side: -1, name: 'San Pietro', fact: 'Il colonnato del Bernini e la cupola di Michelangelo' },
-];
-const CLEAR = [[292, 368, 0], [1790, 2600, 0], [2760, 2900, 0], [3600, 4000, 0], [4250, 4700, 0], ...MON.filter(m => m.clear).map(m => m.clear)];
-const PARKS = [[1910, 2600], [3600, 4000], [760, 960], [4250, 4700]];
+const CLEAR = [[130, 210, 0], [1400, 2170, 0], [3760, 4000, 0], [4300, 4700, 0]];
+const PARKS = [[1530, 2170], [3830, 3930], [4380, 4800]];
 export const romaPark = s => PARKS.some(([a, b]) => s > a && s < b);
 const cleared = (s, side) => CLEAR.some(([a, b, sd]) => s > a && s < b && (sd === 0 || sd === side));
+// place everything once the Roman road exists (it is laid when the course is chosen)
+let laid = false; export const TOUR = [];
+function layout() {
+  if (laid) return; laid = true; const t = {};
+  for (const m of MON) {
+    if (m.bend !== undefined) {
+      const [b, d] = ROMA_BENDS[m.bend]; pathAt(b, t); const f = V3(Math.sin(t.h), 0, Math.cos(t.h)), l = V3(Math.cos(t.h), 0, -Math.sin(t.h));
+      m.pos = V3(t.x, 0, t.z).addScaledVector(f, m.L).addScaledVector(l, m.z || 0); m.rot = t.h - Math.PI / 2;
+      const pr = project(m.pos.x, m.pos.z, b + RB_LEN * 0.6); m.s = pr.s; m.u = pr.u; m.pos.y = heightAt(pr.s, pr.u) - 0.1;
+      CLEAR.push([b - 40, b + RB_LEN + 70, -d]); m.show = b - 190;
+    } else {
+      pathAt(m.s, t); const right = m.u < 0; m.pos = worldAt(m.s, m.u); m.pos.y = m.span ? roadY(m.s) : heightAt(m.s, m.u + (right ? -6 : 6)) - 0.1;
+      m.rot = t.h + (!m.span && right ? Math.PI : 0); if (m.clear) CLEAR.push(m.clear); m.show = m.s - 110;
+    }
+    if (m.name) TOUR.push({ name: m.name, fact: m.fact, s: m.show, anchor: m.pos.clone().add(V3(0, m.h, 0)).addScaledVector(V3(Math.cos(m.rot), 0, -Math.sin(m.rot)), m.bend !== undefined ? 25 : 12) });
+  }
+  TOUR.sort((a, b) => a.s - b.s);
+}
+export function romaLayout() { layout(); return TOUR; }
 
-function placeMon(m, extras) {
-  const g = m.make(); pathAt(m.s, extras.tmp); const right = m.u < 0;
-  const p = worldAt(m.s, m.u); g.position.set(p.x, m.span ? roadY(m.s) : heightAt(m.s, m.u + (right ? -6 : 6)) - 0.1, p.z);
-  g.rotation.y = extras.tmp.h + (!m.span && right ? Math.PI : 0);
-  if (m.offX) { const o = V3(m.offX, 0, 0).applyAxisAngle(V3(0, 1, 0), g.rotation.y); g.position.add(o); }
+function placeMon(m) {
+  const g = m.make(); g.position.copy(m.pos); g.rotation.y = m.rot; if (m.sc) g.scale.setScalar(m.sc);
   g.traverse(o => { if (o.geometry) o.userData.keep = false; });
   return g;
 }
@@ -404,7 +415,7 @@ function stairsInChunk(B, S0, S1) {
 
 // everything Roman in one chunk (yields between the heavy parts so streaming stays smooth)
 export function* romaChunk(ci, grp, extras) {
-  const r = rng(ci * 131 + 7), S0 = ci * 160, S1 = S0 + 160;
+  layout(); const r = rng(ci * 131 + 7), S0 = ci * 160, S1 = S0 + 160;
   const B = { st: new M(), lf: new M(), fa: new M(), pole: new M(), lamp: new M(), tmp: {} }, glow = [];
   stairsInChunk(B, S0, S1);
   // palazzi: a continuous street front, with a second, taller row behind
@@ -423,12 +434,22 @@ export function* romaChunk(ci, grp, extras) {
         B.st.add(BOX, mtx(p.x, top, p.z, B.tmp.h, dep + 0.9, 0.7, w + 0.9), C(0xf3eadb), 2, 1); // cornice
         B.st.add(BOX, mtx(p.x, top + 0.7, p.z, B.tmp.h, dep - 0.6, 1.2, w - 0.6), C(0xb4583a), 2, 1); // terracotta roof
         if (r() < 0.25) { const q = worldAt(sm, side * (u0 + 3)); B.lf.add(BOX, mtx(q.x, top + 1.9, q.z, B.tmp.h, 2.4, 0.8, w * 0.5), C(0x4f8a3c)); } // roof garden
+        if (!row) { // street level: a darker stone base with shop doors and striped awnings, balconies with flower boxes above
+          const gb = heightAt(sm, side * u0), q = worldAt(sm, side * (u0 - 0.3)), awn = [0xc8372d, 0x2f6fb8, 0x2f8a52, 0xe0752d, 0x7a3f8f][(r() * 5) | 0];
+          B.st.add(BOX, mtx(q.x, yb, q.z, B.tmp.h, 0.8, gb + 4.4 - yb, w - 0.1), col.clone().multiplyScalar(0.72), w / 4, 1);
+          for (let z = -w / 2 + 2.4; z < w / 2 - 1.6; z += 4.6) {
+            const d = worldAt(sm + z, side * (u0 - 0.75)), aw = worldAt(sm + z, side * (u0 - 1.4));
+            B.st.add(BOX, mtx(d.x, gb, d.z, B.tmp.h, 0.2, 3.1, 2.1), C(r() < 0.5 ? 0x3b2c22 : 0x2f4a3a));
+            if (r() < 0.6) for (let j = 0; j < 4; j++) { const a2 = worldAt(sm + z - 1.2 + j * 0.8, side * (u0 - 1.4)); B.lf.add(BOX, mtx(a2.x, gb + 3.35, a2.z, B.tmp.h, 1.9, 0.08, 0.8, 0, -side * 0.38), C(j % 2 ? 0xfaf6ee : awn)); }
+            if (r() < 0.45 && gb + 8 < top) { B.st.add(BOX, mtx(aw.x, gb + 7.2, aw.z, B.tmp.h, 1.3, 0.25, 2.6), C(0xf3eadb)); B.pole.add(BOX, mtx(worldAt(sm + z, side * (u0 - 2)).x, gb + 7.45, worldAt(sm + z, side * (u0 - 2)).z, B.tmp.h, 0.06, 0.9, 2.6), C(0x333333)); B.lf.add(BOX, mtx(aw.x, gb + 7.45, aw.z, B.tmp.h, 0.6, 0.45, 2.2), C(r() < 0.5 ? 0xff5f8a : 0xe8433a)); }
+          }
+        }
       }
     }
   }
   // street lamps on both sides: green poles with an arm over the road, a warm glow after sunset
   for (const side of [-1, 1]) for (let s = S0 + (side > 0 ? 6 : 24); s < S1; s += 36) {
-    if (inStairs(s, 3) || (s > 296 && s < 364)) continue;
+    if (inStairs(s, 3) || (s > 140 && s < 200) || tiberK(s - 4) > 0 || tiberK(s + 4) > 0) continue;
     const u = side * (ROAD_HW + 3.3), ue = side * (ROAD_HW + 1.2), p = worldAt(s, u), pe = worldAt(s, ue), pm = worldAt(s, (u + ue) / 2), y = heightAt(s, u) - 0.05; pathAt(s, B.tmp);
     B.pole.add(CYL8, mtx(p.x, y, p.z, 0, 0.16, 6.6, 0.16), C(0xffffff)); B.pole.add(BOX, mtx(pm.x, y + 6.45, pm.z, B.tmp.h, 2.3, 0.14, 0.14), C(0xffffff));
     B.lamp.add(CYL8, mtx(pe.x, y + 5.85, pe.z, 0, 0.38, 0.6, 0.38), C(0xffffff)); glow.push(pe.x, y + 6.0, pe.z);
@@ -457,14 +478,14 @@ export function* romaChunk(ci, grp, extras) {
   for (let i = 0; i < n; i++) {
     const s = S0 + r() * 160, side = r() < 0.5 ? -1 : 1, u = side * (ROAD_HW + 5 + r() * (park ? 90 : 7));
     if (!park && !cleared(s, side) && Math.abs(u) > 18) continue;
-    if (MON.some(m => Math.abs(m.s - s) < 70 && Math.sign(m.u || 1) === side && Math.abs(u) > 15 && !m.span && m.make !== fountain && m.make !== barcaccia)) continue;
-    if (Math.abs(u) < ROAD_HW + 4 || (s > 4290 && s < 4500 && side > 0)) continue;
+    if (Math.abs(u) < ROAD_HW + 4 || (s > 4290 && s < 4500 && side > 0) || tiberK(s) > 0) continue;
     const p = worldAt(s, u), y = heightAt(s, u) - 0.1;
+    if (MON.some(m => !m.span && m.make !== fountain && m.make !== barcaccia && Math.hypot(p.x - m.pos.x, p.z - m.pos.z) < (m.make === sanPietro || m.make === colosseo ? 120 : 70))) continue;
     if (r() < 0.72) pine(B, p.x, y, p.z, 0.8 + r() * 0.5, r); else cypress(B, p.x, y, p.z, 0.8 + r() * 0.5);
   }
   for (const [b, m] of [[B.st, stoneMat], [B.lf, leafMat], [B.fa, facadeMat], [B.pole, poleMat], [B.lamp, lampMat]]) { const me = b.mesh(m, m !== lampMat); if (me) grp.add(me); }
   if (glow.length) grp.add(glowPoints(glow));
   yield;
-  for (const m of MON) if (m.s >= S0 && m.s < S1) { grp.add(placeMon(m, extras)); yield; }
+  for (const m of MON) if (m.s >= S0 && m.s < S1) { grp.add(placeMon(m)); yield; }
 }
 export function disposeRoma(o) { if (o.material && !shared.includes(o.material) && o.material.dispose) o.material.dispose(); }

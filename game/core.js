@@ -74,6 +74,19 @@ const romaY = s => 20 + 12 * ramp(s, 600, 670) - 12 * sstep(1000, 1150, s) + 16 
 // up the Cordonata to the Campidoglio, up the Spanish Steps, DOWN the Pincio ramps, up and DOWN the Gianicolo
 export const STAIRS = [[600, 670], [1450, 1530], [2170, 2260], [3760, 3830], [3930, 4000]];
 export const TIBER = [3412, 3488]; // the river under Ponte Sant'Angelo
+// tunnels: a rock gallery on the climb of every headland (coast), a gallery under the Campidoglio (Rome)
+export function tunnelsIn(a, b) { if (THEME === 'roma') return [[1005, 1105]].filter(t => t[1] > a && t[0] < b);
+  const out = []; for (let n = Math.floor(a / 2400) - 1; n <= Math.floor(b / 2400) + 1; n++) { const t = [n * 2400 + 820, n * 2400 + 945]; if (n >= 0 && t[1] > a && t[0] < b) out.push(t); } return out; }
+export const inTunnel = (s, pad = 0) => tunnelsIn(s - pad, s + pad).length > 0;
+// turns a colour texture into a matching normal map (bright = high), so cobbles, bricks and rock catch the light
+export function normalFrom(tex, k = 2.5) {
+  const src = tex.image, w = src.width, h = src.height, d = src.getContext('2d').getImageData(0, 0, w, h).data;
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'), o = g.createImageData(w, h);
+  const L = (x, y) => { x = (x + w) % w; y = (y + h) % h; const i = (y * w + x) * 4; return (d[i] + d[i + 1] + d[i + 2]) / 765; };
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const dx = (L(x + 1, y) - L(x - 1, y)) * k, dy = (L(x, y + 1) - L(x, y - 1)) * k, l = Math.hypot(dx, dy, 1), i = (y * w + x) * 4;
+    o.data[i] = (-dx / l * 0.5 + 0.5) * 255; o.data[i + 1] = (dy / l * 0.5 + 0.5) * 255; o.data[i + 2] = (1 / l * 0.5 + 0.5) * 255; o.data[i + 3] = 255; }
+  g.putImageData(o, 0, 0); const t = new THREE.CanvasTexture(c); t.wrapS = tex.wrapS; t.wrapT = tex.wrapT; t.anisotropy = tex.anisotropy; return t;
+}
 export const tiberK = s => THEME === 'roma' ? sstep(TIBER[0] - 6, TIBER[0] + 8, s) * sstep(TIBER[1] + 6, TIBER[1] - 8, s) : 0;
 export const roadY = s => THEME === 'roma' ? romaY(s) : coastY(s);
 export function inStairs(s, pad = 0) { if (THEME !== 'roma') return false; for (const [a, b] of STAIRS) if (s > a - pad && s < b + pad) return true; return false; }

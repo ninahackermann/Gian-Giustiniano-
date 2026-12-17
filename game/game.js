@@ -1018,6 +1018,9 @@ function frame(now) {
   water.position.set(Math.round(camera.position.x / 50) * 50, 0, Math.round(camera.position.z / 50) * 50);
   floor.position.x = camera.position.x; floor.position.z = camera.position.z;
   { let dp = 0; for (let k = -3; k <= 8; k++) dp = Math.max(dp, seaDip(st.s + k * 60)); floor.position.y = dp > 0 ? -60 : -5; }
+  // passers-by wave when the car comes close
+  for (const [, g] of chunks) { const pl = g.userData.people; if (!pl) continue; for (const pp of pl) { const d = pp.userData.s - st.s, near = d > -25 && d < 70, a = pp.userData.arm;
+    a.rotation.z = lerp(a.rotation.z, near ? 2.55 + 0.42 * Math.sin(T * 9 + pp.userData.ph) : 0.06, 1 - Math.exp(-dt * (near ? 10 : 3))); } }
   // Visita Roma: a small name tag floats above each monument as it comes into view, for about a second and a half
   if (THEME === 'roma' && phase === 'race') { const T0 = romaLayout(); while (tourI < T0.length && st.s >= T0[tourI].s) { const m = T0[tourI++]; if (st.s - m.s < 60) tag = { m, t: 0 }; } } else if (phase !== 'race') { tourI = 0; tag = null; }
   { const el = $('postcard'); if (tag) { tag.t += dt; _hp.copy(tag.m.anchor).project(camera);

@@ -1,7 +1,8 @@
 // Visita Roma: palazzi along the road, umbrella pines and cypresses in the parks, staircases on the road
 // and the great monuments, all built from simple shapes and merged per chunk so they stream fast.
 import * as THREE from 'three';
-import { rng, clamp, sstep, lerp, worldAt, pathAt, roadY, heightAt, ROAD_HW, STAIRS, STEP_H, isMobile, renderer, inStairs, ROMA_BENDS, RB_LEN, project, TIBER, tiberK } from './core.js';
+import { makePerson, facingRoad } from './people.js';
+import { rng, clamp, sstep, lerp, worldAt, pathAt, roadY, heightAt, ROAD_HW, STAIRS, STEP_H, isMobile, renderer, inStairs, ROMA_BENDS, RB_LEN, project, TIBER, tiberK, inTunnel, normalFrom } from './core.js';
 function canvasTex(w, h, draw, rep = false) { // (own copy: world.js imports this module)
   const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; }
@@ -38,8 +39,8 @@ const trajanTex = canvasTex(256, 256, (g, w, h) => {
   for (let k = -2; k < 4; k++) { g.save(); g.translate(0, k * 64); g.transform(1, -0.25, 0, 1, 0, 0); g.fillStyle = 'rgba(110,100,85,.45)'; g.fillRect(0, 60, w, 4);
     for (let i = 0; i < 26; i++) { g.fillStyle = `rgba(90,80,70,${rnd(.15, .4)})`; g.fillRect(i * 10 + rnd(0, 4), 22 + rnd(0, 20), 4, 26); } g.restore(); }
 }, true);
-const stoneMat = new THREE.MeshStandardMaterial({ map: stoneTex, vertexColors: true, roughness: 0.82 });
-const facadeMat = new THREE.MeshStandardMaterial({ map: facadeTex, vertexColors: true, roughness: 0.9 });
+const stoneMat = new THREE.MeshStandardMaterial({ map: stoneTex, normalMap: normalFrom(stoneTex, 3), vertexColors: true, roughness: 0.82 });
+const facadeMat = new THREE.MeshStandardMaterial({ map: facadeTex, normalMap: normalFrom(facadeTex, 4), vertexColors: true, roughness: 0.9 });
 const columnMat = new THREE.MeshStandardMaterial({ map: columnTex, vertexColors: true, roughness: 0.7 });
 const trajanMat = new THREE.MeshStandardMaterial({ map: trajanTex, roughness: 0.8 });
 const bronzeMat = new THREE.MeshStandardMaterial({ color: 0x4f7d64, metalness: 0.65, roughness: 0.38 });
@@ -449,7 +450,7 @@ export function* romaChunk(ci, grp, extras) {
   }
   // street lamps on both sides: green poles with an arm over the road, a warm glow after sunset
   for (const side of [-1, 1]) for (let s = S0 + (side > 0 ? 6 : 24); s < S1; s += 36) {
-    if (inStairs(s, 3) || (s > 140 && s < 200) || tiberK(s - 4) > 0 || tiberK(s + 4) > 0) continue;
+    if (inStairs(s, 3) || (s > 140 && s < 200) || tiberK(s - 4) > 0 || tiberK(s + 4) > 0 || inTunnel(s, 6)) continue;
     const u = side * (ROAD_HW + 3.3), ue = side * (ROAD_HW + 1.2), p = worldAt(s, u), pe = worldAt(s, ue), pm = worldAt(s, (u + ue) / 2), y = heightAt(s, u) - 0.05; pathAt(s, B.tmp);
     B.pole.add(CYL8, mtx(p.x, y, p.z, 0, 0.16, 6.6, 0.16), C(0xffffff)); B.pole.add(BOX, mtx(pm.x, y + 6.45, pm.z, B.tmp.h, 2.3, 0.14, 0.14), C(0xffffff));
     B.lamp.add(CYL8, mtx(pe.x, y + 5.85, pe.z, 0, 0.38, 0.6, 0.38), C(0xffffff)); glow.push(pe.x, y + 6.0, pe.z);
@@ -457,7 +458,7 @@ export function* romaChunk(ci, grp, extras) {
   // market stalls with striped awnings on the pavement, between the railing and the houses
   for (let i = 0; i < 2; i++) {
     const s = S0 + 15 + r() * 130, side = r() < 0.5 ? -1 : 1, awn = [0xd8362f, 0x2f7fd8, 0x2fa05a, 0xe0752d][(r() * 4) | 0];
-    if (r() < 0.4 || cleared(s, side) || inStairs(s, 10) || romaPark(s)) continue;
+    if (r() < 0.4 || cleared(s, side) || inStairs(s, 10) || romaPark(s) || inTunnel(s, 10)) continue;
     pathAt(s, B.tmp); const u = side * 17.6, p = worldAt(s, u), y = heightAt(s, u) - 0.05;
     B.st.add(BOX, mtx(p.x, y, p.z, B.tmp.h, 2.2, 1.1, 3.6), C(0x9a6a3e));
     for (const [dx, dz] of [[-1, -1.7], [-1, 1.7], [1, -1.7], [1, 1.7]]) { const q = worldAt(s + dz, u + dx); B.pole.add(CYL8, mtx(q.x, y, q.z, 0, 0.06, 2.7, 0.06), C(0xffffff)); }
@@ -467,7 +468,7 @@ export function* romaChunk(ci, grp, extras) {
   // street life on the pavement: parked scooters, café tables under umbrellas, terracotta pots with flowers and lemon trees
   for (let i = 0; i < 7; i++) {
     const s = S0 + 6 + r() * 148, side = r() < 0.5 ? -1 : 1, kind = r();
-    if (cleared(s, side) || inStairs(s, 8) || romaPark(s) || tiberK(s) > 0) continue;
+    if (cleared(s, side) || inStairs(s, 8) || romaPark(s) || tiberK(s) > 0 || inTunnel(s, 10)) continue;
     pathAt(s, B.tmp); const h = B.tmp.h, P = (ds, du, dy = 0) => { const q = worldAt(s + ds, side * du); return [q.x, heightAt(s, side * 17) - 0.05 + dy, q.z]; };
     if (kind < 0.4) { // a row of scooters
       for (let j = 0; j < 2 + ((r() * 3) | 0); j++) { const c = C([0x9fe0c9, 0xd8362f, 0xf3e3c0, 0x7ec8e3, 0xffd23f][(r() * 5) | 0]), ds = j * 1.3, ry = h + side * 1.2;
@@ -483,6 +484,11 @@ export function* romaChunk(ci, grp, extras) {
         else B.lf.add(BALL, mtx(x, y + 0.85, z, 0, 0.55, 0.4, 0.55), C(r() < 0.5 ? 0xff5f8a : 0xe8433a)); }
     }
   }
+  // Romans and tourists on the pavement, waving at the car
+  grp.userData.people ||= [];
+  for (let i = 0; i < Math.round(4 * (isMobile ? 0.7 : 1)); i++) { const s = S0 + r() * 160, side = r() < 0.5 ? -1 : 1, u = side * (16.2 + r() * 1.6);
+    if (inStairs(s, 4) || tiberK(s) > 0 || inTunnel(s, 12) || romaPark(s) && r() < 0.5) continue;
+    const pp = makePerson(r), q = worldAt(s, u); pathAt(s, B.tmp); pp.position.set(q.x, heightAt(s, u) - 0.05, q.z); pp.rotation.y = facingRoad(B.tmp.h, side) + (r() - 0.5) * 0.6; pp.userData.s = s; grp.add(pp); grp.userData.people.push(pp); }
   // Trastevere: washing lines strung across the street
   for (let s = Math.max(S0, 4000) + 4; s < Math.min(S1, 4250); s += 15) {
     if (cleared(s, 1) || cleared(s, -1)) continue;
@@ -497,7 +503,7 @@ export function* romaChunk(ci, grp, extras) {
   for (let i = 0; i < n; i++) {
     const s = S0 + r() * 160, side = r() < 0.5 ? -1 : 1, u = side * (ROAD_HW + 5 + r() * (park ? 90 : 7));
     if (!park && !cleared(s, side) && Math.abs(u) > 18) continue;
-    if (Math.abs(u) < ROAD_HW + 4 || (s > 4290 && s < 4500 && side > 0) || tiberK(s) > 0) continue;
+    if (Math.abs(u) < ROAD_HW + 4 || (s > 4290 && s < 4500 && side > 0) || tiberK(s) > 0 || (Math.abs(u) < 24 && inTunnel(s, 8))) continue;
     const p = worldAt(s, u), y = heightAt(s, u) - 0.1;
     if (MON.some(m => !m.span && m.make !== fountain && m.make !== barcaccia && Math.hypot(p.x - m.pos.x, p.z - m.pos.z) < (m.make === sanPietro || m.make === colosseo ? 120 : 70))) continue;
     if (r() < 0.72) pine(B, p.x, y, p.z, 0.8 + r() * 0.5, r); else cypress(B, p.x, y, p.z, 0.8 + r() * 0.5);

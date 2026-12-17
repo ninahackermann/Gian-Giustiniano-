@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { renderer, scene, C, rng, vnoise, fbm, lerp, clamp, sstep, isMobile, DS, PX, PZ, PH, ensure, pathAt, worldAt, roadY, heightAt, beachW, ROAD_HW, CHASM, chasmChunk, chasmK, seaDip, hillY, THEME, inStairs, flatAt, duneK } from './core.js';
+import { renderer, scene, C, rng, vnoise, fbm, lerp, clamp, sstep, isMobile, DS, PX, PZ, PH, ensure, pathAt, worldAt, roadY, heightAt, beachW, ROAD_HW, CHASM, chasmChunk, chasmK, seaDip, hillY, THEME, inStairs, flatAt, duneK, tunnelsIn, inTunnel, normalFrom } from './core.js';
+import { makePerson, facingRoad } from './people.js';
 import { romaChunk, romaPark, romaNight } from './roma.js';
 const RD = ROAD_HW - 4.75;
 
@@ -99,7 +100,8 @@ leafMat.onBeforeCompile = sh => {
   sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n normal = normalize(vNormal);')
     .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * 0.09;');
 };
-export const roadMat = new THREE.MeshStandardMaterial({ map: roadTex, roughness: 0.9, metalness: 0 });
+const roadN = normalFrom(roadTex, 3);
+export const roadMat = new THREE.MeshStandardMaterial({ map: roadTex, normalMap: roadN, roughness: 0.9, metalness: 0 });
 // under the sea the asphalt gives way to rippled sand (blended per vertex)
 roadMat.onBeforeCompile = sh => {
   sh.uniforms.tS = { value: sandTex };
@@ -120,7 +122,8 @@ terrainMat.onBeforeCompile = sh => {
     vec4 w = vTw / max(0.001, vTw.x+vTw.y+vTw.z+vTw.w);
     diffuseColor.rgb *= cg*w.x*1.6 + cs*w.y*1.2 + cr*w.z*1.7 + cj*w.w*1.25;`);
 };
-export const rockMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, map: rockTex });
+const rockN = normalFrom(rockTex, 4);
+export const rockMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, map: rockTex, normalMap: rockN });
 
 // ---------- geometry builder ----------
 const fencePost = new THREE.CylinderGeometry(0.09, 0.11, 0.9, 6, 1, true).toNonIndexed(), fenceRail = new THREE.BoxGeometry(0.12, 0.28, 1).toNonIndexed(); // pre-flattened: chunks build faster
@@ -368,10 +371,11 @@ export function* buildChunkSteps(ci, extras) {
   for (const g of [tg, rg]) { g.computeVertexNormals(); const n = g.attributes.normal; let sum = 0; for (let i = 0; i < n.count; i++) sum += n.getY(i); if (sum < 0) { const ix = g.index.array; for (let i = 0; i < ix.length; i += 3) { const t = ix[i + 1]; ix[i + 1] = ix[i + 2]; ix[i + 2] = t; } g.computeVertexNormals(); } }
   const terr = new THREE.Mesh(tg, terrainMat); terr.receiveShadow = true; grp.add(terr);
   const road = new THREE.Mesh(rg, roadMat); road.receiveShadow = true; grp.add(road);
+  for (const [ta, tb] of tunnelsIn(i0 * DS, i1 * DS)) grp.add(tunnelMesh(ta, tb, Math.max(ta, i0 * DS), Math.min(tb, i1 * DS)));
   // track-side barrier: bamboo posts with red and white rails, like a kart circuit (not across chasms or under the sea)
   { const FB = new Builder(), m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), FU = ROAD_HW + 4.6;
     const postC = C(THEME === 'roma' ? 0xeadfc8 : 0xc9a55a), railC = THEME === 'roma' ? [C(0x2c3a33), C(0x334238)] : [C(0xe0352b), C(0xf6f4ee)]; // Rome: travertine posts and dark iron rails
-    for (let i = i0; i < i1; i += 2) { const s0 = i * DS, s1 = s0 + 2 * DS; if (chasmK(s0, 6) || chasmK(s1, 6) || seaDip(s0) > 0.05 || seaDip(s1) > 0.05 || inStairs(s0, 4) || inStairs(s1, 4)) continue;
+    for (let i = i0; i < i1; i += 2) { const s0 = i * DS, s1 = s0 + 2 * DS; if (chasmK(s0, 6) || chasmK(s1, 6) || seaDip(s0) > 0.05 || seaDip(s1) > 0.05 || inStairs(s0, 4) || inStairs(s1, 4) || inTunnel(s0, 2) || inTunnel(s1, 2)) continue;
       for (const sd of [-1, 1]) { const u = sd * FU, a0 = worldAt(s0, u), a1 = worldAt(s1, u), y0 = roadY(s0), y1 = roadY(s1);
         const g0 = heightAt(s0, u); if (g0 < y0 - 1.2 || g0 > y0 + 1.2) continue;
         m.compose(V3(a0.x, y0 + 0.45, a0.z), q.identity(), V3(1, 1, 1)); FB.geo(fencePost, m, postC);
@@ -395,7 +399,7 @@ export function* buildChunkSteps(ci, extras) {
   yield;
   // vegetation
   const S = new Builder(), L = new Builder();
-  const put = (tpl, s, u, sc, rot) => { const p = worldAt(s, u), y = heightAt(s, u) - 0.06; if (y < 0.15 && (seaDip(s) > 0 || chasmK(s, 8))) return; const m = mat4(p.x, y, p.z, rot ?? r() * 6.28, sc); S.append(tpl.S, m); L.append(tpl.L, m); };
+  const put = (tpl, s, u, sc, rot) => { const p = worldAt(s, u), y = heightAt(s, u) - 0.06; if (y < 0.15 && (seaDip(s) > 0 || chasmK(s, 8))) return; if (Math.abs(u) < 32 && inTunnel(s, 12)) return; const m = mat4(p.x, y, p.z, rot ?? r() * 6.28, sc); S.append(tpl.S, m); L.append(tpl.L, m); };
   for (let i = 0; i < 9; i++) { const s = rs(), u = 11 + RD + r() * 20; pathAt(s, extras.tmp); put(pick(T.palm), s, u, 0.85 + r() * 0.45, extras.tmp.h + Math.PI / 2 + (r() - 0.5) * 1.2); }
   for (let i = 0; i < 8; i++) { const s = rs(), u = -(10 + RD + r() * 7); pathAt(s, extras.tmp); put(pick(T.palm), s, u, 0.85 + r() * 0.4, extras.tmp.h - Math.PI / 2 + (r() - 0.5) * 1.2); }
   for (let i = 0; i < Math.round(105 * QV); i++) { const s = rs(), u = -(16 + RD + Math.pow(r(), 0.9) * 124); put(r() < 0.18 ? pick(T.palm) : pick(T.tree), s, u, 1.0 + r() * 1.0); }
@@ -426,6 +430,11 @@ export function* buildChunkSteps(ci, extras) {
       for (let i = 0; i < 2; i++) { const s = rs(), u = bw - 2 - r() * 10; if (ok(s, u)) { const A = at(s, u, r() * 6); P.geo(BG.board, A.m(0, 0.9, 0, [0, 0, (r() - 0.5) * 0.3], [0.32, 1.15, 0.07]), C(pick(cols))); } }
       if (duneK(S0 + 80) > 0.5) for (let i = 0; i < Math.round(60 * QV); i++) { const s = rs(), u = -(12 + RD + r() * 45); put(pick(T.dry), s, u, 0.8 + r() * 0.9); } // beach grass on the dunes
     }
+    // people: sunbathers on the beach and fans behind the barrier, who wave as you go by
+    if (THEME !== 'roma') { grp.userData.people ||= [];
+      const add = (s, u, beach) => { const pp = makePerson(r, beach), q = worldAt(s, u); pathAt(s, extras.tmp); pp.position.set(q.x, heightAt(s, u) - 0.05, q.z); pp.rotation.y = facingRoad(extras.tmp.h, Math.sign(u)) + (r() - 0.5) * 0.5; pp.userData.s = s; grp.add(pp); grp.userData.people.push(pp); };
+      for (let i = 0; i < Math.round(3 * QB); i++) { const s = rs(), u = bw - 4 - r() * 10; if (ok(s, u)) add(s, u, true); }
+      for (let i = 0; i < Math.round(3 * QB); i++) { const s = rs(), u = -(16.4 + r() * 2.5); if (Math.abs(heightAt(s, u) - roadY(s)) < 1.3 && !inTunnel(s, 16) && !seaDip(s) && !chasmK(s, 20)) add(s, u, false); } }
     if (P.p.length) { const pm = new THREE.Mesh(P.build(), fenceMat); pm.castShadow = true; pm.receiveShadow = true; grp.add(pm); } }
   const sm = new THREE.Mesh(S.build(), solidMat); sm.castShadow = true; sm.receiveShadow = true; grp.add(sm);
   const lm = new THREE.Mesh(L.build(), leafMat); lm.castShadow = true; lm.receiveShadow = true; grp.add(lm);
@@ -496,6 +505,43 @@ export function* buildChunkSteps(ci, extras) {
     if (r() < 0.6 && !isChasm) { const s = S0 + 40 + r() * 40, u = (r() - 0.5) * 10; const m = extras.makePad(); const p = worldAt(s, u); pathAt(s, extras.tmp); m.position.set(p.x, roadY(s) + 0.045, p.z); m.rotation.y = extras.tmp.h; grp.add(m); grp.userData.items.push({ kind: 'pad', m, s, u }); }
   }
   scene.add(grp); return grp;
+}
+
+// ---------- tunnels ----------
+const tunStoneTex = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#d8c6a4'; g.fillRect(0, 0, w, h);
+  for (let y = 0; y < h; y += 32) for (let x = ((y / 32) % 2) * 32 - 32; x < w; x += 64) { const v = rnd(-14, 14) | 0; g.fillStyle = `rgb(${216 + v},${198 + v},${164 + v})`; g.fillRect(x + 2, y + 2, 60, 28); }
+  for (let i = 0; i < 3000; i++) { g.fillStyle = `rgba(90,70,50,${rnd(0.04, 0.14)})`; g.fillRect(rnd(0, w), rnd(0, h), rnd(1, 3), rnd(1, 3)); } }, true);
+const tunRockMat = new THREE.MeshStandardMaterial({ map: rockTex, normalMap: rockN, color: 0xa39a8e, roughness: 0.95, side: THREE.DoubleSide });
+const tunRomaMat = new THREE.MeshStandardMaterial({ map: tunStoneTex, normalMap: normalFrom(tunStoneTex, 4), color: 0xc9bca6, roughness: 0.85, side: THREE.DoubleSide });
+const tunLampMat = new THREE.MeshStandardMaterial({ color: 0xfff0c8, emissive: 0xffb04a, emissiveIntensity: 2.4 });
+const tpT = {};
+function tunnelMesh(A, B, a, b) {
+  const roma = THEME === 'roma', Rw = 14.4, Hh = roma ? 8.6 : 9.6, NT = 16, g = new THREE.Group();
+  const rows = []; for (let s = a; s < b; s += DS) rows.push(s); rows.push(b);
+  const shell = (outer) => {
+    const pos = [], uv = [], idx = [], K0 = outer && !roma ? -3 : 0, K1 = outer && !roma ? NT + 3 : NT, nk = K1 - K0 + 1;
+    rows.forEach(s => { pathAt(s, tpT); const lx = Math.cos(tpT.h), lz = -Math.sin(tpT.h), ry = roadY(s);
+      for (let k = K0; k <= K1; k++) { const th = k / NT * Math.PI, cu = Math.cos(th), su = Math.sin(th), e = outer && roma ? 0.12 : 0.55;
+        let u = Math.sign(cu) * Math.pow(Math.abs(cu), e), y = Math.sign(su) * Math.pow(Math.abs(su), 0.6);
+        if (outer) { const n = roma ? 0 : fbm(s * 0.05, k * 0.4) * 0.5 + 0.5; u *= Rw + (roma ? 2.6 : 3.5 + 6 * n); y = ry - 0.4 + y * (Hh + (roma ? 2.6 : 5 + 9 * n)); }
+        else { u *= Rw; y = ry - 0.4 + y * (Hh + 0.4); }
+        pos.push(tpT.x + lx * u, y, tpT.z + lz * u); uv.push(k / NT * 6, s / 8); } });
+    for (let j = 0; j < rows.length - 1; j++) for (let k = 0; k < nk - 1; k++) { const p0 = j * nk + k, p1 = p0 + 1, p2 = p0 + nk, p3 = p2 + 1; idx.push(p0, p2, p1, p1, p2, p3); }
+    return { pos, uv, idx, nk, K0 };
+  };
+  const inner = shell(false), outer = shell(true), mat = roma ? tunRomaMat : tunRockMat;
+  for (const sh of [inner, outer]) { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(sh.pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(sh.uv, 2)); geo.setIndex(sh.idx); geo.computeVertexNormals();
+    const m = new THREE.Mesh(geo, mat); m.castShadow = true; m.receiveShadow = true; g.add(m); }
+  // portals: close the gap between the vault and the outer shell at each mouth
+  for (const [s, j] of [[A, 0], [B, rows.length - 1]]) { if ((j === 0 && a !== A) || (j && b !== B)) continue;
+    const pos = [], uv = [], idx = []; for (let k = 0; k <= NT; k++) { const io = (j * inner.nk + k) * 3, oo = (j * outer.nk + k - outer.K0) * 3; pos.push(...inner.pos.slice(io, io + 3), ...outer.pos.slice(oo, oo + 3)); uv.push(k / NT * 6, 0, k / NT * 6, 1.2); if (k < NT) { const q = k * 2; idx.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); } }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
+    const m = new THREE.Mesh(geo, mat); m.castShadow = true; g.add(m); }
+  // warm lamps along both sides of the vault
+  const LB = new Builder(), lg = new THREE.BoxGeometry(0.45, 0.28, 1.8);
+  for (let s = Math.ceil(a / 9) * 9; s < b; s += 9) { pathAt(s, tpT); const ry = roadY(s); for (const sd of [-1, 1]) { const u = sd * (Rw - 0.7), p = worldAt(s, u); LB.geo(lg, new THREE.Matrix4().compose(V3(p.x, ry + Hh * 0.62, p.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, tpT.h, sd * 0.5)), V3(1, 1, 1)), C(0xffffff)); } }
+  if (LB.p.length) g.add(new THREE.Mesh(LB.build(), tunLampMat));
+  return g;
 }
 
 // ---------- water ----------
@@ -569,7 +615,7 @@ export const sky = new THREE.Mesh(new THREE.SphereGeometry(8000, 32, 16), skyMat
 export const sunDir = V3();
 export const sun = new THREE.DirectionalLight(0xfff1dc, 3.2);
 sun.castShadow = true;
-sun.shadow.mapSize.set(isMobile ? 1024 : 4096, isMobile ? 1024 : 4096);
+sun.shadow.mapSize.set(isMobile ? 2048 : 4096, isMobile ? 2048 : 4096);
 { const c = sun.shadow.camera; const E = isMobile ? 30 : 45; c.left = -E; c.right = E; c.top = E; c.bottom = -E; c.near = 1; c.far = 300; }
 sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.05; sun.shadow.radius = 3;
 scene.add(sun, sun.target);
@@ -646,9 +692,10 @@ const cobbleTex = canvasTex(512, 1024, (g, w, h) => { // sampietrini: small dark
   for (let y = 0; y < h + 20; y += 15) for (let x = (y / 15 % 2) * 8; x < w + 16; x += 16) { const v = rnd(70, 115) | 0; g.fillStyle = `rgb(${v},${v - 3},${v - 8})`; g.beginPath(); g.roundRect(x + rnd(-1, 1), y + rnd(-1, 1), 13.5, 12.5, 3); g.fill(); g.fillStyle = 'rgba(255,255,255,.07)'; g.fillRect(x + 2, y + 2, 8, 3); }
   for (let y = 0; y < h; y += 64) { g.fillStyle = (y / 64) % 2 ? '#f6f1e6' : '#f08a24'; g.fillRect(0, y, w * 0.035, 64); g.fillRect(w * 0.965, y, w * 0.035, 64); } // orange and white kerbs
 }, true);
+const cobbleN = normalFrom(cobbleTex, 5);
 export function applyTheme(t) {
   const roma = t === 'roma'; water.visible = !roma;
   floor.material.color.set(roma ? 0x9c9a74 : 0x0b3352); floor.position.y = roma ? 19.4 : -5;
-  roadMat.map = roma ? cobbleTex : roadTex; roadMat.needsUpdate = true;
+  roadMat.map = roma ? cobbleTex : roadTex; roadMat.normalMap = roma ? cobbleN : roadN; roadMat.normalScale.setScalar(roma ? 1.4 : 0.8); roadMat.needsUpdate = true;
   for (const m of farHills.children) m.visible = true;
 }

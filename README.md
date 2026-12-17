@@ -134,3 +134,9 @@ Le spighe di miglio brillano e suonano come monete quando le prendi. I cubi **?*
 ## Aggiornamento: grafica più ricca
 - **Isola:** cordoli bianchi e rossi da pista ai bordi della strada; la costa scende con una scogliera fino a una spiaggia piatta, con ombrelloni colorati, lettini e asciugamani, chioschi tiki con sgabelli, torrette del bagnino e tavole da surf; erba da spiaggia sulle dune.
 - **Roma:** Vespe parcheggiate, tavolini dei caffè con ombrellone, vasi di terracotta con fiori e alberi di limoni; meno foschia, così i monumenti lontani si vedono meglio.
+
+## Aggiornamento: gallerie, passanti e rilievi realistici
+- **Galleria nella roccia sull'isola:** a metà della salita del promontorio si entra in un tunnel di roccia illuminato da lampade calde; si esce in cima, dritti verso la cresta del salto, con il mare sotto.
+- **Galleria sotto il Campidoglio a Roma:** una volta di travertino illuminata; all'uscita appare la Carbonara Gigante.
+- **Passanti che salutano:** romani e turisti sui marciapiedi, bagnanti in spiaggia e tifosi dietro la ringhiera alzano il braccio e salutano quando arrivi.
+- **Rilievo vero (normal map):** sampietrini, asfalto, roccia, pietra e facciate ora hanno rilievo e prendono la luce; ombre più definite anche sul telefono.

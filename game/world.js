@@ -121,7 +121,7 @@ terrainMat.onBeforeCompile = sh => {
 export const rockMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, map: rockTex });
 
 // ---------- geometry builder ----------
-const fencePost = new THREE.CylinderGeometry(0.09, 0.11, 0.9, 6), fenceRail = new THREE.BoxGeometry(0.12, 0.28, 1);
+const fencePost = new THREE.CylinderGeometry(0.09, 0.11, 0.9, 6, 1, true).toNonIndexed(), fenceRail = new THREE.BoxGeometry(0.12, 0.28, 1).toNonIndexed(); // pre-flattened: chunks build faster
 const fenceMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 });
 export class Builder {
   constructor() { this.p = []; this.n = []; this.c = []; this.s = []; this.uv = []; }
@@ -319,7 +319,9 @@ export const CH = 40; // samples per chunk -> 160 m
 export const chunks = new Map();
 const COLS = [112, 95, 82, 70, 60, 52, 45, 39, 34, 29.5, 25.5, 22, 18.5, 15.5, 13, 10.8, 8.8, 7, 5.0, -5.0, -6.5, -8.2, -10, -12, -14.5, -17.5, -21, -25, -30, -36, -43, -51, -60, -70, -81, -93, -106, -122, -140].map(u => Math.abs(u) <= 22 ? u + Math.sign(u) * RD : u);
 const millets = []; export const pads = [];
-export function buildChunk(ci, extras) {
+// chunks are built in small steps spread over several frames, so streaming the road never causes a hitch
+export function buildChunk(ci, extras) { const it = buildChunkSteps(ci, extras); let r; while (!(r = it.next()).done); return r.value; }
+export function* buildChunkSteps(ci, extras) {
   const r = rng(ci * 7919 + 13), grp = new THREE.Group();
   const i0 = ci * CH, i1 = i0 + CH; ensure(i1 + 1);
   // terrain
@@ -347,6 +349,7 @@ export function buildChunk(ci, extras) {
   const NC = COLS.length;
   for (let i = 0; i < CH; i++) for (let j = 0; j < NC - 1; j++) { const a = i * NC + j, b = a + 1, c = a + NC, d = c + 1; idx.push(a, c, b, b, c, d); }
   const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.Float32BufferAttribute(tp, 3)); tg.setAttribute('color', new THREE.Float32BufferAttribute(tc, 3)); tg.setAttribute('tw', new THREE.Float32BufferAttribute(tw, 4)); tg.setIndex(idx);
+  yield;
   // road
   const rp = [], ruv = [], ri = [], rsd = [], RW = ROAD_HW;
   for (let i = i0; i <= i1; i++) { const s = i * DS, h = PH[i], lx = Math.cos(h), lz = -Math.sin(h), y = roadY(s) + 0.02, sk = sstep(0.12, 0.45, seaDip(s)); rp.push(PX[i] + lx * RW, y, PZ[i] + lz * RW, PX[i] - lx * RW, y, PZ[i] - lz * RW); ruv.push(0, s / 16, 1, s / 16); rsd.push(sk, sk); }
@@ -365,6 +368,7 @@ export function buildChunk(ci, extras) {
         const dx = a1.x - a0.x, dz = a1.z - a0.z, L = Math.hypot(dx, dz); e.set(-Math.atan2(y1 - y0, L), Math.atan2(dx, dz), 0, 'YXZ'); q.setFromEuler(e);
         m.compose(V3((a0.x + a1.x) / 2, (y0 + y1) / 2 + 0.55, (a0.z + a1.z) / 2), q, V3(1, 1, L)); FB.geo(fenceRail, m, railC[(i >> 1) % 2]); } }
     if (FB.p.length) { const fm = new THREE.Mesh(FB.build(), fenceMat); fm.castShadow = true; fm.receiveShadow = true; grp.add(fm); } }
+  yield;
   // foam line
   const fp = [], fuv = [], fi = [];
   for (let i = i0; i <= i1; i++) {
@@ -375,6 +379,7 @@ export function buildChunk(ci, extras) {
   for (let i = 0; i < CH; i++) { const a = i * 2; fi.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
   const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.Float32BufferAttribute(fp, 3)); fg.setAttribute('uv', new THREE.Float32BufferAttribute(fuv, 2)); fg.setIndex(fi);
   grp.add(new THREE.Mesh(fg, extras.foamMat));
+  yield;
   // vegetation
   const S = new Builder(), L = new Builder();
   const put = (tpl, s, u, sc, rot) => { const p = worldAt(s, u), y = heightAt(s, u) - 0.06; if (y < 0.15 && (seaDip(s) > 0 || chasmK(s, 8))) return; const m = mat4(p.x, y, p.z, rot ?? r() * 6.28, sc); S.append(tpl.S, m); L.append(tpl.L, m); };
@@ -383,6 +388,7 @@ export function buildChunk(ci, extras) {
   for (let i = 0; i < 8; i++) { const s = rs(), u = -(10 + RD + r() * 7); pathAt(s, extras.tmp); put(pick(T.palm), s, u, 0.85 + r() * 0.4, extras.tmp.h - Math.PI / 2 + (r() - 0.5) * 1.2); }
   for (let i = 0; i < Math.round(105 * QV); i++) { const s = rs(), u = -(16 + RD + Math.pow(r(), 0.9) * 124); put(r() < 0.18 ? pick(T.palm) : pick(T.tree), s, u, 1.0 + r() * 1.0); }
   for (let i = 0; i < Math.round(40 * QV); i++) { const s = rs(), u = -(14 + RD + r() * 120); put(pick(T.bush), s, u, 2.2 + r() * 1.8); }
+  yield;
   for (let i = 0; i < Math.round(12 * QB); i++) { const s = rs(), sd = r() < 0.65 ? -1 : 1, u = sd * (RD + (sd < 0 ? 9 + r() * 7 : 9.8 + r() * 2)); put(r() < 0.6 ? pick(T.flower) : pick(T.bush), s, u, 0.8 + r() * 0.6); }
   for (let i = 0; i < Math.round(7 * QB); i++) { const s = rs(), u = -(10 + RD + r() * 9); put(pick(T.banana), s, u, 0.9 + r() * 0.5); }
   for (let i = 0; i < Math.round(10 * QB); i++) { const s = rs(), u = -(8.8 + RD + r() * 12); put(pick(T.fern), s, u, 0.9 + r() * 0.6); }
@@ -391,6 +397,7 @@ export function buildChunk(ci, extras) {
   for (let i = 0; i < 5; i++) { const s = rs(), u = 26 + r() * 30, p = worldAt(s, u), y = heightAt(s, u), sc = 0.5 + r() * 1.5; const rg2 = new THREE.DodecahedronGeometry(1, 1); S.geo(rg2, new THREE.Matrix4().compose(V3(p.x, y, p.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(r() * 3, r() * 3, 0)), V3(sc * 1.4, sc * 0.7, sc)), C(['#8d8475', '#6f6a60', '#a39882'][i % 3])); }
   const sm = new THREE.Mesh(S.build(), solidMat); sm.castShadow = true; sm.receiveShadow = true; grp.add(sm);
   const lm = new THREE.Mesh(L.build(), leafMat); lm.castShadow = true; lm.receiveShadow = true; grp.add(lm);
+  yield;
   // karst islands
   const nk = r() < 0.7 ? 1 + (r() * 2 | 0) : 0;
   for (let k = 0; k < nk; k++) {
@@ -399,6 +406,7 @@ export function buildChunk(ci, extras) {
     if (r() < 0.6) { const m2 = karst(ci * 37 + k, R * 0.35, H * 0.55); m2.position.set(p.x + (r() - .5) * R * 3, 0, p.z + (r() - .5) * R * 3); grp.add(m2); }
   }
   if (r() < 0.6) for (let k = 0; k < 1 + (r() * 2 | 0); k++) { const s = rs(), u = 62 + r() * 45, p = worldAt(s, u); pathAt(s, extras.tmp); const b = boat(r); b.position.set(p.x, 0, p.z); b.rotation.y = extras.tmp.h + (r() - .5) * 2; grp.add(b); boats.push(b); }
+  yield;
   // gameplay items: millet lines and boost pads
   grp.userData.items = [];
   if (ci > 0) {

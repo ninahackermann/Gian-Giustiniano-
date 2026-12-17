@@ -771,7 +771,8 @@ export function makeBot(kartCol, variety) {
   const wheels = [];
   for (const x of [-0.98, 0.98]) for (const z of [-1.2, 1.25]) { const w = new THREE.Group(); w.position.set(x, 0.42, z); k.add(w); add(new THREE.CylinderGeometry(0.42, 0.42, 0.36, 18), tyre, 0, 0, 0, 0, 0, Math.PI / 2, 1, 1, 1, w); add(new THREE.CylinderGeometry(0.22, 0.22, 0.38, 12), rimM, 0, 0, 0, 0, 0, Math.PI / 2, 1, 1, 1, w); wheels.push(w); }
   const bird = plumpCockatiel(BIRD_VARIETIES[variety] || {}); bird.scale.setScalar(5.2); bird.position.set(0, 1.55, -0.3); g.add(bird);
-  g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  // only the big shapes cast shadows: keeps the frame rate up with several racers on screen
+  g.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } }); k.children[0].castShadow = true; bird.children[0].castShadow = true;
   g.userData = { bird, wings: bird.userData.wings, wheels, head: bird.userData.head };
   return g;
 }

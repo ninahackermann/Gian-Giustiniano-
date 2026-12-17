@@ -17,7 +17,7 @@ export const isMobile = matchMedia('(hover:none)').matches;
 export const C = h => new THREE.Color(h);
 
 export const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, isMobile ? 1.25 : 2));
+renderer.setPixelRatio(Math.min(devicePixelRatio, isMobile ? 1.5 : 2));
 renderer.setSize(innerWidth, innerHeight);
 // warm, saturated "kart game" look: filmic curve, then extra colour and a sunny tint
 THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }',
@@ -42,7 +42,7 @@ export function chasmChunk(ci) { const c = ci * 160 + 74; return ci > 3 && ci % 
 // a long, gentle climb up to the cliff edge and an equally gentle way down after the gap
 function cliffLift(s) { const ci = Math.round((s - 74) / 160); if (!chasmChunk(ci)) return 0; const c = ci * 160 + 74; return sstep(c - 290, c - 40, s) * sstep(c + 290, c + 50, s); }
 // rolling coastal hills (long, soft waves the landscape follows), dives under the sea and cliff tops before the chasms
-export const roadY = s => 3.4 + 1.5 * Math.sin(s * 0.0023 + 0.4) + 0.8 * Math.sin(s * 0.0049) + 0.4 * Math.sin(s * 0.0131 + 1.0) - 14 * seaDip(s) + 9 * cliffLift(s);
+export const roadY = s => 3.4 + 1.5 * Math.sin(s * 0.0023 + 0.4) + 0.8 * Math.sin(s * 0.0049) + 0.4 * Math.sin(s * 0.0131 + 1.0) - 14 * seaDip(s);
 export function chasmK(s, pad = 0) { const ci = Math.floor(s / 160); if (!chasmChunk(ci)) return 0; const d = s - ci * 160 - CHASM.off; return sstep(-pad - 0.01, 0, d) * sstep(CHASM.len + pad + 0.01, CHASM.len, d); }
 export function ensure(i) { while (PX.length <= i + 2) { const n = PX.length, s = (n - 1) * DS; const h = PH[n - 1] + pathK(s) * DS; PH.push(h); PX.push(PX[n - 1] + Math.sin(h) * DS); PZ.push(PZ[n - 1] + Math.cos(h) * DS); } }
 export function pathAt(s, out = {}) {

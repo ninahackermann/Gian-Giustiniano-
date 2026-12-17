@@ -79,3 +79,10 @@ Le spighe di miglio brillano e suonano come monete quando le prendi. I cubi **?*
 - **Quattro avversarie**: Calopsita Ancestrale, Lutina (lutino, kart giallo), Perla (perlata, kart blu) e Faccia Bianca (faccia bianca, kart verde). Corrono vicino a te e si superano a vicenda per tutta la gara; in alto vedi la tua posizione su 5 e chi ti sta davanti; a fine gara vedi la posizione d'arrivo.
 - **Uova come i gusci dei kart**: 🥚 bianco va dritto dove miri e rimbalza sulle barriere; 🥚 rosso insegue l'avversaria subito davanti (lanciato all'indietro va dritto). Le avversarie colpite girano su se stesse e rallentano. Le uova rosse escono più spesso quando sei indietro.
 - **Lancio col secondo dito**: mentre un dito guida o derapa, tocca con un altro dito: un tocco lancia dritto, scorrendo a destra o a sinistra miri, scorrendo in giù lanci all'indietro. Da tastiera: E avanti, Q indietro.
+
+## Aggiornamento: fluidità, colline e oggetti utili
+- **Più fluido:** i pezzi di strada nuovi vengono costruiti poco alla volta (un pezzetto per fotogramma) invece che tutti insieme, così non ci sono più gli scatti. Risoluzione più nitida sui telefoni moderni, che si abbassa da sola solo se serve.
+- **Niente più "falsi dossi":** tolto il rialzo prima dei crepacci; la strada ora sale e scende con colline dolci che seguono il paesaggio, e i salti si fanno solo sui trampolini turbo.
+- **🥥 Tempesta di cocchi:** colpisce in testa le avversarie vicine, che si fermano stordite per ~2 secondi (stelline e barcollamento).
+- **🌺 Scudo di petali:** una bolla rosa intorno all'auto che blocca le uova lanciate dalle avversarie.
+- **Avversarie che attaccano:** se sono dietro di te ogni tanto ti lanciano un uovo rosso; se ti prende giri su te stessa e rallenti.

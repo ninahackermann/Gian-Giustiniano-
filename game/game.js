@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { ROAD_HW, isMobile, $, lerp, clamp, sstep, renderer, scene, camera, DS, pathAt, worldAt, project, roadY, heightAt, groundAt, chasmK, chasmChunk, CHASM, seaDip } from './core.js';
-import { chunks, CH, buildChunk, boats, foamMat, water, floor, sky, clouds, sun, sunDir, waterU, swayU, applyTime, TIMES } from './world.js';
+import { chunks, CH, buildChunk, buildChunkSteps, boats, foamMat, water, floor, sky, clouds, sun, sunDir, waterU, swayU, applyTime, TIMES } from './world.js';
 import { createMusic } from './music.js';
 import { car, body, wheels, steeringWheel, flames, driver, passenger, poseArms, birds, dolphins, emit, updateParts, makeMillet, makePad, padTex, paint, boxMat, makeBox, makeGoal, makeNest, extraBirds, makeRamp, RAMP, rampTex, makeRival, makeGlider, glideTex, dolphin, makeBot } from './actors.js';
 
@@ -182,10 +182,15 @@ function land() {
 }
 function flash(text, color) { const d = $('drift'); d.textContent = text; d.style.color = color; d.style.opacity = 1; clearTimeout(flash.t); flash.t = setTimeout(() => d.style.opacity = 0, 900); }
 
+let pend = null; // the chunk being built a step per frame
 function updateChunks(buildAll) {
-  const c0 = Math.floor(st.s / DS / CH); let built = 0;
+  const c0 = Math.floor(st.s / DS / CH);
   const AHEAD = isMobile ? 5 : 7;
-  for (let c = c0 - 1; c <= c0 + AHEAD; c++) if (c >= 0 && !chunks.has(c) && (buildAll || built < 1 || Math.abs(c - c0) <= 1)) { chunks.set(c, buildChunk(c, extras)); built++; }
+  if (buildAll) pend = null;
+  if (pend) { if (pend.c < c0 - 1 || pend.c > c0 + AHEAD) pend = null; else { const urgent = Math.abs(pend.c - c0) <= 1; let r; do { r = pend.it.next(); } while (urgent && !r.done); if (r.done) { chunks.set(pend.c, r.value); pend = null; } } }
+  for (let c = c0 - 1; c <= c0 + AHEAD; c++) if (c >= 0 && !chunks.has(c) && !(pend && pend.c === c)) {
+    if (buildAll || Math.abs(c - c0) <= 1) chunks.set(c, buildChunk(c, extras)); else if (!pend) pend = { c, it: buildChunkSteps(c, extras) };
+  }
   for (const [c, g] of chunks) if (c < c0 - 2 || c > c0 + AHEAD + 1) {
     scene.remove(g); g.traverse(o => { if (o.geometry && !o.userData.keep && !o.isSprite) o.geometry.dispose(); }); chunks.delete(c);
     for (let i = boats.length - 1; i >= 0; i--) if (!boats[i].parent || !boats[i].parent.parent) boats.splice(i, 1);
@@ -236,7 +241,7 @@ function collectMillet(pos) {
 }
 
 // ---------- item boxes, three slots, frenzy ----------
-const ITEMS = [{ id: 'cocco', icon: '🥥', name: 'Cocco turbo!' }, { id: 'calamita', icon: '🧲', name: 'Calamita!' }, { id: 'ibisco', icon: '🌺', name: 'Vortice di petali!' }, { id: 'spiga', icon: '🌾', name: "Spiga d'oro!" }, { id: 'uovo', icon: '🥚', name: 'Uovo di calopsita!' }, { id: 'rosso', icon: '🥚', name: 'Uovo rosso cercatore!' }];
+const ITEMS = [{ id: 'cocco', icon: '🥥', name: 'Cocco turbo!' }, { id: 'calamita', icon: '🧲', name: 'Calamita!' }, { id: 'ibisco', icon: '🌺', name: 'Scudo di petali!' }, { id: 'spiga', icon: '🌾', name: "Spiga d'oro!" }, { id: 'uovo', icon: '🥚', name: 'Uovo di calopsita!' }, { id: 'rosso', icon: '🥚', name: 'Uovo rosso cercatore!' }];
 let slots = [null, null, null], roll = 0, rollTick = 0, rollRes = null, rollEmpty = [], frenzyT = 0, magnetT = 0, ibiscoT = 0, flyT = 0, arpT = 0, arpI = 0;
 const slotEls = [...document.querySelectorAll('#slots .sl')];
 function renderSlots() { slots.forEach((it, i) => { slotEls[i].textContent = it ? it.icon : ''; slotEls[i].classList.toggle('full', !!it); slotEls[i].classList.toggle('red', !!it && it.id === 'rosso'); }); }
@@ -263,7 +268,7 @@ function useItem(dir = 1, aim = 0) {
   const i = slots.findIndex(Boolean); if (i < 0) return;
   const it = slots[i]; slots.splice(i, 1); slots.push(null); renderSlots();
   flash(it.name, '#ffe680');
-  if (it.id === 'cocco') { st.boost = Math.max(st.boost, 1.4); boostKick = 1; beep(300, 1000, 0.35, 0.08, 'sawtooth'); cheerT = 1.2; cocoStorm = 2.8; flash('Tempesta di cocchi!', '#ffe680'); }
+  if (it.id === 'cocco') { st.boost = Math.max(st.boost, 1.4); boostKick = 1; beep(300, 1000, 0.35, 0.08, 'sawtooth'); cheerT = 1.2; cocoStorm = 2.8; flash('Tempesta di cocchi!', '#ffe680'); bots.forEach((b, i) => { if (b.on && Math.abs(b.gap) < 170) setTimeout(() => spawnCoco(b), 250 + i * 220); }); }
   if (it.id === 'calamita') { magnetT = 9; beep(400, 800, 0.4, 0.05, 'sine'); }
   if (it.id === 'ibisco') { ibiscoT = 7; beep(600, 1200, 0.5, 0.05, 'triangle'); cheerT = 1.2; for (let k = 0; k < 40; k++) emit(carW.clone().add(new THREE.Vector3(0, 1, 0)), new THREE.Vector3((Math.random() - .5) * 10, 2 + Math.random() * 5, (Math.random() - .5) * 10), [0xff5fa2, 0xff9ac4, 0xffd1e3, 0xff3b7a][k % 4], 0.8, 1.6, false, 2, 'petal'); }
   if (it.id === 'spiga') { goldRain = 1.6; cheerT = 1.2; }
@@ -302,14 +307,21 @@ function updateFlies(dt) {
 let cocoStorm = 0, cocoT = 0, goldRain = 0, goldT = 0;
 const cocoGeo = new THREE.SphereGeometry(0.45, 12, 9), cocoMat = new THREE.MeshStandardMaterial({ color: 0x6b4423, roughness: 0.95 });
 const cocos = [], loose = [];
-function spawnCoco() {
+function spawnCoco(bot) {
   let c = cocos.find(x => !x.visible); if (!c) { c = new THREE.Mesh(cocoGeo, cocoMat); c.castShadow = true; scene.add(c); cocos.push(c); }
+  if (bot) { const p = bot.mesh.position; c.position.set(p.x, p.y + 22, p.z); c.scale.setScalar(1.5); c.visible = true; c.userData = { bot, vy: -4, spin: new THREE.Vector3(Math.random(), Math.random(), Math.random()) }; return; }
+  c.scale.setScalar(1);
   const s = st.s + 25 + Math.random() * 55; let u = (Math.random() - 0.5) * 16; if (Math.abs(u - st.u) < 2) u = st.u + (u < st.u ? -2 : 2); u = clamp(u, -8, 8);
   const p = worldAt(s, u); c.position.set(p.x, roadY(s) + 16 + Math.random() * 6, p.z); c.visible = true; c.userData = { s, u, vy: 0, ground: roadY(s) + 0.3, spin: new THREE.Vector3(Math.random(), Math.random(), Math.random()) };
 }
 function updateEffects(dt) {
   if (cocoStorm > 0) { cocoStorm -= dt; cocoT -= dt; if (cocoT < 0) { cocoT = 0.09; spawnCoco(); } }
   for (const c of cocos) { if (!c.visible) continue; const u = c.userData; u.vy -= 24 * dt; c.position.y += u.vy * dt; c.rotation.x += u.spin.x * dt * 8; c.rotation.z += u.spin.z * dt * 8;
+    if (u.bot) { // aimed at a rival: follows her and bonks her on the head
+      const b = u.bot, bp = b.mesh.position; c.position.x = bp.x; c.position.z = bp.z; const top = bp.y + 2.6;
+      if (c.position.y <= top) { c.visible = false; if (b.on && !(b.stun > 0)) { b.stun = 2.2; b.mad = 3; squawk(true); beep(260, 120, 0.18, 0.1, 'square'); if (Math.abs(b.gap) < 60) flash('Cocco in testa! 🥥 ' + b.def.name, '#ffe680'); cheerT = 1.5; }
+        for (let k = 0; k < 14; k++) emit(c.position, new THREE.Vector3((Math.random() - .5) * 6, 2 + Math.random() * 3, (Math.random() - .5) * 6), k % 2 ? 0xffffff : 0x8a5a2b, 0.5, 0.7, false, 12); }
+      continue; }
     if (c.position.y <= u.ground) { c.visible = false; beep(180 + Math.random() * 60, 90, 0.12, 0.06, 'triangle');
       for (let k = 0; k < 10; k++) emit(c.position, new THREE.Vector3((Math.random() - .5) * 5, 2 + Math.random() * 3, (Math.random() - .5) * 5), k % 2 ? 0xffffff : 0x8a5a2b, 0.4, 0.6, false, 12);
       let m = loose.find(x => !x.m.visible); if (!m) { m = { m: makeMillet(true) }; scene.add(m.m); loose.push(m); }
@@ -336,7 +348,7 @@ const BOT_DEFS = [
 ];
 const bots = BOT_DEFS.map((d, k) => { const mesh = d.anc ? makeRival() : makeBot(d.kart, d.bird); mesh.visible = false; scene.add(mesh); return { def: d, k, mesh, on: false, s: 0, u: d.lane, v: 0, mad: 0, taunt: 0, hit: 0, wasAhead: true, tmp: {}, gap: 0 }; });
 const rival = bots[0].mesh, rv = bots[0];
-function rivalStart() { for (const b of bots) { Object.assign(b, { on: true, s: st.s + 10 + b.k * 7, u: b.def.lane * 0.8, v: 0, mad: 0, taunt: 0, hit: 0, wasAhead: true }); b.mesh.visible = true; } }
+function rivalStart() { for (const b of bots) { Object.assign(b, { on: true, s: st.s + 10 + b.k * 7, u: b.def.lane * 0.8, v: 0, mad: 0, taunt: 0, hit: 0, stun: 0, atk: undefined, wasAhead: true }); b.mesh.visible = true; } }
 function squawk(angry) { if (!AC) return; const t = AC.currentTime; for (let k = 0; k < (angry ? 3 : 2); k++) { const o = AC.createOscillator(), g = AC.createGain(); o.type = angry ? 'sawtooth' : 'square'; const f = angry ? 900 : 1500; o.frequency.setValueAtTime(f, t + k * 0.16); o.frequency.exponentialRampToValueAtTime(angry ? f * 0.45 : f * 1.4, t + k * 0.16 + 0.13); g.gain.setValueAtTime(0.0001, t + k * 0.16); g.gain.linearRampToValueAtTime(0.06, t + k * 0.16 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + k * 0.16 + 0.14); o.connect(g); g.connect(eng.master); o.start(t + k * 0.16); o.stop(t + k * 0.16 + 0.16); } }
 function botHop(s) { const ci = Math.floor(s / 160); if (!chasmChunk(ci)) return 0; const d = (s - ci * 160 - CHASM.off + 10) / (CHASM.len + 20); return d > 0 && d < 1 ? 28 * d * (1 - d) : 0; }
 function updateBot(b, dt) {
@@ -352,7 +364,10 @@ function updateBot(b, dt) {
     if (gap > 260) { b.s = st.s + 110 + b.k * 14; }
   } else if (phase === 'finish') target = 33;
   if (b.hit > 0) { b.hit -= dt; target = 12; }
-  b.v = lerp(b.v, target, 1 - Math.exp(-dt * (racing && b.v < 20 ? 1.6 : 0.8)));
+  if (b.stun > 0) { b.stun -= dt; target = 0; }
+  b.v = b.stun > 0 ? lerp(b.v, 0, 1 - Math.exp(-dt * 7)) : lerp(b.v, target, 1 - Math.exp(-dt * (racing && b.v < 20 ? 1.6 : 0.8)));
+  // they fight back: now and then a racer just behind you throws an egg at you
+  if (racing && raceT > 6) { b.atk = (b.atk ?? 8 + Math.random() * 10) - dt; if (b.atk <= 0) { b.atk = 11 + Math.random() * 12; if (gap < -6 && gap > -55 && !(b.stun > 0) && !(b.hit > 0)) throwEggAt(b); } }
   b.s += b.v * dt;
   let tu = b.def.lane + 2.5 * Math.sin(b.s * 0.011 + b.k * 1.3); if (Math.abs(gap) < 14) tu = st.u > b.def.lane * 0.3 ? Math.min(tu, st.u - 4.5) : Math.max(tu, st.u + 4.5);
   tu = clamp(tu, -ROAD_HW + 1.6, ROAD_HW - 1.6);
@@ -362,6 +377,7 @@ function updateBot(b, dt) {
   m3.rotation.y = b.tmp.h + Math.atan2((b.u - u0) / Math.max(dt, 1e-3), Math.max(b.v, 4)) * 0.8;
   if (b.face) m3.rotation.y += Math.PI;
   if (b.hit > 0) m3.rotation.y += (1 - b.hit / 1.6) * Math.PI * 4;
+  if (b.stun > 0) { m3.rotation.z = Math.sin(T * 14) * 0.08; if (Math.random() < 0.5) { const a = T * 8 + Math.random(); emit(m3.position.clone().add(new THREE.Vector3(Math.cos(a) * 1.1, 3.1, Math.sin(a) * 1.1)), new THREE.Vector3(0, 0.3, 0), [0xffe14d, 0xffffff][Math.random() * 2 | 0], 0.45, 0.35, true, 0, true); } } else m3.rotation.z = 0;
   for (const w of m3.userData.wheels) w.rotation.x += b.v * dt / 0.5;
   if (phase === 'finish' && Math.abs(gap) > 90) { m3.visible = false; b.on = false; }
   // overtaking: they get cross when you pass them and smug when they pass you
@@ -405,9 +421,21 @@ function throwEgg(dir, aim = 0, red = false) {
   eggs.push({ m, s: st.s + dir * 3, u: st.u, uV: aim * 9, v: dir > 0 ? Math.max(st.v, 30) + 30 : Math.max(2, st.v - 30), y: 1.4, vy: 3, life: red ? 9 : 7, dir, target, red, trail: 0 });
   beep(500, 1300, 0.18, 0.06, 'triangle'); cheerT = 1;
 }
+function throwEggAt(b) {
+  const m = new THREE.Mesh(eggGeo, redEggMat); m.castShadow = true; m.scale.setScalar(1.3); scene.add(m);
+  eggs.push({ m, s: b.s + 3, u: b.u, uV: 0, v: b.v + 20, y: 1.4, vy: 3, life: 6, dir: 1, target: null, atMe: true, red: true });
+  squawk(false); flash('⚠️ ' + b.def.name + ' ti lancia un uovo!', '#ff6b5a');
+}
 function updateEggs(dt) {
   for (let i = eggs.length - 1; i >= 0; i--) {
     const e = eggs[i]; e.life -= dt;
+    if (e.atMe) { // chasing the player
+      e.v = lerp(e.v, st.v + 18, 1 - Math.exp(-dt * 2)); e.uV = clamp((st.u - e.u) * 4, -14, 14);
+      if (Math.abs(e.s - st.s) < 2.6 && Math.abs(e.u - st.u) < 2 && st.hopY < 1.5) {
+        if (ibiscoT > 0) { flash('Protetti dai petali! 🌺', '#ff7ad9'); beep(900, 1600, 0.2, 0.06, 'triangle'); for (let k = 0; k < 22; k++) emit(e.m.position, new THREE.Vector3((Math.random() - .5) * 7, 1 + Math.random() * 3, (Math.random() - .5) * 7), [0xff5fa2, 0xff9ac4, 0xffd1e3][k % 3], 0.6, 0.8, false, 3, 'petal'); }
+        else if (phase === 'race') { if (st.drift) endDrift(); st.spin = 1.3; st.v *= 0.4; st.boost = 0; st.shake = 0.4; flash('Colpiti! 🥚', '#ff6b5a'); beep(400, 120, 0.3, 0.1, 'sawtooth'); for (let k = 0; k < 20; k++) emit(e.m.position, new THREE.Vector3((Math.random() - .5) * 7, 1 + Math.random() * 4, (Math.random() - .5) * 7), k % 3 ? 0xffd21f : 0xffffff, 0.55, 0.8, false, 8); }
+        e.life = 0; }
+    }
     if (e.target && e.target.on) { // red egg: speed up to catch its target and steer onto its lane
       const t = e.target; e.v = lerp(e.v, Math.max(t.v + 22, 50), 1 - Math.exp(-dt * 2)); e.uV = clamp((t.u - e.u) * 4, -14, 14);
     }
@@ -417,6 +445,7 @@ function updateEggs(dt) {
     const p = worldAt(e.s, e.u); e.m.position.set(p.x, (chasmK(e.s) ? roadY(e.s) : groundAt(e.s, e.u)) + e.y, p.z); e.m.rotation.x += dt * 14;
     if (e.red && Math.random() < 0.5) emit(e.m.position, new THREE.Vector3((Math.random() - .5), 0.6, (Math.random() - .5)), 0xff6a5a, 0.35, 0.4, true, 0, true);
     for (const b of bots) {
+      if (e.atMe) break;
       if (!b.on || b.hit > 0 || Math.abs(b.s - e.s) > 2.8 || Math.abs(b.u - e.u) > 2.2) continue;
       b.hit = 1.6; b.mad = 3; squawk(true); flash('Colpita! ' + b.def.icon + ' ' + b.def.name, '#ffd23f'); cheerT = 2;
       for (let k = 0; k < 26; k++) emit(e.m.position, new THREE.Vector3((Math.random() - .5) * 7, 1 + Math.random() * 4, (Math.random() - .5) * 7), k % 3 ? 0xffd21f : 0xffffff, 0.55, 0.8, false, 8, k % 4 === 0);
@@ -438,9 +467,11 @@ for (let k = 0; k < 4; k++) {
 const seaDolphins = [0, 1].map(i => { const d = dolphin(); d.visible = false; scene.add(d); return d; });
 const dome = new THREE.Mesh(new THREE.SphereGeometry(2.9, 24, 16, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshPhysicalMaterial({ color: 0xbff4ff, transparent: true, opacity: 0.16, roughness: 0.05, metalness: 0.1, clearcoat: 1, side: THREE.DoubleSide, depthWrite: false }));
 dome.scale.set(1, 0.62, 1.25); dome.position.y = 0.55; dome.visible = false; car.add(dome);
+const shield = new THREE.Mesh(new THREE.SphereGeometry(1.75, 24, 16), new THREE.MeshBasicMaterial({ color: 0xff7ab8, transparent: true, opacity: 0.14, blending: THREE.AdditiveBlending, depthWrite: false })); shield.scale.set(1.05, 0.75, 1.4); shield.position.y = 1.15; shield.visible = false; car.add(shield);
 const UW_COL = new THREE.Color(0x0a6a8c), fogKeep = { col: new THREE.Color(), d: 0 };
 let underwater = false, carWet = false, uwK = 0;
 function updateSea(dt) {
+  shield.visible = ibiscoT > 0; if (shield.visible) { shield.material.opacity = 0.1 + 0.06 * Math.sin(T * 6) + (ibiscoT < 1.5 ? 0.06 * Math.sin(T * 30) : 0); shield.rotation.y = T * 2; }
   const dip = seaDip(st.s);
   uwK = lerp(uwK, dip > 0.5 ? 1 : 0, 1 - Math.exp(-dt * 2));
   dome.visible = uwK > 0.02; dome.material.opacity = 0.16 * uwK; dome.scale.setScalar(Math.max(0.01, uwK)); dome.scale.y *= 0.62; dome.scale.z *= 1.25;
@@ -624,8 +655,8 @@ function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000) * (window.__ts || 1); last = now; T += dt;
   // adaptive resolution: keep the game smooth on slower phones (drops the pixel ratio a little when frames get slow, raises it back when there is headroom)
   if (!window.__ts) { perf.n++; perf.t += Math.min(100, now - perf.last0); perf.last0 = now; if (perf.n >= 90) { const ms = perf.t / perf.n; perf.n = 0; perf.t = 0;
-    const max = Math.min(devicePixelRatio, isMobile ? 1.5 : 2); let pr = renderer.getPixelRatio();
-    if (ms > 21 && pr > 0.75) pr = Math.max(0.75, pr - 0.15); else if (ms < 13 && pr < max) pr = Math.min(max, pr + 0.1); else pr = null;
+    const max = Math.min(devicePixelRatio, 2); let pr = renderer.getPixelRatio();
+    if (ms > 24 && pr > 1) pr = Math.max(1, pr - 0.15); else if (ms < 14.5 && pr < max) pr = Math.min(max, pr + 0.1); else pr = null;
     if (pr) renderer.setPixelRatio(pr); } }
   // ---- input ----
   if (phase === 'count') updateCount(dt); else updateRocket(dt);
@@ -909,4 +940,4 @@ function frame(now) {
 }
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 requestAnimationFrame(frame);
-window.__game = { rv, bots, give: id => { slots = [ITEMS.find(x => x.id === id), null, null]; renderSlots(); }, step: d => { if (phase === 'count') updateCount(d); else updateRocket(d); }, countT: () => countT, chunks, audio: () => ({ ac: AC && AC.state, song: music && music.name }), bump: d => { if (phase === 'finish') finishT += d; }, finT: () => finishT, st, keys, tp, useItem, startRoll, startFrenzy: () => { rollRes = [ITEMS[0], ITEMS[0], ITEMS[0]]; startFrenzy(); }, finishNow: () => finish(), tele: s => { st.s = s; firstCam = true; updateChunks(true); }, rvSet: o => Object.assign(rv, o), setTs: x => { window.__ts = x; }, frenzy: () => frenzyT, slots: () => slots, sGoal: () => sGoal, setGoal: s => { goalSec = s; }, setCam: m => { camMode = m; }, start: () => $('go').click(), phase: () => phase, touches, turn: () => { turnTimer = 0; }, driver, passenger };
+window.__game = { rv, bots, throwEggAt: b => throwEggAt(b), setIbisco: x => { ibiscoT = x; }, bench: () => { const t0 = performance.now(); for (let c = 40; c < 48; c++) buildChunk(c, extras); return ((performance.now() - t0) / 8).toFixed(1); }, give: id => { slots = [ITEMS.find(x => x.id === id), null, null]; renderSlots(); }, step: d => { if (phase === 'count') updateCount(d); else updateRocket(d); }, countT: () => countT, chunks, audio: () => ({ ac: AC && AC.state, song: music && music.name }), bump: d => { if (phase === 'finish') finishT += d; }, finT: () => finishT, st, keys, tp, useItem, startRoll, startFrenzy: () => { rollRes = [ITEMS[0], ITEMS[0], ITEMS[0]]; startFrenzy(); }, finishNow: () => finish(), tele: s => { st.s = s; firstCam = true; updateChunks(true); }, rvSet: o => Object.assign(rv, o), setTs: x => { window.__ts = x; }, frenzy: () => frenzyT, slots: () => slots, sGoal: () => sGoal, setGoal: s => { goalSec = s; }, setCam: m => { camMode = m; }, start: () => $('go').click(), phase: () => phase, touches, turn: () => { turnTimer = 0; }, driver, passenger };

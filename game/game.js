@@ -301,10 +301,14 @@ function bubble(el, pp, on) { el.style.opacity = on ? 1 : 0; if (!on) return; pp
 // pick a real Italian man's voice for Gabri and a woman's voice for McNugget (best quality first); no voice → bubble only
 const MALE = /luca|diego|cosimo|giorgio|lorenzo|marco|riccardo|giuseppe|male|uomo/i, FEMALE = /alice|federica|elsa|paola|emma|chiara|bianca|isabella|female|donna/i;
 function pickVoice(male) { const vs = speechSynthesis.getVoices().filter(v => /^it/i.test(v.lang)); const want = vs.filter(v => (male ? MALE : FEMALE).test(v.name));
-  const q = v => (/premium|enhanced|neural|natural|siri/i.test(v.name) ? 2 : 0) + (v.localService ? 0 : 1); return want.sort((a, b) => q(b) - q(a))[0] || null; }
+  const q = v => (/premium|enhanced|neural|natural|siri/i.test(v.name) ? 2 : 0) + (v.localService ? 0 : 1); const best = want.sort((a, b) => q(b) - q(a))[0];
+  if (best) return { v: best, fake: false };
+  // no named voice of the right kind: use any Italian voice that is NOT of the other kind, shifting the pitch (Gabri always speaks)
+  const other = vs.filter(v => !(male ? FEMALE : MALE).test(v.name)), any = (other.length ? other : vs).sort((a, b) => q(b) - q(a))[0];
+  return { v: any || null, fake: true }; }
 function sayAloud(text, who, vol = 1) { try { if (!('speechSynthesis' in window) || !soundOn) return; const u = new SpeechSynthesisUtterance(text); u.lang = 'it-IT';
-  if (vol > 0) { const v = pickVoice(who === 'm'); if (!v) return; u.voice = v; } // warm, unhurried delivery
-  u.pitch = who === 'm' ? 0.9 : 1.0; u.rate = 0.92; u.volume = vol; speechSynthesis.speak(u); } catch (e) {} }
+  let fake = true; if (vol > 0) { const p = pickVoice(who === 'm'); if (p.v) u.voice = p.v; fake = p.fake; } // warm, unhurried delivery
+  u.pitch = who === 'm' ? (fake ? 0.55 : 0.9) : (fake ? 1.2 : 1.0); u.rate = 0.92; u.volume = vol; speechSynthesis.speak(u); } catch (e) {} }
 if ('speechSynthesis' in window) speechSynthesis.getVoices();
 function startFrenzy() {
   frenzyT = 15; slots = [null, null, null]; if (music) { music.setEnergy(1.5); music.setRate(1.08); }
@@ -994,7 +998,7 @@ function frame(now) {
     camTarget.copy(carW).addScaledVector(cf, -dist).addScaledVector(cl, -look * 1.4).add(tv.set(0, 2.35 + glideCam * 3.2, 0));
     lookTarget.copy(carW).addScaledVector(cf, 3).add(tv.set(0, 1.15, 0)); stiff = 9;
     // Visita Roma: the camera turns towards the monument you are driving past
-    if (THEME === 'roma') { let best = 0, side = 0; for (const m of TOUR) { if (!m.side) continue; const d = m.s - st.s, k = sstep(-40, 10, d) * sstep(170, 70, d); if (k > best) { best = k; side = m.side; } }
+    if (false) { let best = 0, side = 0; for (const m of TOUR) { if (!m.side) continue; const d = m.s - st.s, k = sstep(-40, 10, d) * sstep(170, 70, d); if (k > best) { best = k; side = m.side; } }
       if (st.glide) best *= 0.55; // over Trevi the camera still glances at the fountain
       tourK = lerp(tourK, best * side, 1 - Math.exp(-dt * 1.5));
       if (Math.abs(tourK) > 0.01) { const a = tourK * 0.62, ca = Math.cos(a), sa = Math.sin(a), rf = new THREE.Vector3(cf.x * ca + cl.x * sa, 0, cf.z * ca + cl.z * sa);

@@ -103,3 +103,8 @@ Le spighe di miglio brillano e suonano come monete quando le prendi. I cubi **?*
 - **Cubi "?":** 3 file per ogni minuto di gara, ognuna con 6 cubi su tutta la larghezza della strada (impossibile non prenderne uno), e mai vicino a salti turbo o planate.
 - **Le avversarie prendono un po' di miglio**, ma sono maldestre: solo quello sulla loro corsia, e lo mancano spesso.
 - **Più colline:** oltre alla grande collina ce n'è una appena dopo il via e un'altra dopo il tratto sott'acqua.
+
+## Aggiornamento: nido sempre in superficie, caschi e saluti
+- **Il nido non finisce più sott'acqua:** se la distanza scelta farebbe arrivare il traguardo in mare (o su un crepaccio), viene spostato al primo tratto di strada asciutta subito dopo.
+- **Via la bolla d'aria:** sott'acqua Gabri e il sergente McNugget indossano due caschi da palombaro di vetro con il collare dorato.
+- **Saluti al via:** durante il conto alla rovescia il ragazzo biondo si gira, saluta e dice "Ciao, sono Gabri!"; poi la ragazza si gira e dice "Ciao, sono il sergente McNugget!" (fumetto sopra la testa e, se il telefono ha una voce italiana e l'audio è acceso, anche a voce).

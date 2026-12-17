@@ -81,6 +81,8 @@ $('go').onclick = () => {
   $('start').classList.add('hide'); $('countWrap').classList.add('show');
   $('countTip').textContent = isMobile ? 'Tocca e tieni premuto quando compare il 2, poi lascia al VIA!' : 'Tieni premuto Spazio (o ↑) quando compare il 2, poi lascia al VIA!';
   unlockAudio(); if (music) music.play('race'); rivalStart();
+  greet = { t: 0 }; turnState = { t: 0, dur: 2.9 }; pTurn = null; pTurnTimer = 99; chat = null; chatT = 12;
+  sayAloud('Ciao, sono Gabri!', 0.95); sayAloud('Ciao, sono il sergente McNugget!', 1.35);
   manual = localStorage.getItem('pulli_drive') === 'manual'; st.stalled = false; st.rehold = 0; $('manTip').style.display = 'none';
 };
 let manual = false;
@@ -279,6 +281,10 @@ function useItem(dir = 1, aim = 0) {
   if (it.id === 'dieci') { for (let k = 0; k < 10; k++) setTimeout(() => collectMillet(carW.clone().add(new THREE.Vector3((Math.random() - .5) * 2, 1.5, (Math.random() - .5) * 2))), k * 90); cheerT = 1.5; }
 }
 const PAINT0 = paint.color.getHex();
+// speech: a comic bubble that follows the head, plus a spoken line where the device has an Italian voice
+const _hp = new THREE.Vector3();
+function bubble(el, pp, on) { el.style.opacity = on ? 1 : 0; if (!on) return; pp.head.getWorldPosition(_hp); _hp.y += 0.55; _hp.project(camera); const hw = el.offsetWidth / 2 + 8; el.style.left = clamp((_hp.x * 0.5 + 0.5) * innerWidth, hw, innerWidth - hw) + 'px'; el.style.top = ((-_hp.y * 0.5 + 0.5) * innerHeight) + 'px'; }
+function sayAloud(text, pitch) { try { if (!('speechSynthesis' in window) || !soundOn) return; const u = new SpeechSynthesisUtterance(text); u.lang = 'it-IT'; const v = speechSynthesis.getVoices().find(v => /^it/i.test(v.lang)); if (v) u.voice = v; u.pitch = pitch; u.rate = 1.05; u.volume = 1; speechSynthesis.speak(u); } catch (e) {} }
 function startFrenzy() {
   frenzyT = 15; slots = [null, null, null]; if (music) { music.setEnergy(1.5); music.setRate(1.08); }
   slotEls.forEach(e => { e.textContent = rollRes[0].icon; e.classList.add('full'); });
@@ -494,6 +500,12 @@ for (let k = 0; k < 4; k++) {
 }
 const seaDolphins = [0, 1].map(i => { const d = dolphin(); d.visible = false; scene.add(d); return d; });
 const dome = new THREE.Mesh(new THREE.SphereGeometry(2.9, 24, 16, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshPhysicalMaterial({ color: 0xbff4ff, transparent: true, opacity: 0.16, roughness: 0.05, metalness: 0.1, clearcoat: 1, side: THREE.DoubleSide, depthWrite: false }));
+const helmetMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.22, roughness: 0.02, metalness: 0.1, clearcoat: 1, envMapIntensity: 2, depthWrite: false });
+const collarMat = new THREE.MeshStandardMaterial({ color: 0xffb627, metalness: 0.8, roughness: 0.3 });
+const helmets = [driver, passenger].map(pp => { const g = new THREE.Group(); const glass = new THREE.Mesh(new THREE.SphereGeometry(0.44, 28, 20), helmetMat); glass.renderOrder = 5; g.add(glass);
+  const shine = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8 })); shine.scale.set(1, 1.8, 0.3); shine.position.set(0.22, 0.22, 0.3); g.add(shine);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.045, 10, 28), collarMat); ring.rotation.x = Math.PI / 2; ring.position.y = -0.34; g.add(ring);
+  g.position.set(0, 0.04, 0); g.visible = false; pp.head.add(g); return g; });
 dome.scale.set(1, 0.62, 1.25); dome.position.y = 0.55; dome.visible = false; car.add(dome);
 const shield = new THREE.Mesh(new THREE.SphereGeometry(1.75, 24, 16), new THREE.MeshBasicMaterial({ color: 0xff7ab8, transparent: true, opacity: 0.14, blending: THREE.AdditiveBlending, depthWrite: false })); shield.scale.set(1.05, 0.75, 1.4); shield.position.y = 1.15; shield.visible = false; car.add(shield);
 const UW_COL = new THREE.Color(0x0a6a8c), fogKeep = { col: new THREE.Color(), d: 0 };
@@ -502,7 +514,7 @@ function updateSea(dt) {
   shield.visible = ibiscoT > 0; if (shield.visible) { shield.material.opacity = 0.1 + 0.06 * Math.sin(T * 6) + (ibiscoT < 1.5 ? 0.06 * Math.sin(T * 30) : 0); shield.rotation.y = T * 2; }
   const dip = seaDip(st.s);
   uwK = lerp(uwK, dip > 0.5 ? 1 : 0, 1 - Math.exp(-dt * 2));
-  dome.visible = uwK > 0.02; dome.material.opacity = 0.16 * uwK; dome.scale.setScalar(Math.max(0.01, uwK)); dome.scale.y *= 0.62; dome.scale.z *= 1.25;
+  dome.visible = false; for (const h of helmets) { h.visible = uwK > 0.02; h.scale.setScalar(Math.max(0.01, uwK)); } dome.material.opacity = 0.16 * uwK; dome.scale.setScalar(Math.max(0.01, uwK)); dome.scale.y *= 0.62; dome.scale.z *= 1.25;
   const wet = carW.y + 0.8 < 0;
   if (wet !== carWet) { carWet = wet; for (let k = 0; k < 30; k++) emit(tv.copy(carW).setY(0.2), new THREE.Vector3((Math.random() - .5) * 6, 3 + Math.random() * 5, (Math.random() - .5) * 6).addScaledVector(fwd, st.v * 0.2), 0xffffff, 0.9, 1, false, 9); beep(wet ? 600 : 200, wet ? 150 : 900, 0.4, 0.07, 'sine'); if (wet) { flash('Sott\'acqua! 🐠', '#5fe1ff'); cheerT = 1.5; } }
   if (wet && Math.random() < 0.6) emit(tv.copy(carW).add(new THREE.Vector3((Math.random() - .5) * 3, 0.5 + Math.random() * 1.5, (Math.random() - .5) * 3)), new THREE.Vector3((Math.random() - .5) * 0.6, 2 + Math.random() * 2, (Math.random() - .5) * 0.6), 0xdff8ff, 0.22, 1.6, true, -1.5);
@@ -545,7 +557,7 @@ for (const b of document.querySelectorAll('#dist button')) b.onclick = () => { g
 renderDist();
 function placeGoal() {
   if (goal) scene.remove(goal); if (nest) scene.remove(nest);
-  sGoal = st.s + goalSec * AVG; expMillet = Math.max(10, Math.round((sGoal - 30) / 160 * 7)); renderStars();
+  sGoal = st.s + goalSec * AVG; while ([-160, -80, 0, 60, 120].some(d => seaDip(sGoal + d) > 0 || chasmK(sGoal + d, 30))) sGoal += 20; expMillet = Math.max(10, Math.round((sGoal - 30) / 160 * 7)); renderStars();
   goal = makeGoal(); const p = worldAt(sGoal, 0); pathAt(sGoal, tmp);
   goal.position.set(p.x, roadY(sGoal), p.z); goal.rotation.y = tmp.h; scene.add(goal);
   const sN = sGoal + 62, uN = 26, pn = worldAt(sN, uN); pathAt(sN, tmp);
@@ -671,7 +683,7 @@ function resetRace(toHome) {
 $('again').onclick = () => resetRace(false); $('home').onclick = () => resetRace(true);
 
 // ---------- loop ----------
-let chat = null, chatT = 6, last = performance.now(), T = 0, turnTimer = 6, turnState = null, pTurnTimer = 11, pTurn = null, chirpT = 2, cheerT = 0;
+let greet = null; let chat = null, chatT = 6, last = performance.now(), T = 0, turnTimer = 6, turnState = null, pTurnTimer = 11, pTurn = null, chirpT = 2, cheerT = 0;
 const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), camTarget = new THREE.Vector3(), lookTarget = new THREE.Vector3();
 let camYaw = st.h, firstCam = true;
 applyTimeK(0); dayKShown = 0;
@@ -864,6 +876,11 @@ function frame(now) {
   if (!pTurn && pTurnTimer < 0 && !turnState) pTurn = { t: 0, dur: 3 + Math.random() };
   if (pTurn) { pTurn.t += dt; const k = pTurn.t / pTurn.dur; passenger.yaw = 2.2 * sstep(0, 0.25, k) * sstep(1, 0.75, k); passenger.tw = 0.5 * Math.sin(Math.min(1, k) * Math.PI); passenger.wave = sstep(0.15, 0.35, k) * sstep(0.95, 0.7, k); if (k >= 1) { pTurn = null; pTurnTimer = 9 + Math.random() * 8; } }
   else { passenger.yaw = 0.45 * Math.sin(T * 0.23) * (0.5 + 0.5 * Math.sin(T * 0.11)) + st.steer * 0.2; passenger.tw = 0; passenger.wave = 0; }
+  if (greet) { greet.t += dt;
+    bubble($('sayD'), driver, greet.t > 0.35 && greet.t < 2.8);
+    if (greet.t >= 2.8 && !greet.p) { greet.p = true; pTurn = { t: 0, dur: 3.2 }; }
+    bubble($('sayP'), passenger, greet.t > 3.1 && greet.t < 5.9);
+    if (greet.t > 6.2 || phase === 'menu') { greet = null; $('sayD').style.opacity = $('sayP').style.opacity = 0; pTurnTimer = 10; } }
   // ---- little scenes so they are never still: chatting, pointing at dolphins, one-handed driving ----
   chatT -= dt;
   if (!chat && chatT < 0 && !turnState && !pTurn && phase !== 'menu') chat = { t: 0, dur: 5 + Math.random() * 2, first: Math.random() < 0.5 ? driver : passenger };

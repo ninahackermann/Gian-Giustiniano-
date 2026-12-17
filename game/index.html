@@ -36,6 +36,7 @@ canvas{display:block}
 #slots{position:absolute;top:calc(122px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:none;pointer-events:auto;padding:6px;border-radius:18px;background:rgba(0,0,0,.25)}
 #slots .row{display:flex;gap:6px}
 #slots .sl{width:50px;height:50px;border-radius:13px;background:rgba(255,255,255,.22);border:2px solid rgba(255,255,255,.65);display:grid;place-items:center;font-size:30px;line-height:1}
+.say{position:fixed;left:0;top:0;transform:translate(-50%,-100%);background:#fff;color:#1d2b4f;font:900 17px Nunito,sans-serif;padding:9px 14px;border-radius:18px;box-shadow:0 4px 14px rgba(0,0,0,.3);white-space:nowrap;opacity:0;transition:opacity .25s;pointer-events:none;z-index:6}.say:after{content:'';position:absolute;left:50%;bottom:-9px;margin-left:-9px;border:9px solid transparent;border-bottom:0;border-top-color:#fff}
 #useHint{margin-top:6px;font:800 13px Nunito,sans-serif;text-align:center;max-width:240px;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.7);opacity:0;transition:opacity .3s;pointer-events:none}#slots .sl{position:relative}#slots .x10{position:absolute;right:2px;bottom:0;font:900 15px Nunito,sans-serif;color:#fff;background:#e0352b;border-radius:8px;padding:0 4px}
 #slots .sl:first-child.full{border-color:#ffe680;box-shadow:0 0 12px rgba(255,230,128,.8)}
 #frzBar{height:6px;margin-top:5px;border-radius:4px;background:rgba(255,255,255,.25);display:none}
@@ -152,6 +153,7 @@ button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
  </div>
  <div id="prog"><div id="bar"><div id="fill"></div><i id="pcar">🚗</i><i id="pnest">🏁</i></div><div id="time">0:00.0</div></div>
  <div id="slots" aria-label="Oggetti: tocca per usare"><div class="row"><div class="sl"></div><div class="sl"></div><div class="sl"></div></div><div id="frzBar"><div id="frz"></div></div><div id="useHint"></div></div>
+ <div class="say" id="sayD">Ciao, sono Gabri! 👋</div><div class="say" id="sayP">Ciao, sono il sergente McNugget! 🫡</div>
  <div id="drift">TURBO!</div>
  <div id="verdict"></div>
  <div id="tools">

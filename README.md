@@ -85,4 +85,4 @@ Le spighe di miglio brillano e suonano come monete quando le prendi. I cubi **?*
 - **Niente più "falsi dossi":** tolto il rialzo prima dei crepacci; la strada ora sale e scende con colline dolci che seguono il paesaggio, e i salti si fanno solo sui trampolini turbo.
 - **🥥 Tempesta di cocchi:** colpisce in testa le avversarie vicine, che si fermano stordite per ~2 secondi (stelline e barcollamento).
 - **🌺 Scudo di petali:** una bolla rosa intorno all'auto che blocca le uova lanciate dalle avversarie.
-- **Avversarie che attaccano:** se sono dietro di te ogni tanto ti lanciano un uovo rosso; se ti prende giri su te stessa e rallenti.
+- **Avversarie che attaccano:** se sono dietro di te ogni tanto ti lanciano un uovo rosso; se ti prende l'auto gira su sé stessa e rallenta.

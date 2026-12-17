@@ -130,3 +130,7 @@ Le spighe di miglio brillano e suonano come monete quando le prendi. I cubi **?*
 - **Nuovo ponte Sant'Angelo** sopra il Tevere, con gli angeli sui parapetti e i muraglioni; dossi in via del Corso; palazzi con negozi, tende a righe, balconi fioriti; ringhiere di ferro su paletti di travertino.
 - **Isola tropicale:** un promontorio ripido (~17°) fino a ~45 m con una cresta da cui l'auto stacca, una lunga discesa verso il mare con due dossi, e dopo il tratto sott'acqua una fila di **dune di sabbia** da saltare.
 - **Salti sui dossi come nei kart:** se la strada scende più in fretta di quanto l'auto possa seguirla, l'auto stacca da terra; tocca lo schermo in volo per l'acrobazia e prendi il turbo all'atterraggio.
+
+## Aggiornamento: grafica più ricca
+- **Isola:** cordoli bianchi e rossi da pista ai bordi della strada; la costa scende con una scogliera fino a una spiaggia piatta, con ombrelloni colorati, lettini e asciugamani, chioschi tiki con sgabelli, torrette del bagnino e tavole da surf; erba da spiaggia sulle dune.
+- **Roma:** Vespe parcheggiate, tavolini dei caffè con ombrellone, vasi di terracotta con fiori e alberi di limoni; meno foschia, così i monumenti lontani si vedono meglio.

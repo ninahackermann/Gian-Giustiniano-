@@ -111,7 +111,7 @@ function heightAt0(s, u) {
     if (u <= 5.0 + RD) return ry - 0.1;
     if (u < 10 + RD) return ry - 0.12 - (u - 5 - RD) * 0.035 + n * 0.08;
     const bw = beachW(s);
-    if (u < bw) return lerp(ry - 0.35, 0.4, sstep(10 + RD, bw, u)) + n * 0.22 + 0.06 * Math.sin(u * 0.9 + s * 0.05);
+    if (u < bw) return lerp(ry - 0.35, 0.4 + 0.5 * sstep(bw, 10 + RD, u), sstep(10 + RD, 10 + RD + (bw - 10 - RD) * 0.55, u)) + n * 0.22 + 0.06 * Math.sin(u * 0.9 + s * 0.05); // cliff (when the road is high), then a flat sandy beach
     return 0.4 - (u - bw) / (112 - bw) * 4.6 + n * 0.3;
   }
   const a = -u;

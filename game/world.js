@@ -42,6 +42,7 @@ export const roadTex = canvasTex(512, 1024, (g, w, h) => {
   for (const x of [0.25, 0.75]) { const gr = g.createLinearGradient(w * (x - .1), 0, w * (x + .1), 0); gr.addColorStop(0, 'rgba(25,25,28,0)'); gr.addColorStop(.5, 'rgba(25,25,28,.32)'); gr.addColorStop(1, 'rgba(25,25,28,0)'); g.fillStyle = gr; g.fillRect(w * (x - .1), 0, w * .2, h); }
   g.strokeStyle = 'rgba(25,25,25,.55)'; for (let i = 0; i < 12; i++) { let x = rnd(60, w - 60), y = rnd(0, h); g.lineWidth = rnd(1, 2.2); g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 6; k++) { x += rnd(-20, 20); y += rnd(-25, 25); g.lineTo(x, y); } g.stroke(); }
   g.fillStyle = '#f2f0e8'; g.fillRect(w * 0.03, 0, w * 0.022, h); g.fillRect(w * 0.948, 0, w * 0.022, h);
+  for (let y = 0; y < h; y += 64) { g.fillStyle = (y / 64) % 2 ? '#f7f5ee' : '#e23b2e'; g.fillRect(0, y, w * 0.028, 64); g.fillRect(w * 0.972, y, w * 0.028, 64); } // kart-style kerbs
   g.fillStyle = '#f2d33c'; g.fillRect(w * 0.483, 0, w * 0.016, h * 0.5); g.fillRect(w * 0.501, 0, w * 0.016, h * 0.5);
 }, true);
 
@@ -124,6 +125,10 @@ export const rockMat = new THREE.MeshStandardMaterial({ vertexColors: true, roug
 // ---------- geometry builder ----------
 const fencePost = new THREE.CylinderGeometry(0.09, 0.11, 0.9, 6, 1, true).toNonIndexed(), fenceRail = new THREE.BoxGeometry(0.12, 0.28, 1).toNonIndexed(); // pre-flattened: chunks build faster
 const fenceMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 });
+const NI = g => g.toNonIndexed();
+const BG = { pole: NI(new THREE.CylinderGeometry(0.05, 0.05, 2.5, 6).translate(0, 1.25, 0)), canopy: NI(new THREE.ConeGeometry(1.6, 0.6, 12, 1).translate(0, 2.5, 0)), cap: NI(new THREE.ConeGeometry(0.25, 0.25, 8).translate(0, 2.92, 0)),
+  box: NI(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0)), post: NI(new THREE.CylinderGeometry(0.12, 0.14, 2.7, 6).translate(0, 1.35, 0)), thatch: NI(new THREE.ConeGeometry(3.2, 1.6, 8, 1).translate(0, 0.8, 0)),
+  stool: NI(new THREE.CylinderGeometry(0.22, 0.18, 0.8, 8).translate(0, 0.4, 0)), leg: NI(new THREE.CylinderGeometry(0.08, 0.1, 2.4, 6).translate(0, 1.2, 0)), board: NI(new THREE.SphereGeometry(1, 12, 8)) };
 export class Builder {
   constructor() { this.p = []; this.n = []; this.c = []; this.s = []; this.uv = []; }
   v(x, y, z, nx, ny, nz, r, g, b, sw, u = 0.5, vv = 0.5) { this.p.push(x, y, z); this.n.push(nx, ny, nz); this.c.push(r, g, b); this.s.push(sw); this.uv.push(u, vv); }
@@ -402,6 +407,26 @@ export function* buildChunkSteps(ci, extras) {
   for (let i = 0; i < Math.round(110 * QV); i++) { const s = rs(), sd = r() < 0.6 ? -1 : 1, u = sd * (5.2 + RD + r() * (sd < 0 ? 12 : 6)); put(pick(T.tuft), s, u, 0.7 + r() * 0.8); }
   for (let i = 0; i < Math.round(30 * QV); i++) { const s = rs(), u = 11 + RD + r() * 16; put(pick(T.dry), s, u, 0.7 + r() * 0.7); }
   for (let i = 0; i < 5; i++) { const s = rs(), u = 26 + r() * 30, p = worldAt(s, u), y = heightAt(s, u), sc = 0.5 + r() * 1.5; const rg2 = new THREE.DodecahedronGeometry(1, 1); S.geo(rg2, new THREE.Matrix4().compose(V3(p.x, y, p.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(r() * 3, r() * 3, 0)), V3(sc * 1.4, sc * 0.7, sc)), C(['#8d8475', '#6f6a60', '#a39882'][i % 3])); }
+  // beach life on the sea side: umbrellas with loungers and towels, tiki bars, lifeguard towers, surfboards
+  { const P = new Builder(), bw = beachW(S0 + 80), cols = [0xff5a5f, 0x2fb5ff, 0xffd23f, 0x3fd17a, 0xff8a3a, 0xc86bff];
+    const at = (s, u, ry, sx = 1) => { const p = worldAt(s, u); pathAt(s, extras.tmp); return { y: heightAt(s, u), m: (dx, dy, dz, rot, sc) => { const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(rot ? rot[0] : 0, extras.tmp.h + ry, rot ? rot[2] : 0, 'YXZ')); const o = V3(dx, dy, dz).applyQuaternion(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, extras.tmp.h + ry, 0))); return new THREE.Matrix4().compose(V3(p.x + o.x, heightAt(s, u) + dy - 0.05 + 0 * o.y, p.z + o.z), q, V3(...sc)); } }; };
+    const ok = (s, u) => heightAt(s, u) > 0.3 && Math.abs(heightAt(s, u - 2.5) - heightAt(s, u + 2.5)) < 2.2 && !seaDip(s) && !chasmK(s, 20);
+    if (THEME !== 'roma') {
+      for (let i = 0; i < Math.round(4 * QB); i++) { const s = rs(), u = bw - 3 - r() * 12; if (!ok(s, u)) continue; const A = at(s, u, r() * 0.6), c = pick(cols);
+        P.geo(BG.pole, A.m(0, 0, 0, null, [1, 1, 1]), C(0xf4f1ea)); P.geo(BG.canopy, A.m(0, 0, 0, null, [1, 1, 1]), C(c)); P.geo(BG.cap, A.m(0, 0, 0, null, [1, 1, 1]), C(0xffffff));
+        for (const dx of [-0.9, 0.9]) { P.geo(BG.box, A.m(dx, 0.32, 0.4, null, [0.62, 0.1, 1.8]), C(r() < 0.5 ? 0xffffff : 0x4fb7e8)); P.geo(BG.box, A.m(dx, 0.4, -0.55, [-0.9, 0, 0], [0.62, 0.08, 0.7]), C(0xffffff)); for (const dz of [-0.4, 0.9]) P.geo(BG.box, A.m(dx, 0, dz, null, [0.5, 0.32, 0.06]), C(0xd9d9d9)); }
+        P.geo(BG.box, A.m(0, 0.02, 1.9, null, [0.9, 0.02, 1.7]), C(pick(cols))); }
+      if (r() < 0.5) { const s = rs(), u = bw - 13; if (ok(s, u)) { const A = at(s, u, Math.PI / 2); // tiki bar
+        for (const [dx, dz] of [[-1.6, -1.6], [1.6, -1.6], [-1.6, 1.6], [1.6, 1.6]]) P.geo(BG.post, A.m(dx, 0, dz, null, [1, 1, 1]), C(0x8a5a32));
+        P.geo(BG.thatch, A.m(0, 2.6, 0, null, [1, 1, 1]), C(0xd8b065)); P.geo(BG.box, A.m(0, 0, -1.2, null, [3.4, 1.1, 0.7]), C(0x9c6a3c)); P.geo(BG.box, A.m(0, 1.1, -1.2, null, [3.6, 0.1, 0.9]), C(0x6a4424));
+        for (const dx of [-1, 0, 1]) P.geo(BG.stool, A.m(dx, 0, -2.0, null, [1, 1, 1]), C(0xc8372d)); } }
+      if (r() < 0.4) { const s = rs(), u = bw - 4; if (ok(s, u)) { const A = at(s, u, 0); // lifeguard tower
+        for (const [dx, dz] of [[-0.8, -0.8], [0.8, -0.8], [-0.8, 0.8], [0.8, 0.8]]) P.geo(BG.leg, A.m(dx, 0, dz, null, [1, 1, 1]), C(0xf4f1ea));
+        P.geo(BG.box, A.m(0, 2.4, 0, null, [2, 0.15, 2]), C(0xf4f1ea)); P.geo(BG.box, A.m(0, 2.55, 0, null, [1.6, 1.4, 1.6]), C(0xe23b2e)); P.geo(BG.box, A.m(0, 3.95, 0, null, [2.1, 0.15, 2.1]), C(0xffffff)); P.geo(BG.box, A.m(0, 2.0, 1.4, [-0.6, 0, 0], [0.7, 0.05, 2.6]), C(0xf4f1ea)); } }
+      for (let i = 0; i < 2; i++) { const s = rs(), u = bw - 2 - r() * 10; if (ok(s, u)) { const A = at(s, u, r() * 6); P.geo(BG.board, A.m(0, 0.9, 0, [0, 0, (r() - 0.5) * 0.3], [0.32, 1.15, 0.07]), C(pick(cols))); } }
+      if (duneK(S0 + 80) > 0.5) for (let i = 0; i < Math.round(60 * QV); i++) { const s = rs(), u = -(12 + RD + r() * 45); put(pick(T.dry), s, u, 0.8 + r() * 0.9); } // beach grass on the dunes
+    }
+    if (P.p.length) { const pm = new THREE.Mesh(P.build(), fenceMat); pm.castShadow = true; pm.receiveShadow = true; grp.add(pm); } }
   const sm = new THREE.Mesh(S.build(), solidMat); sm.castShadow = true; sm.receiveShadow = true; grp.add(sm);
   const lm = new THREE.Mesh(L.build(), leafMat); lm.castShadow = true; lm.receiveShadow = true; grp.add(lm);
   yield;
@@ -585,7 +610,7 @@ export function applyTimeK(k) {
   lc(A.fog, B.fog, t, scene.fog.color); renderer.toneMappingExposure = L(A.exp, B.exp); lc(A.sun, B.sun, t, sun.color); sun.intensity = L(A.si, B.si);
   waterU.uSun.value.copy(sunDir); waterU.uHz.value.set(...A.hz.map((v, i) => L(v, B.hz[i]))); waterU.uZn.value.set(...A.zn.map((v, i) => L(v, B.zn[i]))); waterU.uSunCol.value.copy(sun.color);
   if (roma) for (const c of clouds) lc(0xffd2b0, 0x8a76a8, t, c.material.color); else { const cc = k > 0.5 ? (k - 0.5) * 2 : 0; for (const c of clouds) lc(0xffffff, 0xffd2b0, cc, c.material.color); }
-  const night = roma ? t : 0; romaNight(night); hemi.intensity = 0.5 - 0.2 * night; starMat.opacity = night; stars.visible = night > 0.03;
+  scene.fog.density = roma ? 0.00055 : 0.0008; const night = roma ? t : 0; romaNight(night); hemi.intensity = 0.5 - 0.2 * night; starMat.opacity = night; stars.visible = night > 0.03;
   if (Math.abs(k - envK) > 0.06 || envK < 0 || envRoma !== roma) { envK = k; envRoma = roma; if (envRT) envRT.dispose(); envRT = pmrem.fromScene(skyScene); scene.environment = envRT.texture; }
 }
 export const clouds = [];

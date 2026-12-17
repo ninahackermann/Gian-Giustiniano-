@@ -464,6 +464,25 @@ export function* romaChunk(ci, grp, extras) {
     for (let j = 0; j < 6; j++) { const q = worldAt(s - 1.75 + j * 0.7, u); B.lf.add(BOX, mtx(q.x, y + 2.65, q.z, B.tmp.h, 2.9, 0.1, 0.7, 0, side * 0.22), C(j % 2 ? 0xfdfaf2 : awn)); }
     for (let j = 0; j < 10; j++) { const q = worldAt(s - 1.4 + (j % 5) * 0.7, u + (j < 5 ? -0.4 : 0.4)); B.lf.add(BALL, mtx(q.x, y + 1.25, q.z, 0, 0.24, 0.22, 0.24), C([0xff7a1a, 0xe23a2a, 0x7ac74f, 0xffd23f][(j + i) % 4])); }
   }
+  // street life on the pavement: parked scooters, café tables under umbrellas, terracotta pots with flowers and lemon trees
+  for (let i = 0; i < 7; i++) {
+    const s = S0 + 6 + r() * 148, side = r() < 0.5 ? -1 : 1, kind = r();
+    if (cleared(s, side) || inStairs(s, 8) || romaPark(s) || tiberK(s) > 0) continue;
+    pathAt(s, B.tmp); const h = B.tmp.h, P = (ds, du, dy = 0) => { const q = worldAt(s + ds, side * du); return [q.x, heightAt(s, side * 17) - 0.05 + dy, q.z]; };
+    if (kind < 0.4) { // a row of scooters
+      for (let j = 0; j < 2 + ((r() * 3) | 0); j++) { const c = C([0x9fe0c9, 0xd8362f, 0xf3e3c0, 0x7ec8e3, 0xffd23f][(r() * 5) | 0]), ds = j * 1.3, ry = h + side * 1.2;
+        const [x, y, z] = P(ds, 17.2); B.lf.add(BALL, mtx(x, y + 0.62, z, ry, 0.32, 0.3, 0.75), c); B.lf.add(BOX, mtx(...P(ds - 0.0, 17.2, 0.85), ry, 0.5, 0.12, 0.7), C(0x3a2f26));
+        const [fx, fy, fz] = P(ds, 17.2 - side * 0.0); B.lf.add(BOX, mtx(fx, fy + 0.3, fz, ry, 0.5, 0.95, 0.12, 0.15), c);
+        for (const dz of [-0.62, 0.62]) { const q = new THREE.Vector3(Math.sin(ry) * dz, 0, Math.cos(ry) * dz); B.lf.add(CYL8, mtx(x + q.x, y + 0.24, z + q.z, ry, 0.24, 0.12, 0.24, 0, Math.PI / 2), C(0x1d1a17)); } }
+    } else if (kind < 0.7) { // café tables
+      for (let j = 0; j < 2; j++) { const [x, y, z] = P(j * 3.2, 17.6); B.st.add(CYL12, mtx(x, y + 0.72, z, 0, 0.45, 0.05, 0.45), C(0xf4f1ea)); B.pole.add(CYL8, mtx(x, y, z, 0, 0.04, 2.5, 0.04), C(0xffffff));
+        B.lf.add(CONE10, mtx(x, y + 2.2, z, 0, 1.5, 0.55, 1.5), C(j % 2 ? 0xf6efe2 : 0xb5352c)); for (const dz of [-0.7, 0.7]) { const [cx, cy, cz] = P(j * 3.2 + dz, 17.6); B.lf.add(BOX, mtx(cx, cy + 0.42, cz, h, 0.4, 0.06, 0.4), C(0x3d5a48)); B.lf.add(BOX, mtx(cx, cy, cz, h, 0.36, 0.42, 0.36), C(0x2c3a33)); } }
+    } else { // pots
+      for (let j = 0; j < 3; j++) { const [x, y, z] = P(j * 2.2, 18.4); B.st.add(CYL8, mtx(x, y, z, 0, 0.42, 0.7, 0.42), C(0xc0603a));
+        if (j % 2) { B.st.add(CYL8, mtx(x, y + 0.7, z, 0, 0.06, 0.8, 0.06), C(0x6b4a33)); B.lf.add(BALL, mtx(x, y + 1.7, z, 0, 0.7, 0.65, 0.7), C(0x3f7a32)); for (let f = 0; f < 5; f++) B.lf.add(BALL, mtx(x + (r() - 0.5) * 1, y + 1.4 + r() * 0.7, z + (r() - 0.5) * 1, 0, 0.11, 0.11, 0.11), C(0xffd84a)); }
+        else B.lf.add(BALL, mtx(x, y + 0.85, z, 0, 0.55, 0.4, 0.55), C(r() < 0.5 ? 0xff5f8a : 0xe8433a)); }
+    }
+  }
   // Trastevere: washing lines strung across the street
   for (let s = Math.max(S0, 4000) + 4; s < Math.min(S1, 4250); s += 15) {
     if (cleared(s, 1) || cleared(s, -1)) continue;

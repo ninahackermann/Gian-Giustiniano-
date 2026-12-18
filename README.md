@@ -147,3 +147,13 @@ Le spighe di miglio brillano e suonano come monete quando le prendi. I cubi **?*
 - Sterzo meno sensibile: zona morta, risposta progressiva e serve una spinta decisa per spostarsi.
 - Partenza a razzo: premere sul 2 e lasciare entro l'1 = razzo pieno; premere già sul 3 = partenza più debole; tenere oltre l'1 = motore ingolfato (fumo e testacoda).
 - Roma più rotonda: archi a tutto sesto sul Colosseo, palazzi con spigoli smussati, finestre ad arco con persiane e gerani, portoni ad arco.
+
+## Aggiornamento: motivi per rigiocare
+- **Punti e combo** in ogni gara: ogni azione (spighe, derapate, salti, uova a segno, sorpassi, monumenti) dà punti; concatenandole sale il moltiplicatore.
+- **3 sfide per percorso**: restano finché non le completi, poi ne arriva una nuova più difficile. Ricompensa in piume 🪶.
+- **Livello pilota** (l'esperienza = i punti della gara) e **Officina**: vernici, scie e cappelli per Gabri e McNugget, con anteprima dell'auto che gira.
+- **Fantasma del record**: un'auto trasparente rifà la tua gara migliore e vedi il distacco in secondi.
+- **Piume d'oro**: 3 nascoste sul bordo di ogni percorso.
+- **Sfida del giorno** con modificatore (spighe d'oro, scintille rapide, combo lunga) e serie di giorni consecutivi.
+- **Traguardi** (21), **pausa** (anche automatica quando si esce dall'app), avviso sul rettilineo finale.
+- Percorsi al massimo di 2 minuti: Sprint 1:00, Classica 1:40, Visita Roma 2:00.

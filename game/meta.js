@@ -1,0 +1,353 @@
+// Meta game: what brings a player back.
+//  - score with combo during each race (kart-tour style: every action scores, chaining actions raises the multiplier)
+//  - three challenges per route that stay until done, then get harder (rewards: feathers 🪶)
+//  - driver level (XP = race score), feathers to spend in the garage (paints and trails)
+//  - daily challenge with a streak, achievements, golden feathers hidden on each route, best score per route
+import * as THREE from 'three';
+import { paint, driver, passenger } from './actors.js';
+const $ = id => document.getElementById(id);
+const KEY = 'pulli_profile';
+const today = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const P = Object.assign({ xp: 0, lvl: 1, piume: 0, owned: ['platino', 'nessuna'], paint: 'platino', trail: 'nessuna', hat: 'nessuno', ach: {}, miss: {}, best: {}, gold: {}, daily: {}, streak: 0, lastDaily: '',
+  stats: { races: 0, wins: 0, millet: 0, drifts: 0, ultra: 0, hits: 0, tricks: 0, glides: 0, perfect: 0, five: 0, roma: 0, marathon: 0, buys: 0, clean: 0 } }, JSON.parse(localStorage.getItem(KEY) || '{}'));
+P.stats = Object.assign({ races: 0, wins: 0, millet: 0, drifts: 0, ultra: 0, hits: 0, tricks: 0, glides: 0, perfect: 0, five: 0, roma: 0, marathon: 0, buys: 0, clean: 0 }, P.stats);
+const save = () => localStorage.setItem(KEY, JSON.stringify(P));
+export const profile = P;
+export const routeKey = (sec, track) => track === 'roma' ? 'roma' : 's' + sec;
+const ROUTE_NAME = { s60: 'Sprint', s100: 'Classica', roma: 'Visita Roma' };
+export const xpNeed = l => 4000 + 3000 * (l - 1);
+const fmtN = n => Math.round(n).toLocaleString('it-IT');
+
+// ---------- points ----------
+const PTS = { millet: 20, drift1: 120, drift2: 220, drift3: 380, rocket1: 150, rocket2: 250, rocket3: 450, trick: 180, jump: 120, glide: 250, hit: 300, bump: 200, coco: 250, box: 60, overtake: 150, monument: 120, gold: 600, frenzy: 300, dodge: 200 };
+const NAMES = { drift1: 'Mini-turbo', drift2: 'Super turbo', drift3: 'Ultra turbo', rocket1: 'Partenza', rocket2: 'Super partenza', rocket3: 'Partenza perfetta', trick: 'Acrobazia', jump: 'Salto', glide: 'Planata', hit: 'Colpita!', bump: 'Sportellata', coco: 'Cocco!', overtake: 'Sorpasso', monument: 'Turista', gold: "Piuma d'oro!", frenzy: 'Frenesia', dodge: 'Schivata' };
+
+// ---------- challenges ----------
+// each template: what is counted in the race (k), how the target grows with route length (f) and tier (t)
+const MT = [
+  { id: 'millet', k: 'millet', txt: n => `Raccogli ${n} spighe`, n: (f, t) => Math.round(28 * f * (1 + 0.22 * t)) },
+  { id: 'drift', k: 'drift', txt: n => `Fai ${n} turbo in derapata`, n: (f, t) => Math.ceil(3 * f * (1 + 0.3 * t)) },
+  { id: 'ultra', k: 'ultra', txt: n => n > 1 ? `Fai ${n} ultra turbo viola` : 'Fai un ultra turbo viola', n: (f, t) => Math.max(1, Math.round(Math.sqrt(f) * (0.8 + 0.4 * t))) },
+  { id: 'hits', k: 'hits', txt: n => n > 1 ? `Colpisci ${n} avversarie con le uova` : "Colpisci un'avversaria con un uovo", n: (f, t) => Math.max(1, Math.round(1.5 * f * (1 + 0.35 * t))) },
+  { id: 'tricks', k: 'tricks', txt: n => n > 1 ? `Fai ${n} acrobazie in volo` : "Fai un'acrobazia in volo", n: (f, t) => Math.max(1, Math.round(1.5 * f * (1 + 0.3 * t))) },
+  { id: 'boxes', k: 'boxes', txt: n => `Prendi ${n} scatole oggetto`, n: (f, t) => Math.round(5 * f * (1 + 0.25 * t)) },
+  { id: 'combo', k: 'maxCombo', txt: n => `Fai una combo da ${n}`, n: (f, t) => Math.round((8 + 3 * f) * (1 + 0.3 * t)) },
+  { id: 'score', k: 'score', txt: n => `Fai ${fmtN(n)} punti`, n: (f, t) => Math.round(7000 * f * (1 + 0.3 * t) / 500) * 500 },
+  { id: 'rocket', k: 'rocket3', txt: () => 'Fai una partenza a razzo perfetta', n: () => 1 },
+  { id: 'pos', k: 'posOK', txt: n => n === 1 ? 'Arriva primo' : 'Arriva sul podio', n: (f, t) => t >= 1 ? 1 : 3, pos: true },
+  { id: 'clean', k: 'clean', txt: () => 'Arriva al nido senza farti colpire', n: () => 1 },
+  { id: 'frenzy', k: 'frenzy', txt: () => 'Attiva la Frenesia (tre oggetti uguali)', n: () => 1 },
+  { id: 'gold', k: 'gold', txt: () => "Prendi una piuma d'oro", n: () => 1 },
+  { id: 'bumps', k: 'bumps', txt: n => n > 1 ? `Dai ${n} sportellate alle rivali` : 'Dai una sportellata a una rivale', n: (f, t) => Math.max(1, Math.round(1.2 * f * (1 + 0.3 * t))) },
+  { id: 'overtake', k: 'overtake', txt: n => `Fai ${n} sorpassi`, n: (f, t) => Math.round(4 * Math.sqrt(f) * (1 + 0.3 * t)) },
+];
+const fOf = key => ({ s60: 0.6, s100: 1, roma: 1.2 })[key] || 1;
+function newMission(key, tier, avoid) {
+  const pool = MT.filter(m => !avoid.includes(m.id)); const m = pool[Math.floor(Math.random() * pool.length)];
+  return { id: m.id, t: tier, n: m.n(fOf(key), tier) };
+}
+function missionsFor(key) {
+  let L = P.miss[key];
+  if (!L || L.length !== 3) { L = []; const first = ['millet', 'drift', 'pos']; for (const id of first) { const m = MT.find(x => x.id === id); L.push({ id, t: 0, n: m.n(fOf(key), 0) }); } P.miss[key] = L; save(); }
+  return L;
+}
+const mDef = id => MT.find(m => m.id === id);
+const mTxt = m => mDef(m.id).txt(m.n);
+const mReward = m => 25 + 15 * m.t;
+
+// ---------- daily challenge ----------
+const MODS = [
+  { id: 'spighe', name: "Spighe d'oro", txt: 'Ogni spiga vale il triplo dei punti' },
+  { id: 'drift', name: 'Scintille rapide', txt: 'La derapata carica le scintille il doppio più in fretta' },
+  { id: 'combo', name: 'Combo lunga', txt: 'Hai 7 secondi per allungare la combo' },
+];
+function hash(s) { let h = 2166136261; for (const c of s) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
+export function dailyInfo() {
+  const d = today(), h = hash(d), routes = [[60, 'coast'], [100, 'coast'], [120, 'roma'], [100, 'coast'], [60, 'coast']];
+  const [sec, track] = routes[h % routes.length], mod = MODS[(h >>> 4) % MODS.length], key = routeKey(sec, track);
+  const target = Math.round(9000 * fOf(key) * (mod.id === 'spighe' ? 1.35 : 1.1) / 500) * 500;
+  return { date: d, sec, track, mod, key, target, done: P.daily[d] === true, best: typeof P.daily[d] === 'number' ? P.daily[d] : P.daily[d] === true ? (P.daily[d + '_s'] || target) : 0 };
+}
+
+// ---------- achievements ----------
+const ACH = [
+  { id: 'first', icon: '🏁', name: 'Primo viaggio', txt: 'Arriva al nido per la prima volta', ok: (s) => s.races >= 1, r: 50 },
+  { id: 'win', icon: '🏆', name: 'Campione', txt: 'Arriva primo in una gara', ok: s => s.wins >= 1, r: 80 },
+  { id: 'win10', icon: '👑', name: 'Re della costa', txt: 'Vinci 10 gare', ok: s => s.wins >= 10, r: 250 },
+  { id: 'five', icon: '⭐', name: 'Mamma felice', txt: 'Fai nascere i pulli con 5 stelle', ok: s => s.five >= 1, r: 80 },
+  { id: 'perfect', icon: '🚀', name: 'Razzo perfetto', txt: 'Fai una partenza a razzo perfetta', ok: s => s.perfect >= 1, r: 60 },
+  { id: 'ultra', icon: '💜', name: 'Scintille viola', txt: 'Fai un ultra turbo viola', ok: s => s.ultra >= 1, r: 60 },
+  { id: 'combo20', icon: '🔥', name: 'In serie', txt: 'Fai una combo da 20', ok: (s, r) => r && r.maxCombo >= 20, r: 100 },
+  { id: 'combo40', icon: '🌋', name: 'Inarrestabile', txt: 'Fai una combo da 40', ok: (s, r) => r && r.maxCombo >= 40, r: 200 },
+  { id: 'pts10', icon: '💯', name: 'Diecimila', txt: 'Fai 10.000 punti in una gara', ok: (s, r) => r && r.total >= 10000, r: 80 },
+  { id: 'pts30', icon: '💎', name: 'Trentamila', txt: 'Fai 30.000 punti in una gara', ok: (s, r) => r && r.total >= 30000, r: 250 },
+  { id: 'millet1k', icon: '🌾', name: 'Granaio', txt: 'Raccogli 1.000 spighe in tutto', ok: s => s.millet >= 1000, r: 150 },
+  { id: 'hits50', icon: '🥚', name: 'Lanciatore', txt: 'Colpisci 50 avversarie in tutto', ok: s => s.hits >= 50, r: 150 },
+  { id: 'gold3', icon: '🪶', name: 'Cercatore', txt: "Trova le 3 piume d'oro di un percorso", ok: () => Object.values(P.gold).some(m => m === 7), r: 150 },
+  { id: 'goldAll', icon: '🌟', name: 'Collezionista', txt: "Trova tutte le 9 piume d'oro", ok: () => ['s60', 's100', 'roma'].every(k => P.gold[k] === 7), r: 500 },
+  { id: 'roma', icon: '🏛️', name: 'Turista a Roma', txt: 'Completa la Visita Roma', ok: s => s.roma >= 1, r: 60 },
+  { id: 'clean', icon: '🛡️', name: 'Senza un graffio', txt: 'Vinci senza farti colpire', ok: s => s.clean >= 1, r: 120 },
+  { id: 'lvl5', icon: '🎖️', name: 'Pilota esperto', txt: 'Raggiungi il livello 5', ok: () => P.lvl >= 5, r: 150 },
+  { id: 'lvl10', icon: '🥇', name: 'Pilota leggendario', txt: 'Raggiungi il livello 10', ok: () => P.lvl >= 10, r: 400 },
+  { id: 'streak3', icon: '📅', name: 'Tre giorni di fila', txt: 'Completa la sfida del giorno 3 giorni di fila', ok: () => P.streak >= 3, r: 150 },
+  { id: 'streak7', icon: '🗓️', name: 'Una settimana', txt: 'Completa la sfida del giorno 7 giorni di fila', ok: () => P.streak >= 7, r: 400 },
+  { id: 'buy', icon: '🎨', name: 'Nuovo look', txt: "Compra qualcosa in officina", ok: s => s.buys >= 1, r: 40 },
+];
+function checkAch(run) { const out = []; for (const a of ACH) if (!P.ach[a.id] && a.ok(P.stats, run)) { P.ach[a.id] = 1; P.piume += a.r; out.push(a); } return out; }
+
+// ---------- garage ----------
+export const PAINTS = [
+  { id: 'platino', name: 'Platino', col: 0xe9e8ea, m: 0.85, r: 0.22, cost: 0, lvl: 1 },
+  { id: 'rosso', name: 'Rosso corsa', col: 0xd8231c, m: 0.35, r: 0.25, cost: 150, lvl: 1 },
+  { id: 'laguna', name: 'Azzurro laguna', col: 0x18b6d8, m: 0.4, r: 0.22, cost: 150, lvl: 1 },
+  { id: 'smeraldo', name: 'Verde smeraldo', col: 0x0f9d58, m: 0.5, r: 0.22, cost: 200, lvl: 2 },
+  { id: 'mango', name: 'Giallo mango', col: 0xffc21a, m: 0.3, r: 0.25, cost: 200, lvl: 2 },
+  { id: 'fenicottero', name: 'Rosa fenicottero', col: 0xff7fb0, m: 0.35, r: 0.25, cost: 250, lvl: 3 },
+  { id: 'tramonto', name: 'Viola tramonto', col: 0x7b3fd1, m: 0.6, r: 0.2, cost: 300, lvl: 3 },
+  { id: 'notte', name: 'Nero notte', col: 0x15171d, m: 0.7, r: 0.18, cost: 350, lvl: 4 },
+  { id: 'oro', name: 'Oro zecchino', col: 0xffc845, m: 1, r: 0.16, cost: 800, lvl: 6 },
+  { id: 'arcobaleno', name: 'Arcobaleno', col: 0xff4d4d, m: 0.5, r: 0.2, cost: 1500, lvl: 8, rainbow: true },
+];
+export const TRAILS = [
+  { id: 'nessuna', name: 'Nessuna scia', icon: '➖', cost: 0, lvl: 1 },
+  { id: 'petali', name: 'Petali di ibisco', icon: '🌺', cost: 200, lvl: 1, cols: [0xff5a7a, 0xff8fb0, 0xfff0f5] },
+  { id: 'stelle', name: 'Stelline', icon: '✨', cost: 300, lvl: 2, cols: [0xfff3a0, 0xffffff, 0xffd23f], star: true },
+  { id: 'bolle', name: 'Bolle di mare', icon: '🫧', cost: 300, lvl: 3, cols: [0xbff4ff, 0x8fe3ff, 0xffffff] },
+  { id: 'piume', name: 'Piume di calopsita', icon: '🪶', cost: 400, lvl: 4, cols: [0xffe680, 0xf4f1ea, 0xff9a5a] },
+  { id: 'fuoco', name: 'Fiamme', icon: '🔥', cost: 500, lvl: 5, cols: [0xff4d1a, 0xffa31a, 0xffe14d] },
+  { id: 'arcobaleno', name: 'Arcobaleno', icon: '🌈', cost: 900, lvl: 7, cols: [0xff4d4d, 0xffa31a, 0xffe14d, 0x4dd36b, 0x4da6ff, 0x9b5bff], star: true },
+];
+// hats and accessories for both travellers (built from simple rounded shapes, sitting on top of the head)
+export const HATS = [
+  { id: 'nessuno', name: 'Nessuno', icon: '➖', cost: 0, lvl: 1 },
+  { id: 'fiori', name: 'Corona di fiori', icon: '🌼', cost: 250, lvl: 2 },
+  { id: 'lei', name: 'Collana hawaiana', icon: '🌺', cost: 250, lvl: 2 },
+  { id: 'paglia', name: 'Cappello di paglia', icon: '👒', cost: 350, lvl: 3 },
+  { id: 'elmetto', name: 'Casco da corsa', icon: '⛑️', cost: 450, lvl: 4 },
+  { id: 'corona', name: 'Corona d\'oro', icon: '👑', cost: 1000, lvl: 6 },
+];
+const hatMat = c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.6 });
+function buildHat(id, R) {
+  const g = new THREE.Group(), add = (geo, m, x, y, z, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); o.castShadow = true; g.add(o); return o; };
+  if (id === 'fiori' || id === 'lei') { const cols = [0xff5a7a, 0xffd23f, 0xffffff, 0xff8a3d, 0xb05bff], n = id === 'lei' ? 16 : 12, r = id === 'lei' ? 0.2 : R * 0.95;
+    for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, m = hatMat(cols[i % cols.length]); const f = add(new THREE.SphereGeometry(id === 'lei' ? 0.045 : 0.05, 8, 6), m, Math.cos(a) * r, 0, Math.sin(a) * r); f.scale.set(1, 0.6, 1);
+      if (i % 2 === 0) add(new THREE.SphereGeometry(0.035, 6, 4), hatMat(0x3f8a32), Math.cos(a + 0.2) * r, -0.01, Math.sin(a + 0.2) * r).scale.set(1.3, 0.4, 0.8); }
+    g.position.y = id === 'lei' ? 0.47 : R * 0.72; if (id === 'fiori') g.rotation.x = -0.2; g.userData.onTorso = id === 'lei'; return g; }
+  if (id === 'paglia') { const straw = new THREE.MeshStandardMaterial({ color: 0xe8c776, roughness: 0.9 });
+    add(new THREE.CylinderGeometry(R * 1.75, R * 1.85, 0.025, 28), straw, 0, 0, 0); add(new THREE.CylinderGeometry(R * 0.82, R * 0.95, R * 0.55, 24), straw, 0, R * 0.28, 0);
+    add(new THREE.CylinderGeometry(R * 0.96, R * 0.97, 0.06, 24), hatMat(0xd8231c), 0, 0.05, 0); g.position.y = R * 0.78; g.rotation.x = -0.12; return g; }
+  if (id === 'elmetto') { add(new THREE.SphereGeometry(R * 1.12, 24, 12, 0, Math.PI * 2, 0, Math.PI * 0.5), new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.25, clearcoat: 1 }), 0, 0, 0);
+    add(new THREE.TorusGeometry(R * 1.12, 0.03, 6, 28, Math.PI), hatMat(0xe0352b), 0, 0.005, 0, 0, Math.PI / 2, Math.PI / 2); g.position.y = R * 0.12; g.rotation.x = -0.1; return g; }
+  if (id === 'corona') { const gold = new THREE.MeshStandardMaterial({ color: 0xffc845, metalness: 1, roughness: 0.2, emissive: 0x6a4500, emissiveIntensity: 0.3 });
+    add(new THREE.CylinderGeometry(R * 0.62, R * 0.58, 0.12, 20, 1, true), gold, 0, 0.06, 0);
+    for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2; add(new THREE.ConeGeometry(0.035, 0.11, 6), gold, Math.cos(a) * R * 0.6, 0.17, Math.sin(a) * R * 0.6); add(new THREE.SphereGeometry(0.02, 6, 4), hatMat([0xff2a4a, 0x2a8aff, 0x2acc6a][i % 3]), Math.cos(a) * R * 0.63, 0.07, Math.sin(a) * R * 0.63); }
+    g.position.y = R * 0.86; g.rotation.x = -0.15; return g; }
+  return g;
+}
+const worn = [];
+export function applyHat() {
+  for (const w of worn) w.parent && w.parent.remove(w); worn.length = 0;
+  if (!P.hat || P.hat === 'nessuno') return;
+  for (const p of [driver, passenger]) { if (!p || !p.head) continue; const h = buildHat(P.hat, 0.275); (h.userData.onTorso ? p.torso : p.head).add(h); worn.push(h); }
+}
+export function applyPaint() {
+  const p = PAINTS.find(x => x.id === P.paint) || PAINTS[0]; paint.color.setHex(p.col); paint.metalness = p.m; paint.roughness = p.r; paint.userData.rainbow = !!p.rainbow;
+}
+export const trailOf = () => { const t = TRAILS.find(x => x.id === P.trail); return t && t.cols ? t : null; };
+
+// ---------- the race in progress ----------
+export let run = null;
+export function startRun(ctx) {
+  const key = routeKey(ctx.sec, ctx.track);
+  run = { ...ctx, key, score: 0, combo: 0, comboT: 0, maxCombo: 0, millet: 0, drift: 0, ultra: 0, hits: 0, bumps: 0, tricks: 0, glides: 0, boxes: 0, frenzy: 0, gold: 0, overtake: 0, hurt: 0, rocket3: 0,
+    mod: ctx.daily ? dailyInfo().mod.id : null, missions: missionsFor(key).map(m => ({ ...m, done: false })), log: {} };
+  renderMissionChips(); renderScore(true);
+  return run;
+}
+export const mod = id => run && run.mod === id;
+const comboWin = () => mod('combo') ? 7 : 3.5;
+export function ev(type, n = 1) {
+  if (!run || run.over) return 0;
+  if (type === 'hurt') { run.hurt++; if (run.combo >= 5) pop('Combo persa', '#ff8a7a'); run.combo = 0; run.comboT = 0; renderScore(); return 0; }
+  const counters = { millet: 'millet', hit: 'hits', bump: 'bumps', trick: 'tricks', glide: 'glides', box: 'boxes', frenzy: 'frenzy', gold: 'gold', overtake: 'overtake' };
+  if (counters[type]) run[counters[type]] += n;
+  if (type.startsWith('drift')) { run.drift++; if (type === 'drift3') run.ultra++; }
+  if (type === 'rocket3') run.rocket3 = 1;
+  let base = (PTS[type] || 0) * n; if (type === 'millet' && mod('spighe')) base *= 3;
+  if (!base) return 0;
+  run.combo++; run.comboT = comboWin(); run.maxCombo = Math.max(run.maxCombo, run.combo); if (run.combo % 5 === 0 && comboHook) comboHook(run.combo);
+  const mult = comboMult(), pts = Math.round(base * mult);
+  run.score += pts; run.log[type] = (run.log[type] || 0) + pts;
+  if (type !== 'millet') pop((NAMES[type] || '') + ' +' + pts, '#fff');
+  liveMissions(); renderScore();
+  return pts;
+}
+let comboHook = null; export const onCombo = f => { comboHook = f; };
+export const comboMult = () => run ? Math.min(3, 1 + Math.floor(run.combo / 5) * 0.25) : 1;
+export function tick(dt) {
+  if (!run || run.over) return;
+  if (run.comboT > 0) { run.comboT -= dt; if (run.comboT <= 0) { run.comboT = 0; if (run.combo >= 5) pop('Combo ×' + run.combo + ' chiusa!', '#ffd23f'); run.combo = 0; } renderCombo(); }
+}
+function mVal(m, endPos) {
+  const d = mDef(m.id); if (d.pos) return endPos && endPos <= m.n ? m.n : 0;
+  if (d.k === 'clean') return endPos && run.hurt === 0 ? 1 : 0;
+  return run[d.k];
+}
+function liveMissions() {
+  for (const m of run.missions) if (!m.done && !mDef(m.id).pos && m.id !== 'clean' && mVal(m) >= m.n) { m.done = true; toast('✅ Sfida completata: ' + mTxt(m)); }
+  renderMissionChips();
+}
+
+// ---------- end of the race ----------
+export function finishRun({ pos, stars, seeds, time }) {
+  if (!run) return null; run.over = true;
+  const s = P.stats, key = run.key;
+  for (const m of run.missions) if (!m.done && mVal(m, pos) >= m.n) m.done = true;
+  const posBonus = [2500, 1600, 1100, 700, 400][pos - 1] || 300, starBonus = stars * 400, cleanBonus = run.hurt === 0 ? 800 : 0;
+  const total = run.score + posBonus + starBonus + cleanBonus; run.total = total;
+  const bestPrev = P.best[key] || 0, newBest = total > bestPrev; if (newBest) P.best[key] = total;
+  s.races++; if (pos === 1) s.wins++; s.millet += run.millet; s.drifts += run.drift; s.ultra += run.ultra; s.hits += run.hits; s.tricks += run.tricks; s.glides += run.glides;
+  if (run.rocket3) s.perfect++; if (stars >= 5) s.five++; if (key === 'roma') s.roma++; if (key === 's300') s.marathon++; if (pos === 1 && run.hurt === 0) s.clean++;
+  // feathers: challenges, a share of the score, the daily challenge
+  let gain = Math.round(total / 400); const miss = [];
+  const L = missionsFor(key);
+  run.missions.forEach((m, i) => { if (m.done) { const r = mReward(m); gain += r; const nm = newMission(key, m.t + 1, L.map(x => x.id)); miss.push({ txt: mTxt(m), done: true, r, next: mTxt(nm) }); L[i] = nm; } else miss.push({ txt: mTxt(m), done: false, have: Math.min(mVal(m, pos), m.n), n: mDef(m.id).pos ? 1 : m.n }); });
+  let daily = null;
+  if (run.daily) { const d = dailyInfo(); const was = P.daily[d.date] === true; daily = { target: d.target, got: total >= d.target, first: false, mod: d.mod };
+    if (!was) { if (total >= d.target) { const y = new Date(); y.setDate(y.getDate() - 1); P.streak = P.lastDaily === today(y) ? P.streak + 1 : 1; P.lastDaily = d.date; P.daily[d.date] = true; P.daily[d.date + '_s'] = total; gain += 120 + 20 * Math.min(P.streak, 7); daily.first = true; } else P.daily[d.date] = Math.max(+P.daily[d.date] || 0, total); }
+    daily.streak = P.streak; }
+  // XP and levels (each level up gives feathers)
+  const lvl0 = P.lvl, xp0 = P.xp; P.xp += total; const ups = [];
+  while (P.xp >= xpNeed(P.lvl)) { P.xp -= xpNeed(P.lvl); P.lvl++; const r = 100 + 25 * P.lvl; gain += r; ups.push({ lvl: P.lvl, r, unlock: [...PAINTS, ...TRAILS, ...HATS].filter(x => x.lvl === P.lvl).map(x => x.name) }); }
+  P.piume += gain;
+  const ach = checkAch(run);
+  save();
+  return { run, pos, stars, posBonus, starBonus, cleanBonus, total, bestPrev, newBest, miss, daily, lvl0, xp0, ups, gain, ach };
+}
+export function goldGot(key, i) { const had = (P.gold[key] || 0) >> i & 1; if (!had) { P.gold[key] = (P.gold[key] || 0) | 1 << i; P.piume += 30; save(); } return !had; }
+export const goldMask = key => P.gold[key] || 0;
+export const bestScore = key => P.best[key] || 0;
+
+// ---------- HUD ----------
+const css = document.createElement('style'); css.textContent = `
+#scoreBox{position:absolute;top:calc(106px + env(safe-area-inset-top));left:14px;text-align:left;display:none;font:900 20px Nunito,sans-serif;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.5);font-variant-numeric:tabular-nums}
+#hud.racing #scoreBox{display:block}#scoreBox small{font-size:11px;opacity:.85;display:block;margin-top:-3px}
+#comboBox{margin-top:4px;display:inline-block;background:linear-gradient(90deg,#ff7a1a,#ff3d6e);border-radius:12px;padding:2px 9px;font-size:15px;opacity:0;transform:scale(.6);transition:opacity .2s,transform .25s cubic-bezier(.2,1.6,.4,1);position:relative;overflow:hidden}
+#comboBox.on{opacity:1;transform:scale(1)}#comboBox i{position:absolute;left:0;bottom:0;height:3px;background:#fff;opacity:.85}
+#comboBox.big{background:linear-gradient(90deg,#9b5bff,#ff3dd2)}
+#ptPop{position:absolute;top:calc(176px + env(safe-area-inset-top));left:14px;font:900 15px Nunito,sans-serif;text-shadow:0 2px 6px rgba(0,0,0,.6);opacity:0;white-space:nowrap}
+#ptPop.go{animation:ptUp .9s ease-out}@keyframes ptUp{0%{opacity:0;transform:translateY(8px) scale(.8)}15%{opacity:1;transform:none}75%{opacity:1}100%{opacity:0;transform:translateY(-14px)}}
+#mChips{position:absolute;left:14px;top:calc(206px + env(safe-area-inset-top));display:none;flex-direction:column;gap:4px;max-width:46vw}
+#hud.racing #mChips{display:flex}
+#mChips div{font:800 11px Nunito,sans-serif;background:rgba(0,0,0,.32);color:#fff;border-radius:10px;padding:3px 8px;transition:all .4s}
+#mChips div.ok{background:rgba(46,170,80,.85)}#mChips div b{color:#ffd23f}
+#hud.racing.fade #mChips{opacity:.45}
+#toast{position:fixed;left:50%;top:calc(30% + env(safe-area-inset-top));transform:translate(-50%,-10px);font:900 15px Nunito,sans-serif;color:#fff;background:rgba(30,140,70,.92);border-radius:16px;padding:8px 16px;opacity:0;transition:all .35s;z-index:4;pointer-events:none;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#profBar{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:0 auto 14px}
+#profBar span{background:rgba(0,0,0,.25);border-radius:16px;padding:5px 12px;font:900 14px Nunito,sans-serif;color:#fff;display:inline-flex;align-items:center;gap:6px}
+#lvlBar{width:70px;height:7px;background:rgba(255,255,255,.3);border-radius:4px;overflow:hidden;display:inline-block}#lvlBar i{display:block;height:100%;background:#ffd23f}
+#homeBtns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px}
+#homeBtns button{background:rgba(255,255,255,.9);min-height:50px;border-radius:26px;font-size:15px}
+#bDaily{background:linear-gradient(180deg,#7be3ff,#2fa8e0)!important;color:#03334a!important;position:relative}
+#bDaily.done::after{content:'✓';position:absolute;top:-6px;right:-6px;background:#2eaa50;color:#fff;border-radius:50%;width:22px;height:22px;line-height:22px;font-size:13px}
+#start:not([data-screen=garage]) #s4,#start:not([data-screen=ach]) #s5,#start:not([data-screen=daily]) #s6{display:none}
+#start[data-screen=garage]{background:transparent}#start[data-screen=garage] #homeBg{display:none}#start[data-screen=garage] #card{align-self:end;padding-bottom:10px}#start[data-screen=garage] .grid{max-height:30vh}#start[data-screen=garage] #s4 .glass{padding:10px 12px}#start[data-screen=garage] #s4 h2{font-size:20px}#s4 .foot{display:none}body:has(#start[data-screen=garage]) #hud{visibility:hidden}
+#s4,#s5,#s6{animation:fadeUp .45s ease-out both}#s4 h2,#s5 h2,#s6 h2{font:900 26px Nunito,sans-serif;margin:0 0 4px;text-shadow:0 2px 8px rgba(0,0,0,.35)}
+.tabs{display:flex;gap:6px;justify-content:center;margin:8px 0 12px}.tabs button{min-height:36px;font-size:14px}.tabs button.sel{background:#ffd23f}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:460px;margin:0 auto 14px;max-height:52vh;overflow-y:auto;padding:4px}
+.grid button{min-width:0;overflow:hidden;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 6px;min-height:96px;border-radius:16px;background:#fff8e6;color:#4a3010;border:2px solid #e8cf9a;font-size:13px;line-height:1.15}
+.grid button.sel{border-color:#e0352b;background:#fff1b8}.grid button.lock{opacity:.6}
+.grid button i{font-style:normal;font-size:30px;line-height:1}.grid button small{font-size:11px;font-weight:800;opacity:.8}
+.sw{width:42px;height:26px;border-radius:9px;border:2px solid rgba(0,0,0,.25);box-shadow:inset 0 6px 8px rgba(255,255,255,.55),inset 0 -6px 8px rgba(0,0,0,.25)}
+.achL{max-width:460px;margin:0 auto 14px;max-height:56vh;overflow-y:auto;display:grid;gap:6px;text-align:left}
+.achL div{background:#fff8e6;color:#4a3010;border-radius:14px;padding:8px 10px;display:flex;gap:10px;align-items:center;font-size:13px;font-weight:700}
+.achL div.no{opacity:.55;filter:grayscale(1)}.achL div i{font-style:normal;font-size:26px}.achL b{display:block;font-size:14px}.achL em{margin-left:auto;font-style:normal;font-weight:900;color:#b06a00;white-space:nowrap}
+#routeInfo{max-width:420px;margin:-6px auto 14px;background:rgba(0,0,0,.22);border-radius:16px;padding:8px 12px;text-align:left;font-size:13px;font-weight:800;color:#fff}
+#routeInfo .row{display:flex;justify-content:space-between;gap:8px;margin-bottom:4px}#routeInfo ul{margin:0;padding:0;list-style:none}#routeInfo li{margin:2px 0}#routeInfo li em{font-style:normal;color:#ffd23f}
+#dailyCard{max-width:420px;margin:0 auto 14px;background:#fff8e6;color:#3a2a10;border-radius:20px;padding:14px;font-weight:700}
+#dailyCard h3{margin:0 0 6px;font:900 20px Nunito,sans-serif;color:#1a7fb5}#dailyCard p{margin:4px 0;font-size:14px;color:#3a2a10;text-shadow:none}
+#rCard{max-height:92vh;overflow-y:auto}
+#rMeta{text-align:left;margin:10px 0 4px;font-size:14px}
+#rScore{text-align:center;font:900 34px Nunito,sans-serif;color:#e0352b;font-variant-numeric:tabular-nums}#rScore small{display:block;font-size:12px;color:#7a5a20;font-weight:800}
+.rRows{display:grid;grid-template-columns:1fr auto;gap:1px 10px;font-size:13px;font-weight:700;margin:6px 0;color:#5a4220}.rRows b{text-align:right}
+.rMiss{margin:8px 0;display:grid;gap:4px}.rMiss div{background:#f3ead6;border-radius:10px;padding:5px 8px;font-size:13px;font-weight:800;color:#5a4220;opacity:0;transform:translateX(-10px);transition:all .4s}
+.rMiss div.in{opacity:1;transform:none}.rMiss div.ok{background:#d9f5df;color:#1c6b30}.rMiss small{display:block;font-weight:700;opacity:.75}
+.rXp{margin:8px 0 2px;font-size:13px;font-weight:900;color:#5a4220}.rXp .bar{height:10px;background:#eadfc4;border-radius:6px;overflow:hidden;margin-top:3px}.rXp .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffb11f,#ffd23f);transition:width 1.2s ease-out}
+.rUp{margin:6px 0;padding:8px;border-radius:12px;background:linear-gradient(90deg,#ffe9a0,#ffd23f);font-weight:900;text-align:center;color:#5a2a00;animation:fadeUp .5s both}
+.rGain{text-align:center;font:900 18px Nunito,sans-serif;color:#b06a00;margin:6px 0}
+#rBtns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+`; document.head.appendChild(css);
+const hud = $('hud');
+hud.insertAdjacentHTML('beforeend', '<div id="scoreBox"><span id="scoreN">0</span><small>punti</small><div id="comboBox"><span id="comboN">Combo ×0</span><i id="comboT"></i></div></div><div id="ptPop"></div><div id="mChips"></div>');
+document.body.insertAdjacentHTML('beforeend', '<div id="toast"></div>');
+let shownScore = 0;
+function renderScore(reset) { if (!run) return; if (reset) shownScore = 0; $('scoreN').textContent = fmtN(run.score); renderCombo(); }
+function renderCombo() { if (!run) return; const b = $('comboBox'), on = run.combo >= 2; b.classList.toggle('on', on); b.classList.toggle('big', run.combo >= 20); if (on) { $('comboN').textContent = 'Combo ' + run.combo + ' · ×' + comboMult().toFixed(2).replace(/\.?0+$/, '').replace('.', ','); $('comboT').style.width = (100 * run.comboT / comboWin()) + '%'; } }
+function pop(t, c) { const e = $('ptPop'); e.textContent = t; e.style.color = c; e.classList.remove('go'); void e.offsetWidth; e.classList.add('go'); }
+let toastT = 0; export function toast(t, col) { const e = $('toast'); e.textContent = t; e.style.background = col || 'rgba(30,140,70,.92)'; e.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('show'), 2200); }
+function renderMissionChips() { if (!run) return; $('mChips').innerHTML = run.missions.map(m => { const d = mDef(m.id), v = d.pos || m.id === 'clean' ? null : Math.min(mVal(m), m.n); return `<div class="${m.done ? 'ok' : ''}">${m.done ? '✅' : '🎯'} ${mTxt(m)}${v !== null && m.n > 1 && !m.done ? ` <b>${d.k === 'score' ? Math.floor(100 * v / m.n) + '%' : v + '/' + m.n}</b>` : ''}</div>`; }).join(''); }
+
+// ---------- menus: profile bar, route info, garage, achievements, daily ----------
+export function renderProfile() {
+  const pb = $('profBar'); if (!pb) return;
+  pb.innerHTML = `<span>🎖️ Liv. ${P.lvl} <span id="lvlBar"><i style="width:${Math.round(100 * P.xp / xpNeed(P.lvl))}%"></i></span></span><span>🪶 ${fmtN(P.piume)}</span>` + (P.streak ? `<span>🔥 ${P.streak} ${P.streak === 1 ? 'giorno' : 'giorni'}</span>` : '');
+  const d = dailyInfo(); $('bDaily').classList.toggle('done', d.done);
+  const na = ACH.filter(a => P.ach[a.id]).length; $('bAch').textContent = `🏅 Traguardi ${na}/${ACH.length}`;
+}
+export function renderRouteInfo(sec, track) {
+  const el = $('routeInfo'); if (!el) return; const key = routeKey(sec, track), L = missionsFor(key), g = goldMask(key);
+  const gs = [0, 1, 2].map(i => g >> i & 1 ? '🪶' : '▫️').join('');
+  el.innerHTML = `<div class="row"><span>${ROUTE_NAME[key]} · record punti: ${P.best[key] ? fmtN(P.best[key]) : '—'}</span><span>Piume d'oro ${gs}</span></div><ul>${L.map(m => `<li>🎯 ${mTxt(m)} <em>+${mReward(m)}🪶</em></li>`).join('')}</ul>`;
+}
+let gTab = 'paint';
+export function renderGarage() {
+  const items = gTab === 'paint' ? PAINTS : gTab === 'hat' ? HATS : TRAILS, sel = gTab === 'paint' ? P.paint : gTab === 'hat' ? P.hat : P.trail;
+  $('gPiume').textContent = '🪶 ' + fmtN(P.piume) + ' · Liv. ' + P.lvl;
+  for (const b of document.querySelectorAll('#s4 .tabs button')) b.classList.toggle('sel', b.dataset.tab === gTab);
+  $('gGrid').innerHTML = items.map(it => { const own = P.owned.includes(gTab + ':' + it.id) || it.cost === 0, lock = P.lvl < it.lvl;
+    const ic = gTab === 'paint' ? `<span class="sw" style="background:${it.rainbow ? 'linear-gradient(90deg,#f44,#fa3,#fe4,#4d6,#4af,#95f)' : '#' + it.col.toString(16).padStart(6, '0')}"></span>` : `<i>${it.icon}</i>`;
+    return `<button data-id="${it.id}" class="${it.id === sel ? 'sel' : ''} ${!own ? 'lock' : ''}">${ic}<span>${it.name}</span><small>${own ? (it.id === sel ? 'In uso' : 'Tocca per usare') : lock ? '🔒 Livello ' + it.lvl : '🪶 ' + it.cost}</small></button>`; }).join('');
+  for (const b of $('gGrid').querySelectorAll('button')) b.onclick = () => {
+    const it = items.find(x => x.id === b.dataset.id), tag = gTab + ':' + it.id, own = P.owned.includes(tag) || it.cost === 0;
+    if (!own) { if (P.lvl < it.lvl) { toast('Si sblocca al livello ' + it.lvl, '#b3261e'); return; } if (P.piume < it.cost) { toast('Servono ancora ' + (it.cost - P.piume) + ' 🪶', '#b3261e'); return; }
+      P.piume -= it.cost; P.owned.push(tag); P.stats.buys++; checkAch(); toast('Sbloccato: ' + it.name + '!'); }
+    if (gTab === 'paint') { P.paint = it.id; applyPaint(); } else if (gTab === 'hat') { P.hat = it.id; applyHat(); } else P.trail = it.id;
+    save(); renderGarage(); garageHook && garageHook(gTab);
+  };
+}
+let garageHook = null; export const onGarage = f => { garageHook = f; };
+export function renderAch() {
+  $('achL').innerHTML = ACH.map(a => `<div class="${P.ach[a.id] ? '' : 'no'}"><i>${a.icon}</i><span><b>${a.name}</b>${a.txt}</span><em>${P.ach[a.id] ? '✓' : '+' + a.r + '🪶'}</em></div>`).join('');
+}
+export function renderDaily() {
+  const d = dailyInfo(), names = { 60: 'Sprint · 1 min', 100: 'Classica · 1:40', 120: 'Visita Roma · 2 min' };
+  $('dailyCard').innerHTML = `<h3>${d.mod.name}</h3><p>${d.mod.txt}.</p><p>Percorso di oggi: <b>${names[d.sec]}</b></p><p>Obiettivo: <b>${fmtN(d.target)} punti</b></p>` +
+    (d.done ? `<p>✅ Completata oggi! Torna domani per allungare la serie 🔥</p>` : d.best ? `<p>Il tuo migliore oggi: ${fmtN(d.best)} punti</p>` : '') +
+    `<p>Premio: <b>${120 + 20 * Math.min(P.streak + 1, 7)} 🪶</b> e serie di giorni: <b>🔥 ${P.streak}</b></p>`;
+}
+for (const b of document.querySelectorAll('#s4 .tabs button')) b.onclick = () => { gTab = b.dataset.tab; renderGarage(); };
+
+// ---------- results ----------
+export function renderResults(R) {
+  const el = $('rMeta'); if (!el || !R) return;
+  const rows = [];
+  const L = R.run.log, grp = [['Spighe', ['millet']], ['Derapate', ['drift1', 'drift2', 'drift3']], ['Salti e planate', ['trick', 'jump', 'glide']], ['Duelli', ['hit', 'bump', 'coco', 'overtake']], ['Partenza', ['rocket1', 'rocket2', 'rocket3']], ['Altro', ['box', 'frenzy', 'gold', 'monument']]];
+  for (const [n, ks] of grp) { const v = ks.reduce((a, k) => a + (L[k] || 0), 0); if (v) rows.push([n, v]); }
+  rows.push([R.pos + '° posto', R.posBonus], ['Stelle ×' + R.stars, R.starBonus]); if (R.cleanBonus) rows.push(['Mai colpiti!', R.cleanBonus]);
+  const need = xpNeed(R.lvl0);
+  el.innerHTML = `<div id="rScore"><span id="rScoreN">0</span><small>${R.newBest ? '🎉 Nuovo record di punti!' : 'Record: ' + fmtN(R.bestPrev)} · combo massima ${R.run.maxCombo}</small></div>
+    <div class="rRows">${rows.map(([a, b]) => `<span>${a}</span><b>${fmtN(b)}</b>`).join('')}</div>
+    ${R.daily ? `<div class="rUp" style="background:${R.daily.got ? 'linear-gradient(90deg,#bdf0ff,#7be3ff)' : '#f3ead6'}">${R.daily.got ? (R.daily.first ? '📅 Sfida del giorno completata! 🔥 ' + R.daily.streak : '📅 Sfida del giorno già completata') : '📅 Sfida del giorno: servono ' + fmtN(R.daily.target) + ' punti'}</div>` : ''}
+    <div class="rMiss">${R.miss.map(m => `<div class="${m.done ? 'ok' : ''}">${m.done ? '✅ ' + m.txt + ' <b>+' + m.r + '🪶</b><small>Nuova sfida: ' + m.next + '</small>' : '🎯 ' + m.txt + (m.n > 1 ? ' (' + m.have + '/' + m.n + ')' : '')}</div>`).join('')}</div>
+    <div class="rXp">Livello ${R.lvl0}<div class="bar"><i id="rXpI"></i></div></div>
+    ${R.ups.map(u => `<div class="rUp">🎖️ Livello ${u.lvl}! +${u.r}🪶${u.unlock.length ? '<br>Sbloccati in officina: ' + u.unlock.join(', ') : ''}</div>`).join('')}
+    ${R.ach.map(a => `<div class="rUp">${a.icon} Traguardo: ${a.name} +${a.r}🪶</div>`).join('')}
+    <div class="rGain">+${fmtN(R.gain + R.ach.reduce((a, x) => a + x.r, 0))} 🪶 · totale ${fmtN(P.piume)}</div>`;
+  // count-up, then the challenges slide in one by one, then the XP bar fills
+  const t0 = performance.now(), D = 1400;
+  const step = now => { const k = Math.min(1, (now - t0) / D); $('rScoreN').textContent = fmtN(R.total * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(step); }; requestAnimationFrame(step);
+  [...el.querySelectorAll('.rMiss div')].forEach((d, i) => setTimeout(() => d.classList.add('in'), D + 250 * i));
+  setTimeout(() => { const i = $('rXpI'); if (i) i.style.width = (R.ups.length ? 100 : Math.min(100, 100 * (R.xp0 + R.total) / need)) + '%'; }, D + 800);
+}
+applyPaint(); applyHat();

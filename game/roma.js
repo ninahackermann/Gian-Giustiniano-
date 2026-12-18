@@ -22,13 +22,15 @@ const facadeTex = canvasTex(256, 256, (g, w, h) => {
   g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h);
   for (let i = 0; i < 1500; i++) { g.fillStyle = `rgba(0,0,0,${rnd(.02, .06)})`; g.fillRect(rnd(0, w), rnd(0, h), rnd(2, 6), rnd(2, 6)); }
   g.fillStyle = 'rgba(255,255,255,.9)'; g.fillRect(0, 0, w, 14); g.fillStyle = 'rgba(0,0,0,.12)'; g.fillRect(0, 14, w, 3);
-  for (const x of [40, 152]) {
-    g.fillStyle = '#f7f3ea'; g.fillRect(x - 8, 62, 80, 148); // stone frame
-    g.fillStyle = '#2b2d33'; g.fillRect(x, 72, 64, 128); // glass
-    g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(x + 4, 76, 20, 120);
-    g.fillStyle = '#3e6a44'; g.fillRect(x - 26, 70, 20, 132); g.fillRect(x + 70, 70, 20, 132); // green shutters
-    g.strokeStyle = '#2f5335'; g.lineWidth = 2; for (let y = 76; y < 200; y += 8) { g.beginPath(); g.moveTo(x - 25, y); g.lineTo(x - 7, y); g.moveTo(x + 71, y); g.lineTo(x + 89, y); g.stroke(); }
-    g.fillStyle = '#f7f3ea'; g.fillRect(x - 12, 46, 88, 12); // little cornice over the window
+  for (const x of [40, 152]) { // arched windows with green shutters, a sill and a box of geraniums
+    const arch = (pad, y0, y1) => { g.beginPath(); g.moveTo(x - pad, y1); g.lineTo(x - pad, y0 + 32); g.arc(x + 32, y0 + 32, 32 + pad, Math.PI, 0); g.lineTo(x + 64 + pad, y1); g.closePath(); g.fill(); };
+    g.fillStyle = '#3e6a44'; g.fillRect(x - 26, 86, 20, 116); g.fillRect(x + 70, 86, 20, 116);
+    g.strokeStyle = '#2f5335'; g.lineWidth = 2; for (let y = 92; y < 200; y += 8) { g.beginPath(); g.moveTo(x - 25, y); g.lineTo(x - 7, y); g.moveTo(x + 71, y); g.lineTo(x + 89, y); g.stroke(); }
+    g.fillStyle = '#f7f3ea'; arch(8, 60, 206); g.fillStyle = '#2b2d33'; arch(0, 70, 200);
+    g.fillStyle = 'rgba(255,255,255,.16)'; g.fillRect(x + 6, 100, 18, 96); g.fillStyle = '#f7f3ea'; g.fillRect(x + 30, 70, 4, 130); g.fillRect(x, 140, 64, 4);
+    g.fillStyle = '#efe6d4'; g.beginPath(); g.moveTo(x + 24, 54); g.lineTo(x + 40, 54); g.lineTo(x + 37, 72); g.lineTo(x + 27, 72); g.closePath(); g.fill(); // keystone
+    g.fillStyle = '#f7f3ea'; g.fillRect(x - 12, 204, 88, 7); g.fillStyle = '#a9532f'; g.fillRect(x - 4, 211, 72, 12);
+    for (let i = 0; i < 11; i++) { g.fillStyle = i % 3 ? '#e8433a' : '#3f7a32'; g.beginPath(); g.arc(x + rnd(-1, 65), 209 + rnd(-3, 2), rnd(3, 5), 0, 7); g.fill(); }
   }
 }, true);
 const columnTex = canvasTex(64, 256, (g, w, h) => { // fluted column / spiral relief helper
@@ -50,7 +52,8 @@ const leafMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 
 const poolMat = new THREE.MeshStandardMaterial({ color: 0x3fd3d6, emissive: 0x0b4f55, roughness: 0.08, metalness: 0.2, transparent: true, opacity: 0.92 });
 // "Roma romantica": the evening falls during the race; windows light up, lamps glow, monuments are floodlit
 const emitTex = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#000'; g.fillRect(0, 0, w, h);
-  for (const x of [40, 152]) { const gr = g.createLinearGradient(0, 72, 0, 200); gr.addColorStop(0, '#ffe29a'); gr.addColorStop(1, '#ff9d3c'); g.fillStyle = gr; g.fillRect(x, 72, 64, 128); g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(x + 30, 72, 4, 128); g.fillRect(x, 128, 64, 4); } }, true);
+  for (const x of [40, 152]) { const gr = g.createLinearGradient(0, 70, 0, 200); gr.addColorStop(0, '#ffe29a'); gr.addColorStop(1, '#ff9d3c'); g.fillStyle = gr;
+    g.beginPath(); g.moveTo(x, 200); g.lineTo(x, 102); g.arc(x + 32, 102, 32, Math.PI, 0); g.lineTo(x + 64, 200); g.closePath(); g.fill(); g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(x + 30, 70, 4, 130); g.fillRect(x, 140, 64, 4); } }, true);
 facadeMat.emissive = C(0xffffff); facadeMat.emissiveMap = emitTex; facadeMat.emissiveIntensity = 0;
 const poleMat = new THREE.MeshStandardMaterial({ color: 0x2f5a4a, metalness: 0.5, roughness: 0.45 });
 const lampMat = new THREE.MeshStandardMaterial({ color: 0xfff0c0, emissive: 0xffc860, emissiveIntensity: 0.4 });
@@ -76,6 +79,13 @@ const CONE4 = new THREE.ConeGeometry(1, 1, 4, 1).translate(0, 0.5, 0).rotateY(Ma
 const TAPER = new THREE.CylinderGeometry(0.7, 1, 1, 4, 1).translate(0, 0.5, 0).rotateY(Math.PI / 4).toNonIndexed();
 const DOME = new THREE.SphereGeometry(1, 28, 12, 0, Math.PI * 2, 0, Math.PI / 2).toNonIndexed(), BALL = new THREE.IcosahedronGeometry(1, 1).toNonIndexed(), ROCK = new THREE.DodecahedronGeometry(1, 0).toNonIndexed();
 const PRISM = new THREE.CylinderGeometry(1, 1, 1, 3, 1).rotateZ(Math.PI / 2).rotateX(-Math.PI / 2).toNonIndexed(); // triangle, apex up, extruded along z: a pediment
+// rounder shapes, as in kart games: a box with softly rounded vertical edges, the fill above an arch, a half disc
+const RBOX = (() => { const r = 0.07, sh = new THREE.Shape(); sh.moveTo(-0.5 + r, -0.5); sh.lineTo(0.5 - r, -0.5); sh.absarc(0.5 - r, -0.5 + r, r, -Math.PI / 2, 0); sh.lineTo(0.5, 0.5 - r); sh.absarc(0.5 - r, 0.5 - r, r, 0, Math.PI / 2);
+  sh.lineTo(-0.5 + r, 0.5); sh.absarc(-0.5 + r, 0.5 - r, r, Math.PI / 2, Math.PI); sh.lineTo(-0.5, -0.5 + r); sh.absarc(-0.5 + r, -0.5 + r, r, Math.PI, Math.PI * 1.5);
+  const g = new THREE.ExtrudeGeometry(sh, { depth: 1, bevelEnabled: false, curveSegments: 3 }).rotateX(-Math.PI / 2).toNonIndexed(); const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - uv.getY(i)); return g; })();
+const ARCHFILL = (() => { const sh = new THREE.Shape(); sh.moveTo(-0.5, 0); sh.absarc(0, 0, 0.5, Math.PI, 0, true); sh.lineTo(0.5, 0.6); sh.lineTo(-0.5, 0.6); sh.lineTo(-0.5, 0);
+  return new THREE.ExtrudeGeometry(sh, { depth: 1, bevelEnabled: false, curveSegments: 10 }).translate(0, 0, -0.5).toNonIndexed(); })();
+const HALFDISC = new THREE.CircleGeometry(1, 14, 0, Math.PI).rotateY(Math.PI / 2).toNonIndexed();
 class M {
   constructor() { this.p = []; this.n = []; this.c = []; this.uv = []; }
   add(geo, m, col, us = 1, vs = 1) {
@@ -141,6 +151,7 @@ function colosseo() { // the amphitheatre: three arcaded rings, the attic, the b
       const pier = p0.clone().lerp(p1, 0.0); k.box(L * 0.34, h, 2.6, pier.x, y, pier.z, TRAV, ry);
       const [sx, sy, sz] = at(0, y + h - 2.6); k.box(L, 2.6, 2.6, sx, sy, sz, TRAV, ry); // spandrel + entablature
       k.box(L * 1.02, 0.6, 3.2, sx, y + h - 0.6, sz, 0xf2e8d4, ry);
+      { const w = L * 0.66; k.st.add(ARCHFILL, mtx(sx, y + h - 2.6 - w / 2, sz, ry, w, w, 2.6), C(TRAV)); } // the round top of each arch
       const [dx, dy, dz] = at(2.2, y); k.box(L, h - 2.6, 0.4, dx, dy, dz, 0x3b342c, ry, k.dk); // shadowed ambulatory behind the arches
       k.col.add(CYL8, mtx(pier.x + out.x * 1.4, y, pier.z + out.z * 1.4, 0, 0.45, h - 2.6, 0.45), C(0xf1e7d3), 1, 1);
     }
@@ -431,16 +442,17 @@ export function* romaChunk(ci, grp, extras) {
         const uc = side * (u0 + dep / 2), p = worldAt(sm, uc); pathAt(sm, B.tmp);
         const yb = Math.min(heightAt(sm, side * u0), heightAt(sm, uc), heightAt(sm, side * (u0 + dep))) - 3, top = heightAt(sm, side * u0) + H;
         const col = C(WALLS[(r() * WALLS.length) | 0]);
-        B.fa.add(BOX, mtx(p.x, yb, p.z, B.tmp.h, dep, top - yb, w), col, w / 4.2, (top - yb) / 3.6);
-        B.st.add(BOX, mtx(p.x, top, p.z, B.tmp.h, dep + 0.9, 0.7, w + 0.9), C(0xf3eadb), 2, 1); // cornice
-        B.st.add(BOX, mtx(p.x, top + 0.7, p.z, B.tmp.h, dep - 0.6, 1.2, w - 0.6), C(0xb4583a), 2, 1); // terracotta roof
+        B.fa.add(RBOX, mtx(p.x, yb, p.z, B.tmp.h, dep, top - yb, w), col, w / 4.2, (top - yb) / 3.6);
+        B.st.add(RBOX, mtx(p.x, top, p.z, B.tmp.h, dep + 0.9, 0.7, w + 0.9), C(0xf3eadb), 2, 1); // cornice
+        B.st.add(RBOX, mtx(p.x, top + 0.7, p.z, B.tmp.h, dep - 0.6, 1.2, w - 0.6), C(0xb4583a), 2, 1); // terracotta roof
         if (r() < 0.25) { const q = worldAt(sm, side * (u0 + 3)); B.lf.add(BOX, mtx(q.x, top + 1.9, q.z, B.tmp.h, 2.4, 0.8, w * 0.5), C(0x4f8a3c)); } // roof garden
         if (!row) { // street level: a darker stone base with shop doors and striped awnings, balconies with flower boxes above
           const gb = heightAt(sm, side * u0), q = worldAt(sm, side * (u0 - 0.3)), awn = [0xc8372d, 0x2f6fb8, 0x2f8a52, 0xe0752d, 0x7a3f8f][(r() * 5) | 0];
-          B.st.add(BOX, mtx(q.x, yb, q.z, B.tmp.h, 0.8, gb + 4.4 - yb, w - 0.1), col.clone().multiplyScalar(0.72), w / 4, 1);
+          B.st.add(RBOX, mtx(q.x, yb, q.z, B.tmp.h, 0.8, gb + 4.4 - yb, w - 0.1), col.clone().multiplyScalar(0.72), w / 4, 1);
           for (let z = -w / 2 + 2.4; z < w / 2 - 1.6; z += 4.6) {
             const d = worldAt(sm + z, side * (u0 - 0.75)), aw = worldAt(sm + z, side * (u0 - 1.4));
-            B.st.add(BOX, mtx(d.x, gb, d.z, B.tmp.h, 0.2, 3.1, 2.1), C(r() < 0.5 ? 0x3b2c22 : 0x2f4a3a));
+            const dc = C(r() < 0.5 ? 0x3b2c22 : 0x2f4a3a), dd = worldAt(sm + z, side * (u0 - 0.87)); B.st.add(BOX, mtx(d.x, gb, d.z, B.tmp.h, 0.2, 3.1, 2.1), dc);
+            B.st.add(HALFDISC, mtx(dd.x, gb + 3.1, dd.z, B.tmp.h + (side > 0 ? Math.PI : 0), 1, 1.05, 1.05), dc); // arched doorway
             if (r() < 0.6) for (let j = 0; j < 4; j++) { const a2 = worldAt(sm + z - 1.2 + j * 0.8, side * (u0 - 1.4)); B.lf.add(BOX, mtx(a2.x, gb + 3.35, a2.z, B.tmp.h, 1.9, 0.08, 0.8, 0, -side * 0.38), C(j % 2 ? 0xfaf6ee : awn)); }
             if (r() < 0.45 && gb + 8 < top) { B.st.add(BOX, mtx(aw.x, gb + 7.2, aw.z, B.tmp.h, 1.3, 0.25, 2.6), C(0xf3eadb)); B.pole.add(BOX, mtx(worldAt(sm + z, side * (u0 - 2)).x, gb + 7.45, worldAt(sm + z, side * (u0 - 2)).z, B.tmp.h, 0.06, 0.9, 2.6), C(0x333333)); B.lf.add(BOX, mtx(aw.x, gb + 7.45, aw.z, B.tmp.h, 0.6, 0.45, 2.2), C(r() < 0.5 ? 0xff5f8a : 0xe8433a)); }
           }

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { ROAD_HW, isMobile, $, lerp, clamp, sstep, renderer, scene, camera, DS, pathAt, worldAt, project, roadY, heightAt, groundAt, chasmK, chasmChunk, CHASM, seaDip, THEME, setTheme } from './core.js';
+import { ROAD_HW, isMobile, $, lerp, clamp, sstep, renderer, scene, camera, DS, pathAt, worldAt, project, roadY, heightAt, groundAt, chasmK, chasmChunk, CHASM, seaDip, THEME, setTheme, inTunnel } from './core.js';
 import { chunks, CH, buildChunk, buildChunkSteps, boats, foamMat, water, floor, sky, clouds, sun, sunDir, waterU, swayU, applyTime, applyTimeK, TIMES, farHills, applyTheme } from './world.js';
 import { createMusic } from './music.js';
 import { romaLayout } from './roma.js';
@@ -93,49 +93,57 @@ function updateIntro(dt) {
 }
 function startCount() {
   $('hud').classList.add('racing');
-  phase = 'count'; countT = 0; lastNum = -1; holdFrom = -1; Object.assign(rk, { prev: holdingStart(), start: -1, fail: false, rel: -1, pending: false });
+  phase = 'count'; countT = 0; lastNum = -1; holdFrom = -1; Object.assign(rk, { prev: holdingStart(), start: -1, rel: -1, pending: false });
   $('countWrap').classList.add('show');
-  $('countTip').textContent = isMobile ? 'Tocca e tieni premuto quando compare il 2, poi lascia al VIA!' : 'Tieni premuto Spazio (o ↑) quando compare il 2, poi lascia al VIA!';
+  $('countTip').textContent = isMobile ? 'Tieni premuto dal 2 e lascia sull\'1 per la partenza a razzo!' : 'Tieni premuto Spazio (o ↑) dal 2 e lascia sull\'1!';
   if (music) music.play('race'); turnTimer = 12; pTurnTimer = 16;
 }
 let manual = false;
-// Rocket start, Mario Kart Tour rules:
-//  - touch and hold as the "2" appears (touching during the "3" is too early: the engine stalls);
-//  - then let go: through "GO!" still holding = rocket start, release on the "1" = better, release right on "GO!" = the best.
-const rk = { prev: false, start: -1, fail: false, rel: -1, pending: false };
+// Rocket start (the rules asked for):
+//  - press and hold during the "2", let go during the "1" (up to GO!) = perfect rocket start;
+//  - pressing already during the "3" is fine too: the start is just weaker; pressing on the "1" = a good start;
+//  - letting go too early (still on the "2" or "3") = a normal start;
+//  - only if the finger is still down past GO! does the engine flood: smoke, a spin and a slow start.
+const rk = { prev: false, start: -1, rel: -1, pending: false };
+const GRACE = 0.15;
+function rocketGo(lvl) {
+  st.boost = Math.max(st.boost, [0, 1.1, 1.7, 2.4][lvl]); st.v = Math.max(st.v, [0, 18, 23, 28][lvl]);
+  flash(['', 'Partenza a razzo!', 'Super partenza!', 'Partenza perfetta!'][lvl], ['', '#7cc8ff', '#ffb347', '#e08bff'][lvl]);
+  beep(300, 1000 + lvl * 150, 0.5, 0.1, 'sawtooth'); cheerT = 1.6;
+  for (let k = 0; k < 10 + lvl * 6; k++) emit(carW.clone().add(new THREE.Vector3(0, 0.4, 0)), new THREE.Vector3((Math.random() - .5) * 6, 1 + Math.random() * 3, (Math.random() - .5) * 6).addScaledVector(fwd, -4), DRIFT_COLS[lvl], 0.6, 0.5, true, 4, true);
+}
+function rocketJudge() { // called once the finger is up (rel = when)
+  if (rk.start < 0) return;
+  if (rk.rel < 2) { flash('Lasciato troppo presto!', '#ffffff'); return; }
+  rocketGo(rk.start >= 1 && rk.start < 2 ? 3 : rk.start >= 2 ? 2 : 1);
+}
+function rocketFlood() {
+  stall = 1.3; st.spin = 1.3; st.v = 0; flash('Motore ingolfato!', '#ff6b5a'); beep(200, 80, 0.6, 0.08, 'sawtooth');
+  for (let k = 0; k < 26; k++) emit(carW.clone().add(new THREE.Vector3(0, 0.6, 0)), new THREE.Vector3((Math.random() - .5) * 3, 1 + Math.random() * 2.5, (Math.random() - .5) * 3), 0x4a4a4a, 1.4, 1.2, false, -0.5);
+}
 function updateCount(dt) {
   countT += dt;
   const h = holdingStart();
-  if (h && !rk.prev) { rk.start = countT; rk.rel = -1; if (countT < 0.88) rk.fail = true; }
+  if (h && !rk.prev) { rk.start = countT; rk.rel = -1; }
   if (!h && rk.prev && rk.start >= 0) rk.rel = countT;
   rk.prev = h;
   const n = Math.floor(countT);
   if (n !== lastNum && n < 3) { lastNum = n; showCount(String(3 - n), ['#ff5a4a', '#ffc93a', '#7be36b'][n]); beep(440, 440, 0.18, 0.12, 'square'); }
   // engine revs and puffs of smoke while you hold
-  if (h && Math.random() < 0.3) for (const f of flames) emit(f.getWorldPosition(new THREE.Vector3()), new THREE.Vector3((Math.random() - .5) * 0.6, 0.8, 0).addScaledVector(fwd, -1.5), rk.fail ? 0x555555 : 0xdddddd, 0.6, 0.6, false, -0.3);
+  if (h && Math.random() < 0.3) for (const f of flames) emit(f.getWorldPosition(new THREE.Vector3()), new THREE.Vector3((Math.random() - .5) * 0.6, 0.8, 0).addScaledVector(fwd, -1.5), 0xdddddd, 0.6, 0.6, false, -0.3);
   if (countT >= 3) {
     lastNum = 3; showCount('VIA!', '#ffffff'); beep(880, 880, 0.45, 0.14, 'square');
     setTimeout(() => $('countWrap').classList.remove('show'), 700);
     phase = 'race'; started = true; raceT = 0;
-    if (rk.fail) { stall = 1.3; st.spin = 1.3; flash('Troppo presto!', '#ff6b5a'); beep(200, 80, 0.6, 0.08, 'sawtooth'); }
-    else if (rk.start >= 0.88 && rk.start <= 2.05 && (h || rk.rel >= 1.95)) rk.pending = true;
-    else if (rk.start > 2.05) flash('Troppo tardi!', '#ffffff');
-    else if (rk.start >= 0) flash('Lasciato troppo presto!', '#ffffff');
+    if (h) rk.pending = true; else rocketJudge();
   }
 }
-// decide the rocket start a moment after "GO!", once we know when the finger was lifted
+// still holding at GO!: a short grace, then the engine floods
 function updateRocket(dt) {
   if (!rk.pending) return;
   countT += dt; const h = holdingStart();
-  if (!h && rk.prev) rk.rel = countT; rk.prev = h;
-  let lvl = 0;
-  if (rk.rel >= 2.82 && rk.rel <= 3.18) lvl = 3; else if (rk.rel >= 1.95 && rk.rel < 2.82) lvl = 2; else if (countT > 3.18) lvl = 1;
-  if (!lvl) return;
-  rk.pending = false;
-  st.boost = Math.max(st.boost, [0, 1.3, 1.8, 2.4][lvl]); st.v = Math.max(st.v, [0, 20, 24, 28][lvl]);
-  flash(['', 'Partenza a razzo!', 'Super partenza!', 'Partenza perfetta!'][lvl], ['', '#7cc8ff', '#ffb347', '#e08bff'][lvl]);
-  beep(300, 1000 + lvl * 150, 0.5, 0.1, 'sawtooth'); cheerT = 1.6;
-  for (let k = 0; k < 10 + lvl * 6; k++) emit(carW.clone().add(new THREE.Vector3(0, 0.4, 0)), new THREE.Vector3((Math.random() - .5) * 6, 1 + Math.random() * 3, (Math.random() - .5) * 6).addScaledVector(fwd, -4), DRIFT_COLS[lvl], 0.6, 0.5, true, 4, true);
+  if (!h) { rk.pending = false; rk.rel = countT; if (countT <= 3 + GRACE) { rk.rel = Math.min(rk.rel, 3); rocketJudge(); } else rocketFlood(); return; }
+  if (countT > 3 + GRACE) { rk.pending = false; rocketFlood(); }
 }
 
 
@@ -234,9 +242,10 @@ renderer.domElement.addEventListener('pointerdown', e => { if (st.air) doTrick()
 addEventListener('pointermove', e => {
   if (e.pointerId !== tp.id) return;
   tp.x = e.clientX; tp.y = e.clientY;
-  const range = Math.min(innerWidth, 900) * 0.14; let dx = e.clientX - tp.x0;
+  // steering with some weight: a small dead zone, then a progressive response (a firm push turns hard, a nudge only drifts a little)
+  const range = Math.min(innerWidth, 900) * 0.22, dz = 12; let dx = e.clientX - tp.x0;
   if (dx > range) { tp.x0 = e.clientX - range; dx = range; } else if (dx < -range) { tp.x0 = e.clientX + range; dx = -range; }
-  tp.steer = -dx / range;
+  const m = Math.max(0, Math.abs(dx) - dz) / (range - dz); tp.steer = -Math.sign(dx) * Math.pow(m, 1.6);
   if (st.air && Math.abs(e.movementY || 0) + Math.abs(e.movementX || 0) > 22) doTrick();
   let dy = e.clientY - tp.y0;
   // gliding: the finger works like a joystick for the nose (down = climb, up = dive)
@@ -743,7 +752,7 @@ function frame(now) {
   const lf = keys.ArrowLeft || keys.KeyA, rt = keys.ArrowRight || keys.KeyD;
   const held = tp.id !== null && !tp.swiped, keyDrift = keys.Space || keys.ShiftLeft || keys.ShiftRight || keys.KeyZ;
   const steerIn = racing ? clamp((lf ? 1 : 0) - (rt ? 1 : 0) + tp.steer, -1, 1) : 0;
-  st.steer = lerp(st.steer, steerIn, 1 - Math.exp(-dt * 9));
+  st.steer = lerp(st.steer, steerIn, 1 - Math.exp(-dt * 5));
   // manual mode: off the asphalt the car slows down (grass a little, deep sand and rocks a lot)
   const offD = manual && !st.air ? Math.abs(st.u) - ROAD_HW : -1, offroad = offD > 0.1;
   // ---- drift, Mario Kart Tour style ----
@@ -786,13 +795,13 @@ function frame(now) {
     const lv1 = driftLevel(st.charge);
     if (lv1 > lv0) { beep([0, 1200, 1500, 1800][lv1], [0, 1500, 1900, 2300][lv1], 0.12, 0.05, 'triangle'); sparkBurst = 0.25; }
     st.slip = lerp(st.slip, st.dDir * 0.5 * ease, 1 - Math.exp(-dt * 5));
-  } else { uVel = st.steer * 12 * clamp(st.v / 15, 0, 1); st.slip = lerp(st.slip, 0, 1 - Math.exp(-dt * 6)); }
+  } else { uVel = st.steer * 10.5 * clamp(st.v / 15, 0, 1); st.slip = lerp(st.slip, 0, 1 - Math.exp(-dt * 6)); }
   st.lastSteer = st.steer;
-  if (manual && racing) {
-    // curves push the car outwards; drifting into the curve cancels most of it
+  if (racing && !st.air) {
+    // curves push the car outwards (gently in auto mode, fully in manual); drifting into the curve cancels most of it
     pathAt(st.s + 4, tmpA); pathAt(st.s - 4, tmpB); const curv = (tmpA.h - tmpB.h) / 8, into = st.drift && Math.sign(curv) === st.dDir;
-    uVel += -curv * st.v * st.v * 0.42 * (into ? 0.25 : 1);
-    if (st.stalled) uVel = st.steer * 4;
+    uVel += -curv * st.v * st.v * (manual ? 0.42 : 0.2) * (into ? 0.25 : 1);
+    if (manual && st.stalled) uVel = st.steer * 4;
   }
   if (phase === 'finish') uVel = (8 - st.u) * 1.2;
   st.uv = lerp(st.uv, uVel, 1 - Math.exp(-dt * (st.drift ? 6 : 8)));
@@ -823,6 +832,9 @@ function frame(now) {
   { const vr = (roadY(st.s + 1.5) - roadY(st.s - 1.5)) / 3 * st.v, dvr = st.vrPrev === undefined ? 0 : vr - st.vrPrev; st.vrPrev = vr;
     if (phase === 'race' && !st.air && !st.glide && st.hopY === 0 && !overGap && dt > 0 && dvr / dt < -16) { st.air = true; st.crest = true; st.tricked = false; st.hopV = 0; st.hopY = 0.001; }
     if (st.crest && st.air) st.hopV = Math.min(9, st.hopV - dvr); }
+  // tunnels: a glide dives before the mouth and nothing flies through the vault
+  if (st.glide && inTunnel(st.s + 45)) { st.glideUp = true; st.glidePitch = -1; st.hopV = Math.min(st.hopV, -7); }
+  if (inTunnel(st.s, 2) && st.hopY > 5.2) { st.hopY = 5.2; st.hopV = Math.min(st.hopV, 0); }
   if (st.glide && !st.glideUp && st.hopV <= 0) st.glideUp = true;
   if (st.glide && st.glideUp) {
     // glide control: finger down (or arrow down) = nose up and climb, finger up = dive and gain speed
@@ -833,7 +845,7 @@ function frame(now) {
     if (st.glidePitch > 0) st.v = Math.max(28, st.v - st.glidePitch * 5 * dt); else st.v = Math.min(52, st.v - st.glidePitch * 9 * dt);
   } else st.hopV -= (st.glide ? 20 : st.crest ? 14 : st.air ? 20 : 22) * dt; st.hopY = Math.max(0, st.hopY + st.hopV * dt); if (st.hopY === 0) { if (st.air) land(); st.hopV = 0; }
   if (st.trick > 0) st.trick -= dt;
-  st.y = lerp(st.y, gy, 1 - Math.exp(-dt * 18));
+  st.y = Math.max(lerp(st.y, gy, 1 - Math.exp(-dt * 18)), gy - 0.03); // smooth, but never sinking into the road on steep climbs
   carW.set(st.x, st.y + st.hopY + st.rampY, st.z); car.position.copy(carW);
   const gF = groundAt(st.s + 2, st.u), gB = groundAt(st.s - 2, st.u), gL = groundAt(st.s, st.u + 0.9), gR = groundAt(st.s, st.u - 0.9);
   const pitch = -Math.atan2(gF - gB, 4) * Math.cos(st.h - roadH), roll = Math.atan2(gL - gR, 1.8) * 0.6;
@@ -1010,6 +1022,7 @@ function frame(now) {
   camPos.lerp(camTarget, 1 - Math.exp(-dt * stiff)); camLook.lerp(lookTarget, 1 - Math.exp(-dt * 10));
   const cp = project(camPos.x, camPos.z, st.s); camPos.y = Math.max(camPos.y, heightAt(cp.s, cp.u) + 0.9, seaDip(cp.s) > 0.02 || seaDip(st.s) > 0.02 ? -99 : 0.8);
   if (Math.abs(camPos.y) < 0.35) camPos.y = camPos.y < 0 ? -0.35 : 0.35; // never cut the camera through the water surface
+  if (inTunnel(cp.s, 3)) camPos.y = Math.min(camPos.y, roadY(cp.s) + 7); // stay under the vault
   camera.position.copy(camPos); if (st.shake > 0) { st.shake -= dt; camera.position.x += (Math.random() - .5) * st.shake; camera.position.y += (Math.random() - .5) * st.shake; } camera.lookAt(camLook);
   camera.fov = lerp(camera.fov, 60 + Math.abs(st.v) * 0.2 + (st.boost > 0 ? 8 + 6 * boostKick : 0), dt * 3); camera.updateProjectionMatrix();
   { const o = (st.boost > 0 && phase === 'race' ? Math.min(1, st.boost * 1.5) * 0.75 : 0).toFixed(2); if (o !== speedO) { speedO = o; $('speedFx').style.opacity = o; } }

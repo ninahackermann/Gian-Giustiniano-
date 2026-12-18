@@ -140,3 +140,10 @@ Le spighe di miglio brillano e suonano come monete quando le prendi. I cubi **?*
 - **Galleria sotto il Campidoglio a Roma:** una volta di travertino illuminata; all'uscita appare la Carbonara Gigante.
 - **Passanti che salutano:** romani e turisti sui marciapiedi, bagnanti in spiaggia e tifosi dietro la ringhiera alzano il braccio e salutano quando arrivi.
 - **Rilievo vero (normal map):** sampietrini, asfalto, roccia, pietra e facciate ora hanno rilievo e prendono la luce; ombre più definite anche sul telefono.
+
+## Aggiornamento: sterzo più deciso, più curve, partenza a razzo e Roma più morbida
+- L'auto non scende più sotto l'asfalto: resta sempre sopra la superficie, e prima di una galleria la planata scende da sola.
+- Litorale con curve più frequenti e varie; il terreno all'interno delle curve non si piega più.
+- Sterzo meno sensibile: zona morta, risposta progressiva e serve una spinta decisa per spostarsi.
+- Partenza a razzo: premere sul 2 e lasciare entro l'1 = razzo pieno; premere già sul 3 = partenza più debole; tenere oltre l'1 = motore ingolfato (fumo e testacoda).
+- Roma più rotonda: archi a tutto sesto sul Colosseo, palazzi con spigoli smussati, finestre ad arco con persiane e gerani, portoni ad arco.

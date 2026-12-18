@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { renderer, scene, C, rng, vnoise, fbm, lerp, clamp, sstep, isMobile, DS, PX, PZ, PH, ensure, pathAt, worldAt, roadY, heightAt, beachW, ROAD_HW, CHASM, chasmChunk, chasmK, seaDip, hillY, THEME, inStairs, flatAt, duneK, tunnelsIn, inTunnel, normalFrom } from './core.js';
+import { renderer, scene, C, rng, vnoise, fbm, lerp, clamp, sstep, isMobile, DS, PX, PZ, PH, ensure, pathAt, worldAt, roadY, heightAt, beachW, ROAD_HW, CHASM, chasmChunk, chasmK, seaDip, hillY, THEME, inStairs, flatAt, duneK, tunnelsIn, inTunnel, normalFrom, squashU } from './core.js';
 import { makePerson, facingRoad } from './people.js';
 import { romaChunk, romaPark, romaNight } from './roma.js';
 const RD = ROAD_HW - 4.75;
@@ -338,7 +338,7 @@ export function* buildChunkSteps(ci, extras) {
   for (let i = i0; i <= i1; i++) {
     const s = i * DS, h = PH[i], cx = PX[i], cz = PZ[i], lx = Math.cos(h), lz = -Math.sin(h), bw = beachW(s);
     for (const u of COLS) {
-      const y = heightAt(s, u); tp.push(cx + lx * u, y, cz + lz * u);
+      const y = heightAt(s, u), uw = squashU(s, u); tp.push(cx + lx * uw, y, cz + lz * uw);
       const n = vnoise(s * 0.03, u * 0.05);
       let w = [0, 0, 0, 0], c = 1;
       if (THEME === 'roma') { const a = Math.abs(u), gr = romaPark(s) ? sstep(13, 16, a) : sstep(70, 90, a); w = [gr, 1 - gr, 0, 0]; c = (gr ? 0.95 : 0.82) + n * 0.06; }
@@ -391,7 +391,7 @@ export function* buildChunkSteps(ci, extras) {
   for (let i = i0; i <= i1; i++) {
     const s = i * DS; let lo = 12 + RD, hi = 112; for (let k = 0; k < 16; k++) { const m = (lo + hi) / 2; if (heightAt(s, m) > 0.03) lo = m; else hi = m; }
     const h = PH[i], lx = Math.cos(h), lz = -Math.sin(h);
-    for (const [du, ux] of [[-2.2, 0], [4.5, 1]]) { const u = lo + du; fp.push(PX[i] + lx * u, 0.06, PZ[i] + lz * u); fuv.push(ux, s / 8); }
+    for (const [du, ux] of [[-2.2, 0], [4.5, 1]]) { const u = squashU(s, lo + du); fp.push(PX[i] + lx * u, 0.06, PZ[i] + lz * u); fuv.push(ux, s / 8); }
   }
   for (let i = 0; i < CH; i++) { const a = i * 2; fi.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
   const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.Float32BufferAttribute(fp, 3)); fg.setAttribute('uv', new THREE.Float32BufferAttribute(fuv, 2)); fg.setIndex(fi);
@@ -525,7 +525,7 @@ function tunnelMesh(A, B, a, b) {
         let u = Math.sign(cu) * Math.pow(Math.abs(cu), e), y = Math.sign(su) * Math.pow(Math.abs(su), 0.6);
         if (outer) { const n = roma ? 0 : fbm(s * 0.05, k * 0.4) * 0.5 + 0.5; u *= Rw + (roma ? 2.6 : 3.5 + 6 * n); y = ry - 0.4 + y * (Hh + (roma ? 2.6 : 5 + 9 * n)); }
         else { u *= Rw; y = ry - 0.4 + y * (Hh + 0.4); }
-        pos.push(tpT.x + lx * u, y, tpT.z + lz * u); uv.push(k / NT * 6, s / 8); } });
+        const uw = squashU(s, u); pos.push(tpT.x + lx * uw, y, tpT.z + lz * uw); uv.push(k / NT * 6, s / 8); } });
     for (let j = 0; j < rows.length - 1; j++) for (let k = 0; k < nk - 1; k++) { const p0 = j * nk + k, p1 = p0 + 1, p2 = p0 + nk, p3 = p2 + 1; idx.push(p0, p2, p1, p1, p2, p3); }
     return { pos, uv, idx, nk, K0 };
   };

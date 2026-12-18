@@ -33,13 +33,14 @@ export const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 
 // ---------- infinite road path ----------
 export const DS = 4;
 export const PX = [0], PZ = [0], PH = [0];
-const coastK = s => 0.0032 * Math.sin(s * 0.0041 + 0.6) + 0.0022 * Math.sin(s * 0.0117 + 2.1) + 0.0011 * Math.sin(s * 0.027);
+// more, livelier bends (kart-track style) while the overall heading stays bounded, so the road never folds back on itself
+const coastK = s => 0.0030 * Math.sin(s * 0.0041 + 0.6) + 0.0046 * Math.sin(s * 0.0105 + 2.1) + 0.0036 * Math.sin(s * 0.023) + 0.0014 * Math.sin(s * 0.047 + 1.0);
 // Visita Roma is laid out like a kart city course: each straight points right at a monument, then a 90° bend
 // turns around it (start of bend, +1 = left / -1 = right). R = bend radius, ramps of RB_A metres in and out.
 export const ROMA_BENDS = [[300, -1], [800, 1], [1200, -1], [1600, 1], [2330, -1], [2760, 1], [3170, -1], [3540, 1], [4420, -1]];
 export const RB_R = 90, RB_A = 25, RB_LEN = Math.PI / 2 * RB_R + RB_A;
 function romaK(s) { let k = 0; for (const [b, d] of ROMA_BENDS) { const x = s - b; if (x < 0 || x > RB_LEN) continue; k += d / RB_R * Math.min(1, x / RB_A, (RB_LEN - x) / RB_A); } return k; }
-const pathK = s => THEME === 'roma' ? romaK(s) : coastK(s);
+export const pathK = s => THEME === 'roma' ? romaK(s) : coastK(s);
 // underwater stretches: every 2.4 km the road dives under the sea for a while
 export let THEME = 'coast'; // 'coast' (the island coast) or 'roma' (Visita Roma)
 export function setTheme(t) { if (THEME !== t) { PX.length = PZ.length = PH.length = 1; } THEME = t; } // the road is re-laid for the new course
@@ -103,7 +104,10 @@ export function pathAt(s, out = {}) {
 }
 const tp = {};
 // +u = left of travel direction = sea side
-export function worldAt(s, u, out = new THREE.Vector3()) { pathAt(s, tp); return out.set(tp.x + Math.cos(tp.h) * u, 0, tp.z - Math.sin(tp.h) * u); }
+// on the inside of a bend, far-away ground is gently squeezed towards the curve so it never folds over itself
+export function squashU(s, u) { const a = Math.abs(u); if (a <= 16) return u; const k = pathK(Math.max(0, s)); if (u * k <= 0) return u;
+  const R = 1 / Math.abs(k) - 16; if (R > 900) return u; const d = a - 16; return Math.sign(u) * (16 + d / (1 + d / (0.9 * Math.max(R, 4)))); }
+export function worldAt(s, u, out = new THREE.Vector3()) { pathAt(s, tp); const w = squashU(s, u); return out.set(tp.x + Math.cos(tp.h) * w, 0, tp.z - Math.sin(tp.h) * w); }
 export function project(x, z, sGuess) {
   let s = sGuess;
   for (let k = 0; k < 5; k++) { pathAt(s, tp); const a = (x - tp.x) * Math.sin(tp.h) + (z - tp.z) * Math.cos(tp.h); s = Math.max(0, s + a); if (Math.abs(a) < 0.01) break; }

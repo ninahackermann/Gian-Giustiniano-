@@ -298,6 +298,9 @@ function person(o) {
   const faces = { normal: paintFace(o, 'normal'), blink: paintFace(o, 'blink'), happy: paintFace(o, 'happy'), talk: paintFace(o, 'talk'), sad: paintFace(o, 'sad') };
   const faceMat = new THREE.MeshStandardMaterial({ map: faces.normal, roughness: 0.5 });
   const hm = add(HEAD, faceMat, 0, 0, 0, 0, 0, 0, R * sc.x, R * sc.y, R * sc.z, head);
+  // a second skin of the head fades the next expression in over the current one, so faces change smoothly
+  const ovMat = new THREE.MeshStandardMaterial({ map: faces.normal, roughness: 0.5, transparent: true, opacity: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 });
+  const ov = add(HEAD, ovMat, 0, 0, 0, 0, 0, 0, R * sc.x * 1.002, R * sc.y * 1.002, R * sc.z * 1.002, head); ov.castShadow = false; ov.visible = false; ov.renderOrder = 1;
   feature(head, SPH, skin, R, sc, 0, -0.17, -0.012, [0.03, 0.026, 0.03]); // nose
   if (o.ears) for (const sx of [-1, 1]) { const e = add(SPH, skin, sx * R * 0.98, -R * 0.08, -0.01, 0, 0, 0, 0.03, 0.055, 0.04, head); }
   const hairM = std(0xffffff, o.hairR, { vertexColors: true, metalness: o.hairMetal || 0 });
@@ -309,8 +312,14 @@ function person(o) {
   const arms = [0, 1].map(() => ({ up: mk(skin), sl: mk(sleeveM), lo: mk(skin), hand: add(SPH, skin, 0, 0, 0, 0, 0, 0, 0.056, 0.05, 0.064, P), th: add(SPH, skin, 0, 0, 0, 0, 0, 0, 0.022, 0.022, 0.03, P), elb: add(SPH, skin, 0, 0, 0, 0, 0, 0, 0.044, 0.044, 0.044, P), sh: add(SPH, sleeveM, 0, 0, 0, 0, 0, 0, o.sleeve, o.sleeve, o.sleeve, P) }));
   for (const x of [-0.08, 0.08]) { add(new THREE.CylinderGeometry(0.08, 0.075, 0.44, 14), shorts, x, 0.06, 0.24, Math.PI / 2 - 0.12, 0, 0, 1, 1, 1, P); add(new THREE.CylinderGeometry(0.05, 0.045, 0.4, 12), skin, x, -0.1, 0.52, 0.35, 0, 0, 1, 1, 1, P); }
   const p = { P, torso, head, arms, eyes: [], o, yaw: 0, tw: 0, wave: 0, cheer: 0, talk: 0, laugh: 0, point: 0, relax: 0, hug: 0 };
-  let cur = faces.normal;
-  p.setFace = (t, mode) => { const blink = mode !== 'happy' && mode !== 'sad' && ((t + 20 + o.x * 3.1) % o.blinkP) < 0.13; const f = blink ? faces.blink : faces[mode] || faces.normal; if (f !== cur) { cur = f; faceMat.map = f; } };
+  let cur = faces.normal, nxt = null, fk = 0, lt = 0;
+  p.setFace = (t, mode) => {
+    const dt = Math.min(0.1, Math.max(0, t - lt)); lt = t;
+    const blink = mode !== 'happy' && mode !== 'sad' && ((t + 20 + o.x * 3.1) % o.blinkP) < 0.16; const f = blink ? faces.blink : faces[mode] || faces.normal;
+    if (!nxt && f !== cur) { nxt = f; fk = 0; ovMat.map = f; }
+    if (nxt) { const quick = nxt === faces.blink || cur === faces.blink, dur = quick ? 0.06 : nxt === faces.talk || cur === faces.talk ? 0.08 : 0.3; fk += dt / dur;
+      if (fk >= 1) { cur = nxt; faceMat.map = cur; nxt = null; fk = 0; } }
+    ovMat.opacity = nxt ? fk * fk * (3 - 2 * fk) : 0; ov.visible = !!nxt; };
   return p;
 }
 export const driver = person({
@@ -770,6 +779,15 @@ const BIRD_VARIETIES = {
   pearl: { feath: ['#9c8670', '#efe0bf', '#76624c'], belly: ['#c9b48f', '#f3e6c8', '#a8916c'], wing: ['#8e7862', '#f0deb8', '#6a5844'], crown: '#a08a72', face: '#ffe066', crestA: 0xf0cf52, crestB: 0xb8a67a, prim: 0x6e5c48, tail: 0x8a745e },
   white: { crown: '#9a9ca2', face: '#f7f7f4', cheek: false, crestA: 0xe8e8e6, crestB: 0xbfc0c4 },
 };
+// rare cockatiel colours hatched from the magic egg in the flying challenge (a collection to complete)
+export const RARE_BIRDS = [
+  { id: 'lutino', name: 'Lutino', o: BIRD_VARIETIES.lutino },
+  { id: 'perla', name: 'Perla', o: BIRD_VARIETIES.pearl },
+  { id: 'faccia', name: 'Faccia Bianca', o: BIRD_VARIETIES.white },
+  { id: 'cannella', name: 'Cannella', o: { feath: ['#9a7b5e', '#b8977a', '#7d6049'], belly: ['#ad8f74', '#c8ab90', '#917258'], wing: ['#8a6c52', '#a88a6e', '#6e533e'], crown: '#a6876a', crestA: 0xf2cf4a, crestB: 0xa8906e, prim: 0x6e543f, tail: 0x86684f } },
+  { id: 'arlecchino', name: 'Arlecchino', o: { feath: ['#f4efe2', '#8b8c90', '#fbf8ef'], belly: ['#fbf7ea', '#a3a4a8', '#efe8d6'], wing: ['#7f8189', '#f5f0e2', '#62646b'], crestA: 0xf7dc4a, crestB: 0xe6e2d2, prim: 0xece6d4, tail: 0x8b8c90 } },
+  { id: 'pastello', name: 'Faccia Pastello', o: { face: '#ffd9a0', crown: '#b4b2a6', crestA: 0xf6d9a8, crestB: 0xbab7aa, cheek: '#ffb48a' } },
+];
 export function makeBot(kartCol, variety) {
   const g = new THREE.Group(), k = new THREE.Group(); g.add(k);
   const paintB = new THREE.MeshPhysicalMaterial({ color: kartCol, metalness: 0.35, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.05 });

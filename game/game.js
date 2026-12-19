@@ -4,7 +4,7 @@ import { chunks, CH, buildChunk, buildChunkSteps, boats, foamMat, water, floor, 
 import { createMusic } from './music.js';
 import { romaLayout } from './roma.js';
 import * as meta from './meta.js';
-import { chick, plumpCockatiel, car, body, wheels, steeringWheel, flames, driver, passenger, poseArms, birds, dolphins, emit, updateParts, makeMillet, makePad, padTex, paint, boxMat, makeBox, makeGoal, makeNest, extraBirds, makeRamp, RAMP, rampTex, makeRival, makeGlider, glideTex, dolphin, makeBot } from './actors.js';
+import { chick, plumpCockatiel, cockatiel, RARE_BIRDS, car, body, wheels, steeringWheel, flames, driver, passenger, poseArms, birds, dolphins, emit, updateParts, makeMillet, makePad, padTex, paint, boxMat, makeBox, makeGoal, makeNest, extraBirds, makeRamp, RAMP, rampTex, makeRival, makeGlider, glideTex, dolphin, makeBot } from './actors.js';
 
 const showErr = m => { const e = $('err'); e.style.display = 'block'; e.textContent = 'Errore: ' + m; };
 addEventListener('error', e => showErr(e.message));
@@ -84,7 +84,7 @@ $('go').onclick = () => {
   phase = 'intro'; introT = 0; greet = null; firstCam = true; turnTimer = 99; pTurn = null; pTurnTimer = 99; chat = null; chatT = 20;
   $('start').classList.add('hide');
   unlockAudio(); if (music) music.play('intro'); if (!VOLO()) rivalStart(); $('pos').style.visibility = $('slots').style.visibility = $('seed').style.visibility = VOLO() ? 'hidden' : ''; sayAloud(' ', 'f', 0); // wakes the speech voice up inside the tap (iPhone)
-  meta.startRun({ sec: goalSec, track: THEME, daily: dailyRun }); startGhost(); placeGold(); if (VOLO()) placeSky(); meta.showObjectives(true, VOLO() ? "Attraversa il burrone col deltaplano e arriva sano e salvo! I vortici d'aria ti spingono su. Atterra dentro il nido per far nascere i pulli: più lontano voli, più stelle." : null);
+  meta.startRun({ sec: goalSec, track: THEME, daily: dailyRun }); startGhost(); placeGold(); if (VOLO()) placeSky(); meta.showObjectives(true, VOLO() ? "Attraversa il burrone col deltaplano e arriva sano e salvo! I vortici d'aria ti spingono su. Prendi le monete e cerca l'uovo magico nascosto: ogni volta è in un posto diverso! Atterra dentro il nido per far nascere i pulli." : null);
   manual = localStorage.getItem('pulli_drive') === 'manual'; st.stalled = false; st.rehold = 0; $('manTip').style.display = 'none';
 };
 let introT = 0;
@@ -441,7 +441,8 @@ function updateBot(b, dt) {
   b.wasAhead = ahead; b.gap = gap;
   b.mad = Math.max(0, b.mad - dt); b.taunt = Math.max(0, b.taunt - dt);
   const ud = m3.userData, bd = ud.bird, m = Math.min(1, b.mad), tz = Math.min(1, b.taunt);
-  for (const w of ud.wings) w.piv.rotation.z = w.sx * (0.05 + m * (0.5 + 0.5 * Math.sin(T * 30)) + tz * 0.3 * Math.abs(Math.sin(T * 10)) + (b.hit > 0 ? 0.9 : 0));
+  b.hitK = lerp(b.hitK || 0, b.hit > 0 ? 1 : 0, 1 - Math.exp(-dt * 8)); // wings open and close smoothly when hit
+  for (const w of ud.wings) w.piv.rotation.z = w.sx * (0.05 + m * (0.5 + 0.5 * Math.sin(T * 30)) + tz * 0.3 * Math.abs(Math.sin(T * 10)) + b.hitK * 0.9);
   if (b.def.anc) {
     bd.rotation.z = Math.sin(T * 28) * 0.12 * m + Math.sin(T * 8) * 0.1 * tz; bd.position.y = 1.75 + Math.abs(Math.sin(T * 5)) * 0.06 + m * 0.15 * Math.abs(Math.sin(T * 14));
     bd.rotation.x = -0.75 - 0.15 * m;
@@ -466,7 +467,9 @@ function botLife(b, ud, dt, m, tz, uv, gap) {
   L.lean += (clamp(-uv * 0.06, -0.3, 0.3) - L.lean) * (1 - Math.exp(-dt * 4));
   const bd = ud.bird;
   if (ud.head) { ud.head.rotation.y = L.yaw; ud.head.rotation.z = L.tilt + Math.sin(T * 10) * 0.15 * tz; ud.head.rotation.x = -0.1 * tz + 0.12 * m; }
-  if (ud.eyes) for (const e of ud.eyes) e.scale.y = L.bk > 0 || b.hit > 0 ? 0.15 : 1;
+  // smooth blink: the eyelid closes and opens over 0.14 s; squeezed shut while spinning after a hit
+  const eyeT = b.hit > 0 ? 0.15 : L.bk > 0 ? 0.15 + 0.85 * Math.abs(L.bk / 0.07 - 1) : 1;
+  if (ud.eyes) for (const e of ud.eyes) e.scale.y += (eyeT - e.scale.y) * (1 - Math.exp(-dt * 30));
   if (ud.crest) ud.crest.rotation.x = lerp(ud.crest.rotation.x, b.hit > 0 || b.stun > 0 ? -0.9 : m > 0 ? -0.75 : tz > 0 || L.flap > 0 ? 0.4 : 0.03 + 0.06 * Math.sin(T * 2 + b.k), 1 - Math.exp(-dt * 10));
   bd.rotation.z += L.lean;
   if (L.flap > 0) for (const w of ud.wings) w.piv.rotation.z += w.sx * 0.8 * Math.abs(Math.sin(T * 26)) * (L.flap / 0.7);
@@ -686,7 +689,7 @@ function finish() {
   $('rStars').textContent = starStr(stars); $('rSeeds').textContent = st.seeds;
   $('rTarget').textContent = stars < 5 ? 'Per 5 stelle servono ' + Math.ceil(expMillet * 0.6) + ' spighe' : 'Il massimo!';
   meta.renderResults(meta.finishRun({ pos: VOLO() ? (volFell ? 5 : 1) : posNow, stars, seeds: st.seeds, time: t, flown: VOLO() && !volFell, nested: VOLO() && volRes && volRes.inNest, dist: volRes ? volRes.dist : 0 })); if (rec && !volFell) saveGhost(t);
-  if (VOLO()) { const d = volRes ? volRes.dist : Math.round(st.s - volS0); $('rBest').textContent = 'Distanza in volo: ' + d + ' m'; $('rTarget').textContent = volFell ? 'Più lontano voli, più stelle: entra nei vortici e non scendere sotto il bordo!' : volRes && volRes.inNest ? 'Perfetto: dritti nel nido!' : 'Per 5 stelle atterra dentro il nido!'; $('rSeeds').parentNode.style.display = 'none'; }
+  if (VOLO()) { const d = volRes ? volRes.dist : Math.round(st.s - volS0); $('rBest').textContent = 'Volo: ' + d + ' m · 🪙 ' + volCoins + '/8' + (volMagic ? ' · 🥚 ' + volMagic.name : ''); $('rTarget').textContent = volFell ? 'Più lontano voli, più stelle: entra nei vortici e non scendere sotto il bordo!' : volRes && volRes.inNest ? 'Perfetto: dritti nel nido!' : 'Per 5 stelle atterra dentro il nido!'; $('rSeeds').parentNode.style.display = 'none'; }
   else $('rSeeds').parentNode.style.display = '';
   if (VOLO()) $('rTitle').textContent = volFell ? 'Caduti nel burrone! 🪂' : volRes && volRes.inNest ? 'Dritti nel nido! Sono nati i pulli! 🐣' : 'Atterraggio riuscito! 🪂'; else $('rTitle').textContent = { joy: 'Sono nati i pulli!', happy: 'Mamma calopsita è felice!', sad: 'Oh no... mamma calopsita se n\'è andata' }[fin.kind];
 }
@@ -852,16 +855,54 @@ function buildVolNest(s0) {
   const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 80, 18, 1, true), new THREE.MeshBasicMaterial({ color: 0xffd23f, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); beam.position.y = 40; g.add(beam);
   scene.add(g); g.userData = { eggs, mom, beam }; return g;
 }
-function clearSky() { if (abyss) { scene.remove(abyss); abyss.geometry.dispose(); abyss = null; } if (volNest) { scene.remove(volNest); volNest = null; } for (const v of vortices) scene.remove(v.m); vortices = []; skyMillet = []; volRes = null; }
+function clearSky() { if (abyss) { scene.remove(abyss); abyss.geometry.dispose(); abyss = null; } if (volNest) { scene.remove(volNest); volNest = null; } for (const v of vortices) { scene.remove(v.m); scene.remove(v.fan); } vortices = []; skyMillet = []; volRes = null; for (const o of volExtras) scene.remove(o); volExtras = []; coins = []; magic = null; buddy = null; flock = []; if (aim) aim.visible = false; }
+let volExtras = [], coins = [], magic = null, buddy = null, flock = [], volCoins = 0, volMagic = null, aim = null;
+const fanMetal = new THREE.MeshStandardMaterial({ color: 0xdfe3e8, metalness: 0.85, roughness: 0.28 }), fanDark = new THREE.MeshStandardMaterial({ color: 0x2b303a, metalness: 0.5, roughness: 0.5, side: THREE.DoubleSide });
+const fanYellow = new THREE.MeshStandardMaterial({ color: 0xffc21f, roughness: 0.45 }), pillarMat = new THREE.MeshStandardMaterial({ color: 0x9a7a5c, roughness: 0.95, flatShading: true }), mossMat = new THREE.MeshStandardMaterial({ color: 0x5f8f3a, roughness: 1, flatShading: true });
+const pillarGeo = (() => { const g = new THREE.CylinderGeometry(4.6, 7.5, 1, 10, 8); g.translate(0, -0.5, 0); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i), a = Math.atan2(p.getZ(i), p.getX(i)), k = 1 + 0.16 * Math.sin(a * 3 + y * 9) + 0.08 * Math.sin(a * 7 - y * 17); if (y < -0.001 && y > -0.999) { p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k); } } g.computeVertexNormals(); return g; })();
+const bladeGeo = (() => { const g = new THREE.BoxGeometry(3.1, 0.1, 1.0); g.translate(1.75, 0, 0); return g; })();
+function makeFan(top) {
+  const g = new THREE.Group(); const pil = new THREE.Mesh(pillarGeo, pillarMat); pil.scale.y = top - 6; pil.position.y = top; pil.castShadow = pil.receiveShadow = true; g.add(pil);
+  const moss = new THREE.Mesh(new THREE.CylinderGeometry(5.2, 4.9, 0.8, 10), mossMat); moss.position.y = top - 0.2; g.add(moss);
+  const shell = new THREE.Mesh(new THREE.CylinderGeometry(3.8, 4.1, 2.2, 28, 1, true), fanDark); shell.position.y = top + 1.1; g.add(shell);
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(4.15, 4.15, 0.55, 28, 1, true), fanYellow); band.position.y = top + 0.6; g.add(band);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(3.9, 0.32, 8, 36).rotateX(Math.PI / 2), fanMetal); rim.position.y = top + 2.2; g.add(rim);
+  const blades = new THREE.Group(); blades.position.y = top + 1.2; for (let i = 0; i < 5; i++) { const b = new THREE.Mesh(bladeGeo, fanMetal); b.rotation.set(0.42, i / 5 * Math.PI * 2, 0, 'YXZ'); blades.add(b); }
+  const hub = new THREE.Mesh(new THREE.SphereGeometry(0.75, 14, 8), fanYellow); hub.scale.y = 0.7; blades.add(hub); g.add(blades);
+  for (const r of [1.6, 2.8]) { const gr = new THREE.Mesh(new THREE.TorusGeometry(r, 0.06, 4, 32).rotateX(Math.PI / 2), fanMetal); gr.position.y = top + 2.15; g.add(gr); }
+  for (let i = 0; i < 2; i++) { const bar = new THREE.Mesh(new THREE.BoxGeometry(7.6, 0.1, 0.14), fanMetal); bar.position.y = top + 2.15; bar.rotation.y = i * Math.PI / 2; g.add(bar); }
+  g.userData.blades = blades; return g;
+}
+const coinGeo = new THREE.CylinderGeometry(1.15, 1.15, 0.24, 30).rotateX(Math.PI / 2), coinRimGeo = new THREE.TorusGeometry(0.78, 0.09, 6, 28);
+const coinFaceMat = new THREE.MeshStandardMaterial({ color: 0xfff1a8, metalness: 0.9, roughness: 0.2, emissive: 0xffb400, emissiveIntensity: 0.6 });
+const magicTex = (() => { const c = document.createElement('canvas'); c.width = 256; c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#fff8ec'; g.fillRect(0, 0, 256, 128);
+  const cols = ['#ff5a7a', '#ffb31f', '#4fd16a', '#3fb6ff', '#a66bff']; for (let i = 0; i < 5; i++) { g.fillStyle = cols[i]; g.beginPath(); for (let x = 0; x <= 256; x += 8) g.lineTo(x, 22 + i * 21 + 6 * Math.sin(x / 20 + i)); for (let x = 256; x >= 0; x -= 8) g.lineTo(x, 32 + i * 21 + 6 * Math.sin(x / 20 + i)); g.fill(); }
+  for (let i = 0; i < 40; i++) { g.fillStyle = '#ffffff'; g.beginPath(); g.arc(Math.random() * 256, Math.random() * 128, 2 + Math.random() * 3, 0, 7); g.fill(); } return new THREE.CanvasTexture(c); })();
+const magicGeo = new THREE.SphereGeometry(1.15, 28, 18), magicMat = new THREE.MeshStandardMaterial({ map: magicTex, roughness: 0.3, metalness: 0.2, emissive: 0xffffff, emissiveMap: magicTex, emissiveIntensity: 0.35 });
+const haloMat = new THREE.SpriteMaterial({ map: (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,240,180,0.9)'); gr.addColorStop(0.4, 'rgba(255,170,240,0.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+const cloudMat = new THREE.SpriteMaterial({ map: (() => { const c = document.createElement('canvas'); c.width = 256; c.height = 128; const g = c.getContext('2d'); for (let i = 0; i < 14; i++) { const x = 40 + Math.random() * 176, y = 50 + Math.random() * 30, r = 22 + Math.random() * 26, gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(255,255,255,0.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 256, 128); } return new THREE.CanvasTexture(c); })(), transparent: true, depthWrite: false, opacity: 0.75, fog: true });
 function placeSky() {
   clearSky(); volS0 = st.s; volRS = st.s + 960 + 85;
   { const pos = [], uv = [], idx = [], a = st.s + 20, b = st.s + 980, N = Math.ceil((b - a) / 8); for (let i = 0; i <= N; i++) { const s = a + (b - a) * i / N; for (const [u, t] of [[-58, 0], [0, 0.5], [58, 1]]) { const w = worldAt(s, u); pos.push(w.x, 24, w.z); uv.push(t, i / N); } if (i < N) { const o = i * 3; idx.push(o, o + 3, o + 1, o + 1, o + 3, o + 4, o + 1, o + 4, o + 2, o + 2, o + 4, o + 5); } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); abyss = new THREE.Mesh(g, abyssMat); abyss.renderOrder = 10; abyssMat.side = THREE.DoubleSide; scene.add(abyss); }
   // few updrafts, each a strong push: between them the glider sinks, so a missed one is a real risk
-  const lanes = [0, -6, 6, -3.5, 5, -6];
-  for (let k = 0; k < 6; k++) { const s = st.s + 95 + k * 152, u = lanes[k], w = worldAt(s, u), base = heightAt(s, u) - 2, g = new THREE.Group(); g.scale.set(1.5, Math.max(1, (VOID_TOP + 45 - base) / 34), 1.5);
-    g.add(new THREE.Mesh(vortexGeo, vortexMat)); g.add(new THREE.Mesh(coreGeo, vortexCore)); g.position.set(w.x, base, w.z); scene.add(g); vortices.push({ m: g, s, u, used: false }); }
-  volNest = buildVolNest(volRS); st.flare = 0;
+  // each updraft blows out of a big spinning fan on a rock pillar rising from the abyss
+  const lanes = [0, -6, 6, -3.5, 5, -6], FAN_TOP = VOID_TOP - 9;
+  for (let k = 0; k < 6; k++) { const s = st.s + 95 + k * 152, u = lanes[k], w = worldAt(s, u), g = new THREE.Group(); g.scale.set(1.5, (VOID_TOP + 45 - FAN_TOP - 2) / 34, 1.5);
+    g.add(new THREE.Mesh(vortexGeo, vortexMat)); g.add(new THREE.Mesh(coreGeo, vortexCore)); g.position.set(w.x, FAN_TOP + 2, w.z); scene.add(g);
+    const fan = makeFan(FAN_TOP); fan.position.set(w.x, 0, w.z); fan.rotation.y = Math.random() * 6; scene.add(fan); vortices.push({ m: g, fan, s, u, used: false }); }
+  // spinning coins in small arcs between the fans: you have to dive a little to take them
+  for (let k = 0; k < 4; k++) for (let j = 0; j < 2; j++) { const s = st.s + 95 + k * 152 + 62 + j * 20, u = lerp(lanes[k], lanes[k + 1], 0.4 + j * 0.2), h = 13 - j * 1.5, w = worldAt(s, u), c = new THREE.Group();
+    c.add(new THREE.Mesh(coinGeo, goldMat)); c.add(new THREE.Mesh(coinRimGeo, coinFaceMat)); c.position.set(w.x, VOID_TOP + h, w.z); scene.add(c); volExtras.push(c); coins.push({ m: c, s, u, h, i: coins.length }); }
+  // one magic egg per flight, in a different hidden place each time
+  { const spots = [[4, 0, 24, 4.2], [2, 76, 7, 11], [5, 110, 10, -9], [1, 76, 21, -10]], [k, off, h, du] = spots[Math.floor(Math.random() * spots.length)], s = st.s + 95 + k * 152 + off, u = clamp(lanes[k] + du, -12, 12), w = worldAt(s, u), e = new THREE.Group();
+    const egg = new THREE.Mesh(magicGeo, magicMat); egg.scale.set(1, 1.3, 1); e.add(egg); const halo = new THREE.Sprite(haloMat); halo.scale.setScalar(5.5); e.add(halo);
+    e.position.set(w.x, VOID_TOP + h, w.z); scene.add(e); volExtras.push(e); magic = { m: e, s, u, h, egg }; }
+  // soft clouds drifting inside the canyon, below the glider, and a flock of cockatiels flying with you
+  for (let i = 0; i < 16; i++) { const s = st.s + 40 + i * 60 + Math.random() * 30, u = (Math.random() - 0.5) * 70, w = worldAt(s, u), c = new THREE.Sprite(cloudMat); c.scale.set(28 + Math.random() * 20, 12 + Math.random() * 6, 1); c.position.set(w.x, 36 + Math.random() * 18, w.z); scene.add(c); volExtras.push(c); }
+  for (let i = 0; i < 5; i++) { const b = cockatiel(i % 2 === 0); b.scale.setScalar(5); scene.add(b); volExtras.push(b); flock.push({ m: b, ds: 18 + i * 9, du: (i % 2 ? 1 : -1) * (9 + i * 2), dh: 6 + i * 1.5, ph: i * 1.3 }); }
+  volNest = buildVolNest(volRS); st.flare = 0; volCoins = 0; volMagic = null;
+  aim = aim || (() => { const m = new THREE.Mesh(new THREE.RingGeometry(1.7, 2.4, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, depthWrite: false })); m.renderOrder = 12; scene.add(m); return m; })(); aim.visible = false;
 }
 function vortexLift(dt) {
   for (const v of vortices) if (Math.abs(v.s - st.s) < 10 && Math.abs(v.u - st.u) < 5.6) {
@@ -874,7 +915,7 @@ function vortexLift(dt) {
 function volGlide(dt) {
   const p = st.glidePitch || 0, late = sstep(volS0 + 860, volS0 + 940, st.s), over = st.s > volRS + 30;
   // after the last updraft the air gets heavier and the glider comes down towards the nest: dive (finger down) to land short, nose up to stretch
-  let tv = p > 0 ? -2.4 - 3.8 * late + p * (1.25 + 1.6 * late) : -2.4 - 3.8 * late + p * 9;
+  let tv = p > 0 ? -2.4 - 4.6 * late + p * (1.25 + 2.2 * late) : -2.4 - 4.6 * late + p * 9;
   if (late) st.v += (Math.max(34, Math.min(st.v, 44)) - st.v) * (1 - Math.exp(-dt * 1.5));
   if (over) tv = -14;
   // flare: just above the edge, nose up keeps you floating about one more second (bleeding speed)
@@ -886,15 +927,37 @@ function volGlide(dt) {
 }
 function updateSky(dt) {
   if (!vortices.length) return;
-  for (const v of vortices) v.m.rotation.y += dt * 2.2;
+  for (const v of vortices) { v.m.rotation.y += dt * 2.2; v.fan.userData.blades.rotation.y += dt * 16; if (Math.random() < 0.35) { const a = Math.random() * 6.28, r = Math.random() * 3.2; emit(new THREE.Vector3(v.fan.position.x + Math.cos(a) * r, VOID_TOP - 6, v.fan.position.z + Math.sin(a) * r), new THREE.Vector3(0, 16 + Math.random() * 8, 0), 0xeefcff, 0.35, 2.4, true, -1); } }
+  const racing = phase === 'race' && !volFell;
+  for (const c of coins) { if (!c.m.visible) continue; c.m.rotation.y += dt * 3.2; c.m.position.y = VOID_TOP + c.h + Math.sin(T * 2 + c.i) * 0.3;
+    if (racing && Math.abs(c.s - st.s) < 3 && Math.abs(c.u - st.u) < 2.8 && Math.abs(c.h - st.hopY) < 3.2) { c.m.visible = false; volCoins++; meta.ev('coin'); beep(1320, 1980, 0.12, 0.05, 'square'); for (let k = 0; k < 8; k++) emit(c.m.position.clone(), new THREE.Vector3((Math.random() - .5) * 6, Math.random() * 5, (Math.random() - .5) * 6), 0xffd54a, 0.4, 0.5, true, 6, true); } }
+  if (magic && magic.m.visible) { magic.egg.rotation.y += dt * 1.5; magic.m.position.y = VOID_TOP + magic.h + Math.sin(T * 1.6) * 0.5; magicMat.emissive.setHSL((T * 0.3) % 1, 1, 0.6);
+    if (Math.random() < 0.3) emit(magic.m.position.clone().add(new THREE.Vector3((Math.random() - .5) * 3, (Math.random() - .5) * 3, (Math.random() - .5) * 3)), new THREE.Vector3(0, 1, 0), [0xff8ad8, 0xffe14d, 0x8ae8ff][Math.random() * 3 | 0], 0.5, 0.8, true, 0, true);
+    if (racing && Math.abs(magic.s - st.s) < 3.6 && Math.abs(magic.u - st.u) < 3.4 && Math.abs(magic.h - st.hopY) < 3.6) gotMagic(); }
+  if (buddy) { const t = buddy.userData; t.k = Math.min(1, t.k + dt * 0.8); const tgt = carW.clone().addScaledVector(left, 3.4).add(new THREE.Vector3(0, 3 + Math.sin(T * 3) * 0.4, 0)).addScaledVector(fwd, 1.5); buddy.position.lerp(tgt, t.k); buddy.rotation.y = st.h; for (const w of buddy.userData.wings) w.piv.rotation.z = w.sx * (0.4 + 0.9 * Math.abs(Math.sin(T * 14))); }
+  for (const f of flock) { const s = st.s + f.ds + Math.sin(T * 0.5 + f.ph) * 4, u = st.u + f.du + Math.sin(T * 0.7 + f.ph) * 3, w = worldAt(s, u); f.m.position.set(w.x, VOID_TOP + Math.max(4, st.hopY) + f.dh + Math.sin(T * 1.3 + f.ph) * 1.5, w.z); f.m.rotation.y = st.h; for (const wg of f.m.userData.wings) wg.piv.rotation.z = wg.sx * (0.2 + 0.7 * Math.abs(Math.sin(T * 9 + f.ph))); f.m.visible = phase !== 'finish'; }
+  // where you are going to land: a ring on the ground, gold when it falls inside the nest
+  if (aim) { const show = phase === 'race' && st.glide && st.s > volRS - 330 && st.s < volRS + 20; aim.visible = show; if (show) { const tl = st.hopY / Math.max(1.5, -st.hopV), sl = st.s + st.v * tl, r = Math.hypot(sl - volRS, st.u); if (sl > volS0 + 965) { const w = worldAt(sl, st.u); aim.position.set(w.x, roadY(sl) + 0.35, w.z); aim.material.color.set(r < VIN ? 0xffd23f : r < VTR ? 0xffffff : 0xff7060); aim.scale.setScalar(1 + 0.12 * Math.sin(T * 8)); } else aim.visible = false; } }
   if (volNest) { const ud = volNest.userData; ud.beam.material.opacity = 0.16 + 0.08 * Math.sin(T * 3); if (phase === 'race') { const hd = ud.mom.userData.head; if (hd) hd.rotation.y = 0.3 * Math.sin(T * 0.8); } }
+}
+function gotMagic() {
+  magic.m.visible = false; meta.ev('magic'); const have = meta.rareHave(), miss = RARE_BIRDS.filter(b => !have.includes(b.id)), pool = miss.length && Math.random() < 0.75 ? miss : RARE_BIRDS, bird = pool[Math.floor(Math.random() * pool.length)], isNew = meta.rareGot(bird.id);
+  volMagic = bird; beep(660, 1320, 0.5, 0.06, 'triangle'); setTimeout(() => beep(990, 1980, 0.5, 0.05, 'triangle'), 160); cheerT = 2.5;
+  for (let k = 0; k < 30; k++) emit(magic.m.position.clone(), new THREE.Vector3((Math.random() - .5) * 10, Math.random() * 8, (Math.random() - .5) * 10), [0xff8ad8, 0xffe14d, 0x8ae8ff, 0xffffff][k % 4], 0.6, 0.9, true, 4, true);
+  flash('🥚 Uovo magico!', '#ff8ad8'); meta.toast((isNew ? '🎉 Nuova calopsita rara: ' : '🐦 Calopsita ') + bird.name + '! (' + meta.rareHave().length + '/6)' + (isNew ? ' +50🪶' : ''), '#b04fc0');
+  buddy = plumpCockatiel(bird.o); buddy.scale.setScalar(4.2); buddy.position.copy(magic.m.position); buddy.userData.k = 0; scene.add(buddy); volExtras.push(buddy);
+  if (st.hopY < 24) st.hopV = Math.max(st.hopV, 7); // a little magic lift
 }
 // the landing: where the car touches down decides the stars
 // touch down, then a short braking roll (you can still steer into the nest): the stars are decided where the car stops
-function volLand() { st.volRoll = true; volRes = { dist: Math.round(st.s - volS0) }; beep(250, 600, 0.2, 0.06, 'sawtooth'); for (let k = 0; k < 14; k++) { const a = k / 14 * 6.28; emit(carW.clone().add(new THREE.Vector3(0, 0.2, 0)), new THREE.Vector3(Math.cos(a) * 4, 0.6, Math.sin(a) * 4), 0xfff2d0, 0.8, 0.5, false, 2); } }
+function volLand() { st.volRoll = true; st.volAssist = undefined; if (aim) aim.visible = false; volRes = { dist: Math.round(st.s - volS0) }; beep(250, 600, 0.2, 0.06, 'sawtooth'); for (let k = 0; k < 14; k++) { const a = k / 14 * 6.28; emit(carW.clone().add(new THREE.Vector3(0, 0.2, 0)), new THREE.Vector3(Math.cos(a) * 4, 0.6, Math.sin(a) * 4), 0xfff2d0, 0.8, 0.5, false, 2); } }
 function updateVolRoll(dt) {
-  if (!st.volRoll || phase !== 'race') return; st.v = Math.max(0, st.v - 26 * dt);
-  if (st.v > 0.5 && st.s < volRS + 120) return; st.v = 0; st.volRoll = false;
+  if (!st.volRoll || phase !== 'race') return;
+  // landed on the target (or just short of it): the car rolls into the nest and stops in the middle
+  if (st.volAssist === undefined) { const r0 = Math.hypot(st.s - volRS, st.u); st.volAssist = r0 < VTR + 10 && st.s < volRS + VIN; }
+  if (st.volAssist) { st.v = Math.min(Math.max(0, st.v - 6 * dt), Math.sqrt(2 * 14 * Math.max(0, volRS - st.s)) + 0.2); st.u += -st.u * (1 - Math.exp(-dt * 3.5)); if (volRS - st.s < 0.8) st.v = 0; }
+  else st.v = Math.max(0, st.v - 26 * dt);
+  if (st.v > 0.5 && st.s < volRS + 120) return; st.v = 0; st.volRoll = false; st.volAssist = undefined;
   const ds = st.s - volRS, r = Math.hypot(ds, st.u), inNest = r < VIN, dist = volRes.dist;
   volRes = { inNest, onTarget: r < VTR, stars: inNest ? 5 : 4, dist };
   beep(250, 800, 0.3, 0.07, 'sawtooth'); flash(inNest ? 'Dritti nel nido!' : r < VTR ? 'Sul bersaglio!' : 'Atterraggio!', inNest ? '#ffd23f' : '#5fe1ff'); cheerT = 4;
@@ -1285,7 +1348,7 @@ function frame(now) {
   $('spd').firstChild.nodeValue = Math.round(Math.abs(st.v) * 3.6);
   if (sGoal) {
     const left = Math.max(0, sGoal - st.s), k = clamp(1 - left / goalLen, 0, 1);
-    $('km').textContent = VOLO() && phase === 'finish' ? (volFell ? '' : '🪂 ' + (volRes ? volRes.dist : 0) + ' m') : VOLO() && phase === 'race' ? '🪂 ' + Math.round(Math.max(0, st.s - volS0)) + ' m · ↑' + Math.max(0, Math.round(st.hopY)) : left > 0 ? (left / 1000).toFixed(1).replace('.', ',') + ' km al nido' : 'Arrivato!';
+    $('km').textContent = VOLO() && phase === 'finish' ? (volFell ? '' : '🪂 ' + (volRes ? volRes.dist : 0) + ' m') : VOLO() && phase === 'race' ? '🪂 ' + Math.round(Math.max(0, st.s - volS0)) + ' m · 🪙 ' + volCoins : left > 0 ? (left / 1000).toFixed(1).replace('.', ',') + ' km al nido' : 'Arrivato!';
     $('fill').style.width = (k * 100) + '%'; $('pcar').style.left = (k * 100) + '%';
     $('time').textContent = fmt(raceT);
   }

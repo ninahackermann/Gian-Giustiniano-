@@ -174,3 +174,11 @@ Le spighe di miglio brillano e suonano come monete quando le prendi. I cubi **?*
 - **Planata extra vicino al suolo**: in qualsiasi planata, a pochi metri da terra tenere il dito su fa galleggiare circa un secondo in più, perdendo velocità.
 - Corretta la partenza: i personaggi non sono più immersi nell'erba, perché il terreno vicino alla strada resta sotto l'asfalto.
 - **Rivali più vive**: girano la testa a scatti, ti guardano quando sei vicino, inclinano la testa incuriosite, sbattono le palpebre, alzano la cresta quando sono contente e la abbassano quando sono arrabbiate o colpite, si piegano in curva e ogni tanto sbattono le ali.
+
+## Aggiornamento: ventole, monete, uovo magico, atterraggio guidato
+- **Ventole**: ogni vortice d'aria esce dal basso da una grande ventola che gira, montata su una colonna di roccia che sale dall'abisso; il vento sale come una scia.
+- **Monete rotanti**: 8 monete in piccoli archi tra una ventola e l'altra (bisogna picchiare un po' per prenderle).
+- **Uovo magico**: uno per volo, ogni volta in un posto nascosto diverso (in cima a un vortice, vicino alle pareti, prima del nido). Se lo prendi nasce una **calopsita rara** che vola accanto all'auto; la collezione è di 6 (Lutino, Perla, Faccia Bianca, Cannella, Arlecchino, Faccia Pastello) e si vede nella schermata del percorso. Nuove sfide: prendi le monete, trova l'uovo magico.
+- **Mirino di atterraggio**: vicino al nido un anello a terra mostra dove atterrerai (dorato = dentro il nido). Se atterri sul bersaglio o poco prima, l'auto rotola dentro il nido e si ferma al centro.
+- Nuvole nel canyon e uno stormo di calopsite che vola con te.
+- **Animazioni fluide**: le espressioni di Gabri e McNugget sfumano una nell'altra; le rivali chiudono gli occhi e aprono le ali in modo graduale; la scheda finale entra con un piccolo rimbalzo.

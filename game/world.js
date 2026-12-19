@@ -399,7 +399,7 @@ export function* buildChunkSteps(ci, extras) {
   yield;
   // vegetation
   const S = new Builder(), L = new Builder();
-  const put = (tpl, s, u, sc, rot) => { const p = worldAt(s, u), y = heightAt(s, u) - 0.06; if (y < 0.15 && (seaDip(s) > 0 || chasmK(s, 8))) return; if (Math.abs(u) < 32 && inTunnel(s, 12)) return; const m = mat4(p.x, y, p.z, rot ?? r() * 6.28, sc); S.append(tpl.S, m); L.append(tpl.L, m); };
+  const put = (tpl, s, u, sc, rot) => { if (Math.abs(u) < 80 && chasmK(s, 70) && !chasmChunk(Math.floor(s / 160))) return; const p = worldAt(s, u), y = heightAt(s, u) - 0.06; if (y < 0.15 && (seaDip(s) > 0 || chasmK(s, 8))) return; if (Math.abs(u) < 32 && inTunnel(s, 12)) return; const m = mat4(p.x, y, p.z, rot ?? r() * 6.28, sc); S.append(tpl.S, m); L.append(tpl.L, m); };
   for (let i = 0; i < 9; i++) { const s = rs(), u = 11 + RD + r() * 20; pathAt(s, extras.tmp); put(pick(T.palm), s, u, 0.85 + r() * 0.45, extras.tmp.h + Math.PI / 2 + (r() - 0.5) * 1.2); }
   for (let i = 0; i < 8; i++) { const s = rs(), u = -(10 + RD + r() * 7); pathAt(s, extras.tmp); put(pick(T.palm), s, u, 0.85 + r() * 0.4, extras.tmp.h - Math.PI / 2 + (r() - 0.5) * 1.2); }
   for (let i = 0; i < Math.round(105 * QV); i++) { const s = rs(), u = -(16 + RD + Math.pow(r(), 0.9) * 124); put(r() < 0.18 ? pick(T.palm) : pick(T.tree), s, u, 1.0 + r() * 1.0); }
@@ -454,15 +454,15 @@ export function* buildChunkSteps(ci, extras) {
   if (ci > 0) {
     // millet in neat figures, as coins on a kart track: a straight row, a lane-changing curve, or a spinning ring
     const mil = (sm, u, extra) => { const m = extras.makeMillet(); const p = worldAt(sm, u); m.position.set(p.x, roadY(sm) + 1.0, p.z); grp.add(m); grp.userData.items.push({ kind: 'millet', m, s: sm, u, ...extra }); };
-    const isChasm = chasmChunk(ci);
+    const isChasm = chasmChunk(ci) || chasmK(S0, 40) > 0 || chasmK(S0 + 160, 40) > 0 || chasmK(S0 + 80, 40) > 0;
     if (r() < 0.9 && !isChasm) {
       const kind = pick(['line', 'curve', 'ring']), s0 = S0 + 20 + r() * 70;
       if (kind === 'line') { const u = pick([-5, 0, 5]); for (let j = 0; j < 6; j++) mil(s0 + j * 5, u); }
       else if (kind === 'curve') { const u0 = pick([-1, 1]) * 5.6; for (let j = 0; j < 7; j++) mil(s0 + j * 5, u0 * Math.cos(j / 6 * Math.PI)); }
       else { const cu = pick([-4.6, 0, 4.6]), cs = s0 + 10; for (let j = 0; j < 6; j++) mil(cs, cu, { ring: { cs, cu, a0: j / 6 * Math.PI * 2, R: 1.7 } }); }
     }
-    if (THEME === 'roma' ? [2, 6, 10, 17, 25].includes(ci) : [2, 6, 11, 14].includes(ci % 15)) { const s = S0 + 30; pathAt(s, extras.tmp); for (const u of [-8.5, -5.1, -1.7, 1.7, 5.1, 8.5]) { const m = extras.makeBox(); const p = worldAt(s, u); m.position.set(p.x, roadY(s) + 1.1, p.z); grp.add(m); grp.userData.items.push({ kind: 'box', m, s, u }); } }
-    if (isChasm) {
+    if (!isChasm || chasmChunk(ci)) if (THEME === 'roma' ? [2, 6, 10, 17, 25].includes(ci) : [2, 6, 11, 14].includes(ci % 15)) { const s = S0 + 30; pathAt(s, extras.tmp); for (const u of [-8.5, -5.1, -1.7, 1.7, 5.1, 8.5]) { const m = extras.makeBox(); const p = worldAt(s, u); m.position.set(p.x, roadY(s) + 1.1, p.z); grp.add(m); grp.userData.items.push({ kind: 'box', m, s, u }); } }
+    if (chasmChunk(ci)) {
       const gs = S0 + CHASM.off, L = extras.RAMP.L, H = extras.RAMP.H, s = gs - L - 2; pathAt(s, extras.tmp); const p = worldAt(s, 0);
       const m = extras.makeRamp(); m.position.set(p.x, roadY(s) - 0.02, p.z); m.rotation.y = extras.tmp.h; grp.add(m);
       grp.userData.items.push({ kind: 'ramp', m, s, u: 0, L, H, W: extras.RAMP.W, clear: gs + CHASM.len + 6 });
@@ -482,7 +482,8 @@ export function* buildChunkSteps(ci, extras) {
     // turbo jump ramp across the whole road, with a line of millet in the air that only a jump can reach
     // Visita Roma copies Rome Avanti: a glide at the gates of Villa Borghese and one over the Fontana di Trevi
     const glideHere = THEME === 'roma' ? (ci === 11 || ci === 18) : ci % 15 === 3, afterGlide = THEME === 'roma' ? (ci === 12 || ci === 19) : ci % 15 === 4;
-    if ((glideHere && flatAt(S0 + 110)) || (ci > 2 && ci % 3 === 1 && !afterGlide && flatAt(S0 + 100) && flatAt(S0 + 140))) {
+    const inVoid = chasmK(S0, 40) > 0 || chasmK(S0 + 160, 40) > 0 || chasmK(S0 + 80, 40) > 0;
+    if (inVoid) { } else if ((glideHere && flatAt(S0 + 110)) || (ci > 2 && ci % 3 === 1 && !afterGlide && flatAt(S0 + 100) && flatAt(S0 + 140))) {
       const glide = glideHere, s = S0 + 100 + r() * 30, L = glide ? 11 : extras.RAMP.L, H = glide ? 2.0 : extras.RAMP.H; pathAt(s, extras.tmp); const p = worldAt(s, 0);
       const m = extras.makeRamp(extras.RAMP.W, L, H, glide); m.position.set(p.x, roadY(s) - 0.02, p.z); m.rotation.y = extras.tmp.h; grp.add(m);
       grp.userData.items.push({ kind: 'ramp', m, s, u: 0, L, H, W: extras.RAMP.W, glide });

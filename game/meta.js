@@ -206,11 +206,11 @@ export function finishRun({ pos, stars, seeds, time, flown }) {
   if (!run) return null; run.over = true; run.flown = flown ? 1 : 0;
   const s = P.stats, key = run.key;
   for (const m of run.missions) if (!m.done && mVal(m, pos) >= m.n) m.done = true;
-  const posBonus = [2500, 1600, 1100, 700, 400][pos - 1] || 300, starBonus = stars * 400, cleanBonus = run.hurt === 0 ? 800 : 0;
+  const air = key === 's30', posBonus = air ? (run.flown ? 2500 : 0) : [2500, 1600, 1100, 700, 400][pos - 1] || 300, starBonus = stars * 400, cleanBonus = !air && run.hurt === 0 ? 800 : 0;
   const total = run.score + posBonus + starBonus + cleanBonus; run.total = total;
   const bestPrev = P.best[key] || 0, newBest = total > bestPrev; if (newBest) P.best[key] = total;
-  s.races++; if (pos === 1) s.wins++; s.millet += run.millet; s.drifts += run.drift; s.ultra += run.ultra; s.hits += run.hits; s.tricks += run.tricks; s.glides += run.glides;
-  if (run.rocket3) s.perfect++; if (stars >= 5) s.five++; if (key === 'roma') s.roma++; if (key === 's300') s.marathon++; if (pos === 1 && run.hurt === 0) s.clean++;
+  if (!air || run.flown) s.races++; if (pos === 1 && !air) s.wins++; s.millet += run.millet; s.drifts += run.drift; s.ultra += run.ultra; s.hits += run.hits; s.tricks += run.tricks; s.glides += run.glides;
+  if (run.rocket3) s.perfect++; if (stars >= 5) s.five++; if (key === 'roma') s.roma++; if (key === 's300') s.marathon++; if (pos === 1 && run.hurt === 0 && !air) s.clean++;
   // feathers: challenges, a share of the score, the daily challenge
   let gain = Math.round(total / 400); const miss = [];
   const L = missionsFor(key);
@@ -339,7 +339,7 @@ export function renderResults(R) {
   const rows = [];
   const L = R.run.log, grp = [['Spighe', ['millet']], ['Derapate', ['drift1', 'drift2', 'drift3']], ['Salti e planate', ['trick', 'jump', 'glide']], ['Duelli', ['hit', 'bump', 'coco', 'overtake']], ['Partenza', ['rocket1', 'rocket2', 'rocket3']], ['Altro', ['box', 'frenzy', 'gold', 'monument']]];
   for (const [n, ks] of grp) { const v = ks.reduce((a, k) => a + (L[k] || 0), 0); if (v) rows.push([n, v]); }
-  rows.push([R.pos + '° posto', R.posBonus], ['Stelle ×' + R.stars, R.starBonus]); if (R.cleanBonus) rows.push(['Mai colpiti!', R.cleanBonus]);
+  rows.push([R.run.key === 's30' ? (R.run.flown ? 'Volo completato' : 'Volo interrotto') : R.pos + '° posto', R.posBonus], ['Stelle ×' + R.stars, R.starBonus]); if (R.cleanBonus) rows.push(['Mai colpiti!', R.cleanBonus]);
   const need = xpNeed(R.lvl0);
   el.innerHTML = `<div id="rScore"><span id="rScoreN">0</span><small>${R.newBest ? '🎉 Nuovo record di punti!' : 'Record: ' + fmtN(R.bestPrev)} · combo massima ${R.run.maxCombo}</small></div>
     <div class="rRows">${rows.map(([a, b]) => `<span>${a}</span><b>${fmtN(b)}</b>`).join('')}</div>

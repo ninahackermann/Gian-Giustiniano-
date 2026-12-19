@@ -49,6 +49,7 @@ canvas{display:block}
 #dist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-width:420px;margin:0 auto 16px}
 #dist button{min-height:58px;border-radius:16px;background:#fff8e6;color:#5a3a10;border:2px solid #e8cf9a;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;padding:6px}
 #dist button small{font-size:12px;font-weight:700;opacity:.75}#dist button[data-track=roma]{grid-column:1/-1;background:linear-gradient(90deg,#fff3dc,#ffe2c2);border-color:#d9895a}#dist button[data-track=roma].sel{background:#ffd23f}
+#dist button[data-mode=volo]{grid-column:1/-1;background:linear-gradient(90deg,#e6f8ff,#c8eeff);border-color:#5fb8e0}
 #dist button.sel{background:#ffd23f;border-color:#e0352b;color:#3a1a00}
 #result{position:fixed;inset:0;display:grid;place-items:center;background:rgba(6,40,60,.45);z-index:6;transition:opacity .5s}
 #result.hide{opacity:0;pointer-events:none}
@@ -163,6 +164,7 @@ button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
  <div id="dist">
   <button data-sec="60">Sprint · 1 min<small></small></button>
   <button data-sec="100">Classica · 1:40<small></small></button>
+  <button data-sec="30" data-mode="volo">🪂 Sfida in volo · 30 s<small></small></button>
   <button data-sec="120" data-track="roma">🏛️ Visita Roma · 2 min<small></small></button>
  </div>
  <div id="routeInfo"></div>

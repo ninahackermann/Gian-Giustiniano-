@@ -78,12 +78,13 @@ const holdingStart = () => touches.size > 0 || keys.ArrowUp || keys.KeyW || keys
 function showCount(t, col) { const c = $('count'); c.textContent = t; c.style.color = col; c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); }
 $('go').onclick = () => {
   if (phase !== 'menu') return;
+  volFell = false; if (VOLO()) { st.s = 1340; st.u = 0; pathAt(st.s, tmp); st.h = tmp.h; st.x = tmp.x; st.z = tmp.z; st.y = roadY(st.s); camYaw = st.h; updateChunks(true); }
   placeGoal(); $('result').classList.add('hide');
   // cinematic intro first: a crane shot from above, the two turn round and introduce themselves, a little pre-race tune
   phase = 'intro'; introT = 0; greet = null; firstCam = true; turnTimer = 99; pTurn = null; pTurnTimer = 99; chat = null; chatT = 20;
   $('start').classList.add('hide');
-  unlockAudio(); if (music) music.play('intro'); rivalStart(); sayAloud(' ', 'f', 0); // wakes the speech voice up inside the tap (iPhone)
-  meta.startRun({ sec: goalSec, track: THEME, daily: dailyRun }); startGhost(); placeGold();
+  unlockAudio(); if (music) music.play('intro'); if (!VOLO()) rivalStart(); $('pos').style.visibility = $('slots').style.visibility = VOLO() ? 'hidden' : ''; sayAloud(' ', 'f', 0); // wakes the speech voice up inside the tap (iPhone)
+  meta.startRun({ sec: goalSec, track: THEME, daily: dailyRun }); startGhost(); placeGold(); if (VOLO()) placeSky(); meta.showObjectives(true, VOLO() ? "Plana per 1 km con il deltaplano e cerca di non cadere! Entra nei vortici d'aria per risalire." : null);
   manual = localStorage.getItem('pulli_drive') === 'manual'; st.stalled = false; st.rehold = 0; $('manTip').style.display = 'none';
 };
 let introT = 0;
@@ -94,6 +95,7 @@ function updateIntro(dt) {
   if (introT >= 8.2) { greet = null; $('sayD').style.opacity = $('sayP').style.opacity = 0; startCount(); }
 }
 function startCount() {
+  meta.showObjectives(false);
   $('hud').classList.add('racing');
   phase = 'count'; countT = 0; lastNum = -1; holdFrom = -1; Object.assign(rk, { prev: holdingStart(), start: -1, rel: -1, pending: false });
   $('countWrap').classList.add('show');
@@ -137,7 +139,7 @@ function updateCount(dt) {
   if (countT >= 3) {
     lastNum = 3; showCount('VIA!', '#ffffff'); beep(880, 880, 0.45, 0.14, 'square');
     setTimeout(() => $('countWrap').classList.remove('show'), 700);
-    phase = 'race'; started = true; raceT = 0;
+    phase = 'race'; started = true; raceT = 0; if (VOLO()) { launch({ glide: true }); st.hopV = 17; st.v = Math.max(st.v, 40); flash('Decollo!', '#5fe1ff'); }
     if (h) rk.pending = true; else rocketJudge();
   }
 }
@@ -200,6 +202,7 @@ function doTrick() {
   for (let k = 0; k < 12; k++) emit(carW.clone().add(new THREE.Vector3(0, 1, 0)), new THREE.Vector3((Math.random() - .5) * 6, 1 + Math.random() * 3, (Math.random() - .5) * 6), [0xffe14d, 0x7cf0ff, 0xff7ad9][k % 3], 0.6, 0.6, true, 3, true);
 }
 function land() {
+  if (VOLO() && phase === 'race' && st.glide && st.s < sGoal) { st.glide = false; st.air = false; volFall(); return; }
   st.air = false; st.trick = 0;
   if (st.crest) { st.crest = false; const tk = st.tricked; st.tricked = false; if (!tk) { st.shake = Math.max(st.shake || 0, 0.12); return; } // a plain hop over a crest: no reward
     st.boost = Math.max(st.boost, 0.9); boostKick = 1; flash('Acrobazia turbo!', '#ffb347'); beep(250, 1000, 0.3, 0.07, 'sawtooth'); cheerT = 1.2; return; }
@@ -553,7 +556,7 @@ let underwater = false, carWet = false, uwK = 0;
 function updateSea(dt) {
   shield.visible = ibiscoT > 0; if (shield.visible) { shield.material.opacity = 0.1 + 0.06 * Math.sin(T * 6) + (ibiscoT < 1.5 ? 0.06 * Math.sin(T * 30) : 0); shield.rotation.y = T * 2; }
   const dip = seaDip(st.s);
-  uwK = lerp(uwK, dip > 0.5 ? 1 : 0, 1 - Math.exp(-dt * 2));
+  uwK = lerp(uwK, dip > 0.5 && !st.glide && !(VOLO() && phase !== 'menu') ? 1 : 0, 1 - Math.exp(-dt * 2));
   dome.visible = false; for (const h of helmets) { h.visible = uwK > 0.02; h.scale.setScalar(Math.max(0.01, uwK)); } dome.material.opacity = 0.16 * uwK; dome.scale.setScalar(Math.max(0.01, uwK)); dome.scale.y *= 0.62; dome.scale.z *= 1.25;
   const wet = carW.y + 0.8 < 0;
   if (wet !== carWet) { carWet = wet; for (let k = 0; k < 30; k++) emit(tv.copy(carW).setY(0.2), new THREE.Vector3((Math.random() - .5) * 6, 3 + Math.random() * 5, (Math.random() - .5) * 6).addScaledVector(fwd, st.v * 0.2), 0xffffff, 0.9, 1, false, 9); beep(wet ? 600 : 200, wet ? 150 : 900, 0.4, 0.07, 'sine'); if (wet) { flash('Sott\'acqua! 🐠', '#5fe1ff'); cheerT = 1.5; } }
@@ -585,7 +588,7 @@ function seaCamera() {
 
 // ---------- goal: the cockatiel nest at a chosen distance ----------
 const AVG = 36; // m/s of a good run, so the chosen minutes match a clean race
-let goalSec = [60, 100, 120].includes(+localStorage.getItem('pulli_sec')) ? +localStorage.getItem('pulli_sec') : 100, sGoal = 0, goal = null, nest = null, raceT = 0, finishT = 0, birdsHome = false, expMillet = 100, fin = null;
+let goalSec = [30, 60, 100, 120].includes(+localStorage.getItem('pulli_sec')) ? +localStorage.getItem('pulli_sec') : 100, sGoal = 0, goal = null, nest = null, raceT = 0, finishT = 0, birdsHome = false, expMillet = 100, fin = null;
 const fmt = t => { const m = Math.floor(t / 60), s = t - m * 60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(1); };
 function bestOf(sec) { return +localStorage.getItem('pulli_best_' + sec) || 0; }
 // stars come from the millet brought to the mother cockatiel (about ten spikes lie on every 160 m of road)
@@ -604,7 +607,7 @@ function switchTrack(t) {
 renderDist();
 function placeGoal() {
   if (goal) scene.remove(goal); if (nest) scene.remove(nest);
-  sGoal = st.s + goalSec * AVG; while ([-160, -80, 0, 60, 120].some(d => seaDip(sGoal + d) > 0 || chasmK(sGoal + d, 30))) sGoal += 20; expMillet = Math.max(10, Math.round((sGoal - 30) / 160 * 7)); renderStars();
+  sGoal = st.s + goalSec * AVG; if (VOLO()) sGoal = st.s + 1000; else while ([-160, -80, 0, 60, 120].some(d => seaDip(sGoal + d) > 0 || chasmK(sGoal + d, 30))) sGoal += 20; expMillet = Math.max(10, Math.round((sGoal - 30) / 160 * 7)); renderStars();
   goal = makeGoal(); const p = worldAt(sGoal, 0); pathAt(sGoal, tmp);
   goal.position.set(p.x, roadY(sGoal), p.z); goal.rotation.y = tmp.h; scene.add(goal);
   const sN = sGoal + 62, uN = 26, pn = worldAt(sN, uN); pathAt(sN, tmp);
@@ -654,13 +657,14 @@ function finish() {
   beep(523, 523, 0.15, 0.07, 'square'); setTimeout(() => beep(659, 659, 0.15, 0.07, 'square'), 160); setTimeout(() => beep(784, 784, 0.15, 0.07, 'square'), 320); setTimeout(() => beep(1047, 1047, 0.5, 0.07, 'square'), 480);
   for (const b of extraBirds) { b.visible = true; b.userData.k = 2; b.position.copy(carW).add(new THREE.Vector3((Math.random() - .5) * 40, 15, (Math.random() - .5) * 40)); }
   const t = raceT, best = bestOf(goalSec), rec = !best || t < best; if (rec) localStorage.setItem('pulli_best_' + goalSec, t.toFixed(2));
-  const stars = starsFor(st.seeds); localStorage.setItem('pulli_stars_' + goalSec, Math.max(stars, +localStorage.getItem('pulli_stars_' + goalSec) || 0));
+  const stars = VOLO() && volFell ? 1 : starsFor(st.seeds); localStorage.setItem('pulli_stars_' + goalSec, Math.max(stars, +localStorage.getItem('pulli_stars_' + goalSec) || 0));
   fin = { stars, kind: stars >= 5 ? 'joy' : stars >= 3 ? 'happy' : 'sad', seeds: st.seeds, sent: 0, sendT: 0, whT: 0, verdict: false };
   $('rTime').textContent = fmt(t); $('rBest').textContent = rec ? 'Nuovo record di tempo!' : 'Record: ' + fmt(best); $('rBest').textContent += ' · Arrivo: ' + posNow + '° su 5' + (posNow === 1 ? ' 🏆' : '');
   $('rStars').textContent = starStr(stars); $('rSeeds').textContent = st.seeds;
   $('rTarget').textContent = stars < 5 ? 'Per 5 stelle servono ' + Math.ceil(expMillet * 0.6) + ' spighe' : 'Il massimo!';
-  meta.renderResults(meta.finishRun({ pos: posNow, stars, seeds: st.seeds, time: t })); if (rec) saveGhost(t);
-  $('rTitle').textContent = { joy: 'Sono nati i pulli!', happy: 'Mamma calopsita è felice!', sad: 'Oh no... mamma calopsita se n\'è andata' }[fin.kind];
+  meta.renderResults(meta.finishRun({ pos: VOLO() ? (volFell ? 5 : 1) : posNow, stars, seeds: st.seeds, time: t, flown: VOLO() && !volFell })); if (rec && !volFell) saveGhost(t);
+  if (VOLO()) { $('rBest').textContent = volFell ? 'Volo: ' + Math.round(st.s - volS0) + ' m su ' + Math.round(sGoal - volS0) : ($('rBest').textContent.split(' · ')[0] + ' · Volo completato!'); clearSky(); }
+  if (VOLO() && volFell) $('rTitle').textContent = 'Sei caduto! Riprova 🪂'; else if (VOLO()) $('rTitle').textContent = 'Volo riuscito! 🪂'; else $('rTitle').textContent = { joy: 'Sono nati i pulli!', happy: 'Mamma calopsita è felice!', sad: 'Oh no... mamma calopsita se n\'è andata' }[fin.kind];
 }
 function updateFinish(dt) {
   const t = finishT, ud = nest.userData, mom = ud.pivot, nTop = nest.position.clone().add(new THREE.Vector3(0, 8.4, 0));
@@ -725,7 +729,7 @@ function resetRace(toHome) {
   Object.assign(st, ST0); st.uv = 0; slots = [null, null, null]; roll = 0; magnetT = ibiscoT = 0; renderSlots(); $('seedN').textContent = 0;
   for (const f of [...flies, ...gifts, ...cocos]) f.visible = false; for (const m of loose) m.m.visible = false; for (const b of bots) { b.mesh.visible = false; b.on = false; } for (const e of eggs) scene.remove(e.m); eggs.length = 0; cocoStorm = goldRain = 0; fin = null; driver.hug = passenger.hug = 0; $('verdict').classList.remove('show'); for (const b of extraBirds) b.visible = false; renderStars();
   phase = 'menu'; started = false; raceT = 0; birdsHome = false; camYaw = st.h; firstCam = true; camMode = 0;
-  updateChunks(true); renderDist(); meta.renderProfile(); dailyRun = false; clearGold(); if (ghost) ghost.visible = false; $('result').classList.add('hide'); $('start').dataset.screen = toHome ? 'title' : 'modes'; $('start').classList.remove('hide');
+  clearSky(); updateChunks(true); renderDist(); meta.renderProfile(); dailyRun = false; clearGold(); if (ghost) ghost.visible = false; $('result').classList.add('hide'); $('start').dataset.screen = toHome ? 'title' : 'modes'; $('start').classList.remove('hide');
   if (music) music.play('menu');
 }
 $('again').onclick = () => { const d = dailyRun; resetRace(false); if (d) showScreen('daily'); }; $('home').onclick = () => resetRace(true);
@@ -756,7 +760,7 @@ const goldGhostMat = new THREE.MeshStandardMaterial({ color: 0xffe9a0, transpare
 let golds = [];
 function clearGold() { for (const g of golds) scene.remove(g.m); golds = []; }
 function placeGold() {
-  clearGold(); const key = meta.routeKey(goalSec, THEME), mask = meta.goldMask(key);
+  clearGold(); if (VOLO()) return; const key = meta.routeKey(goalSec, THEME), mask = meta.goldMask(key);
   for (let i = 0; i < 3; i++) { let s = sGoal * (0.2 + 0.28 * i) + 37 * i; while (chasmK(s) > 0 || inTunnel(s, 20) || chasmK(s + 15) > 0 || chasmK(s - 15) > 0) s += 25;
     const u = (i % 2 ? 1 : -1) * (ROAD_HW - 1.6), m = new THREE.Mesh(featherGeo, mask >> i & 1 ? goldGhostMat : goldMat); m.scale.setScalar(1.25); m.castShadow = true;
     const w = worldAt(s, u); m.position.set(w.x, groundAt(s, u) + 1.9, w.z); m.rotation.z = 0.35; scene.add(m); golds.push({ m, s, u, i, y0: m.position.y, had: mask >> i & 1 }); }
@@ -777,7 +781,47 @@ function updateTrail(dt) {
   const c = tr.cols[Math.floor(Math.random() * tr.cols.length)], gr = tr.id === 'bolle' ? -2 : tr.id === 'fuoco' ? -1.5 : tr.id === 'petali' || tr.id === 'piume' ? 1.5 : 0.5;
   emit(back.addScaledVector(left, (Math.random() - .5) * 1.6), new THREE.Vector3((Math.random() - .5) * 1.5, 0.6 + Math.random(), (Math.random() - .5) * 1.5).addScaledVector(fwd, -2), c, tr.id === 'bolle' ? 0.45 : 0.55, 0.9, tr.id !== 'petali' && tr.id !== 'piume', gr, !!tr.star);
 }
-function metaFrame(dt) { if (phase === 'race') { meta.tick(dt); if (!finalCall && sGoal - st.s < 450 && raceT > 5) { finalCall = true; meta.toast('🏁 Rettilineo finale: dai tutto!', 'rgba(224,53,43,.92)'); } } else if (phase === 'menu') finalCall = false; updateGhost(dt); updateGold(dt); updateTrail(dt); $('hud').classList.toggle('fade', raceT > 12); }
+function metaFrame(dt) { updateSky(dt); if (phase === 'race') { meta.tick(dt); if (!finalCall && sGoal - st.s < 450 && raceT > 5) { finalCall = true; meta.toast('🏁 Rettilineo finale: dai tutto!', 'rgba(224,53,43,.92)'); } } else if (phase === 'menu') finalCall = false; updateGhost(dt); updateGold(dt); updateTrail(dt); $('hud').classList.toggle('fade', raceT > 12); }
+// ---------- Sfida in volo: 30 seconds in the air, updrafts push you back up ----------
+const VOLO = () => goalSec === 30;
+let volFell = false, volS0 = 0, vortices = [], skyMillet = [];
+const vortexGeo = (() => { const pts = []; for (let i = 0; i <= 120; i++) { const t = i / 120, a = t * Math.PI * 14; pts.push(new THREE.Vector3(Math.cos(a) * 3.2 * (0.7 + 0.3 * t), t * 34, Math.sin(a) * 3.2 * (0.7 + 0.3 * t))); }
+  return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 400, 0.15, 5); })();
+const vortexMat = new THREE.MeshBasicMaterial({ color: 0xe8fbff, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false });
+const vortexCore = new THREE.MeshBasicMaterial({ color: 0x9fe7ff, transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+const coreGeo = new THREE.CylinderGeometry(2.6, 3.4, 34, 20, 1, true).translate(0, 17, 0);
+function clearSky() { for (const v of vortices) scene.remove(v.m); for (const m of skyMillet) scene.remove(m.m); vortices = []; skyMillet = []; }
+function placeSky() {
+  clearSky(); volS0 = st.s; const lanes = [0, -6.5, 5.5, -3, 7, -7, 2.5, 6, -5, 0, 4, -6.5, 3, -2];
+  let k = 0; for (let s = st.s + 120; s < sGoal - 40; s += 72 + (k % 3) * 10, k++) {
+    const u = lanes[k % lanes.length], w = worldAt(s, u), base = Math.max(roadY(s), -0.5) - 2, g = new THREE.Group();
+    g.add(new THREE.Mesh(vortexGeo, vortexMat)); g.add(new THREE.Mesh(coreGeo, vortexCore)); g.position.set(w.x, base, w.z); scene.add(g); vortices.push({ m: g, s, u, used: false });
+    // a line of millet floating towards the next updraft, at the height of a good glide
+    const u2 = lanes[(k + 1) % lanes.length];
+    for (let j = 1; j <= 4; j++) { const ss = s + j * 15, uu = lerp(u, u2, j / 5), mm = makeMillet(true); const ww = worldAt(ss, uu); mm.position.set(ww.x, Math.max(roadY(ss), 0) + 15 - 7 * Math.sin(Math.PI * j / 5), ww.z); mm.scale.setScalar(1.3); scene.add(mm); skyMillet.push({ m: mm, s: ss, u: uu }); }
+  }
+  expMillet = Math.max(4, Math.round(skyMillet.length * 1.5)); renderStars();
+}
+function vortexLift(dt) {
+  for (const v of vortices) if (Math.abs(v.s - st.s) < 9 && Math.abs(v.u - st.u) < 4.6) {
+    if (!v.used) { v.used = true; meta.ev('vortex'); beep(500, 1200, 0.4, 0.05, 'sine'); flash('Vortice!', '#bff4ff'); }
+    if (Math.random() < 0.5) emit(carW.clone().add(new THREE.Vector3((Math.random() - .5) * 3, -1, (Math.random() - .5) * 3)), new THREE.Vector3(0, 8, 0), 0xffffff, 0.5, 0.6, true, -2);
+    return true; }
+  return false;
+}
+function updateSky(dt) {
+  if (!vortices.length) return;
+  for (const v of vortices) v.m.rotation.y += dt * 2.2;
+  for (const m of skyMillet) { if (!m.m.visible) continue; m.m.rotation.y += dt * 3;
+    if (phase === 'race' && Math.abs(m.s - st.s) < 2.8 && Math.abs(m.u - st.u) < 2.6 && Math.abs(m.m.position.y - carW.y - 0.6) < 2.8) { m.m.visible = false; collectMillet(m.m.position.clone()); } }
+  // touching the sea also ends the flight
+  if (VOLO() && phase === 'race' && st.glide && st.s < sGoal && carW.y < 0.3 && seaDip(st.s) > 0.05) { st.glide = false; st.air = false; st.hopY = 0; st.hopV = 0; volFall(); }
+}
+function volFall() {
+  volFell = true; beep(600, 120, 0.7, 0.09, 'sawtooth'); flash('Caduti!', '#ff6b5a'); st.shake = 0.5; st.v *= 0.3;
+  for (let k = 0; k < 30; k++) emit(carW.clone().add(new THREE.Vector3(0, 0.5, 0)), new THREE.Vector3((Math.random() - .5) * 7, 2 + Math.random() * 5, (Math.random() - .5) * 7), carW.y < 0.6 ? 0xdff6ff : 0xc8b08a, 0.8, 0.9, false, 9);
+  finish();
+}
 // ---------- pause ----------
 let paused = false, finalCall = false;
 function setPause(on) { if (on && phase !== 'race' && phase !== 'count') return; paused = on; $('pauseO').classList.toggle('show', on); if (music) music.duck(on ? 0.15 : 1); if (on) { touches.clear && touches.clear(); for (const k in keys) keys[k] = false; tp.id = null; tp.steer = 0; } }
@@ -911,12 +955,14 @@ function frame(now) {
     // glide control: finger down (or arrow down) = nose up and climb, finger up = dive and gain speed
     const pin = clamp(tp.pitch + (keys.ArrowDown || keys.KeyS ? 1 : 0) - (keys.ArrowUp || keys.KeyW ? 1 : 0), -1, 1);
     st.glidePitch = lerp(st.glidePitch || 0, pin, 1 - Math.exp(-dt * 6));
-    const tv0 = st.glidePitch > 0 ? -1.4 + st.glidePitch * 7 * sstep(14, 9, st.hopY) : -1.4 + st.glidePitch * 8;
-    st.hopV = lerp(st.hopV, tv0, 1 - Math.exp(-dt * 4));
+    let tv0 = st.glidePitch > 0 ? -1.4 + st.glidePitch * 7 * sstep(14, 9, st.hopY) : -1.4 + st.glidePitch * 8;
+    if (VOLO()) { tv0 = st.glidePitch > 0 ? -2.6 + st.glidePitch * 1.6 : -2.6 + st.glidePitch * 8; var lift = vortexLift(dt), high = carW.y > 24; if (lift) tv0 = high ? 0 : 12; if (high) tv0 = Math.min(tv0, -0.5); }
+    st.hopV = lerp(st.hopV, tv0, 1 - Math.exp(-dt * 4)); if (VOLO() && lift && !high) st.hopV = Math.max(st.hopV, 9);
     if (st.glidePitch > 0) st.v = Math.max(28, st.v - st.glidePitch * 5 * dt); else st.v = Math.min(52, st.v - st.glidePitch * 9 * dt);
   } else st.hopV -= (st.glide ? 20 : st.crest ? 14 : st.air ? 20 : 22) * dt; st.hopY = Math.max(0, st.hopY + st.hopV * dt); if (st.hopY === 0) { if (st.air) land(); st.hopV = 0; }
   if (st.trick > 0) st.trick -= dt;
-  st.y = Math.max(lerp(st.y, gy, 1 - Math.exp(-dt * 18)), gy - 0.03); // smooth, but never sinking into the road on steep climbs
+  st.y = Math.max(lerp(st.y, gy, 1 - Math.exp(-dt * 18)), gy - 0.03);
+  if (VOLO() && st.glide) { if (st._py !== undefined) st.hopY = Math.max(0.001, st.hopY + st._py - st.y); st._py = st.y; } else st._py = undefined; // in the air challenge the height is kept above the sea, not above the road // smooth, but never sinking into the road on steep climbs
   carW.set(st.x, st.y + st.hopY + st.rampY, st.z); car.position.copy(carW);
   const gF = groundAt(st.s + 2, st.u), gB = groundAt(st.s - 2, st.u), gL = groundAt(st.s, st.u + 0.9), gR = groundAt(st.s, st.u - 0.9);
   const pitch = -Math.atan2(gF - gB, 4) * Math.cos(st.h - roadH), roll = Math.atan2(gL - gR, 1.8) * 0.6;
@@ -1124,7 +1170,7 @@ function frame(now) {
   $('spd').firstChild.nodeValue = Math.round(Math.abs(st.v) * 3.6);
   if (sGoal) {
     const left = Math.max(0, sGoal - st.s), k = clamp(1 - left / (goalSec * AVG), 0, 1);
-    $('km').textContent = left > 0 ? (left / 1000).toFixed(1).replace('.', ',') + ' km al nido' : 'Arrivato!';
+    $('km').textContent = VOLO() && phase === 'race' ? Math.round(Math.max(0, st.s - volS0)) + '/1000 m · ↑' + Math.max(0, Math.round(carW.y)) + ' m' : left > 0 ? (left / 1000).toFixed(1).replace('.', ',') + ' km al nido' : 'Arrivato!';
     $('fill').style.width = (k * 100) + '%'; $('pcar').style.left = (k * 100) + '%';
     $('time').textContent = fmt(raceT);
   }
@@ -1132,4 +1178,4 @@ function frame(now) {
 }
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 requestAnimationFrame(frame);
-window.__game = { tour: () => romaLayout(), rv, bots, throwEggAt: b => throwEggAt(b), setIbisco: x => { ibiscoT = x; }, bench: () => { const t0 = performance.now(); for (let c = 40; c < 48; c++) buildChunk(c, extras); return ((performance.now() - t0) / 8).toFixed(1); }, give: id => { slots = [ITEMS.find(x => x.id === id), null, null]; renderSlots(); }, step: d => { if (phase === 'count') updateCount(d); else updateRocket(d); }, countT: () => countT, chunks, audio: () => ({ ac: AC && AC.state, song: music && music.name }), bump: d => { if (phase === 'finish') finishT += d; }, finT: () => finishT, st, keys, tp, useItem, startRoll, startFrenzy: () => { rollRes = [ITEMS[0], ITEMS[0], ITEMS[0]]; startFrenzy(); }, finishNow: () => finish(), tele: s => { st.s = s; st.glide = false; st.air = false; st.crest = false; st.hopY = 0; st.hopV = 0; st.vrPrev = undefined; firstCam = true; updateChunks(true); }, rvSet: o => Object.assign(rv, o), setTs: x => { window.__ts = x; }, frenzy: () => frenzyT, slots: () => slots, sGoal: () => sGoal, setGoal: s => { goalSec = s; }, setCam: m => { camMode = m; }, start: () => $('go').click(), phase: () => phase, track: t => switchTrack(t), introT: () => introT, touches, turn: () => { turnTimer = 0; }, driver, passenger };
+window.__game = { sky: () => vortices.map(v => [v.s, v.u]), tour: () => romaLayout(), rv, bots, throwEggAt: b => throwEggAt(b), setIbisco: x => { ibiscoT = x; }, bench: () => { const t0 = performance.now(); for (let c = 40; c < 48; c++) buildChunk(c, extras); return ((performance.now() - t0) / 8).toFixed(1); }, give: id => { slots = [ITEMS.find(x => x.id === id), null, null]; renderSlots(); }, step: d => { if (phase === 'count') updateCount(d); else updateRocket(d); }, countT: () => countT, chunks, audio: () => ({ ac: AC && AC.state, song: music && music.name }), bump: d => { if (phase === 'finish') finishT += d; }, finT: () => finishT, st, keys, tp, useItem, startRoll, startFrenzy: () => { rollRes = [ITEMS[0], ITEMS[0], ITEMS[0]]; startFrenzy(); }, finishNow: () => finish(), tele: s => { st.s = s; st.glide = false; st.air = false; st.crest = false; st.hopY = 0; st.hopV = 0; st.vrPrev = undefined; firstCam = true; updateChunks(true); }, rvSet: o => Object.assign(rv, o), setTs: x => { window.__ts = x; }, frenzy: () => frenzyT, slots: () => slots, sGoal: () => sGoal, setGoal: s => { goalSec = s; }, setCam: m => { camMode = m; }, start: () => $('go').click(), phase: () => phase, track: t => switchTrack(t), introT: () => introT, touches, turn: () => { turnTimer = 0; }, driver, passenger };

@@ -161,3 +161,4 @@ Le spighe di miglio brillano e suonano come monete quando le prendi. I cubi **?*
 ## Aggiornamento: Sfida in volo e obiettivi prima del via
 - Nuovo percorso **🪂 Sfida in volo · 30 s**: al via l'auto decolla col deltaplano sopra il mare. Bisogna planare per 1 km senza toccare terra o acqua. I **vortici d'aria** spingono in su (fino a circa 24 m); tra un vortice e l'altro ci sono file di spighe ad arco da prendere picchiando. Dito giù = cabra (scendi più piano, perdi velocità), dito su = picchia.
 - Le sfide non compaiono più scritte durante la gara: si vedono **prima del via**, in una scheda durante la presentazione, e nella schermata del percorso.
+- Finale corretto: il traguardo non cade più su un promontorio, con il nido ai piedi di una scogliera di 30 m dove non si vedeva. Viene spostato nel tratto di costa bassa più vicino. La telecamera finale inquadra il nido di tre quarti dal lato della strada, senza finire sopra l'auto.

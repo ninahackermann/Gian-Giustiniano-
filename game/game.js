@@ -588,7 +588,7 @@ function seaCamera() {
 
 // ---------- goal: the cockatiel nest at a chosen distance ----------
 const AVG = 36; // m/s of a good run, so the chosen minutes match a clean race
-let goalSec = [30, 60, 100, 120].includes(+localStorage.getItem('pulli_sec')) ? +localStorage.getItem('pulli_sec') : 100, sGoal = 0, goal = null, nest = null, raceT = 0, finishT = 0, birdsHome = false, expMillet = 100, fin = null;
+let goalLen = 3600, goalSec = [30, 60, 100, 120].includes(+localStorage.getItem('pulli_sec')) ? +localStorage.getItem('pulli_sec') : 100, sGoal = 0, goal = null, nest = null, raceT = 0, finishT = 0, birdsHome = false, expMillet = 100, fin = null;
 const fmt = t => { const m = Math.floor(t / 60), s = t - m * 60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(1); };
 function bestOf(sec) { return +localStorage.getItem('pulli_best_' + sec) || 0; }
 // stars come from the millet brought to the mother cockatiel (about ten spikes lie on every 160 m of road)
@@ -607,7 +607,10 @@ function switchTrack(t) {
 renderDist();
 function placeGoal() {
   if (goal) scene.remove(goal); if (nest) scene.remove(nest);
-  sGoal = st.s + goalSec * AVG; if (VOLO()) sGoal = st.s + 1000; else while ([-160, -80, 0, 60, 120].some(d => seaDip(sGoal + d) > 0 || chasmK(sGoal + d, 30))) sGoal += 20; expMillet = Math.max(10, Math.round((sGoal - 30) / 160 * 7)); renderStars();
+  sGoal = st.s + goalSec * AVG; if (VOLO()) { sGoal = st.s + 1000; goalLen = 1000; } else {
+    // the nest must be visible from the road: no sea, chasm or tunnel around, and no cliff between the road and the beach
+    const okG = g => ![-160, -80, 0, 60, 120].some(d => seaDip(g + d) > 0 || chasmK(g + d, 30)) && !inTunnel(g, 120) && (THEME === 'roma' || roadY(g + 62) - heightAt(g + 62, 26) < 7 && roadY(g) - heightAt(g + 40, 26) < 9);
+    const g0 = sGoal; for (let k = 0; k < 150; k++) { const g = g0 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 20; if (g > st.s + 600 && okG(g)) { sGoal = g; break; } } } goalLen = Math.max(1, sGoal - st.s); expMillet = Math.max(10, Math.round((sGoal - 30) / 160 * 7)); renderStars();
   goal = makeGoal(); const p = worldAt(sGoal, 0); pathAt(sGoal, tmp);
   goal.position.set(p.x, roadY(sGoal), p.z); goal.rotation.y = tmp.h; scene.add(goal);
   const sN = sGoal + 62, uN = 26, pn = worldAt(sN, uN); pathAt(sN, tmp);
@@ -781,7 +784,7 @@ function updateTrail(dt) {
   const c = tr.cols[Math.floor(Math.random() * tr.cols.length)], gr = tr.id === 'bolle' ? -2 : tr.id === 'fuoco' ? -1.5 : tr.id === 'petali' || tr.id === 'piume' ? 1.5 : 0.5;
   emit(back.addScaledVector(left, (Math.random() - .5) * 1.6), new THREE.Vector3((Math.random() - .5) * 1.5, 0.6 + Math.random(), (Math.random() - .5) * 1.5).addScaledVector(fwd, -2), c, tr.id === 'bolle' ? 0.45 : 0.55, 0.9, tr.id !== 'petali' && tr.id !== 'piume', gr, !!tr.star);
 }
-function metaFrame(dt) { updateSky(dt); if (phase === 'race') { meta.tick(dt); if (!finalCall && sGoal - st.s < 450 && raceT > 5) { finalCall = true; meta.toast('🏁 Rettilineo finale: dai tutto!', 'rgba(224,53,43,.92)'); } } else if (phase === 'menu') finalCall = false; updateGhost(dt); updateGold(dt); updateTrail(dt); $('hud').classList.toggle('fade', raceT > 12); }
+function metaFrame(dt) { updateSky(dt); if (phase === 'race') { meta.tick(dt); if (!finalCall && sGoal - st.s < 450 && raceT > 5) { finalCall = true; meta.toast('🏁 Rettilineo finale: dai tutto!', 'rgba(224,53,43,.92)'); } } else if (phase === 'menu') finalCall = false; updateGhost(dt); updateGold(dt); updateTrail(dt); $('hud').classList.toggle('fade', raceT > 12); $('scoreBox').style.visibility = phase === 'finish' ? 'hidden' : ''; $('slots').style.visibility = phase === 'finish' || (VOLO() && phase !== 'menu') ? 'hidden' : ''; }
 // ---------- Sfida in volo: 30 seconds in the air, updrafts push you back up ----------
 const VOLO = () => goalSec === 30;
 let volFell = false, volS0 = 0, vortices = [], skyMillet = [];
@@ -1115,7 +1118,7 @@ function frame(now) {
   let stiff = 6;
   camYaw = lerp(camYaw, st.h + st.slip * 0.35, 1 - Math.exp(-dt * 3));
   if (phase === 'finish') { const c = worldAt(sGoal + 40, -13); camTarget.set(c.x, roadY(sGoal + 40) + 6.5, c.z); if (finishT < 2.5) { loc(-5, 3.5, -8, camTarget); } if (fin && fin.kind === 'sad' && fin.verdict && finishT - fin.vT > 3) { const c2 = worldAt(st.s + 5, st.u - 4); camTarget.set(c2.x, st.y + 2.6, c2.z); } lookTarget.copy(carW).add(tv.set(0, 1.5, 0)); if (nestW) { const nb = nest.userData.base.clone().add(tv.set(0, 7, 0)); lookTarget.lerp(nb, sstep(0.5, 3, finishT) * 0.7 * (fin && fin.kind === 'sad' && fin.verdict ? 1 - sstep(2.5, 4.5, finishT - fin.vT) : 1)); }
-    if (fin && fin.kind === 'joy' && fin.verdict) { const kk = sstep(0.8, 2.6, finishT - fin.vT); camTarget.lerp(nest.localToWorld(tv.set(-9, 5.6, -3.2)), kk); lookTarget.lerp(nest.localToWorld(tv.set(-1.2, 4.1, 0)), kk); }
+    if (fin && fin.kind === 'joy' && fin.verdict) { const kk = sstep(0.8, 2.6, finishT - fin.vT); { const cw = nest.localToWorld(new THREE.Vector3(-8, 6.5, 6.5)), cp2 = project(cw.x, cw.z, sGoal); cw.y = Math.max(cw.y, heightAt(cp2.s, cp2.u) + 3, roadY(cp2.s) + 4); if (cw.distanceTo(carW) < 6) cw.y += 6; camTarget.lerp(cw, kk); } /* diagonally from the road side, ahead of the car: the open clutch faces this way */ lookTarget.lerp(nest.localToWorld(tv.set(-1.2, 4.1, 0)), kk); }
     stiff = 1.8; }
   else if (phase === 'intro') {
     const k = introT;
@@ -1160,7 +1163,7 @@ function frame(now) {
       const hw = el.offsetWidth / 2 + 6; el.style.left = clamp((_hp.x * 0.5 + 0.5) * innerWidth, hw, innerWidth - hw) + 'px'; el.style.top = clamp((-_hp.y * 0.5 + 0.5) * innerHeight, 182, innerHeight * 0.36) + 'px';
       el.style.opacity = vis ? Math.min(1, tag.t / 0.2, (1.9 - tag.t) / 0.3) : 0; if (tag.t > 2) tag = null; } else el.style.opacity = 0; }
   seaCamera(); farHills.position.set(camera.position.x, 0, camera.position.z); farHills.visible = !underwater;
-  { const want = phase === 'race' ? clamp(1 - (sGoal - st.s) / (goalSec * AVG), 0, 1) * 0.94 : phase === 'finish' ? 1 : phase === 'menu' ? 0 : dayK;
+  { const want = phase === 'race' ? clamp(1 - (sGoal - st.s) / goalLen, 0, 1) * 0.94 : phase === 'finish' ? 1 : phase === 'menu' ? 0 : dayK;
     dayK = phase === 'menu' ? want : lerp(dayK, want, 1 - Math.exp(-dt * (phase === 'finish' ? 0.5 : 2)));
     if (!underwater && Math.abs(dayK - dayKShown) > 0.003) { applyTimeK(dayK); dayKShown = dayK; } }
   for (const c of clouds) c.position.set(camera.position.x + c.userData.x, c.userData.y, camera.position.z + c.userData.z);
@@ -1169,7 +1172,7 @@ function frame(now) {
   if (eng && soundOn) { const f = 40 + Math.abs(st.v) * 2.6 + (st.boost > 0 ? 25 : 0) + (phase === 'count' && holdingStart() ? 55 + 15 * Math.sin(T * 30) : 0); eng.o1.frequency.value = f; eng.o2.frequency.value = f * 0.5; eng.lp.frequency.value = 300 + Math.abs(st.v) * 20; eng.sg.gain.value = lerp(eng.sg.gain.value, st.drift ? 0.05 : 0, dt * 8); }
   $('spd').firstChild.nodeValue = Math.round(Math.abs(st.v) * 3.6);
   if (sGoal) {
-    const left = Math.max(0, sGoal - st.s), k = clamp(1 - left / (goalSec * AVG), 0, 1);
+    const left = Math.max(0, sGoal - st.s), k = clamp(1 - left / goalLen, 0, 1);
     $('km').textContent = VOLO() && phase === 'race' ? Math.round(Math.max(0, st.s - volS0)) + '/1000 m · ↑' + Math.max(0, Math.round(carW.y)) + ' m' : left > 0 ? (left / 1000).toFixed(1).replace('.', ',') + ' km al nido' : 'Arrivato!';
     $('fill').style.width = (k * 100) + '%'; $('pcar').style.left = (k * 100) + '%';
     $('time').textContent = fmt(raceT);

@@ -39,19 +39,21 @@ const MT = [
   { id: 'frenzy', k: 'frenzy', txt: () => 'Attiva la Frenesia (tre oggetti uguali)', n: () => 1 },
   { id: 'gold', k: 'gold', txt: () => "Prendi una piuma d'oro", n: () => 1 },
   { id: 'bumps', k: 'bumps', txt: n => n > 1 ? `Dai ${n} sportellate alle rivali` : 'Dai una sportellata a una rivale', n: (f, t) => Math.max(1, Math.round(1.2 * f * (1 + 0.3 * t))) },
-  { id: 'vortex', k: 'vortex', txt: n => `Entra in ${n} vortici d'aria`, n: (f, t) => Math.round(6 * (1 + 0.3 * t)), only: 's30' },
-  { id: 'volo', k: 'flown', txt: () => 'Plana fino in fondo senza cadere', n: () => 1, only: 's30', end: true },
+  { id: 'vortex', k: 'vortex', txt: n => `Entra in ${n} vortici d'aria`, n: (f, t) => Math.min(6, 3 + t), only: 's30' },
+  { id: 'volo', k: 'flown', txt: () => 'Attraversa il burrone senza cadere', n: () => 1, only: 's30', end: true },
+  { id: 'nest', k: 'nested', txt: () => 'Atterra dentro il nido delle calopsite', n: () => 1, only: 's30', end: true },
+  { id: 'dist', k: 'dist', txt: n => `Plana per almeno ${n} m`, n: (f, t) => Math.min(1000, 450 + 150 * t), only: 's30', end: true },
   { id: 'overtake', k: 'overtake', txt: n => `Fai ${n} sorpassi`, n: (f, t) => Math.round(4 * Math.sqrt(f) * (1 + 0.3 * t)) },
 ];
 const fOf = key => ({ s30: 0.4, s60: 0.6, s100: 1, roma: 1.2 })[key] || 1;
 function newMission(key, tier, avoid) {
-  const VOK = ['millet', 'combo', 'score', 'rocket', 'vortex', 'volo'];
+  const VOK = ['combo', 'score', 'rocket', 'vortex', 'volo', 'nest', 'dist'];
   const pool = MT.filter(m => !avoid.includes(m.id) && (key === 's30' ? VOK.includes(m.id) : !m.only)); const m = pool[Math.floor(Math.random() * pool.length)];
   return { id: m.id, t: tier, n: m.n(fOf(key), tier) };
 }
 function missionsFor(key) {
-  let L = P.miss[key];
-  if (!L || L.length !== 3) { L = []; const first = key === 's30' ? ['volo', 'millet', 'vortex'] : ['millet', 'drift', 'pos']; for (const id of first) { const m = MT.find(x => x.id === id); L.push({ id, t: 0, n: m.n(fOf(key), 0) }); } P.miss[key] = L; save(); }
+  let L = P.miss[key]; if (key === 's30' && L && L.some(m => m.id === 'millet')) L = null; // old saves: no millet in the sky any more
+  if (!L || L.length !== 3) { L = []; const first = key === 's30' ? ['volo', 'nest', 'dist'] : ['millet', 'drift', 'pos']; for (const id of first) { const m = MT.find(x => x.id === id); L.push({ id, t: 0, n: m.n(fOf(key), 0) }); } P.miss[key] = L; save(); }
   return L;
 }
 const mDef = id => MT.find(m => m.id === id);
@@ -202,11 +204,11 @@ function liveMissions() {
 }
 
 // ---------- end of the race ----------
-export function finishRun({ pos, stars, seeds, time, flown }) {
-  if (!run) return null; run.over = true; run.flown = flown ? 1 : 0;
+export function finishRun({ pos, stars, seeds, time, flown, nested, dist }) {
+  if (!run) return null; run.over = true; run.flown = flown ? 1 : 0; run.nested = nested ? 1 : 0; run.dist = dist || 0;
   const s = P.stats, key = run.key;
   for (const m of run.missions) if (!m.done && mVal(m, pos) >= m.n) m.done = true;
-  const air = key === 's30', posBonus = air ? (run.flown ? 2500 : 0) : [2500, 1600, 1100, 700, 400][pos - 1] || 300, starBonus = stars * 400, cleanBonus = !air && run.hurt === 0 ? 800 : 0;
+  const air = key === 's30', posBonus = air ? (run.nested ? 3500 : run.flown ? 2500 : Math.round(run.dist * 1.5)) : [2500, 1600, 1100, 700, 400][pos - 1] || 300, starBonus = stars * 400, cleanBonus = !air && run.hurt === 0 ? 800 : 0;
   const total = run.score + posBonus + starBonus + cleanBonus; run.total = total;
   const bestPrev = P.best[key] || 0, newBest = total > bestPrev; if (newBest) P.best[key] = total;
   if (!air || run.flown) s.races++; if (pos === 1 && !air) s.wins++; s.millet += run.millet; s.drifts += run.drift; s.ultra += run.ultra; s.hits += run.hits; s.tricks += run.tricks; s.glides += run.glides;
@@ -303,7 +305,7 @@ export function renderProfile() {
 export function renderRouteInfo(sec, track) {
   const el = $('routeInfo'); if (!el) return; const key = routeKey(sec, track), L = missionsFor(key), g = goldMask(key);
   const gs = [0, 1, 2].map(i => g >> i & 1 ? '🪶' : '▫️').join('');
-  el.innerHTML = `<div class="row"><span>${ROUTE_NAME[key]} · record punti: ${P.best[key] ? fmtN(P.best[key]) : '—'}</span><span>${key === 's30' ? '🪂 Volo di 1 km' : "Piume d'oro " + gs}</span></div><ul>${L.map(m => `<li>🎯 ${mTxt(m)} <em>+${mReward(m)}🪶</em></li>`).join('')}</ul>`;
+  el.innerHTML = `<div class="row"><span>${ROUTE_NAME[key]} · record punti: ${P.best[key] ? fmtN(P.best[key]) : '—'}</span><span>${key === 's30' ? '🪂 Atterra nel nido = 5★' : "Piume d'oro " + gs}</span></div><ul>${L.map(m => `<li>🎯 ${mTxt(m)} <em>+${mReward(m)}🪶</em></li>`).join('')}</ul>`;
 }
 let gTab = 'paint';
 export function renderGarage() {
@@ -339,7 +341,7 @@ export function renderResults(R) {
   const rows = [];
   const L = R.run.log, grp = [['Spighe', ['millet']], ['Derapate', ['drift1', 'drift2', 'drift3']], ['Salti e planate', ['trick', 'jump', 'glide']], ['Duelli', ['hit', 'bump', 'coco', 'overtake']], ['Partenza', ['rocket1', 'rocket2', 'rocket3']], ['Altro', ['box', 'frenzy', 'gold', 'monument']]];
   for (const [n, ks] of grp) { const v = ks.reduce((a, k) => a + (L[k] || 0), 0); if (v) rows.push([n, v]); }
-  rows.push([R.run.key === 's30' ? (R.run.flown ? 'Volo completato' : 'Volo interrotto') : R.pos + '° posto', R.posBonus], ['Stelle ×' + R.stars, R.starBonus]); if (R.cleanBonus) rows.push(['Mai colpiti!', R.cleanBonus]);
+  rows.push([R.run.key === 's30' ? (R.run.nested ? 'Atterrati nel nido' : R.run.flown ? 'Atterraggio sicuro' : 'Caduti a ' + R.run.dist + ' m') : R.pos + '° posto', R.posBonus], ['Stelle ×' + R.stars, R.starBonus]); if (R.cleanBonus) rows.push(['Mai colpiti!', R.cleanBonus]);
   const need = xpNeed(R.lvl0);
   el.innerHTML = `<div id="rScore"><span id="rScoreN">0</span><small>${R.newBest ? '🎉 Nuovo record di punti!' : 'Record: ' + fmtN(R.bestPrev)} · combo massima ${R.run.maxCombo}</small></div>
     <div class="rRows">${rows.map(([a, b]) => `<span>${a}</span><b>${fmtN(b)}</b>`).join('')}</div>

@@ -48,7 +48,7 @@ export function setTheme(t) { if (THEME !== t) { PX.length = PZ.length = PH.leng
 let VA = 0, VB = 0; export const VOID_TOP = 62;
 export function setVoid(a, b) { VA = a; VB = b; }
 export const voidK = (s, pad = 0) => VB > VA && s > VA - pad && s < VB + pad ? 1 : 0;
-export function voloLift(s) { return VB > VA ? sstep(VA - 420, VA - 140, s) * sstep(VB + 320, VB + 70, s) : 0; }
+export function voloLift(s) { return VB > VA ? sstep(VA - 420, VA - 140, s) * sstep(VB + 560, VB + 200, s) : 0; }
 export function seaDip(s) { if (THEME === 'roma' || voloLift(s) > 0) return 0; const k = Math.floor((s - 1500) / 2400); if (k < 0) return 0; const d = s - (1500 + k * 2400); return d < 560 ? sstep(0, 140, d) * sstep(560, 420, d) : 0; }
 // chasms: a gap in the road to jump, every fifth 160 m chunk (never underwater); the road climbs onto a cliff first
 export const CHASM = { off: 60, len: 28 };
@@ -125,7 +125,7 @@ export function heightAt(s, u) {
   if (voidK(s, 60)) { // a deep canyon between rock walls; the plateau keeps the sea far away on both sides
     const h0 = heightAt0(s, u), a = Math.abs(u), e = sstep(VA - 30, VA + 4, s) * sstep(VB + 30, VB - 4, s), w = sstep(VA - 60, VA - 10, s) * sstep(VB + 60, VB + 10, s), n = fbm(s * 0.02, u * 0.05);
     const top = VOID_TOP + 2 + 10 * n * sstep(60, 90, a), wall = lerp(4 + 6 * n, top, sstep(38, 58, a) + 0.08 * Math.sin(s * 0.05 + u));
-    return lerp(lerp(h0, top, w * (1 - sstep(140, 210, a))), wall, e * (1 - sstep(56, 60, a))); }
+    return lerp(lerp(h0, top, w * (1 - sstep(140, 210, a)) * sstep(14, 30, a)), wall, e * (1 - sstep(56, 60, a))); }
   const ck = chasmK(s, 4); const h0 = heightAt0(s, u); if (!ck) return h0;
   return lerp(h0, roadY(s) - 26, ck * sstep(46, 30, Math.abs(u)));
 }

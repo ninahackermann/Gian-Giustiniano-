@@ -667,7 +667,7 @@ export function makeGoal() {
   return g;
 }
 // ---- the giant nest at the finish, with an enormous mother cockatiel brooding her eggs ----
-function chick() {
+export function chick() {
   // a cockatiel hatchling: pale yellow down over pink skin, big dark eyes, tiny crest tuft, pink feet
   const g = new THREE.Group(), down = std(0xfbedb0, 1), down2 = std(0xf3dc8e, 1), skinP = std(0xf4b8a8, 0.7), beakM = std(0xe8a08a, 0.5), eyeM = std(0x0d0b0b, 0.15), shine = std(0xffffff, 0.1);
   add(SPH, down, 0, 0.34, 0, 0, 0, 0, 0.34, 0.33, 0.37, g);
@@ -723,10 +723,11 @@ export function plumpCockatiel(o = {}) {
   add(new THREE.SphereGeometry(1, 40, 28), std(0xffffff, 0.85, { map: faceTex }), 0, 0, 0, 0, 0, 0, 0.074, 0.07, 0.072, head);
   for (let k = 0; k < 6; k++) { const a = k * 1.1; add(SPH, bodyM, Math.sin(a) * 0.045, -0.02 - (k % 2) * 0.02, -0.035 + Math.cos(a) * 0.02, 0, 0, 0, 0.035, 0.03, 0.03, head); }
   const eyeM = std(0x0a0808, 0.08, { metalness: 0.2 }), shineM = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  const eyes = [];
   for (const sx of [-1, 1]) {
     const ex = sx * Math.sin(0.95) * 0.068, ez = Math.cos(0.95) * 0.068;
-    add(SPH, eyeM, ex, 0.012, ez, 0, 0, 0, 0.014, 0.016, 0.012, head);
-    add(SPH, shineM, ex + sx * -0.002, 0.018, ez + 0.009, 0, 0, 0, 0.004, 0.004, 0.003, head);
+    eyes.push(add(SPH, eyeM, ex, 0.012, ez, 0, 0, 0, 0.014, 0.016, 0.012, head));
+    eyes.push(add(SPH, shineM, ex + sx * -0.002, 0.018, ez + 0.009, 0, 0, 0, 0.004, 0.004, 0.003, head));
     add(SPH, std(0x6f6e70, 0.9), ex, 0.027, ez - 0.002, 0.2, 0, sx * 0.25, 0.014, 0.004, 0.01, head); // little brow line of feathers
   }
   const beakM = std(0xb8a29a, 0.45), beakD = std(0x8c7a74, 0.5);
@@ -736,13 +737,15 @@ export function plumpCockatiel(o = {}) {
   for (const sx of [-1, 1]) add(SPH, std(0xd9c6be, 0.6), sx * 0.006, 0.006, 0.071, 0, 0, 0, 0.003, 0.003, 0.003, head); // nostrils on the cere
   // the crest: long, elegant, curling back; yellow at the base fading to grey at the tips
   const crestY = std(o.crestA ?? 0xf3d34a, 0.7), crestG = std(o.crestB ?? 0xc9c07a, 0.75);
+  // the crest sits on a hinge at its base: raised when excited, laid flat when cross or tired
+  const crest = new THREE.Group(); crest.position.set(0, 0.045, 0.045); head.add(crest);
   for (let i = 0; i < 8; i++) {
     const dx = (i - 3.5) * 0.007, f = Math.abs(i - 3.5) / 3.5, L = 1 - f * 0.35;
     const cur = new THREE.CatmullRomCurve3([V3(dx, 0.045, 0.045), V3(dx * 1.2, 0.1 * L, 0.05), V3(dx * 1.6, 0.16 * L, 0.02), V3(dx * 2, 0.19 * L, -0.03 * L), V3(dx * 2.2, 0.185 * L, -0.07 * L)]);
     const tg = new THREE.TubeGeometry(cur, 24, 0.0065, 6); const pa = tg.attributes.position;
     // taper each feather towards the tip
     for (let j = 0; j < pa.count; j++) { const seg = Math.floor(j / 7) / 24, p = cur.getPointAt(Math.min(1, seg)), sc = 1 - 0.85 * seg; pa.setXYZ(j, p.x + (pa.getX(j) - p.x) * sc, p.y + (pa.getY(j) - p.y) * sc, p.z + (pa.getZ(j) - p.z) * sc); }
-    tg.computeVertexNormals(); add(tg, i % 3 === 1 ? crestG : crestY, 0, 0, 0, 0, 0, 0, 1, 1, 1, head);
+    tg.translate(0, -0.045, -0.045); tg.computeVertexNormals(); add(tg, i % 3 === 1 ? crestG : crestY, 0, 0, 0, 0, 0, 0, 1, 1, 1, crest);
   }
   // folded wings on hinges, so she can open them; each has a white shoulder patch and long primaries
   const patchM = std(0xf6f4ee, 0.85), primM = std(o.prim ?? 0x5e6068, 0.75, { side: THREE.DoubleSide });
@@ -758,7 +761,7 @@ export function plumpCockatiel(o = {}) {
   const tailM = std(o.tail ?? 0x6a6c73, 0.8, { side: THREE.DoubleSide });
   for (let k = 0; k < 5; k++) { const a = (k - 2) * 0.09; add(SPH, tailM, Math.sin(a) * 0.05, -0.07 - Math.abs(k - 2) * 0.005, -0.2 - (2 - Math.abs(k - 2)) * 0.025, 1.15, a, 0, 0.022, 0.15 - Math.abs(k - 2) * 0.02, 0.008, g); }
   g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-  g.userData = { wings, head };
+  g.userData = { wings, head, crest, eyes };
   return g;
 }
 // ---- rival karts: a rounded racing kart with a plump cockatiel driver of a given colour variety ----
@@ -783,7 +786,7 @@ export function makeBot(kartCol, variety) {
   const bird = plumpCockatiel(BIRD_VARIETIES[variety] || {}); bird.scale.setScalar(5.2); bird.position.set(0, 1.55, -0.3); g.add(bird);
   // only the big shapes cast shadows: keeps the frame rate up with several racers on screen
   g.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } }); k.children[0].castShadow = true; bird.children[0].castShadow = true;
-  g.userData = { bird, wings: bird.userData.wings, wheels, head: bird.userData.head };
+  g.userData = { bird, wings: bird.userData.wings, wheels, head: bird.userData.head, crest: bird.userData.crest, eyes: bird.userData.eyes };
   return g;
 }
 export function makeNest() {

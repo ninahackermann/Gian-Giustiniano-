@@ -164,3 +164,13 @@ Le spighe di miglio brillano e suonano come monete quando le prendi. I cubi **?*
 - Finale corretto: il traguardo non cade più su un promontorio, con il nido ai piedi di una scogliera di 30 m dove non si vedeva. Viene spostato nel tratto di costa bassa più vicino. La telecamera finale inquadra il nido di tre quarti dal lato della strada, senza finire sopra l'auto.
 - **Sfida in volo rifatta come burrone**: la strada sale su un altopiano e al via si salta in un canyon profondo tra pareti di roccia, con un abisso di nebbia scura sotto. Se scendi sotto il bordo delle pareti precipiti nel vuoto. All'arrivo c'è di nuovo terra.
 - Comando della planata più dosato: c'è una zona morta, poi l'inclinazione cresce piano piano man mano che sposti il dito (corsa più lunga e risposta più morbida).
+
+## Aggiornamento: Sfida in volo con atterraggio nel nido
+- **Obiettivo**: attraversare il burrone sani e salvi e planare il più lontano possibile. Non ci sono più spighe in cielo.
+- **Stelle**: se cadi nel vuoto le stelle dipendono dai metri fatti (1★ sotto il 40% del percorso, 2★ fino al 75%, 3★ oltre). Atterrare sull'altro lato vale 4★. Fermarsi **dentro il nido** vale 5★.
+- **Traguardo**: un cerchio rosso e bianco con al centro un nido gigante di rametti, uova tutt'intorno, la mamma calopsita e una colonna di luce dorata visibile da lontano. Dopo l'atterraggio l'auto frena e si può ancora sterzare per entrare nel nido. Se si ferma dentro, le uova si schiudono una a una e i pulli saltellano verso l'auto pigolando.
+- **Vortici**: ora sono 6, più larghi e con una spinta forte. Tra un vortice e l'altro si scende davvero. Dopo l'ultimo vortice l'aria si fa più pesante e si plana verso il nido.
+- **Comando più morbido**: dito su = sali, dito giù = scendi (come le frecce). Zona morta piccola e risposta graduale.
+- **Planata extra vicino al suolo**: in qualsiasi planata, a pochi metri da terra tenere il dito su fa galleggiare circa un secondo in più, perdendo velocità.
+- Corretta la partenza: i personaggi non sono più immersi nell'erba, perché il terreno vicino alla strada resta sotto l'asfalto.
+- **Rivali più vive**: girano la testa a scatti, ti guardano quando sei vicino, inclinano la testa incuriosite, sbattono le palpebre, alzano la cresta quando sono contente e la abbassano quando sono arrabbiate o colpite, si piegano in curva e ogni tanto sbattono le ali.

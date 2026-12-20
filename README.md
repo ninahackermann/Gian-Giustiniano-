@@ -1,4 +1,4 @@
-# PULLI Rush — Little birds. Big adventures.
+# PULLI Grand Tour — Little birds. Big adventures.
 
 Gioco di guida 3D nel browser: una decappottabile rossa da corsa (targa **PULLI**) corre su una strada costiera tropicale infinita e generata proceduralmente, con spiagge bianche, mare turchese, delfini, isole di roccia calcarea, palme, giungla e calopsite in volo.
 

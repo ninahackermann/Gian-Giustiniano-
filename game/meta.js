@@ -171,6 +171,7 @@ export const COSM = [
   { id: 'comandante', name: 'Comandante col mantello', icon: '🪽', cost: 0, lvl: 1 },
   { id: 'impiegato', name: 'Completo e occhiali', icon: '👔', cost: 0, lvl: 1 },
   { id: 'stregone', name: 'Stregone bendato', icon: '🕶️', cost: 0, lvl: 1 },
+  { id: 'elfo', name: 'Arciere elfico', icon: '🏹', cost: 0, lvl: 1 },
 ];
 // karts: original designs modelled in Blender (free for now, to try them out)
 export const KARTS = [

@@ -1111,10 +1111,14 @@ Object.assign(COSTUMES, {
       g.strokeStyle = '#d9c08a'; g.lineWidth = 7; g.beginPath(); g.moveTo(440, 200); g.lineTo(512, 420); g.lineTo(584, 200); g.stroke(); for (const y of [260, 320, 380]) { g.beginPath(); g.moveTo(512 - (420 - y) * 0.3, y); g.lineTo(512 + (420 - y) * 0.3, y); g.stroke(); } },
     build(B, H, R) { const hm = std(0xf3e6b8, 0.4), skin = std(0xefb38c, 0.55), leather = std(0x6b4a2e, 0.7), wood = std(0x8a5a30, 0.6), side = { side: THREE.DoubleSide };
       add(new THREE.SphereGeometry(R * 1.07, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.56), hm, 0, 0.02, -0.01, -0.32, 0, 0, 1, 1, 1, H); // long straight hair: smooth cap with a centre part
-      add(new THREE.CylinderGeometry(R * 1.04, R * 1.14, R * 1.7, 32, 1, true, Math.PI * 0.42, Math.PI * 1.16), std(0xf3e6b8, 0.4, side), 0, -R * 0.62, -0.01, 0, 0, 0, 1, 1, 1, H); // falling to the shoulders
+      add(new THREE.CylinderGeometry(R * 1.04, R * 1.14, R * 1.7, 32, 1, true, Math.PI * 0.64, Math.PI * 0.72), std(0xf3e6b8, 0.4, side), 0, -R * 0.62, -0.01, 0, 0, 0, 1, 1, 1, H); // falling to the shoulders, behind the ears
       for (const sx of [-1, 1]) { add(new THREE.CylinderGeometry(0.03, 0.018, R * 1.35, 10), hm, sx * R * 0.97, -R * 0.5, R * 0.2, 0, 0, sx * 0.05, 1, 1, 1, H); // locks in front of the ears
         for (let k = 0; k < 4; k++) add(SPH, std(0xe6d49c, 0.45), sx * R * 0.9, R * (0.25 - k * 0.17), -R * 0.25, 0, 0, 0, 0.022, 0.026, 0.022, H); // little braids at the temples
-        const ear = add(new THREE.ConeGeometry(0.034, 0.13, 12), skin, sx * R * 1.02, R * 0.02, -0.01, -0.25, 0, -sx * 1.05, 1, 1, 0.55, H); } // pointed ears
+        add(new THREE.CylinderGeometry(0.03, 0.02, R * 1.3, 10), hm, sx * R * 0.9, -R * 0.55, -R * 0.45, 0, 0, sx * 0.05, 1, 1, 1, H); // locks behind the ears
+        const ear = new THREE.Group(); ear.position.set(sx * R * 1.02, R * 0.06, -0.01); ear.rotation.set(-0.35, 0, -sx * 1.0); H.add(ear); // long pointed elf ears, well clear of the hair
+        add(new THREE.ConeGeometry(0.05, 0.22, 16), skin, 0, 0.09, 0, 0, 0, 0, 1, 1, 0.45, ear);
+        add(new THREE.ConeGeometry(0.03, 0.15, 12), std(0xe0927a, 0.6), 0, 0.075, 0.012, 0, 0, 0, 1, 1, 0.3, ear);
+        add(SPH, skin, 0, 0, 0, 0, 0, 0, 0.05, 0.06, 0.025, ear); }
       add(new THREE.TorusGeometry(0.13, 0.014, 6, 32), leather, 0, 0.13, 0, Math.PI / 2, 0, 0, 1, 0.82, 1, B); // belt
       add(new THREE.CylinderGeometry(0.035, 0.035, 0.012, 16), std(0x7fb26a, 0.4), 0.06, 0.44, 0.115, Math.PI / 2 - 0.2, 0, 0, 1, 1, 1, B); // a round green clasp
       add(new THREE.BoxGeometry(0.02, 0.5, 0.012), leather, 0, 0.3, 0.116, 0, 0, 0.6, 1, 1, 1, B); add(new THREE.BoxGeometry(0.02, 0.5, 0.012), leather, 0, 0.3, -0.116, 0, 0, -0.6, 1, 1, 1, B); // quiver strap
@@ -1179,8 +1183,20 @@ bake(driver.P, driver); bake(passenger.P, passenger); bake(body, [wheels, steeri
 // ======================= 3D MODELS (made in Blender: art/characters.py -> characters.json) =======================
 // The sculpted parts replace the simple spheres and cylinders of the two travellers; posing, faces and costumes keep working.
 // If the file cannot be loaded the game simply keeps the built-in shapes.
+// the Blender models come as JS modules holding glTF JSON with a base64 buffer; they are packed into a GLB in memory and
+// parsed from there, so nothing has to be fetched from a data: URI (the artifact page does not allow that)
+async function gltfModule(path) {
+  const gl = (await import(path)).default, uri = gl.buffers[0].uri, b64 = uri.slice(uri.indexOf(',') + 1), raw = atob(b64), bin = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) bin[i] = raw.charCodeAt(i);
+  const js = new TextEncoder().encode(JSON.stringify({ ...gl, buffers: [{ byteLength: bin.length }] })), jl = (js.length + 3) & ~3, bl = (bin.length + 3) & ~3;
+  const buf = new ArrayBuffer(28 + jl + bl), dv = new DataView(buf), u8 = new Uint8Array(buf);
+  dv.setUint32(0, 0x46546C67, true); dv.setUint32(4, 2, true); dv.setUint32(8, buf.byteLength, true);
+  dv.setUint32(12, jl, true); dv.setUint32(16, 0x4E4F534A, true); u8.set(js, 20); u8.fill(0x20, 20 + js.length, 20 + jl);
+  dv.setUint32(20 + jl, bl, true); dv.setUint32(24 + jl, 0x004E4942, true); u8.set(bin, 28 + jl);
+  return new Promise((res, rej) => new GLTFLoader().parse(buf, '', res, rej));
+}
 export function loadCharacterModels(done) {
-  new GLTFLoader().load('characters.json', g => {
+  gltfModule('./characters.js').then(g => {
     const M = {}; g.scene.traverse(o => { if (o.isMesh) M[o.name] = o.geometry; });
     const shoeMat = std(0xffffff, 0.55, { vertexColors: true });
     for (const p of [driver, passenger]) {
@@ -1194,7 +1210,7 @@ export function loadCharacterModels(done) {
       p.model3d = !!M.hand; toonAll(p.P);
     }
     done && done(true);
-  }, undefined, () => done && done(false));
+  }).catch(e => { console.warn('models', e); done && done(false); });
 }
 
 
@@ -1247,6 +1263,6 @@ function showKart(id) {
 export function setKart(id, done) {
   kartWant = KARTS.includes(id) ? id : 'spider';
   if (kartWant === 'spider' || kartGeo) { showKart(kartWant); done && done(true); return; }
-  if (!kartLoading) kartLoading = new Promise(res => new GLTFLoader().load('karts.json', gl => { kartGeo = {}; gl.scene.traverse(o => { if (o.isMesh) kartGeo[o.name] = o.geometry; }); res(true); }, undefined, () => res(false)));
+  if (!kartLoading) kartLoading = gltfModule('./karts.js').then(gl => { kartGeo = {}; gl.scene.traverse(o => { if (o.isMesh) kartGeo[o.name] = o.geometry; }); return true; }).catch(e => { console.warn('karts', e); kartLoading = null; return false; });
   kartLoading.then(ok => { showKart(ok ? kartWant : 'spider'); done && done(ok); });
 }

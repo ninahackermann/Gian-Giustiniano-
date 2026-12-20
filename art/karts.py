@@ -269,5 +269,6 @@ bpy.ops.export_scene.gltf(filepath=os.path.abspath(OUT), export_format='GLTF_SEP
 src = os.path.abspath(OUT); gl = json.load(open(src)); d = os.path.dirname(src)
 for b in gl['buffers']:
     binp = os.path.join(d, b['uri']); b['uri'] = 'data:application/octet-stream;base64,' + base64.b64encode(open(binp, 'rb').read()).decode(); os.remove(binp)
-J = os.path.splitext(src)[0] + '.json'; json.dump(gl, open(J, 'w'), separators=(',', ':')); os.remove(src)
+J = os.path.splitext(src)[0] + '.js'   # a JS module: the page may not fetch the data: URIs a plain .gltf/.json would use
+open(J, 'w').write('// glTF made in Blender (' + os.path.basename(__file__) + '), shipped as a JS module: the page may not fetch data: URIs\nexport default ' + json.dumps(gl, separators=(',', ':')) + ';\n'); os.remove(src)
 print('exported', J, os.path.getsize(J), 'bytes')

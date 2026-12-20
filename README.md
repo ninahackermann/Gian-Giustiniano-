@@ -206,7 +206,7 @@ Le spighe di miglio brillano e suonano come monete quando le prendi. I cubi **?*
 
 ## Protagonisti in 3D (Blender)
 
-- `art/characters.py` modella in **Blender** (eseguito senza interfaccia, `pip install bpy`) le parti dei due protagonisti: capelli scolpiti (ciuffo biondo di Gabri, capelli lunghi con riga centrale di lei), mani con le dita, maniche con orlo, pantaloncini con pieghe, sneakers. Esporta `game/characters.json`.
+- `art/characters.py` modella in **Blender** (eseguito senza interfaccia, `pip install bpy`) le parti dei due protagonisti: capelli scolpiti (ciuffo biondo di Gabri, capelli lunghi con riga centrale di lei), mani con le dita, maniche con orlo, pantaloncini con pieghe, sneakers. Esporta `game/characters.js`.
 - Il gioco carica il file e sostituisce le forme semplici; pose, espressioni del viso e costumi continuano a funzionare. Se il file non si carica, restano le forme di prima.
 - Per rigenerare: `python art/characters.py` (con il modulo `bpy`).
 
@@ -217,5 +217,5 @@ Le spighe di miglio brillano e suonano come monete quando le prendi. I cubi **?*
 
 ### Kart sceglibili (Blender) e testa scolpita
 - Officina → 🏎️ Kart: PULLI Spider (di serie), Freccia Laguna (monoposto allargata a due posti, alettoni, pinna a cresta di calopsita), Cocco Buggy (scafo a guscio di cocco, bambù, ibisco, bandiera a piuma), Gelato Retrò (roadster anni '50 con cromature e cono gelato). Design originali; la carrozzeria prende la vernice scelta.
-- I kart sono in `art/karts.py` → `game/karts.json`, caricati solo quando ne scegli uno.
+- I kart sono in `art/karts.py` → `game/karts.js`, caricati solo quando ne scegli uno.
 - Testa modellata in Blender (guance piene, mento piccolo, nuca più piena) con le UV della sfera, così il viso dipinto resta al suo posto.

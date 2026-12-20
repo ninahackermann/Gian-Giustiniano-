@@ -295,10 +295,11 @@ for o in parts:   # bake every object transform into the vertices: the game uses
     activate(o); bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
 for o in parts: print(o.name, len(o.data.vertices), 'verts', sum(len(p.vertices) - 2 for p in o.data.polygons), 'tris')
 bpy.ops.export_scene.gltf(filepath=os.path.abspath(OUT), export_format='GLTF_SEPARATE', export_apply=True, export_vertex_color='ACTIVE', export_materials='NONE', export_normals=True, export_texcoords=True, export_yup=True)
-# served as .json (plain glTF JSON with the buffers embedded): the artifact host serves JSON, and the loader reads it as glTF
+# served as a .js module (glTF JSON with the buffer embedded); the game turns it into a GLB in memory
 import json, base64
 src = os.path.abspath(OUT); gl = json.load(open(src)); d = os.path.dirname(src)
 for b in gl['buffers']:
     binp = os.path.join(d, b['uri']); b['uri'] = 'data:application/octet-stream;base64,' + base64.b64encode(open(binp, 'rb').read()).decode(); os.remove(binp)
-J = os.path.splitext(src)[0] + '.json'; json.dump(gl, open(J, 'w'), separators=(',', ':')); os.remove(src)
+J = os.path.splitext(src)[0] + '.js'   # a JS module: the page may not fetch the data: URIs a plain .gltf/.json would use
+open(J, 'w').write('// glTF made in Blender (' + os.path.basename(__file__) + '), shipped as a JS module: the page may not fetch data: URIs\nexport default ' + json.dumps(gl, separators=(',', ':')) + ';\n'); os.remove(src)
 print('exported', J, os.path.getsize(J), 'bytes')

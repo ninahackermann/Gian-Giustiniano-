@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { scene, C, rng, sstep } from './core.js';
+import { scene, C, rng, sstep, lerp } from './core.js';
 import { canvasTex, Builder, mat4 } from './world.js';
 
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -310,8 +310,8 @@ function person(o) {
   const cyl = new THREE.CylinderGeometry(1, 1, 1, 14);
   const mk = m => { const s = new THREE.Mesh(cyl, m); s.castShadow = true; P.add(s); return s; };
   const arms = [0, 1].map(() => ({ up: mk(skin), sl: mk(sleeveM), lo: mk(skin), hand: add(SPH, skin, 0, 0, 0, 0, 0, 0, 0.056, 0.05, 0.064, P), th: add(SPH, skin, 0, 0, 0, 0, 0, 0, 0.022, 0.022, 0.03, P), elb: add(SPH, skin, 0, 0, 0, 0, 0, 0, 0.044, 0.044, 0.044, P), sh: add(SPH, sleeveM, 0, 0, 0, 0, 0, 0, o.sleeve, o.sleeve, o.sleeve, P) }));
-  for (const x of [-0.08, 0.08]) { add(new THREE.CylinderGeometry(0.08, 0.075, 0.44, 14), shorts, x, 0.06, 0.24, Math.PI / 2 - 0.12, 0, 0, 1, 1, 1, P); add(new THREE.CylinderGeometry(0.05, 0.045, 0.4, 12), skin, x, -0.1, 0.52, 0.35, 0, 0, 1, 1, 1, P); }
-  const p = { P, torso, head, arms, eyes: [], o, yaw: 0, tw: 0, wave: 0, cheer: 0, talk: 0, laugh: 0, point: 0, relax: 0, hug: 0 };
+  const legs = []; for (const x of [-0.08, 0.08]) { const th = add(new THREE.CylinderGeometry(0.08, 0.075, 0.44, 14), shorts, x, 0.06, 0.24, Math.PI / 2 - 0.12, 0, 0, 1, 1, 1, P), sh = add(new THREE.CylinderGeometry(0.05, 0.045, 0.4, 12), skin, x, -0.1, 0.52, 0.35, 0, 0, 1, 1, 1, P), foot = add(SPH, std(0xf4f4f4, 0.6), x, -0.3, 0.6, 0, 0, 0, 0.06, 0.045, 0.1, P); foot.visible = false; legs.push({ th, sh, foot, x }); }
+  const p = { P, torso, head, arms, legs, eyes: [], o, walk: 0, yaw: 0, tw: 0, wave: 0, cheer: 0, talk: 0, laugh: 0, point: 0, relax: 0, hug: 0 };
   let cur = faces.normal, nxt = null, fk = 0, lt = 0;
   p.setFace = (t, mode) => {
     const dt = Math.min(0.1, Math.max(0, t - lt)); lt = t;
@@ -392,6 +392,14 @@ export const passenger = person({
 });
 const UP = V3(0, 1, 0), tv = V3(), tv2 = V3(), sP = V3(), eP = V3(), hP = V3();
 function limb(mesh, a, b, r) { tv.subVectors(b, a); const L = tv.length(); mesh.position.addVectors(a, b).multiplyScalar(0.5); mesh.quaternion.setFromUnitVectors(UP, tv.normalize()); mesh.scale.set(r, L, r); }
+// legs: from sitting in the car (k = 0) to standing and walking (k = 1); ph is the walking phase
+export function poseLegs(p, k, ph, stride = 1) {
+  for (let i = 0; i < 2; i++) { const L = p.legs[i], a = Math.sin(ph + i * Math.PI) * 0.5 * stride, b = Math.max(0, Math.sin(ph + i * Math.PI + 1.3)) * 0.7 * stride;
+    const hip = V3(L.x, 0.06, 0.02), d = V3(0, -Math.cos(a), Math.sin(a)), knee = hip.clone().addScaledVector(d, 0.44), e = V3(0, -Math.cos(a - b), Math.sin(a - b)), ankle = knee.clone().addScaledVector(e, 0.4);
+    L.th.position.set(L.x, lerp(0.06, hip.y + d.y * 0.22, k), lerp(0.24, hip.z + d.z * 0.22, k)); L.th.rotation.x = lerp(Math.PI / 2 - 0.12, -a + Math.PI, k) ;
+    L.sh.position.set(L.x, lerp(-0.1, knee.y + e.y * 0.2, k), lerp(0.52, knee.z + e.z * 0.2, k)); L.sh.rotation.x = lerp(0.35, -(a - b) + Math.PI, k);
+    L.foot.visible = k > 0.5; L.foot.position.set(L.x, ankle.y - 0.01, ankle.z + 0.05); }
+}
 export function poseArms(p, t, wheelA) {
   for (let k = 0; k < 2; k++) {
     const sx = k ? -1 : 1, a = p.arms[k], c = Math.cos(p.tw), s = Math.sin(p.tw);
@@ -401,10 +409,12 @@ export function poseArms(p, t, wheelA) {
       hP.set(Math.cos(ang) * 0.16, 0.32 + Math.sin(ang) * 0.16 * 0.88, 0.8 - Math.sin(ang) * 0.16 * 0.48);
       if (k === 1 && p.wave > 0.01) hP.lerp(V3(-0.36, 1.0 + Math.sin(t * 10) * 0.05, 0.05 + Math.sin(t * 9) * 0.12), p.wave);
       if (k === 0 && p.relax > 0.01) hP.lerp(V3(0.3, 0.42 + Math.sin(t * 5) * 0.01, 0.2), p.relax); // one hand resting on the door
+      if (p.walk > 0.01) hP.lerp(V3(sx * 0.27, 0.1, Math.sin(t * 9 + k * Math.PI) * 0.18), p.walk);
       if (k === 1 && p.cheer > 0.01) hP.lerp(V3(-0.2, 1.1, 0.2), p.cheer);
     } else {
       hP.set(sx * 0.16, 0.14, 0.38);
       if (k === 1) hP.set(-0.3, 0.28, 0.18);
+      if (p.walk > 0.01) hP.lerp(V3(sx * 0.27, 0.1, Math.sin(t * 9 + k * Math.PI) * 0.18), p.walk);
       if (k === 0 && p.wave > 0.01) hP.lerp(V3(0.08 + Math.sin(t * 9) * 0.14, 1.05, 0.1), p.wave);
       if (k === 0 && p.point > 0.01) hP.lerp(V3(0.55, 0.74 + Math.sin(t * 3) * 0.02, 0.42), p.point); // pointing out to sea
       if (k === 1 && p.talk > 0.5) hP.lerp(V3(-0.12 + Math.sin(t * 4) * 0.06, 0.42 + Math.abs(Math.sin(t * 5)) * 0.08, 0.32), 0.7); // talking with her hands

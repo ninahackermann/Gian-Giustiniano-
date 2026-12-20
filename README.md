@@ -188,3 +188,8 @@ Le spighe di miglio brillano e suonano come monete quando le prendi. I cubi **?*
 - **Planata come una vela**: dito giù = cabri e sali davvero per un momento (consumi velocità), dito su = picchi e riprendi velocità. Così si può seguire l'aria e arrivare in fondo.
 - **Roma, auto mai sotto il suolo**: a Ponte Sant'Angelo la strada faceva una gobba mentre il ponte era piatto, e l'auto finiva sepolta all'inizio e alla fine del ponte; ora la strada è piatta sul ponte. Se si atterra su una rampa da un salto, ora ci si appoggia sopra invece di entrarci; la rampa vale anche per chi la prende di lato.
 - **Colline sulle isole**: niente più galleria dentro il promontorio: la strada sale sopra con curve a S, e anche la prima collina è più alta e con curve.
+
+## Aggiornamento: finale della Sfida in volo
+- Il finale dura molto di più (circa 10 secondi dopo l'arrivo al nido) e il protagonista è il nido: la mamma calopsita grande sta dentro il nido, sul lato opposto, e sbatte le ali mentre le uova si schiudono una a una.
+- Se non atterri proprio nel nido, l'auto si ferma vicino al bersaglio; Gabri e McNugget si alzano, saltano giù, camminano (con le gambe che si muovono davvero) fino al nido, scavalcano il bordo e si fermano dentro a salutare, mentre intorno a loro nascono i pulli.
+- La telecamera inquadra il nido, la mamma e i personaggi; la colonna di luce sparisce durante il finale.

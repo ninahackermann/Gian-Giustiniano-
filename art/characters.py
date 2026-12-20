@@ -195,6 +195,37 @@ def hair_gabri():
         return mix(c, hi, 0.5 * ring + 0.1 * smooth((d - 0.08) / 0.08))
     paint(o, col); return o
 
+def hair_spiky():
+    """tousled white hair standing up in soft spikes (the blindfolded sorcerer costume): a full cap plus tapered spikes"""
+    def hl(lon):
+        a = abs(lon)
+        return 30 if a < 50 else lerp(30, 8, smooth((a - 50) / 50)) if a < 110 else lerp(8, -12, smooth((a - 110) / 60))
+    S = [scalp_shell('cap', hl, 0.035, lift=0.03)]
+    r = random.Random(11)
+    # rings of long spikes from the crown outwards, swept up and a little to one side; the higher the root, the more upright
+    sweep = Vector((0.18, 0, -0.08))
+    for ring_lat, n, L in ((84, 4, 0.3), (70, 8, 0.3), (55, 12, 0.27), (40, 14, 0.22), (24, 14, 0.16)):
+        for i in range(n):
+            lon = i / n * 360 + r.uniform(-10, 10) + ring_lat * 0.7
+            if ring_lat <= 40 and abs(((lon + 180) % 360) - 180) < 38: continue   # keep the forehead for the fringe
+            la = ring_lat + r.uniform(-4, 4); root = head_pt(la, lon, 0.015)
+            out = Vector(head_pt(la, lon, 0.0)).normalized(); up = Vector((0, 1, 0))
+            d = (out * (0.45 + (90 - la) / 130) + up * (0.95 - (90 - la) / 150) + sweep).normalized()
+            d = (d + Vector((r.uniform(-0.18, 0.18), r.uniform(-0.05, 0.1), r.uniform(-0.18, 0.1)))).normalized()
+            ln = L * 0.82 * r.uniform(0.8, 1.2); bend = up * 0.03 + sweep * 0.08
+            p1 = Vector(root) + d * ln * 0.4 + out * 0.025; p2 = Vector(root) + d * ln * 0.75 + bend; tip = Vector(root) + d * ln + bend * 1.8
+            S.append(strand([root, tuple(p1), tuple(p2), tuple(tip)], 0.04, prof=lambda t, w=r.uniform(0.85, 1.15): 0.052 * w * (1 - t) ** 1.3 + 0.002))
+    # a fringe of sharp spikes falling forward over the blindfold
+    for k in range(7):
+        lon = (k - 3) * 14 + r.uniform(-4, 4); root = head_pt(56, lon, 0.03)
+        S.append(strand([root, head_pt(42, lon * 1.1, 0.08), head_pt(28, lon * 1.25, 0.1), head_pt(16 + r.uniform(-5, 5), lon * 1.35, 0.1)], 0.04, prof=lambda t: 0.04 * (1 - t) ** 1.1 + 0.002))
+    o = to_mesh_join(S, 'hair_spiky'); remesh(o, 0.0038, 3, tris=7000)
+    base, shade, tint = hexc('#fbfcff'), hexc('#cfd6e4'), hexc('#eef2fa')
+    def col(x, y, z):
+        d = math.sqrt((x / SX) ** 2 + (y / SY) ** 2 + (z / SZ) ** 2) - R
+        c = mix(shade, base, smooth((d - 0.01) / 0.05)); return mix(c, tint, 0.25 * smooth(-z / 0.2))
+    paint(o, col); return o
+
 def hair_lei():
     top, back = [], []
     # top: from the centre parting, a few broad locks to each side
@@ -284,7 +315,7 @@ def shoe(name, stripe):
     paint(o, col); return o
 
 clear()
-parts = [head(), torso('torso_gabri', prof_gabri, belly=0.012), torso('torso_lei', prof_lei, front=0.82, shoulder=0.016), hair_gabri(), *hair_lei(), hand(), sleeve(), shorts_leg(), shoe('shoe_gabri', '#2f6fb0'), shoe('shoe_lei', '#e8556a')]
+parts = [head(), torso('torso_gabri', prof_gabri, belly=0.012), torso('torso_lei', prof_lei, front=0.82, shoulder=0.016), hair_gabri(), hair_spiky(), *hair_lei(), hand(), sleeve(), shorts_leg(), shoe('shoe_gabri', '#2f6fb0'), shoe('shoe_lei', '#e8556a')]
 for o in parts:   # only the torsos carry UVs (the shirt print)
     if not (o.name.startswith('torso') or o.name == 'head'):
         while o.data.uv_layers: o.data.uv_layers.remove(o.data.uv_layers[0])

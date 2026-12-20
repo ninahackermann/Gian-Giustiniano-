@@ -1132,7 +1132,7 @@ Object.assign(COSTUMES, {
     paint(g, w, h) { g.fillStyle = '#161a2e'; g.fillRect(0, 0, w, h); g.fillStyle = '#20264a'; g.fillRect(0, 130, w, 130); g.strokeStyle = '#2e3566'; g.lineWidth = 6; g.beginPath(); g.moveTo(512, 260); g.lineTo(512, 1000); g.stroke();
       g.fillStyle = '#d8dce6'; for (const y of [300, 400, 500]) { g.beginPath(); g.arc(548, y, 12, 0, 7); g.fill(); } },
     build(B, H, R) { add(new THREE.CylinderGeometry(0.105, 0.125, 0.15, 24, 1, true), std(0x20264a, 0.7, { side: THREE.DoubleSide }), 0, 0.51, 0, 0, 0, 0, 1, 1, 1, B); // tall collar
-      spikyHair(H, R, 0xf4f6fb); // white spiky hair
+      if (MODELS.hair_spiky) add(MODELS.hair_spiky, std(0xffffff, 0.5, { vertexColors: true }), 0, 0, 0, 0, 0, 0, 1, 1, 1, H); else spikyHair(H, R, 0xf4f6fb); // white spiky hair (sculpted in Blender)
       add(new THREE.CylinderGeometry(R * 1.05, R * 1.05, 0.085, 32, 1, true), std(0x0c0c0e, 0.7), 0, 0.0, 0.0, 0, 0, 0, 1.02, 1, 0.99, H); } }, // black blindfold
   guerriera: { sleeve: 0x8e5e34, pants: 0xf2efe6, hair: 'bob',
     paint(g, w, h) { g.fillStyle = '#8e5e34'; g.fillRect(0, 0, w, h); g.fillStyle = '#f4f2ec'; g.beginPath(); g.moveTo(420, 210); g.lineTo(512, 500); g.lineTo(604, 210); g.fill(); g.fillStyle = '#6e4626'; g.fillRect(0, 640, w, 120); },
@@ -1166,7 +1166,9 @@ Object.assign(COSTUMES, {
 });
 export const COSTUME_LIST = Object.keys(COSTUMES);
 const cosTex = {};
+const MODELS = {}; // Blender meshes the costumes can use once loaded
 export function wearCostume(p, id) {
+  p.cosId = id;
   if (p.cos) { for (const g of p.cos) g.parent && g.parent.remove(g); p.cos = null; }
   const c = COSTUMES[id];
   p.outfitG.visible = !c; if (p.crestG) p.crestG.visible = !c; if (p.head.userData.back) { p.head.userData.back.visible = !(c && c.hair === 'bob'); } if (p.hairMesh) p.hairMesh.visible = !(c && c.hair === 'none');
@@ -1208,6 +1210,7 @@ export function loadCharacterModels(done) {
       p.arms.forEach((a, k) => { if (M.hand) { a.hand.geometry = M.hand; a.hand.scale.set(k ? -1.05 : 1.05, 1.05, 1.05); a.th.visible = false; } if (M.sleeve) a.sl.geometry = M.sleeve; });
       for (const L of p.legs) { if (M.shorts_leg) L.th.geometry = M.shorts_leg; const sh = M[me ? 'shoe_gabri' : 'shoe_lei']; if (sh) { L.foot.geometry = sh; L.foot.material = shoeMat; L.foot.scale.set(1, 1, 1); } }
       p.model3d = !!M.hand; toonAll(p.P);
+      if (M.hair_spiky) MODELS.hair_spiky = M.hair_spiky; if (p.cosId) wearCostume(p, p.cosId); // rebuild the costume with the sculpted parts
     }
     done && done(true);
   }).catch(e => { console.warn('models', e); done && done(false); });

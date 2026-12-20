@@ -1217,8 +1217,8 @@ export function loadCharacterModels(done) {
 // ======================= KARTS (made in Blender: art/karts.py -> karts.json) =======================
 // Original designs chosen in the garage. The spider is the built-in car; the others are loaded on demand and replace its
 // body (seats, dash and livery included). Wheels, steering wheel, flames and the travellers stay where they are.
-export const KARTS = ['spider', 'freccia', 'cocco', 'gelato'];
-const FLAMES_AT = { spider: [[-0.31, 0.33, -2.42], [0.31, 0.33, -2.42]], freccia: [[-0.12, 0.55, -2.38], [0.12, 0.55, -2.38]], cocco: [[-0.3, 0.4, -2.1], [0.3, 0.4, -2.1]], gelato: [[-0.45, 0.3, -2.44], [0.45, 0.3, -2.44]] };
+export const KARTS = ['spider', 'freccia', 'cocco', 'gelato', 'banana'];
+const FLAMES_AT = { spider: [[-0.31, 0.33, -2.42], [0.31, 0.33, -2.42]], freccia: [[-0.12, 0.55, -2.38], [0.12, 0.55, -2.38]], cocco: [[-0.3, 0.4, -2.1], [0.3, 0.4, -2.1]], gelato: [[-0.45, 0.3, -2.44], [0.45, 0.3, -2.44]], banana: [[-0.28, 0.5, -2.3], [0.28, 0.5, -2.3]] };
 const kartTrim = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.38, clearcoat: 0.6, clearcoatRoughness: 0.15 });
 const kartGroups = {}; let kartGeo = null, kartLoading = null, kartWant = 'spider';
 function wheelStyle(id) { // a wheel for each kart, built once per wheel
@@ -1236,6 +1236,12 @@ function wheelStyle(id) { // a wheel for each kart, built once per wheel
       g.add(mk(new THREE.CylinderGeometry(0.17, 0.17, 0.34, 20).rotateZ(Math.PI / 2), std(0x9a6a3a, 0.7)));
       g.add(mk(new THREE.TorusGeometry(0.17, 0.02, 6, 28).rotateY(Math.PI / 2), std(0xd9c27a, 0.8), sx * 0.17));
       g.add(mk(new THREE.CylinderGeometry(0.05, 0.05, 0.36, 10).rotateZ(Math.PI / 2), std(0x6b4426, 0.7)));
+    } else if (id === 'banana') { // chunky tyres with cream rims dotted like banana seeds
+      g.add(mk(new THREE.CylinderGeometry(0.36, 0.36, 0.32, 32).rotateZ(Math.PI / 2), tyreM));
+      g.add(mk(new THREE.TorusGeometry(0.29, 0.075, 10, 36).rotateY(Math.PI / 2), tyreM, sx * 0.11));
+      g.add(mk(new THREE.CylinderGeometry(0.22, 0.22, 0.33, 24).rotateZ(Math.PI / 2), std(0xfff1c8, 0.45)));
+      for (let k = 0; k < 7; k++) { const a = k / 7 * Math.PI * 2, d = mk(new THREE.SphereGeometry(0.022, 8, 6), std(0x6b4a1e, 0.6), sx * 0.165); d.position.y = Math.sin(a) * 0.12; d.position.z = Math.cos(a) * 0.12; g.add(d); }
+      g.add(mk(new THREE.CylinderGeometry(0.06, 0.06, 0.34, 12).rotateZ(Math.PI / 2), std(0xffd84a, 0.4)));
     } else { // whitewalls and a chrome dome hubcap
       g.add(mk(new THREE.CylinderGeometry(0.35, 0.35, 0.28, 32).rotateZ(Math.PI / 2), tyreM));
       g.add(mk(new THREE.TorusGeometry(0.29, 0.065, 10, 36).rotateY(Math.PI / 2), tyreM, sx * 0.1));

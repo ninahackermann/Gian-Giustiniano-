@@ -86,13 +86,13 @@ def head():
         lat = math.asin(max(-1, min(1, y))); lon = math.atan2(x, z)            # lon 0 = front (+z)
         front = max(0.0, math.cos(lon)); side = abs(math.sin(lon))
         k = 1.0
-        k += 0.085 * math.exp(-((lat + 0.42) / 0.3) ** 2) * math.exp(-((abs(lon) - 0.85) / 0.5) ** 2)   # full round cheeks
-        k += 0.03 * math.exp(-((lat - 0.32) / 0.3) ** 2) * front                                        # a soft rounded forehead
-        k -= 0.05 * math.exp(-((lat + 0.95) / 0.32) ** 2) * side                                        # the jaw tucks in under the cheeks
-        k += 0.02 * math.exp(-((lat + 0.85) / 0.18) ** 2) * front ** 4                                   # a small round chin
-        k += 0.035 * math.exp(-((lat - 0.1) / 0.5) ** 2) * max(0.0, -math.cos(lon))                      # a fuller back of the head
-        k -= 0.035 * max(0.0, lat - 0.6)                                                                 # a slightly narrower crown
-        zf = 1.0 - 0.035 * front ** 3 * math.exp(-((lat - 0.0) / 0.45) ** 2)                             # the face is a touch flatter
+        k += 0.03 * math.exp(-((lat - 0.15) / 0.35) ** 2) * math.exp(-((abs(lon) - 1.2) / 0.5) ** 2)    # a broad cranium at the temples
+        k += 0.045 * math.exp(-((lat + 0.3) / 0.22) ** 2) * math.exp(-((abs(lon) - 0.75) / 0.38) ** 2)   # soft, high cheeks
+        k -= 0.12 * smooth((-lat - 0.38) / 0.7) * side ** 1.4                                            # the jaw narrows under the cheeks
+        k -= 0.05 * smooth((-lat - 0.55) / 0.5) * (1 - front)                                            # and towards the neck
+        k += 0.028 * math.exp(-((lat + 0.86) / 0.17) ** 2) * front ** 6                                  # a small rounded chin
+        k += 0.03 * math.exp(-((lat - 0.1) / 0.5) ** 2) * max(0.0, -math.cos(lon))                       # a fuller back of the head
+        zf = 1.0 - 0.03 * front ** 3 * math.exp(-((lat + 0.05) / 0.45) ** 2)                             # the face is a touch flatter
         return x * k, y * (1 - 0.03 * max(0, -y)), z * k * zf
     for iy in range(H + 1):
         for ix in range(W):

@@ -179,6 +179,7 @@ export const KARTS = [
   { id: 'freccia', name: 'Freccia Laguna', icon: '🏎️', cost: 0, lvl: 1 },
   { id: 'cocco', name: 'Cocco Buggy', icon: '🥥', cost: 0, lvl: 1 },
   { id: 'gelato', name: 'Gelato Retrò', icon: '🍦', cost: 0, lvl: 1 },
+  { id: 'banana', name: 'Banana Sbucciata', icon: '🍌', cost: 0, lvl: 1 },
 ];
 export function applyKart(done) { setKart(KARTS.some(k => k.id === P.kart) ? P.kart : 'spider', done); }
 export function applyCostume() { if (passenger && passenger.outfitG) wearCostume(passenger, COS.some(c => c.id === P.cos) ? P.cos : 'calopsita'); if (driver && driver.outfitG) wearCostume(driver, COSM.some(c => c.id === P.cosM) ? P.cosM : 'base'); applyHat(); }

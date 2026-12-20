@@ -252,9 +252,94 @@ def gelato():
     T.append(colour(box((0, 0.76, 0.62), (1.36, 0.16, 0.22), 0.05), '#fff1d8'))                    # cream dashboard
     return P, T, M, GL
 
+
+# ================================================================ Banana Sbucciata (a half-peeled banana: peel flaps curling back behind the seats)
+def banana_sec(z):
+    """centre height and half sizes of the banana at z: it curves up at both ends and is ridged like the real fruit"""
+    t = max(-1.0, min(1.0, z / 2.4))
+    yc = 0.5 + 0.34 * t * t + 0.06 * t
+    w = 0.74 * (1 - abs(t) ** 2.6) ** 0.55 + 0.02
+    return yc, w, w * 0.78
+
+def banana_body(z0, z1, n=30, NC=30, dip=None):
+    bm = bmesh.new(); rows = []
+    for i in range(n + 1):
+        z = lerp(z0, z1, i / n); yc, hw, hh = banana_sec(z); row = []
+        for j in range(NC):
+            a = j / NC * math.pi * 2; c, sn = math.cos(a), math.sin(a)
+            k = 1 + 0.035 * math.cos(a * 5 + 0.3)                                  # five soft ridges
+            x, y = hw * k * c, hh * k * sn
+            if dip and sn > 0: y = min(y, dip(z) - yc + 0.0) if dip(z) is not None else y   # the open cockpit: the top is pressed down
+            row.append(bm.verts.new(G(x, yc + y, z)))
+        rows.append(row)
+    for i in range(n):
+        for j in range(NC):
+            bm.faces.new([rows[i][j], rows[i][(j + 1) % NC], rows[i + 1][(j + 1) % NC], rows[i + 1][j]])
+    bm.faces.new(rows[0][::-1]); bm.faces.new(rows[-1])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    me = bpy.data.meshes.new('banana'); bm.to_mesh(me); bm.free(); o = link(bpy.data.objects.new('banana', me))
+    m = o.modifiers.new('ss', 'SUBSURF'); m.levels = 1; activate(o); bpy.ops.object.modifier_apply(modifier=m.name)
+    return o
+
+def peel(z_root, side, length=1.05, width=0.36, curl=1.0):
+    """one flap of peel, hanging from the cockpit rim and curling outwards and backwards"""
+    bm = bmesh.new(); rows = []; NL, NW = 12, 4
+    yc, hw, hh = banana_sec(z_root)
+    for i in range(NL + 1):
+        t = i / NL; ang = side * (0.35 + 1.9 * t * curl)                            # rolls out from the rim
+        r = hw * 0.98 + 0.25 * t * t
+        cx, cy, cz = math.sin(ang) * r, 0.66 + 0.06 * math.sin(t * math.pi) - 0.42 * t * t, z_root - length * t
+        w = width * (1 - 0.75 * t) * (1 - 0.3 * (1 - t) ** 6)
+        row = []
+        for j in range(NW + 1):
+            u = (j / NW - 0.5) * w
+            row.append(bm.verts.new(G(cx, cy + u * 0.15, cz + u)))
+        rows.append(row)
+    for i in range(NL):
+        for j in range(NW):
+            bm.faces.new([rows[i][j], rows[i][j + 1], rows[i + 1][j + 1], rows[i + 1][j]])
+    me = bpy.data.meshes.new('peel'); bm.to_mesh(me); bm.free(); o = link(bpy.data.objects.new('peel', me))
+    m = o.modifiers.new('so', 'SOLIDIFY'); m.thickness = 0.035; activate(o); bpy.ops.object.modifier_apply(modifier=m.name)
+    m = o.modifiers.new('ss', 'SUBSURF'); m.levels = 1; bpy.ops.object.modifier_apply(modifier=m.name)
+    return o
+
+def banana():
+    P, T, M = [], [], []
+    def skin(x, y, z):   # ripe yellow with brown sugar spots, darker along the ridges' undersides
+        yc, hw, hh = banana_sec(max(-2.3, min(2.3, z)))
+        n = math.sin(x * 23 + z * 7) * math.sin(z * 19 - y * 13) + math.sin(x * 41 - z * 29) * 0.5
+        if n > 1.22: return '#8a5a24'
+        if n > 1.12: return '#d4a73a'
+        return '#ffd84a' if y > yc - hh * 0.3 else '#f2c232'
+    def dip(z):   # open from just behind the dash to the seat backs
+        if -0.98 < z < 0.62: return 0.62 + 0.18 * (smooth((z - 0.45) / 0.17) + smooth((-0.82 - z) / 0.16))
+        return None
+    T.append(colour(banana_body(-2.38, 2.38, dip=dip), skin))
+    # the fruit inside: a cream floor where the travellers sit
+    T.append(colour(box((0, 0.6, -0.18), (1.18, 0.05, 1.5), 0.05), '#fff1c8'))
+    # peel flaps rolled back from the rim: two on each side, one over the tail
+    for side in (-1, 1):
+        T.append(colour(peel(-0.86, side, 1.25, 0.5, 1.0), skin))
+        T.append(colour(peel(-0.3, side, 1.0, 0.42, 0.8), skin))
+    # stem at the nose, dark blossom end at the tail
+    T.append(colour(tube([(0, 0.98, 2.3), (0, 1.12, 2.45), (0, 1.2, 2.62)], 0.07, 0.05), '#6b4a1e'))
+    T.append(colour(ell((0, 1.18, 2.63), (0.06, 0.04, 0.06)), '#3b2410'))
+    T.append(colour(ell((0, 1.12, -2.38), (0.07, 0.07, 0.05)), '#3b2410'))
+    # painted parts: rounded mudguards over the wheels, a front bumper rail
+    for sx in (-1, 1):
+        for wz in (1.4, -1.4):
+            P.append(loft([(wz + 0.48, 0.74, 0.03, 0.03, 2.2, 2.2), (wz + 0.36, 0.78, 0.18, 0.05, 2.2, 2.2), (wz, 0.8, 0.2, 0.05, 2.2, 2.2), (wz - 0.36, 0.78, 0.18, 0.05, 2.2, 2.2), (wz - 0.48, 0.74, 0.03, 0.03, 2.2, 2.2)], NC=24, xc=sx * 0.88))
+            M.append(tube([(sx * 0.5, 0.6, wz + 0.1), (sx * 0.82, 0.76, wz + 0.05)], 0.025))     # mudguard stays
+    P.append(tube([(-0.6, 0.42, 1.98), (0, 0.4, 2.12), (0.6, 0.42, 1.98)], 0.05))
+    for sx in (-1, 1): M.append(cyl((sx * 0.28, 0.5, -2.1), 0.055, 0.3, 'z'))                    # exhausts
+    for sx in (-1, 1): T.append(colour(ell((sx * 0.34, 0.74, 1.8), (0.09, 0.07, 0.05)), '#fff8dc'))   # headlamps
+    seats(T, '#fff1c8', '#f4dfa6'); column(T)
+    T.append(colour(box((0, 0.74, 0.6), (1.1, 0.14, 0.2), 0.05), '#f4dfa6'))                     # dashboard
+    return P, T, M, []
+
 bpy.ops.wm.read_factory_settings(use_empty=True)
 parts = []
-for kid, fn in (('freccia', freccia), ('cocco', cocco), ('gelato', gelato)):
+for kid, fn in (('freccia', freccia), ('cocco', cocco), ('gelato', gelato), ('banana', banana)):
     P, T, M, GL = fn()
     parts.append(join(P, kid + '_paint')); parts.append(join(T, kid + '_trim')); parts.append(join(M, kid + '_chrome'))
     if GL: parts.append(join(GL, kid + '_glass'))

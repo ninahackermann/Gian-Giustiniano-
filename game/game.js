@@ -174,7 +174,8 @@ const driftLevel = c => c > DRIFT_T[2] ? 3 : c > DRIFT_T[1] ? 2 : c > DRIFT_T[0]
 let sparkBurst = 0, boostKick = 0, speedO = '', glideCam = 0;
 const glider = makeGlider(); car.add(glider);
 function startDrift(dir) {
-  st.drift = 1; tp.wasDrift = true; st.dDir = dir; st.charge = 0; st.driftT = 0; st.center = 0; st.holdT = 0;
+  st.drift = 1; tp.wasDrift = true; st.dDir = dir; st.charge = 0; st.driftT = 0; st.center = 0; st.holdT = 0; st.dIn = 0;
+  st.dRef = tp.id !== null ? tp.steer : st.steer; // the finger position at the start of the drift is the neutral line: from there it widens or tightens it
   st.hopV = 2.4; st.hopY = 0.001;
   beep(220, 520, 0.09, 0.05, 'square');
 }
@@ -249,7 +250,7 @@ addEventListener('pointermove', e => {
   if (e.pointerId !== tp.id) return;
   tp.x = e.clientX; tp.y = e.clientY;
   // steering with some weight: a small dead zone, then a progressive response (a firm push turns hard, a nudge only drifts a little)
-  const range = Math.min(innerWidth, 900) * 0.19, dz = 7; let dx = e.clientX - tp.x0;
+  const range = clamp(innerWidth * 0.24, 90, 210), dz = 7; let dx = e.clientX - tp.x0; // range: about a thumb's sweep for full lock
   if (dx > range) { tp.x0 = e.clientX - range; dx = range; } else if (dx < -range) { tp.x0 = e.clientX + range; dx = -range; }
   const m = Math.max(0, Math.abs(dx) - dz) / (range - dz); tp.steer = -Math.sign(dx) * Math.pow(m, 1.25); // quick, proportional: the further the finger slides, the harder the turn
   if (st.air && Math.abs(e.movementY || 0) + Math.abs(e.movementX || 0) > 22) doTrick();
@@ -1116,7 +1117,7 @@ function frame(now) {
   const lf = keys.ArrowLeft || keys.KeyA, rt = keys.ArrowRight || keys.KeyD;
   const held = tp.id !== null && !tp.swiped, keyDrift = keys.Space || keys.ShiftLeft || keys.ShiftRight || keys.KeyZ;
   const steerIn = racing ? clamp((lf ? 1 : 0) - (rt ? 1 : 0) + tp.steer, -1, 1) : 0;
-  st.steer = lerp(st.steer, steerIn, 1 - Math.exp(-dt * (steerIn * st.steer < 0 || !steerIn ? 16 : 11))); // snappy response, even faster when re-centring or switching side
+  st.steer = lerp(st.steer, steerIn, 1 - Math.exp(-dt * (st.drift ? 7 : steerIn * st.steer < 0 || !steerIn ? 16 : 11))); // calmer while drifting, so it can be dosed // snappy response, even faster when re-centring or switching side
   // manual mode: off the asphalt the car slows down (grass a little, deep sand and rocks a lot)
   const offD = manual && !st.air ? Math.abs(st.u) - ROAD_HW : -1, offroad = offD > 0.1;
   // ---- drift, Mario Kart Tour style ----
@@ -1129,9 +1130,9 @@ function frame(now) {
     if (!racing || st.air || (!held && !keyDrift)) endDrift();
   }
   if (!st.drift) {
-    const want = racing && held && Math.abs(steerIn) > 0.3 && st.v > 8 && !st.air;
+    const want = racing && held && Math.abs(steerIn) > 0.42 && st.v > 8 && !st.air;
     if (want) { if (st.holdDir === Math.sign(steerIn)) st.holdT += dt; else { st.holdDir = Math.sign(steerIn); st.holdT = 0; } } else if (!held) { st.holdT = 0; st.holdDir = 0; } else st.holdT = Math.max(0, st.holdT - dt);
-    if (racing && st.v > 8 && !st.air && (st.holdT > 0.12 || (keyDrift && Math.abs(steerIn) > 0.2))) startDrift(Math.sign(steerIn));
+    if (racing && st.v > 8 && !st.air && (st.holdT > 0.2 || (keyDrift && Math.abs(steerIn) > 0.2))) startDrift(Math.sign(steerIn));
   }
   // ---- speed ----
   let maxV = 38 * Math.min(1.12, 1 + st.seeds * 0.002);
@@ -1151,14 +1152,17 @@ function frame(now) {
   let uVel;
   if (st.drift) {
     // fixed drift pose; the finger moves the kart sideways (smoothly), it does not turn it
-    const ease = sstep(0, 0.45, st.driftT);
-    // the kart always curls a little into the turn, the finger widens or tightens the line
-    uVel = (st.steer * 7.6 * (0.35 + 0.65 * ease) + st.dDir * 1.6 * ease) * clamp(st.v / 15, 0, 1);
+    const ease = sstep(0, 0.8, st.driftT);
+    // MKT-style dosing: the finger position when the drift began is neutral; sliding further into the turn tightens it,
+    // sliding back widens it. A progressive curve gives fine control for small moves and full lock only for a big push.
+    const raw = clamp((st.steer - st.dRef * 0.7) * 1.5, -1, 1), shaped = Math.sign(raw) * Math.pow(Math.abs(raw), 1.6);
+    st.dIn = lerp(st.dIn || 0, shaped, 1 - Math.exp(-dt * 6));
+    uVel = (st.dIn * 6.2 * (0.3 + 0.7 * ease) + st.dDir * (0.6 + 1.4 * ease)) * clamp(st.v / 15, 0, 1);
     const lv0 = driftLevel(st.charge);
     st.charge += dt * (meta.mod('drift') ? 2 : 1);
     const lv1 = driftLevel(st.charge);
     if (lv1 > lv0) { beep([0, 1200, 1500, 1800][lv1], [0, 1500, 1900, 2300][lv1], 0.12, 0.05, 'triangle'); sparkBurst = 0.25; }
-    st.slip = lerp(st.slip, st.dDir * 0.5 * ease, 1 - Math.exp(-dt * 5));
+    st.slip = lerp(st.slip, st.dDir * (0.42 + 0.14 * st.dIn * st.dDir) * ease, 1 - Math.exp(-dt * 4)); // the kart angles more as you tighten
   } else { uVel = st.steer * 12 * clamp(st.v / 15, 0, 1); st.slip = lerp(st.slip, 0, 1 - Math.exp(-dt * 6)); }
   st.lastSteer = st.steer;
   if (racing && !st.air) {

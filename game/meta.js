@@ -152,24 +152,25 @@ function buildHat(id, R) {
   return g;
 }
 // cosplay costumes for her (the 3D pieces live in actors.js)
+// costumes are free for now (to try them out)
 export const COS = [
   { id: 'calopsita', name: 'Calopsita (il suo)', icon: '🐦', cost: 0, lvl: 1 },
-  { id: 'maga', name: 'Maghetta delle stelle', icon: '🔮', cost: 200, lvl: 1 },
-  { id: 'gattina', name: 'Gattina arancione', icon: '🐱', cost: 250, lvl: 1 },
-  { id: 'piratessa', name: 'Piratessa', icon: '🏴‍☠️', cost: 300, lvl: 2 },
-  { id: 'kimono', name: 'Kimono dei fiori', icon: '🌸', cost: 350, lvl: 3 },
-  { id: 'fata', name: 'Fata del bosco', icon: '🧚', cost: 400, lvl: 4 },
-  { id: 'astronauta', name: 'Astronauta', icon: '🚀', cost: 500, lvl: 5 },
-  { id: 'guerriera', name: 'Guerriera con sciarpa rossa', icon: '🧣', cost: 300, lvl: 1 },
-  { id: 'monaca', name: 'Monaca stregona', icon: '📿', cost: 350, lvl: 2 },
-  { id: 'felina', name: 'Ladra felina', icon: '🐈‍⬛', cost: 350, lvl: 2 },
+  { id: 'maga', name: 'Maghetta delle stelle', icon: '🔮', cost: 0, lvl: 1 },
+  { id: 'gattina', name: 'Gattina arancione', icon: '🐱', cost: 0, lvl: 1 },
+  { id: 'piratessa', name: 'Piratessa', icon: '🏴‍☠️', cost: 0, lvl: 1 },
+  { id: 'kimono', name: 'Kimono dei fiori', icon: '🌸', cost: 0, lvl: 1 },
+  { id: 'fata', name: 'Fata del bosco', icon: '🧚', cost: 0, lvl: 1 },
+  { id: 'astronauta', name: 'Astronauta', icon: '🚀', cost: 0, lvl: 1 },
+  { id: 'guerriera', name: 'Guerriera con sciarpa rossa', icon: '🧣', cost: 0, lvl: 1 },
+  { id: 'monaca', name: 'Monaca stregona', icon: '📿', cost: 0, lvl: 1 },
+  { id: 'felina', name: 'Ladra felina', icon: '🐈‍⬛', cost: 0, lvl: 1 },
 ];
 // cosplay for him (Gabri)
 export const COSM = [
   { id: 'base', name: 'Maglietta (il suo)', icon: '👕', cost: 0, lvl: 1 },
-  { id: 'comandante', name: 'Comandante col mantello', icon: '🪽', cost: 300, lvl: 1 },
-  { id: 'impiegato', name: 'Completo e occhiali', icon: '👔', cost: 300, lvl: 1 },
-  { id: 'stregone', name: 'Stregone bendato', icon: '🕶️', cost: 350, lvl: 2 },
+  { id: 'comandante', name: 'Comandante col mantello', icon: '🪽', cost: 0, lvl: 1 },
+  { id: 'impiegato', name: 'Completo e occhiali', icon: '👔', cost: 0, lvl: 1 },
+  { id: 'stregone', name: 'Stregone bendato', icon: '🕶️', cost: 0, lvl: 1 },
 ];
 export function applyCostume() { if (passenger && passenger.outfitG) wearCostume(passenger, COS.some(c => c.id === P.cos) ? P.cos : 'calopsita'); if (driver && driver.outfitG) wearCostume(driver, COSM.some(c => c.id === P.cosM) ? P.cosM : 'base'); applyHat(); }
 const worn = [];

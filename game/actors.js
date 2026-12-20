@@ -10,7 +10,7 @@ const SPH = new THREE.SphereGeometry(1, 28, 20);
 
 // ======================= CAR =======================
 // platinum race paint: bright liquid metal under a glossy clear coat
-export const paint = new THREE.MeshPhysicalMaterial({ color: 0xe9e8ea, metalness: 0.85, roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1.05 });
+export const paint = new THREE.MeshPhysicalMaterial({ color: 0xe9e8ea, metalness: 0.8, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 1.35 }); // metallic base + glassy clear coat
 const black = new THREE.MeshStandardMaterial({ color: 0x121316, roughness: 0.55 });
 const chrome = new THREE.MeshStandardMaterial({ color: 0xc4c8ce, metalness: 1, roughness: 0.16 });
 const leather = new THREE.MeshStandardMaterial({ color: 0xc58a52, roughness: 0.55 });
@@ -25,19 +25,18 @@ export const flames = [];
   const sh = new THREE.Shape();
   const pts = [[2.3, 0.42], [2.22, 0.6], [1.9, 0.68], [1.2, 0.77], [0.88, 0.8], [0.82, 0.6], [-0.95, 0.6], [-1.0, 0.8], [-1.8, 0.86], [-2.18, 0.8], [-2.3, 0.62], [-2.27, 0.36], [-2.1, 0.26], [2.05, 0.26], [2.27, 0.32]];
   sh.moveTo(...pts[0]); for (const p of pts.slice(1)) sh.lineTo(...p);
-  const W = 1.7, eg = new THREE.ExtrudeGeometry(sh, { depth: W, bevelEnabled: true, bevelThickness: 0.1, bevelSize: 0.08, bevelSegments: 5, curveSegments: 4 });
-  eg.rotateY(-Math.PI / 2); eg.translate(W / 2, 0, 0); B(eg, paint, 0, 0, 0);
+  B(bodyShell(pts), paint, 0, 0, 0); // a smooth, rounded shell: the paint needs curved surfaces to show its reflections
   const ds = new THREE.Shape(); ds.moveTo(0.85, 0.55); ds.lineTo(0.85, 0.83); ds.quadraticCurveTo(0, 0.8, -0.98, 0.84); ds.lineTo(-0.98, 0.55);
   for (const x of [0.83, -0.95]) { const dg = new THREE.ExtrudeGeometry(ds, { depth: 0.12, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.03, bevelSegments: 2 }); dg.rotateY(-Math.PI / 2); dg.translate(x + 0.12, 0, 0); B(dg, paint, 0, 0, 0); }
   for (const x of [-0.86, 0.86]) { B(SPH, paint, x * 0.97, 0.5, 1.38, 0, 0, 0, 0.16, 0.27, 0.74); B(SPH, paint, x * 0.98, 0.53, -1.36, 0, 0, 0, 0.18, 0.31, 0.86); B(new THREE.BoxGeometry(0.03, 0.12, 0.5), black, x * 1.075, 0.5, -0.4); }
   for (const x of [-0.42, 0.42]) B(SPH, paint, x, 0.84, -1.3, 0, 0, 0, 0.2, 0.12, 0.62);
   // racing livery: twin red stripes with black pinstripes, red side flashes, number roundel
   const stripe = new THREE.MeshPhysicalMaterial({ color: 0xd6001c, roughness: 0.25, clearcoat: 1 }), pin = new THREE.MeshStandardMaterial({ color: 0x111215, roughness: 0.4 });
-  for (const x of [-0.14, 0.14]) { B(new THREE.BoxGeometry(0.15, 0.012, 1.45), stripe, x, 0.778, 1.55, -0.12); B(new THREE.BoxGeometry(0.15, 0.012, 1.25), stripe, x, 0.888, -1.55, 0.03); for (const e of [-1, 1]) { B(new THREE.BoxGeometry(0.012, 0.014, 1.45), pin, x + e * 0.082, 0.779, 1.55, -0.12); B(new THREE.BoxGeometry(0.012, 0.014, 1.25), pin, x + e * 0.082, 0.889, -1.55, 0.03); } }
-  for (const x of [-1, 1]) { const fl = B(new THREE.BoxGeometry(0.012, 0.07, 2.6), stripe, x * 0.94, 0.48, 0.1); fl.rotation.x = -0.05; B(new THREE.BoxGeometry(0.012, 0.025, 2.6), pin, x * 0.942, 0.43, 0.1, -0.05); }
+  for (const x of [-0.14, 0.14]) for (const [z0, z1] of [[0.97, 2.2], [-2.16, -1.08]]) { B(topStrip(x, 0.15, z0, z1, 0.004), stripe, 0, 0, 0); for (const e of [-1, 1]) B(topStrip(x + e * 0.082, 0.014, z0, z1, 0.006), pin, 0, 0, 0); }
+  for (const x of [-1, 1]) { const fl = B(new THREE.BoxGeometry(0.012, 0.07, 2.6), stripe, x * (shellX(0.48, 0.1) + 0.004), 0.48, 0.1); fl.rotation.x = -0.05; B(new THREE.BoxGeometry(0.012, 0.025, 2.6), pin, x * (shellX(0.43, 0.1) + 0.005), 0.43, 0.1, -0.05); }
   const numTex = canvasTex(128, 128, (g, w, h) => { g.fillStyle = '#fff'; g.beginPath(); g.arc(64, 64, 60, 0, 7); g.fill(); g.lineWidth = 8; g.strokeStyle = '#d6001c'; g.stroke(); g.fillStyle = '#111'; g.font = '900 74px Arial Black, Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('1', 64, 68); });
   const numM = new THREE.MeshStandardMaterial({ map: numTex, roughness: 0.4, transparent: true });
-  for (const x of [-1, 1]) B(new THREE.CircleGeometry(0.19, 24), numM, x * 0.955, 0.62, 0.2, 0, x * Math.PI / 2, 0);
+  for (const x of [-1, 1]) { const r = B(new THREE.CircleGeometry(0.19, 24), numM, x * (shellX(0.6, 0.2) + 0.012), 0.6, 0.2, 0, x * Math.PI / 2, 0); r.rotation.order = 'YXZ'; r.rotation.x = -0.28; r.renderOrder = 2; r.material.polygonOffset = true; r.material.polygonOffsetFactor = -2; }
   // aero kit: front splitter, side skirts, rear diffuser, hood vents, big rear wing on twin struts
   const carbon = new THREE.MeshPhysicalMaterial({ color: 0x1b1d22, roughness: 0.35, metalness: 0.4, clearcoat: 1, clearcoatRoughness: 0.1 });
   B(new THREE.BoxGeometry(1.9, 0.04, 0.32), carbon, 0, 0.24, 2.28);
@@ -53,10 +52,10 @@ export const flames = [];
   B(new THREE.BoxGeometry(1.62, 0.06, 1.8), black, 0, 0.58, -0.08);
   B(new THREE.BoxGeometry(1.6, 0.22, 0.32), black, 0, 0.76, 0.72);
   for (const x of [-0.42, 0.42]) { B(new THREE.BoxGeometry(0.5, 0.14, 0.55), leather, x, 0.66, -0.35); B(new THREE.BoxGeometry(0.46, 0.4, 0.12), leather, x, 0.85, -0.66, -0.22); }
-  steeringWheel = new THREE.Group(); steeringWheel.position.set(0.42, 0.98, 0.42); steeringWheel.rotation.x = -0.5; body.add(steeringWheel);
+  steeringWheel = new THREE.Group(); steeringWheel.position.set(0.42, 0.96, 0.24); steeringWheel.rotation.x = -0.5; body.add(steeringWheel);
   add(new THREE.TorusGeometry(0.17, 0.024, 8, 28), black, 0, 0, 0, 0, 0, 0, 1, 1, 1, steeringWheel);
   add(new THREE.BoxGeometry(0.32, 0.03, 0.02), chrome, 0, 0, 0, 0, 0, 0, 1, 1, 1, steeringWheel);
-  B(new THREE.CylinderGeometry(0.02, 0.02, 0.3, 6), black, 0.42, 0.92, 0.52, 1.1, 0, 0);
+  B(new THREE.CylinderGeometry(0.022, 0.022, 0.36, 8), black, 0.42, 0.88, 0.4, 2.03, 0, 0);
   const wsG = new THREE.PlaneGeometry(1.62, 0.42, 8, 1); const wp = wsG.attributes.position; for (let i = 0; i < wp.count; i++) wp.setZ(i, -Math.pow(wp.getX(i) / 0.81, 2) * 0.12); wsG.computeVertexNormals();
   const ws = B(wsG, glass, 0, 1.0, 0.86, -0.55); ws.castShadow = false; ws.renderOrder = 5;
   B(new THREE.BoxGeometry(1.66, 0.035, 0.035), chrome, 0, 1.18, 0.73, -0.55);
@@ -154,7 +153,8 @@ function paintFace(o, mode) {
     for (const sx of [-1, 1]) { const by = FY - 52 - (mode === 'happy' ? 7 : 0), st = mode === 'sad' ? -1.4 : o.browTilt; g.beginPath(); g.moveTo(FX + sx * 30, by + 4 - st * 6 - (mode === 'sad' ? 10 : 0)); g.quadraticCurveTo(FX + sx * 56, by - 9, FX + sx * 82, by + 3 + st * 6); g.stroke(); }
     // eyes
     for (const sx of [-1, 1]) {
-      const ex = FX + sx * 55, ey = FY + 2, rx = 29, ry = 37 * o.eyeH;
+      const ex = FX + sx * 60, ey = FY + 4, rx = 29, ry = 37 * o.eyeH;
+      g.save(); g.translate(ex, ey); g.scale(1.17, 1.24); g.translate(-ex, -ey); // big tall cartoon eyes
       if (mode === 'normal') {
         g.save(); g.beginPath(); g.ellipse(ex, ey, rx, ry, 0, 0, 7); g.clip();
         gr = g.createLinearGradient(0, ey - ry, 0, ey + ry); gr.addColorStop(0, '#d9dde6'); gr.addColorStop(0.35, '#ffffff'); gr.addColorStop(1, '#f4f4f8'); g.fillStyle = gr; g.fillRect(ex - rx, ey - ry, rx * 2, ry * 2);
@@ -179,6 +179,7 @@ function paintFace(o, mode) {
         g.stroke();
         if (o.liner) { g.lineWidth = 3.5; g.beginPath(); g.moveTo(ex + sx * rx, ey + 5); g.lineTo(ex + sx * (rx + 9), ey - 3); g.stroke(); }
       }
+      g.restore();
     }
     // mouth
     const my = FY + 58;
@@ -283,17 +284,29 @@ function cosplayTex() {
     g.fillStyle = 'rgba(255,236,150,.95)'; for (let i = 0; i < 26; i++) star((i * 197) % w, 300 + ((i * 131) % 400), 9 + (i % 3) * 3);
   });
 }
+// kart-racer proportions
+export const BODY_K = 0.84, HEAD_K = 1.22, HEAD_Y = 0.71, LEG_A = 0.3, LEG_B = 0.28, LEG_H = 0.6; // body squash, head scale, head height, thigh, shin, standing hip height
+// a soft cartoon rim light on the travellers (the bright outline kart racers have against the scenery)
+const toonDone = new WeakSet();
+function toon(m) {
+  if (!m || !m.isMeshStandardMaterial || toonDone.has(m)) return; toonDone.add(m);
+  m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', 'float rimK = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 3.0); outgoingLight += vec3(1.0, 0.93, 0.82) * rimK * 0.32 * (0.35 + 0.65 * diffuseColor.rgb);\n#include <opaque_fragment>'); };
+  m.customProgramCacheKey = () => 'toon'; m.needsUpdate = true;
+}
+export function toonAll(root) { root.traverse(o => { if (o.isMesh) [].concat(o.material).forEach(toon); }); }
 function person(o) {
   const P = new THREE.Group(); P.position.set(o.x, 0.66, -0.38); car.add(P);
   const skin = std(o.skin, 0.55), top = std(0xffffff, 0.75, { map: o.shirt }), solid = std(o.solid, 0.7), shorts = std(o.shorts, 0.85);
   if (o.shirtRep) o.shirt.repeat.set(...o.shirtRep);
   const sleeveM = o.sleeveMat || top;
   const torso = new THREE.Group(); P.add(torso);
-  add(torsoGeo(o.torsoPts), top, 0, 0, 0, -0.06, 0, 0, 1, 1, 0.8, torso);
-  add(new THREE.CylinderGeometry(0.05, 0.056, 0.1, 14), skin, 0, 0.5, 0, 0, 0, 0, 1, 1, 1, torso);
-  const outfitG = new THREE.Group(); torso.add(outfitG); o.outfit(outfitG, skin, top, solid, sleeveM); // own group, so a costume can replace it
+  // kart-racer proportions: a short round body (its parts are built at full height, then squashed) and a big head
+  const body = new THREE.Group(); body.scale.y = BODY_K; torso.add(body);
+  const torsoMesh = add(torsoGeo(o.torsoPts), top, 0, 0, 0, -0.06, 0, 0, 1, 1, 0.8, body);
+  add(new THREE.CylinderGeometry(0.056, 0.062, 0.1, 16), skin, 0, 0.5, 0, 0, 0, 0, 1, 1, 1, body);
+  const outfitG = new THREE.Group(); body.add(outfitG); o.outfit(outfitG, skin, top, solid, sleeveM); // own group, so a costume can replace it
   // head with a painted face
-  const head = new THREE.Group(); head.position.set(0, 0.79, 0.02); torso.add(head);
+  const head = new THREE.Group(); head.position.set(0, HEAD_Y, 0.03); head.scale.setScalar(HEAD_K); torso.add(head);
   const R = 0.275, sc = V3(1, 0.97, 0.94);
   Object.assign(o, { skinCss: css(o.skin), browCss: css(o.brow), lashCss: css(o.lash), lipCss: css(o.lip) });
   const faces = { normal: paintFace(o, 'normal'), blink: paintFace(o, 'blink'), happy: paintFace(o, 'happy'), talk: paintFace(o, 'talk'), sad: paintFace(o, 'sad') };
@@ -310,9 +323,9 @@ function person(o) {
   // arms + legs
   const cyl = new THREE.CylinderGeometry(1, 1, 1, 14);
   const mk = m => { const s = new THREE.Mesh(cyl, m); s.castShadow = true; P.add(s); return s; };
-  const arms = [0, 1].map(() => ({ up: mk(skin), sl: mk(sleeveM), lo: mk(skin), hand: add(SPH, skin, 0, 0, 0, 0, 0, 0, 0.056, 0.05, 0.064, P), th: add(SPH, skin, 0, 0, 0, 0, 0, 0, 0.022, 0.022, 0.03, P), elb: add(SPH, skin, 0, 0, 0, 0, 0, 0, 0.044, 0.044, 0.044, P), sh: add(SPH, sleeveM, 0, 0, 0, 0, 0, 0, o.sleeve, o.sleeve, o.sleeve, P) }));
-  const legs = []; for (const x of [-0.08, 0.08]) { const th = add(new THREE.CylinderGeometry(0.08, 0.075, 0.44, 14), shorts, x, 0.06, 0.24, Math.PI / 2 - 0.12, 0, 0, 1, 1, 1, P), sh = add(new THREE.CylinderGeometry(0.05, 0.045, 0.4, 12), skin, x, -0.1, 0.52, 0.35, 0, 0, 1, 1, 1, P), foot = add(SPH, std(0xf4f4f4, 0.6), x, -0.3, 0.6, 0, 0, 0, 0.06, 0.045, 0.1, P); foot.visible = false; legs.push({ th, sh, foot, x }); }
-  const p = { P, torso, head, arms, legs, eyes: [], o, outfitG, topMat: top, sleeveM, skinM: skin, shortsM: shorts, shorts0: shorts.color.clone(), shirt0: o.shirt, sleeve0: sleeveM.color.clone(), crestG: o.crestG || null, cos: null, hairMesh, walk: 0, yaw: 0, tw: 0, wave: 0, cheer: 0, talk: 0, laugh: 0, point: 0, relax: 0, hug: 0 };
+  const arms = [0, 1].map(() => ({ up: mk(skin), sl: mk(sleeveM), lo: mk(skin), hand: add(SPH, skin, 0, 0, 0, 0, 0, 0, 0.066, 0.06, 0.074, P), th: add(SPH, skin, 0, 0, 0, 0, 0, 0, 0.022, 0.022, 0.03, P), elb: add(SPH, skin, 0, 0, 0, 0, 0, 0, 0.052, 0.052, 0.052, P), sh: add(SPH, sleeveM, 0, 0, 0, 0, 0, 0, o.sleeve * 1.15, o.sleeve * 1.15, o.sleeve * 1.15, P) }));
+  const legs = []; for (const x of [-0.08, 0.08]) { const th = add(new THREE.CylinderGeometry(0.095, 0.09, LEG_A, 16), shorts, x, 0.06, 0.17, Math.PI / 2 - 0.12, 0, 0, 1, 1, 1, P), sh = add(new THREE.CylinderGeometry(0.062, 0.056, LEG_B, 14), skin, x, -0.05, 0.37, 0.35, 0, 0, 1, 1, 1, P), foot = add(SPH, std(0xf4f4f4, 0.6), x, -0.2, 0.42, 0, 0, 0, 0.075, 0.055, 0.12, P); foot.visible = false; legs.push({ th, sh, foot, x }); }
+  const p = { P, torso, body, torsoMesh, head, arms, legs, eyes: [], o, outfitG, topMat: top, sleeveM, skinM: skin, shortsM: shorts, shorts0: shorts.color.clone(), shirt0: o.shirt, sleeve0: sleeveM.color.clone(), crestG: o.crestG || null, cos: null, hairMesh, walk: 0, yaw: 0, tw: 0, wave: 0, cheer: 0, talk: 0, laugh: 0, point: 0, relax: 0, hug: 0 };
   let cur = faces.normal, nxt = null, fk = 0, lt = 0;
   p.setFace = (t, mode) => {
     const dt = Math.min(0.1, Math.max(0, t - lt)); lt = t;
@@ -321,6 +334,7 @@ function person(o) {
     if (nxt) { const quick = nxt === faces.blink || cur === faces.blink, dur = quick ? 0.06 : nxt === faces.talk || cur === faces.talk ? 0.08 : 0.3; fk += dt / dur;
       if (fk >= 1) { cur = nxt; faceMat.map = cur; nxt = null; fk = 0; } }
     ovMat.opacity = nxt ? fk * fk * (3 - 2 * fk) : 0; ov.visible = !!nxt; };
+  toonAll(P);
   return p;
 }
 export const driver = person({
@@ -396,18 +410,18 @@ function limb(mesh, a, b, r) { tv.subVectors(b, a); const L = tv.length(); mesh.
 // legs: from sitting in the car (k = 0) to standing and walking (k = 1); ph is the walking phase
 export function poseLegs(p, k, ph, stride = 1) {
   for (let i = 0; i < 2; i++) { const L = p.legs[i], a = Math.sin(ph + i * Math.PI) * 0.5 * stride, b = Math.max(0, Math.sin(ph + i * Math.PI + 1.3)) * 0.7 * stride;
-    const hip = V3(L.x, 0.06, 0.02), d = V3(0, -Math.cos(a), Math.sin(a)), knee = hip.clone().addScaledVector(d, 0.44), e = V3(0, -Math.cos(a - b), Math.sin(a - b)), ankle = knee.clone().addScaledVector(e, 0.4);
-    L.th.position.set(L.x, lerp(0.06, hip.y + d.y * 0.22, k), lerp(0.24, hip.z + d.z * 0.22, k)); L.th.rotation.x = lerp(Math.PI / 2 - 0.12, -a + Math.PI, k) ;
-    L.sh.position.set(L.x, lerp(-0.1, knee.y + e.y * 0.2, k), lerp(0.52, knee.z + e.z * 0.2, k)); L.sh.rotation.x = lerp(0.35, -(a - b) + Math.PI, k);
-    L.foot.visible = k > 0.5; L.foot.position.set(L.x, ankle.y - 0.01, ankle.z + 0.05); }
+    const hip = V3(L.x, 0.06, 0.02), d = V3(0, -Math.cos(a), Math.sin(a)), knee = hip.clone().addScaledVector(d, LEG_A), e = V3(0, -Math.cos(a - b), Math.sin(a - b)), ankle = knee.clone().addScaledVector(e, LEG_B);
+    L.th.position.set(L.x, lerp(0.06, hip.y + d.y * LEG_A / 2, k), lerp(0.17, hip.z + d.z * LEG_A / 2, k)); L.th.rotation.x = lerp(Math.PI / 2 - 0.12, -a + Math.PI, k) ;
+    L.sh.position.set(L.x, lerp(-0.05, knee.y + e.y * LEG_B / 2, k), lerp(0.37, knee.z + e.z * LEG_B / 2, k)); L.sh.rotation.x = lerp(0.35, -(a - b) + Math.PI, k);
+    L.foot.visible = k > 0.5; L.foot.position.set(L.x, ankle.y - 0.015, ankle.z + 0.06); }
 }
 export function poseArms(p, t, wheelA) {
   for (let k = 0; k < 2; k++) {
     const sx = k ? -1 : 1, a = p.arms[k], c = Math.cos(p.tw), s = Math.sin(p.tw);
-    const lx = sx * 0.19; sP.set(lx * c, 0.4, -lx * s);
+    const lx = sx * 0.18; sP.set(lx * c, 0.345, -lx * s);
     if (p === driver) {
       const ang = wheelA + (sx > 0 ? 0 : Math.PI);
-      hP.set(Math.cos(ang) * 0.16, 0.32 + Math.sin(ang) * 0.16 * 0.88, 0.8 - Math.sin(ang) * 0.16 * 0.48);
+      hP.set(Math.cos(ang) * 0.165, 0.3 + Math.sin(ang) * 0.165 * 0.88, 0.62 - Math.sin(ang) * 0.165 * 0.48);
       if (k === 1 && p.wave > 0.01) hP.lerp(V3(-0.36, 1.0 + Math.sin(t * 10) * 0.05, 0.05 + Math.sin(t * 9) * 0.12), p.wave);
       if (k === 0 && p.relax > 0.01) hP.lerp(V3(0.3, 0.42 + Math.sin(t * 5) * 0.01, 0.2), p.relax); // one hand resting on the door
       if (p.walk > 0.01) hP.lerp(V3(sx * 0.27, 0.1, Math.sin(t * 9 + k * Math.PI) * 0.18), p.walk);
@@ -422,11 +436,39 @@ export function poseArms(p, t, wheelA) {
       if (p.cheer > 0.01) hP.lerp(V3(sx * 0.3, 1.1, 0.15), p.cheer);
     }
     if (p.hug > 0.01) { const inner = p === driver ? k === 1 : k === 0, d = p === driver ? -1 : 1; hP.lerp(inner ? V3(d * 0.62, 0.5, -0.06) : V3(d * 0.3, 0.42, 0.24), p.hug); }
-    eP.addVectors(sP, hP).multiplyScalar(0.5).add(tv.set(sx * 0.09, -0.1, -0.05));
-    limb(a.up, sP, eP, 0.05); limb(a.sl, sP, tv2.lerpVectors(sP, eP, 0.6), 0.066); limb(a.lo, eP, hP, 0.042); a.hand.position.copy(hP);
-    if (p.model3d) { tv.subVectors(hP, eP).normalize(); a.hand.quaternion.setFromUnitVectors(UP, tv); a.hand.position.addScaledVector(tv, 0.025); } // the modelled hand follows the forearm a.th.position.copy(hP).add(tv.set(-sx * 0.03, 0.03, 0.02)); a.elb.position.copy(eP); a.sh.position.copy(sP);
+    eP.addVectors(sP, hP).multiplyScalar(0.5).add(tv.set(sx * 0.08, -0.08, -0.04));
+    limb(a.up, sP, eP, 0.058); limb(a.sl, sP, tv2.lerpVectors(sP, eP, 0.62), 0.078); limb(a.lo, eP, hP, 0.05); a.hand.position.copy(hP);
+    if (p.model3d) { tv.subVectors(hP, eP).normalize(); a.hand.quaternion.setFromUnitVectors(UP, tv); a.hand.position.addScaledVector(tv, 0.03); } // the modelled hand follows the forearm
+    a.th.position.copy(hP).add(tv.set(-sx * 0.03, 0.03, 0.02)); a.elb.position.copy(eP); a.sh.position.copy(sP);
   }
   p.setFace(t, p.hug > 0.5 ? 'sad' : p.wave > 0.3 || p.cheer > 0.3 || p.laugh > 0.5 ? 'happy' : p.talk > 0.5 && Math.sin(t * 17 + p.o.x * 5) + 0.6 * Math.sin(t * 6.3) > -0.2 ? 'talk' : 'normal');
+}
+
+// the car body as a smooth lofted shell: the side profile above (z along the car, y up) swept with a rounded cross-section
+// whose sides bulge (tumblehome), with a rounded nose and tail, so the clear coat catches long rolling highlights
+var shellTop, shellX; // set by bodyShell (the car is built at load, before this line runs)
+// a thin strip lying on top of the shell (racing stripes): follows the curve of the bonnet and the boot
+function topStrip(x, w, z0, z1, lift) { const pos = [], idx = [], N = Math.ceil((z1 - z0) / 0.04); for (let i = 0; i <= N; i++) { const z = z0 + (z1 - z0) * i / N, y = shellTop(z) + lift; pos.push(x - w / 2, y, z, x + w / 2, y, z); if (i) { const a = (i - 1) * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g; }
+function bodyShell(pts) {
+  const top = pts.slice(0, 11).map(([z, y]) => [z, y]).reverse(), bot = [[-2.3, 0.62], [-2.27, 0.36], [-2.1, 0.26], [2.05, 0.26], [2.27, 0.32], [2.3, 0.42]];
+  const at = (L, z) => { for (let i = 1; i < L.length; i++) if (z <= L[i][0]) { const [z0, y0] = L[i - 1], [z1, y1] = L[i]; const t = (z - z0) / Math.max(1e-6, z1 - z0); return y0 + (y1 - y0) * t; } return L[L.length - 1][1]; };
+  const zs = []; const NZ = 96; for (let i = 0; i <= NZ; i++) { const u = i / NZ; zs.push(-2.38 + 4.76 * (0.5 - 0.5 * Math.cos(u * Math.PI)) * 0.3 + 4.76 * u * 0.7); }
+  for (const z of [0.79, 0.83, 0.87, 0.91, -0.92, -0.96, -1.0, -1.04]) zs.push(z); zs.sort((a, b) => a - b);
+  const NC = 56, pos = [], idx = [];
+  // smooth the cockpit step a little so the shell has no razor edge
+  const topY = z => { let a = 0, w = 0; for (let k = -2; k <= 2; k++) { const q = Math.exp(-k * k / 2); a += at(top, Math.max(-2.3, Math.min(2.3, z + k * 0.012))) * q; w += q; } return a / w; };
+  const section = z => { const zc = Math.max(-2.3, Math.min(2.3, z)), e = Math.max(0, Math.abs(z) - 2.12) / 0.26, end = Math.sqrt(Math.max(0.0004, 1 - e * e));
+    const yt = topY(zc) + 0.06, yb = at(bot, zc) - 0.06; return { zc, yt, yc: (yt + yb) / 2, hh: (yt - yb) / 2 * (0.55 + 0.45 * end), hw: 0.945 * (1 - 0.045 * Math.pow(zc / 2.3, 2)) * end }; };
+  shellTop = z => { const q = section(z); return q.yc + q.hh; };
+  shellX = (y, z) => { const q = section(z), v = Math.max(-1, Math.min(1, (y - q.yc) / q.hh)), n = v > 0 ? 2.6 : 3.6, sn = Math.sign(v) * Math.pow(Math.abs(v), n / 2), c = Math.sqrt(Math.max(0, 1 - sn * sn)); return q.hw * Math.pow(c, 2 / n) * (1 - 0.07 * Math.max(0, sn)); };
+  for (const z of zs) {
+    const { zc, yc, hh, hw } = section(z);
+    for (let j = 0; j < NC; j++) { const a = j / NC * Math.PI * 2, c = Math.cos(a), sn = Math.sin(a), n = sn > 0 ? 2.6 : 3.6;
+      const x = hw * Math.sign(c) * Math.pow(Math.abs(c), 2 / n) * (1 - 0.07 * Math.max(0, sn)), y = yc + hh * Math.sign(sn) * Math.pow(Math.abs(sn), 2 / n);
+      pos.push(x, y + (sn > 0 ? 0 : 0), zc + (z - zc) * 0.3); }
+  }
+  for (let i = 0; i < zs.length - 1; i++) for (let j = 0; j < NC; j++) { const a = i * NC + j, b = i * NC + (j + 1) % NC, c = a + NC, d = b + NC; idx.push(a, b, c, b, d, c); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
 }
 
 // ======================= COCKATIELS (more natural) =======================
@@ -1110,7 +1152,7 @@ export function wearCostume(p, id) {
   p.shortsM.color.copy(c.pants !== undefined ? new THREE.Color(c.pants) : p.shorts0);
   p.topMat.map = cosTex[id] ||= canvasTex(1024, 1024, (g, w, h) => c.paint(g, w, h)); p.topMat.needsUpdate = true;
   p.sleeveM.color.setHex(c.sleeve);
-  const B = new THREE.Group(), H = new THREE.Group(); c.build(B, H, 0.275); p.torso.add(B); p.head.add(H); bake(B); bake(H); p.cos = [B, H];
+  const B = new THREE.Group(), H = new THREE.Group(); c.build(B, H, 0.275); p.body.add(B); p.head.add(H); bake(B); bake(H); toonAll(B); toonAll(H); p.cos = [B, H];
 }
 
 // merge the still parts of the two travellers and of the car body (see bake)
@@ -1127,9 +1169,10 @@ export function loadCharacterModels(done) {
       const me = p === driver;
       if (p.hairMesh && M[me ? 'hair_gabri' : 'hair_lei_top']) p.hairMesh.geometry = M[me ? 'hair_gabri' : 'hair_lei_top'];
       const back = p.head.userData.back; if (!me && back && back.children[0] && M.hair_lei_back) back.children[0].geometry = M.hair_lei_back;
-      p.arms.forEach((a, k) => { if (M.hand) { a.hand.geometry = M.hand; a.hand.scale.set(k ? -0.92 : 0.92, 0.92, 0.92); a.th.visible = false; } if (M.sleeve) a.sl.geometry = M.sleeve; });
+      const tg = M[me ? 'torso_gabri' : 'torso_lei']; if (tg && p.torsoMesh) { if (!tg.userData.flipped) { const uv = tg.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - uv.getY(i)); tg.userData.flipped = true; } p.torsoMesh.geometry = tg; p.torsoMesh.scale.set(1, 1, 1); } // glTF UVs run top-down
+      p.arms.forEach((a, k) => { if (M.hand) { a.hand.geometry = M.hand; a.hand.scale.set(k ? -1.05 : 1.05, 1.05, 1.05); a.th.visible = false; } if (M.sleeve) a.sl.geometry = M.sleeve; });
       for (const L of p.legs) { if (M.shorts_leg) L.th.geometry = M.shorts_leg; const sh = M[me ? 'shoe_gabri' : 'shoe_lei']; if (sh) { L.foot.geometry = sh; L.foot.material = shoeMat; L.foot.scale.set(1, 1, 1); } }
-      p.model3d = !!M.hand;
+      p.model3d = !!M.hand; toonAll(p.P);
     }
     done && done(true);
   }, undefined, () => done && done(false));

@@ -209,3 +209,8 @@ Le spighe di miglio brillano e suonano come monete quando le prendi. I cubi **?*
 - `art/characters.py` modella in **Blender** (eseguito senza interfaccia, `pip install bpy`) le parti dei due protagonisti: capelli scolpiti (ciuffo biondo di Gabri, capelli lunghi con riga centrale di lei), mani con le dita, maniche con orlo, pantaloncini con pieghe, sneakers. Esporta `game/characters.json`.
 - Il gioco carica il file e sostituisce le forme semplici; pose, espressioni del viso e costumi continuano a funzionare. Se il file non si carica, restano le forme di prima.
 - Per rigenerare: `python art/characters.py` (con il modulo `bpy`).
+
+### Personaggi stile kart e carrozzeria lucida
+- Proporzioni chibi da kart racer: testa grande (×1,22), busto corto e tondo modellato in Blender con UV per la stampa della maglia, braccia e gambe tozze, mani grosse, scarpe tonde, occhi grandi.
+- Capelli rifatti a ciocche grosse e lisce; bordo di luce cartoon sui personaggi.
+- Carrozzeria come scocca liscia con fianchi bombati; vernice metallizzata con trasparente lucido che riflette cielo, orizzonte, nuvole e sole; strisce che seguono la curva del cofano.

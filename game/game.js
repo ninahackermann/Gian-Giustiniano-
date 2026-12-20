@@ -4,7 +4,7 @@ import { chunks, CH, buildChunk, buildChunkSteps, boats, foamMat, water, floor, 
 import { createMusic } from './music.js';
 import { romaLayout } from './roma.js';
 import * as meta from './meta.js';
-import { loadCharacterModels, bake, poseLegs, chick, plumpCockatiel, cockatiel, RARE_BIRDS, car, body, wheels, steeringWheel, flames, driver, passenger, poseArms, birds, dolphins, emit, updateParts, makeMillet, makePad, padTex, paint, boxMat, makeBox, makeGoal, makeNest, extraBirds, makeRamp, RAMP, rampTex, makeRival, makeGlider, glideTex, dolphin, makeBot } from './actors.js';
+import { LEG_H, loadCharacterModels, bake, poseLegs, chick, plumpCockatiel, cockatiel, RARE_BIRDS, car, body, wheels, steeringWheel, flames, driver, passenger, poseArms, birds, dolphins, emit, updateParts, makeMillet, makePad, padTex, paint, boxMat, makeBox, makeGoal, makeNest, extraBirds, makeRamp, RAMP, rampTex, makeRival, makeGlider, glideTex, dolphin, makeBot } from './actors.js';
 
 const showErr = m => { const e = $('err'); e.style.display = 'block'; e.textContent = 'Errore: ' + m; };
 addEventListener('error', e => showErr(e.message));
@@ -1056,10 +1056,10 @@ function volWalk(dt, t) {
     const p = q.p, P = p.P, t1 = 0.9 + (q.side < 0 ? 0.25 : 0), t2 = t1 + 0.8, t3 = t2 + q.walkT, t4 = t3 + 0.8;
     let k = sstep(0.1, t1, t), pos = q.start.clone(), face = null, walking = 0;
     if (t < t1) { pos.y = q.start.y + 0.25 * k; }
-    else if (t < t2) { const a = (t - t1) / 0.8; pos.lerpVectors(q.start, q.out, a); pos.y = lerp(q.start.y + 0.25, q.out.y + 0.8, a) + Math.sin(a * Math.PI) * 1.2; face = q.out.clone().sub(q.start); }
-    else if (t < t3) { const a = (t - t2) / q.walkT; pos.lerpVectors(q.out, q.rim, a); q.ph += dt * 9; walking = 1; const pr = project(pos.x, pos.z, st.s); pos.y = groundAt(pr.s, pr.u) + 0.8 + Math.abs(Math.sin(q.ph)) * 0.06; face = q.rim.clone().sub(q.out); }
-    else if (t < t4) { const a = (t - t3) / 0.8; pos.lerpVectors(q.rim, q.inside, a); pos.y = lerp(groundAt(project(q.rim.x, q.rim.z, st.s).s, 0) + 0.8, base + 0.95, a) + Math.sin(a * Math.PI) * 1.6; face = q.inside.clone().sub(q.rim); allIn = false; }
-    else { pos.copy(q.inside); pos.y = base + 0.95 + Math.abs(Math.sin(T * 6 + q.side)) * 0.12 * sstep(t4, t4 + 1, t); face = np.clone().sub(q.inside); }
+    else if (t < t2) { const a = (t - t1) / 0.8; pos.lerpVectors(q.start, q.out, a); pos.y = lerp(q.start.y + 0.25, q.out.y + LEG_H, a) + Math.sin(a * Math.PI) * 1.2; face = q.out.clone().sub(q.start); }
+    else if (t < t3) { const a = (t - t2) / q.walkT; pos.lerpVectors(q.out, q.rim, a); q.ph += dt * 9; walking = 1; const pr = project(pos.x, pos.z, st.s); pos.y = groundAt(pr.s, pr.u) + LEG_H + Math.abs(Math.sin(q.ph)) * 0.06; face = q.rim.clone().sub(q.out); }
+    else if (t < t4) { const a = (t - t3) / 0.8; pos.lerpVectors(q.rim, q.inside, a); pos.y = lerp(groundAt(project(q.rim.x, q.rim.z, st.s).s, 0) + LEG_H, base + LEG_H + 0.15, a) + Math.sin(a * Math.PI) * 1.6; face = q.inside.clone().sub(q.rim); allIn = false; }
+    else { pos.copy(q.inside); pos.y = base + LEG_H + 0.15 + Math.abs(Math.sin(T * 6 + q.side)) * 0.12 * sstep(t4, t4 + 1, t); face = np.clone().sub(q.inside); }
     if (t < t4) allIn = false;
     P.position.copy(pos);
     if (face && face.lengthSq() > 1e-4) { const want = Math.atan2(face.x, face.z); let d = want - q.rot; d = Math.atan2(Math.sin(d), Math.cos(d)); q.rot += d * (1 - Math.exp(-dt * 8)); }

@@ -4,7 +4,7 @@
 //  - driver level (XP = race score), feathers to spend in the garage (paints and trails)
 //  - daily challenge with a streak, achievements, golden feathers hidden on each route, best score per route
 import * as THREE from 'three';
-import { paint, driver, passenger, wearCostume } from './actors.js';
+import { paint, driver, passenger, wearCostume, toonAll } from './actors.js';
 const $ = id => document.getElementById(id);
 const KEY = 'pulli_profile';
 const today = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
@@ -177,7 +177,7 @@ const worn = [];
 export function applyHat() {
   for (const w of worn) w.parent && w.parent.remove(w); worn.length = 0;
   if (!P.hat || P.hat === 'nessuno') return;
-  for (const p of [driver, passenger]) { if (!p || !p.head || (p === passenger && ['maga', 'piratessa'].includes(P.cos))) continue; const h = buildHat(P.hat, 0.275); (h.userData.onTorso ? p.torso : p.head).add(h); worn.push(h); }
+  for (const p of [driver, passenger]) { if (!p || !p.head || (p === passenger && ['maga', 'piratessa'].includes(P.cos))) continue; const h = buildHat(P.hat, 0.275); (h.userData.onTorso ? (p.body || p.torso) : p.head).add(h); toonAll(h); worn.push(h); }
 }
 export function applyPaint() {
   const p = PAINTS.find(x => x.id === P.paint) || PAINTS[0]; paint.color.setHex(p.col); paint.metalness = p.m; paint.roughness = p.r; paint.userData.rainbow = !!p.rainbow;

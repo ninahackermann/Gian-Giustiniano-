@@ -623,6 +623,13 @@ scene.add(sun, sun.target);
 const hemi = new THREE.HemisphereLight(0xcfeeff, 0x9c8a5a, 0.5); scene.add(hemi);
 const pmrem = new THREE.PMREMGenerator(renderer);
 const skyScene = new THREE.Scene(); skyScene.add(new THREE.Mesh(new THREE.SphereGeometry(100, 32, 16), skyMat));
+// what the car paint reflects: the sky, a darker sea/ground below the horizon (the classic horizon line on a car body),
+// a few bright soft clouds and the sun
+const envGround = new THREE.Mesh(new THREE.SphereGeometry(98, 32, 12, 0, Math.PI * 2, Math.PI / 2 + 0.02, Math.PI / 2 - 0.02), new THREE.MeshBasicMaterial({ color: 0x2d7d86, side: THREE.BackSide })); skyScene.add(envGround);
+const envSun = new THREE.Mesh(new THREE.SphereGeometry(4, 12, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(9, 8, 7) })); skyScene.add(envSun);
+for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2 + 0.4, e = 0.12 + 0.2 * ((i * 37) % 10) / 10, m = new THREE.Mesh(new THREE.PlaneGeometry(38, 9), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.7, 1.7, 1.75), side: THREE.DoubleSide }));
+  m.position.set(Math.cos(a) * Math.cos(e) * 92, Math.sin(e) * 92, Math.sin(a) * Math.cos(e) * 92); m.lookAt(0, 0, 0); skyScene.add(m); }
+function envUpdate(roma) { envSun.position.copy(sunDir).multiplyScalar(90); envGround.material.color.set(roma ? 0x6e5c4c : 0x2a7680); }
 let envRT = null;
 export const TIMES = [
   { name: 'Giorno', elev: 46, az: 205, skyH: 0xc9ecf8, skyZ: 0x2b86d9, fog: 0xc4e6f4, exp: 0.66, sun: 0xfff1dc, si: 3.4, hz: [0.78, 0.92, 0.97], zn: [0.17, 0.52, 0.85] },
@@ -636,7 +643,7 @@ export function applyTime(i) {
   sunDir.setFromSphericalCoords(1, THREE.MathUtils.degToRad(90 - t.elev), THREE.MathUtils.degToRad(t.az));
   skyU.uSun.value.copy(sunDir); skyU.uHz.value.set(t.skyH); skyU.uZn.value.set(t.skyZ); skyU.uSunCol.value.set(t.sun);
   scene.fog.color.set(t.fog); renderer.toneMappingExposure = t.exp; sun.color.set(t.sun); sun.intensity = t.si;
-  if (envRT) envRT.dispose(); envRT = pmrem.fromScene(skyScene); scene.environment = envRT.texture;
+  envUpdate(i === 4 || i === 2); if (envRT) envRT.dispose(); envRT = pmrem.fromScene(skyScene); scene.environment = envRT.texture;
   waterU.uSun.value.copy(sunDir); waterU.uHz.value.set(...t.hz); waterU.uZn.value.set(...t.zn); waterU.uSunCol.value.set(t.sun);
   for (const c of clouds) c.material.color.set(i === 1 ? 0xffd2b0 : 0xffffff);
   return t.name;
@@ -658,7 +665,7 @@ export function applyTimeK(k) {
   waterU.uSun.value.copy(sunDir); waterU.uHz.value.set(...A.hz.map((v, i) => L(v, B.hz[i]))); waterU.uZn.value.set(...A.zn.map((v, i) => L(v, B.zn[i]))); waterU.uSunCol.value.copy(sun.color);
   if (roma) for (const c of clouds) lc(0xffd2b0, 0x8a76a8, t, c.material.color); else { const cc = k > 0.5 ? (k - 0.5) * 2 : 0; for (const c of clouds) lc(0xffffff, 0xffd2b0, cc, c.material.color); }
   scene.fog.density = roma ? 0.00034 : 0.0008; const night = roma ? t : 0; romaNight(night); hemi.intensity = 0.5 - 0.2 * night; starMat.opacity = night; stars.visible = night > 0.03;
-  if (Math.abs(k - envK) > 0.06 || envK < 0 || envRoma !== roma) { envK = k; envRoma = roma; if (envRT) envRT.dispose(); envRT = pmrem.fromScene(skyScene); scene.environment = envRT.texture; }
+  if (Math.abs(k - envK) > 0.06 || envK < 0 || envRoma !== roma) { envK = k; envRoma = roma; envUpdate(roma); if (envRT) envRT.dispose(); envRT = pmrem.fromScene(skyScene); scene.environment = envRT.texture; }
 }
 export const clouds = [];
 for (let i = 0; i < 30; i++) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: cloudTex, fog: false, depthWrite: false, opacity: 0.92, toneMapped: false })); const a = rnd(0, 6.28), d = rnd(900, 3600), s = rnd(300, 900); m.userData = { x: Math.cos(a) * d, z: Math.sin(a) * d, y: rnd(260, 700) }; m.scale.set(s * 2, s, 1); scene.add(m); clouds.push(m); }

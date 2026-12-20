@@ -203,3 +203,9 @@ Le spighe di miglio brillano e suonano come monete quando le prendi. I cubi **?*
 - **Sterzata touch** più reattiva e proporzionale allo spostamento del dito; recupero più rapido nei cambi di direzione.
 - **Roma**: luce più dorata e cielo più blu, meno foschia, chiome morbide; i cartelli dei monumenti mostrano solo il nome.
 - **Officina → 👗 Lei / 🧥 Lui (cosplay)**: per lei Maghetta delle stelle, Gattina arancione, Piratessa, Kimono dei fiori, Fata del bosco, Astronauta, Guerriera con sciarpa rossa, Monaca stregona, Ladra felina; per lui Comandante col mantello, Completo e occhiali, Stregone bendato. Sono costumi originali ispirati a stili noti (senza nomi o simboli ufficiali), sempre coprenti.
+
+## Protagonisti in 3D (Blender)
+
+- `art/characters.py` modella in **Blender** (eseguito senza interfaccia, `pip install bpy`) le parti dei due protagonisti: capelli scolpiti (ciuffo biondo di Gabri, capelli lunghi con riga centrale di lei), mani con le dita, maniche con orlo, pantaloncini con pieghe, sneakers. Esporta `game/characters.glb`.
+- Il gioco carica il file e sostituisce le forme semplici; pose, espressioni del viso e costumi continuano a funzionare. Se il file non si carica, restano le forme di prima.
+- Per rigenerare: `python art/characters.py` (con il modulo `bpy`).

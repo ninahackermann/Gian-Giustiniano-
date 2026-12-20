@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { scene, C, rng, sstep, lerp, isMobile } from './core.js';
 import { canvasTex, Builder, mat4 } from './world.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const Z = V3(0, 0, 1);
@@ -422,7 +423,8 @@ export function poseArms(p, t, wheelA) {
     }
     if (p.hug > 0.01) { const inner = p === driver ? k === 1 : k === 0, d = p === driver ? -1 : 1; hP.lerp(inner ? V3(d * 0.62, 0.5, -0.06) : V3(d * 0.3, 0.42, 0.24), p.hug); }
     eP.addVectors(sP, hP).multiplyScalar(0.5).add(tv.set(sx * 0.09, -0.1, -0.05));
-    limb(a.up, sP, eP, 0.05); limb(a.sl, sP, tv2.lerpVectors(sP, eP, 0.6), 0.066); limb(a.lo, eP, hP, 0.042); a.hand.position.copy(hP); a.th.position.copy(hP).add(tv.set(-sx * 0.03, 0.03, 0.02)); a.elb.position.copy(eP); a.sh.position.copy(sP);
+    limb(a.up, sP, eP, 0.05); limb(a.sl, sP, tv2.lerpVectors(sP, eP, 0.6), 0.066); limb(a.lo, eP, hP, 0.042); a.hand.position.copy(hP);
+    if (p.model3d) { tv.subVectors(hP, eP).normalize(); a.hand.quaternion.setFromUnitVectors(UP, tv); a.hand.position.addScaledVector(tv, 0.025); } // the modelled hand follows the forearm a.th.position.copy(hP).add(tv.set(-sx * 0.03, 0.03, 0.02)); a.elb.position.copy(eP); a.sh.position.copy(sP);
   }
   p.setFace(t, p.hug > 0.5 ? 'sad' : p.wave > 0.3 || p.cheer > 0.3 || p.laugh > 0.5 ? 'happy' : p.talk > 0.5 && Math.sin(t * 17 + p.o.x * 5) + 0.6 * Math.sin(t * 6.3) > -0.2 ? 'talk' : 'normal');
 }
@@ -1113,3 +1115,22 @@ export function wearCostume(p, id) {
 
 // merge the still parts of the two travellers and of the car body (see bake)
 bake(driver.P, driver); bake(passenger.P, passenger); bake(body, [wheels, steeringWheel, flames]);
+
+// ======================= 3D MODELS (made in Blender: art/characters.py -> characters.glb) =======================
+// The sculpted parts replace the simple spheres and cylinders of the two travellers; posing, faces and costumes keep working.
+// If the file cannot be loaded the game simply keeps the built-in shapes.
+export function loadCharacterModels(done) {
+  new GLTFLoader().load('characters.glb', g => {
+    const M = {}; g.scene.traverse(o => { if (o.isMesh) M[o.name] = o.geometry; });
+    const shoeMat = std(0xffffff, 0.55, { vertexColors: true });
+    for (const p of [driver, passenger]) {
+      const me = p === driver;
+      if (p.hairMesh && M[me ? 'hair_gabri' : 'hair_lei_top']) p.hairMesh.geometry = M[me ? 'hair_gabri' : 'hair_lei_top'];
+      const back = p.head.userData.back; if (!me && back && back.children[0] && M.hair_lei_back) back.children[0].geometry = M.hair_lei_back;
+      p.arms.forEach((a, k) => { if (M.hand) { a.hand.geometry = M.hand; a.hand.scale.set(k ? -0.92 : 0.92, 0.92, 0.92); a.th.visible = false; } if (M.sleeve) a.sl.geometry = M.sleeve; });
+      for (const L of p.legs) { if (M.shorts_leg) L.th.geometry = M.shorts_leg; const sh = M[me ? 'shoe_gabri' : 'shoe_lei']; if (sh) { L.foot.geometry = sh; L.foot.material = shoeMat; L.foot.scale.set(1, 1, 1); } }
+      p.model3d = !!M.hand;
+    }
+    done && done(true);
+  }, undefined, () => done && done(false));
+}

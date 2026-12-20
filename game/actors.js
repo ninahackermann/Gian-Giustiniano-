@@ -1023,24 +1023,45 @@ Object.assign(COSTUMES, {
       g.strokeStyle = '#7a5c36'; g.lineWidth = 8; for (const x of [400, 624]) { g.beginPath(); g.moveTo(x, 210); g.lineTo(512 + (x - 512) * 0.4, 600); g.stroke(); } g.fillStyle = '#6e5232'; g.fillRect(0, 640, w, 120); },
     build(B, H, R) { cloak(B, 0x2f6b4c); harness(B);
       const gem = std(0x2fae6a, 0.15, { metalness: 0.3 }); add(new THREE.BoxGeometry(0.012, 0.12, 0.008), std(0x222222, 0.5), 0, 0.37, 0.15, 0.1, 0, 0, 1, 1, 1, B); add(SPH, gem, 0, 0.43, 0.15, 0, 0, 0, 0.022, 0.026, 0.012, B); } },
-  impiegato: { sleeve: 0xd9c6a0, pants: 0xcdb98f, hair: 'none',
-    paint(g, w, h) { g.fillStyle = '#d9c6a0'; g.fillRect(0, 0, w, h); g.fillStyle = '#7fa6d6'; g.beginPath(); g.moveTo(410, 210); g.lineTo(512, 600); g.lineTo(614, 210); g.fill();
-      g.fillStyle = '#e8c25a'; g.beginPath(); g.moveTo(488, 240); g.lineTo(536, 240); g.lineTo(546, 560); g.lineTo(512, 610); g.lineTo(478, 560); g.fill();
-      g.fillStyle = '#4a3214'; for (let i = 0; i < 40; i++) { g.beginPath(); g.ellipse(486 + (i * 29) % 52, 260 + i * 8.5, 6, 4, i, 0, 7); g.fill(); }
-      g.strokeStyle = '#a8936c'; g.lineWidth = 8; for (const x of [400, 624]) { g.beginPath(); g.moveTo(x, 210); g.lineTo(512 + (x - 512) * 0.2, 600); g.stroke(); } g.fillStyle = '#efe4cb'; for (const y of [650, 730]) { g.beginPath(); g.arc(512, y, 12, 0, 7); g.fill(); } },
-    build(B, H, R) { const fr = std(0x2a2a2a, 0.3, { metalness: 0.5 }), lens = std(0xffe9a8, 0.05, { transparent: true, opacity: 0.55, metalness: 0.3 });
-      // wide wrap-around goggle glasses, the look's signature
-      add(new THREE.CylinderGeometry(R * 1.04, R * 1.04, 0.065, 32, 1, true, -0.95, 1.9), lens, 0, 0.0, 0.0, 0, 0, 0, 1, 1, 0.97, H);
-      for (const y of [0.034, -0.034]) add(new THREE.TorusGeometry(R * 1.045, 0.006, 4, 32, 1.9), fr, 0, y, 0, Math.PI / 2, 0, Math.PI / 2 - 0.95 + Math.PI, 1, 0.97, 1, H);
-      // short, neatly combed blond hair with a side parting
-      const hm = std(0xe0b452, 0.4), dk = std(0xa67c2e, 0.5);
-      add(new THREE.SphereGeometry(R * 1.07, 28, 14, 0, Math.PI * 2, 0, Math.PI * 0.6), hm, 0, 0.02, -0.015, -0.42, 0, 0, 1, 1, 1.02, H);
-      add(SPH, hm, -R * 0.28, R * 0.72, R * 0.42, 0.3, 0, 0.5, R * 0.62, R * 0.24, R * 0.42, H); // the combed-over front sweep
-      add(SPH, hm, R * 0.32, R * 0.62, R * 0.5, 0.4, 0, -0.3, R * 0.42, R * 0.2, R * 0.32, H);
-      add(new THREE.BoxGeometry(0.008, 0.006, R * 1.1), dk, R * 0.18, R * 1.02, -R * 0.05, -0.2, 0, -0.15, 1, 1, 1, H); // parting line
-      for (const sx of [-1, 1]) add(SPH, hm, sx * R * 0.9, R * 0.15, -R * 0.15, 0, 0, 0, R * 0.22, R * 0.38, R * 0.5, H); // trimmed sides
-      add(new THREE.BoxGeometry(0.06, 0.13, 0.012), std(0xe8c25a, 0.5), 0, 0.36, 0.152, 0.08, 0, 0, 1, 1, 1, B);
-      add(new THREE.BoxGeometry(0.02, 0.05, 0.03), std(0xd0b890, 0.6), 0.1, 0.33, 0.135, 0, 0, 0, 1, 1, 1, B); } },
+  impiegato: { sleeve: 0xcbb489, pants: 0xbfa87c, hair: 'none',
+    paint(g, w, h) { // khaki suit, muted blue shirt, yellow tie with dark spots
+      g.fillStyle = '#cbb489'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(120,100,60,.08)'; for (let i = 0; i < 400; i++) g.fillRect((i * 97) % w, (i * 61) % h, 3, 3);
+      g.fillStyle = '#5f7ba6'; g.beginPath(); g.moveTo(400, 205); g.lineTo(512, 610); g.lineTo(624, 205); g.fill();
+      g.fillStyle = '#e9edf4'; for (const sx of [-1, 1]) { g.beginPath(); g.moveTo(512, 250); g.lineTo(512 + sx * 110, 205); g.lineTo(512 + sx * 70, 300); g.fill(); } // white collar points
+      g.fillStyle = '#e8b93a'; g.beginPath(); g.moveTo(486, 250); g.lineTo(538, 250); g.lineTo(550, 570); g.lineTo(512, 620); g.lineTo(474, 570); g.fill();
+      g.fillStyle = '#d29a24'; g.beginPath(); g.moveTo(490, 232); g.lineTo(534, 232); g.lineTo(530, 262); g.lineTo(494, 262); g.fill(); // knot
+      g.fillStyle = '#3a2610'; for (let i = 0; i < 46; i++) { const x = 484 + (i * 29) % 56, y = 272 + i * 7.2; g.beginPath(); g.ellipse(x, y, 6, 4.5, i, 0, 7); g.fill(); g.fillStyle = '#8a5a1c'; g.beginPath(); g.arc(x, y, 2, 0, 7); g.fill(); g.fillStyle = '#3a2610'; }
+      g.strokeStyle = '#a8916a'; g.lineWidth = 10; for (const x of [396, 628]) { g.beginPath(); g.moveTo(x, 205); g.lineTo(512 + (x - 512) * 0.18, 610); g.stroke(); } // lapels
+      g.fillStyle = '#efe6d2'; for (const y of [660, 740]) { g.beginPath(); g.arc(512, y, 13, 0, 7); g.fill(); }
+      g.fillStyle = '#b39c72'; g.fillRect(160, 640, 160, 10); g.fillRect(w - 320, 640, 160, 10); }, // pocket flaps
+    build(B, H, R) {
+      // hair: short, tidy blond, parted on one side, combed across with a lock falling over the forehead
+      const hm = std(0xe9c565, 0.38, { metalness: 0.05 }), hd = std(0xc79a3c, 0.45);
+      add(new THREE.SphereGeometry(R * 1.06, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.58), hm, 0, 0.015, -0.015, -0.5, 0, 0, 1, 1, 1.02, H);
+      add(new THREE.SphereGeometry(R * 1.075, 32, 10, 0, Math.PI * 2, 0, Math.PI * 0.3), hm, 0, 0.02, -0.01, -0.2, 0, 0.12, 1.02, 1.12, 1.03, H); // volume on top
+      for (let i = 0; i < 9; i++) { // combed strands sweeping from the parting across the top
+        const t = i / 8, x0 = R * 0.24, z0 = R * (0.75 - t * 1.4);
+        const c = new THREE.CatmullRomCurve3([V3(x0, R * 1.0, z0), V3(x0 - R * 0.45, R * 1.08, z0 + R * 0.05), V3(-R * 0.75, R * 0.82, z0 * 0.9), V3(-R * 0.98, R * 0.4, z0 * 0.8)]);
+        add(new THREE.TubeGeometry(c, 14, 0.022, 6), i % 3 ? hm : hd, 0, 0, 0, 0, 0, 0, 1, 1, 1, H); }
+      for (let i = 0; i < 4; i++) { // the short side of the parting
+        const z0 = R * (0.6 - i * 0.4), c = new THREE.CatmullRomCurve3([V3(R * 0.3, R * 1.0, z0), V3(R * 0.72, R * 0.86, z0), V3(R * 0.98, R * 0.42, z0 * 0.85)]);
+        add(new THREE.TubeGeometry(c, 10, 0.02, 6), hm, 0, 0, 0, 0, 0, 0, 1, 1, 1, H); }
+      const lock = new THREE.CatmullRomCurve3([V3(R * 0.1, R * 0.98, R * 0.62), V3(-R * 0.15, R * 0.8, R * 0.95), V3(-R * 0.34, R * 0.52, R * 1.02), V3(-R * 0.46, R * 0.3, R * 0.95)]);
+      add(new THREE.TubeGeometry(lock, 16, 0.026, 8), hm, 0, 0, 0, 0, 0, 0, 1, 1, 1, H); // the loose lock
+      add(new THREE.BoxGeometry(0.007, 0.006, R * 1.3), hd, R * 0.24, R * 1.0, R * 0.0, -0.15, 0, -0.25, 1, 1, 1, H); // parting line
+      // glasses: two rounded, slightly tinted goggle lenses with a thick dark frame, a bridge and side arms
+      const rr = (w, h, r) => { const s = new THREE.Shape(); s.moveTo(-w / 2 + r, -h / 2); s.lineTo(w / 2 - r, -h / 2); s.quadraticCurveTo(w / 2, -h / 2, w / 2, -h / 2 + r); s.lineTo(w / 2, h / 2 - r); s.quadraticCurveTo(w / 2, h / 2, w / 2 - r, h / 2); s.lineTo(-w / 2 + r, h / 2); s.quadraticCurveTo(-w / 2, h / 2, -w / 2, h / 2 - r); s.lineTo(-w / 2, -h / 2 + r); s.quadraticCurveTo(-w / 2, -h / 2, -w / 2 + r, -h / 2); return s; };
+      const LW = 0.1, LH = 0.062, fr = std(0x1e1a16, 0.3, { metalness: 0.4 }), lens = new THREE.MeshPhysicalMaterial({ color: 0xfff0b0, roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.42, clearcoat: 1, depthWrite: false });
+      const ring = rr(LW + 0.022, LH + 0.022, 0.026); ring.holes.push(rr(LW, LH, 0.02));
+      const ringG = new THREE.ExtrudeGeometry(ring, { depth: 0.014, bevelEnabled: true, bevelSize: 0.003, bevelThickness: 0.003, bevelSegments: 2, curveSegments: 8 }), lensG = new THREE.ShapeGeometry(rr(LW, LH, 0.02), 8);
+      for (const sx of [-1, 1]) { const x = sx * 0.064, z = R * 0.93, ry = sx * 0.3;
+        add(ringG, fr, x, -0.005, z, 0, ry, 0, 1, 1, 1, H); const l = add(lensG, lens, x, -0.005, z + 0.008, 0, ry, 0, 1, 1, 1, H); l.castShadow = false;
+        add(new THREE.BoxGeometry(0.008, 0.012, R * 0.8), fr, sx * R * 0.93, 0.01, R * 0.42, 0, sx * 0.12, 0, 1, 1, 1, H); } // arms to the ears
+      add(new THREE.BoxGeometry(0.034, 0.012, 0.012), fr, 0, 0.012, R * 0.99, 0, 0, 0, 1, 1, 1, H); // bridge
+      add(new THREE.BoxGeometry(0.06, 0.13, 0.012), std(0xe8b93a, 0.5), 0, 0.36, 0.152, 0.08, 0, 0, 1, 1, 1, B); // tie
+      add(new THREE.BoxGeometry(0.035, 0.03, 0.03), std(0xd29a24, 0.5), 0, 0.44, 0.13, 0.08, 0, 0, 1, 1, 1, B); // knot
+      for (const sx of [-1, 1]) add(new THREE.BoxGeometry(0.05, 0.16, 0.016), std(0xb8a17a, 0.7), sx * 0.075, 0.37, 0.145, 0.12, sx * -0.2, sx * 0.35, 1, 1, 1, B); // jacket lapels
+      add(new THREE.TorusGeometry(0.152, 0.012, 6, 32), std(0x3a2a1a, 0.5), 0, 0.17, 0, Math.PI / 2, 0, 0, 1, 0.84, 1, B); } }, // belt
   stregone: { sleeve: 0x161a2e, pants: 0x161a2e, hair: 'none',
     paint(g, w, h) { g.fillStyle = '#161a2e'; g.fillRect(0, 0, w, h); g.fillStyle = '#20264a'; g.fillRect(0, 130, w, 130); g.strokeStyle = '#2e3566'; g.lineWidth = 6; g.beginPath(); g.moveTo(512, 260); g.lineTo(512, 1000); g.stroke();
       g.fillStyle = '#d8dce6'; for (const y of [300, 400, 500]) { g.beginPath(); g.arc(548, y, 12, 0, 7); g.fill(); } },

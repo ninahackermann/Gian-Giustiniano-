@@ -107,6 +107,12 @@ button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
 #back{background:rgba(255,255,255,.75);margin-right:8px}
 #how,#how2{font-size:14px;font-weight:700;line-height:1.5;margin:14px auto 0;max-width:34em;text-shadow:0 1px 6px rgba(0,0,0,.45)}
 #card h1{font-family:Pacifico,cursive;font-weight:400;font-size:clamp(44px,9vw,84px);margin:0;line-height:1.05;text-shadow:0 4px 0 #e0352b,0 10px 30px rgba(0,0,0,.25)}
+/* kart-game logo: chunky italic letters, golden gradient, thick outline, 3D red edge and a chequered ribbon */
+#card h1#logo{font:900 clamp(46px,11vw,92px)/0.9 Nunito,'Arial Black',sans-serif;text-shadow:none;display:inline-flex;flex-direction:column;align-items:center;transform:rotate(-4deg) skewX(-8deg);margin:2px 0 6px;position:relative;animation:lgPop .7s cubic-bezier(.2,1.6,.4,1) both}
+#logo span{display:block;letter-spacing:.02em;background:linear-gradient(180deg,#fff7c2 0%,#ffd23f 38%,#ff9a1f 70%,#ff6a1a 100%);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-stroke:3px #2a1a5e;paint-order:stroke fill;filter:drop-shadow(0 5px 0 #d8231c) drop-shadow(0 8px 0 #7a0f12) drop-shadow(0 14px 18px rgba(0,0,0,.35))}
+#logo .lg2{font-size:1.28em;margin-top:-.04em;background:linear-gradient(180deg,#ffffff 0%,#bff0ff 35%,#3fc3ff 70%,#1677e8 100%);-webkit-background-clip:text;background-clip:text}
+#logo .lgFlag{display:block;width:104%;height:.26em;margin-top:.12em;border:3px solid #2a1a5e;border-radius:7px;background:repeating-conic-gradient(#111 0 25%,#fff 0 50%) 0 0/.26em .26em;box-shadow:0 5px 0 #d8231c,0 8px 0 #7a0f12}
+@keyframes lgPop{0%{transform:rotate(-4deg) skewX(-8deg) scale(.4);opacity:0}100%{transform:rotate(-4deg) skewX(-8deg) scale(1);opacity:1}}
 #card p{font-size:17px;font-weight:700;margin:14px auto 22px;max-width:30em;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.3)}
 #go,#goDaily{font-size:20px;padding:0 34px;min-height:56px;background:#e0352b;color:#fff;border-radius:30px}
 #keys{margin-top:12px;font-size:13px;font-weight:800;color:#fff;line-height:1.8;text-shadow:0 1px 6px rgba(0,0,0,.5)}
@@ -129,7 +135,7 @@ button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
 <div id="start" data-screen="title"><canvas id="homeBg"></canvas><button id="sndHome" aria-label="Audio">🔊</button><div id="card">
 <div id="s1">
  <div id="plate"><i></i><b>PULLI</b><i></i></div>
- <h1>Grand Tour</h1>
+ <h1 id="logo" aria-label="Grand Tour"><span class="lg1">GRAND</span><span class="lg2">TOUR</span><i class="lgFlag"></i></h1>
  <p class="tag">Little birds. Big adventures.</p>
  <p class="tag2">Race along the tropical coast to the cockatiels' nest!</p>
  <div id="profBar"></div>

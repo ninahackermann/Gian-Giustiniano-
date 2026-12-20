@@ -182,3 +182,9 @@ Le spighe di miglio brillano e suonano come monete quando le prendi. I cubi **?*
 - **Mirino di atterraggio**: vicino al nido un anello a terra mostra dove atterrerai (dorato = dentro il nido). Se atterri sul bersaglio o poco prima, l'auto rotola dentro il nido e si ferma al centro.
 - Nuvole nel canyon e uno stormo di calopsite che vola con te.
 - **Animazioni fluide**: le espressioni di Gabri e McNugget sfumano una nell'altra; le rivali chiudono gli occhi e aprono le ali in modo graduale; la scheda finale entra con un piccolo rimbalzo.
+
+## Aggiornamento: calopsite in stile kart, planata come in MKT, Roma e colline
+- **Calopsite nuove**: mamma, rivali e calopsite rare sono una forma unica, liscia e compatta (corpo e testa fusi insieme, senza palline attaccate), con colori sfumati: maschera gialla, guance arancio, petto più chiaro, ali arrotondate con la macchia bianca e punte scure, coda lunga, ciuffo pulito. Anche i pulli sono una forma unica e morbida con piumino giallo e pancino rosato.
+- **Planata come una vela**: dito giù = cabri e sali davvero per un momento (consumi velocità), dito su = picchi e riprendi velocità. Così si può seguire l'aria e arrivare in fondo.
+- **Roma, auto mai sotto il suolo**: a Ponte Sant'Angelo la strada faceva una gobba mentre il ponte era piatto, e l'auto finiva sepolta all'inizio e alla fine del ponte; ora la strada è piatta sul ponte. Se si atterra su una rampa da un salto, ora ci si appoggia sopra invece di entrarci; la rampa vale anche per chi la prende di lato.
+- **Colline sulle isole**: niente più galleria dentro il promontorio: la strada sale sopra con curve a S, e anche la prima collina è più alta e con curve.

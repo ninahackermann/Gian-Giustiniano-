@@ -676,102 +676,121 @@ export function makeGoal() {
   return g;
 }
 // ---- the giant nest at the finish, with an enormous mother cockatiel brooding her eggs ----
-export function chick() {
-  // a cockatiel hatchling: pale yellow down over pink skin, big dark eyes, tiny crest tuft, pink feet
-  const g = new THREE.Group(), down = std(0xfbedb0, 1), down2 = std(0xf3dc8e, 1), skinP = std(0xf4b8a8, 0.7), beakM = std(0xe8a08a, 0.5), eyeM = std(0x0d0b0b, 0.15), shine = std(0xffffff, 0.1);
-  add(SPH, down, 0, 0.34, 0, 0, 0, 0, 0.34, 0.33, 0.37, g);
-  add(SPH, skinP, 0, 0.3, 0.12, 0, 0, 0, 0.22, 0.2, 0.24, g); // pink belly showing through the down
-  for (let k = 0; k < 22; k++) { const a = k * 2.39996, y = 0.18 + (k / 22) * 0.36, r = 0.3 * Math.sin(Math.PI * (0.2 + 0.7 * k / 22)); if (Math.cos(a) > 0.55 && y < 0.45) continue;
-    add(SPH, k % 3 ? down : down2, Math.sin(a) * r, y, Math.cos(a) * r * 1.05 - 0.02, 0, a, 0, 0.1, 0.09, 0.1, g); }
-  for (const sx of [-1, 1]) { const w = add(SPH, down2, sx * 0.31, 0.36, -0.04, 0.3, 0, sx * 0.5, 0.07, 0.17, 0.14, g); w.userData.wing = sx;
-    for (let t = 0; t < 3; t++) add(new THREE.CylinderGeometry(0.018, 0.012, 0.11, 6), skinP, sx * 0.12 + (t - 1) * 0.035 * sx, 0.03, 0.08 + (t === 1 ? 0.04 : 0), 1.3, (t - 1) * 0.5, 0, 1, 1, 1, g);
-    add(new THREE.CylinderGeometry(0.03, 0.03, 0.1, 6), skinP, sx * 0.12, 0.08, 0.02, 0, 0, 0, 1, 1, 1, g); }
-  const head = new THREE.Group(); head.position.set(0, 0.72, 0.06); g.add(head);
-  add(SPH, down, 0, 0, 0, 0, 0, 0, 0.25, 0.24, 0.25, head);
-  for (let k = 0; k < 10; k++) { const a = k * 2.39996; add(SPH, k % 2 ? down : down2, Math.sin(a) * 0.19, 0.02 + (k % 3) * 0.03, Math.cos(a) * 0.17 - 0.06, 0, 0, 0, 0.07, 0.055, 0.07, head); }
-  for (const sx of [-1, 1]) {
-    add(SPH, eyeM, sx * 0.12, 0.04, 0.19, 0, 0, 0, 0.055, 0.06, 0.035, head); add(SPH, shine, sx * 0.13 - 0.015, 0.07, 0.218, 0, 0, 0, 0.016, 0.016, 0.01, head);
-    add(SPH, skinP, sx * 0.12, 0.04, 0.185, 0, 0, 0, 0.068, 0.072, 0.03, head); // pink eye ring
-    add(SPH, std(0xffa560, 0.8, { transparent: true, opacity: 0.7 }), sx * 0.16, -0.06, 0.15, 0, 0, 0, 0.05, 0.04, 0.03, head);
+// ---- cockatiels sculpted as one smooth, compact shape (kart-game style): a body and head blended into a single surface,
+// coloured with soft gradients instead of being assembled from separate balls ----
+const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };
+function sdE(px, py, pz, cx, cy, cz, rx, ry, rz) { const x = (px - cx) / rx, y = (py - cy) / ry, z = (pz - cz) / rz, k0 = Math.hypot(x, y, z), k1 = Math.hypot(x / rx, y / ry, z / rz); return k1 > 1e-9 ? k0 * (k0 - 1) / k1 : -Math.min(rx, ry, rz); }
+// project a dense sphere onto the surface sdf = 0 along rays from a centre; normals from the sdf gradient
+function blobGeo(sdf, cx, cy, cz, rmax, ws = 72, hs = 54) {
+  const geo = new THREE.SphereGeometry(1, ws, hs), p = geo.attributes.position, nrm = geo.attributes.normal, e = 0.0015 * rmax;
+  for (let i = 0; i < p.count; i++) {
+    const dx = p.getX(i), dy = p.getY(i), dz = p.getZ(i); let lo = 0, hi = rmax;
+    for (let k = 0; k < 22; k++) { const m = (lo + hi) / 2; if (sdf(cx + dx * m, cy + dy * m, cz + dz * m) < 0) lo = m; else hi = m; }
+    const x = cx + dx * lo, y = cy + dy * lo, z = cz + dz * lo; p.setXYZ(i, x, y, z);
+    const gx = sdf(x + e, y, z) - sdf(x - e, y, z), gy = sdf(x, y + e, z) - sdf(x, y - e, z), gz = sdf(x, y, z + e) - sdf(x, y, z - e), l = Math.hypot(gx, gy, gz) || 1; nrm.setXYZ(i, gx / l, gy / l, gz / l);
   }
-  add(new THREE.ConeGeometry(0.065, 0.13, 10), beakM, 0, -0.05, 0.26, Math.PI / 2 + 0.5, 0, 0, 1, 1, 1, head);
-  add(SPH, beakM, 0, -0.01, 0.23, 0, 0, 0, 0.06, 0.035, 0.04, head);
-  for (let k = 0; k < 5; k++) add(new THREE.ConeGeometry(0.022, 0.16, 6), down2, (k - 2) * 0.03, 0.26, 0.02 - Math.abs(k - 2) * 0.02, -0.5, 0, (k - 2) * 0.25, 1, 1, 1, head);
-  g.traverse(o => { if (o.isMesh) o.castShadow = true; });
-  g.userData.head = head; g.userData.wings = g.children.filter(o => o.userData.wing); return g;
+  return geo;
 }
-// ---- the mother cockatiel: a plump, fluffy, sitting hen (faces +z, body centre at the origin, about 0.3 tall) ----
-function featherTex(base, light, dark) {
-  return canvasTex(512, 512, (g, w, h) => {
-    g.fillStyle = base; g.fillRect(0, 0, w, h);
-    for (let y = -10; y < h + 20; y += 18) for (let x = -20; x < w + 20; x += 26) {
-      const ox = (Math.round(y / 18) % 2) * 13, cx = x + ox, gr = g.createRadialGradient(cx, y, 2, cx, y + 4, 18);
-      gr.addColorStop(0, light); gr.addColorStop(0.75, base); gr.addColorStop(1, dark);
-      g.fillStyle = gr; g.beginPath(); g.ellipse(cx, y + 6, 14, 13, 0, 0, Math.PI); g.fill();
-      g.strokeStyle = 'rgba(255,255,255,.12)'; g.lineWidth = 1; g.beginPath(); g.moveTo(cx, y - 2); g.lineTo(cx, y + 16); g.stroke();
-    }
+function surfAt(sdf, c, d, rmax) { let lo = 0, hi = rmax; for (let k = 0; k < 24; k++) { const m = (lo + hi) / 2; if (sdf(c.x + d.x * m, c.y + d.y * m, c.z + d.z * m) < 0) lo = m; else hi = m; } return c.clone().addScaledVector(d, lo); }
+function paintGeo(geo, fn) { const p = geo.attributes.position, cols = new Float32Array(p.count * 3), c = new THREE.Color(); for (let i = 0; i < p.count; i++) { fn(p.getX(i), p.getY(i), p.getZ(i), c); cols[i * 3] = c.r; cols[i * 3 + 1] = c.g; cols[i * 3 + 2] = c.b; } geo.setAttribute('color', new THREE.BufferAttribute(cols, 3)); return geo; }
+const softMat = (r = 0.62) => new THREE.MeshPhysicalMaterial({ color: 0xffffff, vertexColors: true, roughness: r, sheen: 0.25, sheenRoughness: 0.6, sheenColor: new THREE.Color(0xffffff) });
+// a smooth tapered leaf shape (wings, tail feathers): a squashed sphere pulled to a point along -y
+function leafGeo(w, l, t, tip = 0.8, seg = 32) { const g = new THREE.SphereGeometry(1, seg, seg * 0.75 | 0), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i), k = 1 - tip * Math.pow(Math.max(0, -y), 1.6) - 0.15 * Math.max(0, y); p.setXYZ(i, p.getX(i) * w * k, y * l, p.getZ(i) * t * k); } g.computeVertexNormals(); return g; }
+// smooth tapered strand for crest feathers and chick tufts
+function strandGeo(pts, r0) { const cur = new THREE.CatmullRomCurve3(pts), tg = new THREE.TubeGeometry(cur, 20, r0, 7), pa = tg.attributes.position; for (let j = 0; j < pa.count; j++) { const seg = Math.floor(j / 8) / 20, c = cur.getPointAt(Math.min(1, seg)), sc = 1 - 0.85 * seg; pa.setXYZ(j, c.x + (pa.getX(j) - c.x) * sc, c.y + (pa.getY(j) - c.y) * sc, c.z + (pa.getZ(j) - c.z) * sc); } tg.computeVertexNormals(); return tg; }
+const COCK_HEAD = new THREE.Vector3(0, 0.168, 0.052);
+function cockSdf(x, y, z) {
+  // lean the torso forward a little, like a perched bird
+  const c = Math.cos(0.3), s = Math.sin(0.3), ty = y * c - z * s, tz = y * s + z * c;
+  let d = sdE(x, ty, tz, 0, -0.012, -0.004, 0.1, 0.132, 0.1);
+  d = smin(d, sdE(x, y, z, 0, -0.02, 0.03, 0.088, 0.1, 0.082), 0.05);                     // round chest
+  d = smin(d, sdE(x, y, z, 0, 0.12, 0.028, 0.058, 0.06, 0.06), 0.06);                       // neck
+  d = smin(d, sdE(x, y, z, COCK_HEAD.x, COCK_HEAD.y, COCK_HEAD.z, 0.064, 0.066, 0.068), 0.045); // head
+  for (const sx of [-1, 1]) d = smin(d, sdE(x, y, z, sx * 0.034, 0.152, 0.083, 0.027, 0.026, 0.022), 0.02); // chubby cheeks
+  return d;
+}
+let cockGeoBase = null; const cockGeoCache = new Map();
+function cockGeo(o) {
+  const key = JSON.stringify([o.feath, o.belly, o.crown, o.face, o.cheek]); if (cockGeoCache.has(key)) return cockGeoCache.get(key);
+  if (!cockGeoBase) cockGeoBase = blobGeo(cockSdf, 0, 0.06, 0.03, 0.32, 96, 72);
+  const g = cockGeoBase.clone(), F = new THREE.Color((o.feath || ['#909297'])[0]), B = new THREE.Color((o.belly || ['#a8a9ae'])[0]), CR = new THREE.Color(o.crown || '#9d9ea3'), FY = new THREE.Color(o.face || '#f6d84e'), CH = new THREE.Color('#f07a30'), tmp = new THREE.Color();
+  paintGeo(g, (x, y, z, c) => {
+    c.copy(F).lerp(B, sstep(0.0, 0.06, z) * sstep(0.1, 0.02, y) * 0.9);                       // lighter chest and belly
+    c.multiplyScalar(0.82 + 0.18 * sstep(-0.14, 0.02, y));                                     // soft darkening underneath
+    const hx = x - COCK_HEAD.x, hy = y - COCK_HEAD.y, hz = z - COCK_HEAD.z, inHead = sstep(0.09, 0.115, y);
+    c.lerp(CR, inHead);
+    const fk = sstep(-0.005, 0.035, hz - 0.25 * hy) * sstep(0.09, 0.115, y); c.lerp(FY, fk);     // yellow mask on face and forehead
+    if (o.cheek !== false) for (const sx of [-1, 1]) { const dd = Math.hypot(x - sx * 0.05, y - 0.15, z - 0.08); c.lerp(CH, sstep(0.03, 0.017, dd)); }
   });
+  cockGeoCache.set(key, g); return g;
+}
+const EYE_M = new THREE.MeshPhysicalMaterial({ color: 0x0b0706, roughness: 0.08, clearcoat: 1, clearcoatRoughness: 0.05 }), SHINE_M = new THREE.MeshBasicMaterial({ color: 0xffffff });
+function eyeOn(parent, pos, nrm, r) {
+  const e = new THREE.Mesh(SPH, EYE_M); e.position.copy(pos).addScaledVector(nrm, -r * 0.35); e.scale.set(r, r * 1.1, r * 0.75); e.lookAt(e.position.clone().add(nrm)); parent.add(e);
+  const s = new THREE.Mesh(SPH, SHINE_M); s.position.set(-0.32, 0.38, 0.7); s.scale.setScalar(0.26); e.add(s); return e;
 }
 export function plumpCockatiel(o = {}) {
   const g = new THREE.Group();
-  const bodyTex = featherTex(...(o.feath || ['#9b9da4', '#b9bbc1', '#7c7e86'])), bellyTex = featherTex(...(o.belly || ['#b3b4b9', '#cdced2', '#97989e'])), wingTex = featherTex(...(o.wing || ['#7f8189', '#9a9ca3', '#62646b']));
-  const bodyM = std(0xfff1e2, 0.92, { map: bodyTex }), bellyM = std(0xfff3e6, 0.95, { map: bellyTex }), wingM = std(0xfff1e2, 0.85, { map: wingTex });
-  // chubby body: a big round torso, a fluffed-out chest and a soft belly
-  add(SPH, bodyM, 0, 0, -0.01, -0.35, 0, 0, 0.118, 0.13, 0.128, g);
-  add(SPH, bellyM, 0, -0.005, 0.045, -0.25, 0, 0, 0.1, 0.115, 0.09, g);
-  for (let k = 0; k < 9; k++) { const a = (k / 8 - 0.5) * 2.2; add(SPH, k % 2 ? bellyM : bodyM, Math.sin(a) * 0.085, -0.07 + (k % 3) * 0.035, 0.055 + Math.cos(a) * 0.03, 0, 0, 0, 0.05, 0.045, 0.045, g); }
-  // neck and head
-  add(SPH, bodyM, 0, 0.1, 0.03, 0, 0, 0, 0.07, 0.065, 0.07, g);
-  const head = new THREE.Group(); head.position.set(0, 0.155, 0.045); g.add(head);
-  const faceTex = canvasTex(512, 256, (c, w, h) => {
-    c.fillStyle = o.crown || '#a3a5ab'; c.fillRect(0, 0, w, h);
-    const fy = c.createRadialGradient(w * 0.25, h * 0.42, 10, w * 0.25, h * 0.42, w * 0.2); fy.addColorStop(0, o.face || '#ffe45a'); fy.addColorStop(0.7, o.face || '#f7d43e'); fy.addColorStop(1, 'rgba(247,212,62,0)');
-    c.fillStyle = fy; c.beginPath(); c.ellipse(w * 0.25, h * 0.42, w * 0.21, h * 0.4, 0, 0, 7); c.fill();
-    if (o.cheek !== false) for (const sx of [-1, 1]) { const cx = w * (0.25 + sx * 0.125), cy = h * 0.6, gr = c.createRadialGradient(cx, cy, 2, cx, cy, 30); gr.addColorStop(0, '#ff7a1a'); gr.addColorStop(0.65, '#ff8a2a'); gr.addColorStop(1, 'rgba(255,140,42,0)'); c.fillStyle = gr; c.beginPath(); c.arc(cx, cy, 30, 0, 7); c.fill(); }
-  });
-  add(new THREE.SphereGeometry(1, 40, 28), std(0xffffff, 0.85, { map: faceTex }), 0, 0, 0, 0, 0, 0, 0.074, 0.07, 0.072, head);
-  for (let k = 0; k < 6; k++) { const a = k * 1.1; add(SPH, bodyM, Math.sin(a) * 0.045, -0.02 - (k % 2) * 0.02, -0.035 + Math.cos(a) * 0.02, 0, 0, 0, 0.035, 0.03, 0.03, head); }
-  const eyeM = std(0x0a0808, 0.08, { metalness: 0.2 }), shineM = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  const body = new THREE.Mesh(cockGeo(o), softMat()); body.castShadow = body.receiveShadow = true; g.add(body);
+  const head = new THREE.Group(); head.position.copy(COCK_HEAD); g.add(head);
+  // the head group holds the face details; the head shape itself is part of the body so there are no seams
   const eyes = [];
-  for (const sx of [-1, 1]) {
-    const ex = sx * Math.sin(0.95) * 0.068, ez = Math.cos(0.95) * 0.068;
-    eyes.push(add(SPH, eyeM, ex, 0.012, ez, 0, 0, 0, 0.014, 0.016, 0.012, head));
-    eyes.push(add(SPH, shineM, ex + sx * -0.002, 0.018, ez + 0.009, 0, 0, 0, 0.004, 0.004, 0.003, head));
-    add(SPH, std(0x6f6e70, 0.9), ex, 0.027, ez - 0.002, 0.2, 0, sx * 0.25, 0.014, 0.004, 0.01, head); // little brow line of feathers
-  }
-  const beakM = std(0xb8a29a, 0.45), beakD = std(0x8c7a74, 0.5);
-  add(SPH, beakM, 0, -0.008, 0.066, 0, 0, 0, 0.022, 0.02, 0.018, head);
-  add(new THREE.ConeGeometry(0.018, 0.035, 12), beakM, 0, -0.022, 0.078, Math.PI / 2 + 0.85, 0, 0, 1, 1, 1, head);
-  add(SPH, beakD, 0, -0.03, 0.068, 0, 0, 0, 0.014, 0.008, 0.012, head);
-  for (const sx of [-1, 1]) add(SPH, std(0xd9c6be, 0.6), sx * 0.006, 0.006, 0.071, 0, 0, 0, 0.003, 0.003, 0.003, head); // nostrils on the cere
-  // the crest: long, elegant, curling back; yellow at the base fading to grey at the tips
-  const crestY = std(o.crestA ?? 0xf3d34a, 0.7), crestG = std(o.crestB ?? 0xc9c07a, 0.75);
-  // the crest sits on a hinge at its base: raised when excited, laid flat when cross or tired
+  for (const sx of [-1, 1]) { const d = new THREE.Vector3(sx * Math.sin(0.95), 0.18, Math.cos(0.95)).normalize(), p = surfAt(cockSdf, COCK_HEAD, d, 0.2), n = p.clone().sub(COCK_HEAD).normalize(); eyes.push(eyeOn(head, p.sub(COCK_HEAD), n, 0.0125)); }
+  // small rounded beak, curving down to a soft hook
+  const bp = surfAt(cockSdf, COCK_HEAD, new THREE.Vector3(0, -0.2, 1).normalize(), 0.2).sub(COCK_HEAD), beakM = new THREE.MeshPhysicalMaterial({ color: o.beak ?? 0xb4a6a2, roughness: 0.35, clearcoat: 0.6 });
+  const upper = new THREE.Mesh(strandGeo([V3(0, 0.004, -0.004), V3(0, 0.002, 0.012), V3(0, -0.01, 0.022), V3(0, -0.024, 0.02)], 0.0175), beakM); upper.position.copy(bp).add(V3(0, 0.002, -0.006)); upper.scale.set(1.0, 0.82, 0.82); head.add(upper);
+  const lower = new THREE.Mesh(SPH, beakM); lower.position.copy(bp).add(V3(0, -0.012, -0.004)); lower.scale.set(0.009, 0.006, 0.008); head.add(lower);
+  // the crest: a few long, clean, curving feathers, yellow fading to grey at the tips
+  const crA = new THREE.Color(o.crestA ?? 0xf3d54e), crB = new THREE.Color(o.crestB ?? 0xbdb68e);
   const crest = new THREE.Group(); crest.position.set(0, 0.045, 0.045); head.add(crest);
-  for (let i = 0; i < 8; i++) {
-    const dx = (i - 3.5) * 0.007, f = Math.abs(i - 3.5) / 3.5, L = 1 - f * 0.35;
-    const cur = new THREE.CatmullRomCurve3([V3(dx, 0.045, 0.045), V3(dx * 1.2, 0.1 * L, 0.05), V3(dx * 1.6, 0.16 * L, 0.02), V3(dx * 2, 0.19 * L, -0.03 * L), V3(dx * 2.2, 0.185 * L, -0.07 * L)]);
-    const tg = new THREE.TubeGeometry(cur, 24, 0.0065, 6); const pa = tg.attributes.position;
-    // taper each feather towards the tip
-    for (let j = 0; j < pa.count; j++) { const seg = Math.floor(j / 7) / 24, p = cur.getPointAt(Math.min(1, seg)), sc = 1 - 0.85 * seg; pa.setXYZ(j, p.x + (pa.getX(j) - p.x) * sc, p.y + (pa.getY(j) - p.y) * sc, p.z + (pa.getZ(j) - p.z) * sc); }
-    tg.translate(0, -0.045, -0.045); tg.computeVertexNormals(); add(tg, i % 3 === 1 ? crestG : crestY, 0, 0, 0, 0, 0, 0, 1, 1, 1, crest);
+  const crestM = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.55 });
+  for (let i = 0; i < 7; i++) {
+    const t = i / 6 - 0.5, dx = t * 0.03, L = 1 - Math.abs(t) * 0.5, bk = i % 2 ? 0.012 : 0;
+    const geo = strandGeo([V3(dx * 0.4, 0.015, 0.02 - bk), V3(dx * 0.8, 0.09 * L, 0.03 - bk), V3(dx, 0.16 * L, 0.0 - bk), V3(dx * 1.1, 0.19 * L, -0.045 * L - bk), V3(dx * 1.1, 0.18 * L, -0.07 * L - bk)], 0.0075);
+    paintGeo(geo, (x, y, z, c) => c.copy(crA).lerp(crB, sstep(0.09, 0.18, y))); geo.translate(0, -0.045, -0.045);
+    const m = new THREE.Mesh(geo, crestM); m.castShadow = true; crest.add(m);
   }
-  // folded wings on hinges, so she can open them; each has a white shoulder patch and long primaries
-  const patchM = std(0xf6f4ee, 0.85), primM = std(o.prim ?? 0x5e6068, 0.75, { side: THREE.DoubleSide });
+  // smooth folded wings with the white shoulder patch and darker flight-feather tips
+  const W0 = new THREE.Color((o.wing || ['#7c7e86'])[0]), PR = new THREE.Color(o.prim ?? 0x55575f), WH = new THREE.Color(0xf4f2ec);
+  const wingGeo = paintGeo(leafGeo(0.03, 0.125, 0.07, 0.85), (x, y, z, c) => { c.copy(W0).lerp(PR, sstep(-0.02, -0.1, y)); const pk = sstep(0.0, 0.025, y) * sstep(0.085, 0.055, y) * sstep(-0.035, 0.0, z) * sstep(0.008, 0.016, Math.abs(x)); c.lerp(WH, pk * 0.95); });
   const wings = [];
   for (const sx of [-1, 1]) {
-    const piv = new THREE.Group(); piv.position.set(sx * 0.1, 0.07, 0.0); g.add(piv);
-    add(SPH, wingM, sx * 0.012, -0.06, -0.04, 0.55, 0, sx * 0.08, 0.035, 0.11, 0.07, piv);
-    add(SPH, patchM, sx * 0.04, -0.05, -0.05, 0.55, 0, sx * 0.08, 0.01, 0.04, 0.035, piv);
-    for (let k = 0; k < 5; k++) add(SPH, primM, sx * (0.008 + k * 0.003), -0.12 - k * 0.012, -0.1 - k * 0.012, 0.9, 0, sx * 0.05, 0.016, 0.085, 0.012, piv);
+    const piv = new THREE.Group(); piv.position.set(sx * 0.08, 0.085, 0.012); g.add(piv);
+    const w = new THREE.Mesh(wingGeo, softMat(0.55)); w.position.set(sx * 0.006, -0.075, -0.045); w.rotation.set(0.6, sx * 0.08, sx * -0.04); w.castShadow = true; piv.add(w);
     wings.push({ piv, sx });
   }
-  // long, graceful tail
-  const tailM = std(o.tail ?? 0x6a6c73, 0.8, { side: THREE.DoubleSide });
-  for (let k = 0; k < 5; k++) { const a = (k - 2) * 0.09; add(SPH, tailM, Math.sin(a) * 0.05, -0.07 - Math.abs(k - 2) * 0.005, -0.2 - (2 - Math.abs(k - 2)) * 0.025, 1.15, a, 0, 0.022, 0.15 - Math.abs(k - 2) * 0.02, 0.008, g); }
-  g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  // long, smooth, tapered tail
+  const tailGeo = paintGeo(leafGeo(0.028, 0.15, 0.007, 0.85), (x, y, z, c) => c.copy(new THREE.Color(o.tail ?? 0x5d5f67)).multiplyScalar(0.85 + 0.15 * sstep(-0.1, 0.1, y)));
+  for (let k = -1; k <= 1; k++) { const t = new THREE.Mesh(tailGeo, softMat(0.55)); t.position.set(k * 0.014, -0.13, -0.11 + Math.abs(k) * 0.01); t.rotation.set(1.0, k * 0.15, 0); t.scale.y = 1 - Math.abs(k) * 0.15; t.castShadow = true; g.add(t); }
   g.userData = { wings, head, crest, eyes };
   return g;
+}
+const CHICK_HEAD = new THREE.Vector3(0, 0.7, 0.06);
+function chickSdf(x, y, z) {
+  let d = sdE(x, y, z, 0, 0.32, 0, 0.33, 0.31, 0.35);
+  d = smin(d, sdE(x, y, z, 0, CHICK_HEAD.y, CHICK_HEAD.z, 0.255, 0.245, 0.255), 0.14);
+  for (const sx of [-1, 1]) d = smin(d, sdE(x, y, z, sx * 0.12, 0.66, 0.2, 0.09, 0.08, 0.07), 0.06);
+  return d;
+}
+let chickGeoC = null;
+export function chick() {
+  // a fluffy cockatiel chick: one round, soft shape, pale yellow down with a warm pinkish tummy, big glossy eyes
+  const g = new THREE.Group();
+  if (!chickGeoC) { chickGeoC = blobGeo(chickSdf, 0, 0.45, 0.03, 0.8, 72, 54); const Y = new THREE.Color('#f9e48c'), Yd = new THREE.Color('#efcf6a'), P = new THREE.Color('#f6c9b0');
+    paintGeo(chickGeoC, (x, y, z, c) => { c.copy(Yd).lerp(Y, sstep(0.05, 0.5, y)); c.lerp(P, sstep(0.05, 0.25, z) * sstep(0.55, 0.3, y) * 0.8); }); }
+  const body = new THREE.Mesh(chickGeoC, softMat(0.75)); body.castShadow = true; body.receiveShadow = true; g.add(body);
+  const pinkM = std(0xf0a894, 0.55), wingGeo = paintGeo(leafGeo(0.06, 0.15, 0.11, 0.5, 20), (x, y, z, c) => c.set('#f3d878'));
+  for (const sx of [-1, 1]) { const w = new THREE.Mesh(wingGeo, softMat(0.75)); w.position.set(sx * 0.31, 0.37, -0.03); w.rotation.set(0.3, 0, sx * 0.5); w.userData.wing = sx; w.castShadow = true; g.add(w);
+    for (let t = 0; t < 3; t++) add(new THREE.CylinderGeometry(0.02, 0.013, 0.11, 8), pinkM, sx * 0.12 + (t - 1) * 0.035 * sx, 0.03, 0.08 + (t === 1 ? 0.04 : 0), 1.3, (t - 1) * 0.5, 0, 1, 1, 1, g);
+    add(new THREE.CylinderGeometry(0.032, 0.032, 0.1, 8), pinkM, sx * 0.12, 0.08, 0.02, 0, 0, 0, 1, 1, 1, g); }
+  const head = new THREE.Group(); head.position.copy(CHICK_HEAD); g.add(head);
+  for (const sx of [-1, 1]) { const d = new THREE.Vector3(sx * 0.62, 0.22, 0.75).normalize(), p = surfAt(chickSdf, CHICK_HEAD, d, 0.6), n = p.clone().sub(CHICK_HEAD).normalize(); eyeOn(head, p.sub(CHICK_HEAD), n, 0.055); }
+  const beakM = new THREE.MeshPhysicalMaterial({ color: 0xe9c6b4, roughness: 0.35, clearcoat: 0.5 }), bp = surfAt(chickSdf, CHICK_HEAD, new THREE.Vector3(0, -0.25, 1).normalize(), 0.6).sub(CHICK_HEAD);
+  const up = new THREE.Mesh(strandGeo([V3(0, 0.01, -0.02), V3(0, 0.005, 0.04), V3(0, -0.03, 0.075), V3(0, -0.07, 0.07)], 0.05), beakM); up.position.copy(bp); up.scale.set(1.2, 1, 1); head.add(up);
+  // soft tuft of down on top: the first hint of a crest
+  const tuftM = new THREE.MeshStandardMaterial({ color: 0xfbe794, roughness: 0.8 });
+  for (let k = 0; k < 5; k++) { const t = k / 4 - 0.5, m = new THREE.Mesh(strandGeo([V3(t * 0.06, 0, 0), V3(t * 0.08, 0.07, 0.01), V3(t * 0.12, 0.13, -0.03), V3(t * 0.14, 0.15, -0.08)], 0.025), tuftM); m.position.set(0, 0.2, 0.0); head.add(m); }
+  g.userData.head = head; g.userData.wings = g.children.filter(o => o.userData.wing); return g;
 }
 // ---- rival karts: a rounded racing kart with a plump cockatiel driver of a given colour variety ----
 const BIRD_VARIETIES = {

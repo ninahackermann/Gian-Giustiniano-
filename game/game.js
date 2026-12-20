@@ -469,7 +469,7 @@ function botLife(b, ud, dt, m, tz, uv, gap) {
   if (ud.head) { ud.head.rotation.y = L.yaw; ud.head.rotation.z = L.tilt + Math.sin(T * 10) * 0.15 * tz; ud.head.rotation.x = -0.1 * tz + 0.12 * m; }
   // smooth blink: the eyelid closes and opens over 0.14 s; squeezed shut while spinning after a hit
   const eyeT = b.hit > 0 ? 0.15 : L.bk > 0 ? 0.15 + 0.85 * Math.abs(L.bk / 0.07 - 1) : 1;
-  if (ud.eyes) for (const e of ud.eyes) e.scale.y += (eyeT - e.scale.y) * (1 - Math.exp(-dt * 30));
+  if (ud.eyes) for (const e of ud.eyes) { const s0 = e.userData.sy ??= e.scale.y; e.scale.y += (s0 * eyeT - e.scale.y) * (1 - Math.exp(-dt * 30)); }
   if (ud.crest) ud.crest.rotation.x = lerp(ud.crest.rotation.x, b.hit > 0 || b.stun > 0 ? -0.9 : m > 0 ? -0.75 : tz > 0 || L.flap > 0 ? 0.4 : 0.03 + 0.06 * Math.sin(T * 2 + b.k), 1 - Math.exp(-dt * 10));
   bd.rotation.z += L.lean;
   if (L.flap > 0) for (const w of ud.wings) w.piv.rotation.z += w.sx * 0.8 * Math.abs(Math.sin(T * 26)) * (L.flap / 0.7);
@@ -764,7 +764,7 @@ $('again').onclick = () => { const d = dailyRun; resetRace(false); if (d) showSc
 $('rGarage').onclick = () => { resetRace(true); showScreen('garage'); };
 // ---------- ghost of the best time: a see-through copy of the car replays the record run ----------
 let ghost = null, gRec = [], gPlay = null, gT = 0, gJ = 0, gShown = 0;
-const ghostKey = () => 'pulli_ghost1_' + meta.routeKey(goalSec, THEME);
+const ghostKey = () => 'pulli_ghost2_' + meta.routeKey(goalSec, THEME);
 function makeGhost() { const g = car.clone(true), mat = new THREE.MeshBasicMaterial({ color: 0xaeeaff, transparent: true, opacity: 0.3, depthWrite: false });
   g.traverse(o => { if (o.isMesh) { o.material = mat; o.castShadow = o.receiveShadow = false; } if (o.isSprite || o.isPoints || o.isLight) o.visible = false; }); g.renderOrder = 2; scene.add(g); return g; }
 function startGhost() { gRec = []; gT = 0; gJ = 0; try { gPlay = JSON.parse(localStorage.getItem(ghostKey()) || 'null'); } catch (e) { gPlay = null; } if (gPlay && !ghost) ghost = makeGhost(); if (ghost) ghost.visible = false; $('ghostD').textContent = ''; }
@@ -915,7 +915,11 @@ function vortexLift(dt) {
 function volGlide(dt) {
   const p = st.glidePitch || 0, late = sstep(volS0 + 860, volS0 + 940, st.s), over = st.s > volRS + 30;
   // after the last updraft the air gets heavier and the glider comes down towards the nest: dive (finger down) to land short, nose up to stretch
-  let tv = p > 0 ? -2.4 - 4.6 * late + p * (1.25 + 2.2 * late) : -2.4 - 4.6 * late + p * 9;
+  // follow the air like a real glider: pulling up (finger down) trades speed for height, so you really climb for a moment;
+  // diving (finger up) loses height but builds the speed you need for the next climb
+  const energy = sstep(29, 40, st.v);
+  let tv = -2.0 - 4.4 * late + (p > 0 ? p * (1.5 + 5.5 * energy) * (1 - 0.55 * late) : p * 9);
+  if (Math.abs(p) < 0.15) st.v += (42 - st.v) * (1 - Math.exp(-dt * 0.35));
   if (late) st.v += (Math.max(34, Math.min(st.v, 44)) - st.v) * (1 - Math.exp(-dt * 1.5));
   if (over) tv = -14;
   // flare: just above the edge, nose up keeps you floating about one more second (bleeding speed)
@@ -1127,7 +1131,7 @@ function frame(now) {
   if (st.glide && !st.glideUp && st.hopV <= 0) st.glideUp = true;
   if (st.glide && st.glideUp) {
     // glide control: finger down (or arrow down) = nose up and climb, finger up = dive and gain speed
-    const pin = clamp(-tp.pitch + (keys.ArrowUp || keys.KeyW ? 1 : 0) - (keys.ArrowDown || keys.KeyS ? 1 : 0), -1, 1); // finger (or arrow) up = nose up
+    const pin = clamp(tp.pitch + (keys.ArrowDown || keys.KeyS ? 1 : 0) - (keys.ArrowUp || keys.KeyW ? 1 : 0), -1, 1); // like a glider's control bar: finger (or arrow) down = nose up and climb, up = dive
     st.glidePitch = lerp(st.glidePitch || 0, pin, 1 - Math.exp(-dt * (VOLO() ? 5 : 6)));
     let tv0 = st.glidePitch > 0 ? -1.4 + st.glidePitch * 7 * sstep(14, 9, st.hopY) : -1.4 + st.glidePitch * 8;
     // flare: close to the ground, finger up keeps the glider floating about one second more
@@ -1169,7 +1173,9 @@ function frame(now) {
     if (Math.abs(it.s - st.s) > 90) continue;
     if (it.kind === 'ramp') {
       const d = st.s - it.s;
-      const inW = Math.abs(st.u - it.u) < it.W / 2 + 0.3;
+      const inW = Math.abs(st.u - it.u) < it.W / 2 + 0.9;
+      // coming down onto the ramp from a hop or a jump: land ON its surface, never inside it
+      if (d >= 0 && d < it.L && inW && st.air && !VOLO() && st.hopY <= it.H * d / it.L + 0.05 && st.hopV <= 0) { st.air = false; st.glide = false; st.crest = false; st.hopY = 0; st.hopV = 0; }
       if (d >= 0 && d < it.L && !st.air && inW) { st.rampY = it.H * d / it.L; st.rampA = Math.atan2(it.H, it.L); onRamp = true; }
       else if (d >= it.L && d < it.L + 12 && !it.used && !st.air && st.rampY > 0.4 * it.H) { it.used = true; launch(it); }
       continue;
@@ -1194,6 +1200,7 @@ function frame(now) {
     }
   }
   if (!onRamp) st.rampY = 0;
+  if (volFallT < 0 && onRamp) { carW.y = st.y + st.hopY + st.rampY; car.position.y = carW.y; } // the ramp height of this frame, not the previous one
   padTex.offset.y = (T * 1.6) % 1; rampTex.offset.y = (-T * 1.2) % 1; glideTex.offset.y = (-T * 0.9) % 1;
   boxMat.color.setHSL((T * 0.15) % 1, 0.6, 0.85);
   updateRoll(dt); updateFlies(dt); updateEffects(dt); updateRival(dt); updateEggs(dt); updateSea(dt); updatePops(dt); if ((T * 4 | 0) !== renderHint.k) { renderHint.k = T * 4 | 0; renderHint(); }
@@ -1356,4 +1363,4 @@ function frame(now) {
 }
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 requestAnimationFrame(frame);
-window.__game = { sky: () => vortices.map(v => [v.s, v.u]).concat(volRS ? [[volRS, 0]] : []), volRes: () => volRes, tour: () => romaLayout(), rv, bots, throwEggAt: b => throwEggAt(b), setIbisco: x => { ibiscoT = x; }, bench: () => { const t0 = performance.now(); for (let c = 40; c < 48; c++) buildChunk(c, extras); return ((performance.now() - t0) / 8).toFixed(1); }, give: id => { slots = [ITEMS.find(x => x.id === id), null, null]; renderSlots(); }, step: d => { if (phase === 'count') updateCount(d); else updateRocket(d); }, countT: () => countT, chunks, audio: () => ({ ac: AC && AC.state, song: music && music.name }), bump: d => { if (phase === 'finish') finishT += d; }, finT: () => finishT, st, keys, tp, useItem, startRoll, startFrenzy: () => { rollRes = [ITEMS[0], ITEMS[0], ITEMS[0]]; startFrenzy(); }, finishNow: () => finish(), tele: s => { st.s = s; st.glide = false; st.air = false; st.crest = false; st.hopY = 0; st.hopV = 0; st.vrPrev = undefined; firstCam = true; updateChunks(true); }, rvSet: o => Object.assign(rv, o), setTs: x => { window.__ts = x; }, frenzy: () => frenzyT, slots: () => slots, sGoal: () => sGoal, setGoal: s => { goalSec = s; }, setCam: m => { camMode = m; }, start: () => $('go').click(), phase: () => phase, track: t => switchTrack(t), introT: () => introT, touches, turn: () => { turnTimer = 0; }, driver, passenger };
+window.__game = { scene, THREE, groundAt, worldAt, roadY, car, chunksMap: chunks, updateChunks: () => updateChunks(true), sky: () => vortices.map(v => [v.s, v.u]).concat(volRS ? [[volRS, 0]] : []), volRes: () => volRes, tour: () => romaLayout(), rv, bots, throwEggAt: b => throwEggAt(b), setIbisco: x => { ibiscoT = x; }, bench: () => { const t0 = performance.now(); for (let c = 40; c < 48; c++) buildChunk(c, extras); return ((performance.now() - t0) / 8).toFixed(1); }, give: id => { slots = [ITEMS.find(x => x.id === id), null, null]; renderSlots(); }, step: d => { if (phase === 'count') updateCount(d); else updateRocket(d); }, countT: () => countT, chunks, audio: () => ({ ac: AC && AC.state, song: music && music.name }), bump: d => { if (phase === 'finish') finishT += d; }, finT: () => finishT, st, keys, tp, useItem, startRoll, startFrenzy: () => { rollRes = [ITEMS[0], ITEMS[0], ITEMS[0]]; startFrenzy(); }, finishNow: () => finish(), tele: s => { st.s = s; st.glide = false; st.air = false; st.crest = false; st.hopY = 0; st.hopV = 0; st.vrPrev = undefined; firstCam = true; updateChunks(true); }, rvSet: o => Object.assign(rv, o), setTs: x => { window.__ts = x; }, frenzy: () => frenzyT, slots: () => slots, sGoal: () => sGoal, setGoal: s => { goalSec = s; }, setCam: m => { camMode = m; }, start: () => $('go').click(), phase: () => phase, track: t => switchTrack(t), introT: () => introT, touches, turn: () => { turnTimer = 0; }, driver, passenger };

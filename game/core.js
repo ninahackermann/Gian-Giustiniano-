@@ -34,7 +34,11 @@ export const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 
 export const DS = 4;
 export const PX = [0], PZ = [0], PH = [0];
 // more, livelier bends (kart-track style) while the overall heading stays bounded, so the road never folds back on itself
-const coastK = s => 0.0030 * Math.sin(s * 0.0041 + 0.6) + 0.0046 * Math.sin(s * 0.0105 + 2.1) + 0.0036 * Math.sin(s * 0.023) + 0.0014 * Math.sin(s * 0.047 + 1.0);
+// winding S-bends where the road climbs the hills (whole periods, so the general direction of the coast does not change)
+function hillBends(s) { const c = s - Math.floor(s / 2400) * 2400;
+  return 0.0075 * Math.sin((c - 140) / 160 * Math.PI * 2) * sstep(140, 175, c) * sstep(460, 425, c)
+    + 0.0085 * Math.sin((c - 720) / 240 * Math.PI * 2) * sstep(720, 760, c) * sstep(1440, 1400, c); }
+const coastK = s => 0.0030 * Math.sin(s * 0.0041 + 0.6) + 0.0046 * Math.sin(s * 0.0105 + 2.1) + 0.0036 * Math.sin(s * 0.023) + 0.0014 * Math.sin(s * 0.047 + 1.0) + (s > 60 ? hillBends(s) : 0);
 // Visita Roma is laid out like a kart city course: each straight points right at a monument, then a 90° bend
 // turns around it (start of bend, +1 = left / -1 = right). R = bend radius, ramps of RB_A metres in and out.
 export const ROMA_BENDS = [[300, -1], [800, 1], [1200, -1], [1600, 1], [2330, -1], [2760, 1], [3170, -1], [3540, 1], [4420, -1]];
@@ -64,7 +68,7 @@ function cliffLift(s) { const ci = Math.round((s - 74) / 160); if (!chasmChunk(c
 const bump = (x, c, r) => { const t = (x - c) / r; if (Math.abs(t) >= 1) return 0; const b = 1 - t * t; return b * b; };
 export function duneK(s) { if (THEME === 'roma') return 0; const c = s - Math.floor(s / 2400) * 2400; return sstep(2080, 2120, c) * sstep(2420, 2380, c); }
 export function hillY(s) { const n = Math.floor(s / 2400), c = s - n * 2400;
-  let y = (n ? 15 : 12) * bump(c, 300, 175);
+  let y = (n ? 20 : 16) * bump(c, 300, 175);
   const H = 38 + 6 * ((n * 5) % 3);
   y += H * sstep(760, 960, c) * (1 - sstep(1090, 1440, c)) + 5 * bump(c, 1000, 34) + 4 * bump(c, 1185, 30) + 4 * bump(c, 1315, 30);
   for (const d of [2140, 2215, 2290, 2365]) y += 4.2 * bump(c, d, 30);
@@ -76,13 +80,13 @@ const coastY = s => { const d = seaDip(s); return (coastBase(s) + hillY(s)) * (1
 const bell = (s, c, r) => { const x = (s - c) / r; if (Math.abs(x) >= 1) return 0; const b = 1 - x * x; return b * b; };
 const ramp = (s, a, b) => clamp((s - a) / (b - a), 0, 1);
 const romaY = s => 20 + 12 * ramp(s, 600, 670) - 12 * sstep(1000, 1150, s) + 16 * ramp(s, 1450, 1530) - 16 * ramp(s, 2170, 2260)
-  + 3 * bell(s, 2560, 30) + 3 * bell(s, 2655, 30) + 2.5 * bell(s, 3450, 70) + 14 * ramp(s, 3760, 3830) - 14 * ramp(s, 3930, 4000);
+  + 3 * bell(s, 2560, 30) + 3 * bell(s, 2655, 30) + 14 * ramp(s, 3760, 3830) - 14 * ramp(s, 3930, 4000);
 // up the Cordonata to the Campidoglio, up the Spanish Steps, DOWN the Pincio ramps, up and DOWN the Gianicolo
 export const STAIRS = [[600, 670], [1450, 1530], [2170, 2260], [3760, 3830], [3930, 4000]];
 export const TIBER = [3412, 3488]; // the river under Ponte Sant'Angelo
 // tunnels: a rock gallery on the climb of every headland (coast), a gallery under the Campidoglio (Rome)
 export function tunnelsIn(a, b) { if (THEME === 'roma') return [[1005, 1105]].filter(t => t[1] > a && t[0] < b);
-  const out = []; for (let n = Math.floor(a / 2400) - 1; n <= Math.floor(b / 2400) + 1; n++) { const t = [n * 2400 + 820, n * 2400 + 945]; if (n >= 0 && t[1] > a && t[0] < b) out.push(t); } return out; }
+  return []; } // coast: no galleries any more, the road climbs OVER the headland
 export const inTunnel = (s, pad = 0) => tunnelsIn(s - pad, s + pad).length > 0;
 // turns a colour texture into a matching normal map (bright = high), so cobbles, bricks and rock catch the light
 export function normalFrom(tex, k = 2.5) {

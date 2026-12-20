@@ -4,11 +4,11 @@
 //  - driver level (XP = race score), feathers to spend in the garage (paints and trails)
 //  - daily challenge with a streak, achievements, golden feathers hidden on each route, best score per route
 import * as THREE from 'three';
-import { paint, driver, passenger, wearCostume, toonAll } from './actors.js';
+import { paint, driver, passenger, wearCostume, toonAll, setKart } from './actors.js';
 const $ = id => document.getElementById(id);
 const KEY = 'pulli_profile';
 const today = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-const P = Object.assign({ xp: 0, lvl: 1, piume: 0, owned: ['platino', 'nessuna'], paint: 'platino', trail: 'nessuna', hat: 'nessuno', cos: 'calopsita', cosM: 'base', ach: {}, miss: {}, best: {}, gold: {}, rare: {}, daily: {}, streak: 0, lastDaily: '',
+const P = Object.assign({ xp: 0, lvl: 1, piume: 0, owned: ['platino', 'nessuna'], paint: 'platino', trail: 'nessuna', hat: 'nessuno', cos: 'calopsita', cosM: 'base', kart: 'spider', ach: {}, miss: {}, best: {}, gold: {}, rare: {}, daily: {}, streak: 0, lastDaily: '',
   stats: { races: 0, wins: 0, millet: 0, drifts: 0, ultra: 0, hits: 0, tricks: 0, glides: 0, perfect: 0, five: 0, roma: 0, marathon: 0, buys: 0, clean: 0 } }, JSON.parse(localStorage.getItem(KEY) || '{}'));
 P.stats = Object.assign({ races: 0, wins: 0, millet: 0, drifts: 0, ultra: 0, hits: 0, tricks: 0, glides: 0, perfect: 0, five: 0, roma: 0, marathon: 0, buys: 0, clean: 0 }, P.stats);
 const save = () => localStorage.setItem(KEY, JSON.stringify(P));
@@ -172,6 +172,14 @@ export const COSM = [
   { id: 'impiegato', name: 'Completo e occhiali', icon: '👔', cost: 0, lvl: 1 },
   { id: 'stregone', name: 'Stregone bendato', icon: '🕶️', cost: 0, lvl: 1 },
 ];
+// karts: original designs modelled in Blender (free for now, to try them out)
+export const KARTS = [
+  { id: 'spider', name: 'PULLI Spider', icon: '🚗', cost: 0, lvl: 1 },
+  { id: 'freccia', name: 'Freccia Laguna', icon: '🏎️', cost: 0, lvl: 1 },
+  { id: 'cocco', name: 'Cocco Buggy', icon: '🥥', cost: 0, lvl: 1 },
+  { id: 'gelato', name: 'Gelato Retrò', icon: '🍦', cost: 0, lvl: 1 },
+];
+export function applyKart(done) { setKart(KARTS.some(k => k.id === P.kart) ? P.kart : 'spider', done); }
 export function applyCostume() { if (passenger && passenger.outfitG) wearCostume(passenger, COS.some(c => c.id === P.cos) ? P.cos : 'calopsita'); if (driver && driver.outfitG) wearCostume(driver, COSM.some(c => c.id === P.cosM) ? P.cosM : 'base'); applyHat(); }
 const worn = [];
 export function applyHat() {
@@ -247,7 +255,7 @@ export function finishRun({ pos, stars, seeds, time, flown, nested, dist }) {
     daily.streak = P.streak; }
   // XP and levels (each level up gives feathers)
   const lvl0 = P.lvl, xp0 = P.xp; P.xp += total; const ups = [];
-  while (P.xp >= xpNeed(P.lvl)) { P.xp -= xpNeed(P.lvl); P.lvl++; const r = 100 + 25 * P.lvl; gain += r; ups.push({ lvl: P.lvl, r, unlock: [...PAINTS, ...TRAILS, ...HATS, ...COS, ...COSM].filter(x => x.lvl === P.lvl).map(x => x.name) }); }
+  while (P.xp >= xpNeed(P.lvl)) { P.xp -= xpNeed(P.lvl); P.lvl++; const r = 100 + 25 * P.lvl; gain += r; ups.push({ lvl: P.lvl, r, unlock: [...KARTS, ...PAINTS, ...TRAILS, ...HATS, ...COS, ...COSM].filter(x => x.lvl === P.lvl).map(x => x.name) }); }
   P.piume += gain;
   const ach = checkAch(run);
   save();
@@ -336,7 +344,7 @@ export function renderRouteInfo(sec, track) {
 }
 let gTab = 'paint';
 export function renderGarage() {
-  const items = gTab === 'paint' ? PAINTS : gTab === 'hat' ? HATS : gTab === 'cos' ? COS : gTab === 'cosm' ? COSM : TRAILS, sel = gTab === 'paint' ? P.paint : gTab === 'hat' ? P.hat : gTab === 'cos' ? P.cos : gTab === 'cosm' ? P.cosM : P.trail;
+  const items = gTab === 'kart' ? KARTS : gTab === 'paint' ? PAINTS : gTab === 'hat' ? HATS : gTab === 'cos' ? COS : gTab === 'cosm' ? COSM : TRAILS, sel = gTab === 'kart' ? P.kart : gTab === 'paint' ? P.paint : gTab === 'hat' ? P.hat : gTab === 'cos' ? P.cos : gTab === 'cosm' ? P.cosM : P.trail;
   $('gPiume').textContent = '🪶 ' + fmtN(P.piume) + ' · Liv. ' + P.lvl;
   for (const b of document.querySelectorAll('#s4 .tabs button')) b.classList.toggle('sel', b.dataset.tab === gTab);
   $('gGrid').innerHTML = items.map(it => { const own = P.owned.includes(gTab + ':' + it.id) || it.cost === 0, lock = P.lvl < it.lvl;
@@ -346,7 +354,7 @@ export function renderGarage() {
     const it = items.find(x => x.id === b.dataset.id), tag = gTab + ':' + it.id, own = P.owned.includes(tag) || it.cost === 0;
     if (!own) { if (P.lvl < it.lvl) { toast('Si sblocca al livello ' + it.lvl, '#c8443a'); return; } if (P.piume < it.cost) { toast('Servono ancora ' + (it.cost - P.piume) + ' 🪶', '#c8443a'); return; }
       P.piume -= it.cost; P.owned.push(tag); P.stats.buys++; checkAch(); toast('Sbloccato: ' + it.name + '!'); }
-    if (gTab === 'paint') { P.paint = it.id; applyPaint(); } else if (gTab === 'hat') { P.hat = it.id; applyHat(); } else if (gTab === 'cos') { P.cos = it.id; applyCostume(); } else if (gTab === 'cosm') { P.cosM = it.id; applyCostume(); } else P.trail = it.id;
+    if (gTab === 'kart') { P.kart = it.id; applyKart(ok => { if (!ok) toast('Kart non caricato, riprova', '#c8443a'); }); } else if (gTab === 'paint') { P.paint = it.id; applyPaint(); } else if (gTab === 'hat') { P.hat = it.id; applyHat(); } else if (gTab === 'cos') { P.cos = it.id; applyCostume(); } else if (gTab === 'cosm') { P.cosM = it.id; applyCostume(); } else P.trail = it.id;
     save(); renderGarage(); garageHook && garageHook(gTab);
   };
 }
@@ -384,4 +392,4 @@ export function renderResults(R) {
   [...el.querySelectorAll('.rMiss div')].forEach((d, i) => setTimeout(() => d.classList.add('in'), D + 250 * i));
   setTimeout(() => { const i = $('rXpI'); if (i) i.style.width = (R.ups.length ? 100 : Math.min(100, 100 * (R.xp0 + R.total) / need)) + '%'; }, D + 800);
 }
-applyPaint(); applyHat(); applyCostume();
+applyPaint(); applyHat(); applyCostume(); if (P.kart && P.kart !== 'spider') applyKart();

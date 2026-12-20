@@ -76,6 +76,41 @@ def hexc(h):
     return tuple(lin(int(h[i:i + 2], 16) / 255) for i in (1, 3, 5))
 def mix(a, b, t): t = max(0, min(1, t)); return tuple(lerp(a[i], b[i], t) for i in range(3))
 
+# ---------------------------------------------------------------- head (unit size: the game scales it to the head ellipsoid; UVs as three.js SphereGeometry, so the painted face lands right)
+def head():
+    W, H = 64, 48
+    bm = bmesh.new(); uvl = bm.loops.layers.uv.new('UVMap'); V = {}
+    def shape(u, v):
+        ph, th = u * 2 * math.pi, v * math.pi
+        x, y, z = -math.cos(ph) * math.sin(th), math.cos(th), math.sin(ph) * math.sin(th)
+        lat = math.asin(max(-1, min(1, y))); lon = math.atan2(x, z)            # lon 0 = front (+z)
+        front = max(0.0, math.cos(lon)); side = abs(math.sin(lon))
+        k = 1.0
+        k += 0.085 * math.exp(-((lat + 0.42) / 0.3) ** 2) * math.exp(-((abs(lon) - 0.85) / 0.5) ** 2)   # full round cheeks
+        k += 0.03 * math.exp(-((lat - 0.32) / 0.3) ** 2) * front                                        # a soft rounded forehead
+        k -= 0.05 * math.exp(-((lat + 0.95) / 0.32) ** 2) * side                                        # the jaw tucks in under the cheeks
+        k += 0.02 * math.exp(-((lat + 0.85) / 0.18) ** 2) * front ** 4                                   # a small round chin
+        k += 0.035 * math.exp(-((lat - 0.1) / 0.5) ** 2) * max(0.0, -math.cos(lon))                      # a fuller back of the head
+        k -= 0.035 * max(0.0, lat - 0.6)                                                                 # a slightly narrower crown
+        zf = 1.0 - 0.035 * front ** 3 * math.exp(-((lat - 0.0) / 0.45) ** 2)                             # the face is a touch flatter
+        return x * k, y * (1 - 0.03 * max(0, -y)), z * k * zf
+    for iy in range(H + 1):
+        for ix in range(W):
+            if (iy == 0 or iy == H) and ix > 0: V[(ix, iy)] = V[(0, iy)]; continue
+            V[(ix, iy)] = bm.verts.new(G(*shape(ix / W, iy / H)))
+    for iy in range(H):
+        for ix in range(W):
+            a, b, c, d = (ix, iy), (ix, iy + 1), (ix + 1, iy + 1), (ix + 1, iy)
+            corners = [a, b, c, d]
+            if iy == 0: corners = [a, b, c]
+            elif iy == H - 1: corners = [a, b, d]
+            vs = [V[(cx % W, cy)] for cx, cy in corners]
+            try: f = bm.faces.new(vs)
+            except ValueError: continue
+            for lp, (cx, cy) in zip(f.loops, corners): lp[uvl].uv = (cx / W, 1 - cy / H)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    me = bpy.data.meshes.new('head'); bm.to_mesh(me); bm.free(); o = link(bpy.data.objects.new('head', me)); o.data.shade_smooth(); return o
+
 # ---------------------------------------------------------------- torso (kart-racer egg shape, UV-mapped like the game's lathe: u = 0.5 is the chest)
 def torso(name, prof, front=0.84, back=0.78, shoulder=0.024, belly=0.0):
     """rings up the body: prof(v) is the radius at height v (0..1 of H); the shirt print keeps the game's UV layout"""
@@ -249,9 +284,9 @@ def shoe(name, stripe):
     paint(o, col); return o
 
 clear()
-parts = [torso('torso_gabri', prof_gabri, belly=0.012), torso('torso_lei', prof_lei, front=0.82, shoulder=0.016), hair_gabri(), *hair_lei(), hand(), sleeve(), shorts_leg(), shoe('shoe_gabri', '#2f6fb0'), shoe('shoe_lei', '#e8556a')]
+parts = [head(), torso('torso_gabri', prof_gabri, belly=0.012), torso('torso_lei', prof_lei, front=0.82, shoulder=0.016), hair_gabri(), *hair_lei(), hand(), sleeve(), shorts_leg(), shoe('shoe_gabri', '#2f6fb0'), shoe('shoe_lei', '#e8556a')]
 for o in parts:   # only the torsos carry UVs (the shirt print)
-    if not o.name.startswith('torso'):
+    if not (o.name.startswith('torso') or o.name == 'head'):
         while o.data.uv_layers: o.data.uv_layers.remove(o.data.uv_layers[0])
 for o in bpy.context.scene.objects: o.select_set(o in parts)
 for o in list(bpy.context.scene.objects):

@@ -90,12 +90,12 @@ export const wheels = [];
   const rg = new THREE.CylinderGeometry(0.24, 0.24, 0.31, 24); rg.rotateZ(Math.PI / 2);
   for (const [x, z] of [[0.86, 1.4], [-0.86, 1.4], [0.88, -1.38], [-0.88, -1.38]]) {
     const piv = new THREE.Group(); piv.position.set(x, 0.36, z); car.add(piv);
-    const w = new THREE.Group(); piv.add(w);
-    add(tg, tire, 0, 0, 0, 0, 0, 0, 1, 1, 1, w); add(side, tire, Math.sign(x) * 0.1, 0, 0, 0, 0, 0, 1, 1, 1, w); add(rg, hub, 0, 0, 0, 0, 0, 0, 1, 1, 1, w);
-    for (let k = 0; k < 5; k++) add(new THREE.BoxGeometry(0.07, 0.06, 0.44), rim, Math.sign(x) * 0.1, 0, 0, k / 5 * Math.PI, 0, 0, 1, 1, 1, w);
-    add(new THREE.CylinderGeometry(0.07, 0.07, 0.33, 12).rotateZ(Math.PI / 2), chrome, 0, 0, 0, 0, 0, 0, 1, 1, 1, w);
-    add(new THREE.BoxGeometry(0.06, 0.16, 0.12), new THREE.MeshStandardMaterial({ color: 0xd6001c, roughness: 0.4 }), Math.sign(x) * 0.06, 0.12, 0.08, 0, 0, 0, 1, 1, 1, piv); // red brake caliper
-    wheels.push({ piv, w, front: z > 0, x, z });
+    const w = new THREE.Group(); piv.add(w); const base = new THREE.Group(); w.add(base); // the spider's wheel: other karts swap in their own style
+    add(tg, tire, 0, 0, 0, 0, 0, 0, 1, 1, 1, base); add(side, tire, Math.sign(x) * 0.1, 0, 0, 0, 0, 0, 1, 1, 1, base); add(rg, hub, 0, 0, 0, 0, 0, 0, 1, 1, 1, base);
+    for (let k = 0; k < 5; k++) add(new THREE.BoxGeometry(0.07, 0.06, 0.44), rim, Math.sign(x) * 0.1, 0, 0, k / 5 * Math.PI, 0, 0, 1, 1, 1, base);
+    add(new THREE.CylinderGeometry(0.07, 0.07, 0.33, 12).rotateZ(Math.PI / 2), chrome, 0, 0, 0, 0, 0, 0, 1, 1, 1, base);
+    const cal = add(new THREE.BoxGeometry(0.06, 0.16, 0.12), new THREE.MeshStandardMaterial({ color: 0xd6001c, roughness: 0.4 }), Math.sign(x) * 0.06, 0.12, 0.08, 0, 0, 0, 1, 1, 1, piv); // red brake caliper
+    wheels.push({ piv, w, base, cal, styles: {}, front: z > 0, x, z });
   }
 }
 
@@ -325,7 +325,7 @@ function person(o) {
   const mk = m => { const s = new THREE.Mesh(cyl, m); s.castShadow = true; P.add(s); return s; };
   const arms = [0, 1].map(() => ({ up: mk(skin), sl: mk(sleeveM), lo: mk(skin), hand: add(SPH, skin, 0, 0, 0, 0, 0, 0, 0.066, 0.06, 0.074, P), th: add(SPH, skin, 0, 0, 0, 0, 0, 0, 0.022, 0.022, 0.03, P), elb: add(SPH, skin, 0, 0, 0, 0, 0, 0, 0.052, 0.052, 0.052, P), sh: add(SPH, sleeveM, 0, 0, 0, 0, 0, 0, o.sleeve * 1.15, o.sleeve * 1.15, o.sleeve * 1.15, P) }));
   const legs = []; for (const x of [-0.08, 0.08]) { const th = add(new THREE.CylinderGeometry(0.095, 0.09, LEG_A, 16), shorts, x, 0.06, 0.17, Math.PI / 2 - 0.12, 0, 0, 1, 1, 1, P), sh = add(new THREE.CylinderGeometry(0.062, 0.056, LEG_B, 14), skin, x, -0.05, 0.37, 0.35, 0, 0, 1, 1, 1, P), foot = add(SPH, std(0xf4f4f4, 0.6), x, -0.2, 0.42, 0, 0, 0, 0.075, 0.055, 0.12, P); foot.visible = false; legs.push({ th, sh, foot, x }); }
-  const p = { P, torso, body, torsoMesh, head, arms, legs, eyes: [], o, outfitG, topMat: top, sleeveM, skinM: skin, shortsM: shorts, shorts0: shorts.color.clone(), shirt0: o.shirt, sleeve0: sleeveM.color.clone(), crestG: o.crestG || null, cos: null, hairMesh, walk: 0, yaw: 0, tw: 0, wave: 0, cheer: 0, talk: 0, laugh: 0, point: 0, relax: 0, hug: 0 };
+  const p = { P, torso, body, torsoMesh, headMesh: hm, headOv: ov, head, arms, legs, eyes: [], o, outfitG, topMat: top, sleeveM, skinM: skin, shortsM: shorts, shorts0: shorts.color.clone(), shirt0: o.shirt, sleeve0: sleeveM.color.clone(), crestG: o.crestG || null, cos: null, hairMesh, walk: 0, yaw: 0, tw: 0, wave: 0, cheer: 0, talk: 0, laugh: 0, point: 0, relax: 0, hug: 0 };
   let cur = faces.normal, nxt = null, fk = 0, lt = 0;
   p.setFace = (t, mode) => {
     const dt = Math.min(0.1, Math.max(0, t - lt)); lt = t;
@@ -1169,6 +1169,7 @@ export function loadCharacterModels(done) {
       const me = p === driver;
       if (p.hairMesh && M[me ? 'hair_gabri' : 'hair_lei_top']) p.hairMesh.geometry = M[me ? 'hair_gabri' : 'hair_lei_top'];
       const back = p.head.userData.back; if (!me && back && back.children[0] && M.hair_lei_back) back.children[0].geometry = M.hair_lei_back;
+      if (M.head) { if (!M.head.userData.flipped) { const uv = M.head.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - uv.getY(i)); M.head.userData.flipped = true; } p.headMesh.geometry = M.head; p.headOv.geometry = M.head; } // the sculpted head keeps the painted-face UVs
       const tg = M[me ? 'torso_gabri' : 'torso_lei']; if (tg && p.torsoMesh) { if (!tg.userData.flipped) { const uv = tg.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - uv.getY(i)); tg.userData.flipped = true; } p.torsoMesh.geometry = tg; p.torsoMesh.scale.set(1, 1, 1); } // glTF UVs run top-down
       p.arms.forEach((a, k) => { if (M.hand) { a.hand.geometry = M.hand; a.hand.scale.set(k ? -1.05 : 1.05, 1.05, 1.05); a.th.visible = false; } if (M.sleeve) a.sl.geometry = M.sleeve; });
       for (const L of p.legs) { if (M.shorts_leg) L.th.geometry = M.shorts_leg; const sh = M[me ? 'shoe_gabri' : 'shoe_lei']; if (sh) { L.foot.geometry = sh; L.foot.material = shoeMat; L.foot.scale.set(1, 1, 1); } }
@@ -1176,4 +1177,58 @@ export function loadCharacterModels(done) {
     }
     done && done(true);
   }, undefined, () => done && done(false));
+}
+
+
+// ======================= KARTS (made in Blender: art/karts.py -> karts.json) =======================
+// Original designs chosen in the garage. The spider is the built-in car; the others are loaded on demand and replace its
+// body (seats, dash and livery included). Wheels, steering wheel, flames and the travellers stay where they are.
+export const KARTS = ['spider', 'freccia', 'cocco', 'gelato'];
+const FLAMES_AT = { spider: [[-0.31, 0.33, -2.42], [0.31, 0.33, -2.42]], freccia: [[-0.12, 0.55, -2.38], [0.12, 0.55, -2.38]], cocco: [[-0.3, 0.4, -2.1], [0.3, 0.4, -2.1]], gelato: [[-0.45, 0.3, -2.44], [0.45, 0.3, -2.44]] };
+const kartTrim = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.38, clearcoat: 0.6, clearcoatRoughness: 0.15 });
+const kartGroups = {}; let kartGeo = null, kartLoading = null, kartWant = 'spider';
+function wheelStyle(id) { // a wheel for each kart, built once per wheel
+  const tyreM = tire, mk = (geo, m, x = 0) => { const o = new THREE.Mesh(geo, m); o.position.x = x; o.castShadow = true; return o; };
+  return wheels.map(W => { if (W.styles[id]) return W.styles[id]; const g = new THREE.Group(), sx = Math.sign(W.x);
+    if (id === 'freccia') { // wide racing slicks, orange rims, a lagoon stripe
+      g.add(mk(new THREE.CylinderGeometry(0.37, 0.37, 0.4, 32).rotateZ(Math.PI / 2), tyreM));
+      g.add(mk(new THREE.TorusGeometry(0.3, 0.09, 12, 36).rotateY(Math.PI / 2), tyreM, sx * 0.13));
+      g.add(mk(new THREE.CylinderGeometry(0.23, 0.23, 0.41, 24).rotateZ(Math.PI / 2), std(0xff8a3d, 0.3, { metalness: 0.5 })));
+      g.add(mk(new THREE.TorusGeometry(0.33, 0.012, 6, 40).rotateY(Math.PI / 2), std(0x2ec4b6, 0.4), sx * 0.205));
+      for (let k = 0; k < 6; k++) { const b = mk(new THREE.BoxGeometry(0.03, 0.05, 0.4), std(0x22252b, 0.4), sx * 0.2); b.rotation.x = k / 6 * Math.PI; g.add(b); }
+    } else if (id === 'cocco') { // fat balloon tyres on wooden hubs bound with rope
+      g.add(mk(new THREE.TorusGeometry(0.25, 0.13, 16, 36).rotateY(Math.PI / 2), tyreM));
+      g.add(mk(new THREE.CylinderGeometry(0.26, 0.26, 0.3, 24).rotateZ(Math.PI / 2), tyreM));
+      g.add(mk(new THREE.CylinderGeometry(0.17, 0.17, 0.34, 20).rotateZ(Math.PI / 2), std(0x9a6a3a, 0.7)));
+      g.add(mk(new THREE.TorusGeometry(0.17, 0.02, 6, 28).rotateY(Math.PI / 2), std(0xd9c27a, 0.8), sx * 0.17));
+      g.add(mk(new THREE.CylinderGeometry(0.05, 0.05, 0.36, 10).rotateZ(Math.PI / 2), std(0x6b4426, 0.7)));
+    } else { // whitewalls and a chrome dome hubcap
+      g.add(mk(new THREE.CylinderGeometry(0.35, 0.35, 0.28, 32).rotateZ(Math.PI / 2), tyreM));
+      g.add(mk(new THREE.TorusGeometry(0.29, 0.065, 10, 36).rotateY(Math.PI / 2), tyreM, sx * 0.1));
+      g.add(mk(new THREE.TorusGeometry(0.255, 0.035, 8, 36).rotateY(Math.PI / 2), std(0xfbfaf4, 0.5), sx * 0.13));
+      g.add(mk(new THREE.CylinderGeometry(0.2, 0.2, 0.29, 24).rotateZ(Math.PI / 2), std(0xfff1d8, 0.4)));
+      const cap = mk(new THREE.SphereGeometry(0.13, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), chrome, sx * 0.14); cap.rotation.z = -sx * Math.PI / 2; g.add(cap);
+    }
+    g.visible = false; W.w.add(g); W.styles[id] = g; return g; });
+}
+function buildKart(id) {
+  const g = new THREE.Group(); g.visible = false; car.add(g);
+  const M = { paint, trim: kartTrim, chrome, glass };
+  for (const part of ['paint', 'trim', 'chrome', 'glass']) { const geo = kartGeo[id + '_' + part]; if (!geo) continue; const m = new THREE.Mesh(geo, M[part]); m.castShadow = part !== 'glass'; m.receiveShadow = true; if (part === 'glass') m.renderOrder = 5; g.add(m); }
+  toonAll(g); kartGroups[id] = g; return g;
+}
+function showKart(id) {
+  const spider = id === 'spider' || !kartGeo;
+  for (const c of body.children) if (c !== steeringWheel && !flames.includes(c)) c.visible = spider;
+  for (const k in kartGroups) kartGroups[k].visible = false;
+  if (!spider) (kartGroups[id] || buildKart(id)).visible = true;
+  const styles = spider ? null : wheelStyle(id);
+  wheels.forEach((W, i) => { W.base.visible = spider; W.cal.visible = spider; for (const k in W.styles) W.styles[k].visible = !!styles && W.styles[k] === styles[i]; });
+  const fa = FLAMES_AT[spider ? 'spider' : id]; flames.forEach((f, i) => f.position.set(...fa[i]));
+}
+export function setKart(id, done) {
+  kartWant = KARTS.includes(id) ? id : 'spider';
+  if (kartWant === 'spider' || kartGeo) { showKart(kartWant); done && done(true); return; }
+  if (!kartLoading) kartLoading = new Promise(res => new GLTFLoader().load('karts.json', gl => { kartGeo = {}; gl.scene.traverse(o => { if (o.isMesh) kartGeo[o.name] = o.geometry; }); res(true); }, undefined, () => res(false)));
+  kartLoading.then(ok => { showKart(ok ? kartWant : 'spider'); done && done(ok); });
 }

@@ -214,3 +214,8 @@ Le spighe di miglio brillano e suonano come monete quando le prendi. I cubi **?*
 - Proporzioni chibi da kart racer: testa grande (×1,22), busto corto e tondo modellato in Blender con UV per la stampa della maglia, braccia e gambe tozze, mani grosse, scarpe tonde, occhi grandi.
 - Capelli rifatti a ciocche grosse e lisce; bordo di luce cartoon sui personaggi.
 - Carrozzeria come scocca liscia con fianchi bombati; vernice metallizzata con trasparente lucido che riflette cielo, orizzonte, nuvole e sole; strisce che seguono la curva del cofano.
+
+### Kart sceglibili (Blender) e testa scolpita
+- Officina → 🏎️ Kart: PULLI Spider (di serie), Freccia Laguna (monoposto allargata a due posti, alettoni, pinna a cresta di calopsita), Cocco Buggy (scafo a guscio di cocco, bambù, ibisco, bandiera a piuma), Gelato Retrò (roadster anni '50 con cromature e cono gelato). Design originali; la carrozzeria prende la vernice scelta.
+- I kart sono in `art/karts.py` → `game/karts.json`, caricati solo quando ne scegli uno.
+- Testa modellata in Blender (guance piene, mento piccolo, nuca più piena) con le UV della sfera, così il viso dipinto resta al suo posto.

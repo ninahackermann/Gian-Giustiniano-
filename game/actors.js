@@ -1155,6 +1155,34 @@ Object.assign(COSTUMES, {
       // the single long bang falling over the forehead to the cheek
       const bang = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V3(-R * 0.1, R * 1.0, R * 0.55), V3(R * 0.18, R * 0.75, R * 1.0), V3(R * 0.3, R * 0.3, R * 1.08), V3(R * 0.36, -R * 0.15, R * 1.02), V3(R * 0.42, -R * 0.45, R * 0.9)]), 24, 0.024, 8);
       add(bang, hb, 0, 0, 0, 0, 0, 0, 1, 1, 1, H); } }, // (it frames one side of the face, eyes stay visible)
+  diavoletta: { sleeve: 0x111114, pants: 0x111114, // glossy black "patent" stage suit (long sleeves, long trousers), pointed shoulders, little horns, heart-tipped tail
+    paint(g, w, h) { g.fillStyle = '#111114'; g.fillRect(0, 0, w, h); const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0.35, 'rgba(255,255,255,0)'); gr.addColorStop(0.5, 'rgba(255,255,255,0.18)'); gr.addColorStop(0.65, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+      g.fillStyle = '#d61f3c'; g.fillRect(0, 196, w, 30); g.fillRect(0, 640, w, 36); },
+    build(B, H, R) { const lac = new THREE.MeshPhysicalMaterial({ color: 0x111114, roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.05 }), red = new THREE.MeshPhysicalMaterial({ color: 0xd61f3c, roughness: 0.3, clearcoat: 1 });
+      for (const sx of [-1, 1]) { add(new THREE.ConeGeometry(0.06, 0.2, 16), lac, sx * 0.2, 0.47, 0.09, 0.5, 0, -sx * 0.75, 1, 1, 0.7, B); // pointed shoulder pieces, in front of the hair
+        add(new THREE.ConeGeometry(0.045, 0.17, 14), red, sx * R * 0.5, R * 1.32, 0.04, 0.2, 0, -sx * 0.4, 1, 1, 1, H); } // little red horns, above the hair
+      add(new THREE.CylinderGeometry(0.1, 0.112, 0.12, 24, 1, true), lac, 0, 0.5, 0, 0, 0, 0, 1, 1, 1, B); // high collar
+      add(new THREE.TorusGeometry(0.152, 0.016, 6, 32), red, 0, 0.17, 0, Math.PI / 2, 0, 0, 1, 0.84, 1, B); // belt
+      const heart = new THREE.Shape(); heart.moveTo(0, -0.05); heart.bezierCurveTo(-0.06, -0.01, -0.05, 0.04, 0, 0.02); heart.bezierCurveTo(0.05, 0.04, 0.06, -0.01, 0, -0.05);
+      add(new THREE.ExtrudeGeometry(heart, { depth: 0.01, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.004, bevelSegments: 2 }), red, 0, 0.38, 0.115, 0, 0, 0, 0.7, 0.7, 1, B); // heart brooch
+      add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V3(0, 0.08, -0.13), V3(0.02, 0.0, -0.3), V3(0.12, 0.1, -0.44), V3(0.1, 0.28, -0.5)]), 24, 0.016, 8), lac, 0, 0, 0, 0, 0, 0, 1, 1, 1, B); // devil tail
+      add(new THREE.ExtrudeGeometry(heart, { depth: 0.012, bevelEnabled: true, bevelThickness: 0.005, bevelSize: 0.005, bevelSegments: 2 }), red, 0.1, 0.33, -0.5, 0, Math.PI / 2, Math.PI, 1, 1, 1, B); } }, // ...with a heart tip
+  agente: { sleeve: 0x1c2740, pants: 0x1c2740, // undercover agent: navy suit, white shirt, dark tie, pocket square
+    paint(g, w, h) { g.fillStyle = '#1c2740'; g.fillRect(0, 0, w, h); g.fillStyle = '#f6f6f2'; g.beginPath(); g.moveTo(430, 200); g.lineTo(512, 560); g.lineTo(594, 200); g.fill();
+      g.fillStyle = '#26324f'; g.beginPath(); g.moveTo(400, 200); g.lineTo(480, 470); g.lineTo(430, 200); g.fill(); g.beginPath(); g.moveTo(624, 200); g.lineTo(544, 470); g.lineTo(594, 200); g.fill();
+      g.fillStyle = '#121a2e'; g.beginPath(); g.moveTo(498, 230); g.lineTo(526, 230); g.lineTo(534, 500); g.lineTo(512, 540); g.lineTo(490, 500); g.fill();
+      g.fillStyle = '#f6f6f2'; g.fillRect(610, 330, 50, 22); g.fillStyle = '#d9d4c4'; for (const y of [600, 720]) { g.beginPath(); g.arc(560, y, 11, 0, 7); g.fill(); } },
+    build(B, H, R) { add(new THREE.CylinderGeometry(0.075, 0.085, 0.05, 20, 1, true), std(0xf6f6f2, 0.6, { side: THREE.DoubleSide }), 0, 0.485, 0.005, 0, 0, 0, 1, 1, 1, B); } }, // shirt collar
+  dama: { sleeve: 0x141216, pants: 0x141216, // lady in black: long black dress with dark-red trim, gold hairband with two red roses
+    paint(g, w, h) { g.fillStyle = '#141216'; g.fillRect(0, 0, w, h); g.fillStyle = '#7a1424'; g.fillRect(0, 196, w, 26); g.fillRect(0, 900, w, 40);
+      g.strokeStyle = 'rgba(160,30,50,.55)'; g.lineWidth = 4; for (let i = 0; i < 6; i++) { g.beginPath(); g.arc(200 + i * 130, 560 + (i % 2) * 120, 26, 0, 7); g.stroke(); } },
+    build(B, H, R) { const gold = std(0xd9b35a, 0.3, { metalness: 0.9 }), rose = std(0xb3122b, 0.5), leaf = std(0x2f6b3a, 0.6);
+      add(new THREE.TorusGeometry(R * 1.12, 0.012, 6, 36, Math.PI), gold, 0, R * 0.1, -0.02, -0.35, 0, 0, 1, 1.0, 1, H); // gold hairband
+      for (const [x, y, z, sc] of [[R * 0.78, R * 0.78, R * 0.25, 1], [R * 0.95, R * 0.5, R * 0.1, 0.8]]) { const r = new THREE.Group(); r.position.set(x, y, z); r.scale.setScalar(sc); H.add(r); // two roses
+        for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; add(SPH, rose, Math.cos(a) * 0.028, Math.sin(a) * 0.028, 0, 0, 0, a, 0.03, 0.022, 0.02, r); }
+        add(SPH, std(0x8a0d20, 0.5), 0, 0, 0.012, 0, 0, 0, 0.022, 0.022, 0.02, r); add(SPH, leaf, -0.035, -0.035, -0.01, 0, 0, 0.7, 0.035, 0.014, 0.01, r); }
+      add(new THREE.CylinderGeometry(0.15, 0.22, 0.2, 28, 1, true), std(0x141216, 0.55, { side: THREE.DoubleSide }), 0, -0.02, 0, 0, 0, 0, 1, 1, 0.84, B); // skirt
+      add(new THREE.TorusGeometry(0.135, 0.01, 6, 30), std(0x7a1424, 0.5), 0, 0.16, 0, Math.PI / 2, 0, 0, 1, 0.84, 1, B); } }, // red sash
   felina: { sleeve: 0x141418, pants: 0x141418,
     paint(g, w, h) { g.fillStyle = '#141418'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(140,140,170,.4)'; g.lineWidth = 5; for (let x = 0; x < w; x += 96) { g.beginPath(); g.moveTo(x, 210); g.quadraticCurveTo(x + 30, 600, x, 1024); g.stroke(); }
       g.fillStyle = '#2e2e38'; g.fillRect(0, 196, w, 44); },

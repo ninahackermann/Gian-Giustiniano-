@@ -164,6 +164,8 @@ export const COS = [
   { id: 'guerriera', name: 'Guerriera con sciarpa rossa', icon: '🧣', cost: 0, lvl: 1 },
   { id: 'monaca', name: 'Monaca stregona', icon: '📿', cost: 0, lvl: 1 },
   { id: 'felina', name: 'Ladra felina', icon: '🐈‍⬛', cost: 0, lvl: 1 },
+  { id: 'diavoletta', name: 'Diavoletta in vernice', icon: '😈', cost: 0, lvl: 1 },
+  { id: 'dama', name: 'Dama in nero', icon: '🌹', cost: 0, lvl: 1 },
 ];
 // cosplay for him (Gabri)
 export const COSM = [
@@ -172,6 +174,7 @@ export const COSM = [
   { id: 'impiegato', name: 'Completo e occhiali', icon: '👔', cost: 0, lvl: 1 },
   { id: 'stregone', name: 'Stregone bendato', icon: '🕶️', cost: 0, lvl: 1 },
   { id: 'elfo', name: 'Arciere elfico', icon: '🏹', cost: 0, lvl: 1 },
+  { id: 'agente', name: 'Agente in incognito', icon: '🕴️', cost: 0, lvl: 1 },
 ];
 // karts: original designs modelled in Blender (free for now, to try them out)
 export const KARTS = [

@@ -193,3 +193,13 @@ Le spighe di miglio brillano e suonano come monete quando le prendi. I cubi **?*
 - Il finale dura molto di più (circa 10 secondi dopo l'arrivo al nido) e il protagonista è il nido: la mamma calopsita grande sta dentro il nido, sul lato opposto, e sbatte le ali mentre le uova si schiudono una a una.
 - Se non atterri proprio nel nido, l'auto si ferma vicino al bersaglio; Gabri e McNugget si alzano, saltano giù, camminano (con le gambe che si muovono davvero) fino al nido, scavalcano il bordo e si fermano dentro a salutare, mentre intorno a loro nascono i pulli.
 - La telecamera inquadra il nido, la mamma e i personaggi; la colonna di luce sparisce durante il finale.
+
+## Aggiornamento: più leggero, minimappa, cosplay
+
+- **Più leggero per il telefono**: i personaggi, i kart e i costumi vengono "cotti" in pochi pezzi (molte meno chiamate di disegno), ombre più leggere su mobile, risoluzione adattiva più ampia, HUD aggiornato solo quando cambia.
+- **Particelle**: circa la metà, distribuite in modo uniforme (scie, frenesia, petali, semi) e con un tetto massimo: meno caos, stessi effetti.
+- **Slot oggetti**: spariscono quando non hai oggetti.
+- **Minimappa** a metà schermo a destra, come in Mario Kart Tour: tracciato, traguardo a scacchi, tu (rosso) e le avversarie.
+- **Sterzata touch** più reattiva e proporzionale allo spostamento del dito; recupero più rapido nei cambi di direzione.
+- **Roma**: luce più dorata e cielo più blu, meno foschia, chiome morbide; i cartelli dei monumenti mostrano solo il nome.
+- **Officina → 👗 Lei / 🧥 Lui (cosplay)**: per lei Maghetta delle stelle, Gattina arancione, Piratessa, Kimono dei fiori, Fata del bosco, Astronauta, Guerriera con sciarpa rossa, Monaca stregona, Ladra felina; per lui Comandante col mantello, Completo e occhiali, Stregone bendato. Sono costumi originali ispirati a stili noti (senza nomi o simboli ufficiali), sempre coprenti.

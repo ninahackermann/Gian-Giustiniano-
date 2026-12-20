@@ -616,7 +616,7 @@ export const sky = new THREE.Mesh(new THREE.SphereGeometry(8000, 32, 16), skyMat
 export const sunDir = V3();
 export const sun = new THREE.DirectionalLight(0xfff1dc, 3.2);
 sun.castShadow = true;
-sun.shadow.mapSize.set(isMobile ? 2048 : 4096, isMobile ? 2048 : 4096);
+sun.shadow.mapSize.set(isMobile ? 1536 : 4096, isMobile ? 1536 : 4096);
 { const c = sun.shadow.camera; const E = isMobile ? 30 : 45; c.left = -E; c.right = E; c.top = E; c.bottom = -E; c.near = 1; c.far = 300; }
 sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.05; sun.shadow.radius = 3;
 scene.add(sun, sun.target);
@@ -629,7 +629,7 @@ export const TIMES = [
   { name: 'Tramonto', elev: 7, az: 235, skyH: 0xffb27a, skyZ: 0x4a5fa8, fog: 0xf2b98c, exp: 0.58, sun: 0xffb070, si: 2.8, hz: [1.0, 0.68, 0.48], zn: [0.30, 0.38, 0.62] },
   { name: 'Sera', elev: 3, az: 250, skyH: 0xf0905e, skyZ: 0x141c4e, fog: 0x6a5a86, exp: 0.68, sun: 0xff8a5c, si: 1.1, hz: [0.6, 0.45, 0.5], zn: [0.1, 0.12, 0.3] },
   { name: 'Mattina', elev: 20, az: 120, skyH: 0xf4e6d4, skyZ: 0x4f95d6, fog: 0xd8e6ee, exp: 0.62, sun: 0xffe2b8, si: 3.0, hz: [0.86, 0.86, 0.88], zn: [0.30, 0.52, 0.80] },
-  { name: 'Tramonto romano', elev: 16, az: 240, skyH: 0xffc896, skyZ: 0x5a78b8, fog: 0xeec4a0, exp: 0.6, sun: 0xffd2a0, si: 1.9, hz: [1.0, 0.7, 0.5], zn: [0.3, 0.4, 0.62] },
+  { name: 'Tramonto romano', elev: 27, az: 235, skyH: 0xffd9ae, skyZ: 0x3b7fd6, fog: 0xf3dcc0, exp: 0.64, sun: 0xffdcae, si: 2.9, hz: [1.0, 0.7, 0.5], zn: [0.3, 0.4, 0.62] },
 ];
 export function applyTime(i) {
   const t = TIMES[i];
@@ -650,14 +650,14 @@ const lc = (a, b, t, out) => out.set(_ca.set(a).lerp(_cb.set(b), t));
 export function applyTimeK(k) {
   k = Math.min(1, Math.max(0, k)); const roma = THEME === 'roma';
   // the coast goes morning -> midday -> sunset; Rome ("Roma romantica") goes from golden sunset to a starry evening
-  const A = roma ? TIMES[4] : k < 0.5 ? TIMES[3] : TIMES[0], B = roma ? TIMES[2] : k < 0.5 ? TIMES[0] : TIMES[1]; let t = roma ? Math.min(1, k / 0.8) : k < 0.5 ? k * 2 : (k - 0.5) * 2; t = t * t * (3 - 2 * t);
+  const A = roma ? TIMES[4] : k < 0.5 ? TIMES[3] : TIMES[0], B = roma ? TIMES[2] : k < 0.5 ? TIMES[0] : TIMES[1]; let t = roma ? Math.min(0.78, k / 0.85) : k < 0.5 ? k * 2 : (k - 0.5) * 2; t = t * t * (3 - 2 * t);
   const L = (x, y) => x + (y - x) * t;
   sunDir.setFromSphericalCoords(1, THREE.MathUtils.degToRad(90 - L(A.elev, B.elev)), THREE.MathUtils.degToRad(L(A.az, B.az)));
   skyU.uSun.value.copy(sunDir); lc(A.skyH, B.skyH, t, skyU.uHz.value); lc(A.skyZ, B.skyZ, t, skyU.uZn.value); lc(A.sun, B.sun, t, skyU.uSunCol.value);
   lc(A.fog, B.fog, t, scene.fog.color); renderer.toneMappingExposure = L(A.exp, B.exp); lc(A.sun, B.sun, t, sun.color); sun.intensity = L(A.si, B.si);
   waterU.uSun.value.copy(sunDir); waterU.uHz.value.set(...A.hz.map((v, i) => L(v, B.hz[i]))); waterU.uZn.value.set(...A.zn.map((v, i) => L(v, B.zn[i]))); waterU.uSunCol.value.copy(sun.color);
   if (roma) for (const c of clouds) lc(0xffd2b0, 0x8a76a8, t, c.material.color); else { const cc = k > 0.5 ? (k - 0.5) * 2 : 0; for (const c of clouds) lc(0xffffff, 0xffd2b0, cc, c.material.color); }
-  scene.fog.density = roma ? 0.00055 : 0.0008; const night = roma ? t : 0; romaNight(night); hemi.intensity = 0.5 - 0.2 * night; starMat.opacity = night; stars.visible = night > 0.03;
+  scene.fog.density = roma ? 0.00034 : 0.0008; const night = roma ? t : 0; romaNight(night); hemi.intensity = 0.5 - 0.2 * night; starMat.opacity = night; stars.visible = night > 0.03;
   if (Math.abs(k - envK) > 0.06 || envK < 0 || envRoma !== roma) { envK = k; envRoma = roma; if (envRT) envRT.dispose(); envRT = pmrem.fromScene(skyScene); scene.environment = envRT.texture; }
 }
 export const clouds = [];

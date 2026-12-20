@@ -48,7 +48,7 @@ const trajanMat = new THREE.MeshStandardMaterial({ map: trajanTex, roughness: 0.
 const bronzeMat = new THREE.MeshStandardMaterial({ color: 0x4f7d64, metalness: 0.65, roughness: 0.38 });
 const goldMat = new THREE.MeshStandardMaterial({ color: 0xc9a24a, metalness: 0.8, roughness: 0.3 });
 const darkMat = new THREE.MeshStandardMaterial({ color: 0x2a2520, roughness: 1 });
-const leafMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, flatShading: true });
+const leafMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75 }); // soft, rounded canopies (kart-game look)
 const poolMat = new THREE.MeshStandardMaterial({ color: 0x3fd3d6, emissive: 0x0b4f55, roughness: 0.08, metalness: 0.2, transparent: true, opacity: 0.92 });
 // "Roma romantica": the evening falls during the race; windows light up, lamps glow, monuments are floodlit
 const emitTex = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#000'; g.fillRect(0, 0, w, h);

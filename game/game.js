@@ -4,7 +4,7 @@ import { chunks, CH, buildChunk, buildChunkSteps, boats, foamMat, water, floor, 
 import { createMusic } from './music.js';
 import { romaLayout } from './roma.js';
 import * as meta from './meta.js';
-import { poseLegs, chick, plumpCockatiel, cockatiel, RARE_BIRDS, car, body, wheels, steeringWheel, flames, driver, passenger, poseArms, birds, dolphins, emit, updateParts, makeMillet, makePad, padTex, paint, boxMat, makeBox, makeGoal, makeNest, extraBirds, makeRamp, RAMP, rampTex, makeRival, makeGlider, glideTex, dolphin, makeBot } from './actors.js';
+import { bake, poseLegs, chick, plumpCockatiel, cockatiel, RARE_BIRDS, car, body, wheels, steeringWheel, flames, driver, passenger, poseArms, birds, dolphins, emit, updateParts, makeMillet, makePad, padTex, paint, boxMat, makeBox, makeGoal, makeNest, extraBirds, makeRamp, RAMP, rampTex, makeRival, makeGlider, glideTex, dolphin, makeBot } from './actors.js';
 
 const showErr = m => { const e = $('err'); e.style.display = 'block'; e.textContent = 'Errore: ' + m; };
 addEventListener('error', e => showErr(e.message));
@@ -218,9 +218,9 @@ function updateChunks(buildAll) {
   const c0 = Math.floor(st.s / DS / CH);
   const AHEAD = isMobile ? 5 : 7;
   if (buildAll) pend = null;
-  if (pend) { if (pend.c < c0 - 1 || pend.c > c0 + AHEAD) pend = null; else { const urgent = Math.abs(pend.c - c0) <= 1; let r; do { r = pend.it.next(); } while (urgent && !r.done); if (r.done) { chunks.set(pend.c, r.value); pend = null; } } }
+  if (pend) { if (pend.c < c0 - 1 || pend.c > c0 + AHEAD) pend = null; else { const urgent = Math.abs(pend.c - c0) <= 1; let r; do { r = pend.it.next(); } while (urgent && !r.done); if (r.done) { bake(r.value, null, true); chunks.set(pend.c, r.value); pend = null; } } }
   for (let c = c0 - 1; c <= c0 + AHEAD; c++) if (c >= 0 && !chunks.has(c) && !(pend && pend.c === c)) {
-    if (buildAll || Math.abs(c - c0) <= 1) chunks.set(c, buildChunk(c, extras)); else if (!pend) pend = { c, it: buildChunkSteps(c, extras) };
+    if (buildAll || Math.abs(c - c0) <= 1) { const g = buildChunk(c, extras); bake(g, null, true); chunks.set(c, g); } else if (!pend) pend = { c, it: buildChunkSteps(c, extras) };
   }
   for (const [c, g] of chunks) if (c < c0 - 2 || c > c0 + AHEAD + 1) {
     scene.remove(g); g.traverse(o => { if (o.geometry && !o.userData.keep && !o.isSprite) o.geometry.dispose(); }); chunks.delete(c);
@@ -249,9 +249,9 @@ addEventListener('pointermove', e => {
   if (e.pointerId !== tp.id) return;
   tp.x = e.clientX; tp.y = e.clientY;
   // steering with some weight: a small dead zone, then a progressive response (a firm push turns hard, a nudge only drifts a little)
-  const range = Math.min(innerWidth, 900) * 0.22, dz = 12; let dx = e.clientX - tp.x0;
+  const range = Math.min(innerWidth, 900) * 0.19, dz = 7; let dx = e.clientX - tp.x0;
   if (dx > range) { tp.x0 = e.clientX - range; dx = range; } else if (dx < -range) { tp.x0 = e.clientX + range; dx = -range; }
-  const m = Math.max(0, Math.abs(dx) - dz) / (range - dz); tp.steer = -Math.sign(dx) * Math.pow(m, 1.6);
+  const m = Math.max(0, Math.abs(dx) - dz) / (range - dz); tp.steer = -Math.sign(dx) * Math.pow(m, 1.25); // quick, proportional: the further the finger slides, the harder the turn
   if (st.air && Math.abs(e.movementY || 0) + Math.abs(e.movementX || 0) > 22) doTrick();
   let dy = e.clientY - tp.y0;
   // gliding: the finger works like a joystick for the nose (down = climb, up = dive)
@@ -278,7 +278,7 @@ let slots = [null, null, null], roll = 0, rollTick = 0, rollRes = null, rollEmpt
 const slotEls = [...document.querySelectorAll('#slots .sl')];
 function renderHint() { const h = $('useHint'); if (!h) return; const it = slots.find(Boolean); h.style.opacity = it && phase === 'race' && roll <= 0 && frenzyT <= 0 ? 1 : 0;
   if (it) h.textContent = it.id === 'uovo' || it.id === 'rosso' ? 'Tocca lo schermo per lanciare l\'uovo · scorri in giù per lanciarlo dietro' : 'Tocca lo schermo per usare ' + it.icon; }
-function renderSlots() { setTimeout(renderHint, 0); slots.forEach((it, i) => { slotEls[i].innerHTML = it ? it.icon + (it.id === 'dieci' ? '<b class="x10">10</b>' : '') : ''; slotEls[i].classList.toggle('full', !!it); slotEls[i].classList.toggle('red', !!it && it.id === 'rosso'); }); }
+function renderSlots() { setTimeout(renderHint, 0); slots.forEach((it, i) => { slotEls[i].innerHTML = it ? it.icon + (it.id === 'dieci' ? '<b class="x10">10</b>' : '') : ''; slotEls[i].classList.toggle('full', !!it); slotEls[i].classList.toggle('red', !!it && it.id === 'rosso'); }); $('slots').classList.toggle('empty', slots.every(x => !x) && roll <= 0 && frenzyT <= 0); } // the item slots only show while you hold something
 function startRoll() {
   if (roll > 0 || frenzyT > 0) return;
   const empty = [0, 1, 2].filter(i => !slots[i]); if (!empty.length) return;
@@ -286,7 +286,7 @@ function startRoll() {
   const rnd = () => { const x = Math.random(), redP = posNow > 1 ? 0.18 : 0.06; return x < 0.26 ? ITEMS[4] : x < 0.26 + redP ? ITEMS[5] : ITEMS[[0, 1, 2, 3, 6][Math.random() * 5 | 0]]; }, first = rnd();
   // three of a kind (about one roll in eight) starts the frenzy
   rollRes = slots.map((v, i) => v || (i === empty[0] ? first : Math.random() < 0.15 ? first : rnd()));
-  rollEmpty = empty; roll = 1.1; rollTick = 0;
+  rollEmpty = empty; roll = 1.1; rollTick = 0; $('slots').classList.remove('empty');
 }
 function updateRoll(dt) {
   if (roll <= 0) return;
@@ -311,7 +311,7 @@ function useItem(dir = 1, aim = 0) {
   if (it.id === 'dieci') { for (let k = 0; k < 10; k++) setTimeout(() => collectMillet(carW.clone().add(new THREE.Vector3((Math.random() - .5) * 2, 1.5, (Math.random() - .5) * 2))), k * 90); cheerT = 1.5; }
 }
 const PAINT0 = paint.color.getHex();
-function showPostcard(m) { const el = $('postcard'); el.innerHTML = '<b>🏛️ ' + m.name + '</b><span>' + m.fact + '</span>'; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); clearTimeout(showPostcard.t); showPostcard.t = setTimeout(() => el.classList.remove('show'), 4200); }
+function showPostcard(m) { const el = $('postcard'); el.innerHTML = '<b>🏛️ ' + m.name + '</b>'; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); clearTimeout(showPostcard.t); showPostcard.t = setTimeout(() => el.classList.remove('show'), 4200); }
 // speech: a comic bubble that follows the head, plus a spoken line where the device has an Italian voice
 const _hp = new THREE.Vector3();
 function bubble(el, pp, on) { el.style.opacity = on ? 1 : 0; if (!on) return; pp.head.getWorldPosition(_hp); _hp.y += 0.55; _hp.project(camera); const hw = el.offsetWidth / 2 + 8; el.style.left = clamp((_hp.x * 0.5 + 0.5) * innerWidth, hw, innerWidth - hw) + 'px'; el.style.top = ((-_hp.y * 0.5 + 0.5) * innerHeight) + 'px'; }
@@ -341,7 +341,7 @@ function endFrenzy() {
 // millet that pops out of the car during the frenzy and flies back in
 const flies = [];
 function spawnFly() {
-  let f = flies.find(x => !x.visible); if (!f) { if (flies.length > 30) return; f = makeMillet(true); f.scale.setScalar(0.7); scene.add(f); flies.push(f); }
+  let f = flies.find(x => !x.visible); if (!f) { if (flies.length > 14) return; f = makeMillet(true); f.scale.setScalar(0.7); scene.add(f); flies.push(f); }
   f.visible = true; f.position.copy(carW).add(tv.set(0, 1.2, 0));
   f.userData.v = new THREE.Vector3((Math.random() - .5) * 9, 6 + Math.random() * 4, (Math.random() - .5) * 9).addScaledVector(fwd, st.v * 0.9); f.userData.t = 0;
 }
@@ -398,7 +398,7 @@ const BOT_DEFS = [
   { name: 'Perla', icon: '🤎', kart: 0x2f8cff, bird: 'pearl', pref: -16, lane: 2 },
   { name: 'Faccia Bianca', icon: '🤍', kart: 0x2fbf62, bird: 'white', pref: -34, lane: -2 },
 ];
-const bots = BOT_DEFS.map((d, k) => { const mesh = d.anc ? makeRival() : makeBot(d.kart, d.bird); mesh.visible = false; scene.add(mesh); return { def: d, k, mesh, on: false, s: 0, u: d.lane, v: 0, mad: 0, taunt: 0, hit: 0, wasAhead: true, tmp: {}, gap: 0 }; });
+const bots = BOT_DEFS.map((d, k) => { const mesh = d.anc ? makeRival() : makeBot(d.kart, d.bird); bake(mesh); mesh.visible = false; scene.add(mesh); return { def: d, k, mesh, on: false, s: 0, u: d.lane, v: 0, mad: 0, taunt: 0, hit: 0, wasAhead: true, tmp: {}, gap: 0 }; });
 const rival = bots[0].mesh, rv = bots[0];
 function rivalStart() { for (const b of bots) { Object.assign(b, { on: true, s: st.s + 10 + b.k * 7, u: b.def.lane * 0.8, v: 0, mad: 0, taunt: 0, hit: 0, stun: 0, slow: 0, push: 0, atk: undefined, wasAhead: true }); botAtkT = 0; b.mesh.visible = true; } }
 function squawk(angry) { if (!AC) return; const t = AC.currentTime; for (let k = 0; k < (angry ? 3 : 2); k++) { const o = AC.createOscillator(), g = AC.createGain(); o.type = angry ? 'sawtooth' : 'square'; const f = angry ? 900 : 1500; o.frequency.setValueAtTime(f, t + k * 0.16); o.frequency.exponentialRampToValueAtTime(angry ? f * 0.45 : f * 1.4, t + k * 0.16 + 0.13); g.gain.setValueAtTime(0.0001, t + k * 0.16); g.gain.linearRampToValueAtTime(0.06, t + k * 0.16 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + k * 0.16 + 0.14); o.connect(g); g.connect(eng.master); o.start(t + k * 0.16); o.stop(t + k * 0.16 + 0.16); } }
@@ -627,12 +627,42 @@ function switchTrack(t) {
   chunks.clear(); boats.length = 0; firstCam = true; updateChunks(true); applyTimeK(0); dayKShown = 0;
 }
 renderDist();
+// ---- minimap (Mario Kart Tour style: the whole course outline at the middle of the right edge) ----
+const mmC = $('mmap'), mmX = mmC.getContext('2d'), mmBg = document.createElement('canvas'), mm = { s0: 0, s1: 1, ca: 1, sa: 0, cx: 0, cz: 0, k: 1, t: 0 };
+const MMW = 112, MMH = 150, MMR = 2;
+function mmP(x, z) { const dx = x - mm.cx, dz = z - mm.cz; return [MMW / 2 + (dx * mm.ca - dz * mm.sa) * mm.k, MMH / 2 - (dx * mm.sa + dz * mm.ca) * mm.k]; }
+function buildMap() {
+  mmC.classList.toggle('off', VOLO()); if (VOLO()) return;
+  mm.s0 = Math.max(0, st.s - 20); mm.s1 = sGoal + 40; const n = 120, P = [];
+  for (let i = 0; i <= n; i++) { const p = pathAt(mm.s0 + (mm.s1 - mm.s0) * i / n, {}); P.push([p.x, p.z]); }
+  // rotate so the start→finish direction points up the screen, then fit the box
+  const a = Math.atan2(P[n][0] - P[0][0], P[n][1] - P[0][1]); mm.ca = Math.cos(a); mm.sa = Math.sin(a);
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+  for (const [x, z] of P) { const rx = x * mm.ca - z * mm.sa, ry = x * mm.sa + z * mm.ca; x0 = Math.min(x0, rx); x1 = Math.max(x1, rx); y0 = Math.min(y0, ry); y1 = Math.max(y1, ry); }
+  mm.k = Math.min((MMW - 22) / Math.max(1, x1 - x0), (MMH - 22) / Math.max(1, y1 - y0));
+  const mx = (x0 + x1) / 2, my = (y0 + y1) / 2; mm.cx = mx * mm.ca + my * mm.sa; mm.cz = -mx * mm.sa + my * mm.ca;
+  mmBg.width = MMW * MMR; mmBg.height = MMH * MMR; const g = mmBg.getContext('2d'); g.setTransform(MMR, 0, 0, MMR, 0, 0); g.lineCap = g.lineJoin = 'round';
+  const line = (w, c) => { g.beginPath(); P.forEach(([x, z], i) => { const [u, v] = mmP(x, z); i ? g.lineTo(u, v) : g.moveTo(u, v); }); g.lineWidth = w; g.strokeStyle = c; g.stroke(); };
+  line(11, 'rgba(0,40,70,.35)'); line(8, '#fff'); line(4.5, THEME === 'roma' ? '#c9a57a' : '#5d6b7a');
+  const [gx, gy] = mmP(...(p => [p.x, p.z])(pathAt(sGoal, {})));
+  g.fillStyle = '#fff'; g.beginPath(); g.arc(gx, gy, 6.5, 0, 7); g.fill();
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { g.fillStyle = (i + j) % 2 ? '#fff' : '#111'; g.fillRect(gx - 4 + i * 2, gy - 4 + j * 2, 2, 2); }
+  mmC.width = MMW * MMR; mmC.height = MMH * MMR; mm.t = 9;
+}
+function drawMap(dt) {
+  if ((mm.t += dt) < 1 / 15 || mmC.classList.contains('off')) return; mm.t = 0; // 15 updates a second is plenty
+  mmX.setTransform(1, 0, 0, 1, 0, 0); mmX.clearRect(0, 0, mmC.width, mmC.height); mmX.drawImage(mmBg, 0, 0); mmX.setTransform(MMR, 0, 0, MMR, 0, 0);
+  const dot = (s, u, r, c) => { const w = worldAt(clamp(s, mm.s0, mm.s1), u), [x, y] = mmP(w.x, w.z); mmX.beginPath(); mmX.arc(x, y, r, 0, 7); mmX.fillStyle = c; mmX.fill(); mmX.lineWidth = 1.6; mmX.strokeStyle = '#fff'; mmX.stroke(); };
+  for (const b of bots) if (b.on) dot(b.s, b.u, 3.6, b.def.anc ? '#8a5cff' : '#' + b.def.kart.toString(16).padStart(6, '0'));
+  dot(st.s, st.u, 5, '#ff3b5c');
+}
 function placeGoal() {
   if (goal) scene.remove(goal); if (nest) scene.remove(nest);
   sGoal = st.s + goalSec * AVG; if (VOLO()) { sGoal = st.s + 960 + 85 + 500; goalLen = 960 + 85; } else {
     // the nest must be visible from the road: no sea, chasm or tunnel around, and no cliff between the road and the beach
     const okG = g => ![-160, -80, 0, 60, 120].some(d => seaDip(g + d) > 0 || chasmK(g + d, 30)) && !inTunnel(g, 120) && (THEME === 'roma' || roadY(g + 62) - heightAt(g + 62, 26) < 7 && roadY(g) - heightAt(g + 40, 26) < 9);
     const g0 = sGoal; for (let k = 0; k < 150; k++) { const g = g0 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 20; if (g > st.s + 600 && okG(g)) { sGoal = g; break; } } } goalLen = Math.max(1, sGoal - st.s); expMillet = Math.max(10, Math.round((sGoal - 30) / 160 * 7)); renderStars();
+  buildMap();
   goal = makeGoal(); if (VOLO()) goal.visible = false; const p = worldAt(sGoal, 0); pathAt(sGoal, tmp);
   goal.position.set(p.x, roadY(sGoal), p.z); goal.rotation.y = tmp.h; scene.add(goal);
   const sN = sGoal + 62, uN = 26, pn = worldAt(sN, uN); pathAt(sN, tmp);
@@ -1065,13 +1095,16 @@ applyTimeK(0); dayKShown = 0;
 updateChunks(true);
 
 const perf = { n: 0, t: 0, last0: performance.now() };
+// HUD writes only when the value really changes (saves style/layout work on phones)
+let slotsEmpty = null;
+const hudT = (o, k, v) => { v = String(v); if (o[k] !== v) o[k] = v; };
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = paused ? 0 : Math.min(0.05, (now - last) / 1000) * (window.__ts || 1); last = now; T += dt;
   // adaptive resolution: keep the game smooth on slower phones (drops the pixel ratio a little when frames get slow, raises it back when there is headroom)
   if (!window.__ts) { perf.n++; perf.t += Math.min(100, now - perf.last0); perf.last0 = now; if (perf.n >= 90) { const ms = perf.t / perf.n; perf.n = 0; perf.t = 0;
-    const max = Math.min(devicePixelRatio, 2); let pr = renderer.getPixelRatio();
-    if (ms > 24 && pr > 1) pr = Math.max(1, pr - 0.15); else if (ms < 14.5 && pr < max) pr = Math.min(max, pr + 0.1); else pr = null;
+    const max = Math.min(devicePixelRatio, isMobile ? 1.6 : 2), min = isMobile ? 0.85 : 1; let pr = renderer.getPixelRatio();
+    if (ms > 24 && pr > min) pr = Math.max(min, pr - 0.15); else if (ms < 14.5 && pr < max) pr = Math.min(max, pr + 0.1); else pr = null;
     if (pr) renderer.setPixelRatio(pr); } }
   // ---- input ----
   if (phase === 'intro') updateIntro(dt); else if (phase === 'count') updateCount(dt); else updateRocket(dt);
@@ -1083,7 +1116,7 @@ function frame(now) {
   const lf = keys.ArrowLeft || keys.KeyA, rt = keys.ArrowRight || keys.KeyD;
   const held = tp.id !== null && !tp.swiped, keyDrift = keys.Space || keys.ShiftLeft || keys.ShiftRight || keys.KeyZ;
   const steerIn = racing ? clamp((lf ? 1 : 0) - (rt ? 1 : 0) + tp.steer, -1, 1) : 0;
-  st.steer = lerp(st.steer, steerIn, 1 - Math.exp(-dt * 5));
+  st.steer = lerp(st.steer, steerIn, 1 - Math.exp(-dt * (steerIn * st.steer < 0 || !steerIn ? 16 : 11))); // snappy response, even faster when re-centring or switching side
   // manual mode: off the asphalt the car slows down (grass a little, deep sand and rocks a lot)
   const offD = manual && !st.air ? Math.abs(st.u) - ROAD_HW : -1, offroad = offD > 0.1;
   // ---- drift, Mario Kart Tour style ----
@@ -1120,13 +1153,13 @@ function frame(now) {
     // fixed drift pose; the finger moves the kart sideways (smoothly), it does not turn it
     const ease = sstep(0, 0.45, st.driftT);
     // the kart always curls a little into the turn, the finger widens or tightens the line
-    uVel = (st.steer * 6.8 * (0.35 + 0.65 * ease) + st.dDir * 1.6 * ease) * clamp(st.v / 15, 0, 1);
+    uVel = (st.steer * 7.6 * (0.35 + 0.65 * ease) + st.dDir * 1.6 * ease) * clamp(st.v / 15, 0, 1);
     const lv0 = driftLevel(st.charge);
     st.charge += dt * (meta.mod('drift') ? 2 : 1);
     const lv1 = driftLevel(st.charge);
     if (lv1 > lv0) { beep([0, 1200, 1500, 1800][lv1], [0, 1500, 1900, 2300][lv1], 0.12, 0.05, 'triangle'); sparkBurst = 0.25; }
     st.slip = lerp(st.slip, st.dDir * 0.5 * ease, 1 - Math.exp(-dt * 5));
-  } else { uVel = st.steer * 10.5 * clamp(st.v / 15, 0, 1); st.slip = lerp(st.slip, 0, 1 - Math.exp(-dt * 6)); }
+  } else { uVel = st.steer * 12 * clamp(st.v / 15, 0, 1); st.slip = lerp(st.slip, 0, 1 - Math.exp(-dt * 6)); }
   st.lastSteer = st.steer;
   if (racing && !st.air) {
     // curves push the car outwards (gently in auto mode, fully in manual); drifting into the curve cancels most of it
@@ -1135,7 +1168,7 @@ function frame(now) {
     if (manual && st.stalled) uVel = st.steer * 4;
   }
   if (phase === 'finish') uVel = VOLO() ? (volRes && volRes.inNest ? -st.u * 1.5 : 0) : (8 - st.u) * 1.2;
-  st.uv = lerp(st.uv, uVel, 1 - Math.exp(-dt * (st.drift ? 6 : 8)));
+  st.uv = lerp(st.uv, uVel, 1 - Math.exp(-dt * (st.drift ? 7.5 : 11)));
   if (!manual || phase !== 'race') {
     if (st.uv * st.u > 0) st.uv *= 1 - sstep(HW - 0.9, HW, Math.abs(st.u)); // ease off before the edge, never hit it
     st.u = clamp(st.u + st.uv * dt, -HW, HW);
@@ -1245,7 +1278,7 @@ function frame(now) {
   if (frenzyT > 0) {
     frenzyT -= dt; cheerT = Math.max(cheerT, 0.5);
     paint.color.setHSL((T * 0.7) % 1, 0.9, 0.42); paint.emissive.setHSL((T * 0.7 + 0.5) % 1, 1, 0.1);
-    flyT -= dt; if (flyT < 0) { flyT = 0.13; spawnFly(); }
+    flyT -= dt; if (flyT < 0) { flyT = 0.26; spawnFly(); }
     arpT -= dt; if (arpT < 0 && !music) { arpT = 0.11; const n = [523, 659, 784, 1047, 784, 659][arpI++ % 6]; beep(n, n, 0.1, 0.03, 'triangle'); }
     if (Math.random() < 0.5) emit(tv.copy(carW).add(new THREE.Vector3((Math.random() - .5) * 2, 0.4 + Math.random(), (Math.random() - .5) * 2)), new THREE.Vector3(0, 1, 0).addScaledVector(fwd, -3), new THREE.Color().setHSL(Math.random(), 1, 0.6), 0.5, 0.6, true, 0, true);
     $('frz').style.width = (frenzyT / 15 * 100) + '%';
@@ -1379,7 +1412,7 @@ function frame(now) {
   metaFrame(dt);
   if (THEME === 'roma' && phase === 'race') { const T0 = romaLayout(); while (tourI < T0.length && st.s >= T0[tourI].s) { const m = T0[tourI++]; if (st.s - m.s < 60) { tag = { m, t: 0 }; meta.ev('monument'); } } } else if (phase !== 'race') { tourI = 0; tag = null; }
   { const el = $('postcard'); if (tag) { tag.t += dt; _hp.copy(tag.m.anchor).project(camera);
-      const vis = _hp.z < 1 && tag.t < 1.9; if (tag.t === dt || !el.dataset.n || el.dataset.n !== tag.m.name) { el.dataset.n = tag.m.name; el.innerHTML = '<b>' + tag.m.name + '</b><span>' + tag.m.fact + '</span>'; }
+      const vis = _hp.z < 1 && tag.t < 1.9; if (tag.t === dt || !el.dataset.n || el.dataset.n !== tag.m.name) { el.dataset.n = tag.m.name; el.innerHTML = '<b>' + tag.m.name + '</b>'; }
       const hw = el.offsetWidth / 2 + 6; el.style.left = clamp((_hp.x * 0.5 + 0.5) * innerWidth, hw, innerWidth - hw) + 'px'; el.style.top = clamp((-_hp.y * 0.5 + 0.5) * innerHeight, 182, innerHeight * 0.36) + 'px';
       el.style.opacity = vis ? Math.min(1, tag.t / 0.2, (1.9 - tag.t) / 0.3) : 0; if (tag.t > 2) tag = null; } else el.style.opacity = 0; }
   seaCamera(); farHills.position.set(camera.position.x, 0, camera.position.z); farHills.visible = !underwater;
@@ -1390,15 +1423,16 @@ function frame(now) {
   sun.position.copy(carW).addScaledVector(sunDir, 150); sun.target.position.copy(carW).addScaledVector(fwd, 15); sun.target.updateMatrixWorld();
   waterU.uTime.value = T; waterU.uCam.value.copy(camera.position); swayU.uTime.value = T;
   if (eng && soundOn) { const f = 40 + Math.abs(st.v) * 2.6 + (st.boost > 0 ? 25 : 0) + (phase === 'count' && holdingStart() ? 55 + 15 * Math.sin(T * 30) : 0); eng.o1.frequency.value = f; eng.o2.frequency.value = f * 0.5; eng.lp.frequency.value = 300 + Math.abs(st.v) * 20; eng.sg.gain.value = lerp(eng.sg.gain.value, st.drift ? 0.05 : 0, dt * 8); }
-  $('spd').firstChild.nodeValue = Math.round(Math.abs(st.v) * 3.6);
+  hudT($('spd').firstChild, 'nodeValue', Math.round(Math.abs(st.v) * 3.6));
   if (sGoal) {
     const left = Math.max(0, sGoal - st.s), k = clamp(1 - left / goalLen, 0, 1);
-    $('km').textContent = VOLO() && phase === 'finish' ? (volFell ? '' : '🪂 ' + (volRes ? volRes.dist : 0) + ' m') : VOLO() && phase === 'race' ? '🪂 ' + Math.round(Math.max(0, st.s - volS0)) + ' m · 🪙 ' + volCoins : left > 0 ? (left / 1000).toFixed(1).replace('.', ',') + ' km al nido' : 'Arrivato!';
-    $('fill').style.width = (k * 100) + '%'; $('pcar').style.left = (k * 100) + '%';
-    $('time').textContent = fmt(raceT);
+    hudT($('km'), 'textContent', VOLO() && phase === 'finish' ? (volFell ? '' : '🪂 ' + (volRes ? volRes.dist : 0) + ' m') : VOLO() && phase === 'race' ? '🪂 ' + Math.round(Math.max(0, st.s - volS0)) + ' m · 🪙 ' + volCoins : left > 0 ? (left / 1000).toFixed(1).replace('.', ',') + ' km al nido' : 'Arrivato!');
+    const kp = (k * 100).toFixed(1) + '%'; hudT($('fill').style, 'width', kp); hudT($('pcar').style, 'left', kp);
+    hudT($('time'), 'textContent', fmt(raceT)); drawMap(dt);
+    { const emp = slots.every(x => !x) && roll <= 0 && frenzyT <= 0; if (emp !== slotsEmpty) { slotsEmpty = emp; $('slots').classList.toggle('empty', emp); } }
   }
   renderer.render(scene, camera);
 }
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 requestAnimationFrame(frame);
-window.__game = { scene, THREE, groundAt, worldAt, roadY, car, chunksMap: chunks, updateChunks: () => updateChunks(true), sky: () => vortices.map(v => [v.s, v.u]).concat(volRS ? [[volRS, 0]] : []), volRes: () => volRes, tour: () => romaLayout(), rv, bots, throwEggAt: b => throwEggAt(b), setIbisco: x => { ibiscoT = x; }, bench: () => { const t0 = performance.now(); for (let c = 40; c < 48; c++) buildChunk(c, extras); return ((performance.now() - t0) / 8).toFixed(1); }, give: id => { slots = [ITEMS.find(x => x.id === id), null, null]; renderSlots(); }, step: d => { if (phase === 'count') updateCount(d); else updateRocket(d); }, countT: () => countT, chunks, audio: () => ({ ac: AC && AC.state, song: music && music.name }), bump: d => { if (phase === 'finish') finishT += d; }, finT: () => finishT, st, keys, tp, useItem, startRoll, startFrenzy: () => { rollRes = [ITEMS[0], ITEMS[0], ITEMS[0]]; startFrenzy(); }, finishNow: () => finish(), tele: s => { st.s = s; st.glide = false; st.air = false; st.crest = false; st.hopY = 0; st.hopV = 0; st.vrPrev = undefined; firstCam = true; updateChunks(true); }, rvSet: o => Object.assign(rv, o), setTs: x => { window.__ts = x; }, frenzy: () => frenzyT, slots: () => slots, sGoal: () => sGoal, setGoal: s => { goalSec = s; }, setCam: m => { camMode = m; }, start: () => $('go').click(), phase: () => phase, track: t => switchTrack(t), introT: () => introT, touches, turn: () => { turnTimer = 0; }, driver, passenger };
+window.__game = { renderer, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geo: renderer.info.memory.geometries, tex: renderer.info.memory.textures, prog: renderer.info.programs.length }), scene, THREE, groundAt, worldAt, roadY, car, chunksMap: chunks, updateChunks: () => updateChunks(true), sky: () => vortices.map(v => [v.s, v.u]).concat(volRS ? [[volRS, 0]] : []), volRes: () => volRes, tour: () => romaLayout(), rv, bots, throwEggAt: b => throwEggAt(b), setIbisco: x => { ibiscoT = x; }, bench: () => { const t0 = performance.now(); for (let c = 40; c < 48; c++) buildChunk(c, extras); return ((performance.now() - t0) / 8).toFixed(1); }, give: id => { slots = [ITEMS.find(x => x.id === id), null, null]; renderSlots(); }, step: d => { if (phase === 'count') updateCount(d); else updateRocket(d); }, countT: () => countT, chunks, audio: () => ({ ac: AC && AC.state, song: music && music.name }), bump: d => { if (phase === 'finish') finishT += d; }, finT: () => finishT, st, keys, tp, useItem, startRoll, startFrenzy: () => { rollRes = [ITEMS[0], ITEMS[0], ITEMS[0]]; startFrenzy(); }, finishNow: () => finish(), tele: s => { st.s = s; st.glide = false; st.air = false; st.crest = false; st.hopY = 0; st.hopV = 0; st.vrPrev = undefined; firstCam = true; updateChunks(true); }, rvSet: o => Object.assign(rv, o), setTs: x => { window.__ts = x; }, frenzy: () => frenzyT, slots: () => slots, sGoal: () => sGoal, setGoal: s => { goalSec = s; }, setCam: m => { camMode = m; }, start: () => $('go').click(), phase: () => phase, track: t => switchTrack(t), introT: () => introT, touches, turn: () => { turnTimer = 0; }, driver, passenger };

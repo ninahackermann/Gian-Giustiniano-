@@ -4,11 +4,11 @@
 //  - driver level (XP = race score), feathers to spend in the garage (paints and trails)
 //  - daily challenge with a streak, achievements, golden feathers hidden on each route, best score per route
 import * as THREE from 'three';
-import { paint, driver, passenger } from './actors.js';
+import { paint, driver, passenger, wearCostume } from './actors.js';
 const $ = id => document.getElementById(id);
 const KEY = 'pulli_profile';
 const today = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-const P = Object.assign({ xp: 0, lvl: 1, piume: 0, owned: ['platino', 'nessuna'], paint: 'platino', trail: 'nessuna', hat: 'nessuno', ach: {}, miss: {}, best: {}, gold: {}, rare: {}, daily: {}, streak: 0, lastDaily: '',
+const P = Object.assign({ xp: 0, lvl: 1, piume: 0, owned: ['platino', 'nessuna'], paint: 'platino', trail: 'nessuna', hat: 'nessuno', cos: 'calopsita', cosM: 'base', ach: {}, miss: {}, best: {}, gold: {}, rare: {}, daily: {}, streak: 0, lastDaily: '',
   stats: { races: 0, wins: 0, millet: 0, drifts: 0, ultra: 0, hits: 0, tricks: 0, glides: 0, perfect: 0, five: 0, roma: 0, marathon: 0, buys: 0, clean: 0 } }, JSON.parse(localStorage.getItem(KEY) || '{}'));
 P.stats = Object.assign({ races: 0, wins: 0, millet: 0, drifts: 0, ultra: 0, hits: 0, tricks: 0, glides: 0, perfect: 0, five: 0, roma: 0, marathon: 0, buys: 0, clean: 0 }, P.stats);
 const save = () => localStorage.setItem(KEY, JSON.stringify(P));
@@ -151,11 +151,32 @@ function buildHat(id, R) {
     g.position.y = R * 0.86; g.rotation.x = -0.15; return g; }
   return g;
 }
+// cosplay costumes for her (the 3D pieces live in actors.js)
+export const COS = [
+  { id: 'calopsita', name: 'Calopsita (il suo)', icon: '🐦', cost: 0, lvl: 1 },
+  { id: 'maga', name: 'Maghetta delle stelle', icon: '🔮', cost: 200, lvl: 1 },
+  { id: 'gattina', name: 'Gattina arancione', icon: '🐱', cost: 250, lvl: 1 },
+  { id: 'piratessa', name: 'Piratessa', icon: '🏴‍☠️', cost: 300, lvl: 2 },
+  { id: 'kimono', name: 'Kimono dei fiori', icon: '🌸', cost: 350, lvl: 3 },
+  { id: 'fata', name: 'Fata del bosco', icon: '🧚', cost: 400, lvl: 4 },
+  { id: 'astronauta', name: 'Astronauta', icon: '🚀', cost: 500, lvl: 5 },
+  { id: 'guerriera', name: 'Guerriera con sciarpa rossa', icon: '🧣', cost: 300, lvl: 1 },
+  { id: 'monaca', name: 'Monaca stregona', icon: '📿', cost: 350, lvl: 2 },
+  { id: 'felina', name: 'Ladra felina', icon: '🐈‍⬛', cost: 350, lvl: 2 },
+];
+// cosplay for him (Gabri)
+export const COSM = [
+  { id: 'base', name: 'Maglietta (il suo)', icon: '👕', cost: 0, lvl: 1 },
+  { id: 'comandante', name: 'Comandante col mantello', icon: '🪽', cost: 300, lvl: 1 },
+  { id: 'impiegato', name: 'Completo e occhiali', icon: '👔', cost: 300, lvl: 1 },
+  { id: 'stregone', name: 'Stregone bendato', icon: '🕶️', cost: 350, lvl: 2 },
+];
+export function applyCostume() { if (passenger && passenger.outfitG) wearCostume(passenger, COS.some(c => c.id === P.cos) ? P.cos : 'calopsita'); if (driver && driver.outfitG) wearCostume(driver, COSM.some(c => c.id === P.cosM) ? P.cosM : 'base'); applyHat(); }
 const worn = [];
 export function applyHat() {
   for (const w of worn) w.parent && w.parent.remove(w); worn.length = 0;
   if (!P.hat || P.hat === 'nessuno') return;
-  for (const p of [driver, passenger]) { if (!p || !p.head) continue; const h = buildHat(P.hat, 0.275); (h.userData.onTorso ? p.torso : p.head).add(h); worn.push(h); }
+  for (const p of [driver, passenger]) { if (!p || !p.head || (p === passenger && ['maga', 'piratessa'].includes(P.cos))) continue; const h = buildHat(P.hat, 0.275); (h.userData.onTorso ? p.torso : p.head).add(h); worn.push(h); }
 }
 export function applyPaint() {
   const p = PAINTS.find(x => x.id === P.paint) || PAINTS[0]; paint.color.setHex(p.col); paint.metalness = p.m; paint.roughness = p.r; paint.userData.rainbow = !!p.rainbow;
@@ -225,7 +246,7 @@ export function finishRun({ pos, stars, seeds, time, flown, nested, dist }) {
     daily.streak = P.streak; }
   // XP and levels (each level up gives feathers)
   const lvl0 = P.lvl, xp0 = P.xp; P.xp += total; const ups = [];
-  while (P.xp >= xpNeed(P.lvl)) { P.xp -= xpNeed(P.lvl); P.lvl++; const r = 100 + 25 * P.lvl; gain += r; ups.push({ lvl: P.lvl, r, unlock: [...PAINTS, ...TRAILS, ...HATS].filter(x => x.lvl === P.lvl).map(x => x.name) }); }
+  while (P.xp >= xpNeed(P.lvl)) { P.xp -= xpNeed(P.lvl); P.lvl++; const r = 100 + 25 * P.lvl; gain += r; ups.push({ lvl: P.lvl, r, unlock: [...PAINTS, ...TRAILS, ...HATS, ...COS, ...COSM].filter(x => x.lvl === P.lvl).map(x => x.name) }); }
   P.piume += gain;
   const ach = checkAch(run);
   save();
@@ -265,7 +286,7 @@ const css = document.createElement('style'); css.textContent = `
 #start:not([data-screen=garage]) #s4,#start:not([data-screen=ach]) #s5,#start:not([data-screen=daily]) #s6{display:none}
 #start[data-screen=garage]{background:transparent}#start[data-screen=garage] #homeBg{display:none}#start[data-screen=garage] #card{align-self:end;padding-bottom:10px}#start[data-screen=garage] .grid{max-height:30vh}#start[data-screen=garage] #s4 .glass{padding:10px 12px}#start[data-screen=garage] #s4 h2{font-size:20px}#s4 .foot{display:none}body:has(#start[data-screen=garage]) #hud{visibility:hidden}
 #s4,#s5,#s6{animation:fadeUp .45s ease-out both}#s4 h2,#s5 h2,#s6 h2{font:900 26px Nunito,sans-serif;margin:0 0 4px;text-shadow:0 2px 8px rgba(0,0,0,.35)}
-.tabs{display:flex;gap:6px;justify-content:center;margin:8px 0 12px}.tabs button{min-height:36px;font-size:14px}.tabs button.sel{background:#ffd23f}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0 12px}.tabs button{min-height:34px;font-size:13px;padding:4px 10px;white-space:nowrap}.tabs button.sel{background:#ffd23f}
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:460px;margin:0 auto 14px;max-height:52vh;overflow-y:auto;padding:4px}
 .grid button{min-width:0;overflow:hidden;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 6px;min-height:96px;border-radius:16px;background:#fff8e6;color:#4a3010;border:2px solid #e8cf9a;font-size:13px;line-height:1.15}
 .grid button.sel{border-color:#e0352b;background:#fff1b8}.grid button.lock{opacity:.6}
@@ -314,7 +335,7 @@ export function renderRouteInfo(sec, track) {
 }
 let gTab = 'paint';
 export function renderGarage() {
-  const items = gTab === 'paint' ? PAINTS : gTab === 'hat' ? HATS : TRAILS, sel = gTab === 'paint' ? P.paint : gTab === 'hat' ? P.hat : P.trail;
+  const items = gTab === 'paint' ? PAINTS : gTab === 'hat' ? HATS : gTab === 'cos' ? COS : gTab === 'cosm' ? COSM : TRAILS, sel = gTab === 'paint' ? P.paint : gTab === 'hat' ? P.hat : gTab === 'cos' ? P.cos : gTab === 'cosm' ? P.cosM : P.trail;
   $('gPiume').textContent = '🪶 ' + fmtN(P.piume) + ' · Liv. ' + P.lvl;
   for (const b of document.querySelectorAll('#s4 .tabs button')) b.classList.toggle('sel', b.dataset.tab === gTab);
   $('gGrid').innerHTML = items.map(it => { const own = P.owned.includes(gTab + ':' + it.id) || it.cost === 0, lock = P.lvl < it.lvl;
@@ -324,7 +345,7 @@ export function renderGarage() {
     const it = items.find(x => x.id === b.dataset.id), tag = gTab + ':' + it.id, own = P.owned.includes(tag) || it.cost === 0;
     if (!own) { if (P.lvl < it.lvl) { toast('Si sblocca al livello ' + it.lvl, '#b3261e'); return; } if (P.piume < it.cost) { toast('Servono ancora ' + (it.cost - P.piume) + ' 🪶', '#b3261e'); return; }
       P.piume -= it.cost; P.owned.push(tag); P.stats.buys++; checkAch(); toast('Sbloccato: ' + it.name + '!'); }
-    if (gTab === 'paint') { P.paint = it.id; applyPaint(); } else if (gTab === 'hat') { P.hat = it.id; applyHat(); } else P.trail = it.id;
+    if (gTab === 'paint') { P.paint = it.id; applyPaint(); } else if (gTab === 'hat') { P.hat = it.id; applyHat(); } else if (gTab === 'cos') { P.cos = it.id; applyCostume(); } else if (gTab === 'cosm') { P.cosM = it.id; applyCostume(); } else P.trail = it.id;
     save(); renderGarage(); garageHook && garageHook(gTab);
   };
 }
@@ -362,4 +383,4 @@ export function renderResults(R) {
   [...el.querySelectorAll('.rMiss div')].forEach((d, i) => setTimeout(() => d.classList.add('in'), D + 250 * i));
   setTimeout(() => { const i = $('rXpI'); if (i) i.style.width = (R.ups.length ? 100 : Math.min(100, 100 * (R.xp0 + R.total) / need)) + '%'; }, D + 800);
 }
-applyPaint(); applyHat();
+applyPaint(); applyHat(); applyCostume();

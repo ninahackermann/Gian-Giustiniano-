@@ -27,6 +27,10 @@ canvas{display:block}
 @keyframes bump{50%{transform:scale(1.22);box-shadow:0 0 18px #ffe680}}
 #prog{position:absolute;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(34vw,320px);text-align:center;display:none}
 #hud.racing #prog,#hud.racing #slots{display:block}
+#hud.racing #slots.empty{display:none}
+#mmap{position:absolute;right:calc(8px + env(safe-area-inset-right));top:50%;transform:translateY(-50%);width:112px;height:150px;display:none;pointer-events:none;filter:drop-shadow(0 2px 4px rgba(0,0,0,.25))}#hud.racing #mmap{display:block}#hud.racing #mmap.off{display:none}
+@media (max-width:700px){#mmap{width:92px;height:123px}}
+@media (max-height:560px){#mmap{right:calc(66px + env(safe-area-inset-right));width:84px;height:112px}}
 #bar{position:relative;height:10px;border-radius:6px;background:rgba(0,0,0,.3);margin:12px 14px 0}
 #fill{position:absolute;left:0;top:0;bottom:0;border-radius:6px;background:linear-gradient(90deg,#ffd23f,#ff8a3d);width:0}
 #bar i{position:absolute;top:50%;font-style:normal;font-size:20px;transform:translate(-50%,-55%)}
@@ -134,7 +138,7 @@ button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
 <div id="s4"><div class="glass">
  <h2>Officina</h2>
  <p class="sub" id="gPiume"></p>
- <div class="tabs"><button data-tab="paint">🎨 Vernici</button><button data-tab="trail">✨ Scie</button><button data-tab="hat">👒 Cappelli</button></div>
+ <div class="tabs"><button data-tab="paint">🎨 Vernici</button><button data-tab="trail">✨ Scie</button><button data-tab="hat">👒 Cappelli</button><button data-tab="cos">👗 Lei</button><button data-tab="cosm">🧥 Lui</button></div>
  <div class="grid" id="gGrid"></div>
  <p class="sub foot">Guadagni piume 🪶 con le sfide, i livelli, i traguardi e le piume d'oro nascoste.</p>
  <button class="toTitle">← Indietro</button>
@@ -182,6 +186,7 @@ button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
   <div id="stats"><div id="spd">0<span>km/h</span></div><div id="km">0,0 km</div></div>
  </div>
  <div id="prog"><div id="bar"><div id="fill"></div><i id="pcar">🚗</i><i id="pnest">🏁</i></div><div id="time">0:00.0</div><div id="ghostD"></div></div>
+ <canvas id="mmap" aria-hidden="true"></canvas>
  <div id="slots" aria-label="Oggetti: tocca per usare"><div class="row"><div class="sl"></div><div class="sl"></div><div class="sl"></div></div><div id="frzBar"><div id="frz"></div></div><div id="useHint"></div></div>
  <div id="postcard"></div>
  <div class="say" id="sayD">Ciao, sono Gabri! 👋</div><div class="say" id="sayP">Ciao, sono il sergente McNugget! 🫡</div>

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { scene, C, rng, sstep, lerp } from './core.js';
+import { scene, C, rng, sstep, lerp, isMobile } from './core.js';
 import { canvasTex, Builder, mat4 } from './world.js';
 
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -290,7 +290,7 @@ function person(o) {
   const torso = new THREE.Group(); P.add(torso);
   add(torsoGeo(o.torsoPts), top, 0, 0, 0, -0.06, 0, 0, 1, 1, 0.8, torso);
   add(new THREE.CylinderGeometry(0.05, 0.056, 0.1, 14), skin, 0, 0.5, 0, 0, 0, 0, 1, 1, 1, torso);
-  o.outfit(torso, skin, top, solid, sleeveM);
+  const outfitG = new THREE.Group(); torso.add(outfitG); o.outfit(outfitG, skin, top, solid, sleeveM); // own group, so a costume can replace it
   // head with a painted face
   const head = new THREE.Group(); head.position.set(0, 0.79, 0.02); torso.add(head);
   const R = 0.275, sc = V3(1, 0.97, 0.94);
@@ -304,14 +304,14 @@ function person(o) {
   feature(head, SPH, skin, R, sc, 0, -0.17, -0.012, [0.03, 0.026, 0.03]); // nose
   if (o.ears) for (const sx of [-1, 1]) { const e = add(SPH, skin, sx * R * 0.98, -R * 0.08, -0.01, 0, 0, 0, 0.03, 0.055, 0.04, head); }
   const hairM = std(0xffffff, o.hairR, { vertexColors: true, metalness: o.hairMetal || 0 });
-  add(hairGeo(R, sc, o.hairLine, o.hairThick, o.hair, o.hairHi, o.sheen), hairM, 0, 0, 0, 0, 0, 0, 1, 1, 1, head);
+  const hairMesh = add(hairGeo(R, sc, o.hairLine, o.hairThick, o.hair, o.hairHi, o.sheen), hairM, 0, 0, 0, 0, 0, 0, 1, 1, 1, head);
   o.hairFn(head, hairM, R, sc);
   // arms + legs
   const cyl = new THREE.CylinderGeometry(1, 1, 1, 14);
   const mk = m => { const s = new THREE.Mesh(cyl, m); s.castShadow = true; P.add(s); return s; };
   const arms = [0, 1].map(() => ({ up: mk(skin), sl: mk(sleeveM), lo: mk(skin), hand: add(SPH, skin, 0, 0, 0, 0, 0, 0, 0.056, 0.05, 0.064, P), th: add(SPH, skin, 0, 0, 0, 0, 0, 0, 0.022, 0.022, 0.03, P), elb: add(SPH, skin, 0, 0, 0, 0, 0, 0, 0.044, 0.044, 0.044, P), sh: add(SPH, sleeveM, 0, 0, 0, 0, 0, 0, o.sleeve, o.sleeve, o.sleeve, P) }));
   const legs = []; for (const x of [-0.08, 0.08]) { const th = add(new THREE.CylinderGeometry(0.08, 0.075, 0.44, 14), shorts, x, 0.06, 0.24, Math.PI / 2 - 0.12, 0, 0, 1, 1, 1, P), sh = add(new THREE.CylinderGeometry(0.05, 0.045, 0.4, 12), skin, x, -0.1, 0.52, 0.35, 0, 0, 1, 1, 1, P), foot = add(SPH, std(0xf4f4f4, 0.6), x, -0.3, 0.6, 0, 0, 0, 0.06, 0.045, 0.1, P); foot.visible = false; legs.push({ th, sh, foot, x }); }
-  const p = { P, torso, head, arms, legs, eyes: [], o, walk: 0, yaw: 0, tw: 0, wave: 0, cheer: 0, talk: 0, laugh: 0, point: 0, relax: 0, hug: 0 };
+  const p = { P, torso, head, arms, legs, eyes: [], o, outfitG, topMat: top, sleeveM, skinM: skin, shortsM: shorts, shorts0: shorts.color.clone(), shirt0: o.shirt, sleeve0: sleeveM.color.clone(), crestG: o.crestG || null, cos: null, hairMesh, walk: 0, yaw: 0, tw: 0, wave: 0, cheer: 0, talk: 0, laugh: 0, point: 0, relax: 0, hug: 0 };
   let cur = faces.normal, nxt = null, fk = 0, lt = 0;
   p.setFace = (t, mode) => {
     const dt = Math.min(0.1, Math.max(0, t - lt)); lt = t;
@@ -380,7 +380,7 @@ export const passenger = person({
     for (let j = 0; j < NY; j++) for (let i = 0; i < NA; i++) { const a = j * (NA + 1) + i, b = a + 1, d = a + NA + 1, e = d + 1; idx.push(a, d, b, b, d, e); }
     const cg = new THREE.BufferGeometry(); cg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); cg.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); cg.setIndex(idx); cg.computeVertexNormals();
     const cm = hairM.clone(); cm.side = THREE.DoubleSide; add(cg, cm, 0, 0, 0, 0, 0, 0, 1, 1, 1, back);
-    const gold = std(0xffcf4a, 0.2, { metalness: 1 }), crest = std(0xf5d33f, 0.6);
+    const gold = std(0xffcf4a, 0.2, { metalness: 1 }), crest = std(0xf5d33f, 0.6), hd = head; head = new THREE.Group(); hd.add(head); this.crestG = head; // crest headband + earrings: hidden by costumes
     const band = add(new THREE.TorusGeometry(R * 1.13, 0.012, 6, 32, Math.PI), crest, 0, 0, 0, 0, 0, 0, 1, 1.0, 1, head); band.rotation.set(0, 0, 0); band.rotation.x = -0.25;
     for (let i = 0; i < 6; i++) {
       const dx = (i - 2.5) * 0.018, f = Math.abs(i - 2.5) / 2.5;
@@ -465,7 +465,7 @@ export function cockatiel(lutino) {
   const tailM = std(lutino ? 0xefe4c2 : 0x5a5b60, 0.85, { side: THREE.DoubleSide });
   for (let k = 0; k < 5; k++) add(featherGeo, tailM, (k - 2) * 0.008, 0.005, -0.14, 0.08, (k - 2) * 0.09, 0, 0.045, 1, 0.3 - Math.abs(k - 2) * 0.03, g);
   for (const x of [-1, 1]) add(SPH, std(0xd9a0a0, 0.6), x * 0.022, -0.06, 0.0, 0, 0, 0, 0.012, 0.01, 0.02, g);
-  g.scale.setScalar(2.0); g.userData.wings = wings; return g;
+  g.scale.setScalar(2.0); g.userData.wings = wings; bake(g); return g;
 }
 // ======================= RIVAL: THE ANCESTRAL COCKATIEL =======================
 // An ancient, earthy-feathered cockatiel with a dino-spiked back and a bone necklace, driving a stone-age log kart.
@@ -535,9 +535,14 @@ export const starTex = canvasTex(128, 128, g => {
   g.fillStyle = '#fff'; for (const [w, L] of [[7, 62], [4, 34]]) for (let k = 0; k < (L > 40 ? 4 : 4); k++) { g.save(); g.translate(64, 64); g.rotate(k * Math.PI / 2 + (L > 40 ? 0 : Math.PI / 4)); g.beginPath(); g.moveTo(0, -L); g.quadraticCurveTo(w * 0.4, -w, w, 0); g.lineTo(-w, 0); g.quadraticCurveTo(-w * 0.4, -w, 0, -L); g.fill(); g.restore(); }
 });
 export const petalTex = canvasTex(64, 64, g => { g.fillStyle = '#fff'; g.beginPath(); g.moveTo(32, 4); g.bezierCurveTo(60, 18, 54, 50, 32, 60); g.bezierCurveTo(10, 50, 4, 18, 32, 4); g.fill(); g.fillStyle = 'rgba(255,200,220,.8)'; g.beginPath(); g.ellipse(32, 44, 5, 12, 0, 0, 6.3); g.fill(); });
+// particle density: every burst and trail is thinned evenly (an accumulator, so small bursts keep their shape) and the
+// pool is capped, so the screen never fills with confetti; each kept particle is a touch bigger to keep the effect readable
+const PART_K = isMobile ? 0.38 : 0.5, PART_MAX = isMobile ? 90 : 140; let partAcc = 0;
 export function emit(pos, vel, color, size, life, additive = true, grav = 9.8, star = false) {
+  partAcc += PART_K; if (partAcc < 1) return; partAcc -= 1;
+  size *= 1.12; life *= 0.85;
   let s = parts.find(p => !p.visible);
-  if (!s) { if (parts.length > 320) return; s = new THREE.Sprite(new THREE.SpriteMaterial({ map: dotTex, transparent: true, depthWrite: false, toneMapped: false })); scene.add(s); parts.push(s); }
+  if (!s) { if (parts.length >= PART_MAX) return; s = new THREE.Sprite(new THREE.SpriteMaterial({ map: dotTex, transparent: true, depthWrite: false, toneMapped: false })); scene.add(s); parts.push(s); }
   s.visible = true; s.material.color.set(color); s.material.blending = additive ? THREE.AdditiveBlending : THREE.NormalBlending;
   s.material.map = star === 'petal' ? petalTex : star ? starTex : dotTex; s.material.rotation = Math.random() * 6;
   s.position.copy(pos); s.userData = { v: vel.clone(), life, max: life, size, grav, spin: star ? (Math.random() - 0.5) * 8 : 0 }; s.scale.setScalar(size);
@@ -870,3 +875,208 @@ export function makeNest() {
 }
 export const extraBirds = [];
 for (let i = 0; i < 6; i++) { const b = cockatiel(i % 2 === 1); b.visible = false; scene.add(b); b.userData.p = { R: 2 + Math.random() * 2, w: 0.6 + Math.random() * 0.5, ph: Math.random() * 6.28, hy: 2 + Math.random() * 1.5, fz: -1 + Math.random() * 3, fl: 12 + Math.random() * 5, dir: Math.random() < 0.5 ? -1 : 1 }; b.userData.extra = true; extraBirds.push(b); }
+
+// ======================= DRAW-CALL BAKING =======================
+// Characters, karts and costumes are modelled from many small parts; on a phone every part is a separate draw call
+// (twice, with shadows). bake() merges, inside each group, the plain still parts that share a material into one mesh.
+// Anything animated or referenced (it has userData, children, or is listed in refs/userData) stays as it is.
+function refsOf(root, extra) {
+  const keep = new Set();
+  const scan = (v, d) => { if (!v || d > 4) return; if (v.isObject3D) { keep.add(v); return; } if (Array.isArray(v)) { for (const x of v) scan(x, d + 1); return; } if (typeof v === 'object') for (const k in v) scan(v[k], d + 1); };
+  root.traverse(o => { if (!plainUD(o)) scan(o.userData, 0); });
+  if (extra) for (const v of [].concat(extra)) { if (v && v.isObject3D) keep.add(v); else scan(v, 0); }
+  return keep;
+}
+function flatGeo(m) {
+  let g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
+  for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv', 'color'].includes(k)) g.deleteAttribute(k);
+  m.updateMatrix(); g.applyMatrix4(m.matrix);
+  if (m.matrix.determinant() < 0) { // mirrored parts: flip the triangle winding back
+    for (const a of Object.values(g.attributes)) { const n = a.itemSize, arr = a.array; for (let i = 0; i < a.count; i += 3) for (let j = 0; j < n; j++) { const t = arr[(i + 1) * n + j]; arr[(i + 1) * n + j] = arr[(i + 2) * n + j]; arr[(i + 2) * n + j] = t; } }
+  }
+  return g;
+}
+function mergeList(geos) {
+  const keys = ['position', 'normal', 'uv', 'color'].filter(k => geos.every(g => g.attributes[k]));
+  if (!keys.includes('position') || !keys.includes('normal')) return null;
+  const out = new THREE.BufferGeometry();
+  for (const k of keys) { const n = geos[0].attributes[k].itemSize; let len = 0; for (const g of geos) len += g.attributes[k].count * n;
+    const arr = new Float32Array(len); let o = 0; for (const g of geos) { arr.set(g.attributes[k].array, o); o += g.attributes[k].count * n; } out.setAttribute(k, new THREE.BufferAttribute(arr, n)); }
+  out.computeBoundingSphere(); return out;
+}
+function plainUD(o) { if (!o.userData) return true; for (const k in o.userData) if (k !== 'keep') return false; return true; }
+export function bake(root, extra, dispose = false) {
+  const keep = refsOf(root, extra); let saved = 0;
+  const groups = []; root.traverse(o => { if (o.children.length) groups.push(o); });
+  for (const par of groups) {
+    const by = new Map();
+    for (const c of par.children) {
+      if (!c.isMesh || c.isSkinnedMesh || c.isInstancedMesh || keep.has(c) || c.children.length || !c.visible || Array.isArray(c.material) || !plainUD(c) || c.morphTargetInfluences || c.renderOrder) continue;
+      const k = c.material.uuid + (c.castShadow ? 's' : '') + (c.receiveShadow ? 'r' : '') + (c.geometry.attributes.uv ? 'u' : '') + (c.geometry.attributes.color ? 'c' : '');
+      if (!by.has(k)) by.set(k, []); by.get(k).push(c);
+    }
+    for (const list of by.values()) {
+      if (list.length < 2) continue;
+      const geo = mergeList(list.map(flatGeo)); if (!geo) continue;
+      const m = new THREE.Mesh(geo, list[0].material); m.castShadow = list[0].castShadow; m.receiveShadow = list[0].receiveShadow;
+      for (const c of list) { par.remove(c); if (dispose && !c.userData.keep) c.geometry.dispose(); } par.add(m); saved += list.length - 1;
+    }
+  }
+  return saved;
+}
+
+// ======================= COSPLAY COSTUMES (for her, chosen in the garage) =======================
+// Original, playful costumes (no existing characters), always fully covered: a printed dress texture, a sleeve colour,
+// a few sculpted body pieces and a head piece. 'calopsita' is her own cockatiel costume (the default).
+const star5 = (r) => { const s = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * 0.42 : r; i ? s.lineTo(Math.cos(a) * q, Math.sin(a) * q) : s.moveTo(Math.cos(a) * q, Math.sin(a) * q); } return s; };
+const gStar = (g, x, y, r) => { g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * 0.45 : r; g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } g.fill(); };
+const flower = (g, x, y, r, c, mid) => { g.fillStyle = c; for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283; g.beginPath(); g.arc(x + Math.cos(a) * r * 0.6, y + Math.sin(a) * r * 0.6, r * 0.5, 0, 7); g.fill(); } g.fillStyle = mid; g.beginPath(); g.arc(x, y, r * 0.3, 0, 7); g.fill(); };
+export const COSTUMES = {
+  calopsita: null,
+  maga: { sleeve: 0x3a2a86,
+    paint(g, w, h) { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#4a33a8'); gr.addColorStop(1, '#221a5e'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+      g.fillStyle = '#ffd95a'; for (let i = 0; i < 40; i++) gStar(g, (i * 211) % w, 260 + (i * 137) % 700, 8 + (i % 3) * 5);
+      g.fillStyle = '#fff3c0'; for (let i = 0; i < 6; i++) { const x = 90 + i * 170, y = 520 + (i % 2) * 180; g.beginPath(); g.arc(x, y, 22, 0, 7); g.fill(); g.fillStyle = '#3a2a90'; g.beginPath(); g.arc(x + 9, y - 5, 19, 0, 7); g.fill(); g.fillStyle = '#fff3c0'; }
+      g.fillStyle = '#ffd95a'; g.fillRect(0, 210, w, 22); g.fillRect(0, 724, w, 30); g.fillStyle = '#c9b6ff'; g.fillRect(0, 960, w, 64); },
+    build(B, H, R) { const v = std(0x3b2a92, 0.7), gold = std(0xffd24a, 0.25, { metalness: 1 }), lil = std(0xc9b6ff, 0.6, { side: THREE.DoubleSide });
+      for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; add(SPH, lil, Math.cos(a) * 0.13, 0.43, Math.sin(a) * 0.105, 0, 0, 0, 0.034, 0.03, 0.034, B); }
+      add(new THREE.ExtrudeGeometry(star5(0.03), { depth: 0.008, bevelEnabled: false }), gold, 0, 0.36, 0.15, 0, 0, 0, 1, 1, 1, B);
+      add(new THREE.CylinderGeometry(0.16, 0.24, 0.12, 28, 1, true), std(0x2a1f70, 0.7, { side: THREE.DoubleSide }), 0, 0.03, 0, 0, 0, 0, 1, 1, 0.84, B);
+      add(new THREE.CylinderGeometry(R * 1.7, R * 1.75, 0.02, 32), v, 0, R * 0.72, 0, -0.12, 0, 0, 1, 1, 1, H); // hat brim
+      const cone = new THREE.ConeGeometry(R * 0.95, R * 2.3, 24, 6); cone.translate(0, R * 1.15, 0);
+      const c = add(cone, v, 0, R * 0.72, -0.02, -0.12, 0, 0, 1, 1, 1, H); c.rotation.z = 0.0;
+      add(new THREE.TorusGeometry(R * 0.93, 0.02, 6, 28), gold, 0, R * 0.8, -0.02, Math.PI / 2 - 0.12, 0, 0, 1, 1, 1, H);
+      add(new THREE.ExtrudeGeometry(star5(0.06), { depth: 0.012, bevelEnabled: false }), gold, 0, R * 1.25, R * 0.72, -0.12, 0, 0, 1, 1, 1, H); } },
+  piratessa: { sleeve: 0xf6f3ea,
+    paint(g, w, h) { for (let y = 0; y < h; y += 56) { g.fillStyle = (y / 56) % 2 ? '#f6f3ea' : '#d8262e'; g.fillRect(0, y, w, 56); }
+      g.fillStyle = '#6b3b1e'; g.fillRect(0, 240, 300, 520); g.fillRect(w - 300, 240, 300, 520); g.fillStyle = '#e2b13c'; for (const y of [330, 440, 550, 660]) { g.beginPath(); g.arc(320, y, 12, 0, 7); g.fill(); g.beginPath(); g.arc(w - 320, y, 12, 0, 7); g.fill(); }
+      g.fillStyle = '#1d1d22'; g.fillRect(0, 720, w, 50); g.fillStyle = '#e2b13c'; g.fillRect(470, 716, 84, 58); g.fillStyle = '#1d1d22'; g.fillRect(490, 732, 44, 26); },
+    build(B, H, R) { const red = std(0xd8262e, 0.75), gold = std(0xe2b13c, 0.25, { metalness: 1 });
+      const cap = new THREE.SphereGeometry(R * 1.1, 24, 12, 0, Math.PI * 2, 0, Math.PI * 0.42); add(cap, red, 0, R * 0.05, -0.01, -0.25, 0, 0, 1, 0.95, 1.02, H);
+      for (const sx of [-1, 1]) add(new THREE.ConeGeometry(0.035, 0.18, 8), red, sx * 0.04, R * 0.2, -R * 1.05, 2.4, 0, sx * 0.4, 1, 1, 0.6, H);
+      add(SPH, red, 0, R * 0.32, -R * 1.0, 0, 0, 0, 0.05, 0.045, 0.04, H);
+      for (const sx of [-1, 1]) add(new THREE.TorusGeometry(0.045, 0.008, 6, 18), gold, sx * R * 1.0, -R * 0.66, 0.04, 0, sx * 1.2, 0, 1, 1, 1, H);
+      add(new THREE.TorusGeometry(0.15, 0.03, 8, 30), red, 0, 0.17, 0, Math.PI / 2, 0, 0, 1, 0.8, 1, B);
+      for (const sx of [-1, 1]) add(SPH, std(0xf6f3ea, 0.7), sx * 0.158, 0.405, 0, 0, 0, sx * 0.4, 0.07, 0.06, 0.07, B); } },
+  astronauta: { sleeve: 0xf2f4f7,
+    paint(g, w, h) { g.fillStyle = '#eef1f5'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(120,130,150,.35)'; g.lineWidth = 4; for (let y = 300; y < 1000; y += 90) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
+      g.fillStyle = '#ff7a1a'; g.fillRect(0, 210, w, 24); g.fillRect(0, 720, w, 36); g.fillStyle = '#2f6fe0'; g.fillRect(400, 320, 224, 150); g.fillStyle = '#e8eefc'; for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(450 + i * 62, 395, 16, 0, 7); g.fill(); }
+      g.fillStyle = '#ff3b4a'; g.fillRect(430, 500, 30, 30); g.fillStyle = '#3cd27a'; g.fillRect(480, 500, 30, 30); g.fillStyle = '#ffd23f'; g.fillRect(530, 500, 30, 30);
+      g.fillStyle = '#2f6fe0'; g.beginPath(); g.arc(160, 420, 50, 0, 7); g.fill(); g.fillStyle = '#fff'; gStar(g, 160, 420, 26); },
+    build(B, H, R) { const wht = std(0xf2f4f7, 0.5), grey = std(0x9aa3b2, 0.35, { metalness: 0.6 }), org = std(0xff7a1a, 0.5);
+      add(new THREE.TorusGeometry(0.1, 0.028, 10, 30), grey, 0, 0.47, 0.01, Math.PI / 2 - 0.1, 0, 0, 1, 1, 1, B);
+      add(new THREE.BoxGeometry(0.24, 0.26, 0.1), wht, 0, 0.3, -0.17, 0, 0, 0, 1, 1, 1, B); add(new THREE.BoxGeometry(0.2, 0.04, 0.02), org, 0, 0.36, -0.225, 0, 0, 0, 1, 1, 1, B);
+      for (const sx of [-1, 1]) add(SPH, wht, sx * 0.16, 0.4, 0, 0, 0, 0, 0.07, 0.065, 0.07, B);
+      add(new THREE.TorusGeometry(R * 1.12, 0.016, 6, 32, Math.PI), grey, 0, 0, 0, -0.2, 0, 0, 1, 1, 1, H);
+      for (const sx of [-1, 1]) { add(new THREE.CylinderGeometry(0.008, 0.008, 0.16, 6), grey, sx * R * 0.6, R * 1.05, -0.02, 0, 0, sx * -0.35, 1, 1, 1, H); add(SPH, org, sx * R * 0.8, R * 1.33, -0.02, 0, 0, 0, 0.03, 0.03, 0.03, H); } } },
+  kimono: { sleeve: 0xd8263a,
+    paint(g, w, h) { g.fillStyle = '#d8263a'; g.fillRect(0, 0, w, h); for (let i = 0; i < 46; i++) flower(g, (i * 173) % w, 250 + (i * 97) % 760, 16 + (i % 3) * 6, i % 2 ? '#ffd1dc' : '#fff4f7', '#ffcc33');
+      g.fillStyle = '#fff4e8'; g.beginPath(); g.moveTo(380, 210); g.lineTo(512, 520); g.lineTo(644, 210); g.lineTo(600, 210); g.lineTo(512, 430); g.lineTo(424, 210); g.fill();
+      g.fillStyle = '#ffcf4a'; g.fillRect(0, 640, w, 150); g.fillStyle = '#e8893a'; for (let x = 0; x < w; x += 60) g.fillRect(x, 700, 30, 30); g.fillStyle = '#7a1424'; g.fillRect(0, 706, w, 8); },
+    build(B, H, R) { const obi = std(0xffcf4a, 0.5), pink = std(0xffb6c8, 0.6), red = std(0xd8263a, 0.7, { side: THREE.DoubleSide }), wood = std(0x5a2e1a, 0.4);
+      add(new THREE.BoxGeometry(0.2, 0.1, 0.06), obi, 0, 0.18, -0.16, 0, 0, 0, 1, 1, 1, B); for (const sx of [-1, 1]) add(SPH, obi, sx * 0.09, 0.19, -0.18, 0, 0, sx * 0.5, 0.07, 0.04, 0.03, B);
+      for (const sx of [-1, 1]) add(new THREE.CylinderGeometry(0.075, 0.12, 0.2, 16, 1, true), red, sx * 0.2, 0.3, 0.02, 0, 0, sx * 0.5, 1, 1, 0.7, B);
+      for (let i = 0; i < 3; i++) { const a = 0.7 + i * 0.35; add(SPH, pink, R * 0.95 * Math.cos(a), R * 0.55 * Math.sin(a) + 0.05, -0.02 + i * 0.03, 0, 0, 0, 0.045, 0.04, 0.03, H); add(SPH, std(0xffcc33, 0.5), R * 0.95 * Math.cos(a), R * 0.55 * Math.sin(a) + 0.05, 0.01 + i * 0.03, 0, 0, 0, 0.015, 0.015, 0.015, H); }
+      for (const sx of [-1, 1]) add(new THREE.CylinderGeometry(0.006, 0.006, 0.26, 6), wood, -R * 0.3 + sx * 0.03, R * 0.7, -R * 0.7, 0.9, 0, 0.6 + sx * 0.15, 1, 1, 1, H); } },
+  fata: { sleeve: 0x7fd36a,
+    paint(g, w, h) { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#8fe07a'); gr.addColorStop(1, '#2f9a5a'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+      g.fillStyle = 'rgba(30,110,60,.55)'; for (let i = 0; i < 60; i++) { const x = (i * 151) % w, y = 240 + (i * 89) % 760; g.beginPath(); g.ellipse(x, y, 12, 26, (i % 5) - 2, 0, 7); g.fill(); }
+      for (let i = 0; i < 14; i++) flower(g, (i * 263) % w, 300 + (i * 151) % 600, 14, '#ffffff', '#ffd23f');
+      g.fillStyle = '#fff7b0'; for (let i = 0; i < 50; i++) { g.beginPath(); g.arc((i * 97) % w, 240 + (i * 61) % 780, 3, 0, 7); g.fill(); }
+      g.fillStyle = '#ffd23f'; g.fillRect(0, 724, w, 20); g.fillStyle = '#2f9a5a'; for (let x = 0; x < w; x += 60) { g.beginPath(); g.moveTo(x, 960); g.lineTo(x + 30, 1024); g.lineTo(x + 60, 960); g.fill(); } },
+    build(B, H, R) { const wing = new THREE.Shape(); wing.moveTo(0, 0); wing.bezierCurveTo(0.12, 0.2, 0.34, 0.2, 0.3, 0.04); wing.bezierCurveTo(0.26, -0.06, 0.1, -0.04, 0, 0);
+      const wg = new THREE.ShapeGeometry(wing, 10), wm = new THREE.MeshPhysicalMaterial({ color: 0xc8f4ff, roughness: 0.1, transmission: 0, transparent: true, opacity: 0.55, side: THREE.DoubleSide, sheen: 1, sheenColor: new THREE.Color(0xffb6f0), depthWrite: false });
+      for (const sx of [-1, 1]) { const a = add(wg, wm, sx * 0.03, 0.36, -0.13, 0, sx * -0.6, 0, sx, 1, 1, B); a.castShadow = false; const b = add(wg, wm, sx * 0.03, 0.3, -0.13, 0, sx * -0.6, -0.6 * sx, sx * 0.7, 0.7, 1, B); b.castShadow = false; }
+      add(new THREE.CylinderGeometry(0.15, 0.24, 0.12, 28, 1, true), std(0x8fe07a, 0.7, { side: THREE.DoubleSide }), 0, 0.03, 0, 0, 0, 0, 1, 1, 0.84, B);
+      const leaf = std(0x3fae5a, 0.6); add(new THREE.TorusGeometry(R * 1.05, 0.018, 6, 32), leaf, 0, R * 0.55, -0.02, Math.PI / 2 - 0.25, 0, 0, 1, 1, 1, H);
+      for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2; add(SPH, std([0xff8ab8, 0xffffff, 0xffd23f][i % 3], 0.6), Math.cos(a) * R * 1.05, R * 0.55 + Math.sin(a) * R * 0.25 * Math.sin(0.25) , Math.sin(a) * R * 1.05 * Math.cos(0.25) - 0.02, 0, 0, 0, 0.035, 0.03, 0.035, H); } } },
+  gattina: { sleeve: 0xff9a3a,
+    paint(g, w, h) { g.fillStyle = '#ff9a3a'; g.fillRect(0, 0, w, h); g.fillStyle = '#ffb866'; for (let y = 280; y < 1000; y += 120) for (let x = -60; x < w; x += 200) { g.beginPath(); g.ellipse(x + (y / 120 % 2) * 100, y, 50, 12, 0.2, 0, 7); g.fill(); }
+      g.fillStyle = '#fff4e6'; g.beginPath(); g.ellipse(512, 560, 150, 230, 0, 0, 7); g.fill();
+      g.fillStyle = '#ff7aa2'; g.beginPath(); g.arc(512, 580, 40, 0, 7); g.fill(); for (let i = 0; i < 4; i++) { g.beginPath(); g.arc(452 + i * 40, 520 - (i % 3 ? 14 : 0), 16, 0, 7); g.fill(); }
+      g.fillStyle = '#e0353f'; g.fillRect(0, 206, w, 30); },
+    build(B, H, R) { const org = std(0xff9a3a, 0.7), pink = std(0xff9ab8, 0.6), gold = std(0xffd24a, 0.25, { metalness: 1 });
+      for (const sx of [-1, 1]) { add(new THREE.ConeGeometry(0.075, 0.15, 4), org, sx * R * 0.62, R * 0.92, -0.01, 0, Math.PI / 4, sx * -0.35, 1, 1, 0.55, H); add(new THREE.ConeGeometry(0.045, 0.09, 4), pink, sx * R * 0.62, R * 0.9, 0.012, 0, Math.PI / 4, sx * -0.35, 1, 1, 0.4, H); }
+      add(new THREE.TorusGeometry(0.075, 0.014, 8, 24), std(0xe0353f, 0.5), 0, 0.47, 0.01, Math.PI / 2 - 0.1, 0, 0, 1, 1, 1, B); add(SPH, gold, 0, 0.43, 0.085, 0, 0, 0, 0.03, 0.03, 0.03, B);
+      const tail = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V3(0, 0.08, -0.14), V3(0, 0.02, -0.3), V3(0.08, 0.16, -0.42), V3(0.05, 0.32, -0.44)]), 20, 0.03, 8); add(tail, org, 0, 0, 0, 0, 0, 0, 1, 1, 1, B); } },
+};
+// more looks inspired by anime archetypes (generic designs, no names or emblems), for him and for her
+const strap = (g, w) => { g.fillStyle = '#5a3a22'; for (const x of [330, w - 360]) { g.fillRect(x, 230, 30, 500); } g.fillRect(0, 600, w, 26); g.fillStyle = '#c9c9c9'; for (const x of [345, w - 345]) { g.beginPath(); g.arc(x, 612, 12, 0, 7); g.fill(); } };
+// 3D harness straps over the jacket (chest X, belt, thigh loops) for the soldier looks
+function harness(B, col = 0x4a2e1a) { const m = std(col, 0.55), bk = std(0xbfc3c9, 0.3, { metalness: 0.8 });
+  for (const sx of [-1, 1]) { add(new THREE.BoxGeometry(0.026, 0.34, 0.012), m, sx * 0.07, 0.29, 0.152, 0.12, 0, sx * 0.32, 1, 1, 1, B); add(new THREE.BoxGeometry(0.026, 0.3, 0.012), m, sx * 0.08, 0.29, -0.15, -0.1, 0, -sx * 0.3, 1, 1, 1, B); }
+  add(new THREE.TorusGeometry(0.152, 0.014, 6, 32), m, 0, 0.17, 0, Math.PI / 2, 0, 0, 1, 0.84, 1, B); add(new THREE.BoxGeometry(0.05, 0.04, 0.02), bk, 0, 0.17, 0.135, 0, 0, 0, 1, 1, 1, B);
+  for (const sx of [-1, 1]) { add(new THREE.TorusGeometry(0.085, 0.012, 6, 24), m, sx * 0.08, 0.06, 0.26, 0, 0, 0, 1, 1, 0.6, B); add(new THREE.BoxGeometry(0.05, 0.07, 0.14), std(0x8f959e, 0.3, { metalness: 0.7 }), sx * 0.17, 0.08, 0.08, 0, 0, 0, 1, 1, 1, B); } }
+// a hooded cloak on the back, big and readable from the chase camera
+function cloak(B, col) { const g = std(col, 0.8, { side: THREE.DoubleSide }); const sh = new THREE.Shape(); sh.moveTo(-0.19, 0); sh.lineTo(0.19, 0); sh.quadraticCurveTo(0.3, -0.35, 0.24, -0.62); sh.quadraticCurveTo(0, -0.66, -0.24, -0.62); sh.quadraticCurveTo(-0.3, -0.35, -0.19, 0);
+  add(new THREE.ShapeGeometry(sh, 10), g, 0, 0.5, -0.16, 0.14, Math.PI, 0, 1, 1, 1, B);
+  const hood = new THREE.SphereGeometry(0.15, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.55); add(hood, g, 0, 0.5, -0.17, -2.0, 0, 0, 1, 0.7, 1, B);
+  add(new THREE.TorusGeometry(0.115, 0.032, 8, 28), g, 0, 0.475, -0.005, Math.PI / 2 - 0.1, 0, 0, 1, 1, 1, B); }
+// a cap of spiky hair over her/his own hair (for looks with a different hair style or colour)
+function spikyHair(H, R, col) { const m = std(col, 0.45); add(new THREE.SphereGeometry(R * 1.08, 24, 14, 0, Math.PI * 2, 0, Math.PI * 0.62), m, 0, 0.03, -0.01, -0.35, 0, 0, 1, 1, 1.02, H);
+  for (let i = 0; i < 26; i++) { const a = i * 2.4, el = 0.5 + (i % 4) * 0.25, d = V3(Math.cos(a) * Math.cos(el), Math.sin(el), Math.sin(a) * Math.cos(el) * 0.95 - 0.12).normalize(); if (d.z > 0.75) continue;
+    const c = add(new THREE.ConeGeometry(0.075, 0.3, 7), m, d.x * R * 0.95, d.y * R * 0.95 + 0.04, d.z * R * 0.95, 0, 0, 0, 1, 1, 1, H); c.quaternion.setFromUnitVectors(V3(0, 1, 0), d.lerp(V3(0, 1, 0), 0.45).normalize()); } // swept up
+  for (let i = 0; i < 5; i++) { const x = (i - 2) * 0.05; const c = add(new THREE.ConeGeometry(0.045, 0.16, 6), m, x, R * 0.62, R * 0.72, 0, 0, 0, 1, 1, 1, H); c.quaternion.setFromUnitVectors(V3(0, 1, 0), V3(x * 2, 0.55, 0.8).normalize()); } }
+Object.assign(COSTUMES, {
+  comandante: { sleeve: 0x9b7a4e, pants: 0xf2efe6,
+    paint(g, w, h) { g.fillStyle = '#9b7a4e'; g.fillRect(0, 0, w, h); g.fillStyle = '#f4f2ec'; g.beginPath(); g.moveTo(400, 210); g.lineTo(512, 560); g.lineTo(624, 210); g.fill();
+      g.strokeStyle = '#7a5c36'; g.lineWidth = 8; for (const x of [400, 624]) { g.beginPath(); g.moveTo(x, 210); g.lineTo(512 + (x - 512) * 0.4, 600); g.stroke(); } g.fillStyle = '#6e5232'; g.fillRect(0, 640, w, 120); },
+    build(B, H, R) { cloak(B, 0x2f6b4c); harness(B);
+      const gem = std(0x2fae6a, 0.15, { metalness: 0.3 }); add(new THREE.BoxGeometry(0.012, 0.12, 0.008), std(0x222222, 0.5), 0, 0.37, 0.15, 0.1, 0, 0, 1, 1, 1, B); add(SPH, gem, 0, 0.43, 0.15, 0, 0, 0, 0.022, 0.026, 0.012, B); } },
+  impiegato: { sleeve: 0xd9c6a0, pants: 0xcdb98f,
+    paint(g, w, h) { g.fillStyle = '#d9c6a0'; g.fillRect(0, 0, w, h); g.fillStyle = '#7fa6d6'; g.beginPath(); g.moveTo(410, 210); g.lineTo(512, 600); g.lineTo(614, 210); g.fill();
+      g.fillStyle = '#e8c25a'; g.beginPath(); g.moveTo(488, 240); g.lineTo(536, 240); g.lineTo(546, 560); g.lineTo(512, 610); g.lineTo(478, 560); g.fill();
+      g.fillStyle = '#4a3214'; for (let i = 0; i < 40; i++) { g.beginPath(); g.ellipse(486 + (i * 29) % 52, 260 + i * 8.5, 6, 4, i, 0, 7); g.fill(); }
+      g.strokeStyle = '#a8936c'; g.lineWidth = 8; for (const x of [400, 624]) { g.beginPath(); g.moveTo(x, 210); g.lineTo(512 + (x - 512) * 0.2, 600); g.stroke(); } g.fillStyle = '#efe4cb'; for (const y of [650, 730]) { g.beginPath(); g.arc(512, y, 12, 0, 7); g.fill(); } },
+    build(B, H, R) { const fr = std(0x2a2a2a, 0.3, { metalness: 0.5 }), lens = std(0xffe9a8, 0.05, { transparent: true, opacity: 0.55, metalness: 0.3 });
+      // wide wrap-around goggle glasses, the look's signature
+      add(new THREE.CylinderGeometry(R * 1.04, R * 1.04, 0.065, 32, 1, true, -0.95, 1.9), lens, 0, 0.0, 0.0, 0, 0, 0, 1, 1, 0.97, H);
+      for (const y of [0.034, -0.034]) add(new THREE.TorusGeometry(R * 1.045, 0.006, 4, 32, 1.9), fr, 0, y, 0, Math.PI / 2, 0, Math.PI / 2 - 0.95 + Math.PI, 1, 0.97, 1, H);
+      add(new THREE.BoxGeometry(0.06, 0.13, 0.012), std(0xe8c25a, 0.5), 0, 0.36, 0.152, 0.08, 0, 0, 1, 1, 1, B);
+      add(new THREE.BoxGeometry(0.02, 0.05, 0.03), std(0xd0b890, 0.6), 0.1, 0.33, 0.135, 0, 0, 0, 1, 1, 1, B); } },
+  stregone: { sleeve: 0x161a2e, pants: 0x161a2e, hair: 'none',
+    paint(g, w, h) { g.fillStyle = '#161a2e'; g.fillRect(0, 0, w, h); g.fillStyle = '#20264a'; g.fillRect(0, 130, w, 130); g.strokeStyle = '#2e3566'; g.lineWidth = 6; g.beginPath(); g.moveTo(512, 260); g.lineTo(512, 1000); g.stroke();
+      g.fillStyle = '#d8dce6'; for (const y of [300, 400, 500]) { g.beginPath(); g.arc(548, y, 12, 0, 7); g.fill(); } },
+    build(B, H, R) { add(new THREE.CylinderGeometry(0.105, 0.125, 0.15, 24, 1, true), std(0x20264a, 0.7, { side: THREE.DoubleSide }), 0, 0.51, 0, 0, 0, 0, 1, 1, 1, B); // tall collar
+      spikyHair(H, R, 0xf4f6fb); // white spiky hair
+      add(new THREE.CylinderGeometry(R * 1.05, R * 1.05, 0.085, 32, 1, true), std(0x0c0c0e, 0.7), 0, 0.0, 0.0, 0, 0, 0, 1.02, 1, 0.99, H); } }, // black blindfold
+  guerriera: { sleeve: 0x8e5e34, pants: 0xf2efe6, hair: 'bob',
+    paint(g, w, h) { g.fillStyle = '#8e5e34'; g.fillRect(0, 0, w, h); g.fillStyle = '#f4f2ec'; g.beginPath(); g.moveTo(420, 210); g.lineTo(512, 500); g.lineTo(604, 210); g.fill(); g.fillStyle = '#6e4626'; g.fillRect(0, 640, w, 120); },
+    build(B, H, R) { harness(B); const red = std(0xc4202c, 0.85, { side: THREE.DoubleSide });
+      add(new THREE.TorusGeometry(0.105, 0.055, 12, 30), red, 0, 0.47, 0.005, Math.PI / 2 - 0.1, 0, 0, 1, 1, 1, B); // big red scarf
+      const tail = new THREE.Shape(); tail.moveTo(-0.04, 0); tail.lineTo(0.04, 0); tail.lineTo(0.05, -0.2); tail.lineTo(-0.03, -0.22); add(new THREE.ShapeGeometry(tail, 2), red, 0.05, 0.44, 0.15, 0.25, 0, 0.25, 1, 1, 1, B);
+      add(new THREE.ShapeGeometry(tail, 2), red, -0.03, 0.45, -0.16, -0.3, Math.PI, -0.3, 1.2, 1.4, 1, B); } },
+  monaca: { sleeve: 0x1f1f24, pants: 0x1f1f24,
+    paint(g, w, h) { g.fillStyle = '#1f1f24'; g.fillRect(0, 0, w, h); g.fillStyle = '#e8e2d4'; g.beginPath(); g.moveTo(440, 210); g.lineTo(512, 400); g.lineTo(584, 210); g.fill(); },
+    build(B, H, R) { const gold = std(0xd9b35a, 0.3, { metalness: 0.9 });
+      // patchwork kesa sash draped over one shoulder (orange and grey squares)
+      const kc = canvasTex(256, 256, (g, w, h) => { for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { g.fillStyle = (x + y) % 2 ? '#c9752e' : '#7d828c'; g.fillRect(x * 64, y * 64, 64, 64); } g.strokeStyle = '#e8c070'; g.lineWidth = 5; for (let i = 0; i <= 4; i++) { g.beginPath(); g.moveTo(i * 64, 0); g.lineTo(i * 64, 256); g.stroke(); g.beginPath(); g.moveTo(0, i * 64); g.lineTo(256, i * 64); g.stroke(); } });
+      const km = std(0xffffff, 0.75, { map: kc, side: THREE.DoubleSide });
+      add(new THREE.CylinderGeometry(0.165, 0.175, 0.13, 30, 1, true), km, 0.0, 0.3, 0, 0, 0, 0.62, 1, 1, 0.82, B);
+      add(new THREE.CylinderGeometry(0.17, 0.2, 0.12, 30, 1, true), km, 0, 0.06, 0, 0, 0, 0, 1, 1, 0.82, B);
+      for (const sx of [-1, 1]) add(new THREE.CylinderGeometry(0.034, 0.034, 0.014, 18), gold, sx * R * 1.0, -R * 0.62, 0.02, 0, 0, Math.PI / 2, 1, 1, 1, H); // big ear plugs
+      add(SPH, std(0x1a141e, 0.4), 0, R * 0.98, -R * 0.35, 0, 0, 0, 0.11, 0.1, 0.1, H); add(new THREE.TorusGeometry(0.06, 0.014, 6, 18), std(0x1a141e, 0.4), 0, R * 0.92, -R * 0.3, -0.6, 0, 0, 1, 1, 1, H); } }, // half-up top knot
+  felina: { sleeve: 0x141418, pants: 0x141418,
+    paint(g, w, h) { g.fillStyle = '#141418'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(140,140,170,.4)'; g.lineWidth = 5; for (let x = 0; x < w; x += 96) { g.beginPath(); g.moveTo(x, 210); g.quadraticCurveTo(x + 30, 600, x, 1024); g.stroke(); }
+      g.fillStyle = '#2e2e38'; g.fillRect(0, 196, w, 44); },
+    build(B, H, R) { const blk = std(0x141418, 0.3), gold = std(0xd9b35a, 0.3, { metalness: 0.9 }), lens = std(0x8a3cff, 0.05, { metalness: 0.4, emissive: 0x2a0a55 });
+      for (const sx of [-1, 1]) { add(new THREE.ConeGeometry(0.085, 0.19, 4), blk, sx * R * 0.6, R * 0.95, -0.01, 0, Math.PI / 4, sx * -0.35, 1, 1, 0.55, H); add(SPH, lens, sx * 0.075, R * 0.72, R * 0.62, 0, 0, 0, 0.05, 0.045, 0.03, H); }
+      add(new THREE.TorusGeometry(R * 1.08, 0.014, 6, 32), blk, 0, R * 0.7, -0.02, Math.PI / 2 - 0.5, 0, 0, 1, 1, 1, H); // goggles strap on the forehead
+      add(new THREE.TorusGeometry(0.152, 0.018, 6, 32), gold, 0, 0.17, 0, Math.PI / 2, 0, 0, 1, 0.84, 1, B); // belt
+      const tail = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V3(0, 0.08, -0.14), V3(0, 0.0, -0.32), V3(0.1, 0.14, -0.46), V3(0.06, 0.34, -0.48)]), 20, 0.026, 8); add(tail, blk, 0, 0, 0, 0, 0, 0, 1, 1, 1, B); } },
+});
+export const COSTUME_LIST = Object.keys(COSTUMES);
+const cosTex = {};
+export function wearCostume(p, id) {
+  if (p.cos) { for (const g of p.cos) g.parent && g.parent.remove(g); p.cos = null; }
+  const c = COSTUMES[id];
+  p.outfitG.visible = !c; if (p.crestG) p.crestG.visible = !c; if (p.head.userData.back) { p.head.userData.back.visible = !(c && c.hair === 'bob'); } if (p.hairMesh) p.hairMesh.visible = !(c && c.hair === 'none');
+  if (!c) { p.topMat.map = p.shirt0; p.sleeveM.color.copy(p.sleeve0); p.shortsM.color.copy(p.shorts0); p.topMat.needsUpdate = true; return; }
+  p.shortsM.color.copy(c.pants !== undefined ? new THREE.Color(c.pants) : p.shorts0);
+  p.topMat.map = cosTex[id] ||= canvasTex(1024, 1024, (g, w, h) => c.paint(g, w, h)); p.topMat.needsUpdate = true;
+  p.sleeveM.color.setHex(c.sleeve);
+  const B = new THREE.Group(), H = new THREE.Group(); c.build(B, H, 0.275); p.torso.add(B); p.head.add(H); bake(B); bake(H); p.cos = [B, H];
+}
+
+// merge the still parts of the two travellers and of the car body (see bake)
+bake(driver.P, driver); bake(passenger.P, passenger); bake(body, [wheels, steeringWheel, flames]);

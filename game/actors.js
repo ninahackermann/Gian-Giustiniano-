@@ -285,7 +285,7 @@ function cosplayTex() {
   });
 }
 // kart-racer proportions
-export const BODY_K = 0.84, HEAD_K = 1.22, HEAD_Y = 0.71, LEG_A = 0.3, LEG_B = 0.28, LEG_H = 0.6; // body squash, head scale, head height, thigh, shin, standing hip height
+export const BODY_K = 0.84, HEAD_K = 1.04, HEAD_Y = 0.665, LEG_A = 0.3, LEG_B = 0.28, LEG_H = 0.6; // body squash, head scale, head height, thigh, shin, standing hip height
 // a soft cartoon rim light on the travellers (the bright outline kart racers have against the scenery)
 const toonDone = new WeakSet();
 function toon(m) {

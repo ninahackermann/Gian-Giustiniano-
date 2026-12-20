@@ -1116,11 +1116,11 @@ export function wearCostume(p, id) {
 // merge the still parts of the two travellers and of the car body (see bake)
 bake(driver.P, driver); bake(passenger.P, passenger); bake(body, [wheels, steeringWheel, flames]);
 
-// ======================= 3D MODELS (made in Blender: art/characters.py -> characters.glb) =======================
+// ======================= 3D MODELS (made in Blender: art/characters.py -> characters.json) =======================
 // The sculpted parts replace the simple spheres and cylinders of the two travellers; posing, faces and costumes keep working.
 // If the file cannot be loaded the game simply keeps the built-in shapes.
 export function loadCharacterModels(done) {
-  new GLTFLoader().load('characters.glb', g => {
+  new GLTFLoader().load('characters.json', g => {
     const M = {}; g.scene.traverse(o => { if (o.isMesh) M[o.name] = o.geometry; });
     const shoeMat = std(0xffffff, 0.55, { vertexColors: true });
     for (const p of [driver, passenger]) {

@@ -1,13 +1,13 @@
 """PULLI Grand Tour - the two protagonists' parts, modelled in Blender (run headless: python art/characters.py).
 
 Builds sculpted hair, hands with fingers, tee sleeves, shorts legs and sneakers, and exports them to
-game/characters.glb. The game keeps its own posing code: these meshes replace the simple spheres and cylinders.
+game/characters.json. The game keeps its own posing code: these meshes replace the simple spheres and cylinders.
 Coordinates are written in game space (x right, y up, z forward, head centre = origin for hair; head radius R).
 """
 import bpy, bmesh, math, random, sys, os
 from mathutils import Vector
 
-OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), '..', 'game', 'characters.glb')
+OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), '..', 'game', 'characters.gltf')
 R = 0.275; SX, SY, SZ = 1.0, 0.97, 0.94            # head ellipsoid used by the game
 rnd = random.Random(7)
 
@@ -170,28 +170,28 @@ def hand():
 
 # ---------------------------------------------------------------- tee sleeve (unit tube: radius 1, y -0.5..0.5, hem at the bottom)
 def sleeve():
-    bpy.ops.mesh.primitive_cylinder_add(vertices=28, radius=1, depth=1, end_fill_type='NOTHING', location=(0, 0, 0)); o = bpy.context.active_object
+    bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=1, depth=1, end_fill_type='NOTHING', location=(0, 0, 0)); o = bpy.context.active_object
     o.name = 'sleeve'; o.data.name = 'sleeve'
-    activate(o); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.subdivide(number_cuts=6); bpy.ops.object.mode_set(mode='OBJECT')
+    activate(o); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.subdivide(number_cuts=3); bpy.ops.object.mode_set(mode='OBJECT')
     for v in o.data.vertices:
         x, y, z = v.co.x, v.co.y, v.co.z; t = 0.5 - z           # 0 at the top, 1 at the hem
         a = math.atan2(y, x); r = 1 + 0.16 * smooth(t) + 0.035 * math.sin(a * 5 + t * 3) * smooth(t)
         v.co.x, v.co.y = math.cos(a) * r, math.sin(a) * r
     m = o.modifiers.new('so', 'SOLIDIFY'); m.thickness = 0.09; m.offset = -1; bpy.ops.object.modifier_apply(modifier=m.name)
-    bpy.ops.mesh.primitive_torus_add(major_radius=1.12, minor_radius=0.07, location=(0, 0, -0.47)); hem = bpy.context.active_object
+    bpy.ops.mesh.primitive_torus_add(major_radius=1.12, minor_radius=0.07, major_segments=24, minor_segments=6, location=(0, 0, -0.47)); hem = bpy.context.active_object
     o = to_mesh_join([o, hem], 'sleeve'); o.data.shade_smooth(); return o
 
 # ---------------------------------------------------------------- shorts leg (real size, along y, centred: like the game's cylinder)
 def shorts_leg():
-    bpy.ops.mesh.primitive_cylinder_add(vertices=30, radius=0.082, depth=0.44, end_fill_type='NGON', location=(0, 0, 0)); o = bpy.context.active_object
-    activate(o); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.subdivide(number_cuts=8); bpy.ops.object.mode_set(mode='OBJECT')
+    bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=0.082, depth=0.44, end_fill_type='NGON', location=(0, 0, 0)); o = bpy.context.active_object
+    activate(o); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.subdivide(number_cuts=3); bpy.ops.object.mode_set(mode='OBJECT')
     for v in o.data.vertices:
         x, y, z = v.co.x, v.co.y, v.co.z; t = (0.22 - z) / 0.44    # 0 at the hip end, 1 at the knee end (hem)
         a = math.atan2(y, x); r = math.hypot(x, y)
         if r > 0.01:
             k = 1 + 0.06 * smooth((t - 0.6) / 0.4) + 0.03 * math.sin(a * 4 + t * 9) * math.sin(t * math.pi)
             v.co.x, v.co.y = x * k, y * k
-    bpy.ops.mesh.primitive_torus_add(major_radius=0.088, minor_radius=0.009, location=(0, 0, -0.205)); hem = bpy.context.active_object
+    bpy.ops.mesh.primitive_torus_add(major_radius=0.088, minor_radius=0.009, major_segments=24, minor_segments=6, location=(0, 0, -0.205)); hem = bpy.context.active_object
     o = to_mesh_join([o, hem], 'shorts_leg'); o.data.shade_smooth(); return o
 
 # ---------------------------------------------------------------- sneaker (centred on the old foot sphere: toes towards +z)
@@ -204,7 +204,7 @@ def shoe(name, stripe):
     bpy.ops.mesh.primitive_cube_add(size=1, location=G(0, -0.038, 0.004)); so = bpy.context.active_object; so.scale = (0.115, 0.205, 0.022)
     b = so.modifiers.new('bv', 'BEVEL'); b.width = 0.01; b.segments = 3; activate(so); bpy.ops.object.modifier_apply(modifier=b.name)
     o = to_mesh_join([up, so], name)
-    m = o.modifiers.new('ss', 'SUBSURF'); m.levels = 2; activate(o); bpy.ops.object.modifier_apply(modifier=m.name); o.data.shade_smooth()
+    m = o.modifiers.new('ss', 'SUBSURF'); m.levels = 1; activate(o); bpy.ops.object.modifier_apply(modifier=m.name); o.data.shade_smooth()
     white, sole, st, lace = hexc('#f7f5f0'), hexc('#d9d4c8'), hexc(stripe), hexc('#e8e4da')
     def col(x, y, z):
         if y < -0.026: return sole
@@ -220,5 +220,11 @@ for o in list(bpy.context.scene.objects):
 for o in parts:   # bake every object transform into the vertices: the game uses the bare geometry
     activate(o); bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
 for o in parts: print(o.name, len(o.data.vertices), 'verts', sum(len(p.vertices) - 2 for p in o.data.polygons), 'tris')
-bpy.ops.export_scene.gltf(filepath=os.path.abspath(OUT), export_format='GLB', export_apply=True, export_vertex_color='ACTIVE', export_materials='NONE', export_normals=True, export_texcoords=False, export_yup=True)
-print('exported', os.path.abspath(OUT), os.path.getsize(os.path.abspath(OUT)), 'bytes')
+bpy.ops.export_scene.gltf(filepath=os.path.abspath(OUT), export_format='GLTF_SEPARATE', export_apply=True, export_vertex_color='ACTIVE', export_materials='NONE', export_normals=True, export_texcoords=False, export_yup=True)
+# served as .json (plain glTF JSON with the buffers embedded): the artifact host serves JSON, and the loader reads it as glTF
+import json, base64
+src = os.path.abspath(OUT); gl = json.load(open(src)); d = os.path.dirname(src)
+for b in gl['buffers']:
+    binp = os.path.join(d, b['uri']); b['uri'] = 'data:application/octet-stream;base64,' + base64.b64encode(open(binp, 'rb').read()).decode(); os.remove(binp)
+J = os.path.splitext(src)[0] + '.json'; json.dump(gl, open(J, 'w'), separators=(',', ':')); os.remove(src)
+print('exported', J, os.path.getsize(J), 'bytes')

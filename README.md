@@ -206,6 +206,6 @@ Le spighe di miglio brillano e suonano come monete quando le prendi. I cubi **?*
 
 ## Protagonisti in 3D (Blender)
 
-- `art/characters.py` modella in **Blender** (eseguito senza interfaccia, `pip install bpy`) le parti dei due protagonisti: capelli scolpiti (ciuffo biondo di Gabri, capelli lunghi con riga centrale di lei), mani con le dita, maniche con orlo, pantaloncini con pieghe, sneakers. Esporta `game/characters.glb`.
+- `art/characters.py` modella in **Blender** (eseguito senza interfaccia, `pip install bpy`) le parti dei due protagonisti: capelli scolpiti (ciuffo biondo di Gabri, capelli lunghi con riga centrale di lei), mani con le dita, maniche con orlo, pantaloncini con pieghe, sneakers. Esporta `game/characters.json`.
 - Il gioco carica il file e sostituisce le forme semplici; pose, espressioni del viso e costumi continuano a funzionare. Se il file non si carica, restano le forme di prima.
 - Per rigenerare: `python art/characters.py` (con il modulo `bpy`).

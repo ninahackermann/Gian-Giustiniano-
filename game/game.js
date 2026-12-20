@@ -644,7 +644,7 @@ function buildMap() {
   const mx = (x0 + x1) / 2, my = (y0 + y1) / 2; mm.cx = mx * mm.ca + my * mm.sa; mm.cz = -mx * mm.sa + my * mm.ca;
   mmBg.width = MMW * MMR; mmBg.height = MMH * MMR; const g = mmBg.getContext('2d'); g.setTransform(MMR, 0, 0, MMR, 0, 0); g.lineCap = g.lineJoin = 'round';
   const line = (w, c) => { g.beginPath(); P.forEach(([x, z], i) => { const [u, v] = mmP(x, z); i ? g.lineTo(u, v) : g.moveTo(u, v); }); g.lineWidth = w; g.strokeStyle = c; g.stroke(); };
-  line(11, 'rgba(0,40,70,.35)'); line(8, '#fff'); line(4.5, THEME === 'roma' ? '#c9a57a' : '#5d6b7a');
+  line(11, 'rgba(59,31,79,.35)'); line(8, '#fff4de'); line(4.5, THEME === 'roma' ? '#c9a57a' : '#5a6f7a');
   const [gx, gy] = mmP(...(p => [p.x, p.z])(pathAt(sGoal, {})));
   g.fillStyle = '#fff'; g.beginPath(); g.arc(gx, gy, 6.5, 0, 7); g.fill();
   for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { g.fillStyle = (i + j) % 2 ? '#fff' : '#111'; g.fillRect(gx - 4 + i * 2, gy - 4 + j * 2, 2, 2); }
@@ -655,7 +655,7 @@ function drawMap(dt) {
   mmX.setTransform(1, 0, 0, 1, 0, 0); mmX.clearRect(0, 0, mmC.width, mmC.height); mmX.drawImage(mmBg, 0, 0); mmX.setTransform(MMR, 0, 0, MMR, 0, 0);
   const dot = (s, u, r, c) => { const w = worldAt(clamp(s, mm.s0, mm.s1), u), [x, y] = mmP(w.x, w.z); mmX.beginPath(); mmX.arc(x, y, r, 0, 7); mmX.fillStyle = c; mmX.fill(); mmX.lineWidth = 1.6; mmX.strokeStyle = '#fff'; mmX.stroke(); };
   for (const b of bots) if (b.on) dot(b.s, b.u, 3.6, b.def.anc ? '#8a5cff' : '#' + b.def.kart.toString(16).padStart(6, '0'));
-  dot(st.s, st.u, 5, '#ff3b5c');
+  dot(st.s, st.u, 5, '#e8553f');
 }
 function placeGoal() {
   if (goal) scene.remove(goal); if (nest) scene.remove(nest);

@@ -22,7 +22,7 @@ canvas{display:block}
 #km{font-size:14px;font-weight:800;opacity:.92}
 #drift{position:absolute;left:50%;top:27%;white-space:nowrap;transform:translateX(-50%);font:900 26px Nunito,sans-serif;letter-spacing:.02em;text-shadow:0 3px 0 rgba(0,0,0,.35);opacity:0;transition:opacity .2s}
 #tools{position:absolute;top:96px;right:12px;display:flex;flex-direction:column;gap:8px;pointer-events:auto}
-#tools button{width:46px;height:46px;min-height:0;padding:0;border-radius:50%;font-size:21px;background:rgba(255,255,255,.72)}
+#tools button{width:46px;height:46px;min-height:0;padding:0;border-radius:50%;font-size:21px;background:rgba(255,247,234,.8)}
 #seed.bump{animation:bump .25s ease-out}
 @keyframes bump{50%{transform:scale(1.22);box-shadow:0 0 18px #ffe680}}
 #prog{position:absolute;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(34vw,320px);text-align:center;display:none}
@@ -32,7 +32,7 @@ canvas{display:block}
 @media (max-width:700px){#mmap{width:92px;height:123px}}
 @media (max-height:560px){#mmap{right:calc(66px + env(safe-area-inset-right));width:84px;height:112px}}
 #bar{position:relative;height:10px;border-radius:6px;background:rgba(0,0,0,.3);margin:12px 14px 0}
-#fill{position:absolute;left:0;top:0;bottom:0;border-radius:6px;background:linear-gradient(90deg,#ffd23f,#ff8a3d);width:0}
+#fill{position:absolute;left:0;top:0;bottom:0;border-radius:6px;background:linear-gradient(90deg,#ffc93c,#ff7a5a);width:0}
 #bar i{position:absolute;top:50%;font-style:normal;font-size:20px;transform:translate(-50%,-55%)}
 #pcar{left:0;transform:translate(-50%,-55%) scaleX(-1)!important}
 #pnest{left:100%}
@@ -41,9 +41,9 @@ canvas{display:block}
 #slots{position:absolute;top:calc(122px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:none;pointer-events:auto;padding:6px;border-radius:18px;background:rgba(0,0,0,.25)}
 #slots .row{display:flex;gap:6px}
 #slots .sl{width:50px;height:50px;border-radius:13px;background:rgba(255,255,255,.22);border:2px solid rgba(255,255,255,.65);display:grid;place-items:center;font-size:30px;line-height:1}
-#postcard{position:fixed;left:50%;top:200px;transform:translate(-50%,-100%);background:rgba(255,250,240,.92);color:#5a2a10;border:2px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,.28);border-radius:9px;padding:3px 9px 4px;text-align:center;opacity:0;pointer-events:none;z-index:6;white-space:nowrap}#postcard:after{content:'';position:absolute;left:50%;bottom:-7px;margin-left:-6px;border:6px solid transparent;border-top-color:#fff;border-bottom:0}#postcard b{display:block;font:900 13px Nunito,sans-serif;color:#b5401e}#postcard span{display:block;font:700 10px Nunito,sans-serif;opacity:.85}
-.say{position:fixed;left:0;top:0;transform:translate(-50%,-100%);background:#fff;color:#1d2b4f;font:900 17px Nunito,sans-serif;padding:9px 14px;border-radius:18px;box-shadow:0 4px 14px rgba(0,0,0,.3);white-space:nowrap;opacity:0;transition:opacity .25s;pointer-events:none;z-index:6}.say:after{content:'';position:absolute;left:50%;bottom:-9px;margin-left:-9px;border:9px solid transparent;border-bottom:0;border-top-color:#fff}
-#useHint{margin-top:6px;font:800 13px Nunito,sans-serif;text-align:center;max-width:240px;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.7);opacity:0;transition:opacity .3s;pointer-events:none}#slots .sl{position:relative}#slots .x10{position:absolute;right:2px;bottom:0;font:900 15px Nunito,sans-serif;color:#fff;background:#e0352b;border-radius:8px;padding:0 4px}
+#postcard{position:fixed;left:50%;top:200px;transform:translate(-50%,-100%);background:rgba(255,250,240,.92);color:#4a2b1a;border:2px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,.28);border-radius:9px;padding:3px 9px 4px;text-align:center;opacity:0;pointer-events:none;z-index:6;white-space:nowrap}#postcard:after{content:'';position:absolute;left:50%;bottom:-7px;margin-left:-6px;border:6px solid transparent;border-top-color:#fff;border-bottom:0}#postcard b{display:block;font:900 13px Nunito,sans-serif;color:#b5401e}#postcard span{display:block;font:700 10px Nunito,sans-serif;opacity:.85}
+.say{position:fixed;left:0;top:0;transform:translate(-50%,-100%);background:#fff;color:#3b1f4f;font:900 17px Nunito,sans-serif;padding:9px 14px;border-radius:18px;box-shadow:0 4px 14px rgba(0,0,0,.3);white-space:nowrap;opacity:0;transition:opacity .25s;pointer-events:none;z-index:6}.say:after{content:'';position:absolute;left:50%;bottom:-9px;margin-left:-9px;border:9px solid transparent;border-bottom:0;border-top-color:#fff}
+#useHint{margin-top:6px;font:800 13px Nunito,sans-serif;text-align:center;max-width:240px;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.7);opacity:0;transition:opacity .3s;pointer-events:none}#slots .sl{position:relative}#slots .x10{position:absolute;right:2px;bottom:0;font:900 15px Nunito,sans-serif;color:#fff;background:#e8553f;border-radius:8px;padding:0 4px}
 #slots .sl:first-child.full{border-color:#ffe680;box-shadow:0 0 12px rgba(255,230,128,.8)}
 #frzBar{height:6px;margin-top:5px;border-radius:4px;background:rgba(255,255,255,.25);display:none}
 #frz{height:100%;width:100%;border-radius:4px;background:linear-gradient(90deg,#ff4d6d,#ffb13b,#ffe14d,#5ee07a,#4db8ff,#b46bff)}
@@ -51,30 +51,30 @@ canvas{display:block}
 #slots.frenzy #frzBar{display:block}
 @keyframes rainbow{0%{background:rgba(255,77,109,.55)}33%{background:rgba(94,224,122,.55)}66%{background:rgba(77,184,255,.55)}100%{background:rgba(255,77,109,.55)}}
 #dist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-width:420px;margin:0 auto 16px}
-#dist button{min-height:58px;border-radius:16px;background:#fff8e6;color:#5a3a10;border:2px solid #e8cf9a;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;padding:6px}
-#dist button small{font-size:12px;font-weight:700;opacity:.75}#dist button[data-track=roma]{grid-column:1/-1;background:linear-gradient(90deg,#fff3dc,#ffe2c2);border-color:#d9895a}#dist button[data-track=roma].sel{background:#ffd23f}
-#dist button[data-mode=volo]{grid-column:1/-1;background:linear-gradient(90deg,#e6f8ff,#c8eeff);border-color:#5fb8e0}
-#dist button.sel{background:#ffd23f;border-color:#e0352b;color:#3a1a00}
+#dist button{min-height:58px;border-radius:16px;background:#fff4de;color:#4a2b1a;border:2px solid #ebd3a6;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;padding:6px}
+#dist button small{font-size:12px;font-weight:700;opacity:.75}#dist button[data-track=roma]{grid-column:1/-1;background:linear-gradient(90deg,#fff3dc,#ffe2c2);border-color:#d9895a}#dist button[data-track=roma].sel{background:#ffc93c}
+#dist button[data-mode=volo]{grid-column:1/-1;background:linear-gradient(90deg,#e3f7f3,#c4ede6);border-color:#5cc8b8}
+#dist button.sel{background:#ffc93c;border-color:#e8553f;color:#3b1f4f}
 #result{position:fixed;inset:0;display:grid;place-items:center;background:rgba(6,40,60,.45);z-index:6;transition:opacity .5s}
 #result.hide{opacity:0;pointer-events:none}
 #rCard{transition:transform .6s cubic-bezier(.2,1.35,.4,1)}#result.hide #rCard{transform:scale(.86) translateY(24px)}
-#rCard{background:#fffaf0;color:#3a2a10;border-radius:24px;padding:24px 28px;text-align:center;min-width:min(86vw,320px);box-shadow:0 20px 60px rgba(0,0,0,.35)}
-#rCard h2{margin:0 0 6px;font:900 26px Nunito,sans-serif;color:#e0352b}
+#rCard{background:#fff7ea;color:#4a2b1a;border-radius:24px;padding:24px 28px;text-align:center;min-width:min(86vw,320px);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+#rCard h2{margin:0 0 6px;font:900 26px Nunito,sans-serif;color:#e8553f}
 #rStars{font-size:40px;color:#ffb400;letter-spacing:3px}
 #rTime{font-variant-numeric:tabular-nums}
-#pos{display:none;align-items:baseline;gap:4px;margin-top:6px;font:900 28px Nunito,sans-serif;color:#fff;text-shadow:0 3px 0 #b8341f,0 4px 10px rgba(0,0,0,.4)}#pos small{font-size:14px}#posTip{font-size:12px;font-weight:800;text-shadow:0 1px 4px rgba(0,0,0,.6);margin-left:6px}#hud.racing #pos{display:flex}
+#pos{display:none;align-items:baseline;gap:4px;margin-top:6px;font:900 28px Nunito,sans-serif;color:#fff;text-shadow:0 3px 0 #b8432f,0 4px 10px rgba(0,0,0,.4)}#pos small{font-size:14px}#posTip{font-size:12px;font-weight:800;text-shadow:0 1px 4px rgba(0,0,0,.6);margin-left:6px}#hud.racing #pos{display:flex}
 #speedFx{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .25s;background:repeating-conic-gradient(from 0deg at 50% 55%,rgba(255,255,255,.55) 0 .6deg,transparent .6deg 7deg);-webkit-mask:radial-gradient(ellipse at 50% 55%,transparent 38%,#000 75%);mask:radial-gradient(ellipse at 50% 55%,transparent 38%,#000 75%)}
-#seedStars{font-style:normal;color:#ffd23f;font-size:14px;letter-spacing:1px;margin-left:4px}
-#verdict{position:absolute;left:50%;top:21%;transform:translate(-50%,-50%) scale(.3);font:900 min(11vw,64px) Nunito,sans-serif;color:#ffd23f;text-shadow:0 5px 0 #b86a00,0 10px 30px rgba(0,0,0,.4);opacity:0;transition:all .5s cubic-bezier(.2,1.6,.4,1);white-space:nowrap}
+#seedStars{font-style:normal;color:#ffc93c;font-size:14px;letter-spacing:1px;margin-left:4px}
+#verdict{position:absolute;left:50%;top:21%;transform:translate(-50%,-50%) scale(.3);font:900 min(11vw,64px) Nunito,sans-serif;color:#ffc93c;text-shadow:0 5px 0 #b86a00,0 10px 30px rgba(0,0,0,.4);opacity:0;transition:all .5s cubic-bezier(.2,1.6,.4,1);white-space:nowrap}
 #verdict i{font-style:normal;color:#5b6270;text-shadow:0 5px 0 #2d3138,0 10px 30px rgba(0,0,0,.4);opacity:.65}
 #verdict.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
 #rCard p{margin:4px 0;font-weight:700}
 #rBtns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:14px}
-#again{background:#e0352b;color:#fff;font-size:18px;padding:0 26px;min-height:52px}
-#home{background:#fff3d6;color:#5a2a00;font-size:16px;padding:0 20px;min-height:52px;box-shadow:inset 0 0 0 2px #e8c98a}
-#sndHome{position:absolute;top:calc(12px + env(safe-area-inset-top));right:12px;z-index:3;width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,.85);font-size:22px;padding:0;min-height:0;box-shadow:0 3px 10px rgba(0,0,0,.2)}
-button{font:800 14px Nunito,sans-serif;color:#063a4f;background:rgba(255,255,255,.88);border:0;border-radius:22px;min-height:44px;padding:0 16px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.18)}
-button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
+#again{background:#e8553f;color:#fff;font-size:18px;padding:0 26px;min-height:52px}
+#home{background:#fff4de;color:#4a2b1a;font-size:16px;padding:0 20px;min-height:52px;box-shadow:inset 0 0 0 2px #ebd3a6}
+#sndHome{position:absolute;top:calc(12px + env(safe-area-inset-top));right:12px;z-index:3;width:48px;height:48px;border-radius:50%;background:rgba(255,247,234,.9);font-size:22px;padding:0;min-height:0;box-shadow:0 3px 10px rgba(0,0,0,.2)}
+button{font:800 14px Nunito,sans-serif;color:#3b1f4f;background:rgba(255,247,234,.94);border:0;border-radius:22px;min-height:44px;padding:0 16px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+button:focus-visible{outline:3px solid #ffc93c;outline-offset:2px}
 #countWrap{position:absolute;inset:0;display:none;place-items:center;pointer-events:none}
 #countWrap.show{display:grid}
 #count{font:900 min(34vw,190px) Nunito,sans-serif;text-shadow:0 8px 0 rgba(0,0,0,.3),0 0 40px rgba(0,0,0,.25);-webkit-text-stroke:4px rgba(6,58,79,.55)}
@@ -93,41 +93,42 @@ button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
 #s1{animation:fadeUp .6s ease-out both}#s2,#s3{animation:fadeUp .45s ease-out both}
 #s3 h2{font:900 26px Nunito,sans-serif;margin:0 0 4px;text-shadow:0 2px 8px rgba(0,0,0,.35)}#s3 .sub{margin:0 auto 14px;font-size:15px}
 #drive{display:grid;gap:12px;max-width:440px;margin:0 auto 14px}
-#drive button{border-radius:20px;background:#fff8e6;color:#5a3a10;border:2px solid #e8cf9a;padding:14px 16px;text-align:left;display:flex;gap:14px;align-items:center;font:900 20px Nunito,sans-serif}
+#drive button{border-radius:20px;background:#fff4de;color:#4a2b1a;border:2px solid #ebd3a6;padding:14px 16px;text-align:left;display:flex;gap:14px;align-items:center;font:900 20px Nunito,sans-serif}
 #drive button i{font-style:normal;font-size:38px}#drive button small{display:block;font-size:13px;font-weight:700;opacity:.8;margin-top:2px}
 #drive button:active{transform:scale(.98)}#manTip{position:fixed;left:50%;top:44%;transform:translate(-50%,-50%);font:900 26px Nunito,sans-serif;color:#fff;text-shadow:0 3px 10px rgba(0,0,0,.6);background:rgba(224,53,43,.85);padding:12px 22px;border-radius:20px;display:none;z-index:5;pointer-events:none;text-align:center}
 @keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 #card .tag{font-size:18px;margin:8px auto 4px}#card .tag2{font-size:14px;opacity:.85;margin:0 auto 22px}
-#toModes{font-size:20px;min-height:62px;padding:0 30px;border-radius:32px;background:linear-gradient(180deg,#ffd84a,#ffb11f);color:#5a2a00;box-shadow:0 6px 0 #c9780c,0 12px 30px rgba(0,0,0,.25);animation:breathe 2.2s ease-in-out infinite}
+#toModes{font-size:20px;min-height:62px;padding:0 30px;border-radius:32px;background:linear-gradient(180deg,#ffd35a,#ff9f43);color:#4a2b1a;box-shadow:0 6px 0 #c8743a,0 12px 30px rgba(0,0,0,.25);animation:breathe 2.2s ease-in-out infinite}
 @keyframes breathe{50%{transform:scale(1.05)}}
-#toModes:active{transform:translateY(4px);box-shadow:0 2px 0 #c9780c}
+#toModes:active{transform:translateY(4px);box-shadow:0 2px 0 #c8743a}
 #s2 h2{font:900 26px Nunito,sans-serif;margin:0 0 4px;text-shadow:0 2px 8px rgba(0,0,0,.35)}
 #s2 .sub{margin:0 auto 14px;font-size:15px}
-.glass{background:rgba(255,255,255,.16);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.35);border-radius:24px;padding:18px 16px}
-#back{background:rgba(255,255,255,.75);margin-right:8px}
+.glass{background:rgba(255,244,222,.16);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.35);border-radius:24px;padding:18px 16px}
+#back{background:rgba(255,247,234,.9);margin-right:8px}
 #how,#how2{font-size:14px;font-weight:700;line-height:1.5;margin:14px auto 0;max-width:34em;text-shadow:0 1px 6px rgba(0,0,0,.45)}
-#card h1{font-family:Pacifico,cursive;font-weight:400;font-size:clamp(44px,9vw,84px);margin:0;line-height:1.05;text-shadow:0 4px 0 #e0352b,0 10px 30px rgba(0,0,0,.25)}
+#card h1{font-family:Pacifico,cursive;font-weight:400;font-size:clamp(44px,9vw,84px);margin:0;line-height:1.05;text-shadow:0 4px 0 #e8553f,0 10px 30px rgba(0,0,0,.25)}
 /* kart-game logo: chunky italic letters, golden gradient, thick outline, 3D red edge and a chequered ribbon */
 #card h1#logo{font:900 clamp(46px,11vw,92px)/0.9 Nunito,'Arial Black',sans-serif;text-shadow:none;display:inline-flex;flex-direction:column;align-items:center;transform:rotate(-4deg) skewX(-8deg);margin:2px 0 6px;position:relative;animation:lgPop .7s cubic-bezier(.2,1.6,.4,1) both}
-#logo span{display:block;letter-spacing:.02em;background:linear-gradient(180deg,#fff7c2 0%,#ffd23f 38%,#ff9a1f 70%,#ff6a1a 100%);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-stroke:3px #2a1a5e;paint-order:stroke fill;filter:drop-shadow(0 5px 0 #d8231c) drop-shadow(0 8px 0 #7a0f12) drop-shadow(0 14px 18px rgba(0,0,0,.35))}
-#logo .lg2{font-size:1.28em;margin-top:-.04em;background:linear-gradient(180deg,#ffffff 0%,#bff0ff 35%,#3fc3ff 70%,#1677e8 100%);-webkit-background-clip:text;background-clip:text}
-#logo .lgFlag{display:block;width:104%;height:.26em;margin-top:.12em;border:3px solid #2a1a5e;border-radius:7px;background:repeating-conic-gradient(#111 0 25%,#fff 0 50%) 0 0/.26em .26em;box-shadow:0 5px 0 #d8231c,0 8px 0 #7a0f12}
+#logo span{display:block;letter-spacing:.02em;background:linear-gradient(180deg,#fff4de 0%,#ffc93c 38%,#ff9f43 70%,#f2734f 100%);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-stroke:3px #3b1f4f;paint-order:stroke fill;filter:drop-shadow(0 5px 0 #c8443a) drop-shadow(0 8px 0 #6e2430) drop-shadow(0 14px 18px rgba(0,0,0,.35))}
+#logo .lg2{font-size:1.28em;margin-top:-.04em;background:linear-gradient(180deg,#ffffff 0%,#c4f1ea 35%,#2ec4b6 70%,#148f8a 100%);-webkit-background-clip:text;background-clip:text}
+#logo .lgFlag{display:block;width:104%;height:.26em;margin-top:.12em;border:3px solid #3b1f4f;border-radius:7px;background:repeating-conic-gradient(#111 0 25%,#fff 0 50%) 0 0/.26em .26em;box-shadow:0 5px 0 #c8443a,0 8px 0 #6e2430}
 @keyframes lgPop{0%{transform:rotate(-4deg) skewX(-8deg) scale(.4);opacity:0}100%{transform:rotate(-4deg) skewX(-8deg) scale(1);opacity:1}}
 #card p{font-size:17px;font-weight:700;margin:14px auto 22px;max-width:30em;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.3)}
-#go,#goDaily{font-size:20px;padding:0 34px;min-height:56px;background:#e0352b;color:#fff;border-radius:30px}
+#go,#goDaily{font-size:20px;padding:0 34px;min-height:56px;background:#e8553f;color:#fff;border-radius:30px}
 #keys{margin-top:12px;font-size:13px;font-weight:800;color:#fff;line-height:1.8;text-shadow:0 1px 6px rgba(0,0,0,.5)}
 @media (hover:none){#keys{display:none}}
-#keys b{background:#fff8e6;color:#5b3d12;text-shadow:none;border-radius:6px;padding:1px 7px;border:1px solid #d8c39a}
+#keys b{background:#fff4de;color:#4a2b1a;text-shadow:none;border-radius:6px;padding:1px 7px;border:1px solid #ebd3a6}
 #plate{display:inline-flex;align-items:stretch;border:2px solid #222;border-radius:6px;background:#fff;color:#111;font:800 26px 'Arial Black',Nunito,sans-serif;letter-spacing:.12em;overflow:hidden;margin-bottom:10px}
-#plate i{background:#003399;width:22px}
+#plate i{background:#3b1f4f;width:22px}
 #plate b{padding:2px 12px}
-#err{display:none;position:fixed;inset:auto 12px 12px 12px;background:#b3261e;padding:12px;border-radius:10px;z-index:9}
+#err{display:none;position:fixed;inset:auto 12px 12px 12px;background:#c8443a;padding:12px;border-radius:10px;z-index:9}
 #slots .red{filter:sepia(1) saturate(7) hue-rotate(-35deg) brightness(.95)}
 #posN.pop{animation:posPop .45s ease-out}@keyframes posPop{0%{transform:scale(1.6)}100%{transform:scale(1)}}
 #pauseO{position:fixed;inset:0;display:none;place-items:center;background:rgba(6,30,50,.55);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);z-index:7}
-#pauseO.show{display:grid}#pauseO>div{background:#fffaf0;border-radius:24px;padding:20px 26px;display:grid;gap:10px;min-width:220px;text-align:center}
-#pauseO h2{margin:0 0 4px;font:900 28px Nunito,sans-serif;color:#e0352b}#pauseO button{font-size:17px;min-height:50px}
+#pauseO.show{display:grid}#pauseO>div{background:#fff7ea;border-radius:24px;padding:20px 26px;display:grid;gap:10px;min-width:220px;text-align:center}
+#pauseO h2{margin:0 0 4px;font:900 28px Nunito,sans-serif;color:#e8553f}#pauseO button{font-size:17px;min-height:50px}
 #tools{pointer-events:auto}
+#s2 h2,#s3 h2,#start .sub,#card p,#card .tag,#card .tag2,#how,#how2{text-shadow:0 2px 0 rgba(59,31,79,.5),0 2px 12px rgba(59,31,79,.55)!important}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"}}</script>
 </head>
@@ -181,7 +182,7 @@ button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
  </div>
  <div id="routeInfo"></div>
  <button id="back">← Indietro</button><button id="go">Parti!</button>
- <p id="how"><b>Partenza a razzo:</b> premi sul <b>2</b> e lascia entro l’<b>1</b> (premuto già sul 3 parti più piano; se tieni oltre l’1 il motore si ingolfa). L'auto va avanti da sola e resta sempre in strada. <b>Derapata:</b> tieni il dito giù e spostalo di lato: l'auto entra morbida in derapata e mantiene il verso scelto finché non alzi il dito; muovendo il dito si sposta solo di lato. Dopo 5 secondi di derapata compaiono le scintille <b style="color:#4fb2ff">blu</b> (poi <b style="color:#ff9a1f">arancioni</b> a 7 s e <b style="color:#d45bff">viola</b> a 9 s): alza il dito per il mini-turbo. Sui <b>trampolini</b> tocca lo schermo in volo per l'acrobazia e il salto turbo; sulle <b>rampe azzurre</b> si apre il deltaplano: plana e sposta il dito per prendere il miglio in aria. Supera la <b>Calopsita Ancestrale</b> (si arrabbia!). Oggetti: 🥥 tempesta di cocchi: colpisce in testa le avversarie vicine, che restano ferme e stordite per 2 secondi; 🌺 scudo di petali: per 9 secondi ti protegge dalle uova delle avversarie e raccoglie il miglio, 🧲 calamita, 🌾 pioggia d'oro. <b>Oggetti:</b> tocca lo schermo (anche con un secondo dito mentre derapi) per usare l'oggetto; scorri in giù per lanciare un uovo dietro. 🌾10 aggiunge subito 10 spighe. Porta tanto miglio a mamma calopsita: più ne porti, più stelle!</p>
+ <p id="how"><b>Partenza a razzo:</b> premi sul <b>2</b> e lascia entro l’<b>1</b> (premuto già sul 3 parti più piano; se tieni oltre l’1 il motore si ingolfa). L'auto va avanti da sola e resta sempre in strada. <b>Derapata:</b> tieni il dito giù e spostalo di lato: l'auto entra morbida in derapata e mantiene il verso scelto finché non alzi il dito; muovendo il dito si sposta solo di lato. Dopo 5 secondi di derapata compaiono le scintille <b style="color:#4fb2ff">blu</b> (poi <b style="color:#ff9f43">arancioni</b> a 7 s e <b style="color:#d45bff">viola</b> a 9 s): alza il dito per il mini-turbo. Sui <b>trampolini</b> tocca lo schermo in volo per l'acrobazia e il salto turbo; sulle <b>rampe azzurre</b> si apre il deltaplano: plana e sposta il dito per prendere il miglio in aria. Supera la <b>Calopsita Ancestrale</b> (si arrabbia!). Oggetti: 🥥 tempesta di cocchi: colpisce in testa le avversarie vicine, che restano ferme e stordite per 2 secondi; 🌺 scudo di petali: per 9 secondi ti protegge dalle uova delle avversarie e raccoglie il miglio, 🧲 calamita, 🌾 pioggia d'oro. <b>Oggetti:</b> tocca lo schermo (anche con un secondo dito mentre derapi) per usare l'oggetto; scorri in giù per lanciare un uovo dietro. 🌾10 aggiunge subito 10 spighe. Porta tanto miglio a mamma calopsita: più ne porti, più stelle!</p>
  <p id="how2"><b>Avversarie:</b> Calopsita Ancestrale, Lutina, Perla e Faccia Bianca corrono con te (in alto vedi la tua posizione su 5). <b>Uova:</b> 🥚 bianco va dritto e rimbalza sulle barriere; 🥚 rosso insegue chi ti sta davanti. Attenzione: anche le avversarie dietro di te ti lanciano uova rosse (se ti colpiscono l'auto gira su sé stessa e rallenta), a meno che non hai lo scudo di petali. In <b>Frenesia</b> sei invincibile e se tocchi un'avversaria la travolgi e si ferma. Ogni percorso ha una <b>rampa PLANATA</b> e una grande <b>collina</b>; il giorno passa da solo: si parte di mattina e si arriva al nido al tramonto. Mentre un dito guida, <b>tocca con un secondo dito</b> per lanciare: scorrendo a destra o sinistra mira, scorrendo in giù lancia dietro. <b>Planata:</b> dito giù = sali (cabri), dito su = scendi (picchi); vicino al suolo tieni il dito giù per planare ancora un po’. Salta i <b>burroni</b> e attraversa i tratti <b>sott'acqua</b> su strada di sabbia. <b>🏛️ Visita Roma</b> (2 min): sampietrini, scalinate in salita e in discesa, colli e parchi; la telecamera si gira verso ogni monumento e compare una cartolina. Due planate: sopra i pini di Villa Borghese e sopra la Fontana di Trevi. Si parte al tramonto e si arriva di sera, tra lampioni accesi e stelle (e c'è anche la Carbonara Gigante 🍝).</p>
  <div id="keys"><b>← →</b> sterza · <b>Spazio</b> derapata (tieni in curva, rilascia per il turbo) · <b>E</b> lancia avanti · <b>Q</b> lancia dietro<br>Al via: premi <b>Spazio</b> o <b>↑</b> sul 2, lascia entro l’1 · In planata <b>↓</b> sali, <b>↑</b> scendi · <b>C</b> visuale · <b>T</b> ora del giorno · <b>M</b> audio</div>
 </div></div>

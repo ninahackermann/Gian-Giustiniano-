@@ -1023,7 +1023,7 @@ Object.assign(COSTUMES, {
       g.strokeStyle = '#7a5c36'; g.lineWidth = 8; for (const x of [400, 624]) { g.beginPath(); g.moveTo(x, 210); g.lineTo(512 + (x - 512) * 0.4, 600); g.stroke(); } g.fillStyle = '#6e5232'; g.fillRect(0, 640, w, 120); },
     build(B, H, R) { cloak(B, 0x2f6b4c); harness(B);
       const gem = std(0x2fae6a, 0.15, { metalness: 0.3 }); add(new THREE.BoxGeometry(0.012, 0.12, 0.008), std(0x222222, 0.5), 0, 0.37, 0.15, 0.1, 0, 0, 1, 1, 1, B); add(SPH, gem, 0, 0.43, 0.15, 0, 0, 0, 0.022, 0.026, 0.012, B); } },
-  impiegato: { sleeve: 0xd9c6a0, pants: 0xcdb98f,
+  impiegato: { sleeve: 0xd9c6a0, pants: 0xcdb98f, hair: 'none',
     paint(g, w, h) { g.fillStyle = '#d9c6a0'; g.fillRect(0, 0, w, h); g.fillStyle = '#7fa6d6'; g.beginPath(); g.moveTo(410, 210); g.lineTo(512, 600); g.lineTo(614, 210); g.fill();
       g.fillStyle = '#e8c25a'; g.beginPath(); g.moveTo(488, 240); g.lineTo(536, 240); g.lineTo(546, 560); g.lineTo(512, 610); g.lineTo(478, 560); g.fill();
       g.fillStyle = '#4a3214'; for (let i = 0; i < 40; i++) { g.beginPath(); g.ellipse(486 + (i * 29) % 52, 260 + i * 8.5, 6, 4, i, 0, 7); g.fill(); }
@@ -1032,6 +1032,13 @@ Object.assign(COSTUMES, {
       // wide wrap-around goggle glasses, the look's signature
       add(new THREE.CylinderGeometry(R * 1.04, R * 1.04, 0.065, 32, 1, true, -0.95, 1.9), lens, 0, 0.0, 0.0, 0, 0, 0, 1, 1, 0.97, H);
       for (const y of [0.034, -0.034]) add(new THREE.TorusGeometry(R * 1.045, 0.006, 4, 32, 1.9), fr, 0, y, 0, Math.PI / 2, 0, Math.PI / 2 - 0.95 + Math.PI, 1, 0.97, 1, H);
+      // short, neatly combed blond hair with a side parting
+      const hm = std(0xe0b452, 0.4), dk = std(0xa67c2e, 0.5);
+      add(new THREE.SphereGeometry(R * 1.07, 28, 14, 0, Math.PI * 2, 0, Math.PI * 0.6), hm, 0, 0.02, -0.015, -0.42, 0, 0, 1, 1, 1.02, H);
+      add(SPH, hm, -R * 0.28, R * 0.72, R * 0.42, 0.3, 0, 0.5, R * 0.62, R * 0.24, R * 0.42, H); // the combed-over front sweep
+      add(SPH, hm, R * 0.32, R * 0.62, R * 0.5, 0.4, 0, -0.3, R * 0.42, R * 0.2, R * 0.32, H);
+      add(new THREE.BoxGeometry(0.008, 0.006, R * 1.1), dk, R * 0.18, R * 1.02, -R * 0.05, -0.2, 0, -0.15, 1, 1, 1, H); // parting line
+      for (const sx of [-1, 1]) add(SPH, hm, sx * R * 0.9, R * 0.15, -R * 0.15, 0, 0, 0, R * 0.22, R * 0.38, R * 0.5, H); // trimmed sides
       add(new THREE.BoxGeometry(0.06, 0.13, 0.012), std(0xe8c25a, 0.5), 0, 0.36, 0.152, 0.08, 0, 0, 1, 1, 1, B);
       add(new THREE.BoxGeometry(0.02, 0.05, 0.03), std(0xd0b890, 0.6), 0.1, 0.33, 0.135, 0, 0, 0, 1, 1, 1, B); } },
   stregone: { sleeve: 0x161a2e, pants: 0x161a2e, hair: 'none',
@@ -1055,7 +1062,12 @@ Object.assign(COSTUMES, {
       add(new THREE.CylinderGeometry(0.165, 0.175, 0.13, 30, 1, true), km, 0.0, 0.3, 0, 0, 0, 0.62, 1, 1, 0.82, B);
       add(new THREE.CylinderGeometry(0.17, 0.2, 0.12, 30, 1, true), km, 0, 0.06, 0, 0, 0, 0, 1, 1, 0.82, B);
       for (const sx of [-1, 1]) add(new THREE.CylinderGeometry(0.034, 0.034, 0.014, 18), gold, sx * R * 1.0, -R * 0.62, 0.02, 0, 0, Math.PI / 2, 1, 1, 1, H); // big ear plugs
-      add(SPH, std(0x1a141e, 0.4), 0, R * 0.98, -R * 0.35, 0, 0, 0, 0.11, 0.1, 0.1, H); add(new THREE.TorusGeometry(0.06, 0.014, 6, 18), std(0x1a141e, 0.4), 0, R * 0.92, -R * 0.3, -0.6, 0, 0, 1, 1, 1, H); } }, // half-up top knot
+      const hb = std(0x1a141e, 0.35);
+      add(SPH, hb, 0, R * 1.05, -R * 0.42, 0, 0, 0, 0.14, 0.12, 0.13, H); add(new THREE.TorusGeometry(0.075, 0.02, 8, 20), hb, 0, R * 0.95, -R * 0.36, -0.7, 0, 0, 1, 1, 1, H); // big half-up top knot
+      add(new THREE.CylinderGeometry(0.03, 0.05, 0.08, 10), hb, 0, R * 0.92, -R * 0.38, -0.6, 0, 0, 1, 1, 1, H);
+      // the single long bang falling over the forehead to the cheek
+      const bang = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V3(-R * 0.1, R * 1.0, R * 0.55), V3(R * 0.18, R * 0.75, R * 1.0), V3(R * 0.3, R * 0.3, R * 1.08), V3(R * 0.36, -R * 0.15, R * 1.02), V3(R * 0.42, -R * 0.45, R * 0.9)]), 24, 0.024, 8);
+      add(bang, hb, 0, 0, 0, 0, 0, 0, 1, 1, 1, H); } }, // (it frames one side of the face, eyes stay visible)
   felina: { sleeve: 0x141418, pants: 0x141418,
     paint(g, w, h) { g.fillStyle = '#141418'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(140,140,170,.4)'; g.lineWidth = 5; for (let x = 0; x < w; x += 96) { g.beginPath(); g.moveTo(x, 210); g.quadraticCurveTo(x + 30, 600, x, 1024); g.stroke(); }
       g.fillStyle = '#2e2e38'; g.fillRect(0, 196, w, 44); },

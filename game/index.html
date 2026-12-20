@@ -108,17 +108,17 @@ button:focus-visible{outline:3px solid #ffc93c;outline-offset:2px}
 #how,#how2{font-size:14px;font-weight:700;line-height:1.5;margin:14px auto 0;max-width:34em;text-shadow:0 1px 6px rgba(0,0,0,.45)}
 #card h1{font-family:Pacifico,cursive;font-weight:400;font-size:clamp(44px,9vw,84px);margin:0;line-height:1.05;text-shadow:0 4px 0 #e8553f,0 10px 30px rgba(0,0,0,.25)}
 /* kart-game logo: chunky italic letters, golden gradient, thick outline, 3D red edge and a chequered ribbon */
-#card h1#logo{font:900 clamp(46px,11vw,92px)/0.9 Nunito,'Arial Black',sans-serif;text-shadow:none;display:inline-flex;flex-direction:column;align-items:center;transform:rotate(-4deg) skewX(-8deg);margin:2px 0 6px;position:relative;animation:lgPop .7s cubic-bezier(.2,1.6,.4,1) both}
+#card h1#logo{font:900 clamp(46px,11vw,92px)/0.9 Nunito,'Arial Black',sans-serif;text-shadow:none;display:flex;flex-direction:column;align-items:center;width:fit-content;transform:rotate(-3deg);margin:2px auto 6px;position:relative;animation:lgPop .7s cubic-bezier(.2,1.6,.4,1) both}
 #logo span{display:block;letter-spacing:.02em;background:linear-gradient(180deg,#fff4de 0%,#ffc93c 38%,#ff9f43 70%,#f2734f 100%);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-stroke:3px #3b1f4f;paint-order:stroke fill;filter:drop-shadow(0 5px 0 #c8443a) drop-shadow(0 8px 0 #6e2430) drop-shadow(0 14px 18px rgba(0,0,0,.35))}
 #logo .lg2{font-size:1.28em;margin-top:-.04em;background:linear-gradient(180deg,#ffffff 0%,#c4f1ea 35%,#2ec4b6 70%,#148f8a 100%);-webkit-background-clip:text;background-clip:text}
-#logo .lgFlag{display:block;width:104%;height:.26em;margin-top:.12em;border:3px solid #3b1f4f;border-radius:7px;background:repeating-conic-gradient(#111 0 25%,#fff 0 50%) 0 0/.26em .26em;box-shadow:0 5px 0 #c8443a,0 8px 0 #6e2430}
-@keyframes lgPop{0%{transform:rotate(-4deg) skewX(-8deg) scale(.4);opacity:0}100%{transform:rotate(-4deg) skewX(-8deg) scale(1);opacity:1}}
+#logo .lgFlag{display:block;width:100%;height:.26em;margin-top:.12em;border:3px solid #3b1f4f;border-radius:7px;background:repeating-conic-gradient(#111 0 25%,#fff 0 50%) 0 0/.26em .26em;box-shadow:0 5px 0 #c8443a,0 8px 0 #6e2430}
+@keyframes lgPop{0%{transform:rotate(-3deg) scale(.4);opacity:0}100%{transform:rotate(-3deg) scale(1);opacity:1}}
 #card p{font-size:17px;font-weight:700;margin:14px auto 22px;max-width:30em;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.3)}
 #go,#goDaily{font-size:20px;padding:0 34px;min-height:56px;background:#e8553f;color:#fff;border-radius:30px}
 #keys{margin-top:12px;font-size:13px;font-weight:800;color:#fff;line-height:1.8;text-shadow:0 1px 6px rgba(0,0,0,.5)}
 @media (hover:none){#keys{display:none}}
 #keys b{background:#fff4de;color:#4a2b1a;text-shadow:none;border-radius:6px;padding:1px 7px;border:1px solid #ebd3a6}
-#plate{display:inline-flex;align-items:stretch;border:2px solid #222;border-radius:6px;background:#fff;color:#111;font:800 26px 'Arial Black',Nunito,sans-serif;letter-spacing:.12em;overflow:hidden;margin-bottom:10px}
+#plate{display:flex;width:fit-content;margin-left:auto;margin-right:auto;align-items:stretch;border:2px solid #222;border-radius:6px;background:#fff;color:#111;font:800 26px 'Arial Black',Nunito,sans-serif;letter-spacing:.12em;overflow:hidden;margin-bottom:10px}
 #plate i{background:#3b1f4f;width:22px}
 #plate b{padding:2px 12px}
 #err{display:none;position:fixed;inset:auto 12px 12px 12px;background:#c8443a;padding:12px;border-radius:10px;z-index:9}

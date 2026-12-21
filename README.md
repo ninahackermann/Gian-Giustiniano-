@@ -156,7 +156,7 @@ Le spighe di miglio brillano e suonano come monete quando le prendi. I cubi **?*
 - **Piume d'oro**: 3 nascoste sul bordo di ogni percorso.
 - **Sfida del giorno** con modificatore (spighe d'oro, scintille rapide, combo lunga) e serie di giorni consecutivi.
 - **Traguardi** (21), **pausa** (anche automatica quando si esce dall'app), avviso sul rettilineo finale.
-- Percorsi al massimo di 2 minuti: Sprint 1:00, Classica 1:40, Visita Roma 2:00.
+- Percorsi al massimo di 2 minuti: Sprint 1:00, Classica 1:40, Visita Roma 1:30 (il traguardo è subito dopo la Fontana di Trevi).
 
 ## Aggiornamento: Sfida in volo e obiettivi prima del via
 - Nuovo percorso **🪂 Sfida in volo · 30 s**: al via l'auto decolla col deltaplano sopra il mare. Bisogna planare per 1 km senza toccare terra o acqua. I **vortici d'aria** spingono in su (fino a circa 24 m); tra un vortice e l'altro ci sono file di spighe ad arco da prendere picchiando. Dito giù = cabra (scendi più piano, perdi velocità), dito su = picchia.

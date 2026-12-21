@@ -611,15 +611,15 @@ function seaCamera() {
 }
 
 // ---------- goal: the cockatiel nest at a chosen distance ----------
-const AVG = 36; // m/s of a good run, so the chosen minutes match a clean race
-let goalLen = 3600, goalSec = [30, 60, 100, 120].includes(+localStorage.getItem('pulli_sec')) ? +localStorage.getItem('pulli_sec') : 100, sGoal = 0, goal = null, nest = null, raceT = 0, finishT = 0, birdsHome = false, expMillet = 100, fin = null;
+const AVG = 36; // m/s of a good run, so the chosen minutes match a clean race // a saved 120 (old Rome 2:00) becomes 90
+let goalLen = 3600, goalSec = (v => v === 120 ? 90 : [30, 60, 90, 100].includes(v) ? v : 100)(+localStorage.getItem('pulli_sec')), sGoal = 0, goal = null, nest = null, raceT = 0, finishT = 0, birdsHome = false, expMillet = 100, fin = null;
 const fmt = t => { const m = Math.floor(t / 60), s = t - m * 60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(1); };
 function bestOf(sec) { return +localStorage.getItem('pulli_best_' + sec) || 0; }
 // stars come from the millet brought to the mother cockatiel (about ten spikes lie on every 160 m of road)
 const starsFor = n => { const r = n / expMillet; return r >= 0.6 ? 5 : r >= 0.45 ? 4 : r >= 0.3 ? 3 : r >= 0.15 ? 2 : 1; };
 const starStr = k => '★'.repeat(k) + '☆'.repeat(5 - k);
 function renderStars() { $('seedStars').textContent = starStr(starsFor(st.seeds)); }
-function renderDist() { meta.renderRouteInfo(goalSec, goalSec === 120 ? 'roma' : 'coast'); for (const b of document.querySelectorAll('#dist button')) { const sec = +b.dataset.sec, best = bestOf(sec); b.classList.toggle('sel', sec === goalSec); const bs = +localStorage.getItem('pulli_stars_' + sec) || 0; b.querySelector('small').textContent = best ? '★' + bs + ' · record ' + fmt(best) : (sec * AVG / 1000).toFixed(1).replace('.', ',') + ' km'; } }
+function renderDist() { meta.renderRouteInfo(goalSec, goalSec === 90 ? 'roma' : 'coast'); for (const b of document.querySelectorAll('#dist button')) { const sec = +b.dataset.sec, best = bestOf(sec); b.classList.toggle('sel', sec === goalSec); const bs = +localStorage.getItem('pulli_stars_' + sec) || 0; b.querySelector('small').textContent = best ? '★' + bs + ' · record ' + fmt(best) : (sec * AVG / 1000).toFixed(1).replace('.', ',') + ' km'; } }
 for (const b of document.querySelectorAll('#dist button')) b.onclick = () => { goalSec = +b.dataset.sec; localStorage.setItem('pulli_sec', goalSec); renderDist(); switchTrack(b.dataset.track || 'coast'); };
 // the island coast or Visita Roma: swap the world and rebuild the road around the car
 function switchTrack(t) {
@@ -660,7 +660,7 @@ function drawMap(dt) {
 }
 function placeGoal() {
   if (goal) scene.remove(goal); if (nest) scene.remove(nest);
-  sGoal = st.s + goalSec * AVG; if (VOLO()) { sGoal = st.s + 960 + 85 + 500; goalLen = 960 + 85; } else {
+  sGoal = st.s + goalSec * AVG; if (THEME === 'roma') { sGoal = st.s + 3335; } else if (VOLO()) { sGoal = st.s + 960 + 85 + 500; goalLen = 960 + 85; } else {
     // the nest must be visible from the road: no sea, chasm or tunnel around, and no cliff between the road and the beach
     const okG = g => ![-160, -80, 0, 60, 120].some(d => seaDip(g + d) > 0 || chasmK(g + d, 30)) && !inTunnel(g, 120) && (THEME === 'roma' || roadY(g + 62) - heightAt(g + 62, 26) < 7 && roadY(g) - heightAt(g + 40, 26) < 9);
     const g0 = sGoal; for (let k = 0; k < 150; k++) { const g = g0 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 20; if (g > st.s + 600 && okG(g)) { sGoal = g; break; } } } goalLen = Math.max(1, sGoal - st.s); expMillet = Math.max(10, Math.round((sGoal - 30) / 160 * 7)); renderStars();
@@ -1093,7 +1093,7 @@ let greet = null; let chat = null, chatT = 6, last = performance.now(), T = 0, t
 const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), camTarget = new THREE.Vector3(), lookTarget = new THREE.Vector3();
 let camYaw = st.h, firstCam = true, tourI = 0, tag = null;
 applyTimeK(0); dayKShown = 0;
-{ const t = localStorage.getItem('pulli_track'); if (t === 'roma' && goalSec === 120) { setTheme('roma'); applyTheme('roma'); } }
+{ const t = localStorage.getItem('pulli_track'); if (t === 'roma' && goalSec === 90) { setTheme('roma'); applyTheme('roma'); } }
 updateChunks(true);
 
 const perf = { n: 0, t: 0, last0: performance.now() };

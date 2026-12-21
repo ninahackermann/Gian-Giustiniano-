@@ -70,7 +70,7 @@ const MODS = [
 ];
 function hash(s) { let h = 2166136261; for (const c of s) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
 export function dailyInfo() {
-  const d = today(), h = hash(d), routes = [[60, 'coast'], [100, 'coast'], [120, 'roma'], [100, 'coast'], [60, 'coast']];
+  const d = today(), h = hash(d), routes = [[60, 'coast'], [100, 'coast'], [90, 'roma'], [100, 'coast'], [60, 'coast']];
   const [sec, track] = routes[h % routes.length], mod = MODS[(h >>> 4) % MODS.length], key = routeKey(sec, track);
   const target = Math.round(9000 * fOf(key) * (mod.id === 'spighe' ? 1.35 : 1.1) / 500) * 500;
   return { date: d, sec, track, mod, key, target, done: P.daily[d] === true, best: typeof P.daily[d] === 'number' ? P.daily[d] : P.daily[d] === true ? (P.daily[d + '_s'] || target) : 0 };
@@ -368,7 +368,7 @@ export function renderAch() {
   $('achL').innerHTML = ACH.map(a => `<div class="${P.ach[a.id] ? '' : 'no'}"><i>${a.icon}</i><span><b>${a.name}</b>${a.txt}</span><em>${P.ach[a.id] ? '✓' : '+' + a.r + '🪶'}</em></div>`).join('');
 }
 export function renderDaily() {
-  const d = dailyInfo(), names = { 60: 'Sprint · 1 min', 100: 'Classica · 1:40', 120: 'Visita Roma · 2 min' };
+  const d = dailyInfo(), names = { 60: 'Sprint · 1 min', 100: 'Classica · 1:40', 90: 'Visita Roma · 1:30' };
   $('dailyCard').innerHTML = `<h3>${d.mod.name}</h3><p>${d.mod.txt}.</p><p>Percorso di oggi: <b>${names[d.sec]}</b></p><p>Obiettivo: <b>${fmtN(d.target)} punti</b></p>` +
     (d.done ? `<p>✅ Completata oggi! Torna domani per allungare la serie 🔥</p>` : d.best ? `<p>Il tuo migliore oggi: ${fmtN(d.best)} punti</p>` : '') +
     `<p>Premio: <b>${120 + 20 * Math.min(P.streak + 1, 7)} 🪶</b> e serie di giorni: <b>🔥 ${P.streak}</b></p>`;

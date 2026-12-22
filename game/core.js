@@ -38,12 +38,23 @@ export const PX = [0], PZ = [0], PH = [0];
 function hillBends(s) { const c = s - Math.floor(s / 2400) * 2400;
   return 0.0075 * Math.sin((c - 140) / 160 * Math.PI * 2) * sstep(140, 175, c) * sstep(460, 425, c)
     + 0.0085 * Math.sin((c - 720) / 240 * Math.PI * 2) * sstep(720, 760, c) * sstep(1440, 1400, c); }
-const coastK = s => 0.0030 * Math.sin(s * 0.0041 + 0.6) + 0.0046 * Math.sin(s * 0.0105 + 2.1) + 0.0036 * Math.sin(s * 0.023) + 0.0014 * Math.sin(s * 0.047 + 1.0) + (s > 60 ? hillBends(s) : 0);
-// Visita Roma is laid out like a kart city course: each straight points right at a monument, then a 90° bend
-// turns around it (start of bend, +1 = left / -1 = right). R = bend radius, ramps of RB_A metres in and out.
-export const ROMA_BENDS = [[300, -1], [800, 1], [1200, -1], [1600, 1], [2330, -1], [2760, 1], [3170, -1], [3540, 1], [4420, -1]];
-export const RB_R = 90, RB_A = 25, RB_LEN = Math.PI / 2 * RB_R + RB_A;
-function romaK(s) { let k = 0; for (const [b, d] of ROMA_BENDS) { const x = s - b; if (x < 0 || x > RB_LEN) continue; k += d / RB_R * Math.min(1, x / RB_A, (RB_LEN - x) / RB_A); } return k; }
+// livelier coast: an extra family of medium bends, calmed down around the chasm jumps and the Sfida in volo canyon
+const calmK = s => { const c = s - Math.floor(s / 2400) * 2400; return sstep(70, 230, Math.min(Math.abs(c - 74), Math.abs(c - 2474))) * (1 - voloLift(s)); };
+const coastK = s => 0.0030 * Math.sin(s * 0.0041 + 0.6) + 0.0046 * Math.sin(s * 0.0105 + 2.1) + 0.0048 * Math.sin(s * 0.023) + 0.0014 * Math.sin(s * 0.047 + 1.0)
+  + (s > 120 ? 0.0042 * Math.sin(s * 0.0165 + 0.3) * calmK(s) : 0) + (s > 60 ? hillBends(s) : 0);
+// Visita Roma is a CLOSED kart circuit through the city (one lap of ROMA_L metres, start = finish): each straight points
+// right at a monument, then a bend turns around it. Bends: [start, signed angle (+ = left), radius]; ramps of RB_A metres
+// in and out. The angles were solved so the loop closes exactly (position and heading); a few S-wiggles on the longer
+// straights keep the wheel busy. Everything Roman repeats every ROMA_L metres (rw wraps s onto the lap).
+export const ROMA_L = 3360, RB_A = 25;
+export const ROMA_BENDS = [[300, 1.248287, 95], [800, 1.747775, 95], [1200, -1.317834, 95], [1600, 2.150002, 80], [2330, 2.317707, 100], [2760, -1.489624, 95], [3170, 1.626872, 80]];
+export const bendLen = i => Math.abs(ROMA_BENDS[i][1]) * ROMA_BENDS[i][2] + RB_A;
+const ROMA_WIG = [[470, 592, 0.004], [1925, 2165, 0.0035], [2498, 2745, 0.0035]];
+export const rw = s => THEME === 'roma' ? s - Math.floor(s / ROMA_L) * ROMA_L : s;
+function romaK(s) { s = rw(s); let k = 0;
+  for (const [b, a, r] of ROMA_BENDS) { const len = Math.abs(a) * r + RB_A, x = s - b; if (x < 0 || x > len) continue; k += Math.sign(a) / r * Math.min(1, x / RB_A, (len - x) / RB_A); }
+  for (const [w0, w1, A] of ROMA_WIG) if (s > w0 && s < w1) k += A * Math.sin(2 * Math.PI * (s - w0) / (w1 - w0));
+  return k; }
 export const pathK = s => THEME === 'roma' ? romaK(s) : coastK(s);
 // underwater stretches: every 2.4 km the road dives under the sea for a while
 export let THEME = 'coast'; // 'coast' (the island coast) or 'roma' (Visita Roma)
@@ -79,13 +90,13 @@ const coastY = s => { const d = seaDip(s); return (coastBase(s) + hillY(s)) * (1
 // Visita Roma: valley of the Colosseum, the Campidoglio, the Spanish Steps up to the Pincio, down to Piazza del Popolo, the Gianicolo
 const bell = (s, c, r) => { const x = (s - c) / r; if (Math.abs(x) >= 1) return 0; const b = 1 - x * x; return b * b; };
 const ramp = (s, a, b) => clamp((s - a) / (b - a), 0, 1);
-const romaY = s => 20 + 12 * ramp(s, 600, 670) - 12 * sstep(1000, 1150, s) + 16 * ramp(s, 1450, 1530) - 16 * ramp(s, 2170, 2260)
+const romaY = s => (s = rw(s), 20) + 12 * ramp(s, 600, 670) - 12 * sstep(1000, 1150, s) + 16 * ramp(s, 1450, 1530) - 16 * ramp(s, 2170, 2260)
   + 3 * bell(s, 2560, 30) + 3 * bell(s, 2655, 30) + 14 * ramp(s, 3760, 3830) - 14 * ramp(s, 3930, 4000);
 // up the Cordonata to the Campidoglio, up the Spanish Steps, DOWN the Pincio ramps, up and DOWN the Gianicolo
 export const STAIRS = [[600, 670], [1450, 1530], [2170, 2260], [3760, 3830], [3930, 4000]];
 export const TIBER = [3412, 3488]; // the river under Ponte Sant'Angelo
 // tunnels: a rock gallery on the climb of every headland (coast), a gallery under the Campidoglio (Rome)
-export function tunnelsIn(a, b) { if (THEME === 'roma') return [[1005, 1105]].filter(t => t[1] > a && t[0] < b);
+export function tunnelsIn(a, b) { if (THEME === 'roma') { const a2 = rw(a), b2 = a2 + (b - a); return [[1005, 1105]].filter(t => t[1] > a2 && t[0] < b2); }
   return []; } // coast: no galleries any more, the road climbs OVER the headland
 export const inTunnel = (s, pad = 0) => tunnelsIn(s - pad, s + pad).length > 0;
 // turns a colour texture into a matching normal map (bright = high), so cobbles, bricks and rock catch the light
@@ -97,18 +108,20 @@ export function normalFrom(tex, k = 2.5) {
     o.data[i] = (-dx / l * 0.5 + 0.5) * 255; o.data[i + 1] = (dy / l * 0.5 + 0.5) * 255; o.data[i + 2] = (1 / l * 0.5 + 0.5) * 255; o.data[i + 3] = 255; }
   g.putImageData(o, 0, 0); const t = new THREE.CanvasTexture(c); t.wrapS = tex.wrapS; t.wrapT = tex.wrapT; t.anisotropy = tex.anisotropy; return t;
 }
-export const tiberK = s => THEME === 'roma' ? sstep(TIBER[0] - 6, TIBER[0] + 8, s) * sstep(TIBER[1] + 6, TIBER[1] - 8, s) : 0;
+export const tiberK = s => THEME === 'roma' ? (s = rw(s), sstep(TIBER[0] - 6, TIBER[0] + 8, s) * sstep(TIBER[1] + 6, TIBER[1] - 8, s)) : 0;
 export const roadY = s => THEME === 'roma' ? romaY(s) : VB > VA ? lerp(coastY(s), VOID_TOP, voloLift(s)) : coastY(s);
-export function inStairs(s, pad = 0) { if (THEME !== 'roma') return false; for (const [a, b] of STAIRS) if (s > a - pad && s < b + pad) return true; return false; }
+export function inStairs(s, pad = 0) { if (THEME !== 'roma') return false; s = rw(s); for (const [a, b] of STAIRS) if (s > a - pad && s < b + pad) return true; return false; }
 export const STEP_H = 0.34;
 // on a staircase the wheels ride on the steps: the smooth ramp plus what is left to the next step
-export function stairExtra(s) { if (THEME !== 'roma') return 0; for (const [a, b] of STAIRS) if (s > a && s < b) { const x = roadY(s) - roadY(a); return Math.max(0, Math.ceil(x / STEP_H - 1e-4) * STEP_H - x); } return 0; }
+export function stairExtra(s) { if (THEME !== 'roma') return 0; const o = s - rw(s); s -= o; for (const [a, b] of STAIRS) if (s > a && s < b) { const x = roadY(s) - roadY(a); return Math.max(0, Math.ceil(x / STEP_H - 1e-4) * STEP_H - x); } return 0; }
 export function flatAt(s) { return THEME === 'roma' ? Math.abs(roadY(s + 25) - roadY(s - 25)) < 0.9 && !inStairs(s, 50) : !hillY(s); }
 export function chasmK(s, pad = 0) { if (voidK(s, pad)) return 1; const ci = Math.floor(s / 160); if (!chasmChunk(ci)) return 0; const d = s - ci * 160 - CHASM.off; return sstep(-pad - 0.01, 0, d) * sstep(CHASM.len + pad + 0.01, CHASM.len, d); }
 export function ensure(i) { while (PX.length <= i + 2) { const n = PX.length, s = (n - 1) * DS; const h = PH[n - 1] + pathK(s) * DS; PH.push(h); PX.push(PX[n - 1] + Math.sin(h) * DS); PZ.push(PZ[n - 1] + Math.cos(h) * DS); } }
 export function pathAt(s, out = {}) {
-  s = Math.max(0, s); const f = s / DS, i = Math.floor(f), t = f - i; ensure(i + 1);
+  let lap = 0; if (THEME === 'roma') { lap = Math.floor(s / ROMA_L); s -= lap * ROMA_L; } else s = Math.max(0, s); // Rome: the loop repeats exactly
+  const f = s / DS, i = Math.floor(f), t = f - i; ensure(i + 1);
   out.x = lerp(PX[i], PX[i + 1], t); out.z = lerp(PZ[i], PZ[i + 1], t); out.h = lerp(PH[i], PH[i + 1], t); out.y = roadY(s);
+  if (lap) { ensure(ROMA_L / DS); out.h += lap * PH[ROMA_L / DS]; }
   return out;
 }
 const tp = {};
@@ -119,7 +132,7 @@ export function squashU(s, u) { const a = Math.abs(u); if (a <= 16) return u; co
 export function worldAt(s, u, out = new THREE.Vector3()) { pathAt(s, tp); const w = squashU(s, u); return out.set(tp.x + Math.cos(tp.h) * w, 0, tp.z - Math.sin(tp.h) * w); }
 export function project(x, z, sGuess) {
   let s = sGuess;
-  for (let k = 0; k < 5; k++) { pathAt(s, tp); const a = (x - tp.x) * Math.sin(tp.h) + (z - tp.z) * Math.cos(tp.h); s = Math.max(0, s + a); if (Math.abs(a) < 0.01) break; }
+  for (let k = 0; k < 5; k++) { pathAt(s, tp); const a = (x - tp.x) * Math.sin(tp.h) + (z - tp.z) * Math.cos(tp.h); s = THEME === 'roma' ? s + a : Math.max(0, s + a); if (Math.abs(a) < 0.01) break; }
   pathAt(s, tp); return { s, u: (x - tp.x) * Math.cos(tp.h) - (z - tp.z) * Math.sin(tp.h), h: tp.h };
 }
 export const ROAD_HW = 10.5; // half width of the road (wide, kart-track style)
@@ -135,8 +148,10 @@ export function heightAt(s, u) {
 }
 function heightAt0(s, u) {
   const ry = roadY(s), n = fbm(s * 0.012, u * 0.03);
-  if (THEME === 'roma') { const a = Math.abs(u), tk = tiberK(s); if (a <= ROAD_HW + 0.5 && !tk) return ry - 0.1; const k = sstep(110, 210, a);
-    return lerp(ry - 0.12 + n * 0.12, 19.6 + 5 * Math.max(0, fbm(s * 0.004, u * 0.006 + 5)) * sstep(180, 240, a), k) - 11 * tk; }
+  if (THEME === 'roma') { s = rw(s); const a = Math.abs(u), tk = tiberK(s); if (a <= ROAD_HW + 0.5 && !tk) return ry - 0.1; const k = sstep(110, 210, a);
+    const sb = sstep(ROMA_L - 200, ROMA_L, s), s2 = s - ROMA_L; // the noise blends into the start of the lap, so the loop has no seam
+    const nr = lerp(fbm(s * 0.012, u * 0.03), fbm(s2 * 0.012, u * 0.03), sb), far = lerp(fbm(s * 0.004, u * 0.006 + 5), fbm(s2 * 0.004, u * 0.006 + 5), sb);
+    return lerp(ry - 0.12 + nr * 0.12, 19.6 + 5 * Math.max(0, far) * sstep(180, 240, a), k) - 11 * tk; }
   if (u >= 0) {
     if (u <= 5.0 + RD) return ry - 0.1;
     if (u < 10 + RD) return ry - 0.12 - (u - 5 - RD) * 0.035 + n * 0.08;

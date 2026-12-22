@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { renderer, scene, C, rng, vnoise, fbm, lerp, clamp, sstep, isMobile, DS, PX, PZ, PH, ensure, pathAt, worldAt, roadY, heightAt, beachW, ROAD_HW, CHASM, chasmChunk, chasmK, seaDip, hillY, THEME, inStairs, flatAt, duneK, tunnelsIn, inTunnel, normalFrom, squashU } from './core.js';
+import { renderer, scene, C, rng, vnoise, fbm, lerp, clamp, sstep, isMobile, DS, PX, PZ, PH, ensure, pathAt, worldAt, roadY, heightAt, beachW, ROAD_HW, ROMA_L, CHASM, chasmChunk, chasmK, seaDip, hillY, THEME, inStairs, flatAt, duneK, tunnelsIn, inTunnel, normalFrom, squashU } from './core.js';
 import { makePerson, facingRoad } from './people.js';
 import { romaChunk, romaPark, romaNight } from './roma.js';
 const RD = ROAD_HW - 4.75;
@@ -331,6 +331,7 @@ const millets = []; export const pads = [];
 // chunks are built in small steps spread over several frames, so streaming the road never causes a hitch
 export function buildChunk(ci, extras) { const it = buildChunkSteps(ci, extras); let r; while (!(r = it.next()).done); return r.value; }
 export function* buildChunkSteps(ci, extras) {
+  if (THEME === 'roma') { const n = ROMA_L / (CH * DS); ci = ((ci % n) + n) % n; } // the Rome circuit repeats: chunk 21 is chunk 0 again
   const r = rng(ci * 7919 + 13), grp = new THREE.Group();
   const i0 = ci * CH, i1 = i0 + CH; ensure(i1 + 1);
   // terrain
@@ -461,7 +462,7 @@ export function* buildChunkSteps(ci, extras) {
       else if (kind === 'curve') { const u0 = pick([-1, 1]) * 5.6; for (let j = 0; j < 7; j++) mil(s0 + j * 5, u0 * Math.cos(j / 6 * Math.PI)); }
       else { const cu = pick([-4.6, 0, 4.6]), cs = s0 + 10; for (let j = 0; j < 6; j++) mil(cs, cu, { ring: { cs, cu, a0: j / 6 * Math.PI * 2, R: 1.7 } }); }
     }
-    if (!isChasm || chasmChunk(ci)) if (THEME === 'roma' ? [2, 6, 10, 17, 25].includes(ci) : [2, 6, 11, 14].includes(ci % 15)) { const s = S0 + 30; pathAt(s, extras.tmp); for (const u of [-8.5, -5.1, -1.7, 1.7, 5.1, 8.5]) { const m = extras.makeBox(); const p = worldAt(s, u); m.position.set(p.x, roadY(s) + 1.1, p.z); grp.add(m); grp.userData.items.push({ kind: 'box', m, s, u }); } }
+    if (!isChasm || chasmChunk(ci)) if (THEME === 'roma' ? [2, 6, 10, 14, 17, 20].includes(ci) : [2, 6, 11, 14].includes(ci % 15)) { const s = S0 + 30; pathAt(s, extras.tmp); for (const u of [-8.5, -5.1, -1.7, 1.7, 5.1, 8.5]) { const m = extras.makeBox(); const p = worldAt(s, u); m.position.set(p.x, roadY(s) + 1.1, p.z); grp.add(m); grp.userData.items.push({ kind: 'box', m, s, u }); } }
     if (chasmChunk(ci)) {
       const gs = S0 + CHASM.off, L = extras.RAMP.L, H = extras.RAMP.H, s = gs - L - 2; pathAt(s, extras.tmp); const p = worldAt(s, 0);
       const m = extras.makeRamp(); m.position.set(p.x, roadY(s) - 0.02, p.z); m.rotation.y = extras.tmp.h; grp.add(m);

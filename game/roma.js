@@ -2,7 +2,7 @@
 // and the great monuments, all built from simple shapes and merged per chunk so they stream fast.
 import * as THREE from 'three';
 import { makePerson, facingRoad } from './people.js';
-import { rng, clamp, sstep, lerp, worldAt, pathAt, roadY, heightAt, ROAD_HW, STAIRS, STEP_H, isMobile, renderer, inStairs, ROMA_BENDS, RB_LEN, project, TIBER, tiberK, inTunnel, normalFrom } from './core.js';
+import { rng, clamp, sstep, lerp, worldAt, pathAt, roadY, heightAt, ROAD_HW, STAIRS, STEP_H, isMobile, renderer, inStairs, ROMA_BENDS, bendLen, project, TIBER, tiberK, inTunnel, normalFrom } from './core.js';
 function canvasTex(w, h, draw, rep = false) { // (own copy: world.js imports this module)
   const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; }
@@ -346,7 +346,7 @@ function ponte() { // Ponte Sant'Angelo: travertine arches over the Tiber, the a
 // where each monument goes. VISTA monuments stand dead ahead at the end of a straight (bend = index in ROMA_BENDS,
 // L = metres beyond the start of the bend, z = sideways shift), so you see them coming while you drive, then the road
 // turns around them. The others stand beside the road (s, u: + = left).
-const MON = [
+export const MON = [
   { s: 170, u: 0, make: arcoCostantino, span: true, name: 'Arco di Costantino', fact: 'Del 315 d.C.: ci passi sotto!', h: 30 },
   { bend: 0, L: 168, make: colosseo, name: 'Colosseo', fact: "L'Anfiteatro Flavio, dell'80 d.C.", h: 52 },
   { s: 520, u: -21, make: fori, name: 'Foro Romano', fact: 'Templi, colonne e la Colonna Traiana', h: 26, clear: [440, 600, -1] },
@@ -360,12 +360,11 @@ const MON = [
   { s: 2600, u: -22, make: navona, name: 'Piazza Navona', fact: 'La Fontana dei Quattro Fiumi', h: 28, clear: [2510, 2700, -1] },
   { bend: 5, L: 122, make: pantheon, name: 'Pantheon', fact: "La cupola con l'oculo, di 2000 anni fa", h: 44 },
   { bend: 6, L: 142, make: trevi, name: 'Fontana di Trevi', fact: 'Plana sopra e lancia una moneta!', h: 32 },
-  { s: (TIBER[0] + TIBER[1]) / 2, u: 0, make: ponte, span: true, name: "Ponte Sant'Angelo", fact: 'Gli angeli sul Tevere', h: 8, clear: [TIBER[0] - 40, TIBER[1] + 40, 0] },
-  { bend: 7, L: 118, make: castello, name: "Castel Sant'Angelo", fact: 'Il mausoleo di Adriano', h: 56 },
-  { s: 4080, u: 17, make: bocca, name: 'Bocca della Verità', fact: 'Niente bugie!', h: 14, clear: [4040, 4122, 1] },
-  { bend: 8, L: 123, make: sanPietro, name: 'San Pietro', fact: 'Il colonnato e la cupola', h: 100 },
 ];
-const CLEAR = [[130, 210, 0], [1400, 2170, 0], [3760, 4000, 0], [4300, 4700, 0]];
+// the cockatiels' nest sits just after the start/finish line on the left (s ≈ 92, u = 26): keep that corner open so it is always in view
+export const NEST_S = 92, NEST_U = 26;
+const CLEAR = [[130, 210, 0], [1400, 2170, 0], [18, 168, 1]];
+const nearNest = (s, u) => s > 20 && s < 165 && u > 8;
 const PARKS = [[1530, 2170], [3830, 3930], [4380, 4800]];
 export const romaPark = s => PARKS.some(([a, b]) => s > a && s < b);
 const cleared = (s, side) => CLEAR.some(([a, b, sd]) => s > a && s < b && (sd === 0 || sd === side));
@@ -375,10 +374,12 @@ function layout() {
   if (laid) return; laid = true; const t = {};
   for (const m of MON) {
     if (m.bend !== undefined) {
-      const [b, d] = ROMA_BENDS[m.bend]; pathAt(b, t); const f = V3(Math.sin(t.h), 0, Math.cos(t.h)), l = V3(Math.cos(t.h), 0, -Math.sin(t.h));
-      m.pos = V3(t.x, 0, t.z).addScaledVector(f, m.L).addScaledVector(l, m.z || 0); m.rot = t.h - Math.PI / 2;
-      const pr = project(m.pos.x, m.pos.z, b + RB_LEN * 0.6); m.s = pr.s; m.u = pr.u; m.pos.y = heightAt(pr.s, pr.u) - 0.1;
-      CLEAR.push([b - 40, b + RB_LEN + 70, -d]); m.show = b - 190;
+      const [b, a, R] = ROMA_BENDS[m.bend], d = Math.sign(a), BL = bendLen(m.bend); pathAt(b, t);
+      // the monuments were placed for 90 m bends: keep the same gap to the curve whatever its radius
+      const L = Math.sqrt((Math.hypot(m.L, 90) - 90 + R) ** 2 - R * R); const f = V3(Math.sin(t.h), 0, Math.cos(t.h)), l = V3(Math.cos(t.h), 0, -Math.sin(t.h));
+      m.pos = V3(t.x, 0, t.z).addScaledVector(f, L).addScaledVector(l, m.z || 0); m.rot = t.h - Math.PI / 2;
+      const pr = project(m.pos.x, m.pos.z, b + BL * 0.6); m.s = pr.s; m.u = pr.u; m.pos.y = heightAt(pr.s, pr.u) - 0.1;
+      CLEAR.push([b - 40, b + BL + 70, -d]); m.show = b - 190;
     } else {
       pathAt(m.s, t); const right = m.u < 0; m.pos = worldAt(m.s, m.u); m.pos.y = m.span ? roadY(m.s) : heightAt(m.s, m.u + (right ? -6 : 6)) - 0.1;
       m.rot = t.h + (!m.span && right ? Math.PI : 0); if (m.clear) CLEAR.push(m.clear); m.show = m.s - 110;
@@ -462,7 +463,7 @@ export function* romaChunk(ci, grp, extras) {
   }
   // street lamps on both sides: green poles with an arm over the road, a warm glow after sunset
   for (const side of [-1, 1]) for (let s = S0 + (side > 0 ? 6 : 24); s < S1; s += 36) {
-    if (inStairs(s, 3) || (s > 140 && s < 200) || tiberK(s - 4) > 0 || tiberK(s + 4) > 0 || inTunnel(s, 6)) continue;
+    if (inStairs(s, 3) || (s > 140 && s < 200) || nearNest(s, side * 20) || tiberK(s - 4) > 0 || tiberK(s + 4) > 0 || inTunnel(s, 6)) continue;
     const u = side * (ROAD_HW + 3.3), ue = side * (ROAD_HW + 1.2), p = worldAt(s, u), pe = worldAt(s, ue), pm = worldAt(s, (u + ue) / 2), y = heightAt(s, u) - 0.05; pathAt(s, B.tmp);
     B.pole.add(CYL8, mtx(p.x, y, p.z, 0, 0.16, 6.6, 0.16), C(0xffffff)); B.pole.add(BOX, mtx(pm.x, y + 6.45, pm.z, B.tmp.h, 2.3, 0.14, 0.14), C(0xffffff));
     B.lamp.add(CYL8, mtx(pe.x, y + 5.85, pe.z, 0, 0.38, 0.6, 0.38), C(0xffffff)); glow.push(pe.x, y + 6.0, pe.z);
@@ -499,7 +500,7 @@ export function* romaChunk(ci, grp, extras) {
   // Romans and tourists on the pavement, waving at the car
   grp.userData.people ||= [];
   for (let i = 0; i < Math.round(4 * (isMobile ? 0.7 : 1)); i++) { const s = S0 + r() * 160, side = r() < 0.5 ? -1 : 1, u = side * (16.2 + r() * 1.6);
-    if (inStairs(s, 4) || tiberK(s) > 0 || inTunnel(s, 12) || romaPark(s) && r() < 0.5) continue;
+    if (inStairs(s, 4) || tiberK(s) > 0 || inTunnel(s, 12) || nearNest(s, u) || romaPark(s) && r() < 0.5) continue;
     const pp = makePerson(r), q = worldAt(s, u); pathAt(s, B.tmp); pp.position.set(q.x, heightAt(s, u) - 0.05, q.z); pp.rotation.y = facingRoad(B.tmp.h, side) + (r() - 0.5) * 0.6; pp.userData.s = s; grp.add(pp); grp.userData.people.push(pp); }
   // Trastevere: washing lines strung across the street
   for (let s = Math.max(S0, 4000) + 4; s < Math.min(S1, 4250); s += 15) {
@@ -515,7 +516,7 @@ export function* romaChunk(ci, grp, extras) {
   for (let i = 0; i < n; i++) {
     const s = S0 + r() * 160, side = r() < 0.5 ? -1 : 1, u = side * (ROAD_HW + 5 + r() * (park ? 90 : 7));
     if (!park && !cleared(s, side) && Math.abs(u) > 18) continue;
-    if (Math.abs(u) < ROAD_HW + 4 || (s > 4290 && s < 4500 && side > 0) || tiberK(s) > 0 || (Math.abs(u) < 24 && inTunnel(s, 8))) continue;
+    if (Math.abs(u) < ROAD_HW + 4 || nearNest(s, u) || (s > 4290 && s < 4500 && side > 0) || tiberK(s) > 0 || (Math.abs(u) < 24 && inTunnel(s, 8))) continue;
     const p = worldAt(s, u), y = heightAt(s, u) - 0.1;
     if (MON.some(m => !m.span && m.make !== fountain && m.make !== barcaccia && Math.hypot(p.x - m.pos.x, p.z - m.pos.z) < (m.make === sanPietro || m.make === colosseo ? 120 : 70))) continue;
     if (r() < 0.72) pine(B, p.x, y, p.z, 0.8 + r() * 0.5, r); else cypress(B, p.x, y, p.z, 0.8 + r() * 0.5);

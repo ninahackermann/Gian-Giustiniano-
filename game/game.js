@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { ROAD_HW, isMobile, $, lerp, clamp, sstep, renderer, scene, camera, DS, pathAt, worldAt, project, roadY, heightAt, groundAt, chasmK, chasmChunk, CHASM, seaDip, THEME, setTheme, inTunnel, setVoid, voidK, VOID_TOP } from './core.js';
+import { ROAD_HW, isMobile, $, lerp, clamp, sstep, renderer, scene, camera, DS, pathAt, worldAt, project, roadY, heightAt, groundAt, chasmK, chasmChunk, CHASM, seaDip, THEME, setTheme, inTunnel, setVoid, voidK, VOID_TOP, ROMA_L } from './core.js';
 import { chunks, CH, buildChunk, buildChunkSteps, boats, foamMat, water, floor, sky, clouds, sun, sunDir, waterU, swayU, applyTime, applyTimeK, TIMES, farHills, applyTheme } from './world.js';
 import { createMusic } from './music.js';
 import { romaLayout } from './roma.js';
@@ -56,8 +56,8 @@ let timeIdx = 0, camMode = 0, started = false;
 const CAMS = ['Dietro', 'Frontale', 'Laterale', 'Calopsita'];
 const cycleCam = () => { camMode = (camMode + 1) % CAMS.length; flash('Visuale: ' + CAMS[camMode], '#ffffff'); };
 const cycleTime = () => {}; let dayK = 0, dayKShown = -1; // the day goes by on its own: morning at the start, sunset over the sea at the nest
-const toggleSound = () => { soundOn = !soundOn; localStorage.setItem('pulli_snd', soundOn ? '1' : '0'); $('bSnd').textContent = $('sndHome').textContent = soundOn ? '🔊' : '🔇'; unlockAudio(); if (eng) eng.master.gain.value = soundOn ? 0.5 : 0; flash(soundOn ? 'Audio acceso' : 'Audio spento', '#ffffff'); };
-$('bSnd').textContent = $('sndHome').textContent = soundOn ? '🔊' : '🔇';
+const toggleSound = () => { soundOn = !soundOn; localStorage.setItem('pulli_snd', soundOn ? '1' : '0'); $('bSnd').textContent = soundOn ? '🔊' : '🔇'; $('sndHome').classList.toggle('off', !soundOn); unlockAudio(); if (eng) eng.master.gain.value = soundOn ? 0.5 : 0; flash(soundOn ? 'Audio acceso' : 'Audio spento', '#ffffff'); };
+$('bSnd').textContent = soundOn ? '🔊' : '🔇'; $('sndHome').classList.toggle('off', !soundOn);
 $('sndHome').onclick = e => { e.stopPropagation(); toggleSound(); };
 addEventListener('keydown', e => {
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
@@ -220,7 +220,7 @@ function updateChunks(buildAll) {
   const AHEAD = isMobile ? 5 : 7;
   if (buildAll) pend = null;
   if (pend) { if (pend.c < c0 - 1 || pend.c > c0 + AHEAD) pend = null; else { const urgent = Math.abs(pend.c - c0) <= 1; let r; do { r = pend.it.next(); } while (urgent && !r.done); if (r.done) { bake(r.value, null, true); chunks.set(pend.c, r.value); pend = null; } } }
-  for (let c = c0 - 1; c <= c0 + AHEAD; c++) if (c >= 0 && !chunks.has(c) && !(pend && pend.c === c)) {
+  for (let c = c0 - 1; c <= c0 + AHEAD; c++) if ((c >= 0 || THEME === 'roma') && !chunks.has(c) && !(pend && pend.c === c)) {
     if (buildAll || Math.abs(c - c0) <= 1) { const g = buildChunk(c, extras); bake(g, null, true); chunks.set(c, g); } else if (!pend) pend = { c, it: buildChunkSteps(c, extras) };
   }
   for (const [c, g] of chunks) if (c < c0 - 2 || c > c0 + AHEAD + 1) {
@@ -660,7 +660,7 @@ function drawMap(dt) {
 }
 function placeGoal() {
   if (goal) scene.remove(goal); if (nest) scene.remove(nest);
-  sGoal = st.s + goalSec * AVG; if (THEME === 'roma') { sGoal = st.s + 3335; } else if (VOLO()) { sGoal = st.s + 960 + 85 + 500; goalLen = 960 + 85; } else {
+  sGoal = st.s + goalSec * AVG; if (THEME === 'roma') { sGoal = st.s + ROMA_L; /* one lap: the finish is back at the start line */ } else if (VOLO()) { sGoal = st.s + 960 + 85 + 500; goalLen = 960 + 85; } else {
     // the nest must be visible from the road: no sea, chasm or tunnel around, and no cliff between the road and the beach
     const okG = g => ![-160, -80, 0, 60, 120].some(d => seaDip(g + d) > 0 || chasmK(g + d, 30)) && !inTunnel(g, 120) && (THEME === 'roma' || roadY(g + 62) - heightAt(g + 62, 26) < 7 && roadY(g) - heightAt(g + 40, 26) < 9);
     const g0 = sGoal; for (let k = 0; k < 150; k++) { const g = g0 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 20; if (g > st.s + 600 && okG(g)) { sGoal = g; break; } } } goalLen = Math.max(1, sGoal - st.s); expMillet = Math.max(10, Math.round((sGoal - 30) / 160 * 7)); renderStars();

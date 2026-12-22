@@ -72,7 +72,8 @@ canvas{display:block}
 #rBtns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:14px}
 #again{background:#e8553f;color:#fff;font-size:18px;padding:0 26px;min-height:52px}
 #home{background:#fff4de;color:#4a2b1a;font-size:16px;padding:0 20px;min-height:52px;box-shadow:inset 0 0 0 2px #ebd3a6}
-#sndHome{position:absolute;top:calc(12px + env(safe-area-inset-top));right:12px;z-index:3;width:48px;height:48px;border-radius:50%;background:rgba(255,247,234,.9);font-size:22px;padding:0;min-height:0;box-shadow:0 3px 10px rgba(0,0,0,.2)}
+#sndHome .x{display:none}#sndHome.off .x{display:inline}#sndHome.off .w{display:none}#sndHome svg{display:block;margin:auto}
+#sndHome{border:3px solid #3b1f4f!important;position:absolute;top:calc(12px + env(safe-area-inset-top));right:12px;z-index:3;width:48px;height:48px;border-radius:50%;background:rgba(255,247,234,.9);font-size:22px;padding:0;min-height:0;box-shadow:0 3px 10px rgba(0,0,0,.2)}
 button{font:800 14px Nunito,sans-serif;color:#3b1f4f;background:rgba(255,247,234,.94);border:0;border-radius:22px;min-height:44px;padding:0 16px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.18)}
 button:focus-visible{outline:3px solid #ffc93c;outline-offset:2px}
 #countWrap{position:absolute;inset:0;display:none;place-items:center;pointer-events:none}
@@ -133,7 +134,7 @@ button:focus-visible{outline:3px solid #ffc93c;outline-offset:2px}
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head>
 <body>
-<div id="start" data-screen="title"><canvas id="homeBg"></canvas><button id="sndHome" aria-label="Audio">🔊</button><div id="card">
+<div id="start" data-screen="title"><canvas id="homeBg"></canvas><button id="sndHome" aria-label="Audio"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="#3b1f4f"/><path class="w" d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="#3b1f4f" stroke-width="2.2" stroke-linecap="round"/><path class="x" d="M15.5 9.5l5 5M20.5 9.5l-5 5" fill="none" stroke="#c8443a" stroke-width="2.4" stroke-linecap="round"/></svg></button><div id="card">
 <div id="s1">
  <div id="plate"><i></i><b>PULLI</b><i></i></div>
  <h1 id="logo" aria-label="Grand Tour"><span class="lg1">GRAND</span><span class="lg2">TOUR</span><i class="lgFlag"></i></h1>
@@ -141,7 +142,7 @@ button:focus-visible{outline:3px solid #ffc93c;outline-offset:2px}
  <p class="tag2">Race along the tropical coast to the cockatiels' nest!</p>
  <div id="profBar"></div>
  <button id="toModes">Gioca</button>
- <div id="homeBtns"><button id="bDaily">📅 Sfida del giorno</button><button id="bGarage">🎨 Officina</button><button id="bAch">🏅 Traguardi</button></div>
+ <div id="homeBtns"><button id="bDaily">Sfida del giorno</button><button id="bGarage">Officina</button><button id="bAch">Traguardi</button></div>
 </div>
 <div id="s4"><div class="glass">
  <h2>Officina</h2>
@@ -157,7 +158,7 @@ button:focus-visible{outline:3px solid #ffc93c;outline-offset:2px}
  <button class="toTitle">← Indietro</button>
 </div></div>
 <div id="s6"><div class="glass">
- <h2>📅 Sfida del giorno</h2>
+ <h2>Sfida del giorno</h2>
  <p class="sub">Una sfida nuova ogni giorno. Completala più giorni di fila per allungare la serie!</p>
  <div id="dailyCard"></div>
  <button class="toTitle">← Indietro</button><button id="goDaily">Parti!</button>
@@ -166,8 +167,8 @@ button:focus-visible{outline:3px solid #ffc93c;outline-offset:2px}
  <h2>Come vuoi guidare?</h2>
  <p class="sub">Scegli il tipo di guida</p>
  <div id="drive">
-  <button data-drive="auto"><i>🛞</i><span>Automatica<small>L'auto resta sempre in strada e non perde velocità ai bordi. Tu pensi a derapate, turbo e oggetti.</small></span></button>
-  <button data-drive="manual"><i>🏎️</i><span>Manuale<small>Nelle curve l'auto tende ad allargare: se esci di strada rallenti, se sbatti ti fermi e tieni premuto per ripartire a razzo.</small></span></button>
+  <button data-drive="auto"><span>Automatica<small>L'auto resta sempre in strada e non perde velocità ai bordi. Tu pensi a derapate, turbo e oggetti.</small></span></button>
+  <button data-drive="manual"><span>Manuale<small>Nelle curve l'auto tende ad allargare: se esci di strada rallenti, se sbatti ti fermi e tieni premuto per ripartire a razzo.</small></span></button>
  </div>
  <button id="back2">← Indietro</button>
 </div></div>
@@ -177,13 +178,13 @@ button:focus-visible{outline:3px solid #ffc93c;outline-offset:2px}
  <div id="dist">
   <button data-sec="60">Sprint · 1 min<small></small></button>
   <button data-sec="100">Classica · 1:40<small></small></button>
-  <button data-sec="30" data-mode="volo">🪂 Sfida in volo · 30 s<small></small></button>
-  <button data-sec="90" data-track="roma">🏛️ Visita Roma · 1:30<small></small></button>
+  <button data-sec="30" data-mode="volo">Sfida in volo · 30 s<small></small></button>
+  <button data-sec="90" data-track="roma">Visita Roma · circuito · 1:30<small></small></button>
  </div>
  <div id="routeInfo"></div>
  <button id="back">← Indietro</button><button id="go">Parti!</button>
  <p id="how"><b>Partenza a razzo:</b> premi sul <b>2</b> e lascia entro l’<b>1</b> (premuto già sul 3 parti più piano; se tieni oltre l’1 il motore si ingolfa). L'auto va avanti da sola e resta sempre in strada. <b>Derapata:</b> tieni il dito giù e spostalo di lato: l'auto entra morbida in derapata e mantiene il verso scelto finché non alzi il dito; muovendo il dito si sposta solo di lato. Dopo 5 secondi di derapata compaiono le scintille <b style="color:#4fb2ff">blu</b> (poi <b style="color:#ff9f43">arancioni</b> a 7 s e <b style="color:#d45bff">viola</b> a 9 s): alza il dito per il mini-turbo. Sui <b>trampolini</b> tocca lo schermo in volo per l'acrobazia e il salto turbo; sulle <b>rampe azzurre</b> si apre il deltaplano: plana e sposta il dito per prendere il miglio in aria. Supera la <b>Calopsita Ancestrale</b> (si arrabbia!). Oggetti: 🥥 tempesta di cocchi: colpisce in testa le avversarie vicine, che restano ferme e stordite per 2 secondi; 🌺 scudo di petali: per 9 secondi ti protegge dalle uova delle avversarie e raccoglie il miglio, 🧲 calamita, 🌾 pioggia d'oro. <b>Oggetti:</b> tocca lo schermo (anche con un secondo dito mentre derapi) per usare l'oggetto; scorri in giù per lanciare un uovo dietro. 🌾10 aggiunge subito 10 spighe. Porta tanto miglio a mamma calopsita: più ne porti, più stelle!</p>
- <p id="how2"><b>Avversarie:</b> Calopsita Ancestrale, Lutina, Perla e Faccia Bianca corrono con te (in alto vedi la tua posizione su 5). <b>Uova:</b> 🥚 bianco va dritto e rimbalza sulle barriere; 🥚 rosso insegue chi ti sta davanti. Attenzione: anche le avversarie dietro di te ti lanciano uova rosse (se ti colpiscono l'auto gira su sé stessa e rallenta), a meno che non hai lo scudo di petali. In <b>Frenesia</b> sei invincibile e se tocchi un'avversaria la travolgi e si ferma. Ogni percorso ha una <b>rampa PLANATA</b> e una grande <b>collina</b>; il giorno passa da solo: si parte di mattina e si arriva al nido al tramonto. Mentre un dito guida, <b>tocca con un secondo dito</b> per lanciare: scorrendo a destra o sinistra mira, scorrendo in giù lancia dietro. <b>Planata:</b> dito giù = sali (cabri), dito su = scendi (picchi); vicino al suolo tieni il dito giù per planare ancora un po’. Salta i <b>burroni</b> e attraversa i tratti <b>sott'acqua</b> su strada di sabbia. <b>🏛️ Visita Roma</b> (1:30): sampietrini, scalinate in salita e in discesa, colli e parchi; la telecamera si gira verso ogni monumento e compare una cartolina. Due planate: sopra i pini di Villa Borghese e sopra la Fontana di Trevi. Si parte al tramonto e si arriva di sera, tra lampioni accesi e stelle (e c'è anche la Carbonara Gigante 🍝).</p>
+ <p id="how2"><b>Avversarie:</b> Calopsita Ancestrale, Lutina, Perla e Faccia Bianca corrono con te (in alto vedi la tua posizione su 5). <b>Uova:</b> 🥚 bianco va dritto e rimbalza sulle barriere; 🥚 rosso insegue chi ti sta davanti. Attenzione: anche le avversarie dietro di te ti lanciano uova rosse (se ti colpiscono l'auto gira su sé stessa e rallenta), a meno che non hai lo scudo di petali. In <b>Frenesia</b> sei invincibile e se tocchi un'avversaria la travolgi e si ferma. Ogni percorso ha una <b>rampa PLANATA</b> e una grande <b>collina</b>; il giorno passa da solo: si parte di mattina e si arriva al nido al tramonto. Mentre un dito guida, <b>tocca con un secondo dito</b> per lanciare: scorrendo a destra o sinistra mira, scorrendo in giù lancia dietro. <b>Planata:</b> dito giù = sali (cabri), dito su = scendi (picchi); vicino al suolo tieni il dito giù per planare ancora un po’. Salta i <b>burroni</b> e attraversa i tratti <b>sott'acqua</b> su strada di sabbia. <b>Visita Roma</b> (circuito chiuso, 1:30): sampietrini, scalinate in salita e in discesa, colli e parchi; la telecamera si gira verso ogni monumento e compare una cartolina. Due planate: sopra i pini di Villa Borghese e sopra la Fontana di Trevi. Si parte al tramonto e si arriva di sera, tra lampioni accesi e stelle (e c'è anche la Carbonara Gigante 🍝).</p>
  <div id="keys"><b>← →</b> sterza · <b>Spazio</b> derapata (tieni in curva, rilascia per il turbo) · <b>E</b> lancia avanti · <b>Q</b> lancia dietro<br>Al via: premi <b>Spazio</b> o <b>↑</b> sul 2, lascia entro l’1 · In planata <b>↓</b> sali, <b>↑</b> scendi · <b>C</b> visuale · <b>T</b> ora del giorno · <b>M</b> audio</div>
 </div></div>
 </div></div>
@@ -216,9 +217,9 @@ button:focus-visible{outline:3px solid #ffc93c;outline-offset:2px}
  <p>Spighe: <b id="rSeeds">0</b> · Tempo: <b id="rTime">0:00.0</b></p>
  <p id="rBest"></p>
  <div id="rMeta"></div>
- <div id="rBtns"><button id="again">Gioca ancora</button><button id="rGarage">🎨 Officina</button><button id="home">🏠 Home</button></div>
+ <div id="rBtns"><button id="again">Gioca ancora</button><button id="rGarage">Officina</button><button id="home">Home</button></div>
 </div></div>
-<div id="pauseO"><div><h2>Pausa</h2><button id="pResume">▶️ Riprendi</button><button id="pRestart">🔄 Ricomincia</button><button id="pHome">🏠 Home</button></div></div>
+<div id="pauseO"><div><h2>Pausa</h2><button id="pResume">Riprendi</button><button id="pRestart">Ricomincia</button><button id="pHome">Home</button></div></div>
 <div id="err"></div>
 <script type="module" src="./home.js"></script>
 <script type="module" src="./game.js"></script>

@@ -156,7 +156,7 @@ Le spighe di miglio brillano e suonano come monete quando le prendi. I cubi **?*
 - **Piume d'oro**: 3 nascoste sul bordo di ogni percorso.
 - **Sfida del giorno** con modificatore (spighe d'oro, scintille rapide, combo lunga) e serie di giorni consecutivi.
 - **Traguardi** (21), **pausa** (anche automatica quando si esce dall'app), avviso sul rettilineo finale.
-- Percorsi al massimo di 2 minuti: Sprint 1:00, Classica 1:40, Visita Roma 1:30 (il traguardo è subito dopo la Fontana di Trevi).
+- Percorsi al massimo di 2 minuti: Sprint 1:00, Classica 1:40, Visita Roma 1:30 (un giro di circuito chiuso).
 
 ## Aggiornamento: Sfida in volo e obiettivi prima del via
 - Nuovo percorso **🪂 Sfida in volo · 30 s**: al via l'auto decolla col deltaplano sopra il mare. Bisogna planare per 1 km senza toccare terra o acqua. I **vortici d'aria** spingono in su (fino a circa 24 m); tra un vortice e l'altro ci sono file di spighe ad arco da prendere picchiando. Dito giù = cabra (scendi più piano, perdi velocità), dito su = picchia.
@@ -219,3 +219,9 @@ Le spighe di miglio brillano e suonano come monete quando le prendi. I cubi **?*
 - Officina → 🏎️ Kart: PULLI Spider (di serie), Freccia Laguna (monoposto allargata a due posti, alettoni, pinna a cresta di calopsita), Cocco Buggy (scafo a guscio di cocco, bambù, ibisco, bandiera a piuma), Gelato Retrò (roadster anni '50 con cromature e cono gelato). Design originali; la carrozzeria prende la vernice scelta.
 - I kart sono in `art/karts.py` → `game/karts.js`, caricati solo quando ne scegli uno.
 - Testa modellata in Blender (guance piene, mento piccolo, nuca più piena) con le UV della sfera, così il viso dipinto resta al suo posto.
+
+## Circuiti più curvi e nuova home
+
+- **Visita Roma diventa un circuito chiuso:** si fa un giro di 3,36 km (circa 1:30), con partenza e arrivo nello stesso punto, sotto l'arco del traguardo. Ci sono 7 curve da 70° a 130°, calcolate perché l'anello si chiuda esattamente, più qualche esse sui rettilinei lunghi. Il nido è subito dopo il traguardo, a sinistra, in una zona senza palazzi, alberi o lampioni, così resta sempre visibile.
+- **La costa resta aperta ma ha più curve:** c'è una nuova famiglia di curve medie, che si attenua vicino ai salti sui burroni e nel canyon della Sfida in volo.
+- **Nuova schermata iniziale:** niente emoji sui pulsanti. Sono targhe inclinate in stile corsa, con bordo spesso, bordo 3D e colori diversi, e ondeggiano piano su e giù. Anche gli altri menu sono senza emoji.

@@ -291,12 +291,26 @@ const css = document.createElement('style'); css.textContent = `
 #toast{position:fixed;left:50%;top:calc(30% + env(safe-area-inset-top));transform:translate(-50%,-10px);font:900 15px Nunito,sans-serif;color:#fff;background:rgba(30,140,70,.92);border-radius:16px;padding:8px 16px;opacity:0;transition:all .35s;z-index:4;pointer-events:none;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 #profBar{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:0 auto 14px}
-#profBar span{background:rgba(0,0,0,.25);border-radius:16px;padding:5px 12px;font:900 14px Nunito,sans-serif;color:#fff;display:inline-flex;align-items:center;gap:6px}
-#lvlBar{width:70px;height:7px;background:rgba(255,255,255,.3);border-radius:4px;overflow:hidden;display:inline-block}#lvlBar i{display:block;height:100%;background:#ffc93c}
-#homeBtns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px}
-#homeBtns button{background:rgba(255,255,255,.9);min-height:50px;border-radius:26px;font-size:15px}
-#bDaily{background:linear-gradient(180deg,#7fdccf,#2ec4b6)!important;color:#123f3c!important;position:relative}
-#bDaily.done::after{content:'✓';position:absolute;top:-6px;right:-6px;background:#2eaa50;color:#fff;border-radius:50%;width:22px;height:22px;line-height:22px;font-size:13px}
+#profBar>span{background:rgba(59,31,79,.55);border:2px solid rgba(255,244,222,.55);border-radius:12px;padding:5px 12px;font:italic 900 13px Nunito,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#fff4de;display:inline-flex;align-items:center;gap:8px;transform:skewX(-8deg)}
+#profBar>span b{color:#ffc93c;font-size:15px}
+#lvlBar{width:70px;height:8px;background:rgba(255,255,255,.25);border-radius:4px;overflow:hidden;display:inline-block;border:1px solid rgba(255,255,255,.4)}#lvlBar i{display:block;height:100%;background:linear-gradient(90deg,#ff9f43,#ffc93c)}
+/* home menu: chunky slanted racing plates with a 3D edge, gently bobbing like boats on the water */
+#homeBtns{display:flex;flex-direction:column;align-items:center;gap:16px;margin-top:26px;padding:0 6px}#homeBtns button{width:min(74vw,270px)}
+#homeBtns button,#toModes{position:relative;isolation:isolate;background:none!important;border:0!important;box-shadow:none!important;font:italic 900 16px/1 Nunito,sans-serif!important;letter-spacing:.07em;text-transform:uppercase;color:#3b1f4f!important;padding:0 26px;min-height:54px;border-radius:0;animation:mbob 3.4s ease-in-out infinite}
+#homeBtns button::before,#toModes::before{content:'';position:absolute;inset:0;z-index:-1;border:3px solid #3b1f4f;border-radius:16px;transform:skewX(-11deg);background:var(--bg);box-shadow:0 6px 0 #3b1f4f,0 14px 22px rgba(30,12,50,.3),inset 0 -7px 0 rgba(0,0,0,.13),inset 0 5px 0 rgba(255,255,255,.6);transition:transform .12s,box-shadow .12s}
+#homeBtns button:active::before,#toModes:active::before{transform:skewX(-11deg) translateY(5px);box-shadow:0 1px 0 #3b1f4f,0 4px 10px rgba(30,12,50,.3),inset 0 -7px 0 rgba(0,0,0,.13),inset 0 5px 0 rgba(255,255,255,.6)}
+#homeBtns button:active,#toModes:active{transform:translateY(5px)!important;animation-play-state:paused}
+#bDaily{--bg:linear-gradient(180deg,#f0fffc 0%,#8fe3d7 45%,#2ec4b6 100%);animation-delay:-1.1s!important}
+#bGarage{--bg:linear-gradient(180deg,#fff7fa 0%,#ffc2d1 45%,#ff7f9f 100%);animation-delay:-2.2s!important}
+#bAch{--bg:linear-gradient(180deg,#f5f9ff 0%,#bcd6ff 45%,#7ea8f7 100%);animation-delay:-0.4s!important}
+#toModes{--bg:linear-gradient(180deg,#fff7e2 0%,#ffd35a 38%,#ff9f43 72%,#f2734f 100%);font-size:32px!important;letter-spacing:.12em;min-height:78px;padding:0 64px;width:min(84vw,310px);color:#fff!important;-webkit-text-stroke:2.5px #3b1f4f;paint-order:stroke fill;text-shadow:0 4px 0 #3b1f4f;animation:mbobBig 2.6s ease-in-out infinite;margin-top:4px}
+#toModes::before{border-width:4px;border-radius:22px;box-shadow:0 8px 0 #3b1f4f,0 18px 30px rgba(30,12,50,.35),inset 0 -10px 0 rgba(200,60,40,.35),inset 0 7px 0 rgba(255,255,255,.7)}
+#toModes::after{content:'';position:absolute;z-index:-1;inset:10px 22px auto 22px;height:14px;border-radius:10px;transform:skewX(-11deg);background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.75),rgba(255,255,255,0));background-size:200% 100%;animation:mshine 2.8s ease-in-out infinite}
+@keyframes mbob{0%,100%{transform:translateY(0) rotate(-1.2deg)}50%{transform:translateY(-7px) rotate(1.2deg)}}
+@keyframes mbobBig{0%,100%{transform:translateY(0) scale(1) rotate(-1deg)}50%{transform:translateY(-8px) scale(1.04) rotate(1deg)}}
+@keyframes mshine{0%{background-position:150% 0}60%,100%{background-position:-50% 0}}
+@media (prefers-reduced-motion:reduce){#homeBtns button,#toModes,#toModes::after{animation:none}}
+#bDaily.done::after{content:'';position:absolute;top:-9px;right:-6px;width:24px;height:24px;border-radius:50%;border:3px solid #3b1f4f;background:#2eaa50 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='%23fff' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/16px no-repeat}
 #start:not([data-screen=garage]) #s4,#start:not([data-screen=ach]) #s5,#start:not([data-screen=daily]) #s6{display:none}
 #start[data-screen=garage]{background:transparent}#start[data-screen=garage] #homeBg{display:none}#start[data-screen=garage] #card{align-self:end;padding-bottom:10px}#start[data-screen=garage] .grid{max-height:30vh}#start[data-screen=garage] #s4 .glass{padding:10px 12px}#start[data-screen=garage] #s4 h2{font-size:20px}#s4 .foot{display:none}body:has(#start[data-screen=garage]) #hud{visibility:hidden}
 #s4,#s5,#s6{animation:fadeUp .45s ease-out both}#s4 h2,#s5 h2,#s6 h2{font:900 26px Nunito,sans-serif;margin:0 0 4px;text-shadow:0 2px 8px rgba(0,0,0,.35)}
@@ -338,9 +352,9 @@ function renderMissionChips() { if (!run) return; $('mChips').innerHTML = run.mi
 // ---------- menus: profile bar, route info, garage, achievements, daily ----------
 export function renderProfile() {
   const pb = $('profBar'); if (!pb) return;
-  pb.innerHTML = `<span>🎖️ Liv. ${P.lvl} <span id="lvlBar"><i style="width:${Math.round(100 * P.xp / xpNeed(P.lvl))}%"></i></span></span><span>🪶 ${fmtN(P.piume)}</span>` + (P.streak ? `<span>🔥 ${P.streak} ${P.streak === 1 ? 'giorno' : 'giorni'}</span>` : '');
+  pb.innerHTML = `<span>Livello <b>${P.lvl}</b> <span id="lvlBar"><i style="width:${Math.round(100 * P.xp / xpNeed(P.lvl))}%"></i></span></span><span>Piume <b>${fmtN(P.piume)}</b></span>` + (P.streak ? `<span>Serie <b>${P.streak}</b> ${P.streak === 1 ? 'giorno' : 'giorni'}</span>` : '');
   const d = dailyInfo(); $('bDaily').classList.toggle('done', d.done);
-  const na = ACH.filter(a => P.ach[a.id]).length; $('bAch').textContent = `🏅 Traguardi ${na}/${ACH.length}`;
+  const na = ACH.filter(a => P.ach[a.id]).length; $('bAch').textContent = `Traguardi ${na}/${ACH.length}`;
 }
 export function renderRouteInfo(sec, track) {
   const el = $('routeInfo'); if (!el) return; const key = routeKey(sec, track), L = missionsFor(key), g = goldMask(key);

@@ -308,9 +308,9 @@ function karst(seed, R, H) {
     if (ny > 0.2) c.lerp(moss, 0.8);
     if (y < 0.4) c.lerp(C('#3d3a33'), 0.7);
     cols.push(c.r, c.g, c.b);
-    if ((ny > 0.25 && r() < 0.55) || (y > H * 0.82 && r() < 0.7)) {
-      const nrm = V3(nA.getX(i), nA.getY(i), nA.getZ(i)), sz = 5 + r() * 7, ax = V3(r() - .5, 0, r() - .5).normalize();
-      L.card(V3(x, y - sz * 0.25, z), ax.multiplyScalar(sz), V3(0, sz, 0), r() < 0.5 ? REG.leaf2 : REG.leaf, nrm.add(V3(0, 0.6, 0)).normalize(), C('#ffffff').multiplyScalar(0.75 + r() * 0.3), 0, 0.15);
+    for (let q = 0; q < 3; q++) if ((ny > 0.25 && r() < 0.6) || (y > H * 0.82 && r() < 0.75)) {
+      const nrm = V3(nA.getX(i), nA.getY(i), nA.getZ(i)), sz = 2.4 + r() * 3.2, ax = V3(r() - .5, 0, r() - .5).normalize();
+      L.card(V3(x, y - sz * 0.25, z), ax.multiplyScalar(sz), V3(0, sz, 0), r() < 0.5 ? REG.leaf2 : REG.leaf, nrm.add(V3(0, 0.6, 0)).normalize(), C('#b9b08c').multiplyScalar(0.45 + r() * 0.35), 0, 0.15);
     }
   }
   g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));

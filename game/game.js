@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { ROAD_HW, isMobile, $, lerp, clamp, sstep, renderer, scene, camera, DS, pathAt, worldAt, project, roadY, heightAt, groundAt, chasmK, chasmChunk, CHASM, seaDip, THEME, setTheme, inTunnel, setVoid, voidK, VOID_TOP, ROMA_L, GFX, isStrada, setPad, GIRO, TOUR, tourI as tourSeg, useTheme, trackNow } from './core.js';
-import { aheadTick } from './paesaggi.js';
+import { ahead, aheadTick } from './paesaggi.js';
 import { lavaR } from './strade.js';
 import { isolaLoad, isolaReady, isolaGoal } from './isola.js';
 import { chunks, CH, buildChunk, buildChunkSteps, boats, foamMat, water, floor, sky, clouds, sun, sunDir, waterU, swayU, applyTime, applyTimeK, TIMES, farHills, applyTheme, floorY } from './world.js';
@@ -253,7 +253,7 @@ function flyStep(dt, pin) { // vertical speed, walls and roofs
   if (a > lim) st.u = sd * Math.max(lim, a - 26 * dt); st.hopV = lerp(st.hopV, tv, 1 - Math.exp(-dt * (flyUp > 0 ? 3 : 4.5)));
   if (y < floorH && flyUp <= 0) { st.hopV = Math.max(st.hopV, Math.min(9, (floorH - y) * 6)); st.u -= sd * 9 * dt; } } // off the road it never touches the ground: it skims and drifts back over the asphalt
 const pods = [[-1, 1.4], [1, 1.4], [-1, -1.4], [1, -1.4]].map(([x, z]) => { const m = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.05, 8, 28).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.5, 1.9, 2.4), toneMapped: false })); m.position.set(x * 0.86, -0.12, z); m.visible = false; car.add(m); return m; });
-function flyFx(dt) { const c = canFly() && phase === 'race', on = st.fly; flyEl.classList.toggle('show', c && (on || flyLeft() > (GIRO ? 250 : 420))); if (flyEl.classList.contains('on') !== on) { flyEl.classList.toggle('on', on); flyTx.textContent = on ? 'ATTERRA' : 'VOLA'; } if (c) flyBar.style.transform = 'scaleX(' + flyC.toFixed(2) + ')';
+function flyFx(dt) { if (st.fly && !st.air) { st.fly = st.flyDown = false; } const c = canFly() && phase === 'race', on = st.fly; flyEl.classList.toggle('show', c && (on || flyLeft() > (GIRO ? 250 : 420))); if (flyEl.classList.contains('on') !== on) { flyEl.classList.toggle('on', on); flyTx.textContent = on ? 'ATTERRA' : 'VOLA'; } if (c) flyBar.style.transform = 'scaleX(' + flyC.toFixed(2) + ')';
   if (!on) flyC = Math.min(1, flyC + dt * 0.22); pods.forEach((m, i) => { m.visible = on; if (on) { m.scale.setScalar(1 + 0.12 * Math.sin(T * 14 + i)); if (Math.random() < 0.35) emit(m.localToWorld(new THREE.Vector3(0, -0.1, 0)), new THREE.Vector3((Math.random() - .5), -4, (Math.random() - .5)).addScaledVector(fwd, st.v * 0.75), 0x7fe9ff, 0.3, 0.3, true, 0); } });
   for (const [, g] of chunks) for (const t of g.userData.tramps || []) if (t.hit > 0) { t.hit = Math.max(0, t.hit - dt * 1.4); t.m.userData.net.position.y = 0.9 - 0.8 * Math.sin(t.hit * 14) * t.hit; } }
 // ---------- wheel tracks in the sand and in the snow ----------
@@ -1178,7 +1178,7 @@ const hudT = (o, k, v) => { v = String(v); if (o[k] !== v) o[k] = v; };
 function frame(now) {
   requestAnimationFrame(frame);
   if (GFX === 'risparmio' && now - last < 30) return; // saving mode: about 30 frames a second
-  const dt = paused ? 0 : Math.min(0.05, (now - last) / 1000) * (window.__ts || 1); last = now; T += dt;
+  const dt = paused ? 0 : clamp((now - last) / 1000, 0, 0.05) * (window.__ts || 1); last = now; T += dt;
   // adaptive resolution: keep the game smooth on slower phones (drops the pixel ratio a little when frames get slow, raises it back when there is headroom)
   if (!window.__ts) { perf.n++; perf.t += Math.min(100, now - perf.last0); perf.last0 = now; if (perf.n >= 90) { const ms = perf.t / perf.n; perf.n = 0; perf.t = 0;
     const max = Math.min(devicePixelRatio, GFX === 'hd' ? (isMobile ? 2.2 : 2.5) : GFX === 'risparmio' ? 1 : isMobile ? 1.6 : 2), min = GFX === 'risparmio' ? 0.75 : isMobile ? 0.85 : 1; let pr = renderer.getPixelRatio();
@@ -1516,7 +1516,7 @@ function frame(now) {
     if (!underwater && Math.abs(dayK - dayKShown) > 0.003) { applyTimeK(dayK); dayKShown = dayK; } }
   for (const c of clouds) c.position.set(camera.position.x + c.userData.x, c.userData.y, camera.position.z + c.userData.z);
   sun.position.copy(carW).addScaledVector(sunDir, 150); sun.target.position.copy(carW).addScaledVector(fwd, 15); sun.target.updateMatrixWorld();
-  waterU.uTime.value = T; waterU.uCam.value.copy(camera.position); swayU.uTime.value = T; timeU.value = T; aheadTick(camera.position, st.s, dayK, innerHeight * renderer.getPixelRatio()); flyFx(dt); trailTick(); airTick(camera.position, innerHeight * renderer.getPixelRatio()); carU.value.set(st.s, st.u, st.air ? 0 : 1);
+  waterU.uTime.value = T; waterU.uCam.value.copy(camera.position); swayU.uTime.value = T; timeU.value = T; aheadTick(camera.position, st.s, dayK, innerHeight * renderer.getPixelRatio()); waterU.uPk.value.x = ahead.position.x; waterU.uPk.value.y = ahead.position.z; /* the volcano mirrored in the sea */ flyFx(dt); trailTick(); airTick(camera.position, innerHeight * renderer.getPixelRatio()); carU.value.set(st.s, st.u, st.air ? 0 : 1);
   if (eng && soundOn) { const f = 40 + Math.abs(st.v) * 2.6 + (st.boost > 0 ? 25 : 0) + (phase === 'count' && holdingStart() ? 55 + 15 * Math.sin(T * 30) : 0); eng.o1.frequency.value = f; eng.o2.frequency.value = f * 0.5; eng.lp.frequency.value = 300 + Math.abs(st.v) * 20; eng.sg.gain.value = lerp(eng.sg.gain.value, st.drift ? 0.05 : 0, dt * 8); }
   hudT($('spd').firstChild, 'nodeValue', Math.round(Math.abs(st.v) * 3.6));
   if (sGoal) {

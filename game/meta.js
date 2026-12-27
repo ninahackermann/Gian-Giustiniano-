@@ -444,7 +444,7 @@ let shownScore = 0;
 function renderScore(reset) { if (!run) return; if (reset) shownScore = 0; $('scoreN').textContent = fmtN(run.score); renderCombo(); }
 function renderCombo() { if (!run) return; const b = $('comboBox'), on = run.combo >= 2; b.classList.toggle('on', on); b.classList.toggle('big', run.combo >= 20); if (on) { $('comboN').textContent = 'Combo ' + run.combo + ' · ×' + comboMult().toFixed(2).replace(/\.?0+$/, '').replace('.', ','); $('comboT').style.width = (100 * run.comboT / comboWin()) + '%'; } }
 function pop(t, c) { const e = $('ptPop'); e.textContent = t; e.style.color = c; e.classList.remove('go'); void e.offsetWidth; e.classList.add('go'); }
-let toastT = 0; export function toast(t, col) { const e = $('toast'); e.textContent = t; e.style.background = col || 'rgba(30,140,70,.92)'; e.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('show'), 2200); }
+let toastT = 0; export function toast(t, col) { if (document.getElementById('hud').classList.contains('racing') && !/nido|rara|Piuma/.test(t)) return; const e = $('toast'); e.textContent = t; e.style.background = col || 'rgba(30,140,70,.92)'; e.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('show'), 2200); }
 function renderMissionChips() { if (!run) return; $('mChips').innerHTML = run.missions.map(m => { const d = mDef(m.id), v = d.pos || m.id === 'clean' ? null : Math.min(mVal(m), m.n); return `<div class="${m.done ? 'ok' : ''}">${m.done ? '✅' : '🎯'} ${mTxt(m)}${v !== null && m.n > 1 && !m.done ? ` <b>${d.k === 'score' ? Math.floor(100 * v / m.n) + '%' : v + '/' + m.n}</b>` : ''}</div>`; }).join(''); }
 
 // ---------- menus: profile bar, route info, garage, achievements, daily ----------

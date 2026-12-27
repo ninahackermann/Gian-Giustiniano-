@@ -27,6 +27,16 @@ canvas{display:block}
 @keyframes bump{50%{transform:scale(1.22);box-shadow:0 0 18px #ffe680}}
 #prog{position:absolute;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(34vw,320px);text-align:center;display:none}
 #hud.racing #prog,#hud.racing #slots{display:block}
+/* while racing only what is needed stays on the screen: place, millet, time, the held item, the small map, the pause button */
+#hud.racing :is(#brand,#seedStars,#posTip,#km,#bar,#ghostD,#hint,#bCam,#bTime,#bSnd,#ptPop,#mChips),#hud.racing #scoreBox{display:none!important}
+#hud.racing #useHint:not(.prima){display:none}
+#hud.racing #seed{background:none;padding:0;margin:2px 0 0;font-size:17px;text-shadow:0 2px 5px rgba(0,0,0,.45);transform-origin:0 50%}
+#hud.racing #pos{margin:0;font-size:38px;font-style:italic}#hud.racing #pos small{font-size:15px}
+#hud.racing #top>div:first-child{display:flex;flex-direction:column-reverse}
+#hud.racing #stats{position:fixed;left:14px;bottom:calc(16px + env(safe-area-inset-bottom));right:auto;top:auto;text-align:left}#hud.racing #spd{font-size:19px;opacity:.9}#hud.racing #spd span{font-size:11px}
+#hud.racing #tools{top:calc(12px + env(safe-area-inset-top))}#hud.racing #time{margin-top:2px;font-size:18px}
+#hud.racing #slots{top:calc(52px + env(safe-area-inset-top));background:none;padding:0}
+#pauseO .due{display:flex;gap:10px;justify-content:center}#pauseO .due button{flex:1}
 #hud.racing #slots.empty{display:none}
 #mmap{position:absolute;right:calc(8px + env(safe-area-inset-right));top:50%;transform:translateY(-50%);width:112px;height:150px;display:none;pointer-events:none;filter:drop-shadow(0 2px 4px rgba(0,0,0,.25))}#hud.racing #mmap{display:block}#hud.racing #mmap.off{display:none}
 @media (max-width:700px){#mmap{width:92px;height:123px}}
@@ -143,8 +153,9 @@ button:focus-visible{outline:3px solid #ffc93c;outline-offset:2px}
 #posN.pop{animation:posPop .45s ease-out}@keyframes posPop{0%{transform:scale(1.6)}100%{transform:scale(1)}}
 #pauseO{position:fixed;inset:0;display:none;place-items:center;background:rgba(6,30,50,.55);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);z-index:7}
 #pauseO.show{display:grid}#pauseO>div{background:#fff7ea;border-radius:24px;padding:20px 26px;display:grid;gap:10px;min-width:220px;text-align:center}
+@media(max-width:430px){.setRow{gap:7px;flex-wrap:nowrap}.setRow button{padding:0 12px;font-size:13px!important}#pauseO>div{max-width:calc(100vw - 70px);padding:18px 18px}}
 #pauseO .setH{color:#3b1f4f;text-shadow:none;margin:6px 0 -2px}#pauseO .setRow{margin:0 0 4px}
-@media(max-height:430px){#pauseO>div{gap:7px;padding:12px 24px;grid-template-columns:repeat(3,auto)}#pauseO h2,#pauseO .setH,#pauseO .setRow{grid-column:1/-1}#s7 h2{margin:0 0 2px}#s7 .setH{margin:6px 0 4px}#s7 .setRow{margin-bottom:2px}#s7 .setRow button{min-height:40px}#s7 .toTitle{margin-top:8px}}
+@media(max-height:430px){#pauseO>div{gap:7px;padding:12px 24px;grid-template-columns:repeat(3,auto)}#pauseO h2,#pauseO .setH,#pauseO .setRow,#pauseO .due{grid-column:1/-1}#s7 h2{margin:0 0 2px}#s7 .setH{margin:6px 0 4px}#s7 .setRow{margin-bottom:2px}#s7 .setRow button{min-height:40px}#s7 .toTitle{margin-top:8px}}
 #pauseO h2{margin:0 0 4px;font:900 28px Nunito,sans-serif;color:#e8553f}#pauseO button{font-size:17px;min-height:50px}
 #tools{pointer-events:auto}#tools button{background:rgba(24,16,40,.42);border:1.5px solid rgba(255,255,255,.55);box-shadow:none;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}#tools svg{width:24px;height:24px;display:block;margin:auto;fill:none;stroke:#fff;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}#tools .off,#tools .mute .on{display:none}#tools .mute .off{display:inline}
 #s2 h2,#s3 h2,#start .sub,#card p,#card .tag,#card .tag2,#how,#how2{text-shadow:0 2px 0 rgba(59,31,79,.5),0 2px 12px rgba(59,31,79,.55)!important}
@@ -179,8 +190,8 @@ button:focus-visible{outline:3px solid #ffc93c;outline-offset:2px}
  <h2>Impostazioni</h2>
  <h3 class="setH">Grafica</h3>
  <div id="setGfx" class="setRow"><button data-v="hd">HD</button><button data-v="normale">Normale</button><button data-v="risparmio">Risparmio</button></div>
- <h3 class="setH">Derapata</h3>
- <div class="setRow setDer"><button data-v="arco">Ad arco</button><button data-v="morbida">Morbida</button></div>
+ <h3 class="setH">Tocco</h3>
+ <div class="setRow setSens"><button data-v="dolce">Dolce</button><button data-v="normale">Normale</button><button data-v="pronta">Pronta</button></div>
  <h3 class="setH">Audio</h3>
  <div class="setRow"><button id="setMus">Musica</button><button id="setSfx">Effetti</button></div>
  <button class="toTitle">← Indietro</button>
@@ -221,7 +232,7 @@ button:focus-visible{outline:3px solid #ffc93c;outline-offset:2px}
  </div>
  <div id="routeInfo"></div>
  <button id="back">← Indietro</button><button id="go">Parti!</button>
- <p id="how"><b>Partenza a razzo:</b> premi sul <b>2</b> e lascia entro l’<b>1</b> (premuto già sul 3 parti più piano; se tieni oltre l’1 il motore si ingolfa). L'auto va avanti da sola e resta sempre in strada. <b>Derapata:</b> tieni il dito giù e spostalo di lato: il kart gira ad arco da quella parte. Più dentro stringe, più indietro allarga. Dopo 3 secondi di derapata compaiono le scintille <b style="color:#4fb2ff">blu</b> (poi <b style="color:#ff9f43">arancioni</b> a 6 s e <b style="color:#d45bff">viola</b> a 9 s): alza il dito per il mini-turbo. Sui <b>trampolini</b> tocca lo schermo in volo per l'acrobazia e il salto turbo; sulle <b>rampe azzurre</b> si apre il deltaplano: plana e sposta il dito per prendere il miglio in aria. Supera la <b>Calopsita Ancestrale</b> (si arrabbia!). Oggetti: 🥥 tempesta di cocchi: colpisce in testa le avversarie vicine, che restano ferme e stordite per 2 secondi; 🌺 scudo di petali: per 9 secondi ti protegge dalle uova delle avversarie e raccoglie il miglio, 🧲 calamita, 🌾 pioggia d'oro. <b>Oggetti:</b> tocca lo schermo (anche con un secondo dito mentre derapi) per usare l'oggetto; scorri in giù per lanciare un uovo dietro. 🌾10 aggiunge subito 10 spighe. Porta tanto miglio a mamma calopsita: più ne porti, più stelle!</p>
+ <p id="how"><b>Partenza a razzo:</b> premi sul <b>2</b> e lascia entro l’<b>1</b> (premuto già sul 3 parti più piano; se tieni oltre l’1 il motore si ingolfa). L'auto va avanti da sola e resta sempre in strada. <b>Derapata:</b> sposta il dito di lato e tieni. Dito fermo: tiene la curva. Più dentro, o premendo di più: stringe. Più indietro: allarga. Dopo 3 secondi di derapata compaiono le scintille <b style="color:#4fb2ff">blu</b> (poi <b style="color:#ff9f43">arancioni</b> a 6 s e <b style="color:#d45bff">viola</b> a 9 s): alza il dito per il mini-turbo. Sui <b>trampolini</b> tocca lo schermo in volo per l'acrobazia e il salto turbo; sulle <b>rampe azzurre</b> si apre il deltaplano: plana e sposta il dito per prendere il miglio in aria. Supera la <b>Calopsita Ancestrale</b> (si arrabbia!). Oggetti: 🥥 tempesta di cocchi: colpisce in testa le avversarie vicine, che restano ferme e stordite per 2 secondi; 🌺 scudo di petali: per 9 secondi ti protegge dalle uova delle avversarie e raccoglie il miglio, 🧲 calamita, 🌾 pioggia d'oro. <b>Oggetti:</b> tocca lo schermo (anche con un secondo dito mentre derapi) per usare l'oggetto; scorri in giù per lanciare un uovo dietro. 🌾10 aggiunge subito 10 spighe. Porta tanto miglio a mamma calopsita: più ne porti, più stelle!</p>
  <p id="how2"><b>Avversarie:</b> Calopsita Ancestrale, Lutina, Perla e Faccia Bianca corrono con te (in alto vedi la tua posizione su 5). <b>Uova:</b> 🥚 bianco va dritto e rimbalza sulle barriere; 🥚 rosso insegue chi ti sta davanti. Attenzione: anche le avversarie dietro di te ti lanciano uova rosse (se ti colpiscono l'auto gira su sé stessa e rallenta), a meno che non hai lo scudo di petali. In <b>Frenesia</b> sei invincibile e se tocchi un'avversaria la travolgi e si ferma. Ogni percorso ha una <b>rampa PLANATA</b> e una grande <b>collina</b>; il giorno passa da solo: si parte di mattina e si arriva al nido al tramonto. Mentre un dito guida, <b>tocca con un secondo dito</b> per lanciare: scorrendo a destra o sinistra mira, scorrendo in giù lancia dietro. <b>Planata:</b> dito giù = sali (cabri), dito su = scendi (picchi); vicino al suolo tieni il dito giù per planare ancora un po’. Salta i <b>burroni</b> e attraversa i tratti <b>sott'acqua</b> su strada di sabbia. <b>Visita Roma</b> (circuito chiuso, 1:30): sampietrini, scalinate in salita e in discesa, colli e parchi; la telecamera si gira verso ogni monumento e compare una cartolina. Due planate: sopra i pini di Villa Borghese e sopra la Fontana di Trevi. Si parte al tramonto e si arriva di sera, tra lampioni accesi e stelle (e c'è anche la Carbonara Gigante 🍝).</p>
  <div id="keys"><b>← →</b> sterza · <b>Spazio</b> derapata (tieni in curva, rilascia per il turbo) · <b>E</b> lancia avanti · <b>Q</b> lancia dietro<br>Al via: premi <b>Spazio</b> o <b>↑</b> sul 2, lascia entro l’1 · In planata <b>↓</b> sali, <b>↑</b> scendi · <b>C</b> visuale · <b>T</b> ora del giorno · <b>M</b> audio</div>
 </div></div>
@@ -265,7 +276,7 @@ button:focus-visible{outline:3px solid #ffc93c;outline-offset:2px}
  <div id="rDetail"></div>
  <button id="rMoreX">Chiudi</button>
 </div></div></div>
-<div id="pauseO"><div><h2>Pausa</h2><button id="pResume">Riprendi</button><button id="pRestart">Ricomincia</button><button id="pHome">Home</button><h3 class="setH">Derapata</h3><div class="setRow setDer"><button data-v="arco">Ad arco</button><button data-v="morbida">Morbida</button></div></div></div>
+<div id="pauseO"><div><h2>Pausa</h2><button id="pResume">Riprendi</button><button id="pRestart">Ricomincia</button><button id="pHome">Home</button><div class="due"><button id="pCam">Visuale</button><button id="pSnd">Audio</button></div><h3 class="setH">Tocco</h3><div class="setRow setSens"><button data-v="dolce">Dolce</button><button data-v="normale">Normale</button><button data-v="pronta">Pronta</button></div></div></div>
 <div id="err"></div>
 <script type="module" src="./home.js"></script>
 <script type="module" src="./game.js"></script>

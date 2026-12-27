@@ -48,11 +48,17 @@ const coastK = s => 0.0030 * Math.sin(s * 0.0041 + 0.6) + 0.0046 * Math.sin(s * 
 // right at a monument, then a bend turns around it. Bends: [start, signed angle (+ = left), radius]; ramps of RB_A metres
 // in and out. The angles were solved so the loop closes exactly (position and heading); a few S-wiggles on the longer
 // straights keep the wheel busy. Everything Roman repeats every ROMA_L metres (rw wraps s onto the lap).
-// The lap was drawn 3360 m long; the whole plan is scaled by RQ so that a race stays under 1:20 (RL = the drawn length).
-export const ROMA_L = 2880, RL = 3360, RQ = ROMA_L / RL, RB_A = 25 * RQ;
-export const ROMA_BENDS = [[300, 1.248287, 95], [800, 1.747775, 95], [1200, -1.317834, 95], [1600, 2.150002, 80], [2330, 2.317707, 100], [2760, -1.489624, 95], [3170, 1.626872, 80]].map(([b, a, r]) => [b * RQ, a, r * RQ]);
+// The lap was drawn 3360 m long and scaled by RQ to 2880 m (the 'plan'); then the straights were made longer, for a two-minute race:
+// the bends, and so the views of the monuments, stayed as they were. rs() takes a place of the plan to the road, rsi() goes back.
+export const ROMA_L = 4320, RL = 3360, PIANO = 2880, RQ = PIANO / RL, RB_A = 25 * RQ;
+const RBN = [398.263, 1035.614, 1535.213, 2062.128, 3033.889, 3593.339, 4108.158]; // where each bend starts now (solved so that the loop still closes)
+const BENDS0 = [[300, 1.248287, 95], [800, 1.747775, 95], [1200, -1.317834, 95], [1600, 2.150002, 80], [2330, 2.317707, 100], [2760, -1.489624, 95], [3170, 1.626872, 80]].map(([b, a, r]) => [b * RQ, a, r * RQ]);
+export const ROMA_BENDS = BENDS0.map(([, a, r], i) => [RBN[i], a, r]);
+const GM = [[0, 0], ...BENDS0.flatMap(([b, a, r], i) => { const L = Math.abs(a) * r + RB_A; return [[b, RBN[i]], [b + L, RBN[i] + L]]; }), [PIANO, ROMA_L]];
+const mappa = (x, p, q) => { for (let i = 1; i < GM.length; i++) if (x <= GM[i][p] || i === GM.length - 1) return GM[i - 1][q] + (x - GM[i - 1][p]) / (GM[i][p] - GM[i - 1][p]) * (GM[i][q] - GM[i - 1][q]); };
+export const rs = x => mappa(x, 0, 1), rsi = s => mappa(s, 1, 0);
 export const bendLen = i => Math.abs(ROMA_BENDS[i][1]) * ROMA_BENDS[i][2] + RB_A;
-const ROMA_WIG = [[470, 592, 0.004], [1925, 2165, 0.0035], [2498, 2745, 0.0035]].map(([a, b, k]) => [a * RQ, b * RQ, k / RQ]);
+const ROMA_WIG = [[559.4497749, 735.4860793, 0.0023582], [2423.8021841, 2785.3351281, 0.0018932], [3177.8890271, 3563.9539211, 0.0017585]];
 export const rw = s => THEME === 'roma' ? s - Math.floor(s / ROMA_L) * ROMA_L : s;
 function romaK(s) { s = rw(s); let k = 0;
   for (const [b, a, r] of ROMA_BENDS) { const len = Math.abs(a) * r + RB_A, x = s - b; if (x < 0 || x > len) continue; k += Math.sign(a) / r * Math.min(1, x / RB_A, (len - x) / RB_A); }
@@ -65,7 +71,7 @@ const stradaY = s => GIRO ? tourY(s) : THEME === 'citta' ? 14 + 1.6 * Math.sin(s
 let padS = -1e9; export function setPad(s) { padS = s; } // a level space beside the road for the nest
 export const nestK = s => sstep(padS - 70, padS - 10, s) * sstep(padS + 200, padS + 140, s);
 export const hasSea = () => THEME === 'vulcano' || THEME === 'faro' || THEME === 'isola';
-export const lavaK = s => GIRO ? sstep(1170, 1400, s) : sstep(900, 1250, s); // the volcano road starts between two beaches, then the lava takes the right side
+export const lavaK = s => GIRO ? sstep(1490, 1740, s) : sstep(900, 1250, s); // the volcano road starts between two beaches, then the lava takes the right side
 export const lavaY = s => roadY(s) - 0.95 - 12 * (1 - lavaK(s));
 export const shoreU = (s, sd) => { const q = THEME === 'isola' ? 37 + 13 * vnoise(s * 0.009, sd > 0 ? 5 : 17) : THEME === 'faro' ? 42 + 6 * vnoise(s * 0.012, 3) : 45 + 8 * vnoise(s * 0.01, 3); return sd > 0 ? lerp(q, 64, nestK(s)) : q; }; // where the sand meets the water
 function beachY(s, u, ry, n) { const a = Math.abs(u); if (a < 15.6) return ry - 0.1; const sd = Math.sign(u), sh = shoreU(s, sd), a0 = lerp(16, 49, sd > 0 ? nestK(s) : 0);
@@ -75,7 +81,7 @@ export const pathK = s => THEME === 'roma' ? romaK(s) : isStrada() ? stradaK(s) 
 // underwater stretches: every 2.4 km the road dives under the sea for a while
 export let THEME = 'coast'; // 'coast' (the island coast) or 'roma' (Visita Roma)
 // 'giro' (Gran Tour) crosses all the landscapes in one race: the road is one, the landscape depends on the stretch
-export let GIRO = false; export const TOUR = [[0, 'citta', 14], [640, 'deserto', 8], [1120, 'vulcano', 4.6], [1600, 'neve', 8], [2080, 'faro', 17], [2560, 'isola', 3.6]];
+export let GIRO = false; export const TOUR = [[0, 'citta', 14], [800, 'deserto', 8], [1440, 'vulcano', 4.6], [2080, 'neve', 8], [2720, 'faro', 17], [3360, 'isola', 3.6]];
 export const tourI = s => { let i = 0; while (i < TOUR.length - 1 && s >= TOUR[i + 1][0]) i++; return i; };
 const tourY = s => { let y = TOUR[0][2]; for (let i = 1; i < TOUR.length; i++) y += (TOUR[i][2] - TOUR[i - 1][2]) * sstep(TOUR[i][0] - 75, TOUR[i][0] + 75, s); return y + 0.7 * Math.sin(s * 0.0041) + 0.35 * Math.sin(s * 0.009 + 2); };
 export function useTheme(t) { const o = THEME; THEME = t; return o; } // only for one stretch of the Gran Tour
@@ -83,7 +89,7 @@ export const trackNow = () => GIRO ? 'giro' : THEME;
 export function setTheme(t) { if (trackNow() !== t) { PX.length = PZ.length = PH.length = 1; } GIRO = t === 'giro'; THEME = GIRO ? 'citta' : t; } // the road is re-laid for the new course
 // Sfida in volo: the road climbs onto a high plateau, then a deep canyon opens between the start and the landing
 let VA = 0, VB = 0; export const VOID_TOP = 62;
-export function setVoid(a, b) { VA = a; VB = b; }
+export function setVoid(a, b) { VA = a; VB = b; } export const voidOn = () => VB > VA;
 export const voidK = (s, pad = 0) => VB > VA && s > VA - pad && s < VB + pad ? 1 : 0;
 export function voloLift(s) { return VB > VA ? sstep(VA - 420, VA - 140, s) * sstep(VB + 560, VB + 200, s) : 0; }
 export function seaDip(s) { if (THEME !== 'coast' || voloLift(s) > 0) return 0; const k = Math.floor((s - 1500) / 2400); if (k < 0) return 0; const d = s - (1500 + k * 2400); return d < 560 ? sstep(0, 140, d) * sstep(560, 420, d) : 0; }
@@ -112,13 +118,13 @@ const coastY = s => { const d = seaDip(s); return (coastBase(s) + hillY(s)) * (1
 // Visita Roma: valley of the Colosseum, the Campidoglio, the Spanish Steps up to the Pincio, down to Piazza del Popolo, the Gianicolo
 const bell = (s, c, r) => { const x = (s - c) / r; if (Math.abs(x) >= 1) return 0; const b = 1 - x * x; return b * b; };
 const ramp = (s, a, b) => clamp((s - a) / (b - a), 0, 1);
-const romaY = s => (s = rw(s) / RQ, 20) + 10.5 * ramp(s, 600, 670) - 10.5 * sstep(1000, 1150, s) + 14 * ramp(s, 1450, 1530) - 14 * ramp(s, 2170, 2260)
-  + 3 * bell(s, 2560, 30) + 3 * bell(s, 2655, 30) + 14 * ramp(s, 3760, 3830) - 14 * ramp(s, 3930, 4000);
+const romaY = s => (s = rsi(rw(s)) / RQ, 20) + 10.5 * ramp(s, 600, 670) - 10.5 * sstep(1000, 1150, s) + 14 * ramp(s, 1450, 1530) - 14 * ramp(s, 2170, 2260)
+  + 3 * bell(s, 2560, 30) + 3 * bell(s, 2655, 30);
 // up the Cordonata to the Campidoglio, up the Spanish Steps, DOWN the Pincio ramps, up and DOWN the Gianicolo
-export const STAIRS = [[600, 670], [1450, 1530], [2170, 2260], [3760, 3830], [3930, 4000]].map(t => t.map(x => x * RQ));
-export const TIBER = [3412, 3488]; // the river under Ponte Sant'Angelo
+export const STAIRS = [[600, 670], [1450, 1530], [2170, 2260]].map(t => t.map(x => rs(x * RQ)));
+export const TIBER = [1e9, 1e9 + 76]; // no river on this lap
 // tunnels: a rock gallery on the climb of every headland (coast), a gallery under the Campidoglio (Rome)
-export function tunnelsIn(a, b) { if (THEME === 'roma') { const a2 = rw(a), b2 = a2 + (b - a); return [[1005 * RQ, 1105 * RQ]].filter(t => t[1] > a2 && t[0] < b2); }
+export function tunnelsIn(a, b) { if (THEME === 'roma') { const a2 = rw(a), b2 = a2 + (b - a); return [[rs(1005 * RQ), rs(1105 * RQ)]].filter(t => t[1] > a2 && t[0] < b2); }
   return []; } // coast: no galleries any more, the road climbs OVER the headland
 export const inTunnel = (s, pad = 0) => tunnelsIn(s - pad, s + pad).length > 0;
 // turns a colour texture into a matching normal map (bright = high), so cobbles, bricks and rock catch the light

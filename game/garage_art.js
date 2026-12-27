@@ -72,6 +72,7 @@ const T = {
   'cosm:laguna': ['feather', '#e6f8f6', '#a8dcd8', '#127b82', '#ffd23f'],
   // karts
   'kart:spider': ['check', '#f6f6f8', '#d8dbe4', '#3b1f4f'],
+  'kart:cometa': ['speed', '#e6f4ff', '#a8c4e0', '#3a4a78', '#ffffff'],
   'kart:notturna': ['speed', '#ffe3e6', '#f0a3ae', '#a50f24', '#ffffff'],
   'kart:aurora': ['speed', '#e4f6f5', '#a9d8d8', '#2f7f86', '#ffffff'],
   'kart:freccia': ['speed', '#e6fbff', '#a8ecf5', '#1fb0c8', '#ffffff'],

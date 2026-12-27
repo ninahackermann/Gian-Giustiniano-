@@ -2,8 +2,11 @@
 // monuments. Everything is modelled in Blender (blend/script/roma.py -> modelli/roma_*.js) and loaded when the course is chosen.
 import * as THREE from 'three';
 import { makePerson, facingRoad } from './people.js';
-import { rng, clamp, sstep, worldAt, pathAt, roadY, heightAt, ROAD_HW, STAIRS, STEP_H, isMobile, inStairs, ROMA_BENDS, bendLen, project, inTunnel } from './core.js';
+import { rng, clamp, sstep, worldAt, pathAt, roadY, heightAt, ROAD_HW, STAIRS, STEP_H, isMobile, inStairs, ROMA_BENDS, bendLen, project, inTunnel, RQ } from './core.js';
 import { loadModel, build, cartoon } from './modelli.js';
+import { vero, grana } from './vero.js';
+import { timeU } from './strade.js';
+import { PLANTS } from './alberi.js';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z), C = h => new THREE.Color(h);
 const q0 = new THREE.Quaternion(), e0 = new THREE.Euler();
@@ -11,8 +14,11 @@ const mtx = (x, y, z, ry = 0, sx = 1, sy = 1, sz = 1, rx = 0, rz = 0) => new THR
 
 // ---------- materials, one per kind of surface ----------
 const mat = (o, own = 0.13, rim = 0.3) => cartoon(new THREE.MeshStandardMaterial({ vertexColors: true, ...o }), own, rim);
-const MATS = { pietra: mat({ roughness: 0.62 }), muro: mat({ roughness: 0.7 }), lucido: mat({ roughness: 0.22 }), foglia: mat({ roughness: 0.6 }, 0.16),
-  finestra: mat({ roughness: 0.12, metalness: 0.1, emissive: 0xffb347, emissiveIntensity: 0 }), luce: mat({ roughness: 0.3, emissive: 0xffc860, emissiveIntensity: 0.4 }), acqua: mat({ roughness: 0.07, metalness: 0.05, emissive: 0x1aa9c4, emissiveIntensity: 0.12 }) };
+const real = (kind, o, scale) => vero(new THREE.MeshStandardMaterial({ vertexColors: true, ...o }), kind, scale);
+const MATS = { pietra: real('pietra', { roughness: 0.84 }), muro: real('muro', { roughness: 0.93 }), lucido: real('liscio', { roughness: 0.3 }), foglia: real('verde', { roughness: 0.8 }),
+  finestra: real('liscio', { roughness: 0.08, metalness: 0.25, emissive: 0xffb347, emissiveIntensity: 0 }), luce: mat({ roughness: 0.3, emissive: 0xffc860, emissiveIntensity: 0.4 }), acqua: mat({ roughness: 0.05, metalness: 0.05, emissive: 0x1a8ca4, emissiveIntensity: 0.06 }, 0.05, 0.1) };
+// the giant carbonara keeps its appetizing, glossy look
+const CIBO = Object.fromEntries(['pietra', 'muro', 'lucido', 'foglia', 'finestra', 'luce', 'acqua'].map(k => [k, mat({ roughness: k === 'lucido' ? 0.16 : 0.42 }, 0.16, 0.22)]));
 const glowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,236,170,1)'); gr.addColorStop(0.22, 'rgba(255,196,96,.55)'); gr.addColorStop(1, 'rgba(255,150,40,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
 const glowMat = new THREE.PointsMaterial({ map: glowTex, size: 5, sizeAttenuation: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0, toneMapped: false });
 // the evening falls during the race: windows light up, lamps glow, the monuments are softly floodlit
@@ -37,7 +43,8 @@ class Copies {
   constructor() { this.by = {}; }
   add(id, m, tint) { (this.by[id] ||= { m: [], c: [] }).m.push(m); this.by[id].c.push(tint || WHITE); }
   group(grp, sfx = '', only = null, cast = null) { const out = [];
-    for (const [id, { m, c }] of Object.entries(this.by)) { if (only && !only(id)) continue; const d = K[id + sfx] || K[id]; let im = null, ic = null;
+    for (const [id, { m }] of Object.entries(this.by)) { if (!PLANTS[id] || only && !only(id)) continue; const c = new THREE.Color(); for (const [g, mt, sh] of PLANTS[id]) { const me = new THREE.InstancedMesh(g, mt, m.length); m.forEach((x, i) => { me.setMatrixAt(i, x); const v = 0.8 + ((i * 0.618) % 1) * 0.36; me.setColorAt(i, c.setRGB(v, v, v * 0.95)); }); me.castShadow = sh; me.receiveShadow = true; me.userData.keep = true; grp.add(me); out.push(me); } }
+    for (const [id, { m, c }] of Object.entries(this.by)) { if (PLANTS[id] || only && !only(id)) continue; const d = K[id + sfx] || K[id]; let im = null, ic = null;
       for (const gr of d.groups) { const me = new THREE.InstancedMesh(gr.geo, MATS[gr.k] || MATS.pietra, m.length);
         if (!im) { m.forEach((x, i) => me.setMatrixAt(i, x)); im = me.instanceMatrix; } else me.instanceMatrix = im;
         if (gr.k === 'muro') { if (!ic) { c.forEach((x, i) => me.setColorAt(i, x)); ic = me.instanceColor; } else me.instanceColor = ic; }
@@ -63,22 +70,22 @@ class M {
 export const MON = [
   { s: 170, u: 0, id: 'arco', span: true, name: 'Arco di Costantino', fact: 'Del 315 d.C.: ci passi sotto!', h: 30 },
   { bend: 0, L: 168, id: 'colosseo', big: true, name: 'Colosseo', fact: "L'Anfiteatro Flavio, dell'80 d.C.", h: 52 },
-  { s: 520, u: -21, id: 'fori', name: 'Foro Romano', fact: 'Templi, colonne e la Colonna Traiana', h: 26, clear: [440, 600, -1] },
+  { s: 446, u: -21, id: 'fori', name: 'Foro Romano', fact: 'Templi, colonne e la Colonna Traiana', h: 26, clear: [369, 524, -1] },
   { bend: 1, L: 121, id: 'vittoriano', name: 'Altare della Patria', fact: 'Il Vittoriano, in cima al colle', h: 50 },
-  { bend: 2, L: 120, sc: 1.45, id: 'carbonara', name: 'Carbonara Gigante', fact: 'Guanciale, uovo, pecorino e pepe!', h: 32 },
-  { s: 1410, u: 24, id: 'barcaccia', small: true },
+  { bend: 2, L: 108, sc: 3.5, id: 'carbonara', big: true, name: 'Carbonara Gigante', fact: 'Guanciale, uovo, pecorino e pepe!', h: 76 },
+  { s: 1209, u: 24, id: 'barcaccia', small: true },
   { bend: 3, L: 122, id: 'trinita', name: 'Trinità dei Monti', fact: 'In cima alla Scalinata di piazza di Spagna', h: 40 },
-  { s: 1990, u: 26, id: 'borghese', small: true, name: 'Villa Borghese', fact: 'Il parco dei pini: plana!', h: 14 },
+  { s: 1706, u: 26, id: 'borghese', small: true, name: 'Villa Borghese', fact: 'Il parco dei pini: plana!', h: 14 },
   { bend: 4, L: 126, id: 'popolo', name: 'Piazza del Popolo', fact: "L'obelisco e le chiese gemelle", h: 36 },
   { bend: 4, L: 160, z: -24, id: 'gemella' }, { bend: 4, L: 160, z: 24, id: 'gemella' },
-  { s: 2600, u: -22, id: 'navona', name: 'Piazza Navona', fact: 'La Fontana dei Quattro Fiumi', h: 28, clear: [2510, 2700, -1] },
+  { s: 2229, u: -22, id: 'navona', name: 'Piazza Navona', fact: 'La Fontana dei Quattro Fiumi', h: 28, clear: [2143, 2324, -1] },
   { bend: 5, L: 122, id: 'pantheon', name: 'Pantheon', fact: "La cupola con l'oculo, di 2000 anni fa", h: 44 },
   { bend: 6, L: 142, id: 'trevi', name: 'Fontana di Trevi', fact: 'Plana sopra e lancia una moneta!', h: 32 },
 ];
 // the cockatiels' nest sits just after the start/finish line on the left (s ≈ 92, u = 26): keep that corner open so it is always in view
-const CLEAR = [[130, 210, 0], [1400, 2170, 0], [18, 168, 1]];
+const CLEAR = [[130, 210, 0], [1400 * RQ, 2170 * RQ, 0], [18, 168, 1]];
 const nearNest = (s, u) => s > 20 && s < 165 && u > 8;
-const PARKS = [[1530, 2170]];
+const PARKS = [[1530 * RQ, 2170 * RQ]];
 export const romaPark = s => PARKS.some(([a, b]) => s > a && s < b);
 const cleared = (s, side) => CLEAR.some(([a, b, sd]) => s > a && s < b && (sd === 0 || sd === side));
 // place everything once the Roman road exists (it is laid when the course is chosen)
@@ -105,9 +112,14 @@ export function romaLayout() { layout(); return TOUR; }
 
 const plaqueTex = () => { const c = document.createElement('canvas'); c.width = 512; c.height = 144; const g = c.getContext('2d'); g.fillStyle = '#fff3dc'; g.fillRect(0, 0, 512, 144); g.fillStyle = '#d9682f'; g.font = '900 72px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('CARBONARA', 256, 76); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
 let plaque = null;
+// steam rising from the giant plate and two warm searchlights crossing above it, so that it can be seen from far away
+let show = null; const carbShow = () => { if (!show) { show = new THREE.Group(); const n = 26, p = new Float32Array(n * 3); for (let i = 0; i < n; i++) { p[i * 3] = i / n; p[i * 3 + 1] = (i * 0.618) % 1; p[i * 3 + 2] = (i * 0.377) % 1; }
+    const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.BufferAttribute(p, 3)); const st = new THREE.Points(q, new THREE.ShaderMaterial({ uniforms: { uT: timeU, uGr: { value: grana } }, transparent: true, depthWrite: false, vertexShader: 'uniform float uT; varying float vK,vS; void main(){ float t=fract(position.x+uT*.07); vK=t; vS=position.y; float a=position.y*6.28; vec3 q=vec3(cos(a)*(3.+3.*position.z)+sin(uT*.5+a)*t*1.6,18.+t*17.,sin(a)*(3.+3.*position.z)+t*2.); vec4 mv=modelViewMatrix*vec4(q,1.); gl_Position=projectionMatrix*mv; gl_PointSize=min(420.,projectionMatrix[1][1]*(7.+13.*t)*900./-mv.z); }', fragmentShader: 'uniform sampler2D uGr; varying float vK,vS; void main(){ vec2 c=gl_PointCoord-.5; float d=texture2D(uGr,gl_PointCoord*.35+vS*7.).r; gl_FragColor=vec4(1.,.97,.92,smoothstep(.5,.05,length(c)+(d-.5)*.35)*sin(3.14*vK)*.42); }' })); st.frustumCulled = false; st.renderOrder = 4; show.add(st);
+    const cone = new THREE.CylinderGeometry(3.4, 0.5, 60, 20, 1, true).translate(0, 30, 0), bm = new THREE.ShaderMaterial({ uniforms: { uT: timeU }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, vertexShader: 'uniform float uT; varying float vK; void main(){ vec3 p=position; vK=p.y/60.; float s=modelMatrix[3].x>-1e9?1.:0.; float a=.42*sin(uT*.6+instanceMatrix[3].z), b=.3*sin(uT*.43+instanceMatrix[3].z*2.); p.x+=p.y*b; p.z+=p.y*(a-sign(instanceMatrix[3].z)*.12); gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(p,1.); }', fragmentShader: 'varying float vK; void main(){ gl_FragColor=vec4(1.,.80,.42,.10*pow(1.-vK,1.6)); }' }), be = new THREE.InstancedMesh(cone, bm, 2); be.setMatrixAt(0, mtx(-2, 1, 12)); be.setMatrixAt(1, mtx(-2, 1, -12)); be.frustumCulled = false; be.renderOrder = 4; show.add(be); for (const m of show.children) m.userData.keep = true; }
+  return show.clone(); };
 function placeMon(m) {
-  const g = build(K[m.id], { mats: MATS }); g.position.copy(m.pos); g.rotation.y = m.rot; if (m.sc) g.scale.setScalar(m.sc);
-  if (m.id === 'carbonara') { plaque ||= new THREE.Mesh(new THREE.PlaneGeometry(8.6, 2.3), new THREE.MeshStandardMaterial({ map: plaqueTex(), roughness: 0.6 })); const p = plaque.clone(); p.userData.keep = true; p.position.set(16 - 9.98, 3.4, 0); p.rotation.y = -Math.PI / 2; g.add(p); }
+  const g = build(K[m.id], { mats: m.id === 'carbonara' ? CIBO : MATS }); g.position.copy(m.pos); g.rotation.y = m.rot; if (m.sc) g.scale.setScalar(m.sc);
+  if (m.id === 'carbonara') { plaque ||= new THREE.Mesh(new THREE.PlaneGeometry(8.6, 2.3), new THREE.MeshStandardMaterial({ map: plaqueTex(), roughness: 0.6 })); const p = plaque.clone(); p.userData.keep = true; p.position.set(16 - 9.98, 3.4, 0); p.rotation.y = -Math.PI / 2; g.add(p); g.add(carbShow()); }
   return g;
 }
 
@@ -174,7 +186,7 @@ export function* romaChunk(ci, grp, extras) {
     if (inStairs(s, 4) || inTunnel(s, 12) || nearNest(s, u) || (s > 160 && s < 180) || romaPark(s) && r() < 0.5) continue;
     const pp = makePerson(r), q = worldAt(s, u); pathAt(s, B.tmp); pp.position.set(q.x, heightAt(s, u) - 0.05, q.z); pp.rotation.y = facingRoad(B.tmp.h, side) + (r() - 0.5) * 0.6; pp.userData.s = s; grp.add(pp); grp.userData.people.push(pp); }
   // washing lines strung across the street
-  for (let s = Math.max(S0, 1010) + 4; s < Math.min(S1, 1130); s += 27) {
+  for (let s = Math.max(S0, 1010 * RQ) + 4; s < Math.min(S1, 1130 * RQ); s += 27) {
     if (cleared(s, 1) || cleared(s, -1)) continue;
     pathAt(s, B.tmp); const y = roadY(s) + 11 + r() * 1.5, pm = worldAt(s, 0); B.st.add(BOX, mtx(pm.x, y, pm.z, B.tmp.h, 40, 0.06, 0.06), C(0x8a6a5a));
     for (let u = -16; u < 15; u += 2.6 + r() * 2) { const w = 1.2 + r() * 0.8, hh = 1.3 + r() * 1.0, q = worldAt(s, u + w / 2); B.lf.add(BOX, mtx(q.x, y - hh, q.z, B.tmp.h + (r() - 0.5) * 0.2, w, hh, 0.08), C([0xffffff, 0xff6a5a, 0x5a9af0, 0xffcf3a, 0xff9ac0, 0x6fd3b0][(r() * 6) | 0])); }
@@ -183,7 +195,7 @@ export function* romaChunk(ci, grp, extras) {
   if (ready) {
     // trees: the park gets umbrella pines and cypresses; streets get a few in the open corners
     const park = romaPark(S0 + 80) || romaPark(S0 + 20) || romaPark(S0 + 140), n = Math.round((park ? 40 : 12) * (isMobile ? 0.6 : 1));
-    const tree = (s, u, k) => (r() < 0.72 ? T.add('pino', mtx(...((p, y) => [p.x, y, p.z])(worldAt(s, u), heightAt(s, u) - 0.1), r() * 6.28, k, k * (0.95 + r() * 0.25), k)) : T.add('cipresso', mtx(...((p, y) => [p.x, y, p.z])(worldAt(s, u), heightAt(s, u) - 0.1), r() * 6, k, k * (1 + r() * 0.3), k)));
+    const tree = (s, u, k) => { const p = worldAt(s, u), y = heightAt(s, u) - 0.1, a = r() * 6.28, q = r(); if (q < 0.55) { const h = k * 2 * (0.9 + r() * 0.3); T.add('v_pino' + (r() * 2 | 0), mtx(p.x, y, p.z, a, h, h * 1.08, h)); } else if (q < 0.8) { const h = k * (1 + r() * 0.35); T.add('v_cipresso', mtx(p.x, y, p.z, a, k * 1.1, h * 1.1, k * 1.1)); } else { const h = k * 1.5; T.add('v_quercia' + (r() * 3 | 0), mtx(p.x, y, p.z, a, h, h, h)); } };
     for (let i = 0; i < n; i++) {
       const s = S0 + r() * 160, side = r() < 0.5 ? -1 : 1, u = side * (ROAD_HW + 6.5 + r() * (park ? 85 : 30));
       if (!park && !cleared(s, side) || nearNest(s, u) || inStairs(s, 3) && Math.abs(u) < 16 || Math.abs(u) < 26 && inTunnel(s, 8)) continue;
@@ -193,9 +205,9 @@ export function* romaChunk(ci, grp, extras) {
     if (ci === 0) for (let i = 0; i < 7; i++) tree(40 + i * 17, 58 + (i % 3) * 7, 0.9 + (i % 2) * 0.2); // a green backdrop far behind the nest
     // near the car the full models, further away the light ones
     const G = new THREE.Group(); grp.add(G);
-    const near = [...H.group(G, '', id => K[id + '_l'], (id, k) => k === 'muro'), ...T.group(G, '', id => id === 'pino', (id, k) => k === 'foglia')], prop = P.group(G, '', null, (id, k) => id !== 'lampione' && k !== 'acqua');
+    const near = [...H.group(G, '', id => K[id + '_l'], (id, k) => k === 'muro')], prop = P.group(G, '', null, (id, k) => id !== 'lampione' && k !== 'acqua');
     yield;
-    const far = [...H.group(G, '_l', id => K[id + '_l']), ...T.group(G, '_l', id => id === 'pino')]; H.group(G, '', id => !K[id + '_l']); T.group(G, '', id => id === 'cipresso', () => true);
+    const far = [...H.group(G, '_l', id => K[id + '_l']), ]; H.group(G, '', id => !K[id + '_l']); T.group(G);
     const vis = (l, v) => { for (const o of l) o.visible = v; }; let shown = null;
     grp.userData.lod = d => { const k = d >= -1 && d <= 1 ? 0 : d <= 2 ? 1 : 2; if (k === shown) return; shown = k; vis(near, k === 0); vis(far, k > 0); vis(prop, k < 2); }; grp.userData.lod(9);
   }

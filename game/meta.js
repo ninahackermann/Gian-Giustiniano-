@@ -18,14 +18,14 @@ P.stats = Object.assign({ races: 0, wins: 0, millet: 0, drifts: 0, ultra: 0, hit
 if (!P.v3d) { P.v3d = 1; if (P.paint === 'platino') P.paint = 'originale'; } // the karts now have colours of their own
 const save = () => localStorage.setItem(KEY, JSON.stringify(P));
 export const profile = P;
-export const routeKey = (sec, track) => ['roma', 'citta', 'deserto', 'neve', 'vulcano'].includes(track) ? track : 's' + sec;
-const ROUTE_NAME = { s30: 'Sfida in volo', s60: 'Sprint', s100: 'Classica', roma: 'Visita Roma', citta: 'Città di notte', deserto: 'Deserto rosso', neve: 'Neve', vulcano: 'Vulcano' };
+export const routeKey = (sec, track) => ['roma', 'citta', 'deserto', 'neve', 'vulcano', 'faro', 'isola', 'giro'].includes(track) ? track : 's' + sec;
+const ROUTE_NAME = { s30: 'Sfida in volo', s60: 'Costa', s100: 'Costa', roma: 'Roma', citta: 'Città', deserto: 'Deserto', neve: 'Neve', vulcano: 'Vulcano', faro: 'Faro', isola: 'Isola', giro: 'Gran Tour' };
 export const xpNeed = l => 4000 + 3000 * (l - 1);
 const fmtN = n => Math.round(n).toLocaleString('it-IT');
 
 // ---------- points ----------
-const PTS = { vortex: 150, millet: 20, drift1: 120, drift2: 220, drift3: 380, rocket1: 150, rocket2: 250, rocket3: 450, trick: 180, jump: 120, glide: 250, hit: 300, bump: 200, coco: 250, box: 60, overtake: 150, monument: 120, gold: 600, frenzy: 300, dodge: 200, coin: 100, magic: 800 };
-const NAMES = { vortex: 'Vortice', drift1: 'Mini-turbo', drift2: 'Super turbo', drift3: 'Ultra turbo', rocket1: 'Partenza', rocket2: 'Super partenza', rocket3: 'Partenza perfetta', trick: 'Acrobazia', jump: 'Salto', glide: 'Planata', hit: 'Colpita!', bump: 'Sportellata', coco: 'Cocco!', overtake: 'Sorpasso', monument: 'Turista', gold: "Piuma d'oro!", frenzy: 'Frenesia', dodge: 'Schivata', coin: 'Moneta', magic: 'Uovo magico!' };
+const PTS = { vortex: 150, millet: 20, drift1: 120, drift2: 220, drift3: 380, rocket1: 150, rocket2: 250, rocket3: 450, trick: 180, jump: 120, glide: 250, bounce: 150, hit: 300, bump: 200, coco: 250, box: 60, overtake: 150, monument: 120, gold: 600, frenzy: 300, dodge: 200, coin: 100, magic: 800 };
+const NAMES = { vortex: 'Vortice', drift1: 'Mini-turbo', drift2: 'Super turbo', drift3: 'Ultra turbo', rocket1: 'Partenza', rocket2: 'Super partenza', rocket3: 'Partenza perfetta', trick: 'Acrobazia', jump: 'Salto', glide: 'Planata', bounce: 'Rimbalzo', hit: 'Colpita!', bump: 'Sportellata', coco: 'Cocco!', overtake: 'Sorpasso', monument: 'Turista', gold: "Piuma d'oro!", frenzy: 'Frenesia', dodge: 'Schivata', coin: 'Moneta', magic: 'Uovo magico!' };
 
 // ---------- challenges ----------
 // each template: what is counted in the race (k), how the target grows with route length (f) and tier (t)
@@ -52,7 +52,7 @@ const MT = [
   { id: 'dist', k: 'dist', txt: n => `Plana per almeno ${n} m`, n: (f, t) => Math.min(1000, 450 + 150 * t), only: 's30', end: true },
   { id: 'overtake', k: 'overtake', txt: n => `Fai ${n} sorpassi`, n: (f, t) => Math.round(4 * Math.sqrt(f) * (1 + 0.3 * t)) },
 ];
-const fOf = key => ({ s30: 0.4, s60: 0.6, s100: 1, roma: 1.2, citta: 1, deserto: 1, neve: 1, vulcano: 1 })[key] || 1;
+const fOf = key => ({ s30: 0.4 })[key] || 0.85;
 function newMission(key, tier, avoid) {
   const VOK = ['score', 'rocket', 'vortex', 'volo', 'nest', 'dist', 'coins', 'magic'];
   const pool = MT.filter(m => !avoid.includes(m.id) && (key === 's30' ? VOK.includes(m.id) : !m.only)); const m = pool[Math.floor(Math.random() * pool.length)];
@@ -75,7 +75,7 @@ const MODS = [
 ];
 function hash(s) { let h = 2166136261; for (const c of s) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
 export function dailyInfo() {
-  const d = today(), h = hash(d), routes = [[60, 'coast'], [100, 'coast'], [90, 'roma'], [100, 'coast'], [60, 'coast']];
+  const d = today(), h = hash(d), routes = [[100, 'coast'], [90, 'roma'], [92, 'giro'], [94, 'isola'], [93, 'faro'], [97, 'neve'], [98, 'vulcano'], [96, 'deserto'], [95, 'citta']];
   const [sec, track] = routes[h % routes.length], mod = MODS[(h >>> 4) % MODS.length], key = routeKey(sec, track);
   const target = Math.round(9000 * fOf(key) * (mod.id === 'spighe' ? 1.35 : 1.1) / 500) * 500;
   return { date: d, sec, track, mod, key, target, done: P.daily[d] === true, best: typeof P.daily[d] === 'number' ? P.daily[d] : P.daily[d] === true ? (P.daily[d + '_s'] || target) : 0 };
@@ -96,7 +96,7 @@ const ACH = [
   { id: 'millet1k', icon: '🌾', name: 'Granaio', txt: 'Raccogli 1.000 spighe in tutto', ok: s => s.millet >= 1000, r: 150 },
   { id: 'hits50', icon: '🥚', name: 'Lanciatore', txt: 'Colpisci 50 avversarie in tutto', ok: s => s.hits >= 50, r: 150 },
   { id: 'gold3', icon: '🪶', name: 'Cercatore', txt: "Trova le 3 piume d'oro di un percorso", ok: () => Object.values(P.gold).some(m => m === 7), r: 150 },
-  { id: 'goldAll', icon: '🌟', name: 'Collezionista', txt: "Trova tutte le 9 piume d'oro", ok: () => ['s60', 's100', 'roma'].every(k => P.gold[k] === 7), r: 500 },
+  { id: 'goldAll', icon: '🌟', name: 'Collezionista', txt: "Trova le piume d'oro di Costa, Roma e Gran Tour", ok: () => ['s100', 'roma', 'giro'].every(k => P.gold[k] === 7), r: 500 },
   { id: 'roma', icon: '🏛️', name: 'Turista a Roma', txt: 'Completa la Visita Roma', ok: s => s.roma >= 1, r: 60 },
   { id: 'clean', icon: '🛡️', name: 'Senza un graffio', txt: 'Vinci senza farti colpire', ok: s => s.clean >= 1, r: 120 },
   { id: 'lvl5', icon: '🎖️', name: 'Pilota esperto', txt: 'Raggiungi il livello 5', ok: () => P.lvl >= 5, r: 150 },
@@ -187,6 +187,7 @@ export const COSM = [
 // karts: original designs modelled in Blender (free for now, to try them out)
 export const KARTS = [
   { id: 'spider', name: 'PULLI Spider', icon: '🚗', cost: 0, lvl: 1 },
+  { id: 'cometa', name: 'Cometa Volante', cost: 0, lvl: 1 },
   { id: 'notturna', name: 'Roadster Notturna', cost: 0, lvl: 1 },
   { id: 'aurora', name: 'Cabrio Aurora', cost: 0, lvl: 1 },
   { id: 'freccia', name: 'Freccia Laguna', icon: '🏎️', cost: 0, lvl: 1 },
@@ -218,6 +219,7 @@ function pairKart() { const k = LOOK_KART[P.cosM] || (herKid() ? LOOK_KART.mirti
 const PLATE = { impiegato: 'Gli Straordinari li Faccio Dopo il Turno' };
 function renderPlate() { const el = $('namePlate'), her = gTab === 'cos', L = her ? COS : gTab === 'cosm' ? COSM : gTab === 'pilota' ? PILOTS : null; el.hidden = !L; if (!L) return;
   const c = L.find(x => x.id === (her ? P.cos : gTab === 'pilota' ? P.pilota : P.cosM)) || L[0]; el.innerHTML = `<div class="pl"><i>${plateIcon(gTab, c.id)}</i><b>${PLATE[c.id] || c.name}</b><u></u></div><div class="st">${'<svg viewBox="0 0 24 24"><path d="M12 2l3 6.600 7 .8-5.200 4.800 1.400 7L12 17.700 5.800 21.200l1.400-7L2 9.400l7-.8z"/></svg>'.repeat(3)}</div>`; }
+export const kartId = () => P.kart;
 export function applyKart(done) { setKart(KARTS.some(k => k.id === P.kart) ? P.kart : 'spider', done); }
 // hang gliders for the big jumps and the flying challenge: only the look changes
 export const GLIDERS = [
@@ -494,8 +496,8 @@ export function renderAch() {
   $('achL').innerHTML = ACH.map(a => `<div class="${P.ach[a.id] ? '' : 'no'}"><i>${a.icon}</i><span><b>${a.name}</b>${a.txt}</span><em>${P.ach[a.id] ? '✓' : '+' + a.r + '🪶'}</em></div>`).join('');
 }
 export function renderDaily() {
-  const d = dailyInfo(), names = { 60: 'Sprint · 1 min', 100: 'Classica · 1:40', 90: 'Visita Roma · 1:30' };
-  $('dailyCard').innerHTML = `<h3>${d.mod.name}</h3><p>${d.mod.txt}.</p><p>Percorso di oggi: <b>${names[d.sec]}</b></p><p>Obiettivo: <b>${fmtN(d.target)} punti</b></p>` +
+  const d = dailyInfo(), names = ROUTE_NAME;
+  $('dailyCard').innerHTML = `<h3>${d.mod.name}</h3><p>${d.mod.txt}.</p><p>Percorso di oggi: <b>${names[routeKey(d.sec, d.track)]}</b></p><p>Obiettivo: <b>${fmtN(d.target)} punti</b></p>` +
     (d.done ? `<p>✅ Completata oggi! Torna domani per allungare la serie 🔥</p>` : d.best ? `<p>Il tuo migliore oggi: ${fmtN(d.best)} punti</p>` : '') +
     `<p>Premio: <b>${120 + 20 * Math.min(P.streak + 1, 7)} 🪶</b> e serie di giorni: <b>🔥 ${P.streak}</b></p>`;
 }

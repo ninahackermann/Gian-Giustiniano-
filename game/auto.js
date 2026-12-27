@@ -24,12 +24,20 @@ const DESIGNS = {
     M: curve([[-2.22, 0.5], [-1.3, 0.58], [0, 0.52], [1.4, 0.56], [2.22, 0.48]]), fender: 0.19, wheel: 'coppa', leather: 0xb9875a, rim: 0xe8e4d8, interior: 0x5a3a26 },
 };
 
+// (added to DESIGNS below)
+Object.assign(DESIGNS, {
+  // the flying one: a low wedge in brushed metal, with a light bar and two turbines
+  cometa: { paint: 0xb9c0c8, metal: true, L: 2.4, nose: 0.3, pow: 4.2, eUp: 0.3, eLo: 0.32, bottom: 0.22,
+    W: curve([[-2.4, 0.9], [-1.5, 0.98], [-0.5, 0.95], [0.4, 0.93], [1.4, 0.95], [2.0, 0.9], [2.4, 0.84]]),
+    T: curve([[-2.4, 0.86], [-1.8, 0.93], [-1.1, 0.92], [-0.6, 0.86], [0.7, 0.82], [1.4, 0.68], [2.0, 0.54], [2.4, 0.44]]),
+    M: curve([[-2.4, 0.58], [-1.3, 0.56], [0, 0.5], [1.4, 0.46], [2.4, 0.34]]), fender: 0.2, wheel: 'razze', leather: 0x2a3148, rim: 0x7c8794, interior: 0x14171f } });
 export const AUTO = Object.keys(DESIGNS);
 export function makeAuto(id) {
   const D = DESIGNS[id], groups = {}, V = new THREE.Vector3(), N = new THREE.Vector3();
   // collects geometry by surface: one mesh for each material and moving part, as the Blender models do
   const SURF = { paint: { k: 'vernice', r: 0.22, m: 0.1, c: 1, e: 0, a: 1 }, chrome: { k: '', r: 0.1, m: 1, c: 0, e: 0, a: 1 }, black: { k: '', r: 0.4, m: 0, c: 0, e: 0, a: 1 }, soft: { k: '', r: 0.6, m: 0, c: 0, e: 0, a: 1 },
     gloss: { k: '', r: 0.18, m: 0, c: 1, e: 0, a: 1 }, light: { k: '', r: 0.2, m: 0, c: 0, e: 3, a: 1 }, glass: { k: '', r: 0.03, m: 0, c: 1, e: 0, a: 0.2 } };
+  if (D.metal) Object.assign(SURF.paint, { r: 0.34, m: 0.82, c: 0.4 });
   const put = (geo, surf, color, part = '', m = null) => { const g = geo.index ? geo.toNonIndexed() : geo, P = g.attributes.position, Q = g.attributes.normal, key = surf + '|' + part, G = groups[key] ||= { surf, part, p: [], n: [], c: [] }, c = C(color), nm = m && new THREE.Matrix3().getNormalMatrix(m);
     const flip = m && m.determinant() < 0; for (let i = 0; i < P.count; i++) { const j = flip ? i - i % 3 + [0, 2, 1][i % 3] : i; V.fromBufferAttribute(P, j); N.fromBufferAttribute(Q, j); if (m) { V.applyMatrix4(m); N.applyMatrix3(nm).normalize(); } G.p.push(V.x, V.y, V.z); G.n.push(N.x, N.y, N.z); G.c.push(c.r, c.g, c.b); } };
   const at = (x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')), new THREE.Vector3(sx, sy, sz));
@@ -78,6 +86,15 @@ export function makeAuto(id) {
       put(pill(0.1, 0.1, 0.16), 'gloss', 0x15161a, '', at(sd * 0.3, 0.3, -L + 0.06)); put(new THREE.CylinderGeometry(0.052, 0.052, 0.12, 20).rotateX(Math.PI / 2), 'chrome', 0xc9ccd2, '', at(sd * 0.3, 0.3, -L - 0.02));
     }
     put(pill(1.5, 0.035, 0.24, 0.5), 'paint', D.paint, '', at(0, D.T(-2.1) + 0.045, -2.08, 0.16)); // small ducktail
+  } else if (id === 'cometa') {
+    for (const sd of [1, -1]) {
+      patch(L - 0.16, L - 0.05, 0.5, 0.18, sd, 0.006, 'gloss', 0x0b0d12, 8, 5); patch(L - 0.12, L - 0.07, 0.99, 0.22, sd, 0.012, 'light', 0xd8f6ff, 4, 20); // one bar of light across the nose
+      patch(-L + 0.002, -L + 0.12, 0.34, -0.1, sd, 0.006, 'black', 0x101319, 8, 5); patch(-L + 0.0015, -L + 0.05, 0.36, 0.24, sd, 0.012, 'light', 0xff3a5c, 8, 2);
+      patch(-0.95, 1.05, 0.1, 0.02, sd, 0.01, 'light', 0x3fe0ff, 20, 1); // a thin blue line along the flank
+      put(new THREE.CylinderGeometry(0.2, 0.24, 0.42, 28, 1, true).rotateX(Math.PI / 2), 'chrome', 0x8a929c, '', at(sd * 0.42, 0.52, -L - 0.02)); put(new THREE.TorusGeometry(0.21, 0.03, 10, 30), 'chrome', 0xd4dae0, '', at(sd * 0.42, 0.52, -L - 0.22)); put(new THREE.CircleGeometry(0.19, 26).rotateY(Math.PI), 'light', 0x46d8ff, '', at(sd * 0.42, 0.52, -L - 0.1)); for (let i = 0; i < 6; i++) put(new THREE.BoxGeometry(0.36, 0.018, 0.02), 'black', 0x11141a, '', at(sd * 0.42, 0.52, -L - 0.13, 0, 0, i * Math.PI / 6)); // turbines
+      put(pill(0.05, 0.4, 0.62, 0.4), 'paint', D.paint, '', at(sd * 0.86, 1.05, -2.02, 0.42, 0, sd * -0.22)); // fins
+    }
+    for (let i = 0; i < 5; i++) put(pill(1.05, 0.025, 0.09, 0.4), 'black', 0x14171d, '', at(0, D.T(-1.45 - i * 0.14) + 0.015, -1.45 - i * 0.14, -0.35));
   } else {
     for (const sd of [1, -1]) {
       const [hx, hy, hz] = [sd * 0.6, 0.68, 1.99]; put(new THREE.SphereGeometry(0.165, 26, 18), 'paint', D.paint, '', at(hx, hy, hz - 0.03, 0, 0, 0, 1, 1, 1.15)); put(new THREE.TorusGeometry(0.135, 0.02, 10, 32), 'chrome', 0xe6e8ec, '', at(hx, hy, hz + 0.1)); put(new THREE.SphereGeometry(0.13, 24, 14), 'light', 0xfff3d8, '', at(hx, hy, hz + 0.085, 0, 0, 0, 1, 1, 0.45));

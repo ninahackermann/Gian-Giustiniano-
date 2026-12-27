@@ -52,7 +52,7 @@ canvas{display:block}
 @keyframes rainbow{0%{background:rgba(255,77,109,.55)}33%{background:rgba(94,224,122,.55)}66%{background:rgba(77,184,255,.55)}100%{background:rgba(255,77,109,.55)}}
 #dist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-width:420px;margin:0 auto 16px}
 #dist button{min-height:58px;border-radius:16px;background:#fff4de;color:#4a2b1a;border:2px solid #ebd3a6;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;padding:6px}
-#dist button small{font-size:12px;font-weight:700;opacity:.75}#dist button[data-track=roma]{grid-column:1/-1;background:linear-gradient(90deg,#fff3dc,#ffe2c2);border-color:#d9895a}#dist button[data-track=roma].sel{background:#ffc93c}
+#dist button small{font-size:12px;font-weight:700;opacity:.75}#dist button[data-track=roma]{background:linear-gradient(90deg,#fff3dc,#ffe2c2);border-color:#d9895a}#dist button[data-track=roma].sel{background:#ffc93c}
 #dist button[data-mode=volo]{grid-column:1/-1;background:linear-gradient(90deg,#e3f7f3,#c4ede6);border-color:#5cc8b8}
 #dist button.sel{background:#ffc93c;border-color:#e8553f;color:#3b1f4f}
 #result{position:fixed;inset:0;display:grid;place-items:center;background:rgba(6,40,60,.45);z-index:6;transition:opacity .5s}
@@ -103,7 +103,7 @@ button:focus-visible{outline:3px solid #ffc93c;outline-offset:2px}
 #dist button,#drive button{position:relative;isolation:isolate;background:none!important;border:0!important;box-shadow:none!important;color:#3b1f4f!important;font:italic 900 17px/1 Nunito,sans-serif!important;letter-spacing:.06em;text-transform:uppercase;min-height:60px;padding:6px 18px;justify-content:center;text-align:center;animation:mbob 3.4s ease-in-out infinite}
 #dist button:nth-child(2),#drive button:nth-child(2){animation-delay:-.8s}#dist button:nth-child(3){animation-delay:-1.6s}#dist button:nth-child(4){animation-delay:-2.4s}
 #dist button::before,#drive button::before{content:'';position:absolute;inset:0;z-index:-1;border:3px solid #3b1f4f;border-radius:16px;transform:skewX(-11deg);background:var(--bg,#fff4de);box-shadow:0 6px 0 #3b1f4f,0 12px 20px rgba(30,12,50,.28),inset 0 -6px 0 rgba(0,0,0,.12),inset 0 5px 0 rgba(255,255,255,.6)}
-#dist button{--bg:linear-gradient(180deg,#fff7e6,#ffe0a8)}#dist button[data-mode=volo]{--bg:linear-gradient(180deg,#e6fbf6,#9fe3d6)}#dist button[data-track=roma]{--bg:linear-gradient(180deg,#ffe9cf,#f7b27a)}#dist button[data-track=citta]{--bg:linear-gradient(180deg,#e4d6ff,#a98be0)}#dist button[data-track=deserto]{--bg:linear-gradient(180deg,#ffdcc2,#ee9a68)}#dist button[data-track=neve]{--bg:linear-gradient(180deg,#ffffff,#bcd6f2)}#dist button[data-track=vulcano]{--bg:linear-gradient(180deg,#ffb39a,#c8503a)}
+#dist button{--bg:linear-gradient(180deg,#fff7e6,#ffe0a8)}#dist button[data-mode=volo]{--bg:linear-gradient(180deg,#e6fbf6,#9fe3d6)}#dist button[data-track=roma]{--bg:linear-gradient(180deg,#ffe9cf,#f7b27a)}#dist button[data-track=citta]{--bg:linear-gradient(180deg,#e4d6ff,#a98be0)}#dist button[data-track=deserto]{--bg:linear-gradient(180deg,#ffdcc2,#ee9a68)}#dist button[data-track=giro]{grid-column:1/-1;--bg:linear-gradient(90deg,#a98be0,#ee9a68 22%,#d9705a 40%,#cfe2f6 60%,#93bcc9 78%,#6fd6cf)}#dist button[data-track=faro]{--bg:linear-gradient(180deg,#e8f3f6,#93bcc9)}#dist button[data-track=isola]{--bg:linear-gradient(180deg,#d8fff6,#6fd6cf)}#dist button[data-track=neve]{--bg:linear-gradient(180deg,#ffffff,#bcd6f2)}#dist button[data-track=vulcano]{--bg:linear-gradient(180deg,#ffb39a,#c8503a)}
 #drive button[data-drive=auto]{--bg:linear-gradient(180deg,#e9f6ff,#9fd0ff)}#drive button[data-drive=manual]{--bg:linear-gradient(180deg,#fff0e6,#ffb48a)}
 #dist button.sel::before{background:linear-gradient(180deg,#ffe890,#ffb43c);border-color:#e8553f;box-shadow:0 6px 0 #e8553f,0 0 0 4px rgba(255,255,255,.55),inset 0 5px 0 rgba(255,255,255,.6)}
 #dist button small{font:900 12px Nunito,sans-serif;letter-spacing:.12em;color:#c8443a;opacity:1;margin-top:4px;text-transform:none}
@@ -146,6 +146,10 @@ button:focus-visible{outline:3px solid #ffc93c;outline-offset:2px}
 #pauseO h2{margin:0 0 4px;font:900 28px Nunito,sans-serif;color:#e8553f}#pauseO button{font-size:17px;min-height:50px}
 #tools{pointer-events:auto}#tools button{background:rgba(24,16,40,.42);border:1.5px solid rgba(255,255,255,.55);box-shadow:none;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}#tools svg{width:24px;height:24px;display:block;margin:auto;fill:none;stroke:#fff;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}#tools .off,#tools .mute .on{display:none}#tools .mute .off{display:inline}
 #s2 h2,#s3 h2,#start .sub,#card p,#card .tag,#card .tag2,#how,#how2{text-shadow:0 2px 0 rgba(59,31,79,.5),0 2px 12px rgba(59,31,79,.55)!important}
+#bFly{position:absolute;right:14px;bottom:calc(112px + env(safe-area-inset-bottom));min-width:124px;min-height:58px;border-radius:30px;border:2px solid rgba(150,200,255,.8);background:rgba(52,104,180,.62);color:#fff;font:800 17px Nunito,sans-serif;letter-spacing:.1em;text-shadow:0 1px 3px rgba(0,0,0,.35);box-shadow:none;overflow:hidden;pointer-events:auto;touch-action:none;display:none}
+#bFly.show{display:block}#bFly.on{background:rgba(222,140,84,.66);border-color:rgba(255,206,160,.85)}#bFly i{position:absolute;left:0;bottom:0;height:5px;width:100%;background:#fff;opacity:.85;transform-origin:0 50%}#bFly span{position:relative}
+@media(max-height:760px){#dist{gap:11px 12px!important;margin-bottom:12px}#dist button{min-height:48px!important}}
+#mist{position:fixed;inset:0;pointer-events:none;background:#f1f3f8;opacity:0}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head>
@@ -200,14 +204,16 @@ button:focus-visible{outline:3px solid #ffc93c;outline-offset:2px}
  <h2>Percorso</h2>
  <p class="sub" id="driveLbl">Quanto è lontano il nido delle calopsite?</p>
  <div id="dist">
-  <button data-sec="60">Sprint<small></small></button>
-  <button data-sec="100">Classica<small></small></button>
-  <button data-sec="30" data-mode="volo">Sfida in volo<small></small></button>
-  <button data-sec="90" data-track="roma">Visita Roma<small></small></button>
-  <button data-sec="95" data-track="citta">Città di notte<small></small></button>
-  <button data-sec="96" data-track="deserto">Deserto rosso<small></small></button>
+  <button data-sec="92" data-track="giro">Gran Tour<small></small></button>
+  <button data-sec="100" data-track="coast">Costa<small></small></button>
+  <button data-sec="90" data-track="roma">Roma<small></small></button>
+  <button data-sec="95" data-track="citta">Città<small></small></button>
+  <button data-sec="96" data-track="deserto">Deserto<small></small></button>
   <button data-sec="97" data-track="neve">Neve<small></small></button>
   <button data-sec="98" data-track="vulcano">Vulcano<small></small></button>
+  <button data-sec="93" data-track="faro">Faro<small></small></button>
+  <button data-sec="94" data-track="isola">Isola<small></small></button>
+  <button data-sec="30" data-mode="volo">Sfida in volo<small></small></button>
  </div>
  <div id="routeInfo"></div>
  <button id="back">← Indietro</button><button id="go">Parti!</button>
@@ -216,7 +222,7 @@ button:focus-visible{outline:3px solid #ffc93c;outline-offset:2px}
  <div id="keys"><b>← →</b> sterza · <b>Spazio</b> derapata (tieni in curva, rilascia per il turbo) · <b>E</b> lancia avanti · <b>Q</b> lancia dietro<br>Al via: premi <b>Spazio</b> o <b>↑</b> sul 2, lascia entro l’1 · In planata <b>↓</b> sali, <b>↑</b> scendi · <b>C</b> visuale · <b>T</b> ora del giorno · <b>M</b> audio</div>
 </div></div>
 </div></div>
-<div id="speedFx"></div><div id="manTip">Tieni premuto per ripartire!</div>
+<div id="mist"></div><div id="speedFx"></div><div id="manTip">Tieni premuto per ripartire!</div>
 <div id="hud">
  <div id="top">
   <div><div id="brand">PULLI Grand Tour</div><div id="seed"><i></i><span id="seedN">0</span><em id="seedStars">☆☆☆☆☆</em></div><div id="pos"><b id="posN">5°</b><small>/5</small><span id="posTip">🦤 Calopsita Ancestrale davanti</span></div></div>
@@ -227,6 +233,7 @@ button:focus-visible{outline:3px solid #ffc93c;outline-offset:2px}
  <div id="slots" aria-label="Oggetti: tocca per usare"><div class="row"><div class="sl"></div><div class="sl"></div><div class="sl"></div></div><div id="frzBar"><div id="frz"></div></div><div id="useHint"></div></div>
  <div id="postcard"></div>
  <div class="say" id="sayD">Ciao, sono Gabri!</div><div class="say" id="sayP">Ciao, sono la Calopsita!</div>
+ <button id="bFly"><span>VOLA</span><i></i></button>
  <div id="drift">TURBO!</div>
  <div id="verdict"></div>
  <div id="tools">

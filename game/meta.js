@@ -6,11 +6,14 @@
 import * as THREE from 'three';
 import { paint, driver, passenger, wearCostume, toonAll, setKart, setHair } from './actors.js';
 import { HAIR } from './personaggi.js';
+import { tileBg } from './garage_art.js';
+const C3 = c => new THREE.Color(c);
 const $ = id => document.getElementById(id);
 const KEY = 'pulli_profile';
 const today = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const P = Object.assign({ xp: 0, lvl: 1, piume: 0, owned: ['platino', 'nessuna'], paint: 'platino', trail: 'nessuna', hat: 'nessuno', cos: 'calopsita', cosM: 'base', hair: 'originale', hairM: 'originale', kart: 'spider', ach: {}, miss: {}, best: {}, gold: {}, rare: {}, daily: {}, streak: 0, lastDaily: '',
   stats: { races: 0, wins: 0, millet: 0, drifts: 0, ultra: 0, hits: 0, tricks: 0, glides: 0, perfect: 0, five: 0, roma: 0, marathon: 0, buys: 0, clean: 0 } }, JSON.parse(localStorage.getItem(KEY) || '{}'));
+if (P.cos === 'yor') P.cos = 'abito_nero'; // renamed look
 P.stats = Object.assign({ races: 0, wins: 0, millet: 0, drifts: 0, ultra: 0, hits: 0, tricks: 0, glides: 0, perfect: 0, five: 0, roma: 0, marathon: 0, buys: 0, clean: 0 }, P.stats);
 const save = () => localStorage.setItem(KEY, JSON.stringify(P));
 export const profile = P;
@@ -167,7 +170,7 @@ export const COS = [
   { id: 'felina', name: 'Ladra felina', icon: '🐈‍⬛', cost: 0, lvl: 1 },
   { id: 'diavoletta', name: 'Diavoletta in vernice', icon: '😈', cost: 0, lvl: 1 },
   { id: 'dama', name: 'Dama in nero', icon: '🌹', cost: 0, lvl: 1 },
-  { id: 'yor', name: 'Abito nero di Yor', icon: '🗡️', cost: 0, lvl: 1 },
+  { id: 'abito_nero', name: 'Abito nero elegante', icon: '🖤', cost: 0, lvl: 1 },
 ];
 // cosplay for him (Gabri)
 export const COSM = [
@@ -318,10 +321,17 @@ const css = document.createElement('style'); css.textContent = `
 #start:not([data-screen=garage]) #s4,#start:not([data-screen=ach]) #s5,#start:not([data-screen=daily]) #s6{display:none}
 #start[data-screen=garage]{background:transparent}#start[data-screen=garage] #homeBg{display:none}#start[data-screen=garage] #card{align-self:end;padding-bottom:10px}#start[data-screen=garage] .grid{max-height:30vh}#start[data-screen=garage] #s4 .glass{padding:10px 12px}#start[data-screen=garage] #s4 h2{font-size:20px}#s4 .foot{display:none}body:has(#start[data-screen=garage]) #hud{visibility:hidden}
 #s4,#s5,#s6{animation:fadeUp .45s ease-out both}#s4 h2,#s5 h2,#s6 h2{font:900 26px Nunito,sans-serif;margin:0 0 4px;text-shadow:0 2px 8px rgba(0,0,0,.35)}
-.tabs{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0 12px}.tabs button{min-height:34px;font-size:13px;padding:4px 10px;white-space:nowrap}.tabs button.sel{background:#ffc93c}
+.tabs{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;margin:8px 0 12px}.tabs button{min-height:34px;font:italic 900 12.5px Nunito,sans-serif;text-transform:uppercase;letter-spacing:.05em;padding:4px 12px;white-space:nowrap;color:#3b1f4f;background:#fff4de;border:2px solid #3b1f4f;border-radius:10px;transform:skewX(-8deg);box-shadow:0 3px 0 #3b1f4f}.tabs button.sel{background:linear-gradient(180deg,#ffe08a,#ffb43c);transform:skewX(-8deg) translateY(-1px)}
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:460px;margin:0 auto 14px;max-height:52vh;overflow-y:auto;padding:4px}
 .grid button{min-width:0;overflow:hidden;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 6px;min-height:96px;border-radius:16px;background:#fff4de;color:#4a3010;border:2px solid #ebd3a6;font-size:13px;line-height:1.15}
 .grid button.sel{border-color:#e8553f;background:#fff1b8}.grid button.lock{opacity:.6}
+.grid button.tile{justify-content:flex-end;padding:10px 8px 9px;min-height:104px;border:3px solid rgba(59,31,79,.18);border-radius:18px;box-shadow:0 4px 0 rgba(59,31,79,.18),inset 0 2px 0 rgba(255,255,255,.7);color:#3b1f4f;transition:transform .15s,box-shadow .15s}
+.grid button.tile span{font:italic 900 13.5px/1.12 Nunito,sans-serif;text-transform:uppercase;letter-spacing:.03em;background:rgba(255,250,240,.86);border-radius:9px;padding:4px 7px;box-shadow:0 2px 0 rgba(59,31,79,.12)}
+.grid button.tile small{font-weight:900;opacity:.85;margin-top:3px;text-shadow:0 1px 0 rgba(255,255,255,.8)}
+.grid button.tile.dark small{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.grid button.tile.sel{border-color:#3b1f4f;box-shadow:0 5px 0 #3b1f4f,inset 0 2px 0 rgba(255,255,255,.7);transform:translateY(-2px)}
+.grid button.tile.sel small{color:#c8443a}.grid button.tile.lock{filter:grayscale(.85);opacity:.7}
+.grid button.tile:active{transform:translateY(2px)}
 .grid button i{font-style:normal;font-size:30px;line-height:1}.grid button small{font-size:11px;font-weight:800;opacity:.8}
 .sw{width:42px;height:26px;border-radius:9px;border:2px solid rgba(0,0,0,.25);box-shadow:inset 0 6px 8px rgba(255,255,255,.55),inset 0 -6px 8px rgba(0,0,0,.25)}
 .sw.hr{width:44px;height:30px;border-radius:15px 15px 8px 8px}#hairPick{width:46px;height:32px;padding:0;border:2px solid rgba(0,0,0,.25);border-radius:9px;background:none;cursor:pointer}
@@ -377,12 +387,14 @@ function renderHair() {
 }
 export function renderGarage() {
   const items = gTab === 'kart' ? KARTS : gTab === 'paint' ? PAINTS : gTab === 'hat' ? HATS : gTab === 'cos' ? COS : gTab === 'cosm' ? COSM : TRAILS, sel = gTab === 'kart' ? P.kart : gTab === 'paint' ? P.paint : gTab === 'hat' ? P.hat : gTab === 'cos' ? P.cos : gTab === 'cosm' ? P.cosM : P.trail;
-  $('gPiume').textContent = '🪶 ' + fmtN(P.piume) + ' · Liv. ' + P.lvl;
+  $('gPiume').textContent = 'Piume ' + fmtN(P.piume) + ' · Livello ' + P.lvl;
   for (const b of document.querySelectorAll('#s4 .tabs button')) b.classList.toggle('sel', b.dataset.tab === gTab);
   if (gTab === 'hair' || gTab === 'hairm') { renderHair(); return; }
   $('gGrid').innerHTML = items.map(it => { const own = P.owned.includes(gTab + ':' + it.id) || it.cost === 0, lock = P.lvl < it.lvl;
-    const ic = gTab === 'paint' ? `<span class="sw" style="background:${it.rainbow ? 'linear-gradient(90deg,#f44,#fa3,#fe4,#4d6,#4af,#95f)' : '#' + it.col.toString(16).padStart(6, '0')}"></span>` : `<i>${it.icon}</i>`;
-    return `<button data-id="${it.id}" class="${it.id === sel ? 'sel' : ''} ${!own ? 'lock' : ''}">${ic}<span>${it.name}</span><small>${own ? (it.id === sel ? 'In uso' : 'Tocca per usare') : lock ? '🔒 Livello ' + it.lvl : '🪶 ' + it.cost}</small></button>`; }).join('');
+    // no emoji: the name over a themed pattern; paints show the glossy colour itself
+    const hex = gTab === 'paint' && !it.rainbow ? '#' + it.col.toString(16).padStart(6, '0') : '', dark = hex && C3(hex).getHSL({}).l < 0.42;
+    const bg = gTab === 'paint' ? (it.rainbow ? 'linear-gradient(135deg,#ff5a5a,#ffa83a,#ffe14a,#5ad66a,#4aa8ff,#9a6aff)' : `radial-gradient(120% 80% at 30% 10%, rgba(255,255,255,.75), rgba(255,255,255,0) 45%), linear-gradient(160deg, ${hex}, ${hex})`) : tileBg(gTab, it.id);
+    return `<button data-id="${it.id}" class="tile ${it.id === sel ? 'sel' : ''} ${!own ? 'lock' : ''} ${dark ? 'dark' : ''}" style="background:${bg}"><span>${it.name}</span><small>${own ? (it.id === sel ? 'In uso' : 'Tocca per usare') : lock ? 'Livello ' + it.lvl : it.cost + ' piume'}</small></button>`; }).join('');
   for (const b of $('gGrid').querySelectorAll('button')) b.onclick = () => {
     const it = items.find(x => x.id === b.dataset.id), tag = gTab + ':' + it.id, own = P.owned.includes(tag) || it.cost === 0;
     if (!own) { if (P.lvl < it.lvl) { toast('Si sblocca al livello ' + it.lvl, '#c8443a'); return; } if (P.piume < it.cost) { toast('Servono ancora ' + (it.cost - P.piume) + ' 🪶', '#c8443a'); return; }

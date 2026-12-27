@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { pappagalliTick } from './pappagalli.js';
 import { ROAD_HW, isMobile, $, lerp, clamp, sstep, renderer, scene, camera, DS, pathAt, worldAt, project, roadY, heightAt, groundAt, chasmK, chasmChunk, CHASM, seaDip, THEME, setTheme, inTunnel, inStairs, setVoid, voidK, VOID_TOP, ROMA_L, GFX, isStrada, setPad, GIRO, TOUR, tourI as tourSeg, useTheme, trackNow } from './core.js';
 import { peakAt, ahead, aheadTick } from './paesaggi.js'; import { uovoG, uovoM, luceNido } from './calopsite.js';
 import { lavaR } from './strade.js';
@@ -26,7 +27,7 @@ function silentWav() { const n = 4410, b = new ArrayBuffer(44 + n * 2), v = new 
   w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 44100, true); v.setUint32(28, 88200, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
   return URL.createObjectURL(new Blob([b], { type: 'audio/wav' })); }
 // the song follows who is in the car; with nobody special, it follows the landscape
-const songOf = () => meta.musicTheme() || ({ citta: 'space', deserto: 'mystic', neve: 'magic', vulcano: 'hero', faro: 'celtic', isola: 'funky' })[THEME] || '';
+const songOf = () => meta.musicTheme() || ({ citta: 'space', deserto: 'mystic', neve: 'magic', vulcano: 'hero', faro: 'celtic', isola: 'funky', costa: 'fiesta' })[THEME] || '';
 function unlockAudio() {
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
   if (!silentEl) { try { silentEl = new Audio(silentWav()); silentEl.loop = true; silentEl.setAttribute('playsinline', ''); silentEl.volume = 0.01; } catch (e) {} }
@@ -273,7 +274,7 @@ function flyFx(dt) { if (st.fly && !st.air) { st.fly = st.flyDown = false; } con
 const TN = isMobile ? 90 : 150, trP = new Float32Array(TN * 4 * 3), trA = new Float32Array(TN * 4), trG = new THREE.BufferGeometry(), trL = []; trG.setAttribute('position', new THREE.BufferAttribute(trP, 3)); trG.setAttribute('al', new THREE.BufferAttribute(trA, 1));
 { const ix = []; for (let i = 0; i < TN - 1; i++) for (const o of [0, 2]) { const a = i * 4 + o; ix.push(a, a + 4, a + 1, a + 1, a + 4, a + 5); } trG.setIndex(ix); }
 const trM = new THREE.Mesh(trG, new THREE.ShaderMaterial({ uniforms: { uC: { value: new THREE.Color() } }, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, vertexShader: 'attribute float al; varying float vA; void main(){ vA=al; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'uniform vec3 uC; varying float vA; void main(){ gl_FragColor=vec4(uC,vA); }' })); trM.frustumCulled = false; trM.renderOrder = 1; scene.add(trM);
-const TRC = { neve: 0x59647e, isola: 0x8a7350, vulcano: 0x7c6748, deserto: 0x7a4a32 }; let trS = -1e9;
+const TRC = { costa: 0x5a5046, neve: 0x59647e, isola: 0x8a7350, vulcano: 0x7c6748, deserto: 0x7a4a32 }; let trS = -1e9;
 function trailTick() { const col = TRC[THEME]; trM.visible = !!col && phase !== 'menu'; if (!trM.visible) { trL.length = 0; trS = -1e9; return; } if (st.s < trS || st.s - trS > 8) { trL.length = 0; } else if (st.s - trS < 0.7) return; trS = st.s; trM.material.uniforms.uC.value.set(col);
   const w = []; for (const x of [-0.98, -0.7, 0.7, 0.98]) { const p = new THREE.Vector3(x, 0, -1.4).applyMatrix4(car.matrixWorld), q = project(p.x, p.z, st.s); w.push(p.x, groundAt(q.s, q.u) + 0.035, p.z); } trL.push({ w, a: st.air || nuoto ? 0 : (0.3 + 0.25 * Math.min(1, Math.abs(st.u) / 9)) }); if (trL.length > TN) trL.shift();
   for (let i = 0; i < TN; i++) { const e = trL[Math.min(i, trL.length - 1)], f = i >= trL.length ? 0 : Math.min(1, i / 25); trP.set(e.w, i * 12); trA.fill(e.a * f, i * 4, i * 4 + 4); } trG.attributes.position.needsUpdate = trG.attributes.al.needsUpdate = true; }
@@ -719,9 +720,9 @@ function bestOf(sec) { return +localStorage.getItem('pulli_best_' + sec) || 0; }
 const starsFor = n => { const r = n / expMillet; return r >= 0.6 ? 5 : r >= 0.45 ? 4 : r >= 0.3 ? 3 : r >= 0.15 ? 2 : 1; };
 const starStr = k => '★'.repeat(k) + '☆'.repeat(5 - k);
 function renderStars() { $('seedStars').textContent = starStr(starsFor(st.seeds)); }
-const trackOf = sec => ({ 90: 'roma', 95: 'citta', 96: 'deserto', 97: 'neve', 98: 'vulcano', 93: 'faro', 94: 'isola', 92: 'giro' })[sec] || 'coast'; // every route has its own landscape
+const trackOf = sec => ({ 90: 'roma', 95: 'citta', 96: 'deserto', 97: 'neve', 98: 'vulcano', 93: 'faro', 94: 'isola', 92: 'giro', 100: 'costa' })[sec] || 'coast'; // every route has its own landscape
 function renderDist() { meta.renderRouteInfo(goalSec, trackOf(goalSec)); for (const b of document.querySelectorAll('#dist button')) { const sec = +b.dataset.sec, best = bestOf(sec); b.classList.toggle('sel', sec === goalSec); const bs = +localStorage.getItem('pulli_stars_' + sec) || 0; b.querySelector('small').textContent = best ? '★'.repeat(bs) + '☆'.repeat(5 - bs) : ''; } }
-for (const b of document.querySelectorAll('#dist button')) b.onclick = () => { goalSec = +b.dataset.sec; localStorage.setItem('pulli_sec', goalSec); renderDist(); switchTrack(b.dataset.track || 'coast'); };
+for (const b of document.querySelectorAll('#dist button')) b.onclick = () => { goalSec = +b.dataset.sec; localStorage.setItem('pulli_sec', goalSec); renderDist(); switchTrack(trackOf(goalSec)); };
 // the island coast or Visita Roma: swap the world and rebuild the road around the car
 function switchTrack(t) {
   localStorage.setItem('pulli_track', t); if (trackNow() === t) return;
@@ -750,7 +751,7 @@ function buildMap() {
   const mx = (x0 + x1) / 2, my = (y0 + y1) / 2; mm.cx = mx * mm.ca + my * mm.sa; mm.cz = -mx * mm.sa + my * mm.ca;
   mmBg.width = MMW * MMR; mmBg.height = MMH * MMR; const g = mmBg.getContext('2d'); g.setTransform(MMR, 0, 0, MMR, 0, 0); g.lineCap = g.lineJoin = 'round';
   const line = (w, c) => { g.beginPath(); P.forEach(([x, z], i) => { const [u, v] = mmP(x, z); i ? g.lineTo(u, v) : g.moveTo(u, v); }); g.lineWidth = w; g.strokeStyle = c; g.stroke(); };
-  line(11, 'rgba(59,31,79,.35)'); line(8, '#fff4de'); line(4.5, THEME === 'roma' ? '#c9a57a' : THEME === 'deserto' ? '#c9764a' : THEME === 'citta' ? '#6a4fa8' : THEME === 'neve' ? '#8fb4dc' : THEME === 'vulcano' ? '#8a3324' : THEME === 'faro' ? '#5f8a94' : THEME === 'isola' ? '#4fb8b4' : '#5a6f7a');
+  line(11, 'rgba(59,31,79,.35)'); line(8, '#fff4de'); line(4.5, THEME === 'roma' ? '#c9a57a' : THEME === 'deserto' ? '#c9764a' : THEME === 'citta' ? '#6a4fa8' : THEME === 'neve' ? '#8fb4dc' : THEME === 'vulcano' ? '#8a3324' : THEME === 'faro' ? '#5f8a94' : THEME === 'costa' ? '#58a860' : THEME === 'isola' ? '#4fb8b4' : '#5a6f7a');
   const [gx, gy] = mmP(...(p => [p.x, p.z])(pathAt(sGoal, {})));
   g.fillStyle = '#fff'; g.beginPath(); g.arc(gx, gy, 6.5, 0, 7); g.fill();
   for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { g.fillStyle = (i + j) % 2 ? '#fff' : '#111'; g.fillRect(gx - 4 + i * 2, gy - 4 + j * 2, 2, 2); }
@@ -1201,7 +1202,7 @@ let greet = null; let chat = null, chatT = 6, last = performance.now(), T = 0, t
 const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), camTarget = new THREE.Vector3(), lookTarget = new THREE.Vector3();
 let camYaw = st.h, firstCam = true, tourI = 0, tag = null;
 applyTimeK(0); dayKShown = 0;
-{ const t = localStorage.getItem('pulli_track'); if (t && t !== 'coast' && t === trackOf(goalSec)) { setTheme(t); applyTheme(THEME); lavaR.value.set(...(GIRO ? [2200, 2500] : [800, 1250])); applyTimeK(0); } fetchRoma(); }
+{ const t = trackOf(goalSec); if (t !== 'coast') { setTheme(t); applyTheme(THEME); lavaR.value.set(...(GIRO ? [2200, 2500] : [800, 1250])); applyTimeK(0); } fetchRoma(); }
 updateChunks(true);
 
 const perf = { n: 0, t: 0, last0: performance.now() };
@@ -1488,7 +1489,7 @@ function frame(now) {
     let y, pit;
     if (q.t >= 0 && ph < jt) { const k = ph / jt; y = 9.2 * k * (1 - k) - 0.4; pit = Math.atan2((1 - 2 * k) * 9.2 / jt, q.spd); if (!q.inAir) { q.inAir = true; splash(p); } }
     else { if (q.inAir) { q.inAir = false; splash(p); } y = -1.4; pit = 0; }
-    d.visible = y > -1.2 && q.t >= 0 && !isStrada(); d.position.set(p.x, y, p.z); d.rotation.set(-pit, tmp.h, 0, 'YXZ'); d.userData.tail.rotation.x = Math.sin(T * 8 + q.k) * 0.3;
+    d.visible = y > -1.2 && q.t >= 0 && (!isStrada() || THEME === 'costa'); d.position.set(p.x, y, p.z); d.rotation.set(-pit, tmp.h, 0, 'YXZ'); d.userData.tail.rotation.x = Math.sin(T * 8 + q.k) * 0.3;
   }
   updateParts(dt);
   for (const b of boats) { b.position.y = Math.sin(T * 1.2 + b.userData.ph) * 0.12; b.rotation.z = Math.sin(T * 0.9 + b.userData.ph) * 0.05; }
@@ -1569,6 +1570,7 @@ function frame(now) {
     hudT($('time'), 'textContent', fmt(raceT)); drawMap(dt);
     { const emp = slots.every(x => !x) && roll <= 0 && frenzyT <= 0; if (emp !== slotsEmpty) { slotsEmpty = emp; $('slots').classList.toggle('empty', emp); } $('slots').classList.toggle('rolling', roll > 0 || frenzyT > 0); }
   }
+  pappagalliTick(dt, st.s, st.v || 0, THEME === 'costa' && phase !== 'menu');
   nuoto = acquaTick(dt, carW, st, bots, innerHeight * renderer.getPixelRatio()); { const e = camera.matrixWorld.elements, n = Math.hypot(e[8], e[10]) || 1; depthTick(camera.position.x, camera.position.z, -e[8] / n, -e[10] / n); }
   renderer.render(scene, camera);
 }

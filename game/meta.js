@@ -75,7 +75,7 @@ const MODS = [
 ];
 function hash(s) { let h = 2166136261; for (const c of s) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
 export function dailyInfo() {
-  const d = today(), h = hash(d), routes = [[100, 'coast'], [90, 'roma'], [92, 'giro'], [94, 'isola'], [93, 'faro'], [97, 'neve'], [98, 'vulcano'], [96, 'deserto'], [95, 'citta']];
+  const d = today(), h = hash(d), routes = [[100, 'costa'], [90, 'roma'], [92, 'giro'], [94, 'isola'], [93, 'faro'], [97, 'neve'], [98, 'vulcano'], [96, 'deserto'], [95, 'citta']];
   const [sec, track] = routes[h % routes.length], mod = MODS[(h >>> 4) % MODS.length], key = routeKey(sec, track);
   const target = Math.round(9000 * fOf(key) * (mod.id === 'spighe' ? 1.35 : 1.1) / 500) * 500;
   return { date: d, sec, track, mod, key, target, done: P.daily[d] === true, best: typeof P.daily[d] === 'number' ? P.daily[d] : P.daily[d] === true ? (P.daily[d + '_s'] || target) : 0 };

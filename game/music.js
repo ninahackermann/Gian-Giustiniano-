@@ -24,6 +24,7 @@ const SONGS = {
   celtic: { bpm: 134, root: 55, prog: [[0, 4, 7], [-2, 2, 5], [0, 4, 7], [5, 9, 12]], seed: 52, lead: 'whistle', groove: 'polka', swing: 0, scale: [0, 2, 4, 5, 7, 9, 10] },
   cute: { bpm: 126, root: 60, prog: [[0, 4, 7], [9, 12, 16], [5, 9, 12], [7, 11, 14]], seed: 11, lead: 'marimba', groove: 'house', swing: 0.1 },
   funky: { bpm: 112, root: 52, prog: [[0, 3, 7, 10], [0, 3, 7, 10], [5, 9, 12, 15], [3, 7, 10, 14]], seed: 66, lead: 'twang', groove: 'reggaeton', swing: 0.06 },
+  fiesta: { bpm: 124, root: 55, prog: [[0, 4, 7, 9], [5, 9, 12], [2, 5, 9], [7, 11, 14]], seed: 91, lead: 'marimba', groove: 'reggaeton', swing: 0.04 },
   lounge: { bpm: 116, root: 53, prog: [[2, 5, 9, 12], [7, 11, 14, 17], [0, 4, 7, 11], [9, 12, 16, 19]], seed: 39, lead: 'vibes', groove: 'chill', swing: 0.1 },
   sad: { bpm: 72, root: 50, prog: [[0, 3, 7], [-4, 0, 3], [-7, -3, 0], [-5, -1, 2]], seed: 3, lead: 'marimba', groove: 'none', swing: 0 },
 };

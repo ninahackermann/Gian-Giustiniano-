@@ -68,10 +68,10 @@ for (const k of ['vulcano', 'neve', 'isola', 'faro']) { A[k].visible = false; ah
 const DIST = { vulcano: [2100, 1350], neve: [1250, 900], isola: [1350, 950], faro: [980, 640] };
 const FADE = {}; for (const k in DIST) { FADE[k] = []; A[k].traverse(o => { if (o.material && !FADE[k].includes(o.material)) FADE[k].push(o.material); }); }
 // t: the landscape we are in; b, w: the one that is coming in and how far it has come. The great shapes fade into each other
-export function aheadFor(t, b = t, w = 0) { let any = false; for (const k in DIST) { const f = (t === k ? 1 - w : 0) + (b === k ? w : 0), v = f > 0.01; A[k].visible = v; any ||= v; A[k].userData.f = f; if (v) { A[k].position.y = -(1 - f) * 60; for (const m of FADE[k]) { if (m.uniforms && m.uniforms.uFa) m.uniforms.uFa.value = f; else if (m.isMeshLambertMaterial) { m.transparent = f < 1; m.opacity = f; } } for (const c of A[k].children) if (c.isPoints || c.isSprite || c.isGroup) c.visible = c.isGroup ? f > 0.05 : f > 0.6; } } ahead.visible = any; }
+export function aheadFor(t, b = t, w = 0) { if (t === 'costa') t = b = 'isola'; let any = false; for (const k in DIST) { const f = (t === k ? 1 - w : 0) + (b === k ? w : 0), v = f > 0.01; A[k].visible = v; any ||= v; A[k].userData.f = f; if (v) { A[k].position.y = -(1 - f) * 60; for (const m of FADE[k]) { if (m.uniforms && m.uniforms.uFa) m.uniforms.uFa.value = f; else if (m.isMeshLambertMaterial) { m.transparent = f < 1; m.opacity = f; } } for (const c of A[k].children) if (c.isPoints || c.isSprite || c.isGroup) c.visible = c.isGroup ? f > 0.05 : f > 0.6; } } ahead.visible = any; }
 // k: how much of the race is done; s: where the finish is
-export function aheadTick(cam, sNow, k, h) { if (!ahead.visible) return; pathAt(sNow + 420, TP); const dx = TP.x - cam.x, dz = TP.z - cam.z, n = Math.hypot(dx, dz) || 1, y = Math.atan2(dx, dz); ahead.position.set(cam.x, 0, cam.z); ahead.rotation.y = y; // its near side looks at the player
-  for (const q in DIST) if (A[q].visible) A[q].position.z = lerp(DIST[q][0], DIST[q][1], q === THEME ? k : A[q].userData.k ?? 0); if (THEME in DIST) A[THEME].userData.k = k; for (const q in DIST) if (!A[q].visible) A[q].userData.k = 0;
+export function aheadTick(cam, sNow, k, h) { const TH = THEME === 'costa' ? 'isola' : THEME; if (!ahead.visible) return; pathAt(sNow + 420, TP); const dx = TP.x - cam.x, dz = TP.z - cam.z, n = Math.hypot(dx, dz) || 1, y = Math.atan2(dx, dz); ahead.position.set(cam.x, 0, cam.z); ahead.rotation.y = y; // its near side looks at the player
+  for (const q in DIST) if (A[q].visible) A[q].position.z = lerp(DIST[q][0], DIST[q][1], q === TH ? k : A[q].userData.k ?? 0); if (TH in DIST) A[TH].userData.k = k; for (const q in DIST) if (!A[q].visible) A[q].userData.k = 0;
   { const R = A.vulcano.position.z; peakAt.x = cam.x + dx / n * R; peakAt.z = cam.z + dz / n * R; }
   if (A.vulcano.visible) A.plume.material.uniforms.uPx.value = h * 0.87; }
 export const peakAt = { x: 0, z: 0 };
@@ -92,16 +92,16 @@ const firTex = tex(512, 256, (g, w, h) => { const r = rng(21); g.clearRect(0, 0,
 firTex.wrapS = THREE.RepeatWrapping; const firMat = cut(firTex);
 const firs = [1, 2, 3].map(k => { const L = [], n = 6 + k; for (let i = 0; i < n; i++) { const t = i / n, R = Math.pow(1 - t, 0.85) * (2.0 + k * 0.12) + 0.22, h = 2.1 - t * 0.7, c = new THREE.CylinderGeometry(0.03, R, h, 11, 1, true), uv = c.attributes.uv, nn = c.attributes.normal; for (let j = 0; j < uv.count; j++) { uv.setX(j, uv.getX(j) * (t > 0.6 ? 1 : 2) + i * 0.37); nn.setXYZ(j, nn.getX(j), 0.75, nn.getZ(j)); } L.push([c, M4(0, 1.5 + t * (5.6 + k * 0.9), 0, (i % 2 - 0.5) * 0.07, i * 1.7, 0.03)]); } return flat(L); });
 const trunkG = merge([[new THREE.CylinderGeometry(0.13, 0.24, 2.4, 6), M4(0, 0.9, 0), 0x3b2a22]]);
-const shoreStone = stone.map((g, k) => { const q = g.clone(), c = q.attributes.color.clone(), p = q.attributes.position; for (let i = 0; i < c.count; i++) { const v = 0.24 + 0.1 * vnoise(p.getY(i) * 5, k + p.getX(i) * 4); c.setXYZ(i, v * 1.08, v, v * 0.92); } q.setAttribute('color', c); return q; });
+export const shoreStone = stone.map((g, k) => { const q = g.clone(), c = q.attributes.color.clone(), p = q.attributes.position; for (let i = 0; i < c.count; i++) { const v = 0.24 + 0.1 * vnoise(p.getY(i) * 5, k + p.getX(i) * 4); c.setXYZ(i, v * 1.08, v, v * 0.92); } q.setAttribute('color', c); return q; });
 
-class Set2 { constructor(grp, seed) { this.by = {}; this.grp = grp; this.r = rng(seed); }
+export class Set2 { constructor(grp, seed) { this.by = {}; this.grp = grp; this.r = rng(seed); }
   add(key, geo, m, mat = plainMat, cast = true) { (this.by[key] ||= { geo, mat, cast, m: [] }).m.push(m); }
   put(parts, s, u, sc, sy = sc, dy = 0, ry = this.r() * 6.28) { if (u > 0 && u < 50 && padK(s, 34) || GIRO && !this.ospite && this.r() > quota(s) + 0.02) return false; const p = worldAt(s, u), m = M4(p.x, heightAt(s, u) + dy, p.z, 0, ry, 0, sc, sy, sc); for (const [k, g, mt, c] of parts) this.add(k, g, m, mt, c); return true; }
   plant(id, s, u, sc) { return this.put(PLANTS[id].map(([g, m, c], i) => [id + i, g, m, c]), s, u, sc, sc * (0.88 + this.r() * 0.24), -0.08); }
-  flush() { for (const k in this.by) { const { geo, mat, cast, m } = this.by[k], q = inst(geo, mat, m); q.castShadow = cast; q.receiveShadow = true; this.grp.add(q); } } }
-const side = r => r() < 0.5 ? -1 : 1;
+  flush() { for (const k in this.by) { const { geo, mat, cast, m } = this.by[k], q = inst(geo, mat, m); q.castShadow = cast; q.receiveShadow = true; q.name = k; this.grp.add(q); } } }
+export const side = r => r() < 0.5 ? -1 : 1;
 // white water along the shore
-function foam(grp, i0, i1, sd, mat) { const p = [], uv = [], ix = []; for (let i = i0; i <= i1; i++) { const s = i * DS, sh = shoreU(s, sd); let lo = sh - 9, hi = sh + 9; for (let k = 0; k < 9; k++) { const m = (lo + hi) / 2; if (heightAt(s, sd * m) > 0.03) lo = m; else hi = m; } for (const [d, x] of [[-2, 0], [4.5, 1]]) { const w = worldAt(s, sd * (lo + d)); p.push(w.x, 0.07, w.z); uv.push(x, s / 8); } } for (let i = 0; i < i1 - i0; i++) { const a = i * 2; ix.push(a, a + 2, a + 1, a + 1, a + 2, a + 3, a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+export function foam(grp, i0, i1, sd, mat) { const p = [], uv = [], ix = []; for (let i = i0; i <= i1; i++) { const s = i * DS, sh = shoreU(s, sd); let lo = sh - 9, hi = sh + 9; for (let k = 0; k < 9; k++) { const m = (lo + hi) / 2; if (heightAt(s, sd * m) > 0.03) lo = m; else hi = m; } for (const [d, x] of [[-2, 0], [4.5, 1]]) { const w = worldAt(s, sd * (lo + d)); p.push(w.x, 0.07, w.z); uv.push(x, s / 8); } } for (let i = 0; i < i1 - i0; i++) { const a = i * 2; ix.push(a, a + 2, a + 1, a + 1, a + 2, a + 3, a, a + 1, a + 2, a + 1, a + 3, a + 2); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix); const m = new THREE.Mesh(g, mat); m.renderOrder = 3; grp.add(m); }
 
 export function* vulcanoChunk(ci, grp, foamMat) {
@@ -169,3 +169,5 @@ const OSPITI = { faro: [[60, 17.5, 60, ciuffo], [14, 28, 100, pianta(['v_pino0',
   deserto: [[24, 17.5, 90, sasso(stone, 'de', 0.35, 3)], [16, 19, 80, r => { const k = (r() * 3) | 0, sc = 0.7 + r() * 0.7; return [[['cac' + k, cacti[k]]], sc, sc, -0.2]; }]], neve: [[46, 20, 100, r => { const k = (r() * 3) | 0, sc = 0.85 + r(); return [[['fir' + k, firs[k], firMat], ['tr', trunkG]], sc, sc * (0.95 + r() * 0.35), -0.2]; }], [10, 18.5, 70, sasso(snowStone, 'sn', 0.4, 2.6)]] };
 export function ospiti(ci, grp, theme) { const L = OSPITI[theme]; if (!L) return; const S = new Set2(grp, ci * 911 + 7), r = S.r, S0 = ci * 160; S.ospite = true;
   for (const [n, u0, u1, f] of L) for (let i = 0; i < n * 2 * QN; i++) { const s = S0 + r() * 160, u = side(r) * (u0 + Math.pow(r(), 1.2) * (u1 - u0)), [parts, sc, sy, dy] = f(r); if (r() > quotaDi(theme, s) || heightAt(s, u) < 0.5) continue; S.put(parts, s, u, sc, sy, dy); } S.flush(); }
+
+export { greenRock, islets, QN };

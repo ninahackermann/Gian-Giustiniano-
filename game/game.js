@@ -1098,7 +1098,7 @@ let greet = null; let chat = null, chatT = 6, last = performance.now(), T = 0, t
 const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), camTarget = new THREE.Vector3(), lookTarget = new THREE.Vector3();
 let camYaw = st.h, firstCam = true, tourI = 0, tag = null;
 applyTimeK(0); dayKShown = 0;
-{ const t = localStorage.getItem('pulli_track'); if (t === 'roma' && goalSec === 90) { setTheme('roma'); applyTheme('roma'); fetchRoma(); } }
+{ const t = localStorage.getItem('pulli_track'); if (t === 'roma' && goalSec === 90) { setTheme('roma'); applyTheme('roma'); applyTimeK(0); fetchRoma(); } }
 updateChunks(true);
 
 const perf = { n: 0, t: 0, last0: performance.now() };

@@ -420,7 +420,7 @@ export function renderRouteInfo(sec, track) {
   el.innerHTML = `<div class="row"><span>${ROUTE_NAME[key]} · record punti: ${P.best[key] ? fmtN(P.best[key]) : '—'}</span><span>${key === 's30' ? '🥚 Calopsite rare ' + Object.keys(P.rare).length + '/6' : "Piume d'oro " + gs}</span></div><ul>${L.map(m => `<li>🎯 ${mTxt(m)} <em>+${mReward(m)}🪶</em></li>`).join('')}</ul>`;
 }
 let gTab = 'paint'; export const garageTab = () => gTab;
-const HAIR0 = { hair: '#2c1a4c', hairm: '#ffb92e' }, cssTones = h => h.c ? 'linear-gradient(180deg,' + [h.c[2], h.c[1], h.c[0]].join(',') + ')' : '';
+const HAIR0 = { hair: '#120f1a', hairm: '#ffb92e' }, cssTones = h => h.c ? 'linear-gradient(180deg,' + [h.c[2], h.c[1], h.c[0]].join(',') + ')' : '';
 function renderHair() {
   const key = gTab === 'hair' ? 'hair' : 'hairM', cur = P[key], own = /^#/.test(cur), set = v => { P[key] = v; applyHair(); };
   $('gGrid').innerHTML = HAIR.map(h => `<button data-id="${h.id}" class="${h.id === cur ? 'sel' : ''}"><span class="sw hr" style="background:${h.c ? cssTones(h.fade ? { c: [h.c[2], h.c[1], h.c[0]] } : h) : HAIR0[gTab]}"></span><span>${h.name}</span><small>${h.id === cur ? 'In uso' : 'Tocca per usare'}</small></button>`).join('') +

@@ -61,7 +61,7 @@ const T = {
   'cos:felina': ['paw', '#f0ecf5', '#cfc6dc', '#3b2f4a'],
   'cos:diavoletta': ['heart', '#fff0f0', '#ffc2c2', '#e0352b', '#7a0f14'],
   'cos:dama': ['rose', '#fbeef0', '#ecc2c8', '#b0203a', '#3a5a2a'],
-  'cos:abito_nero': ['rose', '#f3ecef', '#d8c4cc', '#2a1a22', '#c8304a'],
+  'cos:abito_nero': ['moon', '#f6eafa', '#d9b8e0', '#7a2a6c', '#ffffff'],
   'cos:mezzanotte': ['moon', '#f6eafa', '#d9b8e0', '#7a2a6c', '#ffffff'],
   // his looks
   'cosm:base': ['shirt', '#eaf6ff', '#bfe2ff', '#4aa8e8', '#ffffff'],

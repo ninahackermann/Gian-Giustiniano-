@@ -13,7 +13,7 @@ const KEY = 'pulli_profile';
 const today = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const P = Object.assign({ xp: 0, lvl: 1, piume: 0, owned: ['platino', 'nessuna'], paint: 'originale', trail: 'nessuna', hat: 'nessuno', cos: 'calopsita', cosM: 'base', hair: 'originale', hairM: 'originale', kart: 'spider', glider: 'classico', buddy: 'mirtilla', pilota: 'coppia', ach: {}, miss: {}, best: {}, gold: {}, rare: {}, daily: {}, streak: 0, lastDaily: '',
   stats: { races: 0, wins: 0, millet: 0, drifts: 0, ultra: 0, hits: 0, tricks: 0, glides: 0, perfect: 0, five: 0, roma: 0, marathon: 0, buys: 0, clean: 0 } }, JSON.parse(localStorage.getItem(KEY) || '{}'));
-if (P.cos === 'yor') P.cos = 'abito_nero'; if (P.cosM === 'agente') P.cosM = 'laguna'; // looks replaced by new designs
+if (P.cos === 'yor' || P.cos === 'mezzanotte') P.cos = 'abito_nero'; if (P.cosM === 'agente') P.cosM = 'laguna'; // looks replaced by new designs
 P.stats = Object.assign({ races: 0, wins: 0, millet: 0, drifts: 0, ultra: 0, hits: 0, tricks: 0, glides: 0, perfect: 0, five: 0, roma: 0, marathon: 0, buys: 0, clean: 0 }, P.stats);
 if (!P.v3d) { P.v3d = 1; if (P.paint === 'platino') P.paint = 'originale'; } // the karts now have colours of their own
 const save = () => localStorage.setItem(KEY, JSON.stringify(P));
@@ -172,8 +172,7 @@ export const COS = [
   { id: 'felina', name: 'Ladra felina', icon: '🐈‍⬛', cost: 0, lvl: 1 },
   { id: 'diavoletta', name: 'Diavoletta in vernice', icon: '😈', cost: 0, lvl: 1 },
   { id: 'dama', name: 'Dama in nero', icon: '🌹', cost: 0, lvl: 1 },
-  { id: 'abito_nero', name: 'Abito nero elegante', cost: 0, lvl: 1 },
-  { id: 'mezzanotte', name: 'Rosa di Mezzanotte', cost: 0, lvl: 1 },
+  { id: 'abito_nero', name: 'Rosa di Mezzanotte', cost: 0, lvl: 1 },
   { id: 'mirtilla', name: 'Mirtilla', cost: 0, lvl: 1 }, // she sits beside Gabri; Biscotto in the wagon can come along or not (no effect on points)
 ];
 // cosplay for him (Gabri)
@@ -240,7 +239,7 @@ export function applyHair() { setHair(passenger, herKid() ? 'originale' : P.hair
 // every character introduces itself with its own name
 const SAY = { base: 'Gabri', comandante: 'il Comandante col mantello', impiegato: 'Capitan Brina', stregone: 'lo Stregone bendato', elfo: "l'Arciere elfico", laguna: "l'Agente Laguna",
   calopsita: 'la Calopsita', maga: 'la Maghetta delle stelle', gattina: 'la Gattina arancione', piratessa: 'la Piratessa', kimono: 'la ragazza del Kimono dei fiori', fata: 'la Fata del bosco', astronauta: "l'Astronauta",
-  guerriera: 'la Guerriera con sciarpa rossa', monaca: 'la Monaca stregona', felina: 'la Ladra felina', diavoletta: 'la Diavoletta in vernice', dama: 'la Dama in nero', abito_nero: "la Dama dall'abito nero elegante", mezzanotte: 'Rosa di Mezzanotte', mirtilla: 'Mirtilla' };
+  guerriera: 'la Guerriera con sciarpa rossa', monaca: 'la Monaca stregona', felina: 'la Ladra felina', diavoletta: 'la Diavoletta in vernice', dama: 'la Dama in nero', abito_nero: 'Rosa di Mezzanotte', mirtilla: 'Mirtilla' };
 export function greetings() { return ['Ciao, sono ' + (SAY[P.cosM] || 'Gabri') + '!', 'Ciao, sono ' + (SAY[P.cos] || 'la Calopsita') + '!']; }
 export function applyCostume() { setPilot(kidDrives()); if (passenger && passenger.outfitG) wearCostume(passenger, COS.some(c => c.id === P.cos) ? P.cos : 'calopsita'); if (driver && driver.outfitG) wearCostume(driver, kidDrives() ? 'mirtilla' : COSM.some(c => c.id === P.cosM) ? P.cosM : 'base'); applyHat(); }
 const worn = [];

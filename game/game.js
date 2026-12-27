@@ -24,7 +24,7 @@ function unlockAudio() {
   if (!silentEl) { try { silentEl = new Audio(silentWav()); silentEl.loop = true; silentEl.setAttribute('playsinline', ''); silentEl.volume = 0.01; } catch (e) {} }
   if (silentEl && silentEl.paused) silentEl.play().catch(() => {});
   initAudio(); if (AC && AC.state !== 'running') AC.resume().catch(() => {});
-  if (music && !music.name) music.play(phase === 'menu' ? 'menu' : 'race');
+  if (music && !music.name) music.play(phase === 'menu' ? 'menu' : 'race', meta.musicTheme());
 }
 for (const ev of ['pointerdown', 'touchend', 'keydown', 'click']) addEventListener(ev, unlockAudio, { capture: true });
 document.addEventListener('visibilitychange', () => { if (!AC) return; if (document.hidden) AC.suspend(); else AC.resume(); });
@@ -111,7 +111,7 @@ function startCount() {
   phase = 'count'; countT = 0; lastNum = -1; holdFrom = -1; Object.assign(rk, { prev: holdingStart(), start: -1, rel: -1, pending: false });
   $('countWrap').classList.add('show');
   $('countTip').textContent = isMobile ? 'Tieni premuto dal 2 e lascia sull\'1 per la partenza a razzo!' : 'Tieni premuto Spazio (o ↑) dal 2 e lascia sull\'1!';
-  if (music) music.play('race'); turnTimer = 12; pTurnTimer = 16;
+  if (music) music.play('race', meta.musicTheme()); turnTimer = 12; pTurnTimer = 16;
 }
 let manual = false;
 // Rocket start (the rules asked for):

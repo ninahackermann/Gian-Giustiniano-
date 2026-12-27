@@ -240,6 +240,8 @@ export function applyHair() { setHair(passenger, herKid() ? 'originale' : P.hair
 const SAY = { base: 'Gabri', comandante: 'il Comandante col mantello', impiegato: 'Capitan Brina', stregone: 'lo Stregone bendato', elfo: "l'Arciere elfico", laguna: "l'Agente Laguna",
   calopsita: 'la Calopsita', maga: 'la Maghetta delle stelle', gattina: 'la Gattina arancione', piratessa: 'la Piratessa', kimono: 'la ragazza del Kimono dei fiori', fata: 'la Fata del bosco', astronauta: "l'Astronauta",
   guerriera: 'la Guerriera con sciarpa rossa', monaca: 'la Monaca stregona', felina: 'la Ladra felina', diavoletta: 'la Diavoletta in vernice', dama: 'la Dama in nero', abito_nero: 'Rosa di Mezzanotte', mirtilla: 'Mirtilla' };
+// the race music follows the looks in the car: the agents get spy jazz, the others a song of their own world
+export function musicTheme() { if (P.cosM === 'laguna' || P.cos === 'abito_nero') return 'spy'; return { piratessa: 'pirate', maga: 'magic', fata: 'magic', kimono: 'kimono' }[P.cos] || ''; }
 export function greetings() { return ['Ciao, sono ' + (SAY[P.cosM] || 'Gabri') + '!', 'Ciao, sono ' + (SAY[P.cos] || 'la Calopsita') + '!']; }
 export function applyCostume() { setPilot(kidDrives()); if (passenger && passenger.outfitG) wearCostume(passenger, COS.some(c => c.id === P.cos) ? P.cos : 'calopsita'); if (driver && driver.outfitG) wearCostume(driver, kidDrives() ? 'mirtilla' : COSM.some(c => c.id === P.cosM) ? P.cosM : 'base'); applyHat(); }
 const worn = [];

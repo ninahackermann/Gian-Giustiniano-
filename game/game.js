@@ -1340,8 +1340,7 @@ function frame(now) {
     for (const e of p.eyes) e.rotation.y = lerp(e.rotation.y, st.steer * 0.25, dt * 5);
     poseArms(p, T, p === driver ? st.wheelA : 0);
   }
-  const hb = passenger.head.userData.back;
-  if (hb) { hb.rotation.x = 0.15 + Math.min(0.55, Math.abs(st.v) * 0.013) + Math.sin(T * 9) * 0.05 * Math.min(1, st.v / 20); hb.rotation.z = Math.sin(T * 6.3) * 0.04 - st.slip * 0.2; }
+  for (const hb of [passenger.head.userData.back, driver.head.userData.back]) if (hb) { hb.rotation.x = 0.15 + Math.min(0.55, Math.abs(st.v) * 0.013) + Math.sin(T * 9) * 0.05 * Math.min(1, st.v / 20); hb.rotation.z = Math.sin(T * 6.3) * 0.04 - st.slip * 0.2; }
   // ---- cockatiels ----
   const yawV = st.h + st.slip, bf = new THREE.Vector3(Math.sin(yawV), 0, Math.cos(yawV)), bl = new THREE.Vector3(Math.cos(yawV), 0, -Math.sin(yawV));
   const gather = frenzyT > 0 ? 1 : 0;
@@ -1398,7 +1397,9 @@ function frame(now) {
   else { camTarget.copy(birds[0].position).addScaledVector(fwd, -1.6).add(tv.set(0, 0.5, 0)); loc(0, 1.0, 0, lookTarget); stiff = 3; }
   if (firstCam) { camPos.copy(camTarget); camLook.copy(lookTarget); firstCam = false; }
   camPos.lerp(camTarget, 1 - Math.exp(-dt * stiff)); camLook.lerp(lookTarget, 1 - Math.exp(-dt * 10));
-  if (phase === 'menu' && $('start').dataset.screen === 'garage') { const a = T * 0.35; camPos.set(carW.x + Math.sin(a) * 7, carW.y + 3, carW.z + Math.cos(a) * 7); camLook.set(carW.x, carW.y - 2.6, carW.z); firstCam = true; } // garage showroom: the camera circles the car
+  if (phase === 'menu' && $('start').dataset.screen === 'garage') { const gt = meta.garageTab(), who = gt === 'cos' || gt === 'hair' ? passenger : gt === 'cosm' || gt === 'hairm' ? driver : null, a = T * 0.35;
+    if (who) { const hp = who.head.getWorldPosition(new THREE.Vector3()), b = st.h + (who === driver ? 0.35 : -0.35) + Math.sin(T * 0.4) * 0.75; camPos.set(hp.x + Math.sin(b) * 3.7, hp.y + 0.5, hp.z + Math.cos(b) * 3.7); camLook.set(hp.x, hp.y - 0.98, hp.z); } // a close look at who is trying on a costume or a hair colour
+    else { camPos.set(carW.x + Math.sin(a) * 7, carW.y + 3, carW.z + Math.cos(a) * 7); camLook.set(carW.x, carW.y - 2.6, carW.z); } firstCam = true; } // garage showroom: the camera circles the car
   const cp = project(camPos.x, camPos.z, st.s); camPos.y = Math.max(camPos.y, heightAt(cp.s, cp.u) + 0.9, seaDip(cp.s) > 0.02 || seaDip(st.s) > 0.02 ? -99 : 0.8);
   if (Math.abs(camPos.y) < 0.35) camPos.y = camPos.y < 0 ? -0.35 : 0.35; // never cut the camera through the water surface
   if (inTunnel(cp.s, 3)) camPos.y = Math.min(camPos.y, roadY(cp.s) + 7); // stay under the vault

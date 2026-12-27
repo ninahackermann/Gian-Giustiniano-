@@ -4,11 +4,12 @@
 //  - driver level (XP = race score), feathers to spend in the garage (paints and trails)
 //  - daily challenge with a streak, achievements, golden feathers hidden on each route, best score per route
 import * as THREE from 'three';
-import { paint, driver, passenger, wearCostume, toonAll, setKart } from './actors.js';
+import { paint, driver, passenger, wearCostume, toonAll, setKart, setHair } from './actors.js';
+import { HAIR } from './personaggi.js';
 const $ = id => document.getElementById(id);
 const KEY = 'pulli_profile';
 const today = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-const P = Object.assign({ xp: 0, lvl: 1, piume: 0, owned: ['platino', 'nessuna'], paint: 'platino', trail: 'nessuna', hat: 'nessuno', cos: 'calopsita', cosM: 'base', kart: 'spider', ach: {}, miss: {}, best: {}, gold: {}, rare: {}, daily: {}, streak: 0, lastDaily: '',
+const P = Object.assign({ xp: 0, lvl: 1, piume: 0, owned: ['platino', 'nessuna'], paint: 'platino', trail: 'nessuna', hat: 'nessuno', cos: 'calopsita', cosM: 'base', hair: 'originale', hairM: 'originale', kart: 'spider', ach: {}, miss: {}, best: {}, gold: {}, rare: {}, daily: {}, streak: 0, lastDaily: '',
   stats: { races: 0, wins: 0, millet: 0, drifts: 0, ultra: 0, hits: 0, tricks: 0, glides: 0, perfect: 0, five: 0, roma: 0, marathon: 0, buys: 0, clean: 0 } }, JSON.parse(localStorage.getItem(KEY) || '{}'));
 P.stats = Object.assign({ races: 0, wins: 0, millet: 0, drifts: 0, ultra: 0, hits: 0, tricks: 0, glides: 0, perfect: 0, five: 0, roma: 0, marathon: 0, buys: 0, clean: 0 }, P.stats);
 const save = () => localStorage.setItem(KEY, JSON.stringify(P));
@@ -143,8 +144,8 @@ function buildHat(id, R) {
   if (id === 'paglia') { const straw = new THREE.MeshStandardMaterial({ color: 0xe8c776, roughness: 0.9 });
     add(new THREE.CylinderGeometry(R * 1.75, R * 1.85, 0.025, 28), straw, 0, 0, 0); add(new THREE.CylinderGeometry(R * 0.82, R * 0.95, R * 0.55, 24), straw, 0, R * 0.28, 0);
     add(new THREE.CylinderGeometry(R * 0.96, R * 0.97, 0.06, 24), hatMat(0xd8231c), 0, 0.05, 0); g.position.y = R * 0.78; g.rotation.x = -0.12; return g; }
-  if (id === 'elmetto') { add(new THREE.SphereGeometry(R * 1.12, 24, 12, 0, Math.PI * 2, 0, Math.PI * 0.5), new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.25, clearcoat: 1 }), 0, 0, 0);
-    add(new THREE.TorusGeometry(R * 1.12, 0.03, 6, 28, Math.PI), hatMat(0xe0352b), 0, 0.005, 0, 0, Math.PI / 2, Math.PI / 2); g.position.y = R * 0.12; g.rotation.x = -0.1; return g; }
+  if (id === 'elmetto') { add(new THREE.SphereGeometry(R * 1.42, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.5), new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.25, clearcoat: 1 }), 0, 0, 0);
+    add(new THREE.TorusGeometry(R * 1.42, 0.03, 8, 36, Math.PI), hatMat(0xe0352b), 0, 0.005, 0, 0, Math.PI / 2, 0); add(new THREE.TorusGeometry(R * 1.42, 0.022, 8, 40), hatMat(0xe0352b), 0, 0, 0, Math.PI / 2); g.scale.y = 1.12; g.position.set(0, R * 0.42, -R * 0.12); g.rotation.x = -0.22; return g; }
   if (id === 'corona') { const gold = new THREE.MeshStandardMaterial({ color: 0xffc845, metalness: 1, roughness: 0.2, emissive: 0x6a4500, emissiveIntensity: 0.3 });
     add(new THREE.CylinderGeometry(R * 0.62, R * 0.58, 0.12, 20, 1, true), gold, 0, 0.06, 0);
     for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2; add(new THREE.ConeGeometry(0.035, 0.11, 6), gold, Math.cos(a) * R * 0.6, 0.17, Math.sin(a) * R * 0.6); add(new THREE.SphereGeometry(0.02, 6, 4), hatMat([0xff2a4a, 0x2a8aff, 0x2acc6a][i % 3]), Math.cos(a) * R * 0.63, 0.07, Math.sin(a) * R * 0.63); }
@@ -166,6 +167,7 @@ export const COS = [
   { id: 'felina', name: 'Ladra felina', icon: '🐈‍⬛', cost: 0, lvl: 1 },
   { id: 'diavoletta', name: 'Diavoletta in vernice', icon: '😈', cost: 0, lvl: 1 },
   { id: 'dama', name: 'Dama in nero', icon: '🌹', cost: 0, lvl: 1 },
+  { id: 'yor', name: 'Abito nero di Yor', icon: '🗡️', cost: 0, lvl: 1 },
 ];
 // cosplay for him (Gabri)
 export const COSM = [
@@ -185,6 +187,8 @@ export const KARTS = [
   { id: 'banana', name: 'Banana Sbucciata', icon: '🍌', cost: 0, lvl: 1 },
 ];
 export function applyKart(done) { setKart(KARTS.some(k => k.id === P.kart) ? P.kart : 'spider', done); }
+// hair colours for her and for him (free): one of the list or a colour of your own ('#rrggbb'); they stay with every costume
+export function applyHair() { setHair(passenger, P.hair); setHair(driver, P.hairM); }
 export function applyCostume() { if (passenger && passenger.outfitG) wearCostume(passenger, COS.some(c => c.id === P.cos) ? P.cos : 'calopsita'); if (driver && driver.outfitG) wearCostume(driver, COSM.some(c => c.id === P.cosM) ? P.cosM : 'base'); applyHat(); }
 const worn = [];
 export function applyHat() {
@@ -320,6 +324,7 @@ const css = document.createElement('style'); css.textContent = `
 .grid button.sel{border-color:#e8553f;background:#fff1b8}.grid button.lock{opacity:.6}
 .grid button i{font-style:normal;font-size:30px;line-height:1}.grid button small{font-size:11px;font-weight:800;opacity:.8}
 .sw{width:42px;height:26px;border-radius:9px;border:2px solid rgba(0,0,0,.25);box-shadow:inset 0 6px 8px rgba(255,255,255,.55),inset 0 -6px 8px rgba(0,0,0,.25)}
+.sw.hr{width:44px;height:30px;border-radius:15px 15px 8px 8px}#hairPick{width:46px;height:32px;padding:0;border:2px solid rgba(0,0,0,.25);border-radius:9px;background:none;cursor:pointer}
 .achL{max-width:460px;margin:0 auto 14px;max-height:56vh;overflow-y:auto;display:grid;gap:6px;text-align:left}
 .achL div{background:#fff4de;color:#4a3010;border-radius:14px;padding:8px 10px;display:flex;gap:10px;align-items:center;font-size:13px;font-weight:700}
 .achL div.no{opacity:.55;filter:grayscale(1)}.achL div i{font-style:normal;font-size:26px}.achL b{display:block;font-size:14px}.achL em{margin-left:auto;font-style:normal;font-weight:900;color:#b06a00;white-space:nowrap}
@@ -361,11 +366,20 @@ export function renderRouteInfo(sec, track) {
   const gs = [0, 1, 2].map(i => g >> i & 1 ? '🪶' : '▫️').join('');
   el.innerHTML = `<div class="row"><span>${ROUTE_NAME[key]} · record punti: ${P.best[key] ? fmtN(P.best[key]) : '—'}</span><span>${key === 's30' ? '🥚 Calopsite rare ' + Object.keys(P.rare).length + '/6' : "Piume d'oro " + gs}</span></div><ul>${L.map(m => `<li>🎯 ${mTxt(m)} <em>+${mReward(m)}🪶</em></li>`).join('')}</ul>`;
 }
-let gTab = 'paint';
+let gTab = 'paint'; export const garageTab = () => gTab;
+const HAIR0 = { hair: '#2c1a4c', hairm: '#ffb92e' }, cssTones = h => h.c ? 'linear-gradient(180deg,' + [h.c[2], h.c[1], h.c[0]].join(',') + ')' : '';
+function renderHair() {
+  const key = gTab === 'hair' ? 'hair' : 'hairM', cur = P[key], own = /^#/.test(cur), set = v => { P[key] = v; applyHair(); };
+  $('gGrid').innerHTML = HAIR.map(h => `<button data-id="${h.id}" class="${h.id === cur ? 'sel' : ''}"><span class="sw hr" style="background:${h.c ? cssTones(h.fade ? { c: [h.c[2], h.c[1], h.c[0]] } : h) : HAIR0[gTab]}"></span><span>${h.name}</span><small>${h.id === cur ? 'In uso' : 'Tocca per usare'}</small></button>`).join('') +
+    `<button data-id="mio" class="${own ? 'sel' : ''}"><input type="color" id="hairPick" aria-label="Scegli il colore dei capelli" value="${own ? cur : HAIR0[gTab]}"><span>Colore a scelta</span><small>${own ? 'In uso' : 'Tocca per scegliere'}</small></button>`;
+  const pick = $('hairPick'); pick.oninput = () => set(pick.value); pick.onchange = () => { set(pick.value); save(); renderGarage(); }; pick.onclick = e => e.stopPropagation();
+  for (const b of $('gGrid').querySelectorAll('button')) b.onclick = () => { if (b.dataset.id === 'mio') { pick.click(); return; } set(b.dataset.id); save(); const y = $('gGrid').scrollTop; renderGarage(); $('gGrid').scrollTop = y; };
+}
 export function renderGarage() {
   const items = gTab === 'kart' ? KARTS : gTab === 'paint' ? PAINTS : gTab === 'hat' ? HATS : gTab === 'cos' ? COS : gTab === 'cosm' ? COSM : TRAILS, sel = gTab === 'kart' ? P.kart : gTab === 'paint' ? P.paint : gTab === 'hat' ? P.hat : gTab === 'cos' ? P.cos : gTab === 'cosm' ? P.cosM : P.trail;
   $('gPiume').textContent = '🪶 ' + fmtN(P.piume) + ' · Liv. ' + P.lvl;
   for (const b of document.querySelectorAll('#s4 .tabs button')) b.classList.toggle('sel', b.dataset.tab === gTab);
+  if (gTab === 'hair' || gTab === 'hairm') { renderHair(); return; }
   $('gGrid').innerHTML = items.map(it => { const own = P.owned.includes(gTab + ':' + it.id) || it.cost === 0, lock = P.lvl < it.lvl;
     const ic = gTab === 'paint' ? `<span class="sw" style="background:${it.rainbow ? 'linear-gradient(90deg,#f44,#fa3,#fe4,#4d6,#4af,#95f)' : '#' + it.col.toString(16).padStart(6, '0')}"></span>` : `<i>${it.icon}</i>`;
     return `<button data-id="${it.id}" class="${it.id === sel ? 'sel' : ''} ${!own ? 'lock' : ''}">${ic}<span>${it.name}</span><small>${own ? (it.id === sel ? 'In uso' : 'Tocca per usare') : lock ? '🔒 Livello ' + it.lvl : '🪶 ' + it.cost}</small></button>`; }).join('');
@@ -411,4 +425,4 @@ export function renderResults(R) {
   [...el.querySelectorAll('.rMiss div')].forEach((d, i) => setTimeout(() => d.classList.add('in'), D + 250 * i));
   setTimeout(() => { const i = $('rXpI'); if (i) i.style.width = (R.ups.length ? 100 : Math.min(100, 100 * (R.xp0 + R.total) / need)) + '%'; }, D + 800);
 }
-applyPaint(); applyHat(); applyCostume(); if (P.kart && P.kart !== 'spider') applyKart();
+applyPaint(); applyHat(); applyCostume(); applyHair(); if (P.kart && P.kart !== 'spider') applyKart();

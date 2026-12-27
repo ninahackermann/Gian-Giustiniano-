@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { scene, C, rng, sstep, lerp, isMobile } from './core.js';
 import { canvasTex, Builder, mat4 } from './world.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { wearModel, hairTones, tintHair, SHOULDER } from './personaggi.js';
 
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const Z = V3(0, 0, 1);
@@ -329,6 +330,7 @@ function person(o) {
   let cur = faces.normal, nxt = null, fk = 0, lt = 0;
   p.setFace = (t, mode) => {
     const dt = Math.min(0.1, Math.max(0, t - lt)); lt = t;
+    if (p.model) { p.model.face(t, mode, mode !== 'happy' && mode !== 'sad' && ((t + 20 + o.x * 3.1) % o.blinkP) < 0.15); return; } // the Blender models have eyes and mouth of their own
     const blink = mode !== 'happy' && mode !== 'sad' && ((t + 20 + o.x * 3.1) % o.blinkP) < 0.16; const f = blink ? faces.blink : faces[mode] || faces.normal;
     if (!nxt && f !== cur) { nxt = f; fk = 0; ovMat.map = f; }
     if (nxt) { const quick = nxt === faces.blink || cur === faces.blink, dur = quick ? 0.06 : nxt === faces.talk || cur === faces.talk ? 0.08 : 0.3; fk += dt / dur;
@@ -409,6 +411,7 @@ const UP = V3(0, 1, 0), tv = V3(), tv2 = V3(), sP = V3(), eP = V3(), hP = V3();
 function limb(mesh, a, b, r) { tv.subVectors(b, a); const L = tv.length(); mesh.position.addVectors(a, b).multiplyScalar(0.5); mesh.quaternion.setFromUnitVectors(UP, tv.normalize()); mesh.scale.set(r, L, r); }
 // legs: from sitting in the car (k = 0) to standing and walking (k = 1); ph is the walking phase
 export function poseLegs(p, k, ph, stride = 1) {
+  if (p.model) p.model.legs(k, i => { const a = Math.sin(ph + i * Math.PI) * 0.5 * stride, b = Math.max(0, Math.sin(ph + i * Math.PI + 1.3)) * 0.7 * stride, x = i ? 0.088 : -0.088, h = V3(x, 0, 0.02), n = h.clone().add(V3(0, -Math.cos(a) * 0.27, Math.sin(a) * 0.27)); return [h, n, n.clone().add(V3(0, -Math.cos(a - b) * 0.21, Math.sin(a - b) * 0.21))]; });
   for (let i = 0; i < 2; i++) { const L = p.legs[i], a = Math.sin(ph + i * Math.PI) * 0.5 * stride, b = Math.max(0, Math.sin(ph + i * Math.PI + 1.3)) * 0.7 * stride;
     const hip = V3(L.x, 0.06, 0.02), d = V3(0, -Math.cos(a), Math.sin(a)), knee = hip.clone().addScaledVector(d, LEG_A), e = V3(0, -Math.cos(a - b), Math.sin(a - b)), ankle = knee.clone().addScaledVector(e, LEG_B);
     L.th.position.set(L.x, lerp(0.06, hip.y + d.y * LEG_A / 2, k), lerp(0.17, hip.z + d.z * LEG_A / 2, k)); L.th.rotation.x = lerp(Math.PI / 2 - 0.12, -a + Math.PI, k) ;
@@ -436,6 +439,9 @@ export function poseArms(p, t, wheelA) {
       if (p.cheer > 0.01) hP.lerp(V3(sx * 0.3, 1.1, 0.15), p.cheer);
     }
     if (p.hug > 0.01) { const inner = p === driver ? k === 1 : k === 0, d = p === driver ? -1 : 1; hP.lerp(inner ? V3(d * 0.62, 0.5, -0.06) : V3(d * 0.3, 0.42, 0.24), p.hug); }
+    if (p.model) { // the model's own shoulders; the arm never gets longer than it can look good
+      sP.set(sx * SHOULDER[0] * c, SHOULDER[1], -sx * SHOULDER[0] * s); if (hP.y > 0.6 && p.hug < 0.1) hP.x += sx * 0.34 * Math.min(1, (hP.y - 0.6) / 0.4); /* raised hands stay clear of the big head */ tv.subVectors(hP, sP); const L = tv.length(); if (L > 0.62) hP.copy(sP).addScaledVector(tv, 0.62 / L);
+      const bend = Math.max(0.25, 1 - Math.max(0, L - 0.3) / 0.36); eP.addVectors(sP, hP).multiplyScalar(0.5).add(tv.set(sx * 0.1 * bend, -0.1 * bend, -0.05 * bend)); p.model.arm(k, sP, eP, hP); continue; }
     eP.addVectors(sP, hP).multiplyScalar(0.5).add(tv.set(sx * 0.08, -0.08, -0.04));
     limb(a.up, sP, eP, 0.058); limb(a.sl, sP, tv2.lerpVectors(sP, eP, 0.62), 0.078); limb(a.lo, eP, hP, 0.05); a.hand.position.copy(hP);
     if (p.model3d) { tv.subVectors(hP, eP).normalize(); a.hand.quaternion.setFromUnitVectors(UP, tv); a.hand.position.addScaledVector(tv, 0.03); } // the modelled hand follows the forearm
@@ -581,7 +587,8 @@ export const starTex = canvasTex(128, 128, g => {
 export const petalTex = canvasTex(64, 64, g => { g.fillStyle = '#fff'; g.beginPath(); g.moveTo(32, 4); g.bezierCurveTo(60, 18, 54, 50, 32, 60); g.bezierCurveTo(10, 50, 4, 18, 32, 4); g.fill(); g.fillStyle = 'rgba(255,200,220,.8)'; g.beginPath(); g.ellipse(32, 44, 5, 12, 0, 0, 6.3); g.fill(); });
 // particle density: every burst and trail is thinned evenly (an accumulator, so small bursts keep their shape) and the
 // pool is capped, so the screen never fills with confetti; each kept particle is a touch bigger to keep the effect readable
-const PART_K = isMobile ? 0.38 : 0.5, PART_MAX = isMobile ? 90 : 140; let partAcc = 0;
+// (halved for a calmer picture; the previous values were PART_K 0.38 / 0.5 and PART_MAX 90 / 140)
+const PART_K = isMobile ? 0.2 : 0.26, PART_MAX = isMobile ? 45 : 70; let partAcc = 0;
 export function emit(pos, vel, color, size, life, additive = true, grav = 9.8, star = false) {
   partAcc += PART_K; if (partAcc < 1) return; partAcc -= 1;
   size *= 1.12; life *= 0.85;
@@ -1195,8 +1202,17 @@ Object.assign(COSTUMES, {
 export const COSTUME_LIST = Object.keys(COSTUMES);
 const cosTex = {};
 const MODELS = {}; // Blender meshes the costumes can use once loaded
+// every look is a full Blender model (personaggi.js); if its file cannot be loaded the built-in shapes below take over
+const HEAD_MODEL = 0.725;
+function showBuiltIn(p, on) { if (!p.builtIn) { p.builtIn = []; p.P.traverse(o => { if (o.isMesh) p.builtIn.push(o); }); } for (const o of p.builtIn) o.layers.mask = on ? 1 : 0; p.head.position.y = on ? HEAD_Y : HEAD_MODEL; }
 export function wearCostume(p, id) {
-  p.cosId = id;
+  p.cosId = id; if (p.noModel) { wearBuiltIn(p, id); return; } if (!p.model) showBuiltIn(p, false);
+  wearModel(p, id, p === driver).catch(e => { console.warn('modello', id, e); p.noModel = true; if (p.model) { p.model.remove(); p.model = null; } showBuiltIn(p, true); loadBuiltInModels(); wearBuiltIn(p, id); });
+}
+// hair colour: an id of the list in personaggi.js, any '#rrggbb', or 'originale'
+export function setHair(p, v) { p.hairTones = hairTones(v); if (p.model) p.model.hair(p.hairTones); builtInHair(p); }
+function builtInHair(p) { tintHair(p.hairMesh.geometry, p.hairTones); const b = p.head.userData.back, m = b && b.children.find(o => o.isMesh && !o.isSkinnedMesh); if (m) tintHair(m.geometry, p.hairTones); }
+function wearBuiltIn(p, id) {
   if (p.cos) { for (const g of p.cos) g.parent && g.parent.remove(g); p.cos = null; }
   const c = COSTUMES[id];
   p.outfitG.visible = !c; if (p.crestG) p.crestG.visible = !c; if (p.head.userData.back) { p.head.userData.back.visible = !(c && c.hair === 'bob'); } if (p.hairMesh) p.hairMesh.visible = !(c && c.hair === 'none');
@@ -1225,7 +1241,10 @@ async function gltfModule(path) {
   dv.setUint32(20 + jl, bl, true); dv.setUint32(24 + jl, 0x004E4942, true); u8.set(bin, 28 + jl);
   return new Promise((res, rej) => new GLTFLoader().parse(buf, '', res, rej));
 }
-export function loadCharacterModels(done) {
+export function loadCharacterModels() { } // the full models are loaded by wearCostume
+let builtInAsked = false;
+function loadBuiltInModels(done) {
+  if (builtInAsked) return; builtInAsked = true;
   gltfModule('./characters.js').then(g => {
     const M = {}; g.scene.traverse(o => { if (o.isMesh) M[o.name] = o.geometry; });
     const shoeMat = std(0xffffff, 0.55, { vertexColors: true });
@@ -1238,7 +1257,7 @@ export function loadCharacterModels(done) {
       p.arms.forEach((a, k) => { if (M.hand) { a.hand.geometry = M.hand; a.hand.scale.set(k ? -1.05 : 1.05, 1.05, 1.05); a.th.visible = false; } if (M.sleeve) a.sl.geometry = M.sleeve; });
       for (const L of p.legs) { if (M.shorts_leg) L.th.geometry = M.shorts_leg; const sh = M[me ? 'shoe_gabri' : 'shoe_lei']; if (sh) { L.foot.geometry = sh; L.foot.material = shoeMat; L.foot.scale.set(1, 1, 1); } }
       p.model3d = !!M.hand; toonAll(p.P);
-      if (M.hair_spiky) MODELS.hair_spiky = M.hair_spiky; if (p.cosId) wearCostume(p, p.cosId); // rebuild the costume with the sculpted parts
+      if (M.hair_spiky) MODELS.hair_spiky = M.hair_spiky; if (p.noModel && p.cosId) wearBuiltIn(p, p.cosId); builtInHair(p); // rebuild the costume with the sculpted parts
     }
     done && done(true);
   }).catch(e => { console.warn('models', e); done && done(false); });

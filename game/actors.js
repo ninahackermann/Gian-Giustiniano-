@@ -7,7 +7,7 @@ import { build as buildModel, materialOf, loadModel, sparkU, decode, cartoon } f
 import { calopsita, calopsitaVolo, pulcino, nido, uovoG, uovoM } from './calopsite.js';
 import mKartRivale from './modelli/kart_rivale.js';
 import mKartRoccia from './modelli/kart_roccia.js';
-import { AUTO, makeAuto } from './auto.js';
+import { AUTO, makeAuto, cingoloG, CING, maglia } from './auto.js';
 import { carveWells } from './ruote.js';
 const SHAPES = new Map(), shapeOf = m => SHAPES.get(m) || SHAPES.set(m, decode(m)).get(m); // the birds are always needed: decoded once, shared by all of them
 
@@ -1049,7 +1049,7 @@ function loadBuiltInModels(done) {
 // Original designs chosen in the garage, one file each, loaded when picked. A model brings its own body, seats, wheels and
 // steering wheel; flames and travellers stay where they are. Until it arrives (or if it cannot load) the built-in car is shown.
 export const KARTS = ['spider', 'freccia', 'cocco', 'gelato', 'banana', 'torta', 'luna', 'glitter', 'ombra', 'ufficio', 'nocciolina', ...AUTO];
-const FLAMES_AT = { cometa: [[-0.42, 0.52, -2.75], [0.42, 0.52, -2.75]], notturna: [[-0.3, 0.3, -2.44], [0.3, 0.3, -2.44]], aurora: [[0.35, 0.28, -2.3], [0.35, 0.28, -2.3]], spider: [[-0.24, 0.4, -2.38], [0.24, 0.4, -2.38]], freccia: [[-0.12, 0.55, -2.38], [0.12, 0.55, -2.38]], cocco: [[-0.3, 0.4, -2.1], [0.3, 0.4, -2.1]], gelato: [[-0.45, 0.3, -2.44], [0.45, 0.3, -2.44]], banana: [[-0.28, 0.5, -2.3], [0.28, 0.5, -2.3]],
+const FLAMES_AT = { acciaio: [[-0.46, 0.4, -2.68], [0.46, 0.4, -2.68]], aereo: [[-0.25, 0.42, -2.3], [0.25, 0.42, -2.3]], panzer: [[-0.62, 0.9, -2.3], [0.62, 0.9, -2.3]], cometa: [[-0.42, 0.52, -2.75], [0.42, 0.52, -2.75]], notturna: [[-0.3, 0.3, -2.44], [0.3, 0.3, -2.44]], aurora: [[0.35, 0.28, -2.3], [0.35, 0.28, -2.3]], spider: [[-0.24, 0.4, -2.38], [0.24, 0.4, -2.38]], freccia: [[-0.12, 0.55, -2.38], [0.12, 0.55, -2.38]], cocco: [[-0.3, 0.4, -2.1], [0.3, 0.4, -2.1]], gelato: [[-0.45, 0.3, -2.44], [0.45, 0.3, -2.44]], banana: [[-0.28, 0.5, -2.3], [0.28, 0.5, -2.3]],
   torta: [[-0.27, 0.4, -2.43], [0.27, 0.4, -2.43]], luna: [[-0.26, 0.42, -2.34], [0.26, 0.42, -2.34]], glitter: [[-0.24, 0.42, -2.4], [0.24, 0.42, -2.4]], ombra: [[-0.24, 0.42, -2.38], [0.24, 0.42, -2.38]], ufficio: [[-0.24, 0.4, -2.38], [0.24, 0.4, -2.38]], nocciolina: [[-0.24, 0.4, -2.38], [0.24, 0.4, -2.38]] };
 const kartModels = {}; let kartWant = 'spider', kartOn = null;
 const builtInWheelBits = steeringWheel.children.slice();
@@ -1064,9 +1064,16 @@ function buildKart(id, data) {
   for (const W of wheels) { const src = parts[W.front ? 'ruota_ant_L' : 'ruota_post_L']; if (!src) continue; const w = new THREE.Group(), y = data.piv[W.front ? 'ruota_ant_L' : 'ruota_post_L'];
     for (const m of src.children) { const c = m.clone(); w.add(c); } if (W.x < 0) w.rotation.y = Math.PI; w.visible = false; W.w.add(w); K.wheels.push({ w, r: y[1] * 1.08 + 0.03, x: y[0] }); }
   for (const k of ['ruota_ant_L', 'ruota_post_L']) if (parts[k]) g.remove(parts[k]);
+  if (parts.elica) K.elica = parts.elica; if (parts.chiave) K.turn.push([parts.chiave, 2.4]); if (parts.ali_L) { K.ali = [parts.ali_L, parts.ali_R]; for (const w of K.ali) { w.scale.x = 0.001; w.visible = false; } }
+  if (id === 'panzer') { K.dritte = true; const m = new THREE.InstancedMesh(cingoloG(), new THREE.MeshStandardMaterial({ color: 0x2a2b26, roughness: 0.85 }), CING.n * 2); m.castShadow = true; m.frustumCulled = false; g.add(m); K.cing = { m, d: 0 }; cingoli(K, 0); }
   for (const k in parts) if (k.startsWith('orbita')) K.turn.push([parts[k], { orbita1: 1.5, orbita2: -0.8, orbita3: 0.5 }[k]]);
   return kartModels[id] = K;
 }
+const mgO = {}, mgM = new THREE.Matrix4(), mgQ = new THREE.Quaternion(), mgE = new THREE.Euler(), mgP = new THREE.Vector3(), mg1 = new THREE.Vector3(1, 1, 1);
+function cingoli(K, d) { const c = K.cing; c.d += d; for (let i = 0; i < CING.n; i++) { maglia(i, c.d, mgO); for (const s of [0, 1]) c.m.setMatrixAt(i + s * CING.n, mgM.compose(mgP.set(s ? -0.88 : 0.88, mgO.y, mgO.z), mgQ.setFromEuler(mgE.set(mgO.a, 0, 0)), mg1)); } c.m.instanceMatrix.needsUpdate = true; }
+// what moves with the speed and the flight: tank tracks, the propeller, the little wings (fly: 0 on the road, 1 in the air)
+export function kartMove(dt, v, fly) { const K = kartOn; if (!K) return; if (K.cing && Math.abs(v) > 0.01) cingoli(K, v * dt); if (K.elica) K.elica.rotation.z -= dt * (9 + Math.abs(v) * 0.7); if (K.ali) { K.k = (K.k || 0) + (fly - (K.k || 0)) * (1 - Math.exp(-dt * 7)); for (const w of K.ali) { w.visible = K.k > 0.02; w.scale.x = Math.max(0.001, K.k); } } }
+export const kartDritte = () => !!(kartOn && kartOn.dritte);
 function showKart(id) {
   const K = kartModels[id]; kartOn = K || null;
   for (const c of body.children) if (c !== steeringWheel && !flames.includes(c)) c.visible = !K;

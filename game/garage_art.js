@@ -73,6 +73,9 @@ const T = {
   // karts
   'kart:spider': ['check', '#f6f6f8', '#d8dbe4', '#3b1f4f'],
   'kart:cometa': ['speed', '#e6f4ff', '#a8c4e0', '#3a4a78', '#ffffff'],
+  'kart:acciaio': ['speed', '#eef1f5', '#c4cbd4', '#ff4f86', '#36c2dc'],
+  'kart:panzer': ['chevron', '#f1f5e2', '#cddaa8', '#6f8448', '#f08a3a'],
+  'kart:aereo': ['feather', '#e4f3fb', '#a6d2ec', '#2f7fb4', '#f4b32e'],
   'kart:notturna': ['speed', '#ffe3e6', '#f0a3ae', '#a50f24', '#ffffff'],
   'kart:aurora': ['speed', '#e4f6f5', '#a9d8d8', '#2f7f86', '#ffffff'],
   'kart:freccia': ['speed', '#e6fbff', '#a8ecf5', '#1fb0c8', '#ffffff'],

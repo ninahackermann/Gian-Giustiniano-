@@ -188,6 +188,9 @@ export const COSM = [
 export const KARTS = [
   { id: 'spider', name: 'PULLI Spider', icon: '🚗', cost: 0, lvl: 1 },
   { id: 'cometa', name: 'Cometa Volante', cost: 0, lvl: 1 },
+  { id: 'acciaio', name: "Saetta d'Acciaio", cost: 0, lvl: 1 },
+  { id: 'panzer', name: 'Carro Armato', cost: 0, lvl: 1 },
+  { id: 'aereo', name: 'Finto Aereo', cost: 0, lvl: 1 },
   { id: 'notturna', name: 'Roadster Notturna', cost: 0, lvl: 1 },
   { id: 'aurora', name: 'Cabrio Aurora', cost: 0, lvl: 1 },
   { id: 'freccia', name: 'Freccia Laguna', icon: '🏎️', cost: 0, lvl: 1 },

@@ -12,7 +12,7 @@ import { romaLayout, romaLoad, romaReady, romaIntorno } from './roma.js';
 import * as meta from './meta.js';
 import { STEER_MAX, LEAN_MAX } from './ruote.js';
 import { carU, timeU, air, airTick } from './strade.js';
-import { dogHead, kartTick, buddyTick, sidecar, LEG_H, loadCharacterModels, bake, poseLegs, chick, plumpCockatiel, cockatiel, RARE_BIRDS, car, body, wheels, steeringWheel, flames, driver, passenger, poseArms, birds, dolphins, emit, updateParts, makeMillet, makePad, padTex, paint, boxMat, makeBox, makeGoal, makeNest, extraBirds, RAMP, makeRival, makeGlider, dolphin, makeBot } from './actors.js';
+import { kartMove, kartDritte, dogHead, kartTick, buddyTick, sidecar, LEG_H, loadCharacterModels, bake, poseLegs, chick, plumpCockatiel, cockatiel, RARE_BIRDS, car, body, wheels, steeringWheel, flames, driver, passenger, poseArms, birds, dolphins, emit, updateParts, makeMillet, makePad, padTex, paint, boxMat, makeBox, makeGoal, makeNest, extraBirds, RAMP, makeRival, makeGlider, dolphin, makeBot } from './actors.js';
 
 const showErr = m => { const e = $('err'); e.style.display = 'block'; e.textContent = 'Errore: ' + m; };
 addEventListener('error', e => showErr(e.message));
@@ -248,27 +248,27 @@ function land() {
 // ---------- the flying car over the city ----------
 // VOLA: take off, then the finger steers and points the nose as in every glide. Climbing uses up the charge (the line in the button);
 // on the ground it fills again, and a trampoline on a roof throws the car back up with a full charge.
-const flyLeft = () => (GIRO ? TOUR[1][0] - 30 : sGoal) - st.s; // room left before it has to land
-const canFly = () => THEME === 'citta' && meta.kartId() === 'cometa';
+const flyLeft = () => sGoal - st.s; // room left before it has to land
+const canFly = () => !VOLO() && THEME !== 'coast' && ['cometa', 'acciaio', 'aereo'].includes(meta.kartId());
 const flyEl = $('bFly'), flyBar = flyEl.querySelector('i'), flyTx = flyEl.querySelector('span'); let flyC = 1, flyUp = 0, flyOver = null; st.fly = false;
 function toggleFly() { if (phase !== 'race' || !canFly()) return;
-  if (st.fly) { st.flyDown = true; flyUp = 0; return; } if (st.air || flyLeft() < (GIRO ? 250 : 420)) return;
+  if (st.fly) { st.flyDown = true; flyUp = 0; return; } if (st.air || flyLeft() < 420) return;
   if (st.drift) endDrift(); st.fly = st.air = st.glide = st.glideUp = true; st.flyDown = false; st.crest = false; st.flare = 9; st.glidePitch = 0; tp.pitch = 0; tp.y0 = tp.y; st.hopY = Math.max(0.05, st.rampY); st.rampY = 0; st.hopV = 9; flyUp = 1.5; st.v = Math.max(st.v, 36); beep(260, 900, 0.7, 0.07, 'triangle'); cheerT = 1.6; buzz(30); }
 flyEl.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); toggleFly(); });
 addEventListener('keydown', e => { if (e.code === 'KeyF' && !e.repeat) toggleFly(); });
 function flyStep(dt, pin) { // vertical speed, walls and roofs
-  if (flyLeft() < (GIRO ? 215 : 380) || phase !== 'race') st.flyDown = true;
+  if (flyLeft() < 380 || phase !== 'race') st.flyDown = true;
   const y = st.y + st.hopY, a = Math.abs(st.u), sd = Math.sign(st.u); let tv; flyUp -= dt;
   if (st.flyDown) tv = st.hopY > 6 ? -13 : -6; else if (flyUp > 0) tv = 12; else if (pin > 0.05 && flyC > 0) { tv = pin * 11; flyC = Math.max(0, flyC - dt * 0.17 * pin); } else tv = pin < 0 ? pin * 13 - 1.2 : flyC > 0 ? -1.2 : -2.8;
-  if (st.hopY > 46) tv = Math.min(tv, 0); let lim = st.flyDown ? 8 : 46, floorH = a > ROAD_HW - 0.5 ? st.y + 3.4 : -1e9; flyOver = null;
+  if (st.hopY > 46) tv = Math.min(tv, 0); let lim = st.flyDown ? 8 : 46, floorH = a > ROAD_HW - 0.5 ? st.y + 3.4 : -1e9; flyOver = null; if (THEME !== 'citta') { const q = y - st.y; if (!st.flyDown) lim = THEME === 'roma' ? (q > 24 ? 26 : 10) : q > 16 ? 44 : q > 9 ? 24 : 13; if (a > ROAD_HW - 0.5) floorH = Math.max(floorH, heightAt(st.s, st.u) + 4); }
   for (const [, g] of chunks) { for (const b of g.userData.blocks || []) if (b.sd === sd && st.s > b.s0 - 55 && st.s < b.s1 + 3) { if (b.top + 1.4 > y) lim = Math.min(lim, b.u0 - 2.6); else if (a > b.u0 - 1 && st.s > b.s0 - 2) { floorH = Math.max(floorH, b.top + 1); } }
     for (const t of g.userData.tramps || []) { const ds = t.s - st.s, du = t.u - st.u, h = y - t.y; if (ds > -9 && ds < 48 && Math.abs(du) < 11 && h > -1.5 && !st.flyDown) { st.u += clamp(du, -9, 9) * Math.min(1, dt * 1.6); lim = 46; if (h < 14 && flyUp <= 0 && pin <= 0.05 && ds < 30) tv = Math.min(tv, -h / Math.max(0.25, ds / Math.max(st.v, 10))); } // a little help to hit it
       if (Math.abs(ds) < 9 && Math.abs(du) < 5.6 && h < 1.6 && h > -2.5 && st.hopV <= 0.5) { flyUp = 1.45; st.hopV = 17; tv = 13; flyC = 1; t.hit = 1; st.v = Math.max(st.v, 42); meta.ev('bounce'); flash('Rimbalzo!', '#5fe1ff'); beep(180, 760, 0.35, 0.09, 'sine'); buzz(35); cheerT = 1.4; for (let k = 0; k < 18; k++) { const q = k / 18 * 6.28; emit(carW.clone(), new THREE.Vector3(Math.cos(q) * 7, 1 + Math.random() * 2, Math.sin(q) * 7), k % 2 ? 0x5fe1ff : 0xff5fae, 0.6, 0.7, true, 3, true); } } } }
   if (a > lim) st.u = sd * Math.max(lim, a - 26 * dt); st.hopV = lerp(st.hopV, tv, 1 - Math.exp(-dt * (flyUp > 0 ? 3 : 4.5)));
   if (y < floorH && flyUp <= 0) { st.hopV = Math.max(st.hopV, Math.min(9, (floorH - y) * 6)); st.u -= sd * 9 * dt; } } // off the road it never touches the ground: it skims and drifts back over the asphalt
 const pods = [[-1, 1.4], [1, 1.4], [-1, -1.4], [1, -1.4]].map(([x, z]) => { const m = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.05, 8, 28).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.5, 1.9, 2.4), toneMapped: false })); m.position.set(x * 0.86, -0.12, z); m.visible = false; car.add(m); return m; });
-function flyFx(dt) { if (st.fly && !st.air) { st.fly = st.flyDown = false; } const c = canFly() && phase === 'race', on = st.fly; flyEl.classList.toggle('show', c && (on || flyLeft() > (GIRO ? 250 : 420))); if (flyEl.classList.contains('on') !== on) { flyEl.classList.toggle('on', on); flyTx.textContent = on ? 'ATTERRA' : 'VOLA'; } if (c) flyBar.style.transform = 'scaleX(' + flyC.toFixed(2) + ')';
-  if (!on) flyC = Math.min(1, flyC + dt * 0.22); pods.forEach((m, i) => { m.visible = on; if (on) { m.scale.setScalar(1 + 0.12 * Math.sin(T * 14 + i)); if (Math.random() < 0.35) emit(m.localToWorld(new THREE.Vector3(0, -0.1, 0)), new THREE.Vector3((Math.random() - .5), -4, (Math.random() - .5)).addScaledVector(fwd, st.v * 0.75), 0x7fe9ff, 0.3, 0.3, true, 0); } });
+function flyFx(dt) { if (st.fly && !st.air) { st.fly = st.flyDown = false; } const c = canFly() && phase === 'race', on = st.fly; flyEl.classList.toggle('show', c && (on || flyLeft() > 420)); if (flyEl.classList.contains('on') !== on) { flyEl.classList.toggle('on', on); flyTx.textContent = on ? 'ATTERRA' : 'VOLA'; } if (c) flyBar.style.transform = 'scaleX(' + flyC.toFixed(2) + ')';
+  if (!on) flyC = Math.min(1, flyC + dt * 0.22); pods.forEach((m, i) => { m.visible = on && meta.kartId() !== 'aereo'; if (m.visible) { m.scale.setScalar(1 + 0.12 * Math.sin(T * 14 + i)); if (Math.random() < 0.35) emit(m.localToWorld(new THREE.Vector3(0, -0.1, 0)), new THREE.Vector3((Math.random() - .5), -4, (Math.random() - .5)).addScaledVector(fwd, st.v * 0.75), 0x7fe9ff, 0.3, 0.3, true, 0); } });
   for (const [, g] of chunks) for (const t of g.userData.tramps || []) if (t.hit > 0) { t.hit = Math.max(0, t.hit - dt * 1.4); t.m.userData.net.position.y = 0.9 - 0.8 * Math.sin(t.hit * 14) * t.hit; } }
 // ---------- wheel tracks in the sand and in the snow ----------
 const TN = isMobile ? 90 : 150, trP = new Float32Array(TN * 4 * 3), trA = new Float32Array(TN * 4), trG = new THREE.BufferGeometry(), trL = []; trG.setAttribute('position', new THREE.BufferAttribute(trP, 3)); trG.setAttribute('al', new THREE.BufferAttribute(trA, 1));
@@ -1342,9 +1342,9 @@ function frame(now) {
   updateVolFall(dt);
   { const gk = glider.userData.k = lerp(glider.userData.k || 0, (st.glide && !st.fly) || gliderShow() ? 1 : 0, 1 - Math.exp(-dt * (st.glide ? 5 : 9))); glider.visible = gk > 0.02; glider.scale.set(gk, gk, gk); glider.userData.wing.rotation.z = Math.sin(T * 2.1) * 0.04; if (st.glide && !st.fly && Math.random() < 0.3) for (const sx of [-1, 1]) emit(glider.localToWorld(new THREE.Vector3(sx * 3.7, 0, -0.4)), fwd.clone().multiplyScalar(st.v * 0.9), 0xffffff, 0.35, 0.5, true, 0); }
   body.rotation.z = lerp(body.rotation.z, clamp(roll - (st.drift ? 0 : st.steer * 0.03 * Math.min(1, st.v / 20)) - st.slip * 0.12, -LEAN_MAX, LEAN_MAX), Math.min(1, dt * 4)); // never enough to touch the wheels
-    for (const w of wheels) { w.w.rotation.x += st.v * dt / 0.36; if (w.front) w.piv.rotation.y = clamp(st.drift ? -st.slip * 0.7 : st.steer * 0.4 - st.slip * 0.6, -STEER_MAX, STEER_MAX); }
+    for (const w of wheels) { w.w.rotation.x += st.v * dt / 0.36; if (w.front) w.piv.rotation.y = kartDritte() ? 0 : clamp(st.drift ? -st.slip * 0.7 : st.steer * 0.4 - st.slip * 0.6, -STEER_MAX, STEER_MAX); }
   st.wheelA = lerp(st.wheelA, st.drift ? st.slip * 1.6 : st.steer * 1.4 + st.slip * 1.2, dt * 8);
-  steeringWheel.rotation.set(-0.5, 0, st.wheelA, 'XYZ'); kartTick(dt, T, frenzyT > 0); buddyTick(dt, T, st.v, st.steer, phase !== 'menu' && (st.air || st.glide || cheerT > 0));
+  steeringWheel.rotation.set(-0.5, 0, st.wheelA, 'XYZ'); kartTick(dt, T, frenzyT > 0); kartMove(dt, st.v || 0, st.fly ? 1 : 0); buddyTick(dt, T, st.v, st.steer, phase !== 'menu' && (st.air || st.glide || cheerT > 0));
   left.set(Math.cos(st.h), 0, -Math.sin(st.h));
   car.updateMatrixWorld();
   // ---- sparks, dust, flames ----

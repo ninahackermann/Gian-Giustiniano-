@@ -92,6 +92,7 @@ const T = {
   'buddy:biscotto': ['paw', '#fffaf0', '#eadfca', '#2a2731'],
   'pilota:coppia': ['heart', '#fff6e8', '#ffd9c0', '#ff7a5a', '#ffffff'],
   'pilota:mirtilla': ['nut', '#fff0f3', '#ffb6c8', '#e0a85a', '#a8702c'],
+  'cos:mirtilla': ['nut', '#fff0f3', '#ffb6c8', '#e0a85a', '#a8702c'],
   'kart:nocciolina': ['nut', '#fbeef2', '#d9b8c4', '#e0a85a', '#2a2731'],
   'buddy:nessuno': ['none', '#f7f3ea', '#e9e1cf'],
   // trails

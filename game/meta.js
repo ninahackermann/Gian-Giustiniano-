@@ -173,6 +173,7 @@ export const COS = [
   { id: 'diavoletta', name: 'Diavoletta in vernice', icon: '😈', cost: 0, lvl: 1 },
   { id: 'dama', name: 'Dama in nero', icon: '🌹', cost: 0, lvl: 1 },
   { id: 'mezzanotte', name: 'Rosa di Mezzanotte', cost: 0, lvl: 1 },
+  { id: 'mirtilla', name: 'Mirtilla', cost: 0, lvl: 1 }, // she sits beside Gabri; Biscotto in the wagon can come along or not (no effect on points)
 ];
 // cosplay for him (Gabri)
 export const COSM = [
@@ -205,9 +206,10 @@ export const PILOTS = [
   { id: 'coppia', name: 'Gabri e Lei', cost: 0, lvl: 1 },
   { id: 'mirtilla', name: 'Mirtilla', cost: 0, lvl: 1 },
 ];
-const kidDrives = () => P.pilota === 'mirtilla', buddyNow = () => kidDrives() && P.buddy === 'mirtilla' ? 'biscotto' : P.buddy;
+if (P.pilota === 'mirtilla') { P.cos = 'mirtilla'; P.pilota = 'coppia'; } // Mirtilla moved from the Pilota tab to the girls
+const kidDrives = () => false, herKid = () => P.cos === 'mirtilla', buddyNow = () => herKid() && P.buddy === 'mirtilla' ? 'biscotto' : P.buddy;
 function applyPilot() { applyCostume(); applyHair(); applyBuddy(); pairKart(); }
-function pairKart() { const k = LOOK_KART[kidDrives() ? 'mirtilla' : P.cosM], old = P.kart;
+function pairKart() { const k = LOOK_KART[P.cosM] || (herKid() ? LOOK_KART.mirtilla : null), old = P.kart;
   if (k && P.kart !== k) { if (!Object.values(LOOK_KART).includes(P.kart)) P.kart0 = P.kart; P.kart = k; } else if (!k && P.kart0) { P.kart = P.kart0; P.kart0 = ''; }
   if (P.kart !== old) applyKart(ok => toast(ok ? 'Kart: ' + KARTS.find(x => x.id === P.kart).name : 'Kart non caricato, riprova', ok ? undefined : '#c8443a')); }
 // name plate of the look being worn (tabs Lei and Lui)
@@ -232,17 +234,19 @@ export const BUDDIES = [
 export function applyBuddy(done) { setBuddy(BUDDIES.some(b => b.id === P.buddy) ? buddyNow() : 'mirtilla', done); }
 export function applyGlider(done) { setGlider(P.glider, done); }
 // hair colours for her and for him (free): one of the list or a colour of your own ('#rrggbb'); they stay with every costume
-export function applyHair() { setHair(passenger, P.hair); setHair(driver, kidDrives() ? 'originale' : P.hairM); }
+export function applyHair() { setHair(passenger, herKid() ? 'originale' : P.hair); setHair(driver, kidDrives() ? 'originale' : P.hairM); }
 // the greeting bubbles at the start: each one introduces the look chosen in the garage (no voice)
-export function greetings() { const n = (L, id, def) => { const c = L.find(x => x.id === id); return c && id !== def ? ', ' + c.name.charAt(0).toLowerCase() + c.name.slice(1) : ''; };
-  if (kidDrives()) return ['Ciao, sono Mirtilla!', 'Bau bau!'];
-  return ['Ciao, sono Gabri' + n(COSM, P.cosM, 'base') + '!', 'Ciao, sono il sergente McNugget' + n(COS, P.cos, 'calopsita') + '!']; }
+// every character introduces itself with its own name
+const SAY = { base: 'Gabri', comandante: 'il Comandante col mantello', impiegato: 'Capitan Brina', stregone: 'lo Stregone bendato', elfo: "l'Arciere elfico", laguna: "l'Agente Laguna",
+  calopsita: 'la Calopsita', maga: 'la Maghetta delle stelle', gattina: 'la Gattina arancione', piratessa: 'la Piratessa', kimono: 'la ragazza del Kimono dei fiori', fata: 'la Fata del bosco', astronauta: "l'Astronauta",
+  guerriera: 'la Guerriera con sciarpa rossa', monaca: 'la Monaca stregona', felina: 'la Ladra felina', diavoletta: 'la Diavoletta in vernice', dama: 'la Dama in nero', mezzanotte: 'Rosa di Mezzanotte', mirtilla: 'Mirtilla' };
+export function greetings() { return ['Ciao, sono ' + (SAY[P.cosM] || 'Gabri') + '!', 'Ciao, sono ' + (SAY[P.cos] || 'la Calopsita') + '!']; }
 export function applyCostume() { setPilot(kidDrives()); if (passenger && passenger.outfitG) wearCostume(passenger, COS.some(c => c.id === P.cos) ? P.cos : 'calopsita'); if (driver && driver.outfitG) wearCostume(driver, kidDrives() ? 'mirtilla' : COSM.some(c => c.id === P.cosM) ? P.cosM : 'base'); applyHat(); }
 const worn = [];
 export function applyHat() {
   for (const w of worn) w.parent && w.parent.remove(w); worn.length = 0;
   if (!P.hat || P.hat === 'nessuno') return;
-  for (const p of [driver, passenger]) { if (!p || !p.head || (p === passenger && ['maga', 'piratessa'].includes(P.cos))) continue; const h = buildHat(P.hat, 0.275); (h.userData.onTorso ? (p.body || p.torso) : p.head).add(h); toonAll(h); worn.push(h); }
+  for (const p of [driver, passenger]) { if (!p || !p.head || (p === passenger && ['maga', 'piratessa', 'mirtilla'].includes(P.cos))) continue; const h = buildHat(P.hat, 0.275); (h.userData.onTorso ? (p.body || p.torso) : p.head).add(h); toonAll(h); worn.push(h); }
 }
 export function applyPaint() {
   const p = PAINTS.find(x => x.id === P.paint) || PAINTS[0]; paint.color.setHex(p.col); paint.metalness = p.m; paint.roughness = p.r; paint.userData.rainbow = !!p.rainbow; paint.userData.own = !!p.own;
@@ -447,7 +451,7 @@ export function renderRouteInfo(sec, track) {
   const gs = [0, 1, 2].map(i => g >> i & 1 ? '🪶' : '▫️').join('');
   el.innerHTML = `<div class="row"><span>${ROUTE_NAME[key]} · record punti: ${P.best[key] ? fmtN(P.best[key]) : '—'}</span><span>${key === 's30' ? '🥚 Calopsite rare ' + Object.keys(P.rare).length + '/6' : "Piume d'oro " + gs}</span></div><ul>${L.map(m => `<li>🎯 ${mTxt(m)} <em>+${mReward(m)}🪶</em></li>`).join('')}</ul>`;
 }
-let gTab = 'pilota'; export const garageTab = () => gTab;
+let gTab = 'cos'; export const garageTab = () => gTab;
 const HAIR0 = { hair: '#120f1a', hairm: '#ffb92e' }, cssTones = h => h.c ? 'linear-gradient(180deg,' + [h.c[2], h.c[1], h.c[0]].join(',') + ')' : '';
 function renderHair() {
   const key = gTab === 'hair' ? 'hair' : 'hairM', cur = P[key], own = /^#/.test(cur), set = v => { P[key] = v; applyHair(); };
@@ -457,22 +461,25 @@ function renderHair() {
   for (const b of $('gGrid').querySelectorAll('button')) b.onclick = () => { if (b.dataset.id === 'mio') { pick.click(); return; } set(b.dataset.id); save(); const y = $('gGrid').scrollTop; renderGarage(); $('gGrid').scrollTop = y; };
 }
 export function renderGarage() {
-  for (const t of ['cos', 'cosm', 'hair', 'hairm']) { const b = document.querySelector(`#s4 .tabs button[data-tab="${t}"]`); if (b) b.hidden = kidDrives(); } // looks of the couple: only when they drive
-  const items = gTab === 'pilota' ? PILOTS : gTab === 'buddy' ? (kidDrives() ? BUDDIES.slice(1) : BUDDIES) : gTab === 'glider' ? GLIDERS : gTab === 'kart' ? KARTS : gTab === 'paint' ? PAINTS : gTab === 'hat' ? HATS : gTab === 'cos' ? COS : gTab === 'cosm' ? COSM : TRAILS, sel = gTab === 'pilota' ? P.pilota : gTab === 'buddy' ? buddyNow() : gTab === 'glider' ? P.glider : gTab === 'kart' ? P.kart : gTab === 'paint' ? P.paint : gTab === 'hat' ? P.hat : gTab === 'cos' ? P.cos : gTab === 'cosm' ? P.cosM : P.trail;
+  { const b = document.querySelector('#s4 .tabs button[data-tab="hair"]'); if (b) b.hidden = herKid(); if (herKid() && gTab === 'hair') gTab = 'cos'; } // looks of the couple: only when they drive
+  const items = gTab === 'pilota' ? PILOTS : gTab === 'buddy' ? (herKid() ? BUDDIES.slice(1) : BUDDIES) : gTab === 'glider' ? GLIDERS : gTab === 'kart' ? KARTS : gTab === 'paint' ? PAINTS : gTab === 'hat' ? HATS : gTab === 'cos' ? COS : gTab === 'cosm' ? COSM : TRAILS, sel = gTab === 'pilota' ? P.pilota : gTab === 'buddy' ? buddyNow() : gTab === 'glider' ? P.glider : gTab === 'kart' ? P.kart : gTab === 'paint' ? P.paint : gTab === 'hat' ? P.hat : gTab === 'cos' ? P.cos : gTab === 'cosm' ? P.cosM : P.trail;
   $('gPiume').textContent = 'Piume ' + fmtN(P.piume) + ' · Livello ' + P.lvl;
   for (const b of document.querySelectorAll('#s4 .tabs button')) b.classList.toggle('sel', b.dataset.tab === gTab);
   renderPlate();
   if (gTab === 'hair' || gTab === 'hairm') { renderHair(); return; }
-  $('gGrid').innerHTML = items.map(it => { const own = P.owned.includes(gTab + ':' + it.id) || it.cost === 0, lock = P.lvl < it.lvl;
+  const dog = gTab === 'cos' && herKid() ? `<button data-dog="biscotto" class="tile dogT ${buddyNow() !== 'nessuno' ? 'sel' : ''}" style="background:${tileBg('buddy', 'biscotto')}"><span>Con Biscotto</span><small>${buddyNow() !== 'nessuno' ? 'In uso' : 'Tocca per usare'}</small></button>` +
+    `<button data-dog="nessuno" class="tile dogT ${buddyNow() === 'nessuno' ? 'sel' : ''}" style="background:${tileBg('buddy', 'nessuno')}"><span>Senza Biscotto</span><small>${buddyNow() === 'nessuno' ? 'In uso' : 'Tocca per usare'}</small></button>` : '';
+  $('gGrid').innerHTML = dog + items.map(it => { const own = P.owned.includes(gTab + ':' + it.id) || it.cost === 0, lock = P.lvl < it.lvl;
     // no emoji: the name over a themed pattern; paints show the glossy colour itself
     const hex = gTab === 'paint' && !it.rainbow && !it.own ? '#' + it.col.toString(16).padStart(6, '0') : '', dark = hex && C3(hex).getHSL({}).l < 0.42;
     const bg = gTab === 'paint' && !it.own ? (it.rainbow ? 'linear-gradient(135deg,#ff5a5a,#ffa83a,#ffe14a,#5ad66a,#4aa8ff,#9a6aff)' : `radial-gradient(120% 80% at 30% 10%, rgba(255,255,255,.75), rgba(255,255,255,0) 45%), linear-gradient(160deg, ${hex}, ${hex})`) : tileBg(gTab, it.id);
     return `<button data-id="${it.id}" class="tile ${it.id === sel ? 'sel' : ''} ${!own ? 'lock' : ''} ${dark ? 'dark' : ''}" style="background:${bg}"><span>${it.name}</span><small>${own ? (it.id === sel ? 'In uso' : 'Tocca per usare') : lock ? 'Livello ' + it.lvl : it.cost + ' piume'}</small></button>`; }).join('');
-  for (const b of $('gGrid').querySelectorAll('button')) b.onclick = () => {
+  for (const b of $('gGrid').querySelectorAll('button[data-dog]')) b.onclick = () => { P.buddy = b.dataset.dog; applyBuddy(); save(); renderGarage(); garageHook && garageHook('buddy'); };
+  for (const b of $('gGrid').querySelectorAll('button[data-id]')) b.onclick = () => {
     const it = items.find(x => x.id === b.dataset.id), tag = gTab + ':' + it.id, own = P.owned.includes(tag) || it.cost === 0;
     if (!own) { if (P.lvl < it.lvl) { toast('Si sblocca al livello ' + it.lvl, '#c8443a'); return; } if (P.piume < it.cost) { toast('Servono ancora ' + (it.cost - P.piume) + ' 🪶', '#c8443a'); return; }
       P.piume -= it.cost; P.owned.push(tag); P.stats.buys++; checkAch(); toast('Sbloccato: ' + it.name + '!'); }
-    if (gTab === 'pilota') { P.pilota = it.id; applyPilot(); } else if (gTab === 'buddy') { P.buddy = it.id; applyBuddy(ok => { if (!ok) toast('Vagoncino non caricato, riprova', '#c8443a'); }); } else if (gTab === 'glider') { P.glider = it.id; applyGlider(ok => { if (!ok) toast('Deltaplano non caricato, riprova', '#c8443a'); }); } else if (gTab === 'kart') { P.kart = it.id; P.kart0 = ''; applyKart(ok => { if (!ok) toast('Kart non caricato, riprova', '#c8443a'); }); } else if (gTab === 'paint') { P.paint = it.id; applyPaint(); } else if (gTab === 'hat') { P.hat = it.id; applyHat(); } else if (gTab === 'cos') { P.cos = it.id; applyCostume(); } else if (gTab === 'cosm') { P.cosM = it.id; applyCostume(); pairKart(); } else P.trail = it.id;
+    if (gTab === 'pilota') { P.pilota = it.id; applyPilot(); } else if (gTab === 'buddy') { P.buddy = it.id; applyBuddy(ok => { if (!ok) toast('Vagoncino non caricato, riprova', '#c8443a'); }); } else if (gTab === 'glider') { P.glider = it.id; applyGlider(ok => { if (!ok) toast('Deltaplano non caricato, riprova', '#c8443a'); }); } else if (gTab === 'kart') { P.kart = it.id; P.kart0 = ''; applyKart(ok => { if (!ok) toast('Kart non caricato, riprova', '#c8443a'); }); } else if (gTab === 'paint') { P.paint = it.id; applyPaint(); } else if (gTab === 'hat') { P.hat = it.id; applyHat(); } else if (gTab === 'cos') { P.cos = it.id; applyCostume(); applyHair(); applyBuddy(); pairKart(); } else if (gTab === 'cosm') { P.cosM = it.id; applyCostume(); pairKart(); } else P.trail = it.id;
     save(); renderGarage(); garageHook && garageHook(gTab);
   };
 }

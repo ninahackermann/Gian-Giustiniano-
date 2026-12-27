@@ -90,8 +90,7 @@ $('go').onclick = () => {
 let introT = 0;
 function updateIntro(dt) {
   introT += dt;
-  if (introT >= 1.9 && introT < 3 && !greet) { greet = { t: 0 }; turnState = { t: 0, dur: 2.9 }; sayAloud('Ciao... sono Gabri.', 'm'); }
-  if (greet && greet.t >= 2.8 && !greet.said) { greet.said = true; sayAloud('Ciao... sono il sergente Mecnàgghet.', 'f'); }
+  if (introT >= 1.9 && introT < 3 && !greet) { greet = { t: 0 }; turnState = { t: 0, dur: 2.9 }; const [d, p] = meta.greetings(); $('sayD').textContent = d; $('sayP').textContent = p; } // written greetings only, no voice
   if (introT >= 8.2) { greet = null; $('sayD').style.opacity = $('sayP').style.opacity = 0; startCount(); }
 }
 function startCount() {
@@ -496,7 +495,8 @@ function throwEgg(dir, aim = 0, red = false) {
   const m = new THREE.Mesh(eggGeo, red ? redEggMat : eggMat); m.castShadow = true; m.scale.setScalar(1.3); scene.add(m);
   let target = null;
   if (red && dir > 0) { const ah = bots.filter(b => b.on && b.gap > 0).sort((a, c) => a.gap - c.gap); target = ah[0] || null; }
-  eggs.push({ m, s: st.s + dir * 3, u: st.u, uV: aim * 9, v: dir > 0 ? Math.max(st.v, 30) + 30 : Math.max(2, st.v - 30), y: 1.4, vy: 3, life: red ? 9 : 7, dir, target, red, trail: 0 });
+  eggs.push({ m, s: st.s + dir * 3, u: st.u, uV: red ? 0 : clamp(st.uv * 1.2, -12, 12), // the white egg flies the way the car points; no aiming with the finger
+    v: dir > 0 ? Math.max(st.v, 30) + 30 : Math.max(2, st.v - 30), y: 1.4, vy: 3, life: red ? 9 : 7, dir, target, red, trail: 0 });
   beep(500, 1300, 0.18, 0.06, 'triangle'); cheerT = 1;
 }
 // a big "COLPITA!" bubble over a racer that was hit
@@ -536,7 +536,7 @@ function updateEggs(dt) {
         e.life = 0; }
     }
     if (e.target && e.target.on) { // red egg: speed up to catch its target and steer onto its lane
-      const t = e.target; e.v = lerp(e.v, Math.max(t.v + 22, 50), 1 - Math.exp(-dt * 2)); e.uV = clamp((t.u - e.u) * 4, -14, 14);
+      const t = e.target; e.v = lerp(e.v, Math.max(t.v + 26, 55), 1 - Math.exp(-dt * 2.5)); e.uV = clamp((t.u - e.u) * 6, -20, 20); e.life = Math.max(e.life, 1); // it never gives up until it hits
     }
     e.s += e.v * dt; e.u += e.uV * dt;
     const lim = ROAD_HW - 0.6; if (Math.abs(e.u) > lim) { e.u = Math.sign(e.u) * lim; e.uV = -e.uV * 0.9; beep(700, 500, 0.05, 0.03, 'square'); } // bounce off the barriers
@@ -545,7 +545,8 @@ function updateEggs(dt) {
     if (e.red && Math.random() < 0.5) emit(e.m.position, new THREE.Vector3((Math.random() - .5), 0.6, (Math.random() - .5)), 0xff6a5a, 0.35, 0.4, true, 0, true);
     for (const b of bots) {
       if (e.atMe) break;
-      if (!b.on || b.hit > 0 || Math.abs(b.s - e.s) > 3.4 || Math.abs(b.u - e.u) > 2.7) continue;
+      const sure = e.target === b && Math.abs(b.s - e.s) < 4; // the red egg always gets the one it chases
+      if (!b.on || b.hit > 0 || !sure && (Math.abs(b.s - e.s) > 3.4 || Math.abs(b.u - e.u) > 2.7)) continue;
       meta.ev('hit'); b.hit = 1.6; b.stun = 2; b.slow = 3; b.mad = 3; squawk(true); flash('Colpita! ' + b.def.icon + ' ' + b.def.name + '  +3 🌾', '#ffd23f'); cheerT = 2; hitPop(b); st.shake = 0.2;
       for (let k = 0; k < 3; k++) setTimeout(() => collectMillet(carW.clone().add(new THREE.Vector3(0, 1.5, 0))), 300 + k * 150);
       for (let k = 0; k < 18; k++) emit(e.m.position, new THREE.Vector3((Math.random() - .5) * 6, 2 + Math.random() * 5, (Math.random() - .5) * 6), k % 2 ? 0xffb300 : 0xfff3c4, 0.9, 1.0, false, 14);
@@ -1439,7 +1440,7 @@ function frame(now) {
     hudT($('km'), 'textContent', VOLO() && phase === 'finish' ? (volFell ? '' : '🪂 ' + (volRes ? volRes.dist : 0) + ' m') : VOLO() && phase === 'race' ? '🪂 ' + Math.round(Math.max(0, st.s - volS0)) + ' m · 🪙 ' + volCoins : left > 0 ? (left / 1000).toFixed(1).replace('.', ',') + ' km al nido' : 'Arrivato!');
     const kp = (k * 100).toFixed(1) + '%'; hudT($('fill').style, 'width', kp); hudT($('pcar').style, 'left', kp);
     hudT($('time'), 'textContent', fmt(raceT)); drawMap(dt);
-    { const emp = slots.every(x => !x) && roll <= 0 && frenzyT <= 0; if (emp !== slotsEmpty) { slotsEmpty = emp; $('slots').classList.toggle('empty', emp); } }
+    { const emp = slots.every(x => !x) && roll <= 0 && frenzyT <= 0; if (emp !== slotsEmpty) { slotsEmpty = emp; $('slots').classList.toggle('empty', emp); } $('slots').classList.toggle('rolling', roll > 0 || frenzyT > 0); }
   }
   renderer.render(scene, camera);
 }

@@ -192,6 +192,9 @@ export const KARTS = [
 export function applyKart(done) { setKart(KARTS.some(k => k.id === P.kart) ? P.kart : 'spider', done); }
 // hair colours for her and for him (free): one of the list or a colour of your own ('#rrggbb'); they stay with every costume
 export function applyHair() { setHair(passenger, P.hair); setHair(driver, P.hairM); }
+// the greeting bubbles at the start: each one introduces the look chosen in the garage (no voice)
+export function greetings() { const n = (L, id, def) => { const c = L.find(x => x.id === id); return c && id !== def ? ', ' + c.name.charAt(0).toLowerCase() + c.name.slice(1) : ''; };
+  return ['Ciao, sono Gabri' + n(COSM, P.cosM, 'base') + '!', 'Ciao, sono il sergente McNugget' + n(COS, P.cos, 'calopsita') + '!']; }
 export function applyCostume() { if (passenger && passenger.outfitG) wearCostume(passenger, COS.some(c => c.id === P.cos) ? P.cos : 'calopsita'); if (driver && driver.outfitG) wearCostume(driver, COSM.some(c => c.id === P.cosM) ? P.cosM : 'base'); applyHat(); }
 const worn = [];
 export function applyHat() {

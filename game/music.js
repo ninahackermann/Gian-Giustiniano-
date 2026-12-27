@@ -17,9 +17,17 @@ const SONGS = {
   pirate: { bpm: 132, root: 50, prog: [[0, 3, 7], [-2, 2, 5], [-4, 0, 3], [-5, -1, 2]], seed: 64, lead: 'accordion', groove: 'polka', swing: 0, scale: [0, 2, 3, 5, 7, 8, 10] },
   magic: { bpm: 108, root: 57, prog: [[0, 4, 7, 11], [-3, 0, 4, 7], [5, 9, 12, 16], [7, 11, 14, 17]], seed: 88, lead: 'celesta', groove: 'house', swing: 0.06 },
   kimono: { bpm: 112, root: 52, prog: [[0, 3, 7], [1, 5, 8], [-2, 2, 5], [0, 3, 7]], seed: 36, lead: 'koto', groove: 'house', swing: 0, scale: [0, 1, 5, 7, 8] },
+  tango: { bpm: 118, root: 50, prog: [[0, 3, 7], [0, 3, 7], [-5, -1, 2], [-5, -1, 2]], seed: 19, lead: 'accordion', groove: 'tango', swing: 0, scale: [0, 2, 3, 5, 7, 8, 11] },
+  space: { bpm: 120, root: 52, prog: [[0, 4, 7, 11], [-3, 0, 4, 7], [-7, -3, 0, 4], [-5, -1, 2, 5]], seed: 44, lead: 'synth', groove: 'house', swing: 0 },
+  hero: { bpm: 128, root: 50, prog: [[0, 4, 7], [-2, 2, 5], [-4, 0, 3], [-2, 2, 5]], seed: 71, lead: 'brass', groove: 'march', swing: 0 },
+  mystic: { bpm: 100, root: 52, prog: [[0, 3, 7], [-4, 0, 3], [-7, -3, 0], [-1, 2, 5]], seed: 23, lead: 'celesta', groove: 'chill', swing: 0.08, scale: [0, 2, 3, 5, 7, 8, 11] },
+  celtic: { bpm: 134, root: 55, prog: [[0, 4, 7], [-2, 2, 5], [0, 4, 7], [5, 9, 12]], seed: 52, lead: 'whistle', groove: 'polka', swing: 0, scale: [0, 2, 4, 5, 7, 9, 10] },
+  cute: { bpm: 126, root: 60, prog: [[0, 4, 7], [9, 12, 16], [5, 9, 12], [7, 11, 14]], seed: 11, lead: 'marimba', groove: 'house', swing: 0.1 },
+  funky: { bpm: 112, root: 52, prog: [[0, 3, 7, 10], [0, 3, 7, 10], [5, 9, 12, 15], [3, 7, 10, 14]], seed: 66, lead: 'twang', groove: 'reggaeton', swing: 0.06 },
+  lounge: { bpm: 116, root: 53, prog: [[2, 5, 9, 12], [7, 11, 14, 17], [0, 4, 7, 11], [9, 12, 16, 19]], seed: 39, lead: 'vibes', groove: 'chill', swing: 0.1 },
   sad: { bpm: 72, root: 50, prog: [[0, 3, 7], [-4, 0, 3], [-7, -3, 0], [-5, -1, 2]], seed: 3, lead: 'marimba', groove: 'none', swing: 0 },
 };
-const RACE = ['race1', 'race2', 'race3'], THEMES = { spy: ['spy1', 'spy2', 'spy3'], pirate: ['pirate'], magic: ['magic'], kimono: ['kimono'] };
+const RACE = ['race1', 'race2', 'race3'], THEMES = { spy: ['spy1', 'spy2', 'spy3'], pirate: ['pirate'], magic: ['magic'], kimono: ['kimono'], tango: ['tango'], space: ['space'], hero: ['hero'], mystic: ['mystic'], celtic: ['celtic'], cute: ['cute'], funky: ['funky'], lounge: ['lounge', 'spy1'] };
 const PENTA_MAJ = [0, 2, 4, 7, 9], PENTA_MIN = [0, 3, 5, 7, 10];
 const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
 
@@ -89,6 +97,9 @@ export function createMusic(AC, out) {
       o.connect(fl); fl.connect(g); g.connect(dry); g.connect(dl); dl.connect(fb); fb.connect(dl); fb.connect(send); o.start(t); o.stop(t + 0.9 + dur); }
     else if (kind === 'accordion') { const fl = AC.createBiquadFilter(), g = AC.createGain(); fl.type = 'lowpass'; fl.frequency.value = 2200; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.07, t + 0.03); g.gain.setValueAtTime(0.06, t + Math.max(0.04, dur - 0.03)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.06);
       fl.connect(g); g.connect(dry); g.connect(send); for (const d of [-12, 0, 12]) { const o = AC.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = d; o.connect(fl); o.start(t); o.stop(t + dur + 0.1); } }
+    else if (kind === 'synth') { const o = AC.createOscillator(), fl = AC.createBiquadFilter(), g = AC.createGain(), lf = AC.createOscillator(), lg = AC.createGain(); o.type = 'square'; o.frequency.value = f; lf.frequency.value = 5; lg.gain.value = f * 0.008; lf.connect(lg); lg.connect(o.frequency); fl.type = 'lowpass'; fl.frequency.value = 1800; env(g, t, 0.01, 0.07, 0.25 + dur); o.connect(fl); fl.connect(g); g.connect(dry); g.connect(send); o.start(t); lf.start(t); o.stop(t + dur + 0.4); lf.stop(t + dur + 0.4); }
+    else if (kind === 'brass') { const fl = AC.createBiquadFilter(), g = AC.createGain(); fl.type = 'lowpass'; fl.Q.value = 1.5; fl.frequency.setValueAtTime(900, t); fl.frequency.linearRampToValueAtTime(3200, t + 0.06); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.08, t + 0.04); g.gain.setValueAtTime(0.07, t + Math.max(0.05, dur - 0.04)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.12);
+      fl.connect(g); g.connect(dry); g.connect(send); for (const d of [-6, 6]) { const o = AC.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = d; o.connect(fl); o.start(t); o.stop(t + dur + 0.15); } }
     else if (kind === 'celesta') { voice('sine', f * 2, t, 0.7, 0.13, dry); voice('sine', f * 4, t, 0.25, 0.04, send); voice('triangle', f * 2, t, 0.5, 0.04, send); }
     else if (kind === 'koto') { const o = AC.createOscillator(), fl = AC.createBiquadFilter(), g = AC.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f * 1.02, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.06); fl.type = 'lowpass'; fl.Q.value = 6; fl.frequency.setValueAtTime(3200, t); fl.frequency.exponentialRampToValueAtTime(400, t + 0.5); env(g, t, 0.002, 0.13, 0.6); o.connect(fl); fl.connect(g); g.connect(dry); g.connect(send); o.start(t); o.stop(t + 0.7); }
     else { const o = AC.createOscillator(), g = AC.createGain(), lf = AC.createOscillator(), lg = AC.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(f * 0.97, t); o.frequency.linearRampToValueAtTime(f, t + 0.04); lf.frequency.value = 6; lg.gain.value = f * 0.012; lf.connect(lg); lg.connect(o.frequency); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.14, t + 0.02); g.gain.setValueAtTime(0.14, t + Math.max(0.03, dur - 0.05)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.08); o.connect(g); g.connect(dry); g.connect(send); o.start(t); lf.start(t); o.stop(t + dur + 0.1); lf.stop(t + dur + 0.1); }
@@ -102,15 +113,19 @@ export function createMusic(AC, out) {
     else if (g === 'reggaeton') { if (i === 0 || i === 8) kick(t); if (i === 3 || i === 6 || i === 11 || i === 14) clap(t); if (i % 2 === 0) hat(t, false); if (i % 4 === 2) shaker(t); }
     else if (g === 'chill') { if (i === 0 || i === 10) kick(t, 0.7); if (i === 4 || i === 12) nz(t, 0.1, 0.18, 'bandpass', 2000, 1, true); if (i % 2 === 0) shaker(t); }
     if (g === 'swing' || g === 'surf') { spyStep(s, t, spb, bar, i, ch, root, g); return; }
+    if (g === 'march') { if (i % 8 === 0) kick(t); if (i === 4 || i === 12 || (bar % 2 && i >= 13)) brush(t, 1.3); if (i % 2 === 0) hat(t, false); }
+    if (g === 'tango') { if (i === 0 || i === 6 || i === 8) { kick(t, 0.6); stab(ch.map(c => mtof(root + c)), t, 0.045); } if (i === 12) brush(t, 1.2); if (i === 15 && bar % 2) stab(ch.map(c => mtof(root + c + 12)), t, 0.035); }
     if (g === 'polka') { if (i % 8 === 0) kick(t); if (i % 8 === 4) { clap(t); for (const c of ch) pluck(mtof(root + c + 12), t, 0.05); } if (i % 4 === 2) hat(t, false); }
     if (fill && g !== 'none' && i % 2 === 1) clap(t);
     // bass: root on the beat, octave bounce
-    if (g === 'polka') { if (i % 8 === 0) bass(mtof(root - 24 + ch[0]), t, spb * 2.5); else if (i % 8 === 4) bass(mtof(root - 24 + ch[2]), t, spb * 2); }
+    if (g === 'tango') { if (i === 0 || i === 6 || i === 8 || i === 12) bass(mtof(root - 24 + ch[i === 12 ? 2 : 0]), t, spb * 2); }
+    else if (g === 'march') { if (i % 4 === 0) bass(mtof(root - 24 + ch[(i >> 2) % 2 ? 2 : 0]), t, spb * 2.5); if (i % 8 === 4) for (const c of ch) pluck(mtof(root + c + 12), t, 0.04); }
+    else if (g === 'polka') { if (i % 8 === 0) bass(mtof(root - 24 + ch[0]), t, spb * 2.5); else if (i % 8 === 4) bass(mtof(root - 24 + ch[2]), t, spb * 2); }
     else if (g !== 'none') { const pat = g === 'reggaeton' ? [0, 3, 6, 8, 11, 14] : [0, 3, 6, 10, 12]; if (pat.includes(i)) bass(mtof(root - 24 + ch[0] + (i === 6 || i === 14 ? 12 : 0)), t, spb * 1.6); }
     else if (i === 0) bass(mtof(root - 24 + ch[0]), t, spb * 14);
     // offbeat plucky chords, or a soft pad for slow songs
     if (g === 'none' || g === 'chill') { if (i === 0) for (const c of ch) pad(mtof(root + c), t, spb * 16, 0.05); if (g === 'chill' && (i === 6 || i === 14)) for (const c of ch) pluck(mtof(root + 12 + c), t, 0.035); }
-    else if (i % 4 === 2 || (g === 'reggaeton' && i === 15)) for (const c of ch) pluck(mtof(root + c + 12), t, 0.045);
+    else if (g !== 'tango' && (i % 4 === 2 || (g === 'reggaeton' && i === 15))) for (const c of ch) pluck(mtof(root + c + 12), t, 0.045);
     // lead hook (rests on the first pass so the song builds up)
     const nb = mel[bar % 16][i]; if (nb && (bar >= 4 || song.groove === 'none' || song.groove === 'chill')) lead(song.lead, mtof(root + 12 + nb.n), t, spb * nb.len);
     // sparkle arpeggio when the energy is high (frenzy)

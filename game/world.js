@@ -106,9 +106,10 @@ export const roadMat = new THREE.MeshStandardMaterial({ map: roadTex, normalMap:
 // under the sea the asphalt gives way to rippled sand (blended per vertex)
 roadMat.onBeforeCompile = sh => {
   sh.uniforms.tS = { value: sandTex };
-  sh.vertexShader = 'attribute float sandK; varying float vSand; varying vec2 vRw;\n' + sh.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\n vSand = sandK; vRw = position.xz;');
-  sh.fragmentShader = 'uniform sampler2D tS; varying float vSand; varying vec2 vRw;\n' + sh.fragmentShader.replace('#include <map_fragment>',
-    '#include <map_fragment>\n vec3 sd = texture2D(tS, vRw * 0.09).rgb * (0.92 + 0.08 * sin(vRw.x * 1.7 + vRw.y * 1.3)); diffuseColor.rgb = mix(diffuseColor.rgb, sd * vec3(1.0, 0.96, 0.86), vSand);');
+  sh.vertexShader = 'attribute float sandK; varying float vSand; varying vec2 vRw; varying float vRy; varying float vRu;\n' + sh.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\n vSand = sandK; vRw = position.xz; vRy = position.y; vRu = uv.x;');
+  // under the sea the path is a darker wet-sand track with pale edge lines, so it stands out from the light sea floor
+  sh.fragmentShader = 'uniform sampler2D tS; varying float vSand; varying vec2 vRw; varying float vRy; varying float vRu;\n' + sh.fragmentShader.replace('#include <map_fragment>',
+    '#include <map_fragment>\n vec3 sd = texture2D(tS, vRw * 0.09).rgb * (0.92 + 0.08 * sin(vRw.x * 1.7 + vRw.y * 1.3)); float deep = smoothstep(-0.2, -1.4, vRy); float eD = min(vRu, 1.0 - vRu), edge = smoothstep(0.12, 0.085, eD) * smoothstep(0.0, 0.02, eD) + smoothstep(0.03, 0.0, eD) * 0.6;\n vec3 wet = mix(sd * vec3(0.42, 0.37, 0.34), vec3(1.25, 1.2, 1.05), clamp(edge, 0.0, 1.0));\n diffuseColor.rgb = mix(diffuseColor.rgb, mix(sd * vec3(1.0, 0.96, 0.86), wet, deep), vSand);');
 };
 export const terrainMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 });
 terrainMat.onBeforeCompile = sh => {

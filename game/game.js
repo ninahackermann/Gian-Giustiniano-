@@ -1,10 +1,12 @@
 import * as THREE from 'three';
-import { ROAD_HW, isMobile, $, lerp, clamp, sstep, renderer, scene, camera, DS, pathAt, worldAt, project, roadY, heightAt, groundAt, chasmK, chasmChunk, CHASM, seaDip, THEME, setTheme, inTunnel, setVoid, voidK, VOID_TOP, ROMA_L, GFX } from './core.js';
+import { ROAD_HW, isMobile, $, lerp, clamp, sstep, renderer, scene, camera, DS, pathAt, worldAt, project, roadY, heightAt, groundAt, chasmK, chasmChunk, CHASM, seaDip, THEME, setTheme, inTunnel, setVoid, voidK, VOID_TOP, ROMA_L, GFX, isStrada, setPad } from './core.js';
 import { isolaLoad, isolaReady, isolaGoal } from './isola.js';
-import { chunks, CH, buildChunk, buildChunkSteps, boats, foamMat, water, floor, sky, clouds, sun, sunDir, waterU, swayU, applyTime, applyTimeK, TIMES, farHills, applyTheme } from './world.js';
+import { chunks, CH, buildChunk, buildChunkSteps, boats, foamMat, water, floor, sky, clouds, sun, sunDir, waterU, swayU, applyTime, applyTimeK, TIMES, farHills, applyTheme, floorY } from './world.js';
 import { createMusic } from './music.js';
 import { romaLayout, romaLoad, romaReady } from './roma.js';
 import * as meta from './meta.js';
+import { STEER_MAX, LEAN_MAX } from './ruote.js';
+import { carU, timeU, air, airTick } from './strade.js';
 import { dogHead, kartTick, buddyTick, sidecar, LEG_H, loadCharacterModels, bake, poseLegs, chick, plumpCockatiel, cockatiel, RARE_BIRDS, car, body, wheels, steeringWheel, flames, driver, passenger, poseArms, birds, dolphins, emit, updateParts, makeMillet, makePad, padTex, paint, boxMat, makeBox, makeGoal, makeNest, extraBirds, makeRamp, RAMP, rampTex, makeRival, makeGlider, glideTex, dolphin, makeBot } from './actors.js';
 
 const showErr = m => { const e = $('err'); e.style.display = 'block'; e.textContent = 'Errore: ' + m; };
@@ -19,12 +21,14 @@ let musicOn = localStorage.getItem('pulli_mus') !== '0', sfxOn = localStorage.ge
 function silentWav() { const n = 4410, b = new ArrayBuffer(44 + n * 2), v = new DataView(b), w = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
   w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 44100, true); v.setUint32(28, 88200, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
   return URL.createObjectURL(new Blob([b], { type: 'audio/wav' })); }
+// the song follows who is in the car; with nobody special, it follows the landscape
+const songOf = () => meta.musicTheme() || ({ citta: 'space', deserto: 'mystic', neve: 'magic', vulcano: 'hero' })[THEME] || '';
 function unlockAudio() {
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
   if (!silentEl) { try { silentEl = new Audio(silentWav()); silentEl.loop = true; silentEl.setAttribute('playsinline', ''); silentEl.volume = 0.01; } catch (e) {} }
   if (silentEl && silentEl.paused) silentEl.play().catch(() => {});
   initAudio(); if (AC && AC.state !== 'running') AC.resume().catch(() => {});
-  if (music && !music.name) music.play(phase === 'menu' ? 'menu' : 'race', meta.musicTheme());
+  if (music && !music.name) music.play(phase === 'menu' ? 'menu' : 'race', songOf());
 }
 for (const ev of ['pointerdown', 'touchend', 'keydown', 'click']) addEventListener(ev, unlockAudio, { capture: true });
 document.addEventListener('visibilitychange', () => { if (!AC) return; if (document.hidden) AC.suspend(); else AC.resume(); });
@@ -60,8 +64,8 @@ let timeIdx = 0, camMode = 0, started = false;
 const CAMS = ['Dietro', 'Frontale', 'Laterale', 'Calopsita'];
 const cycleCam = () => { camMode = (camMode + 1) % CAMS.length; flash('Visuale: ' + CAMS[camMode], '#ffffff'); };
 const cycleTime = () => {}; let dayK = 0, dayKShown = -1; // the day goes by on its own: morning at the start, sunset over the sea at the nest
-const toggleSound = () => { soundOn = !soundOn; localStorage.setItem('pulli_snd', soundOn ? '1' : '0'); $('bSnd').textContent = soundOn ? '🔊' : '🔇'; $('sndHome').classList.toggle('off', !soundOn); unlockAudio(); if (eng) eng.master.gain.value = soundOn ? 0.5 : 0; flash(soundOn ? 'Audio acceso' : 'Audio spento', '#ffffff'); };
-$('bSnd').textContent = soundOn ? '🔊' : '🔇'; $('sndHome').classList.toggle('off', !soundOn);
+const toggleSound = () => { soundOn = !soundOn; localStorage.setItem('pulli_snd', soundOn ? '1' : '0'); $('bSnd').classList.toggle('mute', !soundOn); $('sndHome').classList.toggle('off', !soundOn); unlockAudio(); if (eng) eng.master.gain.value = soundOn ? 0.5 : 0; flash(soundOn ? 'Audio acceso' : 'Audio spento', '#ffffff'); };
+$('bSnd').classList.toggle('mute', !soundOn); $('sndHome').classList.toggle('off', !soundOn);
 $('sndHome').onclick = e => { e.stopPropagation(); toggleSound(); };
 // ---- Impostazioni ----
 function renderSettings() {
@@ -111,7 +115,7 @@ function startCount() {
   phase = 'count'; countT = 0; lastNum = -1; holdFrom = -1; Object.assign(rk, { prev: holdingStart(), start: -1, rel: -1, pending: false });
   $('countWrap').classList.add('show');
   $('countTip').textContent = isMobile ? 'Tieni premuto dal 2 e lascia sull\'1 per la partenza a razzo!' : 'Tieni premuto Spazio (o ↑) dal 2 e lascia sull\'1!';
-  if (music) music.play('race', meta.musicTheme()); turnTimer = 12; pTurnTimer = 16;
+  if (music) music.play('race', songOf()); turnTimer = 12; pTurnTimer = 16;
 }
 let manual = false;
 // Rocket start (the rules asked for):
@@ -621,21 +625,22 @@ function seaCamera() {
     underwater = uw;
     if (uw) { fogKeep.col.copy(scene.fog.color); fogKeep.d = scene.fog.density; scene.fog.color.copy(UW_COL); scene.fog.density = 0.028; scene.background = UW_COL; }
     else { scene.fog.color.copy(fogKeep.col); scene.fog.density = fogKeep.d; scene.background = null; }
-    sky.visible = !uw; for (const c of clouds) c.visible = !uw;
+    sky.visible = !uw; for (const c of clouds) c.visible = !uw && !isStrada();
     if (eng && eng.uwLP) eng.uwLP.frequency.setTargetAtTime(uw ? 650 : 20000, AC.currentTime, 0.15);
   }
 }
 
 // ---------- goal: the cockatiel nest at a chosen distance ----------
 const AVG = 36; // m/s of a good run, so the chosen minutes match a clean race // a saved 120 (old Rome 2:00) becomes 90
-let goalLen = 3600, goalSec = (v => v === 120 ? 90 : [30, 60, 90, 100].includes(v) ? v : 100)(+localStorage.getItem('pulli_sec')), sGoal = 0, goal = null, nest = null, raceT = 0, finishT = 0, birdsHome = false, expMillet = 100, fin = null;
+let goalLen = 3600, goalSec = (v => v === 120 ? 90 : [30, 60, 90, 95, 96, 97, 98, 100].includes(v) ? v : 100)(+localStorage.getItem('pulli_sec')), sGoal = 0, goal = null, nest = null, raceT = 0, finishT = 0, birdsHome = false, expMillet = 100, fin = null;
 const fmt = t => { const m = Math.floor(t / 60), s = t - m * 60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(1); };
 function bestOf(sec) { return +localStorage.getItem('pulli_best_' + sec) || 0; }
 // stars come from the millet brought to the mother cockatiel (about ten spikes lie on every 160 m of road)
 const starsFor = n => { const r = n / expMillet; return r >= 0.6 ? 5 : r >= 0.45 ? 4 : r >= 0.3 ? 3 : r >= 0.15 ? 2 : 1; };
 const starStr = k => '★'.repeat(k) + '☆'.repeat(5 - k);
 function renderStars() { $('seedStars').textContent = starStr(starsFor(st.seeds)); }
-function renderDist() { meta.renderRouteInfo(goalSec, goalSec === 90 ? 'roma' : 'coast'); for (const b of document.querySelectorAll('#dist button')) { const sec = +b.dataset.sec, best = bestOf(sec); b.classList.toggle('sel', sec === goalSec); const bs = +localStorage.getItem('pulli_stars_' + sec) || 0; b.querySelector('small').textContent = best ? '★'.repeat(bs) + '☆'.repeat(5 - bs) : ''; } }
+const trackOf = sec => ({ 90: 'roma', 95: 'citta', 96: 'deserto', 97: 'neve', 98: 'vulcano' })[sec] || 'coast'; // every route has its own landscape
+function renderDist() { meta.renderRouteInfo(goalSec, trackOf(goalSec)); for (const b of document.querySelectorAll('#dist button')) { const sec = +b.dataset.sec, best = bestOf(sec); b.classList.toggle('sel', sec === goalSec); const bs = +localStorage.getItem('pulli_stars_' + sec) || 0; b.querySelector('small').textContent = best ? '★'.repeat(bs) + '☆'.repeat(5 - bs) : ''; } }
 for (const b of document.querySelectorAll('#dist button')) b.onclick = () => { goalSec = +b.dataset.sec; localStorage.setItem('pulli_sec', goalSec); renderDist(); switchTrack(b.dataset.track || 'coast'); };
 // the island coast or Visita Roma: swap the world and rebuild the road around the car
 function switchTrack(t) {
@@ -643,9 +648,10 @@ function switchTrack(t) {
   setTheme(t); applyTheme(t);
   rebuildRoad(); firstCam = true; applyTimeK(0); dayKShown = 0; fetchRoma();
 }
+scene.add(air);
 function rebuildRoad() { for (const [, g] of chunks) dropChunk(g); chunks.clear(); boats.length = 0; updateChunks(true); }
 // Rome's models are downloaded when the course is chosen; the road is rebuilt with them as soon as they arrive
-function fetchRoma() { if (!isolaReady()) isolaLoad().then(() => { if (THEME !== 'roma' && ['menu', 'intro', 'count'].includes(phase)) rebuildRoad(); }).catch(e => console.warn('Isola', e)); if (THEME === 'roma' && !romaReady()) romaLoad().then(() => { if (THEME === 'roma') rebuildRoad(); }).catch(e => console.warn('Roma', e)); }
+function fetchRoma() { if (!isolaReady()) isolaLoad().then(() => { if (THEME === 'coast' && ['menu', 'intro', 'count'].includes(phase)) rebuildRoad(); }).catch(e => console.warn('Isola', e)); if (THEME === 'roma' && !romaReady()) romaLoad().then(() => { if (THEME === 'roma') rebuildRoad(); }).catch(e => console.warn('Roma', e)); }
 renderDist();
 // ---- minimap (Mario Kart Tour style: the whole course outline at the middle of the right edge) ----
 const mmC = $('mmap'), mmX = mmC.getContext('2d'), mmBg = document.createElement('canvas'), mm = { s0: 0, s1: 1, ca: 1, sa: 0, cx: 0, cz: 0, k: 1, t: 0 };
@@ -663,7 +669,7 @@ function buildMap() {
   const mx = (x0 + x1) / 2, my = (y0 + y1) / 2; mm.cx = mx * mm.ca + my * mm.sa; mm.cz = -mx * mm.sa + my * mm.ca;
   mmBg.width = MMW * MMR; mmBg.height = MMH * MMR; const g = mmBg.getContext('2d'); g.setTransform(MMR, 0, 0, MMR, 0, 0); g.lineCap = g.lineJoin = 'round';
   const line = (w, c) => { g.beginPath(); P.forEach(([x, z], i) => { const [u, v] = mmP(x, z); i ? g.lineTo(u, v) : g.moveTo(u, v); }); g.lineWidth = w; g.strokeStyle = c; g.stroke(); };
-  line(11, 'rgba(59,31,79,.35)'); line(8, '#fff4de'); line(4.5, THEME === 'roma' ? '#c9a57a' : '#5a6f7a');
+  line(11, 'rgba(59,31,79,.35)'); line(8, '#fff4de'); line(4.5, THEME === 'roma' ? '#c9a57a' : THEME === 'deserto' ? '#c9764a' : THEME === 'citta' ? '#6a4fa8' : THEME === 'neve' ? '#8fb4dc' : THEME === 'vulcano' ? '#8a3324' : '#5a6f7a');
   const [gx, gy] = mmP(...(p => [p.x, p.z])(pathAt(sGoal, {})));
   g.fillStyle = '#fff'; g.beginPath(); g.arc(gx, gy, 6.5, 0, 7); g.fill();
   for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { g.fillStyle = (i + j) % 2 ? '#fff' : '#111'; g.fillRect(gx - 4 + i * 2, gy - 4 + j * 2, 2, 2); }
@@ -678,7 +684,7 @@ function drawMap(dt) {
 }
 function placeGoal() {
   if (goal) scene.remove(goal); if (nest) scene.remove(nest);
-  sGoal = st.s + goalSec * AVG; if (THEME === 'roma') { sGoal = st.s + ROMA_L; /* one lap: the finish is back at the start line */ } else if (VOLO()) { sGoal = st.s + 960 + 85 + 500; goalLen = 960 + 85; } else {
+  sGoal = st.s + goalSec * AVG; setPad(-1e9); if (isStrada()) setPad(sGoal); if (THEME === 'roma') { sGoal = st.s + ROMA_L; /* one lap: the finish is back at the start line */ } else if (VOLO()) { sGoal = st.s + 960 + 85 + 500; goalLen = 960 + 85; } else if (!isStrada()) {
     // the nest must be visible from the road: no sea, chasm or tunnel around, and no cliff between the road and the beach
     const okG = g => ![-160, -80, 0, 60, 120].some(d => seaDip(g + d) > 0 || chasmK(g + d, 30)) && !inTunnel(g, 120) && (THEME === 'roma' || roadY(g + 62) - heightAt(g + 62, 26) < 7 && roadY(g) - heightAt(g + 40, 26) < 9);
     const g0 = sGoal; for (let k = 0; k < 150; k++) { const g = g0 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 20; if (g > st.s + 600 && okG(g)) { sGoal = g; break; } } } goalLen = Math.max(1, sGoal - st.s); expMillet = Math.max(10, Math.round((sGoal - 30) / 160 * 7)); renderStars();
@@ -1112,7 +1118,7 @@ let greet = null; let chat = null, chatT = 6, last = performance.now(), T = 0, t
 const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), camTarget = new THREE.Vector3(), lookTarget = new THREE.Vector3();
 let camYaw = st.h, firstCam = true, tourI = 0, tag = null;
 applyTimeK(0); dayKShown = 0;
-{ const t = localStorage.getItem('pulli_track'); if (t === 'roma' && goalSec === 90) { setTheme('roma'); applyTheme('roma'); applyTimeK(0); } fetchRoma(); }
+{ const t = localStorage.getItem('pulli_track'); if (t && t !== 'coast' && t === trackOf(goalSec)) { setTheme(t); applyTheme(t); applyTimeK(0); } fetchRoma(); }
 updateChunks(true);
 
 const perf = { n: 0, t: 0, last0: performance.now() };
@@ -1253,8 +1259,8 @@ function frame(now) {
   car.rotation.set(st.glide ? -0.06 - (st.glidePitch || 0) * 0.22 + Math.sin(T * 1.7) * 0.03 : st.air ? clamp(-st.hopV * 0.025, -0.3, 0.3) : pitch + rampP, st.h + st.slip + spin, st.glide ? -st.steer * 0.28 + Math.sin(T * 1.3) * 0.04 : 0, 'YXZ');
   updateVolFall(dt);
   { const gk = glider.userData.k = lerp(glider.userData.k || 0, st.glide || gliderShow() ? 1 : 0, 1 - Math.exp(-dt * (st.glide ? 5 : 9))); glider.visible = gk > 0.02; glider.scale.set(gk, gk, gk); glider.userData.wing.rotation.z = Math.sin(T * 2.1) * 0.04; if (st.glide && Math.random() < 0.3) for (const sx of [-1, 1]) emit(glider.localToWorld(new THREE.Vector3(sx * 3.7, 0, -0.4)), fwd.clone().multiplyScalar(st.v * 0.9), 0xffffff, 0.35, 0.5, true, 0); }
-  body.rotation.z = lerp(body.rotation.z, roll - (st.drift ? 0 : st.steer * 0.03 * Math.min(1, st.v / 20)) - st.slip * 0.12, dt * 4);
-    for (const w of wheels) { w.w.rotation.x += st.v * dt / 0.36; if (w.front) w.piv.rotation.y = st.drift ? -st.slip * 0.7 : st.steer * 0.4 - st.slip * 0.6; }
+  body.rotation.z = lerp(body.rotation.z, clamp(roll - (st.drift ? 0 : st.steer * 0.03 * Math.min(1, st.v / 20)) - st.slip * 0.12, -LEAN_MAX, LEAN_MAX), Math.min(1, dt * 4)); // never enough to touch the wheels
+    for (const w of wheels) { w.w.rotation.x += st.v * dt / 0.36; if (w.front) w.piv.rotation.y = clamp(st.drift ? -st.slip * 0.7 : st.steer * 0.4 - st.slip * 0.6, -STEER_MAX, STEER_MAX); }
   st.wheelA = lerp(st.wheelA, st.drift ? st.slip * 1.6 : st.steer * 1.4 + st.slip * 1.2, dt * 8);
   steeringWheel.rotation.set(-0.5, 0, st.wheelA, 'XYZ'); kartTick(dt, T, frenzyT > 0); buddyTick(dt, T, st.v, st.steer, phase !== 'menu' && (st.air || st.glide || cheerT > 0));
   left.set(Math.cos(st.h), 0, -Math.sin(st.h));
@@ -1391,7 +1397,7 @@ function frame(now) {
     let y, pit;
     if (q.t >= 0 && ph < jt) { const k = ph / jt; y = 9.2 * k * (1 - k) - 0.4; pit = Math.atan2((1 - 2 * k) * 9.2 / jt, q.spd); if (!q.inAir) { q.inAir = true; splash(p); } }
     else { if (q.inAir) { q.inAir = false; splash(p); } y = -1.4; pit = 0; }
-    d.visible = y > -1.2 && q.t >= 0; d.position.set(p.x, y, p.z); d.rotation.set(-pit, tmp.h, 0, 'YXZ'); d.userData.tail.rotation.x = Math.sin(T * 8 + q.k) * 0.3;
+    d.visible = y > -1.2 && q.t >= 0 && !isStrada(); d.position.set(p.x, y, p.z); d.rotation.set(-pit, tmp.h, 0, 'YXZ'); d.userData.tail.rotation.x = Math.sin(T * 8 + q.k) * 0.3;
   }
   updateParts(dt);
   for (const b of boats) { b.position.y = Math.sin(T * 1.2 + b.userData.ph) * 0.12; b.rotation.z = Math.sin(T * 0.9 + b.userData.ph) * 0.05; }
@@ -1443,7 +1449,7 @@ function frame(now) {
   sky.position.copy(camera.position);
   water.position.set(Math.round(camera.position.x / 50) * 50, 0, Math.round(camera.position.z / 50) * 50);
   floor.position.x = camera.position.x; floor.position.z = camera.position.z;
-  { let dp = 0; for (let k = -3; k <= 8; k++) dp = Math.max(dp, seaDip(st.s + k * 60)); floor.position.y = dp > 0 ? -60 : -5; }
+  { let dp = 0; for (let k = -3; k <= 8; k++) dp = Math.max(dp, seaDip(st.s + k * 60)); floor.position.y = dp > 0 ? -60 : floorY; }
   // passers-by wave when the car comes close
   for (const [, g] of chunks) { const pl = g.userData.people; if (!pl) continue; for (const pp of pl) { const d = pp.userData.s - st.s, near = d > -25 && d < 70, a = pp.userData.arm;
     a.rotation.z = lerp(a.rotation.z, near ? 2.55 + 0.42 * Math.sin(T * 9 + pp.userData.ph) : 0.06, 1 - Math.exp(-dt * (near ? 10 : 3))); } }
@@ -1460,7 +1466,7 @@ function frame(now) {
     if (!underwater && Math.abs(dayK - dayKShown) > 0.003) { applyTimeK(dayK); dayKShown = dayK; } }
   for (const c of clouds) c.position.set(camera.position.x + c.userData.x, c.userData.y, camera.position.z + c.userData.z);
   sun.position.copy(carW).addScaledVector(sunDir, 150); sun.target.position.copy(carW).addScaledVector(fwd, 15); sun.target.updateMatrixWorld();
-  waterU.uTime.value = T; waterU.uCam.value.copy(camera.position); swayU.uTime.value = T;
+  waterU.uTime.value = T; waterU.uCam.value.copy(camera.position); swayU.uTime.value = T; timeU.value = T; airTick(camera.position, innerHeight * renderer.getPixelRatio()); carU.value.set(st.s, st.u, st.air ? 0 : 1);
   if (eng && soundOn) { const f = 40 + Math.abs(st.v) * 2.6 + (st.boost > 0 ? 25 : 0) + (phase === 'count' && holdingStart() ? 55 + 15 * Math.sin(T * 30) : 0); eng.o1.frequency.value = f; eng.o2.frequency.value = f * 0.5; eng.lp.frequency.value = 300 + Math.abs(st.v) * 20; eng.sg.gain.value = lerp(eng.sg.gain.value, st.drift ? 0.05 : 0, dt * 8); }
   hudT($('spd').firstChild, 'nodeValue', Math.round(Math.abs(st.v) * 3.6));
   if (sGoal) {
@@ -1474,4 +1480,4 @@ function frame(now) {
 }
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 requestAnimationFrame(frame);
-window.__game = { renderer, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geo: renderer.info.memory.geometries, tex: renderer.info.memory.textures, prog: renderer.info.programs.length }), scene, THREE, groundAt, worldAt, roadY, car, chunksMap: chunks, updateChunks: () => updateChunks(true), sky: () => vortices.map(v => [v.s, v.u]).concat(volRS ? [[volRS, 0]] : []), volRes: () => volRes, tour: () => romaLayout(), rv, bots, throwEggAt: b => throwEggAt(b), setIbisco: x => { ibiscoT = x; }, bench: () => { const t0 = performance.now(); for (let c = 40; c < 48; c++) buildChunk(c, extras); return ((performance.now() - t0) / 8).toFixed(1); }, give: id => { slots = [ITEMS.find(x => x.id === id), null, null]; renderSlots(); }, step: d => { if (phase === 'count') updateCount(d); else updateRocket(d); }, countT: () => countT, chunks, audio: () => ({ ac: AC && AC.state, song: music && music.name }), bump: d => { if (phase === 'finish') finishT += d; }, finT: () => finishT, st, keys, tp, useItem, startRoll, startFrenzy: () => { rollRes = [ITEMS[0], ITEMS[0], ITEMS[0]]; startFrenzy(); }, finishNow: () => finish(), tele: s => { st.s = s; st.glide = false; st.air = false; st.crest = false; st.hopY = 0; st.hopV = 0; st.vrPrev = undefined; firstCam = true; updateChunks(true); }, rvSet: o => Object.assign(rv, o), setTs: x => { window.__ts = x; }, frenzy: () => frenzyT, slots: () => slots, sGoal: () => sGoal, setGoal: s => { goalSec = s; }, setCam: m => { camMode = m; }, start: () => $('go').click(), phase: () => phase, track: t => switchTrack(t), introT: () => introT, touches, turn: () => { turnTimer = 0; }, driver, passenger };
+window.__game = { renderer, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geo: renderer.info.memory.geometries, tex: renderer.info.memory.textures, prog: renderer.info.programs.length }), scene, THREE, groundAt, worldAt, roadY, car, chunksMap: chunks, updateChunks: () => updateChunks(true), sky: () => vortices.map(v => [v.s, v.u]).concat(volRS ? [[volRS, 0]] : []), volRes: () => volRes, tour: () => romaLayout(), rv, bots, throwEggAt: b => throwEggAt(b), setIbisco: x => { ibiscoT = x; }, bench: () => { const t0 = performance.now(); for (let c = 40; c < 48; c++) buildChunk(c, extras); return ((performance.now() - t0) / 8).toFixed(1); }, give: id => { slots = [ITEMS.find(x => x.id === id), null, null]; renderSlots(); }, step: d => { if (phase === 'count') updateCount(d); else updateRocket(d); }, countT: () => countT, chunks, audio: () => ({ ac: AC && AC.state, song: music && music.name }), bump: d => { if (phase === 'finish') finishT += d; }, finT: () => finishT, st, keys, tp, useItem, startRoll, startFrenzy: () => { rollRes = [ITEMS[0], ITEMS[0], ITEMS[0]]; startFrenzy(); }, finishNow: () => finish(), tele: s => { st.s = s; st.glide = false; st.air = false; st.crest = false; st.hopY = 0; st.hopV = 0; st.vrPrev = undefined; firstCam = true; updateChunks(true); }, rvSet: o => Object.assign(rv, o), setTs: x => { window.__ts = x; }, frenzy: () => frenzyT, slots: () => slots, sGoal: () => sGoal, setGoal: s => { goalSec = s; }, setCam: m => { camMode = m; }, start: () => $('go').click(), phase: () => phase, track: t => switchTrack(t), introT: () => introT, skip: () => { introT = Math.max(introT, 8.1); }, touches, turn: () => { turnTimer = 0; }, driver, passenger };

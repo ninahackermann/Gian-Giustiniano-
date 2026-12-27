@@ -10,6 +10,8 @@ import mPullo from './modelli/pullo.js';
 import mNido from './modelli/nido.js';
 import mKartRivale from './modelli/kart_rivale.js';
 import mKartRoccia from './modelli/kart_roccia.js';
+import { AUTO, makeAuto } from './auto.js';
+import { carveWells } from './ruote.js';
 const SHAPES = new Map(), shapeOf = m => SHAPES.get(m) || SHAPES.set(m, decode(m)).get(m); // the birds are always needed: decoded once, shared by all of them
 
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -1114,13 +1116,14 @@ function loadBuiltInModels(done) {
 // ======================= KARTS (made in Blender: blend/script/kart.py -> modelli/kart_<id>.js) =======================
 // Original designs chosen in the garage, one file each, loaded when picked. A model brings its own body, seats, wheels and
 // steering wheel; flames and travellers stay where they are. Until it arrives (or if it cannot load) the built-in car is shown.
-export const KARTS = ['spider', 'freccia', 'cocco', 'gelato', 'banana', 'torta', 'luna', 'glitter', 'ombra', 'ufficio', 'nocciolina'];
-const FLAMES_AT = { spider: [[-0.24, 0.4, -2.38], [0.24, 0.4, -2.38]], freccia: [[-0.12, 0.55, -2.38], [0.12, 0.55, -2.38]], cocco: [[-0.3, 0.4, -2.1], [0.3, 0.4, -2.1]], gelato: [[-0.45, 0.3, -2.44], [0.45, 0.3, -2.44]], banana: [[-0.28, 0.5, -2.3], [0.28, 0.5, -2.3]],
+export const KARTS = ['spider', 'freccia', 'cocco', 'gelato', 'banana', 'torta', 'luna', 'glitter', 'ombra', 'ufficio', 'nocciolina', ...AUTO];
+const FLAMES_AT = { notturna: [[-0.3, 0.3, -2.44], [0.3, 0.3, -2.44]], aurora: [[0.35, 0.28, -2.3], [0.35, 0.28, -2.3]], spider: [[-0.24, 0.4, -2.38], [0.24, 0.4, -2.38]], freccia: [[-0.12, 0.55, -2.38], [0.12, 0.55, -2.38]], cocco: [[-0.3, 0.4, -2.1], [0.3, 0.4, -2.1]], gelato: [[-0.45, 0.3, -2.44], [0.45, 0.3, -2.44]], banana: [[-0.28, 0.5, -2.3], [0.28, 0.5, -2.3]],
   torta: [[-0.27, 0.4, -2.43], [0.27, 0.4, -2.43]], luna: [[-0.26, 0.42, -2.34], [0.26, 0.42, -2.34]], glitter: [[-0.24, 0.42, -2.4], [0.24, 0.42, -2.4]], ombra: [[-0.24, 0.42, -2.38], [0.24, 0.42, -2.38]], ufficio: [[-0.24, 0.4, -2.38], [0.24, 0.4, -2.38]], nocciolina: [[-0.24, 0.4, -2.38], [0.24, 0.4, -2.38]] };
 const kartModels = {}; let kartWant = 'spider', kartOn = null;
 const builtInWheelBits = steeringWheel.children.slice();
 cartoon(paint, 0.06, 0.4); let ownOn = null; // null: not decided yet
 function buildKart(id, data) {
+  if (!AUTO.includes(id)) carveWells(data);
   const g = buildModel(data, { mats: { vernice: paint } }), parts = g.userData.parts, K = { g, parts, wheels: [], turn: [] };
   body.add(g); g.visible = false; ownOn = null;
   K.painted = []; g.traverse(o => { if (o.isMesh && o.userData.k === 'vernice') K.painted.push({ o, own: materialOf(o.userData.g) }); });
@@ -1148,7 +1151,7 @@ const wagons = {}; let buddyOn = false, wagonOn = null, kid = null, pup = null, 
 function showWagon() { const want = kartWant; if (!buddyOn) { sidecar.visible = false; return; }
   const show = () => { for (const k in wagons) wagons[k].g.visible = k === want; wagonOn = wagons[want]; sidecar.visible = !!(kid && pup); };
   if (wagons[want]) { show(); return; }
-  loadModel('vagone_' + want).then(d => { if (!wagons[want]) { const g = buildModel(d, { mats: { vernice: paint } }), W = wagons[want] = { g, wheels: g.userData.parts.ruote, painted: [] };
+  loadModel('vagone_' + (AUTO.includes(want) ? 'freccia' : want)).then(d => { if (!wagons[want]) { const g = buildModel(d, { mats: { vernice: paint } }), W = wagons[want] = { g, wheels: g.userData.parts.ruote, painted: [] };
     g.traverse(o => { if (o.isMesh && o.userData.k === 'vernice') W.painted.push({ o, own: materialOf(o.userData.g) }); }); g.visible = false; sidecar.add(g); ownOn = null; } if (kartWant === want && buddyOn) show(); }).catch(e => console.warn('vagoncino', e)); }
 // who: 'mirtilla' (she and the dog), 'biscotto' (only the dog, bigger and in the middle) or 'nessuno'
 let buddyWho = 'nessuno', pupY = 0.40;
@@ -1174,7 +1177,7 @@ export function buddyTick(dt, t, v, steer, happy) { if (!sidecar.visible) return
 export function setKart(id, done) {
   kartWant = KARTS.includes(id) ? id : 'spider'; const want = kartWant; showWagon();
   if (kartModels[want]) { showKart(want); done && done(true); return; }
-  loadModel('kart_' + want).then(d => { if (!kartModels[want]) buildKart(want, d); if (kartWant === want) showKart(want); done && done(true); })
+  (AUTO.includes(want) ? new Promise(ok => ok(makeAuto(want))) : loadModel('kart_' + want)).then(d => { if (!kartModels[want]) buildKart(want, d); if (kartWant === want) showKart(want); done && done(true); })
     .catch(e => { console.warn('kart', e); if (kartWant === want) showKart('none'); done && done(false); });
 }
 // every frame: planets turn around their sun, the glitter twinkles

@@ -57,7 +57,14 @@ function romaK(s) { s = rw(s); let k = 0;
   for (const [b, a, r] of ROMA_BENDS) { const len = Math.abs(a) * r + RB_A, x = s - b; if (x < 0 || x > len) continue; k += Math.sign(a) / r * Math.min(1, x / RB_A, (len - x) / RB_A); }
   for (const [w0, w1, A] of ROMA_WIG) if (s > w0 && s < w1) k += A * Math.sin(2 * Math.PI * (s - w0) / (w1 - w0));
   return k; }
-export const pathK = s => THEME === 'roma' ? romaK(s) : coastK(s);
+// the highways (strade.js): long sweeping bends, an even road, no hills and no gaps
+export const isStrada = () => ['citta', 'deserto', 'neve', 'vulcano'].includes(THEME);
+const stradaK = s => { const p = { citta: 0, deserto: 2.4, neve: 4.1, vulcano: 1.3 }[THEME]; return sstep(20, 160, s) * (0.0034 * Math.sin(s * 0.0043 + p) + 0.0046 * Math.sin(s * 0.0117 + 1.1 + p) + 0.0032 * Math.sin(s * 0.0205 + p)); };
+const stradaY = s => THEME === 'citta' ? 14 + 1.6 * Math.sin(s * 0.0031) + 0.7 * Math.sin(s * 0.0083 + 1) : 8 + 2.4 * Math.sin(s * 0.0032) + 1.1 * Math.sin(s * 0.0077 + 2);
+let padS = -1e9; export function setPad(s) { padS = s; } // a level space beside the road for the nest
+export const lavaU = (s, u) => 33 + 5 * vnoise(s * 0.007, u > 0 ? 3 : 9); // how far from the road the lava runs
+export const padK = (s, m = 0) => s > padS + 14 - m && s < padS + 122 + m;
+export const pathK = s => THEME === 'roma' ? romaK(s) : isStrada() ? stradaK(s) : coastK(s);
 // underwater stretches: every 2.4 km the road dives under the sea for a while
 export let THEME = 'coast'; // 'coast' (the island coast) or 'roma' (Visita Roma)
 export function setTheme(t) { if (THEME !== t) { PX.length = PZ.length = PH.length = 1; } THEME = t; } // the road is re-laid for the new course
@@ -66,10 +73,10 @@ let VA = 0, VB = 0; export const VOID_TOP = 62;
 export function setVoid(a, b) { VA = a; VB = b; }
 export const voidK = (s, pad = 0) => VB > VA && s > VA - pad && s < VB + pad ? 1 : 0;
 export function voloLift(s) { return VB > VA ? sstep(VA - 420, VA - 140, s) * sstep(VB + 560, VB + 200, s) : 0; }
-export function seaDip(s) { if (THEME === 'roma' || voloLift(s) > 0) return 0; const k = Math.floor((s - 1500) / 2400); if (k < 0) return 0; const d = s - (1500 + k * 2400); return d < 560 ? sstep(0, 140, d) * sstep(560, 420, d) : 0; }
+export function seaDip(s) { if (THEME !== 'coast' || voloLift(s) > 0) return 0; const k = Math.floor((s - 1500) / 2400); if (k < 0) return 0; const d = s - (1500 + k * 2400); return d < 560 ? sstep(0, 140, d) * sstep(560, 420, d) : 0; }
 // chasms: a gap in the road to jump, every fifth 160 m chunk (never underwater); the road climbs onto a cliff first
 export const CHASM = { off: 60, len: 28 };
-export function chasmChunk(ci) { if (THEME === 'roma') return false; const c = ci * 160 + 74; if (voloLift(c - 400) > 0 || voloLift(c + 400) > 0) return false; return ci > 3 && ci % 15 === 0 && seaDip(c - 300) === 0 && seaDip(c) === 0 && seaDip(c + 300) === 0; }
+export function chasmChunk(ci) { if (THEME !== 'coast') return false; const c = ci * 160 + 74; if (voloLift(c - 400) > 0 || voloLift(c + 400) > 0) return false; return ci > 3 && ci % 15 === 0 && seaDip(c - 300) === 0 && seaDip(c) === 0 && seaDip(c + 300) === 0; }
 // a long, gentle climb up to the cliff edge and an equally gentle way down after the gap
 function cliffLift(s) { const ci = Math.round((s - 74) / 160); if (!chasmChunk(ci)) return 0; const c = ci * 160 + 74; return sstep(c - 290, c - 40, s) * sstep(c + 290, c + 50, s); }
 // rolling coastal hills (long, soft waves the landscape follows), dives under the sea and cliff tops before the chasms
@@ -79,8 +86,8 @@ function cliffLift(s) { const ci = Math.round((s - 74) / 160); if (!chasmChunk(c
 // ~45 m with a sharp crest (the kart takes off), a long fast descent towards the sea with two kicker bumps, the dive
 // under the sea and, back on the beach, a row of sand DUNES to hop over
 const bump = (x, c, r) => { const t = (x - c) / r; if (Math.abs(t) >= 1) return 0; const b = 1 - t * t; return b * b; };
-export function duneK(s) { if (THEME === 'roma') return 0; const c = s - Math.floor(s / 2400) * 2400; return sstep(2080, 2120, c) * sstep(2420, 2380, c); }
-export function hillY(s) { const n = Math.floor(s / 2400), c = s - n * 2400;
+export function duneK(s) { if (THEME !== 'coast') return 0; const c = s - Math.floor(s / 2400) * 2400; return sstep(2080, 2120, c) * sstep(2420, 2380, c); }
+export function hillY(s) { if (THEME !== 'coast') return 0; const n = Math.floor(s / 2400), c = s - n * 2400;
   let y = (n ? 20 : 16) * bump(c, 300, 175);
   const H = 38 + 6 * ((n * 5) % 3);
   y += H * sstep(760, 960, c) * (1 - sstep(1090, 1440, c)) + 5 * bump(c, 1000, 34) + 4 * bump(c, 1185, 30) + 4 * bump(c, 1315, 30);
@@ -111,12 +118,12 @@ export function normalFrom(tex, k = 2.5) {
   g.putImageData(o, 0, 0); const t = new THREE.CanvasTexture(c); t.wrapS = tex.wrapS; t.wrapT = tex.wrapT; t.anisotropy = tex.anisotropy; return t;
 }
 export const tiberK = s => THEME === 'roma' ? (s = rw(s), sstep(TIBER[0] - 6, TIBER[0] + 8, s) * sstep(TIBER[1] + 6, TIBER[1] - 8, s)) : 0;
-export const roadY = s => THEME === 'roma' ? romaY(s) : VB > VA ? lerp(coastY(s), VOID_TOP, voloLift(s)) : coastY(s);
+export const roadY = s => THEME === 'roma' ? romaY(s) : isStrada() ? stradaY(s) : VB > VA ? lerp(coastY(s), VOID_TOP, voloLift(s)) : coastY(s);
 export function inStairs(s, pad = 0) { if (THEME !== 'roma') return false; s = rw(s); for (const [a, b] of STAIRS) if (s > a - pad && s < b + pad) return true; return false; }
 export const STEP_H = 0.34;
 // on a staircase the wheels ride on the steps: the smooth ramp plus what is left to the next step
 export function stairExtra(s) { if (THEME !== 'roma') return 0; const o = s - rw(s); s -= o; for (const [a, b] of STAIRS) if (s > a && s < b) { const x = roadY(s) - roadY(a); return Math.max(0, Math.ceil(x / STEP_H - 1e-4) * STEP_H - x); } return 0; }
-export function flatAt(s) { return THEME === 'roma' ? Math.abs(roadY(s + 25) - roadY(s - 25)) < 0.9 && !inStairs(s, 50) : !hillY(s); }
+export function flatAt(s) { if (isStrada()) return true; return THEME === 'roma' ? Math.abs(roadY(s + 25) - roadY(s - 25)) < 0.9 && !inStairs(s, 50) : !hillY(s); }
 export function chasmK(s, pad = 0) { if (voidK(s, pad)) return 1; const ci = Math.floor(s / 160); if (!chasmChunk(ci)) return 0; const d = s - ci * 160 - CHASM.off; return sstep(-pad - 0.01, 0, d) * sstep(CHASM.len + pad + 0.01, CHASM.len, d); }
 export function ensure(i) { while (PX.length <= i + 2) { const n = PX.length, s = (n - 1) * DS; const h = PH[n - 1] + pathK(s) * DS; PH.push(h); PX.push(PX[n - 1] + Math.sin(h) * DS); PZ.push(PZ[n - 1] + Math.cos(h) * DS); } }
 export function pathAt(s, out = {}) {
@@ -150,6 +157,14 @@ export function heightAt(s, u) {
 }
 function heightAt0(s, u) {
   const ry = roadY(s), n = fbm(s * 0.012, u * 0.03);
+  if (THEME === 'citta') return Math.abs(u) < 15.6 || (u > 0 && u < 48 && padK(s)) ? ry - 0.1 : 0;
+  if (THEME === 'neve') { const a = Math.abs(u); if (a < 15.6) return ry - 0.1; const pk = u > 0 && padK(s, 40) ? 1 : 0, far = u > 0 ? sstep(112, 96, a) : sstep(140, 122, a); // soft snow banks, then hills
+    return lerp(ry - 0.05 + 0.75 * sstep(15.6, 18.5, a) + n * 0.7 * sstep(17, 26, a), 2, sstep(80, 112, a)) + (1 - pk) * far * sstep(26, 84, a) * (11 + 17 * vnoise(s * 0.008 + (u > 0 ? 7 : 60), a * 0.014) + 4 * n); }
+  if (THEME === 'vulcano') { const a = Math.abs(u); if (a < 15.6) return ry - 0.1; const pk = u > 0 && padK(s, 40) ? 1 : 0, far = u > 0 ? sstep(112, 98, a) : sstep(140, 124, a), bed = lavaU(s, u), rv = 1 - sstep(5, 11, Math.abs(a - bed)); // a lava river runs along the road in its own bed
+    return lerp(ry - 0.12 + n * 0.9 * sstep(16, 24, a), 1, sstep(84, 112, a)) - (1 - pk) * rv * 3.4 + (1 - pk) * far * sstep(bed + 8, 88, a) * (13 + 13 * vnoise(s * 0.012 + (u > 0 ? 3 : 80), a * 0.02) + 9 * Math.pow(1 - Math.abs(vnoise(s * 0.03, a * 0.04)), 3)); }
+  if (THEME === 'deserto') { const a = Math.abs(u); if (a < 15.6) return ry - 0.1; const flat = u > 0 ? 1 - sstep(60, 90, a) * 1 : 1, pk = u > 0 && padK(s, 40) ? 1 : 0;
+    const m = vnoise(s * 0.0065 + (u > 0 ? 40 : 90), a * 0.011), edge = sstep(38, 60, a) * (u > 0 ? sstep(112, 104, a) : sstep(140, 126, a)) * (1 - pk), t1 = sstep(0.14, 0.24, m + 0.05 * n), t2 = sstep(0.36, 0.44, m + 0.05 * n);
+    return lerp(ry - 0.15 + n * 0.5 * sstep(16, 24, a) + 2.2 * Math.max(0, n) * sstep(28, 60, a) * (1 - pk), 2 + 5 * Math.max(0, n), sstep(70, 110, a)) + edge * (t1 * (15 + 6 * n) + t2 * 13) * (0.4 + 0.6 * flat); }
   if (THEME === 'roma') { s = rw(s); const a = Math.abs(u), tk = tiberK(s); if (a <= ROAD_HW + 0.5 && !tk) return ry - 0.1; const k = sstep(110, 210, a);
     const sb = sstep(ROMA_L - 200, ROMA_L, s), s2 = s - ROMA_L; // the noise blends into the start of the lap, so the loop has no seam
     const nr = lerp(fbm(s * 0.012, u * 0.03), fbm(s2 * 0.012, u * 0.03), sb), far = lerp(fbm(s * 0.004, u * 0.006 + 5), fbm(s2 * 0.004, u * 0.006 + 5), sb);

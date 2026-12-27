@@ -1,6 +1,7 @@
 import * as THREE from 'three';
-import { renderer, scene, C, rng, vnoise, fbm, lerp, clamp, sstep, isMobile, DS, PX, PZ, PH, ensure, pathAt, worldAt, roadY, heightAt, beachW, ROAD_HW, ROMA_L, CHASM, chasmChunk, chasmK, seaDip, hillY, THEME, inStairs, flatAt, duneK, tunnelsIn, inTunnel, normalFrom, squashU, GFX } from './core.js';
+import { renderer, scene, C, rng, vnoise, fbm, lerp, clamp, sstep, isMobile, DS, PX, PZ, PH, ensure, pathAt, worldAt, roadY, heightAt, beachW, ROAD_HW, ROMA_L, CHASM, chasmChunk, chasmK, seaDip, hillY, THEME, inStairs, flatAt, duneK, tunnelsIn, inTunnel, normalFrom, squashU, GFX, isStrada, padK, lavaU } from './core.js';
 import { makePerson, facingRoad } from './people.js';
+import { RWS, wetMat, stradaRoad, cittaChunk, desertoChunk, neveChunk, vulcanoChunk, horizon, horizonFor, nightLevel } from './strade.js';
 import { romaChunk, romaPark, romaNight } from './roma.js';
 import { Isola, VERDE, isolaReady, isolaBoat } from './isola.js';
 const RD = ROAD_HW - 4.75;
@@ -336,6 +337,7 @@ export function* buildChunkSteps(ci, extras) {
   if (THEME === 'roma') { const n = ROMA_L / (CH * DS); ci = ((ci % n) + n) % n; } // the Rome circuit repeats: chunk 21 is chunk 0 again
   const r = rng(ci * 7919 + 13), grp = new THREE.Group();
   const i0 = ci * CH, i1 = i0 + CH; ensure(i1 + 1);
+  const strada = isStrada();
   // terrain
   const tp = [], tc = [], tw = [], idx = [];
   for (let i = i0; i <= i1; i++) {
@@ -345,6 +347,9 @@ export function* buildChunkSteps(ci, extras) {
       const n = vnoise(s * 0.03, u * 0.05);
       let w = [0, 0, 0, 0], c = 1;
       if (THEME === 'roma') { const a = Math.abs(u), gr = romaPark(s) ? sstep(13, 16, a) : sstep(70, 90, a); w = [gr, 1 - gr, 0, 0]; c = (gr ? 0.95 : 0.82) + n * 0.06; }
+      else if (THEME === 'neve') { const a = Math.abs(u), slope = Math.max(Math.abs(heightAt(s, u - 3) - heightAt(s, u + 3)) / 6, Math.abs(heightAt(s + 4, u) - heightAt(s - 4, u)) / 8), rk = sstep(0.5, 0.95, slope + n * 0.2) * sstep(24, 34, a); tw.push(0, 1 - rk, rk, 0); tc.push(lerp(0.98, 0.62, rk), lerp(1.08, 0.66, rk), lerp(1.36, 0.78, rk)); continue; }
+      else if (THEME === 'vulcano') { const a = Math.abs(u), hot = (1 - sstep(4, 15, Math.abs(a - lavaU(s, u)))) * (u > 0 && padK(s, 40) ? 0 : 1); c = 0.27 + n * 0.07; tw.push(0, 0.25, 0.75, 0); tc.push(c + hot * 0.42, c * 0.92 + hot * 0.07, c * 0.95 + hot * 0.01); continue; }
+      else if (THEME === 'deserto') { const a = Math.abs(u), slope = Math.max(Math.abs(heightAt(s, u - 3) - heightAt(s, u + 3)) / 6, Math.abs(heightAt(s + 4, u) - heightAt(s - 4, u)) / 8), rk = sstep(0.35, 0.8, slope + n * 0.15); w = [0, 1 - rk, rk, 0]; c = 0.8 + n * 0.1; const band = rk * (0.5 + 0.5 * Math.sin(y * 1.1 + n)), g = sstep(17, 15, a) * 0.2; tc.push(c * lerp(0.95, 1.15 + 0.2 * band, rk) * (1 - g), c * lerp(0.56, 0.56 + 0.16 * band, rk) * (1 - g), c * lerp(0.36, 0.36 + 0.1 * band, rk) * (1 - g)); tw.push(...w); continue; }
       else if (u >= 0) {
         const sa = sstep(9 + RD, 13 + RD, u); w = [1 - sa, sa, 0, 0];
         c = 0.95 + n * 0.08;
@@ -367,16 +372,16 @@ export function* buildChunkSteps(ci, extras) {
   const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.Float32BufferAttribute(tp, 3)); tg.setAttribute('color', new THREE.Float32BufferAttribute(tc, 3)); tg.setAttribute('tw', new THREE.Float32BufferAttribute(tw, 4)); tg.setIndex(idx);
   yield;
   // road
-  const rp = [], ruv = [], ri = [], rsd = [], RW = ROAD_HW;
-  for (let i = i0; i <= i1; i++) { const s = i * DS, h = PH[i], lx = Math.cos(h), lz = -Math.sin(h), y = roadY(s) + 0.02, sk = Math.max(sstep(0.12, 0.45, seaDip(s)), duneK(s) * 0.8); rp.push(PX[i] + lx * RW, y, PZ[i] + lz * RW, PX[i] - lx * RW, y, PZ[i] - lz * RW); ruv.push(0, s / 16, 1, s / 16); rsd.push(sk, sk); }
+  const rp = [], ruv = [], ri = [], rsd = [], rhd = [], RW = strada ? RWS : ROAD_HW;
+  for (let i = i0; i <= i1; i++) { const s = i * DS, h = PH[i], lx = Math.cos(h), lz = -Math.sin(h), y = roadY(s) + 0.02, sk = Math.max(sstep(0.12, 0.45, seaDip(s)), duneK(s) * 0.8); rp.push(PX[i] + lx * RW, y, PZ[i] + lz * RW, PX[i] - lx * RW, y, PZ[i] - lz * RW); ruv.push(0, s / 16, 1, s / 16); rsd.push(sk, sk); rhd.push(h, h); }
   for (let i = 0; i < CH; i++) { if (chasmK((i0 + i) * DS + DS / 2) || inStairs((i0 + i) * DS + DS / 2, 2)) continue; const a = i * 2; ri.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
-  const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(rp, 3)); rg.setAttribute('uv', new THREE.Float32BufferAttribute(ruv, 2)); rg.setAttribute('sandK', new THREE.Float32BufferAttribute(rsd, 1)); rg.setIndex(ri);
+  const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(rp, 3)); rg.setAttribute('uv', new THREE.Float32BufferAttribute(ruv, 2)); rg.setAttribute('sandK', new THREE.Float32BufferAttribute(rsd, 1)); if (strada) rg.setAttribute('rh', new THREE.Float32BufferAttribute(rhd, 1)); rg.setIndex(ri);
   for (const g of [tg, rg]) { g.computeVertexNormals(); const n = g.attributes.normal; let sum = 0; for (let i = 0; i < n.count; i++) sum += n.getY(i); if (sum < 0) { const ix = g.index.array; for (let i = 0; i < ix.length; i += 3) { const t = ix[i + 1]; ix[i + 1] = ix[i + 2]; ix[i + 2] = t; } g.computeVertexNormals(); } }
-  const terr = new THREE.Mesh(tg, terrainMat); terr.receiveShadow = true; grp.add(terr);
-  const road = new THREE.Mesh(rg, roadMat); road.receiveShadow = true; grp.add(road);
+  const terr = new THREE.Mesh(tg, terrainMat); terr.receiveShadow = true; if (THEME !== 'citta') grp.add(terr);
+  const road = new THREE.Mesh(rg, strada ? stradaRoad(THEME) : roadMat); road.receiveShadow = true; grp.add(road);
   for (const [ta, tb] of tunnelsIn(i0 * DS, i1 * DS)) grp.add(tunnelMesh(ta, tb, Math.max(ta, i0 * DS), Math.min(tb, i1 * DS)));
   // track-side barrier: bamboo posts with red and white rails, like a kart circuit (not across chasms or under the sea)
-  { const FB = new Builder(), m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), FU = ROAD_HW + 4.6;
+  if (!strada) { const FB = new Builder(), m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), FU = ROAD_HW + 4.6;
     const postC = C(THEME === 'roma' ? 0xeadfc8 : 0xc9a55a), railC = THEME === 'roma' ? [C(0x3f8a6a), C(0x3f8a6a)] : [C(0xe0352b), C(0xf6f4ee)]; // Rome: travertine posts and green iron rails
     for (let i = i0; i < i1; i += 2) { const s0 = i * DS, s1 = s0 + 2 * DS; if (chasmK(s0, 6) || chasmK(s1, 6) || seaDip(s0) > 0.05 || seaDip(s1) > 0.05 || inStairs(s0, 4) || inStairs(s1, 4) || inTunnel(s0, 2) || inTunnel(s1, 2)) continue;
       for (const sd of [-1, 1]) { const u = sd * FU, a0 = worldAt(s0, u), a1 = worldAt(s1, u), y0 = roadY(s0), y1 = roadY(s1);
@@ -388,6 +393,9 @@ export function* buildChunkSteps(ci, extras) {
   const pick = a => a[(r() * a.length) | 0], S0 = i0 * DS, SL = CH * DS, rs = () => S0 + r() * SL;
   yield;
   if (THEME === 'roma') { yield* romaChunk(ci, grp, extras); }
+  else if (strada) { const S = new Builder(), L = new Builder(), put = (tpl, s, u, sc) => { const p = worldAt(s, u), m = mat4(p.x, heightAt(s, u) - 0.06, p.z, r() * 6.28, sc); S.append(tpl.S, m); L.append(tpl.L, m); };
+    if (THEME === 'citta') yield* cittaChunk(ci, grp, (s, u, sc) => put(pick(T.tree), s, u, sc)); else yield* ({ deserto: desertoChunk, neve: neveChunk, vulcano: vulcanoChunk })[THEME](ci, grp, (s, u, sc) => put(pick(T.dry), s, u, sc));
+    for (const [B, m] of [[S, solidMat], [L, leafMat]]) if (B.p.length) { const q = new THREE.Mesh(B.build(), m); q.castShadow = q.receiveShadow = THEME !== 'citta'; grp.add(q); } yield; }
   else {
   // foam line
   const fp = [], fuv = [], fi = [];
@@ -606,14 +614,18 @@ export const foamMat = new THREE.ShaderMaterial({
 foamMat.uniforms.uTime = waterU.uTime;
 
 // ---------- sky, sun, clouds ----------
-export const skyU = { uSun: { value: V3() }, uHz: { value: new THREE.Color() }, uZn: { value: new THREE.Color() }, uSunCol: { value: new THREE.Color() } };
+export const skyU = { uSun: { value: V3() }, uHz: { value: new THREE.Color() }, uZn: { value: new THREE.Color() }, uSunCol: { value: new THREE.Color() }, uCl: { value: 0 }, uClA: { value: new THREE.Color() }, uClB: { value: new THREE.Color() }, uT: swayU.uTime };
 const skyMat = new THREE.ShaderMaterial({ uniforms: skyU, side: THREE.BackSide, depthWrite: false, fog: false, toneMapped: false,
   vertexShader: `varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix*modelViewMatrix*vec4(position,1.); gl_Position = p.xyww; }`,
-  fragmentShader: `uniform vec3 uSun, uHz, uZn, uSunCol; varying vec3 vD;
+  fragmentShader: `uniform vec3 uSun, uHz, uZn, uSunCol, uClA, uClB; uniform float uCl, uT; varying vec3 vD;
+  float hs(vec2 p){ p=fract(p*vec2(.1031,.1030)); p+=dot(p,p.yx+33.33); return fract((p.x+p.y)*p.x*7.31+p.y*3.17); } float vs(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+vec2(1,1)),f.x),f.y); }
   void main(){ vec3 d = normalize(vD); float t = max(d.y, 0.); vec3 c = mix(uHz, uZn, pow(t, .45));
    if (d.y < 0.) c = uHz;
    float s = max(dot(d, normalize(uSun)), 0.);
    c += uSunCol * (pow(s, 6.)*.18 + pow(s, 64.)*.35); c = mix(c, vec3(1.,.98,.92), smoothstep(.9993,.9997,s));
+   if (uCl > 0. && d.y > 0.) { // long wind-drawn streaks of cloud, thicker towards the horizon
+     vec2 q = d.xz/(d.y+.16); q = vec2(q.x*.42+q.y*.16, q.y*1.25-q.x*.4)+uT*.004; float w = vs(q*1.1+4.)*2.; q += w*.35;
+     float f = vs(q*1.3)*.5+vs(q*2.9+7.)*.26+vs(q*6.1)*.15+vs(q*13.)*.09; float k = smoothstep(.44,.78,f)*smoothstep(0.,.09,d.y)*uCl; c = mix(c, mix(uClA,uClB,smoothstep(.5,.85,f)*(.35+.65*(1.-t))+pow(s,5.)*.5), k*.85); }
    gl_FragColor = vec4(c, 1.);
    #include <colorspace_fragment>
   }` });
@@ -660,8 +672,23 @@ const cloudTex = canvasTex(512, 256, (g, w, h) => {
 // smooth time of day: k = 0 morning, 0.5 midday, 1 sunset over the sea
 const _ca = new THREE.Color(), _cb = new THREE.Color(); let envK = -1, envRoma = false;
 const lc = (a, b, t, out) => out.set(_ca.set(a).lerp(_cb.set(b), t));
+// the two highways: city from deep violet night to dawn, desert from golden afternoon to dusk
+const ST = { citta: [{ sH: 0x6a4a92, sZ: 0x1a1648, fog: 0x3a2c5c, sg: 0xb05a88, cA: 0x4a3880, cB: 0xb078b4, exp: 0.86, sun: 0xffc9a4, si: 0.95, el: 64, az: 20, h: 0x7466a8, g: 0x6a4038, hi: 0.62, n: 1, d: 0.0021, env: 0.75 },
+  { sH: 0xffb08a, sZ: 0x4a5698, fog: 0xb98a9e, sg: 0xffb070, cA: 0x9a6a90, cB: 0xffc4a0, exp: 0.74, sun: 0xffc090, si: 2.3, el: 16, az: 24, h: 0xb9a4d0, g: 0x8a6a60, hi: 0.75, n: 0.42, d: 0.0017, env: 0.95 }],
+  deserto: [{ sH: 0xffd2a0, sZ: 0x3f7cc4, fog: 0xeab98c, sg: 0xffd9a0, cA: 0xf4d8c4, cB: 0xffffff, exp: 0.62, sun: 0xffdca8, si: 3.3, el: 30, az: -58, h: 0xcfdcf0, g: 0xc07a4c, hi: 0.55, n: 0, d: 0.0011, env: 0.9 },
+  { sH: 0xff8450, sZ: 0x3a3272, fog: 0xc07a72, sg: 0xffa050, cA: 0x8a4a78, cB: 0xff9a78, exp: 0.7, sun: 0xff9a5c, si: 2.7, el: 8, az: -38, h: 0xa890c8, g: 0xa8583c, hi: 0.6, n: 0.35, d: 0.0013, env: 0.95 }],
+  neve: [{ sH: 0xffd8c8, sZ: 0x4f86cc, fog: 0xdfe4f0, sg: 0xffe0c0, cA: 0xe8e4f0, cB: 0xffffff, exp: 0.56, sun: 0xffe6cc, si: 3.0, el: 24, az: -50, h: 0xcfe0ff, g: 0xb8c4dc, hi: 0.6, n: 0, d: 0.0016, env: 0.9 },
+  { sH: 0xf0a0a8, sZ: 0x3a4690, fog: 0xa8a0c4, sg: 0xffb090, cA: 0x8a80b0, cB: 0xffc0b8, exp: 0.62, sun: 0xffb090, si: 2.3, el: 9, az: -36, h: 0xb0b0e4, g: 0x8890c0, hi: 0.7, n: 0, d: 0.0018, env: 0.95 }],
+  vulcano: [{ sH: 0xd0683e, sZ: 0x33263e, fog: 0x6a3a34, sg: 0xff8a50, cA: 0x2c2028, cB: 0xd0705a, exp: 0.95, sun: 0xffd0b0, si: 3.0, el: 26, az: 60, h: 0xc09aa0, g: 0xb04a28, hi: 1.1, n: 0.6, d: 0.0017, env: 0.8 },
+  { sH: 0xd8502a, sZ: 0x160f1e, fog: 0x522428, sg: 0xff6a30, cA: 0x1c141c, cB: 0xe0643c, exp: 1.0, sun: 0xffb088, si: 2.4, el: 34, az: 40, h: 0xa07a90, g: 0xc04c24, hi: 1.15, n: 1, d: 0.0021, env: 0.75 }] };
+const _sd = V3();
+function stradaTime(k) { const [A, B] = ST[THEME], t = k * k * (3 - 2 * k), L = (x, y) => x + (y - x) * t, el = L(A.el, B.el), az = L(A.az, B.az), dg = THREE.MathUtils.degToRad;
+  sunDir.setFromSphericalCoords(1, dg(90 - el), dg(az)); _sd.setFromSphericalCoords(1, dg(90 - (THEME === 'citta' ? L(-5, 4) : el)), dg(az)); skyU.uSun.value.copy(_sd); lc(A.sH, B.sH, t, skyU.uHz.value); lc(A.sZ, B.sZ, t, skyU.uZn.value); lc(A.sg, B.sg, t, skyU.uSunCol.value); skyU.uCl.value = 1; lc(A.cA, B.cA, t, skyU.uClA.value); lc(A.cB, B.cB, t, skyU.uClB.value);
+  lc(A.fog, B.fog, t, scene.fog.color); scene.fog.density = L(A.d, B.d); renderer.toneMappingExposure = L(A.exp, B.exp); lc(A.sun, B.sun, t, sun.color); sun.intensity = L(A.si, B.si); lc(A.h, B.h, t, hemi.color); lc(A.g, B.g, t, hemi.groundColor); hemi.intensity = L(A.hi, B.hi); scene.environmentIntensity = L(A.env, B.env);
+  const n = L(A.n, B.n); nightLevel(THEME === 'citta' ? n : 0, t); starMat.opacity = THEME === 'citta' ? 0.5 * (1 - t) : 0.4 * sstep(0.6, 1, t); stars.visible = starMat.opacity > 0.05; floor.material.color.copy(scene.fog.color).multiplyScalar(THEME === 'citta' ? 0.35 : 0.8);
+  if (Math.abs(k - envK) > 0.08 || envK < 0 || envRoma !== THEME) { envK = k; envRoma = THEME; envSun.position.copy(sunDir).multiplyScalar(90); envGround.material.color.set({ citta: 0x241a30, neve: 0xc4d0e4, vulcano: 0x3a1a14 }[THEME] || 0x9a5a38); if (envRT) envRT.dispose(); envRT = pmrem.fromScene(skyScene); scene.environment = envRT.texture; } }
 export function applyTimeK(k) {
-  k = Math.min(1, Math.max(0, k)); const roma = THEME === 'roma';
+  k = Math.min(1, Math.max(0, k)); if (isStrada()) return stradaTime(k); skyU.uCl.value = 0; const roma = THEME === 'roma';
   // the coast goes morning -> midday -> sunset; Rome ("Roma romantica") goes from a bright golden afternoon to a rosy evening with the lamps on
   const A = roma ? TIMES[4] : k < 0.5 ? TIMES[3] : TIMES[0], B = roma ? TIMES[5] : k < 0.5 ? TIMES[0] : TIMES[1]; let t = roma ? k : k < 0.5 ? k * 2 : (k - 0.5) * 2; t = t * t * (3 - 2 * t);
   const L = (x, y) => x + (y - x) * t;
@@ -711,9 +738,10 @@ const cobbleTex = canvasTex(512, 1024, (g, w, h) => { // sampietrini: rounded wa
   for (let y = 0; y < h; y += 64) { g.fillStyle = (y / 64) % 2 ? '#fff6e6' : '#ff8a3a'; g.fillRect(0, y, w * 0.035, 64); g.fillRect(w * 0.965, y, w * 0.035, 64); } // orange and white kerbs
 }, true);
 const cobbleN = normalFrom(cobbleTex, 5);
+export let floorY = -5; horizon.visible = false; farHills.add(horizon);
 export function applyTheme(t) {
-  const roma = t === 'roma'; water.visible = !roma;
-  floor.material.color.set(roma ? 0xb9c07c : 0x0b3352); floor.position.y = roma ? 19.4 : -5;
+  const roma = t === 'roma', st = t !== 'roma' && t !== 'coast'; water.visible = !roma && !st; envK = -1; for (const c of clouds) c.visible = !st; horizonFor(t); horizon.visible = st;
+  floor.material.color.set(roma ? 0xb9c07c : 0x0b3352); floor.position.y = floorY = roma ? 19.4 : t === 'citta' ? -3 : st ? 1.2 : -5;
   roadMat.map = roma ? cobbleTex : roadTex; roadMat.normalMap = roma ? cobbleN : roadN; roadMat.normalScale.setScalar(roma ? 0.6 : 0.8); roadMat.needsUpdate = true;
-  for (const m of farHills.children) m.visible = true;
+  for (const m of farHills.children) if (m !== horizon && m !== stars) m.visible = !st;
 }

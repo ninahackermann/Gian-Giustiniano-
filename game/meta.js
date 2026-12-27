@@ -18,8 +18,8 @@ P.stats = Object.assign({ races: 0, wins: 0, millet: 0, drifts: 0, ultra: 0, hit
 if (!P.v3d) { P.v3d = 1; if (P.paint === 'platino') P.paint = 'originale'; } // the karts now have colours of their own
 const save = () => localStorage.setItem(KEY, JSON.stringify(P));
 export const profile = P;
-export const routeKey = (sec, track) => track === 'roma' ? 'roma' : 's' + sec;
-const ROUTE_NAME = { s30: 'Sfida in volo', s60: 'Sprint', s100: 'Classica', roma: 'Visita Roma' };
+export const routeKey = (sec, track) => ['roma', 'citta', 'deserto', 'neve', 'vulcano'].includes(track) ? track : 's' + sec;
+const ROUTE_NAME = { s30: 'Sfida in volo', s60: 'Sprint', s100: 'Classica', roma: 'Visita Roma', citta: 'Città di notte', deserto: 'Deserto rosso', neve: 'Neve', vulcano: 'Vulcano' };
 export const xpNeed = l => 4000 + 3000 * (l - 1);
 const fmtN = n => Math.round(n).toLocaleString('it-IT');
 
@@ -52,7 +52,7 @@ const MT = [
   { id: 'dist', k: 'dist', txt: n => `Plana per almeno ${n} m`, n: (f, t) => Math.min(1000, 450 + 150 * t), only: 's30', end: true },
   { id: 'overtake', k: 'overtake', txt: n => `Fai ${n} sorpassi`, n: (f, t) => Math.round(4 * Math.sqrt(f) * (1 + 0.3 * t)) },
 ];
-const fOf = key => ({ s30: 0.4, s60: 0.6, s100: 1, roma: 1.2 })[key] || 1;
+const fOf = key => ({ s30: 0.4, s60: 0.6, s100: 1, roma: 1.2, citta: 1, deserto: 1, neve: 1, vulcano: 1 })[key] || 1;
 function newMission(key, tier, avoid) {
   const VOK = ['score', 'rocket', 'vortex', 'volo', 'nest', 'dist', 'coins', 'magic'];
   const pool = MT.filter(m => !avoid.includes(m.id) && (key === 's30' ? VOK.includes(m.id) : !m.only)); const m = pool[Math.floor(Math.random() * pool.length)];
@@ -187,6 +187,8 @@ export const COSM = [
 // karts: original designs modelled in Blender (free for now, to try them out)
 export const KARTS = [
   { id: 'spider', name: 'PULLI Spider', icon: '🚗', cost: 0, lvl: 1 },
+  { id: 'notturna', name: 'Roadster Notturna', cost: 0, lvl: 1 },
+  { id: 'aurora', name: 'Cabrio Aurora', cost: 0, lvl: 1 },
   { id: 'freccia', name: 'Freccia Laguna', icon: '🏎️', cost: 0, lvl: 1 },
   { id: 'cocco', name: 'Cocco Buggy', icon: '🥥', cost: 0, lvl: 1 },
   { id: 'gelato', name: 'Gelato Retrò', icon: '🍦', cost: 0, lvl: 1 },

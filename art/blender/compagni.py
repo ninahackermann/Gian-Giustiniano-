@@ -1,4 +1,4 @@
-"""I compagni di Mirtilla: il cucciolo Biscotto e un vagoncino per ogni kart. Design originali.
+"""I compagni di Mirtilla: il cagnolone Biscotto e un vagoncino per ogni kart. Design originali.
 blender --background --python compagni.py -- biscotto|vagone_<kart>  file.blend  cartella_render
 Raccolta "modello_<nome>", poi modelli.py li porta nel gioco. Pezzi mobili: testa, orecchio_L/R, coda (Biscotto), ruote (vagoncini)."""
 import sys, os
@@ -22,24 +22,33 @@ def flower(c, r, col, mid, d):
     dye(aim(ell('centro', (0, 0, r * 0.14), (r * 0.3, r * 0.3, r * 0.2), None, seg=12), c, d), mid)
 
 def biscotto():
-    """cagnolino color caramello, tondo, con le orecchie lunghe e una bandana"""
-    CA, CH, DK = hexc('#e39a4c'), hexc('#fff0d6'), hexc('#b8692a'); fur = mat('pelo', '#ffffff', 0.42, 0.35, vc=True); H = V(0, 0.470, 0.060); ink = mat('scuro', '#2a1712', 0.1, 1)
-    b = fuse('corpo', [ell('b', (0, 0.150, -0.030), (0.150, 0.155, 0.160)), ell('b', (0, 0.275, 0.030), (0.105, 0.130, 0.105))] + [ell('c', (s * 0.105, 0.080, 0.020), (0.070, 0.082, 0.105)) for s in SS] + [sweep('z', [(s * 0.058, 0.250, 0.085), (s * 0.064, 0.120, 0.120), (s * 0.066, 0.036, 0.135)], (0.050, 0.042)) for s in SS] + [ell('p', (s * 0.067, 0.030, 0.160), (0.045, 0.031, 0.056)) for s in SS] + [ell('p', (s * 0.120, 0.028, 0.105), (0.044, 0.030, 0.062)) for s in SS], 0.008, 6)
-    dye(b, lambda x, y, z: mix(CA, CH, max(smooth((0.075 - y) / 0.03) * smooth((z - 0.06) / 0.03), smooth((z - 0.085) / 0.025) * smooth((0.085 - abs(x)) / 0.03) * smooth((y - 0.10) / 0.04))), fur)
-    h = fuse('testa', [ell('h', H, (0.168, 0.152, 0.150)), ell('g', H + V(0.062, -0.045, 0.060), (0.085, 0.072, 0.080)), ell('g', H + V(-0.062, -0.045, 0.060), (0.085, 0.072, 0.080)), ell('m', H + V(0, -0.045, 0.125), (0.080, 0.058, 0.072))] + [sweep('ciuffo', [H + V(dx, 0.135, 0.03), H + V(dx * 1.8, 0.185, 0.045), H + V(dx * 3.0 + 0.012, 0.205, 0.075)], lambda t: 0.028 * (1 - t) ** 0.7 + 0.004) for dx in (-0.022, 0.0, 0.022)], 0.007, 5)
-    def hc(x, y, z):
-        q = V(x, y, z) - H; muzzle = smooth((0.100 - math.hypot(q.x, (q.y + 0.055) * 1.25)) / 0.022) * smooth((q.z - 0.06) / 0.03); blaze = smooth((0.030 - abs(q.x) + 0.10 * max(0, -q.y)) / 0.012) * smooth((q.z - 0.02) / 0.04); return mix(CA, CH, max(muzzle, blaze))
-    dye(h, hc, fur, 'testa'); T = bvh(h)
+    """Biscotto (dall'immagine dell'autore): cagnolone bianco e soffice, muso grande, occhi piccoli, zampe con le punte nere e papillon"""
+    WH, SH = hexc('#fbf3e4'), hexc('#dccdb4'); fur = mat('pelo', '#ffffff', 0.55, 0.15, vc=True); ink = mat('scuro', '#17141a', 0.14, 1); H = V(0, 0.500, 0.020)
+    tuft = lambda p, d, L, r: sweep('t', [p, p + d * L * 0.55 + V(0, 0.004, 0), p + d * L], lambda t: r * (1 - t) ** 0.7 + 0.004, None, 1.7, (p[0], 0.2, p[2]), 12, 4)
+    B = [ell('b', (0, 0.150, -0.030), (0.180, 0.165, 0.172)), ell('b', (0, 0.300, -0.005), (0.142, 0.130, 0.128))]
+    for s in SS: B += [ell('c', (s * 0.125, 0.085, 0.030), (0.080, 0.085, 0.115)), sweep('z', [(s * 0.090, 0.275, 0.070), (s * 0.108, 0.200, 0.150), (s * 0.112, 0.165, 0.205)], (0.060, 0.054)), ell('p', (s * 0.112, 0.155, 0.225), (0.060, 0.045, 0.055)), ell('p', (s * 0.135, 0.030, 0.130), (0.055, 0.034, 0.070))]
+    for y, r, n, L in ((0.345, 0.128, 15, 0.066), (0.285, 0.146, 16, 0.070), (0.215, 0.172, 16, 0.066), (0.140, 0.184, 15, 0.058)):       # ciocche di pelo
+        for i in range(n):
+            a = 2 * PI * (i + 0.5 * (y > 0.25)) / n; q = V(math.cos(a), 0, math.sin(a)); p = V(q.x * r * 0.97, y + 0.03, q.z * r * 0.92 - 0.010)
+            if q.z > 0.55 and y < 0.30: continue
+            B.append(tuft(p, (q * 0.42 + V(0, -1, 0)).normalized(), L, 0.030))
+    b = fuse('corpo', B, 0.007, 2); dye(b, lambda x, y, z: hexc('#26222a') if any(((x - s * 0.112) / 0.066) ** 2 + ((y - 0.142) / 0.052) ** 2 < 1 and z > 0.238 for s in SS) or (z > 0.168 and y < 0.060) else mix(SH, WH, smooth((math.hypot(x, z + 0.02) - 0.11) / 0.07) * 0.6 + 0.4 * smooth((y - 0.02) / 0.10)), fur)
+    A = [ell('h', H + V(0, 0.040, -0.010), (0.150, 0.170, 0.150)), ell('h', H + V(0, -0.050, 0.000), (0.158, 0.120, 0.140)), ell('m', H + V(0, 0.022, 0.110), (0.100, 0.085, 0.112)), ell('m', H + V(0, -0.045, 0.085), (0.135, 0.090, 0.105)), ell('l', H + V(0, -0.128, 0.090), (0.070, 0.036, 0.075))]
+    for s in SS: A += [ell('g', H + V(s * 0.050, -0.036, 0.122), (0.076, 0.088, 0.082))]
+    h = fuse('testa', A, 0.0065, 12); dye(h, lambda x, y, z: mix(SH, WH, smooth((y - H.y + 0.16) / 0.12) * 0.7 + 0.3), fur, 'testa'); T = bvh(h)
     def on(x, y, off=0.0): p = T.ray_cast(G((H.x + x, H.y + y, 2)), G((0, 0, -1)))[0]; return V(p.x, p.z, -p.y + off)
+    put(ell('naso', on(0, 0.070, 0.000), (0.052, 0.034, 0.032), seg=26), ink, 'testa'); E(on(-0.014, 0.086, 0.026), (0.011, 0.006, 0.005), '#8c8794', 'testa', seg=12)
     for s in SS:
-        put(ell('occhio', on(s * 0.072, 0.020, 0.004), (0.031, 0.038, 0.017), None, (0, s * 0.35, 0), 28), ink, 'testa'); gl = mat('riflesso', '#ffffff', 0.2, 0, emit=1.0); put(ell('r', on(s * 0.072 - 0.009, 0.034, 0.019), (0.010, 0.012, 0.005), seg=14), gl, 'testa'); put(ell('r', on(s * 0.072 + 0.010, 0.006, 0.018), (0.005, 0.006, 0.004), seg=10), gl, 'testa')
-        dye(sweep('sopracciglio', [on(s * 0.050, 0.078, 0.004), on(s * 0.074, 0.088, 0.005), on(s * 0.096, 0.078, 0.004)], lambda t: 0.004 + 0.007 * math.sin(PI * t), None, 1.3, (0, 0, 1)), '#fff0d6', trim, 'testa'); E(on(s * 0.112, -0.030, -0.004), (0.026, 0.017, 0.010), '#ff9f7a', 'testa')
-        e0 = H + V(s * 0.120, 0.105, 0.0); o = sweep('orecchio', [e0, e0 + V(s * 0.062, -0.010, 0.004), e0 + V(s * 0.095, -0.120, 0.012), e0 + V(s * 0.082, -0.235, 0.022)], lambda t: 0.022 + 0.030 * math.sin(PI * min(1, 0.05 + 0.62 * t)) ** 0.8 * (1 if t < 0.8 else 1 - (t - 0.8) * 0.9), None, 1.75, (s, 0.35, 0), 20); dye(o, lambda x, y, z: mix(DK, hexc('#8f4a1c'), smooth((H.y - 0.02 - y) / 0.12)), fur, 'orecchio_' + ('L' if s > 0 else 'R')); perno('orecchio_' + ('L' if s > 0 else 'R'), e0)
-        sweep_ = [on(0, -0.066, 0.003), on(s * 0.022, -0.084, 0.003), on(s * 0.046, -0.074, 0.003)]; put(sweep('bocca', sweep_, 0.0042, None, n=8), ink, 'testa')
-    put(ell('naso', on(0, -0.022, 0.006), (0.030, 0.022, 0.020), seg=24), ink, 'testa'); dye(sweep('lingua', [on(0, -0.084, -0.004), on(0, -0.105, 0.004), on(0, -0.128, 0.002) + V(0, 0, 0.018)], lambda t: 0.010 + 0.004 * math.sin(PI * t), None, 1.7, (0, 0, 1)), '#ff7088', trim, 'testa')
-    dye(sweep('coda', [(0, 0.120, -0.165), (0.010, 0.190, -0.235), (0.025, 0.290, -0.245), (0.030, 0.355, -0.200)], lambda t: 0.028 + 0.016 * math.sin(PI * min(1, t * 1.05)), None), lambda x, y, z: mix(CA, CH, smooth((y - 0.285) / 0.03)), fur, 'coda'); perno('coda', (0, 0.12, -0.165)); perno('testa', (0, 0.350, 0.040))
-    dye(torus('bandana', (0, 0.345, 0.040), 0.098, 0.098, 0.024, None, (0.12, 0, 0)), '#17b3a8'); rows = [[V(lerp(-1, 1, j / 12) * lerp(0.092, 0.004, i / 8), 0.338 - 0.105 * i / 8, 0.148 + 0.012 * math.sin(PI * i / 8) - 0.030 * (lerp(-1, 1, j / 12) * (1 - i / 8)) ** 2) for j in range(13)] for i in range(9)]; o = mesh('bandana', *grid(rows, False)); m = o.modifiers.new('s', 'SOLIDIFY'); m.thickness = 0.010; bake(o); dye(o, '#17b3a8')
-    for x, y in ((0, 0.305), (-0.030, 0.322), (0.030, 0.322), (0, 0.268)): E((x, y, 0.166 - 0.6 * x * x * 8), (0.009, 0.009, 0.005), '#fff6e4', seg=12)
+        put(ell('occhio', on(s * 0.088, 0.112, 0.002), (0.0135, 0.0165, 0.010), seg=20), ink, 'testa'); put(ell('r', on(s * 0.088 - 0.004, 0.118, 0.0115), (0.004, 0.0045, 0.002), seg=10), mat('riflesso', '#ffffff', 0.2, 0, emit=1.0), 'testa')
+        e0 = H + V(s * 0.125, 0.115, -0.020); o = sweep('orecchio', [e0, e0 + V(s * 0.045, 0.002, 0.002), e0 + V(s * 0.066, -0.036, 0.008), e0 + V(s * 0.066, -0.080, 0.014)], lambda t: 0.015 + 0.014 * math.sin(PI * min(1, 0.1 + 0.7 * t)) * (1 if t < 0.75 else 1 - (t - 0.75) * 1.6), None, 1.8, (s, 0.4, 0), 18); n = 'orecchio_' + ('L' if s > 0 else 'R'); dye(o, lambda x, y, z: mix(SH, WH, smooth((y - e0.y + 0.10) / 0.09)), fur, n); perno(n, e0)
+    # bocca aperta e contenta, sotto il muso
+    put(ell('bocca', on(0, -0.112, -0.014), (0.056, 0.032, 0.026), seg=22), mat('bocca_cane', '#5a1c2a', 0.4, 0.4), 'testa'); dye(ell('lingua', on(0, -0.124, -0.002), (0.036, 0.016, 0.022), None, seg=18), '#ff8a9a', trim, 'testa')
+    for s in SS: put(sweep('muso', [on(0, 0.030, 0.001), on(s * 0.004, -0.030, 0.001), on(s * 0.040, -0.092, 0.001), on(s * 0.092, -0.080, 0.000)], 0.0032, None, n=8), ink, 'testa')
+    C = []      # coda
+    dye(fuse('coda', [sweep('c', [(0, 0.110, -0.170), (0.010, 0.170, -0.235), (0.020, 0.250, -0.245), (0.020, 0.310, -0.205)], lambda t: 0.032 + 0.026 * math.sin(PI * min(1, t * 1.05)), None)], 0.007, 2), WH if False else '#fff8ec', fur, 'coda'); perno('coda', (0, 0.110, -0.170)); perno('testa', (0, 0.380, 0.000))
+    put(torus('collare', (0, 0.366, 0.012), 0.142, 0.134, 0.0145, None, (0.10, 0, 0)), ink); K = V(0, 0.330, 0.168)
+    for s in SS: put(fuse('papillon', [ell('f', K + V(s * 0.046, 0, 0), (0.040, 0.034, 0.017), rot=(0, 0, s * 0.10)), ell('f', K + V(s * 0.068, 0, 0), (0.020, 0.040, 0.015))], 0.005, 1), ink)
+    put(ell('nodo', K + V(0, 0, 0.006), (0.017, 0.021, 0.019), seg=18), ink)
 
 # ------------------------------------------------------------ vagoncini: x = 0 e' il centro, il kart e' verso +x
 SX, SZ, Y0, Y1 = 0.42, 0.68, 0.24, 0.66
@@ -160,9 +169,18 @@ def v_ufficio():        # un cassetto della scrivania con le ruote
     for z, c in ((0.36, '#ffe45a'), (0.02, '#ff9cc2'), (-0.32, '#8fe8d8')): dye(ell('foglietto', (-0.418, 0.52, z), (0.014, 0.070, 0.075), None, (0, 0, 0.05), 20), c)
     wheels('#262a3a', '#fff6e4', '#2f5fc4')
 
+def zampa(T_, c, r, d, col):          # impronta
+    for x, y, k in ((0, -0.30, 0.56), (-0.66, 0.24, 0.23), (-0.25, 0.62, 0.25), (0.25, 0.62, 0.25), (0.66, 0.24, 0.23)): dye(aim(ell('z', (x * r, y * r, 0), (k * r * (1 if k > 0.5 else 0.82), k * r * (0.82 if k > 0.5 else 1.1), r * 0.11), None, seg=18), c, d), col)
+def v_nocciolina():     # la carrozzina nera e oro del cagnolone
+    P = vern('#26232c'); GO, PK = '#dfae58', '#ff9db1'; put(turnt('scocca', OUTER, n=5.0), P); dye(turnt('interno', INNER, n=5.0), '#3a3542'); rim(GO, 0.036, n=5.0); seat(PK)
+    dye(sweep('fascia', [V(plan(a, 5.0)[0] * SX * 0.93, 0.335, plan(a, 5.0)[1] * SZ * 0.93) for a in (2 * PI * i / 60 for i in range(61))], 0.020, None, 1.8, lambda p: (p[0], 0, p[2]), 12, 2, False), GO)
+    for s in SS:
+        zampa(None, V(s * 0.420, 0.510, 0.30), 0.135, (s, 0, 0), PK); dye(sweep('parafango', [V(s * 0.455, 0.215 + 0.262 * math.sin(a), -0.04 + 0.275 * math.cos(a)) for a in (PI * (0.08 + 0.84 * i / 12) for i in range(13))], 0.026, None, 2.6, lambda p: (0, p[1] - 0.215, p[2] + 0.04)), GO)
+    zampa(None, V(0, 0.520, -0.685), 0.110, (0, 0, -1), PK); light((0, 0.50, 0.690), (0.075, 0.075, 0.035)); dye(torus('ghiera', (0, 0.50, 0.680), 0.080, 0.080, 0.018, None, (PI / 2, 0, 0)), GO); wheels('#1b1a21', GO, '#ffd672')
+
 chrome = mat('cromature', '#e6ebf5', 0.09, 0.3, metal=1.0)
 if ID == 'biscotto': biscotto(); BG = '#8fdcf0'
-else: globals()['v_' + ID[7:]](); BG = {'spider': '#ffb92e', 'freccia': '#ff9a4d', 'cocco': '#33cfc4', 'gelato': '#7fdcc4', 'banana': '#8f7bff', 'torta': '#8fdcf0', 'luna': '#8f94e8', 'glitter': '#ffb3e0', 'ombra': '#ffc58a', 'ufficio': '#8fd8e8'}[ID[7:]]
+else: globals()['v_' + ID[7:]](); BG = {'spider': '#ffb92e', 'freccia': '#ff9a4d', 'cocco': '#33cfc4', 'gelato': '#7fdcc4', 'banana': '#8f7bff', 'torta': '#8fdcf0', 'luna': '#8f94e8', 'glitter': '#ffb3e0', 'ombra': '#ffc58a', 'ufficio': '#8fd8e8', 'nocciolina': '#ffc2d0'}[ID[7:]]
 col, lo, hi = gather('modello_' + ID); c, r, cam = studio(lo, hi, BG)
 shot(cam, c, (-0.75, -1, 0.42), r * 4.6, os.path.join(IMG, ID + '_1.png'), (640, 520)); shot(cam, c, (-0.8, 1, 0.42), r * 4.6, os.path.join(IMG, ID + '_2.png'), (640, 520))
 save(OUT); print('RISULTATO', ID, 'mesh', len(col.objects), 'facce', sum(len(o.data.polygons) for o in col.objects if o.type == 'MESH'), 'min', [round(x, 2) for x in lo], 'max', [round(x, 2) for x in hi])

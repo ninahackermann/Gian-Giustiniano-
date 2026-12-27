@@ -1,5 +1,5 @@
 # Acconciature (eseguito dentro personaggi.py: usa surf, lock, cap, fuse...)
-PAL = {'mirtilla': ('#b06a22', '#dd9a44', '#ffd08a'), 'elfo': ('#d9b765', '#f7e3a1', '#fff6d6'), 'stregone': ('#b9c6e6', '#eef3ff', '#ffffff'), 'impiegato': ('#d99a1e', '#ffca4a', '#ffe48a')}.get(WHO, ('#e58a12', '#ffb92e', '#ffdf6e') if ME else ('#07060b', '#120f1a', '#332a5c'))
+PAL = {'mirtilla': ('#c9486a', '#f27f98', '#ffb3c1'), 'elfo': ('#d9b765', '#f7e3a1', '#fff6d6'), 'stregone': ('#b9c6e6', '#eef3ff', '#ffffff'), 'impiegato': ('#c0954a', '#ddb563', '#f5dda0'), 'laguna': ('#bd9550', '#d9b468', '#f5dfa6')}.get(WHO, ('#e58a12', '#ffb92e', '#ffdf6e') if ME else ('#07060b', '#120f1a', '#332a5c'))
 def finish(S, vox=0.006, it=4, tips=False):
     h = fuse('capelli', S, vox, it, hairm); a, b, c3 = (hexc(q) for q in PAL)
     if tips: paint(h, lambda x, y, z: mix(mix(a, b, smooth((out((x, y, z)).length - 0.31) / 0.05)), c3, 0.75 * smooth((0.80 - y) / 0.28)))
@@ -28,6 +28,31 @@ elif HAIR == 'riga':        # corti e ordinati, riga di lato e ciuffo sulla fron
     for lo in range(-150, 181, 25):
         if abs(lo) >= 95: S.append(lock([surf(80, lo, 0.03), surf(48, lo, 0.045), surf(10, lo, 0.036), surf(-28, lo, 0.024)], 0.038, 1.7))
     finish(S)
+elif HAIR in ('mosso', 'indietro'):      # biondo cenere, corto: spettinato con la frangia aperta / pettinato all'indietro
+    back = HAIR == 'indietro'; S = [cap(hl([(0, 40), (45, 34), (68, 10), (84, 0), (104, 4), (130, -16), (180, -22)] if back else [(0, 52), (30, 46), (52, 34), (70, 12), (84, 2), (104, 4), (130, -16), (180, -22)]), 0.045 if back else 0.062)]
+    tuft = lambda pts, r, w=1.35: sweep('l', pts, lambda t: r * (0.62 + 0.5 * math.sin(math.pi * min(1, 0.08 + t))) * max(0.05, (1 - smooth((t - 0.5) / 0.5)) ** 0.8), None, w, out)
+    for i in range(18):      # due strati che scendono dal vertice, con la punta mossa
+        lo = -180 + 20 * i; f = abs(lo); w = 1 if i % 2 else -1
+        if f < (105 if back else 70): continue
+        e = -30 + 5 * (i % 3) if f > 100 else 2; S.append(tuft([surf(82, lo, 0.04), surf(54, lo, 0.066), surf(22, lo + 3 * w, 0.064), surf((e + 22) / 2, lo + 6 * w, 0.054), surf(e, lo + 11 * w, 0.050)], 0.040))
+    for i in range(16):
+        lo = -174 + 22.5 * i; f = abs(lo); w = -1 if i % 2 else 1
+        if f < (112 if back else 60): continue
+        e = 2 - 9 * (i % 3); S.append(tuft([surf(84, lo, 0.05), surf(60, lo - 3 * w, 0.092), surf(34, lo, 0.094), surf(e + 12, lo + 7 * w, 0.082), surf(e, lo + 15 * w, 0.100)], 0.036))
+    if back:
+        for k in range(11):      # dalla fronte all'indietro
+            lo = -52 + 10.4 * k; h = 0.088 + 0.022 * (k % 2) - 0.0005 * abs(lo)
+            S.append(tuft([surf(37 + 3 * (k % 2), lo, 0.010), surf(49, lo * 1.02 + 2, h * 0.86), surf(68, lo * 1.15 + 5, h + 0.022), surf(86, lo * 1.4, h + 0.012), surf(62, 180 - lo * 0.9, 0.100), surf(36, 180 - lo * 0.9, 0.112)], 0.031, 1.2))
+        for lo, r in ((-20, 0.022), (6, 0.024), (24, 0.019)): S.append(tuft([surf(76, lo + 10, 0.09), surf(66, lo + 4, 0.150), surf(54, lo - 4, 0.158), surf(46, lo - 10, 0.128)], r, 1.2))
+        for s in (-1, 1):
+            for k in range(4): S.append(tuft([surf(40 - 11 * k, s * (57 + 7 * k), 0.010), surf(43 - 12 * k, s * (80 + 4 * k), 0.052), surf(34 - 13 * k, s * 112, 0.068), surf(24 - 14 * k, s * 142, 0.092)], 0.030, 1.25))
+    else:
+        for s, n in ((-1, 5), (1, 4)):      # frangia: nasce dalla riga, si alza e si apre ai lati della fronte
+            for k in range(n): S.append(tuft([surf(80, 10, 0.045), surf(68, 10 + s * (12 + 9 * k), 0.118), surf(52 - 3 * k, 10 + s * (22 + 13 * k), 0.116), surf(38 - 6 * k, 10 + s * (30 + 15 * k), 0.074), surf(31 - 8 * k, 10 + s * (25 + 15.5 * k), 0.030)], 0.034, 1.25))
+        for lo, e, r in ((-8, 23, 0.021), (-24, 20, 0.019)): S.append(tuft([surf(72, 8, 0.09), surf(58, lo + 10, 0.120), surf(38, lo + 3, 0.080), surf(e, lo - 4, 0.030)], r, 1.2))
+        for lo, w in ((-30, 1), (20, -1), (62, 1), (-72, -1), (170, 1), (120, -1), (-125, 1)): S.append(tuft([surf(84, lo, 0.06), surf(78, lo + 10 * w, 0.120), surf(66, lo + 24 * w, 0.150), surf(60, lo + 40 * w, 0.170)], 0.026, 1.2))
+    for s in (-1, 1): S.append(tuft([surf(48, s * 70, 0.03), surf(24, s * 77, 0.040), surf(6, s * 79, 0.022), surf(-7, s * 80, 0.010)], 0.028))
+    finish(S, 0.005, 2)
 elif HAIR == 'punte':       # ciocche bianche spettinate verso l'alto, sopra la benda
     import random
     q = random.Random(5); S = [cap(hl([(0, 26), (60, 20), (95, 6), (130, -20), (180, -28)]), 0.04)]
@@ -39,6 +64,24 @@ elif HAIR == 'punte':       # ciocche bianche spettinate verso l'alto, sopra la 
             S.append(sweep('l', [P0, P0 + d * l * 0.5 + e * 0.02, P0 + d * l + V(0.03, 0, 0)], lambda t: 0.05 * (1 - t) ** 0.75 + 0.003, None, 1.25, out))
     for k in range(5): S.append(lock([surf(60, (k - 2) * 17, 0.03), surf(46, (k - 2) * 20, 0.075), surf(28, (k - 2) * 23 + 5, 0.07), surf(17 + 3 * (k % 2), (k - 2) * 25 + 9, 0.05)], 0.034, 1.4))
     finish(S)
+elif HAIR == 'bimba':       # rosa, alle spalle: frangia a punte, ciocche che si aprono in fuori e un ciuffetto in cima
+    S = [cap(hl([(0, 44), (30, 38), (54, 20), (72, -12), (95, -34), (180, -38)]), 0.05)]
+    tuft = lambda pts, r, w=1.45: sweep('l', pts, lambda t: r * (0.62 + 0.5 * math.sin(math.pi * min(1, 0.08 + t))) * max(0.05, (1 - smooth((t - 0.55) / 0.45)) ** 0.8), None, w, out)
+    for k, (lo, e) in enumerate(((-44, 19), (-29, 14), (-14, 18), (0, 13), (14, 18), (29, 14), (44, 19))): S.append(tuft([surf(84, lo * 0.5, 0.05), surf(62, lo * 0.85, 0.080), surf(40, lo, 0.078), surf(e + 8, lo * 1.02, 0.052), surf(e, lo * 0.98, 0.034)], 0.036, 1.5))
+    ring = lambda a, rx, rz, y, z0=-0.03: V(rx * math.sin(math.radians(a)), y, z0 + rz * math.cos(math.radians(a)))
+    for s in (-1, 1):      # davanti: due ciocche larghe che incorniciano il viso
+        S.append(tuft([surf(80, s * 20, 0.05), surf(48, s * 58, 0.072), surf(12, s * 68, 0.066), surf(-20, s * 70, 0.060), V(s * 0.262, 1.045, 0.150), V(s * 0.215, 0.965, 0.185)], 0.047, 1.5))
+        S.append(tuft([surf(82, s * 30, 0.05), surf(50, s * 78, 0.076), surf(10, s * 86, 0.078), V(s * 0.352, 1.110, 0.060), V(s * 0.372, 1.000, 0.075), V(s * 0.400, 0.925, 0.120)], 0.053, 1.5))
+    for i in range(9):          # dietro, lunghe fino alle spalle con la punta in fuori
+        a = 108 + 18 * i; w = 1 if i % 2 else -1; y1 = 0.850 + 0.035 * (i % 3)
+        S.append(tuft([surf(84, a, 0.05), surf(48, a, 0.080), surf(8, a, 0.084), ring(a + 2 * w, 0.345, 0.290, 1.06), ring(a + 5 * w, 0.360, 0.300, 0.95), ring(a + 14 * w, 0.445, 0.385, y1)], 0.060, 1.5))
+    for i in range(8):          # strato interno
+        a = 117 + 18 * i; S.append(tuft([surf(30, a, 0.03), surf(-28, a, 0.045), ring(a, 0.285, 0.235, 0.98), ring(a, 0.290, 0.240, 0.88)], 0.056, 1.6))
+    for lo, w, e, r_ in ((92, 1, -14, 0.040), (112, -1, -34, 0.050), (134, 1, -8, 0.038), (152, 1, -40, 0.052), (176, -1, -20, 0.044), (196, 1, -44, 0.050), (214, -1, -12, 0.038), (234, -1, -36, 0.052), (254, 1, -10, 0.038), (272, -1, -24, 0.042)):
+        S.append(tuft([surf(86, lo, 0.05), surf(64, lo - 5 * w, 0.098), surf(36, lo + 5 * w, 0.112), surf((e + 30) / 2 - 6, lo + 2 * w, 0.112), surf(e + 8, lo - 7 * w, 0.118), surf(e, lo - 17 * w, 0.150)], r_, 1.35))
+    t0 = surf(88, 0, 0.05); S.append(sweep('l', [t0, t0 + V(-0.012, 0.055, 0.004), t0 + V(-0.004, 0.115, 0.012), t0 + V(0.036, 0.140, 0.022), t0 + V(0.058, 0.118, 0.028)], lambda t: 0.024 * (1 - t) ** 0.6 + 0.006, None, 1.2, (0, 0, 1)))
+    h = finish(S, 0.0055, 2); a, b, c3 = (hexc(q) for q in PAL); rr = lambda q: math.hypot(q.x, max(0, q.y), q.z)
+    h.data.color_attributes.remove(h.data.color_attributes[0]); paint(h, lambda x, y, z: mix(mix(a, b, smooth((rr(out((x, y, z))) - 0.335) / 0.038)), c3, 0.85 * smooth((rr(out((x, y, z))) - 0.378) / 0.045)))      # solchi scuri, ciocche chiare
 elif HAIR in ('caschetto', 'codini'):
     S = [cap(hl([(0, 46), (28, 38), (52, 18), (72, -12), (95, -34), (180, -38)]), 0.04)]
     for s in (-1, 1):

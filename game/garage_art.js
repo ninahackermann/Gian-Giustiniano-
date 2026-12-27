@@ -13,6 +13,7 @@ const M = {
   cockatiel: (c, c2) => `<path d='M18 12q-3-9 2-12M21 12q2-8 8-10M24 13q5-6 10-5' stroke='${c}' stroke-width='2.2' fill='none' stroke-linecap='round'/><circle cx='21' cy='22' r='10' fill='${c}'/><circle cx='17' cy='25' r='3.6' fill='${c2}'/><circle cx='23' cy='20' r='1.7' fill='#3b1f4f'/><path d='M27 22l5 2-5 2z' fill='#9a8a7a'/>`,
   pirate: (c, c2) => `<rect x='5' y='8' width='30' height='22' rx='2' fill='${c}'/><path d='M5 8v30' stroke='${c}' stroke-width='2'/><circle cx='20' cy='16' r='4.6' fill='${c2}'/><rect x='17.5' y='19' width='5' height='3' fill='${c2}'/><path d='M12 21l16 6M28 21l-16 6' stroke='${c2}' stroke-width='2.2' stroke-linecap='round'/>`,
   cat: (c, c2) => `<path d='M10 16l2-10 6 6h4l6-6 2 10v6a10 9 0 0 1-20 0z' fill='${c}'/><circle cx='16' cy='19' r='1.6' fill='${c2}'/><circle cx='24' cy='19' r='1.6' fill='${c2}'/><path d='M19 23h2l-1 1.4zM8 22h7M8 25l7-1.5M32 22h-7M32 25l-7-1.5' stroke='${c2}' stroke-width='1' fill='${c2}'/>`,
+  nut: (c, c2) => `<g transform='rotate(-35 20 20)'><path d='M8 20q0-7 7-7 3 0 5 1.800 2-1.800 5-1.800 7 0 7 7t-7 7q-3 0-5-1.800-2 1.800-5 1.800-7 0-7-7z' fill='${c}'/><circle cx='13' cy='18' r='1' fill='${c2}'/><circle cx='15' cy='23' r='1' fill='${c2}'/><circle cx='25' cy='17.500' r='1' fill='${c2}'/><circle cx='27' cy='22' r='1' fill='${c2}'/><circle cx='20' cy='20' r='1' fill='${c2}'/></g>`,
   paw: (c) => `<ellipse cx='20' cy='24' rx='7' ry='6' fill='${c}'/><circle cx='12' cy='15' r='3' fill='${c}'/><circle cx='18' cy='11' r='3' fill='${c}'/><circle cx='24' cy='11' r='3' fill='${c}'/><circle cx='30' cy='15' r='3' fill='${c}'/>`,
   leaf: (c, c2) => `<path d='M8 32q2-22 26-26-2 24-26 26z' fill='${c}'/><path d='M9 31L31 9' stroke='${c2}' stroke-width='1.4'/>`,
   planet: (c, c2) => `<circle cx='20' cy='20' r='8' fill='${c}'/><ellipse cx='20' cy='21' rx='15' ry='4.5' fill='none' stroke='${c2}' stroke-width='2' transform='rotate(-18 20 20)'/><circle cx='35' cy='6' r='1.5' fill='${c2}'/><circle cx='5' cy='33' r='1.2' fill='${c2}'/>`,
@@ -87,7 +88,11 @@ const T = {
   'glider:stelle': ['star', '#ece8ff', '#b5a8f5', '#6a4bd8', '#ffd23f'],
   'glider:foglia': ['leaf', '#f0fce6', '#b8ecb0', '#37b355', '#f0ffd8'],
   // who rides in the wagon
-  'buddy:mirtilla': ['paw', '#fff8e0', '#ffe08a', '#e39a4c'],
+  'buddy:mirtilla': ['nut', '#fff0f3', '#ffc2d0', '#e0a85a', '#a8702c'],
+  'buddy:biscotto': ['paw', '#fffaf0', '#eadfca', '#2a2731'],
+  'pilota:coppia': ['heart', '#fff6e8', '#ffd9c0', '#ff7a5a', '#ffffff'],
+  'pilota:mirtilla': ['nut', '#fff0f3', '#ffb6c8', '#e0a85a', '#a8702c'],
+  'kart:nocciolina': ['nut', '#fbeef2', '#d9b8c4', '#e0a85a', '#2a2731'],
   'buddy:nessuno': ['none', '#f7f3ea', '#e9e1cf'],
   // trails
   'trail:nessuna': ['none', '#f7f3ea', '#e9e1cf'],

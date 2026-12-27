@@ -1,10 +1,11 @@
 import * as THREE from 'three';
 import { ROAD_HW, isMobile, $, lerp, clamp, sstep, renderer, scene, camera, DS, pathAt, worldAt, project, roadY, heightAt, groundAt, chasmK, chasmChunk, CHASM, seaDip, THEME, setTheme, inTunnel, setVoid, voidK, VOID_TOP, ROMA_L, GFX } from './core.js';
+import { isolaLoad, isolaReady, isolaGoal } from './isola.js';
 import { chunks, CH, buildChunk, buildChunkSteps, boats, foamMat, water, floor, sky, clouds, sun, sunDir, waterU, swayU, applyTime, applyTimeK, TIMES, farHills, applyTheme } from './world.js';
 import { createMusic } from './music.js';
 import { romaLayout, romaLoad, romaReady } from './roma.js';
 import * as meta from './meta.js';
-import { kartTick, buddyTick, sidecar, LEG_H, loadCharacterModels, bake, poseLegs, chick, plumpCockatiel, cockatiel, RARE_BIRDS, car, body, wheels, steeringWheel, flames, driver, passenger, poseArms, birds, dolphins, emit, updateParts, makeMillet, makePad, padTex, paint, boxMat, makeBox, makeGoal, makeNest, extraBirds, makeRamp, RAMP, rampTex, makeRival, makeGlider, glideTex, dolphin, makeBot } from './actors.js';
+import { dogHead, kartTick, buddyTick, sidecar, LEG_H, loadCharacterModels, bake, poseLegs, chick, plumpCockatiel, cockatiel, RARE_BIRDS, car, body, wheels, steeringWheel, flames, driver, passenger, poseArms, birds, dolphins, emit, updateParts, makeMillet, makePad, padTex, paint, boxMat, makeBox, makeGoal, makeNest, extraBirds, makeRamp, RAMP, rampTex, makeRival, makeGlider, glideTex, dolphin, makeBot } from './actors.js';
 
 const showErr = m => { const e = $('err'); e.style.display = 'block'; e.textContent = 'Errore: ' + m; };
 addEventListener('error', e => showErr(e.message));
@@ -643,7 +644,7 @@ function switchTrack(t) {
 }
 function rebuildRoad() { for (const [, g] of chunks) dropChunk(g); chunks.clear(); boats.length = 0; updateChunks(true); }
 // Rome's models are downloaded when the course is chosen; the road is rebuilt with them as soon as they arrive
-function fetchRoma() { if (THEME === 'roma' && !romaReady()) romaLoad().then(() => { if (THEME === 'roma') rebuildRoad(); }).catch(e => console.warn('Roma', e)); }
+function fetchRoma() { if (!isolaReady()) isolaLoad().then(() => { if (THEME !== 'roma' && ['menu', 'intro', 'count'].includes(phase)) rebuildRoad(); }).catch(e => console.warn('Isola', e)); if (THEME === 'roma' && !romaReady()) romaLoad().then(() => { if (THEME === 'roma') rebuildRoad(); }).catch(e => console.warn('Roma', e)); }
 renderDist();
 // ---- minimap (Mario Kart Tour style: the whole course outline at the middle of the right edge) ----
 const mmC = $('mmap'), mmX = mmC.getContext('2d'), mmBg = document.createElement('canvas'), mm = { s0: 0, s1: 1, ca: 1, sa: 0, cx: 0, cz: 0, k: 1, t: 0 };
@@ -683,7 +684,7 @@ function placeGoal() {
   buildMap();
   goal = makeGoal(); if (VOLO()) goal.visible = false; const p = worldAt(sGoal, 0); pathAt(sGoal, tmp);
   goal.position.set(p.x, roadY(sGoal), p.z); goal.rotation.y = tmp.h; scene.add(goal);
-  const sN = sGoal + 62, uN = 26, pn = worldAt(sN, uN); pathAt(sN, tmp);
+  const sN = sGoal + 62, uN = 26, pn = worldAt(sN, uN), pq = worldAt(sN - 6, 19); isolaGoal(pq.x, pq.z, 25); pathAt(sN, tmp);
   nest = makeNest(); nest.position.set(pn.x, Math.max(0.2, heightAt(sN, uN)) - 0.5, pn.z); nest.rotation.y = tmp.h; nest.scale.setScalar(2); scene.add(nest);
   nest.userData.base = nest.position.clone(); if (VOLO()) nest.visible = false;
 }
@@ -1110,7 +1111,7 @@ let greet = null; let chat = null, chatT = 6, last = performance.now(), T = 0, t
 const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), camTarget = new THREE.Vector3(), lookTarget = new THREE.Vector3();
 let camYaw = st.h, firstCam = true, tourI = 0, tag = null;
 applyTimeK(0); dayKShown = 0;
-{ const t = localStorage.getItem('pulli_track'); if (t === 'roma' && goalSec === 90) { setTheme('roma'); applyTheme('roma'); applyTimeK(0); fetchRoma(); } }
+{ const t = localStorage.getItem('pulli_track'); if (t === 'roma' && goalSec === 90) { setTheme('roma'); applyTheme('roma'); applyTimeK(0); } fetchRoma(); }
 updateChunks(true);
 
 const perf = { n: 0, t: 0, last0: performance.now() };
@@ -1317,6 +1318,7 @@ function frame(now) {
   if (!turnState && turnTimer < 0 && !st.drift) turnState = { t: 0, dur: 2.6 + Math.random() * 1.2 };
   if (turnState) { turnState.t += dt; const k = turnState.t / turnState.dur, e = Math.sin(Math.min(1, k) * Math.PI); driver.yaw = -2.3 * sstep(0, 0.25, k) * sstep(1, 0.75, k); driver.tw = -0.55 * e; driver.wave = sstep(0.1, 0.3, k) * sstep(0.95, 0.7, k); if (k >= 1) { turnState = null; turnTimer = 9 + Math.random() * 8; } }
   else { driver.yaw = 0.12 * Math.sin(T * 0.4) + st.steer * 0.25; driver.tw = 0; driver.wave = 0; }
+  if (!passenger.P.visible) { pTurn = null; pTurnTimer = 5; chat = null; chatT = 5; } // Mirtilla drives alone
   pTurnTimer -= dt;
   if (!pTurn && pTurnTimer < 0 && !turnState) pTurn = { t: 0, dur: 3 + Math.random() };
   if (pTurn) { pTurn.t += dt; const k = pTurn.t / pTurn.dur; passenger.yaw = 2.2 * sstep(0, 0.25, k) * sstep(1, 0.75, k); passenger.tw = 0.5 * Math.sin(Math.min(1, k) * Math.PI); passenger.wave = sstep(0.15, 0.35, k) * sstep(0.95, 0.7, k); if (k >= 1) { pTurn = null; pTurnTimer = 9 + Math.random() * 8; } }
@@ -1324,7 +1326,7 @@ function frame(now) {
   if (greet) { greet.t += dt;
     bubble($('sayD'), driver, greet.t > 0.35 && greet.t < 2.8);
     if (greet.t >= 2.8 && !greet.p) { greet.p = true; pTurn = { t: 0, dur: 3.2 }; }
-    bubble($('sayP'), passenger, greet.t > 3.1 && greet.t < 5.9);
+    const other = passenger.P.visible ? passenger : dogHead(); bubble($('sayP'), other || driver, !!other && greet.t > 3.1 && greet.t < 5.9);
     if (greet.t > 6.3 || phase === 'menu' || phase === 'race') { greet = null; $('sayD').style.opacity = $('sayP').style.opacity = 0; pTurnTimer = 10; } }
   // ---- little scenes so they are never still: chatting, pointing at dolphins, one-handed driving ----
   chatT -= dt;
@@ -1344,7 +1346,7 @@ function frame(now) {
   const sadNow = fin && fin.kind === 'sad' && fin.verdict && finishT - fin.vT > 1;
   for (const p of [driver, passenger]) p.hug = lerp(p.hug, sadNow ? 1 : 0, dt * 3);
   if (driver.hug > 0.05) { driver.yaw = lerp(driver.yaw, -0.9, driver.hug); passenger.yaw = lerp(passenger.yaw, 0.9, passenger.hug); driver.wave = passenger.wave = 0; driver.relax = 0; passenger.point = 0; cheerT = 0;
-    if (Math.random() < dt * 8) for (const p of [driver, passenger]) emit(p.head.getWorldPosition(tv).add(new THREE.Vector3(0, -0.05, 0)), new THREE.Vector3((Math.random() - .5) * 0.6, 0.6, (Math.random() - .5) * 0.6), 0x8fd3ff, 0.09, 0.7, false, 6); }
+    if (Math.random() < dt * 8) for (const p of [driver, passenger]) if (p.P.visible) emit(p.head.getWorldPosition(tv).add(new THREE.Vector3(0, -0.05, 0)), new THREE.Vector3((Math.random() - .5) * 0.6, 0.6, (Math.random() - .5) * 0.6), 0x8fd3ff, 0.09, 0.7, false, 6); }
   cheerT = Math.max(0, cheerT - dt);
   const cheer = sstep(0, 0.25, cheerT);
   for (const p of [driver, passenger]) {
@@ -1415,7 +1417,7 @@ function frame(now) {
   else { camTarget.copy(birds[0].position).addScaledVector(fwd, -1.6).add(tv.set(0, 0.5, 0)); loc(0, 1.0, 0, lookTarget); stiff = 3; }
   if (firstCam) { camPos.copy(camTarget); camLook.copy(lookTarget); firstCam = false; }
   camPos.lerp(camTarget, 1 - Math.exp(-dt * stiff)); camLook.lerp(lookTarget, 1 - Math.exp(-dt * 10));
-  if (phase === 'menu' && $('start').dataset.screen === 'garage') { const gt = meta.garageTab(), who = gt === 'cos' || gt === 'hair' ? passenger : gt === 'cosm' || gt === 'hairm' ? driver : null, a = T * 0.35;
+  if (phase === 'menu' && $('start').dataset.screen === 'garage') { const gt = meta.garageTab(), who = gt === 'cos' || gt === 'hair' ? passenger : gt === 'cosm' || gt === 'hairm' || (gt === 'pilota' && !passenger.P.visible) ? driver : null, a = T * 0.35;
     if (who) { const hp = who.head.getWorldPosition(new THREE.Vector3()), b = st.h + (who === driver ? 0.35 : -0.35) + Math.sin(T * 0.4) * 0.75; camPos.set(hp.x + Math.sin(b) * 3.3, hp.y + 0.15, hp.z + Math.cos(b) * 3.3); camLook.set(hp.x, hp.y - 0.55, hp.z); } // a close look at who is trying on a costume or a hair colour
     else if (gt === 'buddy' && sidecar.visible) { const hp = sidecar.getWorldPosition(new THREE.Vector3()), b = st.h - 0.55 + Math.sin(T * 0.4) * 0.7; camPos.set(hp.x + Math.sin(b) * 4.3, hp.y + 1.7, hp.z + Math.cos(b) * 4.3); camLook.set(hp.x, hp.y + 0.62, hp.z); }
     else if (gt === 'glider') { camPos.set(carW.x + Math.sin(a) * 11.5, carW.y + 5.4, carW.z + Math.cos(a) * 11.5); camLook.set(carW.x, carW.y + 1.5, carW.z); }

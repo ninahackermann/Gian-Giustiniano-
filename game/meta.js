@@ -4,14 +4,14 @@
 //  - driver level (XP = race score), feathers to spend in the garage (paints and trails)
 //  - daily challenge with a streak, achievements, golden feathers hidden on each route, best score per route
 import * as THREE from 'three';
-import { paint, driver, passenger, wearCostume, toonAll, setBuddy, setKart, setGlider, setHair } from './actors.js';
+import { paint, driver, passenger, wearCostume, toonAll, setBuddy, setPilot, setKart, setGlider, setHair } from './actors.js';
 import { HAIR } from './personaggi.js';
 import { tileBg, plateIcon } from './garage_art.js';
 const C3 = c => new THREE.Color(c);
 const $ = id => document.getElementById(id);
 const KEY = 'pulli_profile';
 const today = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-const P = Object.assign({ xp: 0, lvl: 1, piume: 0, owned: ['platino', 'nessuna'], paint: 'originale', trail: 'nessuna', hat: 'nessuno', cos: 'calopsita', cosM: 'base', hair: 'originale', hairM: 'originale', kart: 'spider', glider: 'classico', buddy: 'mirtilla', ach: {}, miss: {}, best: {}, gold: {}, rare: {}, daily: {}, streak: 0, lastDaily: '',
+const P = Object.assign({ xp: 0, lvl: 1, piume: 0, owned: ['platino', 'nessuna'], paint: 'originale', trail: 'nessuna', hat: 'nessuno', cos: 'calopsita', cosM: 'base', hair: 'originale', hairM: 'originale', kart: 'spider', glider: 'classico', buddy: 'mirtilla', pilota: 'coppia', ach: {}, miss: {}, best: {}, gold: {}, rare: {}, daily: {}, streak: 0, lastDaily: '',
   stats: { races: 0, wins: 0, millet: 0, drifts: 0, ultra: 0, hits: 0, tricks: 0, glides: 0, perfect: 0, five: 0, roma: 0, marathon: 0, buys: 0, clean: 0 } }, JSON.parse(localStorage.getItem(KEY) || '{}'));
 if (P.cos === 'yor' || P.cos === 'abito_nero') P.cos = 'mezzanotte'; if (P.cosM === 'agente') P.cosM = 'laguna'; // looks replaced by new designs
 P.stats = Object.assign({ races: 0, wins: 0, millet: 0, drifts: 0, ultra: 0, hits: 0, tricks: 0, glides: 0, perfect: 0, five: 0, roma: 0, marathon: 0, buys: 0, clean: 0 }, P.stats);
@@ -195,17 +195,25 @@ export const KARTS = [
   { id: 'glitter', name: 'Glitterato', icon: '✨', cost: 0, lvl: 1 },
   { id: 'ombra', name: 'Ombra Laguna', cost: 0, lvl: 1 },
   { id: 'ufficio', name: 'Ufficio Volante', cost: 0, lvl: 1 },
+  { id: 'nocciolina', name: 'Nocciolina Turbo', cost: 0, lvl: 1 },
 ];
 // some looks come with a kart of their own: picking the look picks the kart, leaving it brings the old kart back.
 // Any kart can still be chosen by hand in the Kart tab, and then it stays.
-const LOOK_KART = { laguna: 'ombra', impiegato: 'ufficio' };
-function pairKart() { const k = LOOK_KART[P.cosM], old = P.kart;
+const LOOK_KART = { laguna: 'ombra', impiegato: 'ufficio', mirtilla: 'nocciolina' };
+// who drives: the couple, or Mirtilla on her own (then her dog rides in the wagon)
+export const PILOTS = [
+  { id: 'coppia', name: 'Gabri e Lei', cost: 0, lvl: 1 },
+  { id: 'mirtilla', name: 'Mirtilla', cost: 0, lvl: 1 },
+];
+const kidDrives = () => P.pilota === 'mirtilla', buddyNow = () => kidDrives() && P.buddy === 'mirtilla' ? 'biscotto' : P.buddy;
+function applyPilot() { applyCostume(); applyHair(); applyBuddy(); pairKart(); }
+function pairKart() { const k = LOOK_KART[kidDrives() ? 'mirtilla' : P.cosM], old = P.kart;
   if (k && P.kart !== k) { if (!Object.values(LOOK_KART).includes(P.kart)) P.kart0 = P.kart; P.kart = k; } else if (!k && P.kart0) { P.kart = P.kart0; P.kart0 = ''; }
   if (P.kart !== old) applyKart(ok => toast(ok ? 'Kart: ' + KARTS.find(x => x.id === P.kart).name : 'Kart non caricato, riprova', ok ? undefined : '#c8443a')); }
 // name plate of the look being worn (tabs Lei and Lui)
 const PLATE = { impiegato: 'Gli Straordinari li Faccio Dopo il Turno' };
-function renderPlate() { const el = $('namePlate'), her = gTab === 'cos', L = her ? COS : gTab === 'cosm' ? COSM : null; el.hidden = !L; if (!L) return;
-  const c = L.find(x => x.id === (her ? P.cos : P.cosM)) || L[0]; el.innerHTML = `<div class="pl"><i>${plateIcon(gTab, c.id)}</i><b>${PLATE[c.id] || c.name}</b><u></u></div><div class="st">${'<svg viewBox="0 0 24 24"><path d="M12 2l3 6.600 7 .8-5.200 4.800 1.400 7L12 17.700 5.800 21.200l1.400-7L2 9.400l7-.8z"/></svg>'.repeat(3)}</div>`; }
+function renderPlate() { const el = $('namePlate'), her = gTab === 'cos', L = her ? COS : gTab === 'cosm' ? COSM : gTab === 'pilota' ? PILOTS : null; el.hidden = !L; if (!L) return;
+  const c = L.find(x => x.id === (her ? P.cos : gTab === 'pilota' ? P.pilota : P.cosM)) || L[0]; el.innerHTML = `<div class="pl"><i>${plateIcon(gTab, c.id)}</i><b>${PLATE[c.id] || c.name}</b><u></u></div><div class="st">${'<svg viewBox="0 0 24 24"><path d="M12 2l3 6.600 7 .8-5.200 4.800 1.400 7L12 17.700 5.800 21.200l1.400-7L2 9.400l7-.8z"/></svg>'.repeat(3)}</div>`; }
 export function applyKart(done) { setKart(KARTS.some(k => k.id === P.kart) ? P.kart : 'spider', done); }
 // hang gliders for the big jumps and the flying challenge: only the look changes
 export const GLIDERS = [
@@ -218,16 +226,18 @@ export const GLIDERS = [
 // who rides along in the little wagon beside the kart
 export const BUDDIES = [
   { id: 'mirtilla', name: 'Mirtilla e Biscotto', cost: 0, lvl: 1 },
+  { id: 'biscotto', name: 'Solo Biscotto', cost: 0, lvl: 1 },
   { id: 'nessuno', name: 'Senza vagoncino', cost: 0, lvl: 1 },
 ];
-export function applyBuddy(done) { setBuddy(P.buddy !== 'nessuno', done); }
+export function applyBuddy(done) { setBuddy(BUDDIES.some(b => b.id === P.buddy) ? buddyNow() : 'mirtilla', done); }
 export function applyGlider(done) { setGlider(P.glider, done); }
 // hair colours for her and for him (free): one of the list or a colour of your own ('#rrggbb'); they stay with every costume
-export function applyHair() { setHair(passenger, P.hair); setHair(driver, P.hairM); }
+export function applyHair() { setHair(passenger, P.hair); setHair(driver, kidDrives() ? 'originale' : P.hairM); }
 // the greeting bubbles at the start: each one introduces the look chosen in the garage (no voice)
 export function greetings() { const n = (L, id, def) => { const c = L.find(x => x.id === id); return c && id !== def ? ', ' + c.name.charAt(0).toLowerCase() + c.name.slice(1) : ''; };
+  if (kidDrives()) return ['Ciao, sono Mirtilla!', 'Bau bau!'];
   return ['Ciao, sono Gabri' + n(COSM, P.cosM, 'base') + '!', 'Ciao, sono il sergente McNugget' + n(COS, P.cos, 'calopsita') + '!']; }
-export function applyCostume() { if (passenger && passenger.outfitG) wearCostume(passenger, COS.some(c => c.id === P.cos) ? P.cos : 'calopsita'); if (driver && driver.outfitG) wearCostume(driver, COSM.some(c => c.id === P.cosM) ? P.cosM : 'base'); applyHat(); }
+export function applyCostume() { setPilot(kidDrives()); if (passenger && passenger.outfitG) wearCostume(passenger, COS.some(c => c.id === P.cos) ? P.cos : 'calopsita'); if (driver && driver.outfitG) wearCostume(driver, kidDrives() ? 'mirtilla' : COSM.some(c => c.id === P.cosM) ? P.cosM : 'base'); applyHat(); }
 const worn = [];
 export function applyHat() {
   for (const w of worn) w.parent && w.parent.remove(w); worn.length = 0;
@@ -437,7 +447,7 @@ export function renderRouteInfo(sec, track) {
   const gs = [0, 1, 2].map(i => g >> i & 1 ? '🪶' : '▫️').join('');
   el.innerHTML = `<div class="row"><span>${ROUTE_NAME[key]} · record punti: ${P.best[key] ? fmtN(P.best[key]) : '—'}</span><span>${key === 's30' ? '🥚 Calopsite rare ' + Object.keys(P.rare).length + '/6' : "Piume d'oro " + gs}</span></div><ul>${L.map(m => `<li>🎯 ${mTxt(m)} <em>+${mReward(m)}🪶</em></li>`).join('')}</ul>`;
 }
-let gTab = 'paint'; export const garageTab = () => gTab;
+let gTab = 'pilota'; export const garageTab = () => gTab;
 const HAIR0 = { hair: '#120f1a', hairm: '#ffb92e' }, cssTones = h => h.c ? 'linear-gradient(180deg,' + [h.c[2], h.c[1], h.c[0]].join(',') + ')' : '';
 function renderHair() {
   const key = gTab === 'hair' ? 'hair' : 'hairM', cur = P[key], own = /^#/.test(cur), set = v => { P[key] = v; applyHair(); };
@@ -447,7 +457,8 @@ function renderHair() {
   for (const b of $('gGrid').querySelectorAll('button')) b.onclick = () => { if (b.dataset.id === 'mio') { pick.click(); return; } set(b.dataset.id); save(); const y = $('gGrid').scrollTop; renderGarage(); $('gGrid').scrollTop = y; };
 }
 export function renderGarage() {
-  const items = gTab === 'buddy' ? BUDDIES : gTab === 'glider' ? GLIDERS : gTab === 'kart' ? KARTS : gTab === 'paint' ? PAINTS : gTab === 'hat' ? HATS : gTab === 'cos' ? COS : gTab === 'cosm' ? COSM : TRAILS, sel = gTab === 'buddy' ? P.buddy : gTab === 'glider' ? P.glider : gTab === 'kart' ? P.kart : gTab === 'paint' ? P.paint : gTab === 'hat' ? P.hat : gTab === 'cos' ? P.cos : gTab === 'cosm' ? P.cosM : P.trail;
+  for (const t of ['cos', 'cosm', 'hair', 'hairm']) { const b = document.querySelector(`#s4 .tabs button[data-tab="${t}"]`); if (b) b.hidden = kidDrives(); } // looks of the couple: only when they drive
+  const items = gTab === 'pilota' ? PILOTS : gTab === 'buddy' ? (kidDrives() ? BUDDIES.slice(1) : BUDDIES) : gTab === 'glider' ? GLIDERS : gTab === 'kart' ? KARTS : gTab === 'paint' ? PAINTS : gTab === 'hat' ? HATS : gTab === 'cos' ? COS : gTab === 'cosm' ? COSM : TRAILS, sel = gTab === 'pilota' ? P.pilota : gTab === 'buddy' ? buddyNow() : gTab === 'glider' ? P.glider : gTab === 'kart' ? P.kart : gTab === 'paint' ? P.paint : gTab === 'hat' ? P.hat : gTab === 'cos' ? P.cos : gTab === 'cosm' ? P.cosM : P.trail;
   $('gPiume').textContent = 'Piume ' + fmtN(P.piume) + ' · Livello ' + P.lvl;
   for (const b of document.querySelectorAll('#s4 .tabs button')) b.classList.toggle('sel', b.dataset.tab === gTab);
   renderPlate();
@@ -461,7 +472,7 @@ export function renderGarage() {
     const it = items.find(x => x.id === b.dataset.id), tag = gTab + ':' + it.id, own = P.owned.includes(tag) || it.cost === 0;
     if (!own) { if (P.lvl < it.lvl) { toast('Si sblocca al livello ' + it.lvl, '#c8443a'); return; } if (P.piume < it.cost) { toast('Servono ancora ' + (it.cost - P.piume) + ' 🪶', '#c8443a'); return; }
       P.piume -= it.cost; P.owned.push(tag); P.stats.buys++; checkAch(); toast('Sbloccato: ' + it.name + '!'); }
-    if (gTab === 'buddy') { P.buddy = it.id; applyBuddy(ok => { if (!ok) toast('Vagoncino non caricato, riprova', '#c8443a'); }); } else if (gTab === 'glider') { P.glider = it.id; applyGlider(ok => { if (!ok) toast('Deltaplano non caricato, riprova', '#c8443a'); }); } else if (gTab === 'kart') { P.kart = it.id; P.kart0 = ''; applyKart(ok => { if (!ok) toast('Kart non caricato, riprova', '#c8443a'); }); } else if (gTab === 'paint') { P.paint = it.id; applyPaint(); } else if (gTab === 'hat') { P.hat = it.id; applyHat(); } else if (gTab === 'cos') { P.cos = it.id; applyCostume(); } else if (gTab === 'cosm') { P.cosM = it.id; applyCostume(); pairKart(); } else P.trail = it.id;
+    if (gTab === 'pilota') { P.pilota = it.id; applyPilot(); } else if (gTab === 'buddy') { P.buddy = it.id; applyBuddy(ok => { if (!ok) toast('Vagoncino non caricato, riprova', '#c8443a'); }); } else if (gTab === 'glider') { P.glider = it.id; applyGlider(ok => { if (!ok) toast('Deltaplano non caricato, riprova', '#c8443a'); }); } else if (gTab === 'kart') { P.kart = it.id; P.kart0 = ''; applyKart(ok => { if (!ok) toast('Kart non caricato, riprova', '#c8443a'); }); } else if (gTab === 'paint') { P.paint = it.id; applyPaint(); } else if (gTab === 'hat') { P.hat = it.id; applyHat(); } else if (gTab === 'cos') { P.cos = it.id; applyCostume(); } else if (gTab === 'cosm') { P.cosM = it.id; applyCostume(); pairKart(); } else P.trail = it.id;
     save(); renderGarage(); garageHook && garageHook(gTab);
   };
 }

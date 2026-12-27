@@ -1114,9 +1114,9 @@ function loadBuiltInModels(done) {
 // ======================= KARTS (made in Blender: blend/script/kart.py -> modelli/kart_<id>.js) =======================
 // Original designs chosen in the garage, one file each, loaded when picked. A model brings its own body, seats, wheels and
 // steering wheel; flames and travellers stay where they are. Until it arrives (or if it cannot load) the built-in car is shown.
-export const KARTS = ['spider', 'freccia', 'cocco', 'gelato', 'banana', 'torta', 'luna', 'glitter', 'ombra', 'ufficio'];
+export const KARTS = ['spider', 'freccia', 'cocco', 'gelato', 'banana', 'torta', 'luna', 'glitter', 'ombra', 'ufficio', 'nocciolina'];
 const FLAMES_AT = { spider: [[-0.24, 0.4, -2.38], [0.24, 0.4, -2.38]], freccia: [[-0.12, 0.55, -2.38], [0.12, 0.55, -2.38]], cocco: [[-0.3, 0.4, -2.1], [0.3, 0.4, -2.1]], gelato: [[-0.45, 0.3, -2.44], [0.45, 0.3, -2.44]], banana: [[-0.28, 0.5, -2.3], [0.28, 0.5, -2.3]],
-  torta: [[-0.27, 0.4, -2.43], [0.27, 0.4, -2.43]], luna: [[-0.26, 0.42, -2.34], [0.26, 0.42, -2.34]], glitter: [[-0.24, 0.42, -2.4], [0.24, 0.42, -2.4]], ombra: [[-0.24, 0.42, -2.38], [0.24, 0.42, -2.38]], ufficio: [[-0.24, 0.4, -2.38], [0.24, 0.4, -2.38]] };
+  torta: [[-0.27, 0.4, -2.43], [0.27, 0.4, -2.43]], luna: [[-0.26, 0.42, -2.34], [0.26, 0.42, -2.34]], glitter: [[-0.24, 0.42, -2.4], [0.24, 0.42, -2.4]], ombra: [[-0.24, 0.42, -2.38], [0.24, 0.42, -2.38]], ufficio: [[-0.24, 0.4, -2.38], [0.24, 0.4, -2.38]], nocciolina: [[-0.24, 0.4, -2.38], [0.24, 0.4, -2.38]] };
 const kartModels = {}; let kartWant = 'spider', kartOn = null;
 const builtInWheelBits = steeringWheel.children.slice();
 cartoon(paint, 0.06, 0.4); let ownOn = null; // null: not decided yet
@@ -1140,7 +1140,7 @@ function showKart(id) {
   wheels.forEach((W, i) => { W.base.visible = !K; W.cal.visible = !K; W.piv.position.set(K ? Math.sign(W.x) * K.wheels[i].x : W.x, K ? K.wheels[i].r : 0.36, W.z); });
   const fa = FLAMES_AT[K ? id : 'spider']; flames.forEach((f, i) => f.position.set(...fa[i]));
 }
-// ---------- Mirtilla and her puppy Biscotto, in a little wagon beside the kart ----------
+// ---------- Mirtilla and her big dog Biscotto, in a little wagon beside the kart (she can also drive: setPilot) ----------
 // blend/script/personaggi.py (mirtilla) and compagni.py. Only a passenger: driving and collisions do not change. Every kart has
 // a wagon of its own (modelli/vagone_<kart>.js) that takes the same paint.
 export const sidecar = new THREE.Group(); sidecar.position.set(-1.52, 0, 0); sidecar.visible = false; car.add(sidecar);
@@ -1150,10 +1150,16 @@ function showWagon() { const want = kartWant; if (!buddyOn) { sidecar.visible = 
   if (wagons[want]) { show(); return; }
   loadModel('vagone_' + want).then(d => { if (!wagons[want]) { const g = buildModel(d, { mats: { vernice: paint } }), W = wagons[want] = { g, wheels: g.userData.parts.ruote, painted: [] };
     g.traverse(o => { if (o.isMesh && o.userData.k === 'vernice') W.painted.push({ o, own: materialOf(o.userData.g) }); }); g.visible = false; sidecar.add(g); ownOn = null; } if (kartWant === want && buddyOn) show(); }).catch(e => console.warn('vagoncino', e)); }
-export function setBuddy(on, done) { buddyOn = on; showWagon(); if (!on || (kid && pup)) { done && done(true); return; }
+// who: 'mirtilla' (she and the dog), 'biscotto' (only the dog, bigger and in the middle) or 'nessuno'
+let buddyWho = 'nessuno', pupY = 0.40;
+function seatBuddies() { if (!kid || !pup) return; const solo = buddyWho === 'biscotto'; kid.g.visible = !solo; pupY = solo ? 0.33 : 0.40; pup.g.position.set(solo ? 0 : -0.03, pupY, solo ? 0.06 : 0.28); pup.g.scale.setScalar(solo ? 1.32 : 0.92); }
+// Mirtilla at the wheel: her model takes the driver's place and the other seat stays free
+export function setPilot(kidDrives) { passenger.P.visible = !kidDrives; }
+export const dogHead = () => sidecar.visible && pup ? { head: pup.p.testa } : null;
+export function setBuddy(who, done) { const on = who !== 'nessuno'; buddyWho = who; buddyOn = on; seatBuddies(); showWagon(); if (!on || (kid && pup)) { done && done(true); return; }
   Promise.all([loadModel('mirtilla'), loadModel('biscotto')]).then(([a, b]) => { if (!kid) {
     const g = buildModel(a), p = g.userData.parts; g.scale.setScalar(0.85); g.position.set(0.03, 0.22, -0.27); p.gambe.visible = false; sidecar.add(g); g.updateMatrixWorld(true); p.testa.attach(p.occhi); kid = { g, p };
-    const h = buildModel(b), q = h.userData.parts; h.position.set(-0.03, 0.40, 0.28); h.scale.setScalar(0.92); sidecar.add(h); h.updateMatrixWorld(true); q.testa.attach(q.orecchio_L); q.testa.attach(q.orecchio_R); pup = { g: h, p: q }; }
+    const h = buildModel(b), q = h.userData.parts; h.position.set(-0.03, 0.40, 0.28); h.scale.setScalar(0.92); sidecar.add(h); h.updateMatrixWorld(true); q.testa.attach(q.orecchio_L); q.testa.attach(q.orecchio_R); pup = { g: h, p: q }; seatBuddies(); }
     showWagon(); done && done(true); }).catch(e => { console.warn('mirtilla', e); done && done(false); }); }
 // v: speed, steer: -1..1, happy: jumping, gliding or celebrating
 export function buddyTick(dt, t, v, steer, happy) { if (!sidecar.visible) return; const sp = Math.min(1, Math.abs(v) / 25), S = Math.sin;
@@ -1162,7 +1168,7 @@ export function buddyTick(dt, t, v, steer, happy) { if (!sidecar.visible) return
   k.testa.rotation.set(-0.10 * cheerK + S(t * 5.1) * 0.02 * sp, 0.30 * S(t * 0.6) * (1 - cheerK) + steer * 0.25, S(t * 1.3) * 0.05 - steer * 0.08);
   k.occhi.scale.y = (t % 3.7) < 0.12 ? 0.08 : 1; const up = Math.min(1, cheerK), wv = Math.min(1, w);
   k.braccio_L.rotation.set(-0.85 * (1 - up), 0, up * (2.35 + S(t * 12) * 0.2)); k.braccio_R.rotation.set(-0.85 * (1 - Math.max(up, wv)), 0, -(up * (2.35 + S(t * 12 + 1) * 0.2) + wv * (1 - up) * (2.3 + S(t * 9) * 0.35)));
-  kid.g.position.y = 0.22 + 0.05 * cheerK * Math.abs(S(t * 8)); pup.g.position.y = 0.40 + 0.04 * cheerK * Math.abs(S(t * 9 + 1));
+  kid.g.position.y = 0.22 + 0.05 * cheerK * Math.abs(S(t * 8)); pup.g.position.y = pupY + 0.04 * cheerK * Math.abs(S(t * 9 + 1));
   q.testa.rotation.set(-0.08 * cheerK + S(t * 2.1) * 0.03, 0.55 * S(t * 0.43 + 1) - steer * 0.1, S(t * 0.9) * 0.10); q.coda.rotation.z = S(t * (9 + 6 * cheerK)) * 0.45;
   const fl = 0.10 + 0.45 * sp + 0.5 * cheerK; q.orecchio_L.rotation.set(-0.35 * sp, 0, fl * (0.6 + 0.4 * S(t * 13))); q.orecchio_R.rotation.set(-0.35 * sp, 0, -fl * (0.6 + 0.4 * S(t * 13 + 0.7))); }
 export function setKart(id, done) {

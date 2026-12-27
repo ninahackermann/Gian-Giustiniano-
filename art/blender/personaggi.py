@@ -5,11 +5,12 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from comune import *
 WHO, OUT, RD = sys.argv[sys.argv.index('--') + 1:][:3]; V1 = sys.argv[-1]
 HERE = os.path.dirname(os.path.abspath(__file__)); HIS = ('gabri', 'comandante', 'impiegato', 'stregone', 'elfo', 'laguna'); KID = WHO == 'mirtilla'; BASE = WHO in ('gabri', 'lei')
-HAIR = {'gabri': 'ciuffo', 'comandante': 'ciuffo', 'laguna': 'ciuffo', 'mezzanotte': 'chignon', 'mirtilla': 'caschetto', 'impiegato': 'riga', 'stregone': 'punte', 'guerriera': 'caschetto', 'monaca': 'chignon', 'astronauta': 'codini'}.get(WHO, 'lunghi')
-start(); ME = WHO in HIS or KID
+HAIR = {'gabri': 'ciuffo', 'comandante': 'ciuffo', 'laguna': 'mosso', 'mezzanotte': 'chignon', 'mirtilla': 'bimba', 'impiegato': 'indietro', 'stregone': 'punte', 'guerriera': 'caschetto', 'monaca': 'chignon', 'astronauta': 'codini'}.get(WHO, 'lunghi')
+PILOTA = os.environ.get('PILOTA') == '1'      # Mirtilla: PILOTA=1 -> modello intero che guida (personaggio_mirtilla), altrimenti la bimba del vagoncino
+start(); ME = WHO in HIS or KID; STERN = WHO in ('laguna', 'impiegato')      # visi severi
 C = V(0, 1.27, 0.01); R = 0.272
 
-SK = '#ffb58a' if ME else '#ffc9a6'
+SK = '#ffd3b8' if KID else '#ffb58a' if ME else '#ffc9a6'
 skin = mat('pelle', SK, 0.38, 0.35, sss=0.12); white = mat('bianco', '#fffdf8', 0.3, 0.6); dark = mat('scuro', '#17121c', 0.2, 1)
 gold = mat('oro', '#ffc02e', 0.18, 0.5, metal=1.0); yellow = mat('giallo', '#ffcf1f', 0.28, 0.8); orange = mat('arancio', '#ff7417', 0.28, 0.8)
 
@@ -17,8 +18,9 @@ gold = mat('oro', '#ffc02e', 0.18, 0.5, metal=1.0); yellow = mat('giallo', '#ffc
 def head_shape(lat, lon):
     """ovale: guance piene, mandibola morbida, mento appena appuntito, fronte alta, nasino (stessa formula in game/personaggi.js)"""
     f, s = max(0, math.cos(lon)), abs(math.sin(lon)); g = lambda x, a, w: math.exp(-((x - a) / w) ** 2); al = abs((lon + math.pi) % (2 * math.pi) - math.pi)
-    k = 1 + 0.062 * g(lat, -0.40, 0.27) * g(al, 0.74, 0.42) - 0.115 * smooth((-lat - 0.55) / 0.62) * smooth(s * 1.25) + 0.034 * g(lat, -1.0, 0.3) * f ** 2 + 0.022 * g(lat, 0.62, 0.35) * f - 0.02 * g(lat, 0.12, 0.3) * g(al, 1.25, 0.3)
-    k += 0.095 * g(lat, -0.235, 0.075) * g(al, 0, 0.085) + 0.028 * g(lat, -0.09, 0.13) * g(al, 0, 0.07)
+    k = 1 + 0.062 * g(lat, -0.40, 0.27) * g(al, 0.74, 0.42) - (0.060 if KID else 0.115) * smooth((-lat - 0.55) / 0.62) * smooth(s * 1.25) + 0.034 * g(lat, -1.0, 0.3) * f ** 2 + 0.022 * g(lat, 0.62, 0.35) * f - 0.02 * g(lat, 0.12, 0.3) * g(al, 1.25, 0.3)
+    k += (0.045 if KID else 0.095) * g(lat, -0.235, 0.075) * g(al, 0, 0.085) + 0.028 * g(lat, -0.09, 0.13) * g(al, 0, 0.07)
+    if WHO == 'impiegato': k += 0.150 * g(lat, -0.76, 0.24) * g(al, 0.78, 0.36) + 0.045 * g(lat, -1.0, 0.25) * f      # mascella squadrata
     return Vector((math.cos(lat) * math.sin(lon) * 1.03, math.sin(lat) * 1.07, math.cos(lat) * math.cos(lon) * 0.96)) * (R * k)
 rows = [[C + head_shape(math.pi / 2 - math.pi * i / 110, 2 * math.pi * j / 176) for j in range(176)] for i in range(111)]
 head = mesh('testa', *grid(rows), mat('viso', SK, 0.38, 0.35, sss=0.12, vc=True))
@@ -29,10 +31,10 @@ def surf(lat, lon, off=0.0):
 def out(p): return Vector(p) - C
 sk, bl = hexc(SK), hexc('#ff6f6f' if ME else '#ff8a2b')
 def face_col(x, y, z):
-    c = mix(sk, bl, 0.22 * math.exp(-((V(x, y, z) - surf(-13, 0)).length / 0.03) ** 2))
+    c = mix(sk, bl, (0.08 if KID else 0.22) * math.exp(-((V(x, y, z) - surf(-13, 0)).length / 0.03) ** 2))
     for s in (-1, 1):
         d = (V(x, y, z) - surf(-24, s * 40)).length
-        c = mix(c, bl, 0.6 * math.exp(-(d / 0.045) ** 2) if ME else 0.95 * smooth((0.052 - d) / 0.016))
+        c = mix(c, bl, (0.16 if STERN else 0.42 if KID else 0.6) * math.exp(-(d / 0.045) ** 2) if ME else 0.95 * smooth((0.052 - d) / 0.016))
     return c
 paint(head, face_col)
 if ME and WHO != 'elfo':
@@ -47,10 +49,10 @@ def patch(name, la, lo, a, b, off, m, bulge=0.0, col=None, nr=14, na=48):
         paint(o, lambda x, y, z: col((V(x, y, z) - ctr).length / ex, (y - ctr.y) / ex))
     return o
 # ------------------------------------------------------------ occhi a mandorla, lucidi
-EA, EB, EL, EO = 14.6, 15.8 if ME else 16.6, -3.0, 25.0
-I0, I1, I2 = (hexc(h) for h in (('#1d4a1c', '#4a9a3c', '#c9ec7a') if KID else ('#0b2f86', '#1f86ff', '#8ff0ff') if ME else ('#4a1a08', '#b85c1a', '#ffc46a')))
+EA, EB, EL, EO = 15.8 if KID else 14.6, 9.6 if STERN else 18.6 if KID else 15.8 if ME else 16.6, -3.0, 26.0 if KID else 25.0
+I0, I1, I2 = (hexc(h) for h in (('#18222e', '#4a6072', '#a9c0cf') if STERN else ('#234a2c', '#4f9458', '#b4dc9a') if KID else ('#0b2f86', '#1f86ff', '#8ff0ff') if ME else ('#4a1a08', '#b85c1a', '#ffc46a')))
 wet = mat('iride', '#ffffff', 0.12, 1.0, vc=True); eyew = mat('occhio_bianco', '#ffffff', 0.12, 1.0); glint = mat('riflesso', '#ffffff', 0.2, 0, emit=1.0)
-TILT = 1.6 if ME else 3.4
+TILT = 3.0 if STERN else 1.6 if ME else 3.4
 def almond(ph, k=1.0):
     """contorno della mandorla (dx verso l'esterno, dy): punta morbida agli angoli, quello esterno piu' alto"""
     c, q = math.cos(math.radians(ph)), math.sin(math.radians(ph)); up = q >= 0
@@ -58,7 +60,7 @@ def almond(ph, k=1.0):
 def inside(dx, dy, k=0.985):
     """riporta un punto dentro la mandorla (l'iride resta coperta dalle palpebre)"""
     x = max(-0.98, min(0.98, dx / EA)); q = math.sqrt(1 - x * x); b = TILT * x * abs(x); return dx, max(b - EB * 0.86 * q ** 1.3 * k, min(b + EB * q ** 1.18 * k, dy))
-for s in (() if WHO == 'stregone' else (-1, 1)):
+for s in (() if WHO in ('stregone', 'impiegato') else (-1, 1)):
     n = '_L' if s > 0 else '_R'; lo0 = s * EO
     lift = lambda dx, dy, e: e + 0.0125 * math.sqrt(max(0, 1 - (dy / EB) ** 2 * 0.9 - (dx / EA) ** 2))
     at = lambda dx, dy, e: surf(EL + dy, lo0 + s * dx, lift(dx, dy, e))
@@ -71,13 +73,13 @@ for s in (() if WHO == 'stregone' else (-1, 1)):
             ctr = at(cx, cy, e); ex = (surf(EL + cy + b, lo0 + s * cx) - surf(EL + cy, lo0 + s * cx)).length; paint(o, lambda x, y, z: col((V(x, y, z) - ctr).length / ex, (y - ctr.y) / ex))
         return o
     rows = [[at(*(lambda p: (p[0] * r, p[1] * r))(almond(360 * j / 64)), 0.0004) for j in range(64)] for r in (max(1e-3, i / 14) for i in range(15))]; mesh('occhio' + n, *grid(rows), eyew)
-    ix, iy = -1.4, -0.4
-    disc('iride' + n, ix, iy, 9.8, 12.4, 0.0018, wet, lambda r, h: mix(mix(I2, I1, (h + 0.8) / 0.95), I0, max(smooth((r - 0.80) / 0.17), smooth((h - 0.05) / 0.85) * 0.8)))
+    ix, iy = (-0.6 + s * 3.4, 0.6) if STERN else (-1.4, -0.4)      # sguardo di lato
+    disc('iride' + n, ix, iy, 9.8, 13.8 if KID else 12.4, 0.0018, wet, lambda r, h: mix(mix(I2, I1, (h + 0.8) / 0.95), I0, max(smooth((r - 0.80) / 0.17), smooth((h - 0.05) / 0.85) * 0.8)))
     disc('pupilla' + n, ix, iy + 0.5, 5.0, 6.7, 0.003, dark)
     gx = -s * 3.6      # luce dalla stessa parte nei due occhi
-    disc('riflesso_a' + n, ix + gx, iy + 5.2, 3.0, 3.7, 0.0044, glint, clip=False); disc('riflesso_b' + n, ix - gx, iy - 5.4, 1.5, 1.8, 0.0044, glint, clip=False)
+    disc('riflesso_a' + n, ix + gx, iy + (3.4 if STERN else 5.2), 2.0 if STERN else 3.0, 2.3 if STERN else 3.7, 0.0044, glint, clip=False); disc('riflesso_b' + n, ix - gx, iy - (4.2 if STERN else 5.4), 1.1 if STERN else 1.5, 1.2 if STERN else 1.8, 0.0044, glint, clip=False)
     def edge(ph, k=1.0, off=0.004): dx, dy = almond(ph, k); return surf(EL + dy, lo0 + s * dx, off)
-    lash = mat('ciglia', '#5a2f14' if ME else '#140c18', 0.3, 0.8); lid = mat('palpebra', '#e88f68' if ME else '#e8956e', 0.4, 0.3)
+    lash = mat('ciglia', '#2a161c' if KID else '#5a2f14' if ME else '#140c18', 0.3, 0.8); lid = mat('palpebra', '#e88f68' if ME else '#e8956e', 0.4, 0.3)
     sweep('ciglia_piega' + n, [edge(a, 1.17, 0.0005) for a in range(34, 150, 16)], lambda t: 0.0006 + 0.0022 * math.sin(math.pi * t), lid)
     if ME:
         sweep('ciglia' + n, [edge(4, 1.03, 0.006)] + [edge(a) for a in range(16, 172, 14)], lambda t: 0.002 + 0.0068 * math.sin(math.pi * min(1, 0.12 + t * 0.85)), lash)
@@ -87,13 +89,17 @@ for s in (() if WHO == 'stregone' else (-1, 1)):
         for a, l in ((30, 1.40), (47, 1.34), (64, 1.27)): sweep('ciglio' + n, [edge(a, 0.98), edge(a - 3, 1.16, 0.013), edge(a - 7, l, 0.026)], lambda t: 0.0068 * (1 - t) ** 0.8 + 0.0008, lash)
         sweep('ciglia_sotto' + n, [edge(a, 1.0, 0.002) for a in range(-140, -4, 17)], lambda t: 0.0006 + 0.0028 * t, lash)
     by = 22.5 if ME else 23.5
-    sweep('sopracciglio' + n, [surf(by - 2.0, s * 12, 0.004), surf(by + 2.4, s * 21, 0.007), surf(by + 3.2, s * 29, 0.007), surf(by - 1.0, s * 39, 0.004)], lambda t: 0.0028 + (0.0098 if ME else 0.0066) * max(0, math.sin(math.pi * (0.2 + 0.78 * t))) ** 0.8, mat('sopracciglia', '#c57a1d' if ME else '#1d1224', 0.4, 0.5), wide=0.75, normal=out)
+    if not STERN: sweep('sopracciglio' + n, [surf(by + d_, s * l_, 0.005) for d_, l_ in (((0.0, 17), (2.6, 23), (3.2, 30), (0.6, 38)) if KID else ((-2.0, 12), (2.4, 21), (3.2, 29), (-1.0, 39)))], lambda t: 0.0028 + (0.0040 if KID else 0.0098 if ME else 0.0066) * max(0, math.sin(math.pi * (0.2 + 0.78 * t))) ** 0.8, mat('sopracciglia', '#c2566e' if KID else '#c57a1d' if ME else '#1d1224', 0.4, 0.5), wide=0.75, normal=out)
+if STERN:
+    for s in (-1, 1): sweep('sopracciglio' + ('_L' if s > 0 else '_R'), [surf(11.5, s * 8, 0.006), surf(15.0, s * 18, 0.009), surf(19.5, s * 30, 0.009), surf(19.0, s * 41, 0.004)], lambda t: 0.003 + 0.0085 * max(0, math.sin(math.pi * (0.22 + 0.76 * t))) ** 0.8, mat('sopracciglia', '#9a6c2c', 0.4, 0.5), wide=0.75, normal=out)
 # ------------------------------------------------------------ bocca
-if ME:   # sorriso aperto
-    top = lambda u: -25.5 + 3.2 * u * u; dep = lambda u: 10.5 * math.sqrt(max(0, 1 - abs(u) ** 2.4))
+if STERN:   # bocca chiusa e seria
+    w = 9.5 if WHO == 'impiegato' else 7.0; sweep('bocca', [surf(-30.5 - 0.9 * u * u, w * u, 0.0012) for u in (-1, -0.6, -0.2, 0.2, 0.6, 1)], lambda t: 0.0018 + 0.0034 * math.sin(math.pi * t), mat('bocca', '#8f4030', 0.4, 0.4))
+elif ME:   # sorriso aperto
+    top = lambda u: -25.5 + 3.2 * u * u; dep = lambda u: (15.5 if KID else 10.5) * math.sqrt(max(0, 1 - abs(u) ** 2.4))
     def mouth(name, a, b, off, m, k=1.0, N=36): return mesh(name, *grid([[surf(top(u) - dep(u) * lerp(a, b, j / 8), 13.5 * u, off) for u in (k * (2 * i / N - 1) for i in range(N + 1))] for j in range(9)], False), m)
-    mouth('bocca', 0, 1, 0.0012, mat('bocca', '#8c1428', 0.35, 0.6)); mouth('denti', 0.0, 0.3, 0.0026, white, 0.9);
-    patch('lingua', -33.2, 0, 6.2, 2.6, 0.0024, mat('lingua', '#ff6b7c', 0.3, 0.8), 0.003)
+    mouth('bocca', 0, 1, 0.0012, mat('bocca', '#8c1428', 0.35, 0.6)); mouth('denti', 0.0, 0.14 if KID else 0.3, 0.0026, white, 0.86 if KID else 0.9)
+    patch('lingua', -36.8 if KID else -33.2, 0, 7.6 if KID else 6.2, 4.0 if KID else 2.6, 0.0024, mat('lingua', '#ff6b7c', 0.3, 0.8), 0.003)
     ln = [surf(top(u), 13.5 * u, 0.0015) for u in (i / 6 - 1 for i in range(13))]; bt = [surf(top(u) - dep(u), 13.5 * u, 0.0015) for u in (1 - i / 6 for i in range(1, 12))]
     sweep('labbra', ln + bt + [ln[0]], 0.0032, mat('labbra', '#d9654f', 0.35, 0.6), res=4)
 else:    # labbra rosse sorridenti
@@ -124,7 +130,7 @@ def arm(s, m=skin):
         A.append(sweep('d', [b, b + D * L * 0.6, b + D * L * 0.95 + I * 0.018, b + D * L * 0.9 + I * 0.034], (0.0165, 0.0145), n=12))
     b = W + D * 0.02 + F * 0.036; A.append(sweep('d', [b, b + F * 0.026 + D * 0.02 + I * 0.006, b + F * 0.03 + D * 0.05 + I * 0.014], (0.0185, 0.0155), n=12))
     return fuse('braccio' + sd(s), A, 0.005, 9, m)
-for s in (-1, 1): arm(s, mat('tuta_lucida', '#15131c', 0.16, 1.0) if WHO in ('felina', 'diavoletta') else mat('tuta_bianca', '#f7f9ff', 0.25, 0.8) if WHO == 'astronauta' else skin)
+for s in (-1, 1): arm(s, mat('tuta_lucida', '#15131c', 0.16, 1.0) if WHO in ('felina', 'diavoletta') else mat('tuta_bianca', '#f7f9ff', 0.25, 0.8) if WHO == 'astronauta' else mat('guanti_neri', '#1b1a20', 0.35, 0.6) if WHO == 'laguna' else skin)
 def cuff(name, c, r, th, m, d): # anello orientato lungo la direzione d
     q = V(0, 1, 0).rotation_difference(V(*d).normalized()).to_euler(); return torus(name, c, r, r, th, m, q)
 
@@ -197,18 +203,18 @@ else:
 CLOTH = ('maglia', 'pantaloncini', 'pantaloni', 'abito', 'culotte', 'giacca', 'busto', 'camicia', 'tunica', 'vestito', 'kimono', 'tonaca', 'casacca', 'corpetto', 'gilet', 'mantello', 'tuta', 'manica', 'gonna')
 for o in list(bpy.context.scene.objects):
     if o.type == 'MESH' and o.name.startswith(CLOTH) and not o.name.startswith('gonna_') and len(o.data.vertices) > 2500: folds(o, 0.006, len(o.name))
-if KID:        # bimba: corpo piu' piccolo sotto una testa grande; i pezzi che si muovono nel gioco hanno il loro perno
+if KID and not PILOTA:        # bimba: corpo piu' piccolo sotto una testa grande; i pezzi che si muovono nel gioco hanno il loro perno
     kk = 0.74; mid = lambda o: sum((v.co.z for v in o.data.vertices), 0) / len(o.data.vertices)
     for o in list(bpy.context.scene.objects):
         if o.type != 'MESH': continue
         n = o.name; hd = mid(o) > 1.03 and n != 'collo'; eye = n.startswith(('occhio_', 'iride', 'pupilla', 'riflesso', 'ciglia', 'ciglio'))
-        o['pezzo'] = 'occhi' if eye else 'testa' if hd else 'braccio' + n.split('.')[0][-2:] if n.startswith(('braccio', 'manica')) else 'gambe' if n.startswith(('pantaloni', 'risvolto', 'scarpa', 'suola', 'gambale')) else ''
+        o['pezzo'] = 'occhi' if eye else 'testa' if hd else 'braccio' + n.split('.')[0][-2:] if n.startswith(('braccio', 'manica')) else 'gambe' if n.startswith(('gamba', 'calza', 'scarpa', 'suola')) else ''
         o['peso'] = 2.2 if n.startswith(('testa', 'capelli')) else 1.0
         for v in o.data.vertices: v.co = v.co + Vector((0, 0, 0.985 * kk - 0.985)) if hd else v.co * kk
     dy = 0.985 * (kk - 1)
     for n, p in (('testa', (0, 0.985 + dy, 0)), ('occhi', (0, C.y + dy - 0.012, 0.2)), ('braccio_L', (0.135 * kk, 0.89 * kk, 0)), ('braccio_R', (-0.135 * kk, 0.89 * kk, 0)), ('gambe', (0, 0.5 * kk, 0))): e = bpy.data.objects.new('perno_' + n, None); e.empty_display_size = 0.02; e.location = G(p); bpy.context.scene.collection.objects.link(e)
-col, lo, hi = gather('modello_mirtilla' if KID else 'personaggio_' + WHO)
-c, r, cam = studio(lo, hi, {'maga': '#ffc84a', 'gattina': '#5fd3e8', 'piratessa': '#3fc9d6', 'kimono': '#8fd6a8', 'fata': '#ffa6cf', 'astronauta': '#5a6cf0', 'guerriera': '#8fd0a0', 'monaca': '#ffc36b', 'felina': '#ffb43a', 'diavoletta': '#ffc0a0', 'dama': '#d8a0e0', 'mezzanotte': '#b9b4ec', 'mirtilla': '#8fdcf0', 'comandante': '#ffd27a', 'impiegato': '#6fc6e8', 'stregone': '#ff9f6b', 'elfo': '#ffd98a', 'laguna': '#ffc58a'}.get(WHO, '#35b6f2' if ME else '#ff8fb8'))
+col, lo, hi = gather('modello_mirtilla' if KID and not PILOTA else 'personaggio_' + WHO)
+c, r, cam = studio(lo, hi, {'maga': '#ffc84a', 'gattina': '#5fd3e8', 'piratessa': '#3fc9d6', 'kimono': '#8fd6a8', 'fata': '#ffa6cf', 'astronauta': '#5a6cf0', 'guerriera': '#8fd0a0', 'monaca': '#ffc36b', 'felina': '#ffb43a', 'diavoletta': '#ffc0a0', 'dama': '#d8a0e0', 'mezzanotte': '#b9b4ec', 'mirtilla': '#9fd4f2', 'comandante': '#ffd27a', 'impiegato': '#6fc6e8', 'stregone': '#ff9f6b', 'elfo': '#ffd98a', 'laguna': '#ffc58a'}.get(WHO, '#35b6f2' if ME else '#ff8fb8'))
 shot(cam, c, (0.5, 1, 0.2), r * 4.5, os.path.join(RD, WHO + '_retro.png'), (500, 700))
 shot(cam, c, (-0.42, -1, 0.12), r * 4.5, os.path.join(RD, WHO + '_fronte.png'), (700, 980))
 save(OUT); print('RISULTATO', WHO, 'mesh', len(col.objects), 'facce', sum(len(o.data.polygons) for o in col.objects if o.type == 'MESH'), 'minZ', round(lo.z, 3), 'alt', round(hi.z, 2))

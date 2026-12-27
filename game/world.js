@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { renderer, scene, C, rng, vnoise, fbm, lerp, clamp, sstep, isMobile, DS, PX, PZ, PH, ensure, pathAt, worldAt, roadY, heightAt, beachW, ROAD_HW, ROMA_L, CHASM, chasmChunk, chasmK, seaDip, hillY, THEME, inStairs, flatAt, duneK, tunnelsIn, inTunnel, normalFrom, squashU, GFX } from './core.js';
 import { makePerson, facingRoad } from './people.js';
 import { romaChunk, romaPark, romaNight } from './roma.js';
+import { Isola, VERDE, isolaReady, isolaBoat } from './isola.js';
 const RD = ROAD_HW - 4.75;
 
 const ANISO = renderer.capabilities.getMaxAnisotropy();
@@ -399,16 +400,16 @@ export function* buildChunkSteps(ci, extras) {
   grp.add(new THREE.Mesh(fg, extras.foamMat));
   yield;
   // vegetation
-  const S = new Builder(), L = new Builder();
-  const put = (tpl, s, u, sc, rot) => { if (Math.abs(u) < 80 && chasmK(s, 70) && !chasmChunk(Math.floor(s / 160))) return; const p = worldAt(s, u), y = heightAt(s, u) - 0.06; if (y < 0.15 && (seaDip(s) > 0 || chasmK(s, 8))) return; if (Math.abs(u) < 32 && inTunnel(s, 12)) return; const m = mat4(p.x, y, p.z, rot ?? r() * 6.28, sc); S.append(tpl.S, m); L.append(tpl.L, m); };
-  for (let i = 0; i < 9; i++) { const s = rs(), u = 11 + RD + r() * 20; pathAt(s, extras.tmp); put(pick(T.palm), s, u, 0.85 + r() * 0.45, extras.tmp.h + Math.PI / 2 + (r() - 0.5) * 1.2); }
-  for (let i = 0; i < 8; i++) { const s = rs(), u = -(10 + RD + r() * 7); pathAt(s, extras.tmp); put(pick(T.palm), s, u, 0.85 + r() * 0.4, extras.tmp.h - Math.PI / 2 + (r() - 0.5) * 1.2); }
-  for (let i = 0; i < Math.round(105 * QV); i++) { const s = rs(), u = -(16 + RD + Math.pow(r(), 0.9) * 124); put(r() < 0.18 ? pick(T.palm) : pick(T.tree), s, u, 1.0 + r() * 1.0); }
-  for (let i = 0; i < Math.round(40 * QV); i++) { const s = rs(), u = -(14 + RD + r() * 120); put(pick(T.bush), s, u, 2.2 + r() * 1.8); }
+  const S = new Builder(), L = new Builder(), isle = isolaReady() ? new Isola() : null, V = isle ? { ...T, ...VERDE } : T; if (isle) isle.places(ci, S0);
+  const put = (tpl, s, u, sc, rot) => { if (Math.abs(u) < 80 && chasmK(s, 70) && !chasmChunk(Math.floor(s / 160))) return; const p = worldAt(s, u), y = heightAt(s, u) - 0.06; if (y < 0.15 && (seaDip(s) > 0 || chasmK(s, 8))) return; if (Math.abs(u) < 32 && inTunnel(s, 12)) return; const ry = rot ?? r() * 6.28; if (tpl.iso) { if (isle.free(p.x, p.z)) isle.add(tpl.iso, p.x, y, p.z, ry, sc * tpl.k); return; } const m = mat4(p.x, y, p.z, ry, sc); S.append(tpl.S, m); L.append(tpl.L, m); };
+  for (let i = 0; i < 9; i++) { const s = rs(), u = 11 + RD + r() * 20; pathAt(s, extras.tmp); put(pick(V.palm), s, u, 0.85 + r() * 0.45, extras.tmp.h + Math.PI / 2 + (r() - 0.5) * 1.2); }
+  for (let i = 0; i < 8; i++) { const s = rs(), u = -(10 + RD + r() * 7); pathAt(s, extras.tmp); put(pick(V.palm), s, u, 0.85 + r() * 0.4, extras.tmp.h - Math.PI / 2 + (r() - 0.5) * 1.2); }
+  for (let i = 0; i < Math.round(105 * QV); i++) { const s = rs(), u = -(16 + RD + Math.pow(r(), 0.9) * 124); put(r() < 0.18 ? pick(V.palm) : pick(V.tree), s, u, 1.0 + r() * 1.0); }
+  for (let i = 0; i < Math.round(40 * QV); i++) { const s = rs(), u = -(14 + RD + r() * 120); put(pick(V.bush), s, u, 2.2 + r() * 1.8); }
   yield;
-  for (let i = 0; i < Math.round(12 * QB); i++) { const s = rs(), sd = r() < 0.65 ? -1 : 1, u = sd * (RD + (sd < 0 ? 9 + r() * 7 : 9.8 + r() * 2)); put(r() < 0.6 ? pick(T.flower) : pick(T.bush), s, u, 0.8 + r() * 0.6); }
-  for (let i = 0; i < Math.round(7 * QB); i++) { const s = rs(), u = -(10 + RD + r() * 9); put(pick(T.banana), s, u, 0.9 + r() * 0.5); }
-  for (let i = 0; i < Math.round(10 * QB); i++) { const s = rs(), u = -(8.8 + RD + r() * 12); put(pick(T.fern), s, u, 0.9 + r() * 0.6); }
+  for (let i = 0; i < Math.round(12 * QB); i++) { const s = rs(), sd = r() < 0.65 ? -1 : 1, u = sd * (RD + (sd < 0 ? 9 + r() * 7 : 9.8 + r() * 2)); put(r() < 0.6 ? pick(V.flower) : pick(V.bush), s, u, 0.8 + r() * 0.6); }
+  for (let i = 0; i < Math.round(7 * QB); i++) { const s = rs(), u = -(10 + RD + r() * 9); put(pick(V.banana), s, u, 0.9 + r() * 0.5); }
+  for (let i = 0; i < Math.round(10 * QB); i++) { const s = rs(), u = -(8.8 + RD + r() * 12); put(pick(V.fern), s, u, 0.9 + r() * 0.6); }
   for (let i = 0; i < Math.round(110 * QV); i++) { const s = rs(), sd = r() < 0.6 ? -1 : 1, u = sd * (5.2 + RD + r() * (sd < 0 ? 12 : 6)); put(pick(T.tuft), s, u, 0.7 + r() * 0.8); }
   for (let i = 0; i < Math.round(30 * QV); i++) { const s = rs(), u = 11 + RD + r() * 16; put(pick(T.dry), s, u, 0.7 + r() * 0.7); }
   for (let i = 0; i < 5; i++) { const s = rs(), u = 26 + r() * 30, p = worldAt(s, u), y = heightAt(s, u), sc = 0.5 + r() * 1.5; const rg2 = new THREE.DodecahedronGeometry(1, 1); S.geo(rg2, new THREE.Matrix4().compose(V3(p.x, y, p.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(r() * 3, r() * 3, 0)), V3(sc * 1.4, sc * 0.7, sc)), C(['#8d8475', '#6f6a60', '#a39882'][i % 3])); }
@@ -417,11 +418,11 @@ export function* buildChunkSteps(ci, extras) {
     const at = (s, u, ry, sx = 1) => { const p = worldAt(s, u); pathAt(s, extras.tmp); return { y: heightAt(s, u), m: (dx, dy, dz, rot, sc) => { const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(rot ? rot[0] : 0, extras.tmp.h + ry, rot ? rot[2] : 0, 'YXZ')); const o = V3(dx, dy, dz).applyQuaternion(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, extras.tmp.h + ry, 0))); return new THREE.Matrix4().compose(V3(p.x + o.x, heightAt(s, u) + dy - 0.05 + 0 * o.y, p.z + o.z), q, V3(...sc)); } }; };
     const ok = (s, u) => heightAt(s, u) > 0.3 && Math.abs(heightAt(s, u - 2.5) - heightAt(s, u + 2.5)) < 2.2 && !seaDip(s) && !chasmK(s, 20);
     if (THEME !== 'roma') {
-      for (let i = 0; i < Math.round(4 * QB); i++) { const s = rs(), u = bw - 3 - r() * 12; if (!ok(s, u)) continue; const A = at(s, u, r() * 0.6), c = pick(cols);
+      for (let i = 0; i < (isle ? 0 : Math.round(4 * QB)); i++) { const s = rs(), u = bw - 3 - r() * 12; if (!ok(s, u)) continue; const A = at(s, u, r() * 0.6), c = pick(cols);
         P.geo(BG.pole, A.m(0, 0, 0, null, [1, 1, 1]), C(0xf4f1ea)); P.geo(BG.canopy, A.m(0, 0, 0, null, [1, 1, 1]), C(c)); P.geo(BG.cap, A.m(0, 0, 0, null, [1, 1, 1]), C(0xffffff));
         for (const dx of [-0.9, 0.9]) { P.geo(BG.box, A.m(dx, 0.32, 0.4, null, [0.62, 0.1, 1.8]), C(r() < 0.5 ? 0xffffff : 0x4fb7e8)); P.geo(BG.box, A.m(dx, 0.4, -0.55, [-0.9, 0, 0], [0.62, 0.08, 0.7]), C(0xffffff)); for (const dz of [-0.4, 0.9]) P.geo(BG.box, A.m(dx, 0, dz, null, [0.5, 0.32, 0.06]), C(0xd9d9d9)); }
         P.geo(BG.box, A.m(0, 0.02, 1.9, null, [0.9, 0.02, 1.7]), C(pick(cols))); }
-      if (r() < 0.5) { const s = rs(), u = bw - 13; if (ok(s, u)) { const A = at(s, u, Math.PI / 2); // tiki bar
+      if (r() < 0.5 && !isle) { const s = rs(), u = bw - 13; if (ok(s, u)) { const A = at(s, u, Math.PI / 2); // tiki bar
         for (const [dx, dz] of [[-1.6, -1.6], [1.6, -1.6], [-1.6, 1.6], [1.6, 1.6]]) P.geo(BG.post, A.m(dx, 0, dz, null, [1, 1, 1]), C(0x8a5a32));
         P.geo(BG.thatch, A.m(0, 2.6, 0, null, [1, 1, 1]), C(0xd8b065)); P.geo(BG.box, A.m(0, 0, -1.2, null, [3.4, 1.1, 0.7]), C(0x9c6a3c)); P.geo(BG.box, A.m(0, 1.1, -1.2, null, [3.6, 0.1, 0.9]), C(0x6a4424));
         for (const dx of [-1, 0, 1]) P.geo(BG.stool, A.m(dx, 0, -2.0, null, [1, 1, 1]), C(0xc8372d)); } }
@@ -438,7 +439,7 @@ export function* buildChunkSteps(ci, extras) {
       for (let i = 0; i < Math.round(3 * QB); i++) { const s = rs(), u = -(16.4 + r() * 2.5); if (Math.abs(heightAt(s, u) - roadY(s)) < 1.3 && !inTunnel(s, 16) && !seaDip(s) && !chasmK(s, 20)) add(s, u, false); } }
     if (P.p.length) { const pm = new THREE.Mesh(P.build(), fenceMat); pm.castShadow = true; pm.receiveShadow = true; grp.add(pm); } }
   const sm = new THREE.Mesh(S.build(), solidMat); sm.castShadow = true; sm.receiveShadow = true; grp.add(sm);
-  const lm = new THREE.Mesh(L.build(), leafMat); lm.castShadow = true; lm.receiveShadow = true; grp.add(lm);
+  const lm = new THREE.Mesh(L.build(), leafMat); lm.castShadow = true; lm.receiveShadow = true; grp.add(lm); if (isle) isle.flush(grp);
   yield;
   // karst islands
   const nk = r() < 0.7 ? 1 + (r() * 2 | 0) : 0;
@@ -447,7 +448,7 @@ export function* buildChunkSteps(ci, extras) {
     const m = karst(ci * 31 + k, R, H); m.position.set(p.x, 0, p.z); m.rotation.y = r() * 6; grp.add(m);
     if (r() < 0.6) { const m2 = karst(ci * 37 + k, R * 0.35, H * 0.55); m2.position.set(p.x + (r() - .5) * R * 3, 0, p.z + (r() - .5) * R * 3); grp.add(m2); }
   }
-  if (r() < 0.6) for (let k = 0; k < 1 + (r() * 2 | 0); k++) { const s = rs(), u = 62 + r() * 45, p = worldAt(s, u); pathAt(s, extras.tmp); const b = boat(r); b.position.set(p.x, 0, p.z); b.rotation.y = extras.tmp.h + (r() - .5) * 2; grp.add(b); boats.push(b); }
+  if (r() < 0.6) for (let k = 0; k < 1 + (r() * 2 | 0); k++) { const s = rs(), u = 62 + r() * 45, p = worldAt(s, u); pathAt(s, extras.tmp); const b = isle ? isolaBoat(r) : boat(r); b.position.set(p.x, 0, p.z); b.rotation.y = extras.tmp.h + (r() - .5) * 2; grp.add(b); boats.push(b); }
   yield;
   }
   // gameplay items: millet lines and boost pads

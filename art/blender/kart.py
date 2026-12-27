@@ -21,10 +21,10 @@ def cushion(c, w, h, d, rx=0.0):      # cuscino imbottito: superellisse gonfia
     for k, z in ((0.001, -1), (0.55, -0.98), (0.85, -0.82), (0.97, -0.45), (1, 0), (0.97, 0.45), (0.85, 0.82), (0.55, 1.0), (0.001, 1.06)):
         rows.append([V(*c) + R @ V(w / 2 * k * math.copysign(abs(math.cos(a)) ** 0.55, math.cos(a)), h / 2 * k * math.copysign(abs(math.sin(a)) ** 0.55, math.sin(a)), z * d / 2) for a in (2 * math.pi * j / 48 for j in range(48))])
     return mesh('cuscino', *grid(rows))
-def seats(T, col, back_col=None):
+def seats(T, col, back_col=None, mid='#ffffff'):
     for x in (-0.42, 0.42):
         T.append(colour(cushion((x, 0.62, -0.36), 0.56, 0.58, 0.19, math.pi / 2), col)); T.append(colour(cushion((x, 0.93, -0.70), 0.56, 0.62, 0.20, 0.22), back_col or col))
-        T.append(colour(cushion((x, 0.93, -0.655), 0.30, 0.36, 0.17, 0.22), '#ffffff'))
+        T.append(colour(cushion((x, 0.93, -0.655), 0.30, 0.36, 0.17, 0.22), mid))
         for y, z in ((0.93, -0.70),): T.append(colour(cushion((x, 1.235, -0.775), 0.30, 0.17, 0.15, 0.22), back_col or col))
 N['seats'] = seats
 def peel(z, side, length=1, width=1, curl=1):     # buccia spessa che si apre e ricade di lato
@@ -51,10 +51,10 @@ def spider():
     M.append(tube([(-0.68, 0.82, 0.74), (-0.66, 1.16, 0.56), (0.66, 1.16, 0.56), (0.68, 0.82, 0.74)], 0.032)); GL = [box((0, 0.98, 0.64), (1.3, 0.36, 0.012), 0, rx=-0.45)]
     N['seats'](T, '#ff9d2e', '#ffb347'); N['column'](T); T.append(colour(box((0, 0.76, 0.62), (1.3, 0.17, 0.24), 0.05), DK))
     return P, T, M, GL
-X = []; NEW = ID in ('torta', 'luna', 'glitter', 'ombra', 'ufficio')
+X = []; NEW = ID in ('torta', 'luna', 'glitter', 'ombra', 'ufficio', 'nocciolina')
 trim = mat('finiture', '#ffffff', 0.27, 0.9, vc=True)
 exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'kart_nuovi.py'), encoding='utf-8').read(), 'kart_nuovi.py', 'exec'))
-P, T, M, GL = spider() if ID == 'spider' else {'torta': torta, 'luna': luna, 'glitter': glitter, 'ombra': ombra, 'ufficio': ufficio}[ID]() if NEW else N[ID]()
+P, T, M, GL = spider() if ID == 'spider' else {'torta': torta, 'luna': luna, 'glitter': glitter, 'ombra': ombra, 'ufficio': ufficio, 'nocciolina': nocciolina}[ID]() if NEW else N[ID]()
 
 # volante tondo con tre razze
 wc = V(0.42, 0.98, 0.24); tilt = Matrix.Rotation(-0.5, 3, 'X'); at = lambda x, y, z=0: tuple(wc + tilt @ V(x, y, z))
@@ -64,9 +64,9 @@ VL.append(colour(ell2(at(0, 0, -0.01), (0.055, 0.055, 0.035)), '#ffcf1f')); vol 
 if ID in ('cocco', 'banana', 'spider', 'gelato'):   # assali: prima le ruote sembravano staccate
     for z in (1.4, -1.4): M.append(tube([(-0.92, 0.36, z), (0.92, 0.36, z)], 0.05))
 
-PAINT = {'spider': '#f0142f', 'freccia': '#0a8dff', 'cocco': '#ff4f6d', 'gelato': '#ff7fb6', 'banana': '#2fc552', 'torta': '#ff86b4', 'luna': '#3a2fb0', 'glitter': '#ffffff', 'ombra': '#0f7f86', 'ufficio': '#2f5fc4'}[ID]
+PAINT = {'spider': '#f0142f', 'freccia': '#0a8dff', 'cocco': '#ff4f6d', 'gelato': '#ff7fb6', 'banana': '#2fc552', 'torta': '#ff86b4', 'luna': '#3a2fb0', 'glitter': '#ffffff', 'ombra': '#0f7f86', 'ufficio': '#2f5fc4', 'nocciolina': '#26232c'}[ID]
 RIM = {'spider': ('#ffc21c', '#fff3dc'), 'freccia': ('#ff7a1a', '#19e0cf'), 'cocco': ('#ffb347', '#ff4f6d'), 'gelato': ('#6ff0cf', '#fffaf0'), 'banana': ('#fff0b8', '#2fc552')}.get(ID, ('#ffffff', '#ffffff'))
-BG = {'spider': '#ffb92e', 'freccia': '#ff9a4d', 'cocco': '#33cfc4', 'gelato': '#7fdcc4', 'banana': '#8f7bff', 'torta': '#8fdcf0', 'luna': '#2b2f7a', 'glitter': '#ffb3e0', 'ombra': '#ffc58a', 'ufficio': '#8fd8e8'}[ID]
+BG = {'spider': '#ffb92e', 'freccia': '#ff9a4d', 'cocco': '#33cfc4', 'gelato': '#7fdcc4', 'banana': '#8f7bff', 'torta': '#8fdcf0', 'luna': '#2b2f7a', 'glitter': '#ffb3e0', 'ombra': '#ffc58a', 'ufficio': '#8fd8e8', 'nocciolina': '#ffc2d0'}[ID]
 paintm = mat('vernice', PAINT, 0.24, 1.0, metal=0.12); paintm['tinta'] = 'vernice'; chrome = mat('cromature', '#e6ebf5', 0.09, 0.3, metal=1.0); glass = mat('vetro', '#bfeaff', 0.03, 1.0, glass=True)
 
 ZK, YK = 0.78, 1.08

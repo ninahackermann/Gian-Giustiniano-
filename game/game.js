@@ -1,15 +1,16 @@
 import * as THREE from 'three';
 import { ROAD_HW, isMobile, $, lerp, clamp, sstep, renderer, scene, camera, DS, pathAt, worldAt, project, roadY, heightAt, groundAt, chasmK, chasmChunk, CHASM, seaDip, THEME, setTheme, inTunnel, setVoid, voidK, VOID_TOP, ROMA_L, GFX, isStrada, setPad, GIRO, TOUR, tourI as tourSeg, useTheme, trackNow } from './core.js';
-import { ahead, aheadTick } from './paesaggi.js';
+import { ahead, aheadTick } from './paesaggi.js'; import { uovoG, uovoM, luceNido } from './calopsite.js';
 import { lavaR } from './strade.js';
 import { isolaLoad, isolaReady, isolaGoal } from './isola.js';
 import { chunks, CH, buildChunk, buildChunkSteps, boats, foamMat, water, floor, sky, clouds, sun, sunDir, waterU, swayU, applyTime, applyTimeK, TIMES, farHills, applyTheme, floorY } from './world.js';
 import { createMusic } from './music.js';
-import { romaLayout, romaLoad, romaReady } from './roma.js';
+import { trampolino, inVolo } from './salto.js';
+import { romaLayout, romaLoad, romaReady, romaIntorno } from './roma.js';
 import * as meta from './meta.js';
 import { STEER_MAX, LEAN_MAX } from './ruote.js';
 import { carU, timeU, air, airTick } from './strade.js';
-import { dogHead, kartTick, buddyTick, sidecar, LEG_H, loadCharacterModels, bake, poseLegs, chick, plumpCockatiel, cockatiel, RARE_BIRDS, car, body, wheels, steeringWheel, flames, driver, passenger, poseArms, birds, dolphins, emit, updateParts, makeMillet, makePad, padTex, paint, boxMat, makeBox, makeGoal, makeNest, extraBirds, makeRamp, RAMP, rampTex, makeRival, makeGlider, glideTex, dolphin, makeBot } from './actors.js';
+import { dogHead, kartTick, buddyTick, sidecar, LEG_H, loadCharacterModels, bake, poseLegs, chick, plumpCockatiel, cockatiel, RARE_BIRDS, car, body, wheels, steeringWheel, flames, driver, passenger, poseArms, birds, dolphins, emit, updateParts, makeMillet, makePad, padTex, paint, boxMat, makeBox, makeGoal, makeNest, extraBirds, RAMP, makeRival, makeGlider, dolphin, makeBot } from './actors.js';
 
 const showErr = m => { const e = $('err'); e.style.display = 'block'; e.textContent = 'Errore: ' + m; };
 addEventListener('error', e => showErr(e.message));
@@ -175,7 +176,7 @@ const tmpA = {}, tmpB = {};
 const st = { x: P0.x - Math.cos(P0.h) * 4.5, z: P0.z + Math.sin(P0.h) * 4.5, y: P0.y, h: P0.h, v: 0, s: 30, u: -4.5, steer: 0, slip: 0, drift: 0, dDir: 0, charge: 0, boost: 0, hopY: 0, hopV: 0, seeds: 0, dist: 0, wheelA: 0 };
 const tmp = {}, fwd = new THREE.Vector3(), left = new THREE.Vector3(), carW = new THREE.Vector3(), tv = new THREE.Vector3();
 const coralMats = {};
-const extras = { foamMat, makeMillet, makePad, makeBox, makeRamp, RAMP, tmp: {},
+const extras = { foamMat, makeMillet, makePad, makeBox, makeRamp: (W = RAMP.W, L = RAMP.L, H = RAMP.H, glide = false) => trampolino(W, L, H, glide), inVolo, RAMP, tmp: {},
   rockMat: new THREE.MeshStandardMaterial({ color: 0x8a6a4a, roughness: 1 }),
   coralGeoA: (() => { const g = new THREE.ConeGeometry(0.5, 1.8, 7, 3); const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setX(i, p.getX(i) + Math.sin(p.getY(i) * 3) * 0.15); g.translate(0, 0.9, 0); g.computeVertexNormals(); return g; })(),
   coralGeoB: new THREE.IcosahedronGeometry(0.7, 1).translate(0, 0.4, 0),
@@ -207,6 +208,12 @@ function endDrift() {
   st.drift = 0; st.dDir = 0; st.charge = 0; st.center = 0;
 }
 // ---- turbo jumps: fly off the ramp, tap (or swipe) in the air for a trick, land for a boost ----
+let volaV = 0; const tv2V = new THREE.Vector3();
+let anelli = 0; function prendiAnello(it) {
+  it.preso = 0.01; anelli = it.i === 0 ? 1 : anelli + 1; st.boost = Math.max(st.boost, 0.55 + 0.25 * anelli); st.v = Math.max(st.v, 40 + anelli * 2); st.hopV = Math.max(st.hopV, 1.5); boostKick = 0.7; cheerT = 1.2; buzz(25);
+  const f0 = [660, 830, 1050][Math.min(2, anelli - 1)]; beep(f0, f0 * 1.5, 0.22, 0.07, 'triangle'); setTimeout(() => beep(f0 * 1.5, f0 * 2, 0.2, 0.05, 'sine'), 90); if (anelli === 3) { flash('Volo perfetto!', '#ffe14d'); for (let k = 0; k < 3; k++) setTimeout(() => collectMillet(carW.clone().add(new THREE.Vector3(0, 1, 0))), 120 * k); } else collectMillet(it.m.position);
+  for (let k = 0; k < 26; k++) { const a = k / 26 * 6.28; emit(it.m.position.clone().addScaledVector(left, Math.cos(a) * 3.4).add(new THREE.Vector3(0, Math.sin(a) * 3.4, 0)), new THREE.Vector3(0, 0, 0).addScaledVector(fwd, 14).addScaledVector(left, Math.cos(a) * 3).add(new THREE.Vector3(0, Math.sin(a) * 3, 0)), k & 1 ? 0xffe28a : 0x9df2ff, 0.7, 0.6, true, 2, true); }
+}
 function launch(it) {
   if (st.drift && it && it.glide) endDrift(); // a turbo jump keeps the drift going (same side, same charge); only the hang glider ends it
   st.air = true; st.flare = 0; st.tricked = false; st.hopY = st.rampY; st.rampY = 0;
@@ -698,7 +705,8 @@ function switchTrack(t) {
   rebuildRoad(); firstCam = true; applyTimeK(0); dayKShown = 0; fetchRoma();
 }
 scene.add(air);
-function rebuildRoad() { for (const [, g] of chunks) dropChunk(g); chunks.clear(); boats.length = 0; updateChunks(true); }
+let intorno = null; // the skyline and the balloons of Rome
+function rebuildRoad() { if (THEME === 'roma' && !GIRO && !intorno && romaReady()) try { intorno = romaIntorno(); scene.add(intorno); } catch (e) { console.error('Intorno', e); } if (intorno) intorno.visible = THEME === 'roma' && !GIRO; for (const [, g] of chunks) dropChunk(g); chunks.clear(); boats.length = 0; updateChunks(true); }
 // Rome's models are downloaded when the course is chosen; the road is rebuilt with them as soon as they arrive
 function fetchRoma() { if (!isolaReady()) isolaLoad().then(() => { if (trackNow() === 'coast' && ['menu', 'intro', 'count'].includes(phase)) rebuildRoad(); }).catch(e => console.warn('Isola', e)); if (THEME === 'roma' && !romaReady()) romaLoad().then(() => { if (THEME === 'roma') rebuildRoad(); }).catch(e => console.warn('Roma', e)); }
 renderDist();
@@ -951,13 +959,13 @@ function buildVolNest(s0) {
     m4.compose(new THREE.Vector3(Math.cos(a) * r, 0.3 + Math.random() * 1.0, Math.sin(a) * r), q, new THREE.Vector3(1, 2.2 + Math.random() * 2.2, 1)); sticks.setMatrixAt(i, m4); sticks.setColorAt(i, cols[i % 4]); }
   sticks.castShadow = true; g.add(sticks);
   // eggs all around the inside of the rim, each with a chick waiting
-  const shell = new THREE.MeshStandardMaterial({ color: 0xfbf5e6, roughness: 0.45, side: THREE.DoubleSide }), eggs = [];
+  const eggs = [];
   for (let i = 0; i < 9; i++) { const a = 0.8 + i / 8 * (Math.PI * 2 - 1.6), r = VNR - 1.9, eg = new THREE.Group(); eg.position.set(Math.sin(a) * r, 0.1, Math.cos(a) * r); g.add(eg);
-    const bot = new THREE.Mesh(new THREE.SphereGeometry(0.85, 18, 9, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), shell), top = new THREE.Mesh(new THREE.SphereGeometry(0.85, 18, 9, 0, Math.PI * 2, 0, Math.PI / 2), shell);
-    for (const h of [bot, top]) { h.scale.set(1, 1.3, 1); h.position.y = 1.1; h.castShadow = true; eg.add(h); }
+    const bot = new THREE.Mesh(uovoG.bot, uovoM), top = new THREE.Mesh(uovoG.top, uovoM);
+    for (const h of [bot, top]) { h.userData.keep = true; h.scale.setScalar(2.07); h.position.y = 0.97; h.castShadow = true; eg.add(h); }
     const c = chick(); c.scale.setScalar(0.001); c.rotation.y = a + Math.PI; eg.add(c); eggs.push({ eg, top, chick: c, a, r, done: false }); }
   // the mother watches from the far side of the nest
-  const mom = plumpCockatiel(); mom.scale.setScalar(14); mom.position.set(0, 2.1, VNR - 3.4); mom.rotation.y = Math.PI; g.add(mom); // the mother sits inside the nest, looking at the eggs
+  const mom = plumpCockatiel({ lod: 'alta' }); mom.scale.setScalar(14); mom.position.set(0, 2.1, VNR - 3.4); mom.rotation.y = Math.PI; g.add(mom); // the mother sits inside the nest, looking at the eggs
   for (const w of mom.userData.wings) w.piv.rotation.z = w.sx * 0.08;
   // a column of golden light to aim at from far away
   const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 80, 18, 1, true), new THREE.MeshBasicMaterial({ color: 0xffd23f, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); beam.position.y = 40; g.add(beam);
@@ -1293,6 +1301,7 @@ function frame(now) {
     const pin = clamp(tp.pitch + (keys.ArrowDown || keys.KeyS ? 1 : 0) - (keys.ArrowUp || keys.KeyW ? 1 : 0), -1, 1); // like a glider's control bar: finger (or arrow) down = nose up and climb, up = dive
     st.glidePitch = lerp(st.glidePitch || 0, pin, 1 - Math.exp(-dt * (VOLO() ? 5 : 6)));
     let tv0 = st.glidePitch > 0 ? -1.4 + st.glidePitch * 7 * sstep(14, 9, st.hopY) : -1.4 + st.glidePitch * 8;
+    if (st.termica > 0 && !VOLO()) tv0 += 9 * sstep(15, 10, st.hopY); // rising air
     // flare: close to the ground, finger up keeps the glider floating about one second more
     if (!VOLO() && st.glidePitch > 0.25 && st.hopY < 4 && (st.flare || 0) < 1.2) { st.flare = (st.flare || 0) + dt; tv0 = Math.max(tv0, -0.25); st.v = Math.max(22, st.v - 6 * dt); }
     if (st.fly) flyStep(dt, pin); else if (VOLO()) volGlide(dt); else st.hopV = lerp(st.hopV, tv0, 1 - Math.exp(-dt * 4));
@@ -1327,7 +1336,9 @@ function frame(now) {
   if (sparkBurst > 0) sparkBurst -= dt;
   // ---- items ----
   let onRamp = false;
+  let inAria = false;
   for (const [, g] of chunks) for (const it of g.userData.items || []) {
+    if (it.vola && Math.abs(it.s - st.s) < 420) it.vola(T);
     if (it.taken) continue;
     if (Math.abs(it.s - st.s) > 90) continue;
     if (it.kind === 'ramp') {
@@ -1339,6 +1350,9 @@ function frame(now) {
       else if (d >= it.L && d < it.L + 12 && !it.used && !st.air && st.rampY > 0.4 * it.H) { it.used = true; launch(it); }
       continue;
     }
+    // the flight: rings to thread one after the other, and warm air that carries the glider up
+    if (it.kind === 'anello') { if (!it.preso && st.glide && phase === 'race' && Math.abs(it.s - st.s) < 2.6 && Math.hypot(it.u - st.u, roadY(it.s) + it.h - carW.y - 0.9) < 3.5) prendiAnello(it); continue; }
+    if (it.kind === 'corrente') { if (st.glide && phase === 'race' && Math.abs(it.s - st.s) < 7 && Math.abs(it.u - st.u) < 5) { inAria = true; if (!it.usato) { it.usato = true; beep(420, 1100, 0.5, 0.05, 'sine'); buzz(20); cheerT = 1; } } continue; }
     if (it.kind === 'millet') {
       it.m.rotation.y = T * 2.6 + it.s;
       if (!it.air && !it.botNo && phase === 'race') for (const b of bots) { if (!b.on || Math.abs(b.s - it.s) > 2 || Math.abs(b.u - it.u) > 1.6) continue; if (Math.random() < 0.3) { it.taken = true; it.m.visible = false; b.seeds = (b.seeds || 0) + 1; for (let k = 0; k < 6; k++) emit(it.m.position, new THREE.Vector3((Math.random() - .5) * 3, 1.5 + Math.random() * 2, (Math.random() - .5) * 3), 0xffe680, 0.5, 0.5, true, 2, true); } else it.botNo = true; break; }
@@ -1358,9 +1372,10 @@ function frame(now) {
       else if (st.boost < 0.6) { st.boost = 1.3; st.v = Math.max(st.v, 40); flash('Turbo!', '#ffd23f'); beep(400, 1200, 0.3, 0.07, 'sawtooth'); cheerT = 1; }
     }
   }
+  if (inAria) { st.termica = 0.35; if (Math.random() < 0.6) emit(carW.clone().add(new THREE.Vector3((Math.random() - .5) * 4, -1, (Math.random() - .5) * 4)), new THREE.Vector3(0, 9, 0), 0xffffff, 0.5, 0.6, true, -2); } else st.termica = Math.max(0, (st.termica || 0) - dt);
   if (!onRamp) st.rampY = 0;
   if (volFallT < 0 && onRamp) { carW.y = st.y + st.hopY + st.rampY; car.position.y = carW.y; } // the ramp height of this frame, not the previous one
-  padTex.offset.y = (T * 1.6) % 1; rampTex.offset.y = (-T * 1.2) % 1; glideTex.offset.y = (-T * 0.9) % 1;
+  padTex.offset.y = (T * 1.6) % 1;
   boxMat.color.setHSL((T * 0.15) % 1, 0.6, 0.85);
   updateRoll(dt); updateFlies(dt); updateEffects(dt); updateRival(dt); updateEggs(dt); updateSea(dt); updatePops(dt); if ((T * 4 | 0) !== renderHint.k) { renderHint.k = T * 4 | 0; renderHint(); }
   if (frenzyT > 0) {
@@ -1429,11 +1444,13 @@ function frame(now) {
   const yawV = st.h + st.slip, bf = new THREE.Vector3(Math.sin(yawV), 0, Math.cos(yawV)), bl = new THREE.Vector3(Math.cos(yawV), 0, -Math.sin(yawV));
   const gather = frenzyT > 0 ? 1 : 0;
   const nestW = nest && birdsHome ? nest.position.clone().add(new THREE.Vector3(0, 4, 0)) : null;
+  volaV = lerp(volaV, st.glide && !VOLO() && !nestW ? 1 : 0, 1 - Math.exp(-dt * 1.8)); let nv = 0; // on a glide the flock opens in a V and flies along
   for (const b of [...birds, ...extraBirds]) {
-    if (!b.visible) continue;
+    if (!b.visible) continue; const iv = nv++;
     const p = b.userData.p; p.g = lerp(p.g || 0, gather, dt * 2); const a = T * p.w * p.dir * (1 + p.g * 1.5) + p.ph;
     const R = lerp(p.R, 1.6 + (p.ph % 1.2), p.g), hy = lerp(p.hy, 1.9 + (p.ph % 0.8), p.g), fz = lerp(p.fz, 0.3, p.g);
     let np = carW.clone().addScaledVector(bl, Math.cos(a) * R).addScaledVector(bf, fz + Math.sin(a) * R * 0.7); np.y += hy + Math.sin(T * (0.9 + p.g * 3) + p.ph) * (0.8 - p.g * 0.4);
+    if (volaV > 0.01) { const sd = iv & 1 ? 1 : -1, row = (iv + 1) >> 1; np.lerp(tv.copy(carW).addScaledVector(bl, sd * (row ? 1.6 + row * 2.3 : 0) + Math.sin(T * 0.9 + iv) * 0.35).addScaledVector(bf, 13 - row * 2.1 + Math.sin(T * 0.7 + iv * 2) * 0.5).add(tv2V.set(0, 3.4 + row * 0.35 + Math.sin(T * 1.6 + iv) * 0.4, 0)), volaV); }
     if (nestW) { const k = sstep(0, 3, finishT); const hp = nestW.clone().add(new THREE.Vector3(Math.cos(a * 0.6) * (9 + p.R * 0.3), 6 + p.hy * 0.6 + Math.sin(T * 2 + p.ph), Math.sin(a * 0.6) * (9 + p.R * 0.3))); np = np.lerp(hp, k); }
     const vel = np.clone().sub(b.position); b.position.lerp(np, Math.min(1, dt * (b.userData.extra ? (b.userData.k = Math.min(60, (b.userData.k || 2) + dt * 25)) : 60))); if (vel.lengthSq() > 1e-6) b.lookAt(b.position.clone().add(vel));
     for (const w of b.userData.wings) w.piv.rotation.z = w.sx * (Math.sin(T * p.fl + p.ph) * 0.9 + 0.2);
@@ -1516,7 +1533,7 @@ function frame(now) {
     if (!underwater && Math.abs(dayK - dayKShown) > 0.003) { applyTimeK(dayK); dayKShown = dayK; } }
   for (const c of clouds) c.position.set(camera.position.x + c.userData.x, c.userData.y, camera.position.z + c.userData.z);
   sun.position.copy(carW).addScaledVector(sunDir, 150); sun.target.position.copy(carW).addScaledVector(fwd, 15); sun.target.updateMatrixWorld();
-  waterU.uTime.value = T; waterU.uCam.value.copy(camera.position); swayU.uTime.value = T; timeU.value = T; aheadTick(camera.position, st.s, dayK, innerHeight * renderer.getPixelRatio()); waterU.uPk.value.x = ahead.position.x; waterU.uPk.value.y = ahead.position.z; /* the volcano mirrored in the sea */ flyFx(dt); trailTick(); airTick(camera.position, innerHeight * renderer.getPixelRatio()); carU.value.set(st.s, st.u, st.air ? 0 : 1);
+  if (intorno && intorno.visible) intorno.userData.tick(T); waterU.uTime.value = T; waterU.uCam.value.copy(camera.position); swayU.uTime.value = T; timeU.value = T; luceNido.value = lerp(luceNido.value, phase === 'finish' ? 0.34 : 0.03, 1 - Math.exp(-dt * 1.5)); aheadTick(camera.position, st.s, dayK, innerHeight * renderer.getPixelRatio()); waterU.uPk.value.x = ahead.position.x; waterU.uPk.value.y = ahead.position.z; /* the volcano mirrored in the sea */ flyFx(dt); trailTick(); airTick(camera.position, innerHeight * renderer.getPixelRatio()); carU.value.set(st.s, st.u, st.air ? 0 : 1);
   if (eng && soundOn) { const f = 40 + Math.abs(st.v) * 2.6 + (st.boost > 0 ? 25 : 0) + (phase === 'count' && holdingStart() ? 55 + 15 * Math.sin(T * 30) : 0); eng.o1.frequency.value = f; eng.o2.frequency.value = f * 0.5; eng.lp.frequency.value = 300 + Math.abs(st.v) * 20; eng.sg.gain.value = lerp(eng.sg.gain.value, st.drift ? 0.05 : 0, dt * 8); }
   hudT($('spd').firstChild, 'nodeValue', Math.round(Math.abs(st.v) * 3.6));
   if (sGoal) {

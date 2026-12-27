@@ -4,10 +4,7 @@ import { canvasTex, Builder, mat4 } from './world.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { wearModel, hairTones, tintHair, SHOULDER } from './personaggi.js';
 import { build as buildModel, materialOf, loadModel, sparkU, decode, cartoon } from './modelli.js';
-import mCalopsita from './modelli/calopsita.js';
-import mVolo from './modelli/calopsita_volo.js';
-import mPullo from './modelli/pullo.js';
-import mNido from './modelli/nido.js';
+import { calopsita, calopsitaVolo, pulcino, nido, uovoG, uovoM } from './calopsite.js';
 import mKartRivale from './modelli/kart_rivale.js';
 import mKartRoccia from './modelli/kart_roccia.js';
 import { AUTO, makeAuto } from './auto.js';
@@ -487,13 +484,9 @@ function bodyShell(pts) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
 }
 
-// ======================= COCKATIELS (made in Blender: blend/script/calopsite.py) =======================
+// ======================= COCKATIELS (calopsite.js: realistic, feather by feather) =======================
 // The flying one: body along z, wings open along x; each wing hangs from its shoulder and flaps with rotation.z.
-const wingsOf = parts => [{ piv: parts.ala_R, sx: -1 }, { piv: parts.ala_L, sx: 1 }];
-export function cockatiel(variety) {
-  const g = buildModel(shapeOf(mVolo), { variant: variety === true ? 'lutino' : variety || '' });
-  g.userData = { wings: wingsOf(g.userData.parts) }; g.scale.setScalar(2.0); return g;
-}
+export function cockatiel(variety) { const g = calopsitaVolo(variety === true ? 'lutino' : variety || ''); g.scale.setScalar(2.0); return g; }
 // ======================= RIVAL: THE ANCESTRAL COCKATIEL =======================
 // An ancient, earthy-feathered cockatiel with a dino-spiked back and a bone necklace, driving a stone-age log kart.
 export function makeRival() {
@@ -503,7 +496,7 @@ export function makeRival() {
   const crestMats = []; bird.userData.crest.traverse(o => { if (o.isMesh) { const m = o.material.clone(); cartoon(m, 0.13, 0.4); m.emissive = new THREE.Color(0); m.emissiveIntensity = 1; o.material = m; crestMats.push(m); } });
   // soft eyebrows that frown when she is cross (the game moves the inner mesh), and a necklace of little bones
   const browM = std(0x3a2210, 0.5), browG = new THREE.CapsuleGeometry(0.0055, 0.03, 4, 10).rotateZ(Math.PI / 2), head = bird.userData.head;
-  const brows = [-1, 1].map(x => { const w = new THREE.Group(); w.position.set(x * 0.052, 0.092 - 0.034, 0.093); w.rotation.y = x * 0.72; head.add(w); return add(browG, browM, 0, 0.034, 0, 0, 0, 0, 1, 1, 1, w); });
+  const brows = [-1, 1].map(x => { const w = new THREE.Group(); w.position.set(x * 0.047, 0.071 - 0.034, 0.057); w.rotation.y = x * 0.90; head.add(w); return add(browG, browM, 0, 0.034, 0, 0, 0, 0, 1, 1, 1, w); });
   const boneM = std(0xfff3dc, 0.35); for (let i = 0; i < 9; i++) { const a = (i / 8 - 0.5) * 2.5; add(SPH, boneM, Math.sin(a) * 0.082, 0.082 - 0.030 * Math.cos(a), 0.022 + Math.cos(a) * 0.078, 0, a, 0, 0.0095, i % 2 ? 0.018 : 0.011, 0.009, bird); }
   for (const w of bird.userData.wings) w.piv.rotation.z = w.sx * 0.05;
   g.userData = { bird, wings: bird.userData.wings, brows, crestMats, wheels };
@@ -625,58 +618,8 @@ export function makeGlider() {
   gliderG = g; return g;
 }
 
-// ======================= TURBO JUMP RAMP =======================
-export const rampTex = canvasTex(256, 256, (g, w, h) => {
-  const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, '#1d5cff'); gr.addColorStop(0.5, '#3fa9ff'); gr.addColorStop(1, '#1d5cff');
-  g.fillStyle = gr; g.fillRect(0, 0, w, h);
-  g.fillStyle = '#ffe14d'; g.strokeStyle = '#ff8a00'; g.lineWidth = 6;
-  for (const y0 of [24, 152]) { g.beginPath(); g.moveTo(40, y0 + 80); g.lineTo(128, y0); g.lineTo(216, y0 + 80); g.lineTo(216, y0 + 112); g.lineTo(128, y0 + 40); g.lineTo(40, y0 + 112); g.closePath(); g.fill(); g.stroke(); }
-  g.fillStyle = '#fff'; g.fillRect(0, 0, 14, h); g.fillRect(w - 14, 0, 14, h);
-});
-rampTex.wrapT = THREE.RepeatWrapping; rampTex.repeat.set(1, 2);
-const rampMat = new THREE.MeshStandardMaterial({ map: rampTex, emissiveMap: rampTex, emissive: 0xffffff, emissiveIntensity: 0.35, roughness: 0.35, metalness: 0.1 });
-const rampSideM = new THREE.MeshStandardMaterial({ color: 0xff3b5c, roughness: 0.4, metalness: 0.2, side: THREE.DoubleSide });
+// ======================= TURBO JUMP RAMP (modelled in salto.js) =======================
 export const RAMP = { L: 8, H: 1.35, W: 20.6 };
-const rampGeos = {};
-const rampGeoFor = (W, L, H) => rampGeos[W + ',' + L + ',' + H] ||= (() => {
-  const x0 = -W / 2, x1 = W / 2;
-  const g = new THREE.BufferGeometry();
-  // top slope (textured), back wall, two sides
-  const P = [x0, 0, 0, x1, 0, 0, x1, H, L, x0, H, L, /* back */ x0, H, L, x1, H, L, x1, 0, L, x0, 0, L, /* sides */ x0, 0, 0, x0, H, L, x0, 0, L, x1, 0, 0, x1, 0, L, x1, H, L];
-  const U = [0, 0, 1, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 0.05, 0, 0.05, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
-  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
-  g.setIndex([0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7, 8, 9, 10, 11, 12, 13]); g.addGroup(0, 6, 0); g.addGroup(6, 12, 1); g.computeVertexNormals(); return g;
-})();
-// glide ramp: sky-blue with white wing chevrons
-export const glideTex = canvasTex(256, 256, (g, w, h) => {
-  const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, '#00a2ff'); gr.addColorStop(0.5, '#5fe1ff'); gr.addColorStop(1, '#00a2ff'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
-  g.fillStyle = '#ffffff'; g.strokeStyle = '#0060c0'; g.lineWidth = 5;
-  for (const y0 of [30, 158]) { g.beginPath(); g.moveTo(128, y0); g.quadraticCurveTo(190, y0 + 20, 236, y0 + 70); g.lineTo(200, y0 + 78); g.quadraticCurveTo(165, y0 + 50, 128, y0 + 44); g.quadraticCurveTo(91, y0 + 50, 56, y0 + 78); g.lineTo(20, y0 + 70); g.quadraticCurveTo(66, y0 + 20, 128, y0); g.fill(); g.stroke(); }
-  g.fillStyle = '#ffe14d'; g.fillRect(0, 0, 14, h); g.fillRect(w - 14, 0, 14, h);
-});
-glideTex.wrapT = THREE.RepeatWrapping; glideTex.repeat.set(1, 2);
-const glideMat = new THREE.MeshStandardMaterial({ map: glideTex, emissiveMap: glideTex, emissive: 0xffffff, emissiveIntensity: 0.4, roughness: 0.3 });
-const glideSide = new THREE.MeshStandardMaterial({ color: 0xffd23f, roughness: 0.4, side: THREE.DoubleSide });
-const glidePostGeo = new THREE.CylinderGeometry(0.28, 0.34, 8.4, 10), glidePostMat = new THREE.MeshStandardMaterial({ color: 0x2fb8ff, roughness: 0.4 });
-const glideBanTex = canvasTex(1024, 128, (g, w, h) => {
-  const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, '#1fa2ff'); gr.addColorStop(0.5, '#5fe1ff'); gr.addColorStop(1, '#1fa2ff'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
-  g.font = '900 92px Nunito, Arial Black, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 10; g.strokeStyle = '#0b4a7a'; g.strokeText('🪂 PLANATA 🪂', w / 2, h / 2 + 4); g.fillStyle = '#fff'; g.fillText('🪂 PLANATA 🪂', w / 2, h / 2 + 4);
-});
-const glideBanMat = new THREE.MeshBasicMaterial({ map: glideBanTex, side: THREE.DoubleSide, toneMapped: false });
-export function makeRamp(W = RAMP.W, L = RAMP.L, H = RAMP.H, glide = false) {
-  const rampSide = glide ? glideSide : rampSideM;
-  const g = new THREE.Group(), m = new THREE.Mesh(rampGeoFor(W, L, H), [glide ? glideMat : rampMat, rampSide]); m.userData.keep = true; m.castShadow = true; m.receiveShadow = true; g.add(m);
-  // red and white side rails and two flags at the lip
-  const rail = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.25, L * 1.03), rampSide); rail.userData.keep = false;
-  for (const sx of [-1, 1]) { const r = rail.clone(); r.position.set(sx * W / 2, H / 2 + 0.12, L / 2); r.rotation.x = -Math.atan2(H, L); g.add(r);
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.2, 6), std(0xffffff, 0.4)); pole.position.set(sx * (W / 2 + 0.2), H + 1.1, L); g.add(pole);
-    const flag = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.55), new THREE.MeshStandardMaterial({ color: 0xffe14d, side: THREE.DoubleSide, emissive: 0x553300 })); flag.position.set(sx * (W / 2 + 0.2) - sx * 0.45, H + 1.95, L); g.add(flag); }
-  if (glide) { // a big arch with a "PLANATA" banner, visible from far away
-    for (const sx of [-1, 1]) { const post = new THREE.Mesh(glidePostGeo, glidePostMat); post.position.set(sx * (W / 2 + 0.6), 4.2, -6); post.castShadow = true; g.add(post); }
-    const ban = new THREE.Mesh(new THREE.PlaneGeometry(W + 1.2, 2.4), glideBanMat); ban.position.set(0, 8.2, -6); ban.rotation.y = Math.PI; g.add(ban);
-  }
-  return g;
-}
 
 // ======================= ITEM BOX =======================
 const boxTex = canvasTex(256, 256, (g, w, h) => {
@@ -714,20 +657,10 @@ export function makeGoal() {
   return g;
 }
 // ---- the giant nest at the finish, with an enormous mother cockatiel brooding her eggs ----
-// ---- the perched cockatiel (mother, rivals, rare ones) and the chick, sculpted in Blender ----
-// o.v is the colour variety painted in the model: '', lutino, perla, bianco, cannella, arlecchino, pastello, ancestrale
-export function plumpCockatiel(o = {}) {
-  const data = shapeOf(mCalopsita), g = buildModel(data, { variant: o.v || '' }), p = g.userData.parts, head = p.testa;
-  // crest and eyes follow the head
-  for (const k of ['ciuffo', 'occhio_L', 'occhio_R']) { p[k].position.sub(head.position); head.add(p[k]); }
-  g.userData = { wings: wingsOf(p), head, crest: p.ciuffo, eyes: [p.occhio_L, p.occhio_R] };
-  return g;
-}
-export function chick() {
-  const g = buildModel(shapeOf(mPullo)), p = g.userData.parts, wings = [p.ala_R, p.ala_L];
-  wings.forEach((w, i) => { w.userData.wing = i ? 1 : -1; w.rotation.z = w.userData.wing * 0.12; });
-  g.userData = { head: p.testa, wings }; return g;
-}
+// ---- the perched cockatiel (mother, rivals, rare ones) and the chick ----
+// o.v is the colour variety: '', lutino, perla, bianco, cannella, arlecchino, pastello, ancestrale · o.lod: 'alta' for the mother in the nest
+export const plumpCockatiel = (o = {}) => calopsita(o);
+export const chick = pulcino;
 // ---- rival karts: a rounded racing kart with a plump cockatiel driver of a given colour variety ----
 const BIRD_VARIETIES = { lutino: { v: 'lutino' }, pearl: { v: 'perla' }, white: { v: 'bianco' } };
 // rare cockatiel colours hatched from the magic egg in the flying challenge (a collection to complete)
@@ -750,15 +683,12 @@ export function makeBot(kartCol, variety) {
   return g;
 }
 export function makeNest() {
-  const g = new THREE.Group(); g.add(buildModel(shapeOf(mNido))); // woven twigs, straw, feathers and flowers
+  const g = new THREE.Group(); g.add(nido()); // woven twigs, straw, feathers and flowers
   // eggs (each with two shell halves and a chick waiting inside)
-  const eggTex = canvasTex(256, 128, (c, w, h) => { c.fillStyle = '#fff8ea'; c.fillRect(0, 0, w, h); const r = rng(4); for (let i = 0; i < 70; i++) { c.fillStyle = ['rgba(240,190,120,.55)', 'rgba(255,150,120,.4)', 'rgba(200,170,220,.45)'][i % 3]; c.beginPath(); c.ellipse(r() * w, r() * h, 2 + r() * 4, 2 + r() * 3, r() * 3, 0, 7); c.fill(); } });
-  const shell = std(0xffffff, 0.25, { map: eggTex }), eggs = [];
+  const eggs = [];
   for (let k = 0; k < 4; k++) {
     const a = k, eg = new THREE.Group(); eg.position.set(-0.75 - (k % 2) * 0.25, 1.95, (k - 1.5) * 0.85); eg.rotation.y = (k - 1.5) * 0.3; g.add(eg);
-    const bot = add(new THREE.SphereGeometry(0.5, 20, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), shell, 0, 0.5, 0, 0, 0, 0, 1, 1.3, 1, eg);
-    const top = add(new THREE.SphereGeometry(0.5, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), shell, 0, 0.5, 0, 0, 0, 0, 1, 1.3, 1, eg);
-    bot.material = shell.clone(); bot.material.side = THREE.DoubleSide; top.material = bot.material; bot.scale.multiplyScalar(0.82); top.scale.multiplyScalar(0.82); bot.position.y = top.position.y = 0.41;
+    const bot = add(uovoG.bot, uovoM, 0, 0.41, 0, 0, 0, 0, 1, 1, 1, eg), top = add(uovoG.top, uovoM, 0, 0.41, 0, 0, 0, 0, 1, 1, 1, eg);
     // a jagged crack line that appears just before hatching
     const crack = add(new THREE.TorusGeometry(0.41, 0.012, 4, 24), std(0x9a8a70, 0.9), 0, 0.41, 0, Math.PI / 2, 0, 0, 1.03, 1.03, 1.03, eg); crack.visible = false;
     const pa = crack.geometry.attributes.position; for (let i = 0; i < pa.count; i++) pa.setZ(i, pa.getZ(i) + 0.04 * Math.sin(Math.atan2(pa.getY(i), pa.getX(i)) * 9)); crack.userData.k = 1;
@@ -767,7 +697,7 @@ export function makeNest() {
   }
   // the mother: a cockatiel nine times the size of the little ones
   const pivot = new THREE.Group(); pivot.position.set(0, 2.0, 0); g.add(pivot);
-  const mom = plumpCockatiel(); mom.scale.setScalar(10); mom.position.set(0, 1.25, 0); mom.rotation.y = -Math.PI / 2; pivot.add(mom);
+  const mom = plumpCockatiel({ lod: 'alta' }); mom.scale.setScalar(10); mom.position.set(0, 1.25, 0); mom.rotation.y = -Math.PI / 2; pivot.add(mom);
   for (const w of mom.userData.wings) w.piv.rotation.z = w.sx * 0.08;
   g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   g.userData = { pivot, mom, eggs };

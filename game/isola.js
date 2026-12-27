@@ -6,9 +6,10 @@ import { rng, isMobile, pathAt, worldAt, heightAt, roadY, beachW, inTunnel, seaD
 import { loadModel, cartoon } from './modelli.js';
 import { PLANTS } from './alberi.js';
 import { vero } from './vero.js';
+import { calopsitaNelNido } from './calopsite.js';
 
 const IDS = ['palma_0', 'palma_1', 'palma_2', 'albero_a', 'albero_b', 'limone', 'arancio_albero', 'cespuglio_rosa', 'cespuglio_bianco', 'ibisco', 'margherita_bianca', 'margherita_rosa', 'margherita_gialla', 'margherita_blu',
-  'ombrellone_0', 'ombrellone_1', 'ombrellone_2', 'ombrellone_3', 'barca_a', 'barca_b', 'barca_c', 'casa_0', 'casa_1', 'casa_2', 'casa_3', 'casa_4', 'faro', 'chiosco_gelati', 'tribuna', 'mongolfiera_a', 'mongolfiera_b', 'mongolfiera_c', 'mongolfiera_d', 'calopsita_nel_nido'];
+  'ombrellone_0', 'ombrellone_1', 'ombrellone_2', 'ombrellone_3', 'barca_a', 'barca_b', 'barca_c', 'casa_0', 'casa_1', 'casa_2', 'casa_3', 'casa_4', 'faro', 'chiosco_gelati', 'tribuna', 'mongolfiera_a', 'mongolfiera_b', 'mongolfiera_c', 'mongolfiera_d'];
 const G = {}; let ready = false, asked = null;
 const mat = cartoon(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45 }), 0.13, 0.35); mat.userData.shared = true;
 const casaMat = vero(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }), 'casa', 1); casaMat.userData.shared = true; const REAL = id => /^(casa|faro|tribuna|chiosco)/.test(id) ? casaMat : mat;
@@ -46,6 +47,7 @@ export class Isola {
     if (r() < 0.5) { const s = rs(), u = (r() < 0.5 ? -1 : 1) * (55 + r() * 60), p = worldAt(s, u); this.add('mongolfiera_' + 'abcd'[r() * 4 | 0], p.x, Math.max(roadY(s), heightAt(s, u)) + 30 + r() * 24, p.z, r() * 6, 1.4 + r() * 0.7); }
   }
   flush(grp) { for (const id in this.by) { const L = this.by[id];
+      if (id === 'calopsita_nel_nido') { for (const x of L) { const g = calopsitaNelNido(); g.applyMatrix4(x); grp.add(g); } continue; }
       if (PLANTS[id]) { for (const [g, mt, cast] of PLANTS[id]) { const m = new THREE.InstancedMesh(g, mt, L.length), c = new THREE.Color(); L.forEach((x, i) => { m.setMatrixAt(i, x); const v = 0.82 + ((i * 0.618) % 1) * 0.36; m.setColorAt(i, c.setRGB(v * (0.95 + ((i * 0.37) % 1) * 0.16), v, v * 0.95)); }); m.userData.keep = true; m.castShadow = cast; m.receiveShadow = true; m.computeBoundingSphere(); grp.add(m); } continue; }
       const m = new THREE.InstancedMesh(G[id], REAL(id), L.length); L.forEach((x, i) => m.setMatrixAt(i, x)); m.userData.keep = true; m.castShadow = !id.startsWith('margherita') && !id.startsWith('mongolfiera') && !(isMobile && VERDE.bush.some(b => b.iso === id)); m.receiveShadow = !id.startsWith('mongolfiera'); m.computeBoundingSphere(); grp.add(m); } }
 }

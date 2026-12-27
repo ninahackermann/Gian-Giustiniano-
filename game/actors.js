@@ -3,6 +3,14 @@ import { scene, C, rng, sstep, lerp, isMobile } from './core.js';
 import { canvasTex, Builder, mat4 } from './world.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { wearModel, hairTones, tintHair, SHOULDER } from './personaggi.js';
+import { build as buildModel, materialOf, loadModel, sparkU, decode, cartoon } from './modelli.js';
+import mCalopsita from './modelli/calopsita.js';
+import mVolo from './modelli/calopsita_volo.js';
+import mPullo from './modelli/pullo.js';
+import mNido from './modelli/nido.js';
+import mKartRivale from './modelli/kart_rivale.js';
+import mKartRoccia from './modelli/kart_roccia.js';
+const SHAPES = new Map(), shapeOf = m => SHAPES.get(m) || SHAPES.set(m, decode(m)).get(m); // the birds are always needed: decoded once, shared by all of them
 
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const Z = V3(0, 0, 1);
@@ -477,81 +485,33 @@ function bodyShell(pts) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
 }
 
-// ======================= COCKATIELS (more natural) =======================
-const featherGeo = (() => { const s = new THREE.Shape(); s.moveTo(0, 0); s.quadraticCurveTo(0.5, 0.25, 0.42, 0.82); s.quadraticCurveTo(0.05, 1.08, -0.28, 0.85); s.quadraticCurveTo(-0.5, 0.3, 0, 0); const g = new THREE.ShapeGeometry(s, 6); g.rotateX(-Math.PI / 2); return g; })(); // unit feather along -z
-export function cockatiel(lutino) {
-  const g = new THREE.Group();
-  const prof = [[0.001, -0.17], [0.028, -0.145], [0.052, -0.09], [0.066, -0.02], [0.066, 0.045], [0.054, 0.095], [0.046, 0.12], [0.053, 0.15], [0.051, 0.188], [0.036, 0.212], [0.001, 0.226]].map(([r, y]) => new THREE.Vector2(r, y));
-  const bg = new THREE.LatheGeometry(prof, 22); bg.rotateX(Math.PI / 2);
-  const p = bg.attributes.position, col = [];
-  const body = C(lutino ? '#f5eed8' : '#8b8c90'), belly = C(lutino ? '#fbf6e6' : '#a3a4a8'), face = C(lutino ? '#f8e36a' : '#f1d651'), crown = C(lutino ? '#f3e08a' : '#9a9a8a');
-  for (let i = 0; i < p.count; i++) {
-    const y = p.getY(i), z = p.getZ(i);
-    const c = body.clone().lerp(belly, sstep(0.0, -0.05, y));
-    if (z > 0.115) c.copy(face).lerp(crown, sstep(0.0, 0.05, y) * sstep(0.2, 0.13, z) * 0.8);
-    else if (z > 0.09) c.lerp(face, (z - 0.09) / 0.025);
-    col.push(c.r, c.g, c.b);
-  }
-  bg.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  add(bg, std(0xffffff, 0.85, { vertexColors: true }), 0, 0, 0, 0, 0, 0, 1, 1, 1, g);
-  const cheek = std(0xf0742a, 0.7), eye = std(0x0d0d0d, 0.1), beak = std(0xd8c4b0, 0.5);
-  for (const x of [-1, 1]) { add(SPH, cheek, x * 0.042, -0.005, 0.175, 0, 0, 0, 0.01, 0.018, 0.022, g); add(SPH, eye, x * 0.037, 0.015, 0.192, 0, 0, 0, 0.009, 0.009, 0.009, g); add(SPH, std(0xffffff, 0.1), x * 0.043, 0.019, 0.196, 0, 0, 0, 0.003, 0.003, 0.003, g); }
-  add(new THREE.ConeGeometry(0.017, 0.04, 10), beak, 0, -0.012, 0.226, Math.PI / 2 + 0.75, 0, 0, 1, 1, 1, g);
-  add(SPH, beak, 0, -0.022, 0.215, 0, 0, 0, 0.012, 0.01, 0.012, g);
-  const crestM = std(lutino ? 0xf8e36a : 0xe9d35a, 0.7);
-  for (let i = 0; i < 6; i++) {
-    const dx = (i % 3 - 1) * 0.008, f = i / 5;
-    const curve = new THREE.CatmullRomCurve3([V3(dx, 0.035, 0.19 - f * 0.02), V3(dx, 0.09 + f * 0.015, 0.19 - f * 0.02), V3(dx * 1.5, 0.14 + f * 0.02, 0.15 - f * 0.03), V3(dx * 2, 0.155 + f * 0.015, 0.09 - f * 0.03)]);
-    add(new THREE.TubeGeometry(curve, 10, 0.006 - f * 0.002, 5), crestM, 0, 0, 0, 0, 0, 0, 1, 1, 1, g);
-  }
-  const prim = std(lutino ? 0xf3ead0 : 0x6c6d72, 0.85, { side: THREE.DoubleSide }), cov = std(lutino ? 0xfaf5e6 : 0x85868a, 0.85, { side: THREE.DoubleSide }), patch = std(0xf6f5f0, 0.8, { side: THREE.DoubleSide });
-  const wings = [-1, 1].map(sx => {
-    const piv = new THREE.Group(); piv.position.set(sx * 0.05, 0.03, 0.05); g.add(piv);
-    for (let k = 0; k < 8; k++) { const a = 0.35 + k * 0.17, L = 0.24 - k * 0.012; const f = add(featherGeo, prim, sx * (0.05 + k * 0.016), 0, -0.01, 0, -sx * a, 0, 0.055, 1, L, piv); f.castShadow = true; }
-    add(featherGeo, cov, sx * 0.07, 0.004, 0.02, 0, -sx * 1.0, 0, 0.13, 1, 0.16, piv);
-    add(featherGeo, patch, sx * 0.09, 0.007, 0.0, 0, -sx * 1.15, 0, 0.06, 1, 0.11, piv);
-    return { piv, sx };
-  });
-  const tailM = std(lutino ? 0xefe4c2 : 0x5a5b60, 0.85, { side: THREE.DoubleSide });
-  for (let k = 0; k < 5; k++) add(featherGeo, tailM, (k - 2) * 0.008, 0.005, -0.14, 0.08, (k - 2) * 0.09, 0, 0.045, 1, 0.3 - Math.abs(k - 2) * 0.03, g);
-  for (const x of [-1, 1]) add(SPH, std(0xd9a0a0, 0.6), x * 0.022, -0.06, 0.0, 0, 0, 0, 0.012, 0.01, 0.02, g);
-  g.scale.setScalar(2.0); g.userData.wings = wings; bake(g); return g;
+// ======================= COCKATIELS (made in Blender: blend/script/calopsite.py) =======================
+// The flying one: body along z, wings open along x; each wing hangs from its shoulder and flaps with rotation.z.
+const wingsOf = parts => [{ piv: parts.ala_R, sx: -1 }, { piv: parts.ala_L, sx: 1 }];
+export function cockatiel(variety) {
+  const g = buildModel(shapeOf(mVolo), { variant: variety === true ? 'lutino' : variety || '' });
+  g.userData = { wings: wingsOf(g.userData.parts) }; g.scale.setScalar(2.0); return g;
 }
 // ======================= RIVAL: THE ANCESTRAL COCKATIEL =======================
 // An ancient, earthy-feathered cockatiel with a dino-spiked back and a bone necklace, driving a stone-age log kart.
 export function makeRival() {
-  const g = new THREE.Group(), k = new THREE.Group(); g.add(k);
-  const bark = std(0x7a4a24, 0.95), ring = std(0xd2a46a, 0.8), stone = std(0x8d8a82, 1), boneM = std(0xf1ead8, 0.6), leaf = std(0x3fa34d, 0.7, { side: THREE.DoubleSide });
-  const log = add(new THREE.CylinderGeometry(0.72, 0.78, 3.4, 14), bark, 0, 0.85, 0, Math.PI / 2, 0, 0, 1, 1, 1, k); log.castShadow = true;
-  for (const z of [-1.71, 1.71]) add(new THREE.CylinderGeometry(0.7, 0.7, 0.04, 14), ring, 0, 0.85, z, Math.PI / 2, 0, 0, 1, 1, 1, k);
-  add(SPH, std(0x3b2412, 1), 0, 1.5, -0.2, 0, 0, 0, 0.5, 0.12, 0.8, k);
-  const wheels = [];
-  for (const x of [-1.05, 1.05]) for (const z of [-1.15, 1.15]) { const w = add(new THREE.CylinderGeometry(0.55, 0.55, 0.42, 9), stone, x, 0.55, z, 0, 0, Math.PI / 2, 1, 1, 1, k); w.castShadow = true; wheels.push(w); }
-  for (const z of [-1.15, 1.15]) add(new THREE.CylinderGeometry(0.06, 0.06, 2.3, 6), bark, 0, 0.55, z, 0, 0, Math.PI / 2, 1, 1, 1, k);
-  // bone spoiler and a leaf flag
-  const bone = (x, y, z, rz) => { const b = new THREE.Group(); b.position.set(x, y, z); b.rotation.z = rz; k.add(b); add(new THREE.CylinderGeometry(0.06, 0.06, 1.1, 6), boneM, 0, 0, 0, 0, 0, Math.PI / 2, 1, 1, 1, b); for (const sx of [-0.55, 0.55]) for (const dy of [-0.06, 0.06]) add(SPH, boneM, sx, dy, 0, 0, 0, 0, 0.1, 0.1, 0.1, b); };
-  bone(0, 1.75, -1.6, 0); add(new THREE.CylinderGeometry(0.04, 0.04, 0.5, 5), boneM, -0.4, 1.5, -1.6, 0, 0, 0, 1, 1, 1, k); add(new THREE.CylinderGeometry(0.04, 0.04, 0.5, 5), boneM, 0.4, 1.5, -1.6, 0, 0, 0, 1, 1, 1, k);
-  add(new THREE.CylinderGeometry(0.03, 0.03, 1.6, 5), bark, 0.6, 2.0, -1.3, 0, 0, 0, 1, 1, 1, k);
-  const lf = new THREE.Shape(); lf.moveTo(0, 0); lf.quadraticCurveTo(0.35, 0.25, 0.8, 0); lf.quadraticCurveTo(0.35, -0.25, 0, 0);
-  const flag = new THREE.Mesh(new THREE.ShapeGeometry(lf), leaf); flag.position.set(0.6, 2.65, -1.3); flag.rotation.y = Math.PI / 2; k.add(flag);
-  // the bird, perched upright in the log
-  const bird = cockatiel(false); bird.scale.setScalar(6.4); bird.position.set(0, 1.75, 0.2); bird.rotation.x = -0.75; g.add(bird);
-  const crestMats = [];
-  bird.traverse(o => { if (!o.isMesh) return; const m = o.material, h = m.color.getHex();
-    if (m.vertexColors) m.color.setHex(0xc4a27a);
-    else if (h === 0xe9d35a) { m.color.setHex(0xff6a2a); m.emissive = new THREE.Color(0); crestMats.push(m); }
-    else if (h === 0x6c6d72 || h === 0x5a5b60) m.color.setHex(0x5b4630);
-    else if (h === 0x85868a) m.color.setHex(0x8a6a44);
-    else if (h === 0xf6f5f0) m.color.setHex(0xe8c27a); });
-  // dino spikes along the back, angry-able brows, bone-bead necklace
-  const spike = std(0x9b5a2a, 0.7);
-  for (let i = 0; i < 5; i++) add(new THREE.ConeGeometry(0.014, 0.04, 6), spike, 0, 0.062 - i * 0.004, 0.06 - i * 0.045, -0.4, 0, 0, 1, 1, 1, bird);
-  const brows = [-1, 1].map(x => add(new THREE.BoxGeometry(0.034, 0.007, 0.008), std(0x2a1a0e, 0.8), x * 0.037, 0.034, 0.195, 0, 0, 0, 1, 1, 1, bird));
-  for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2; add(SPH, boneM, Math.cos(a) * 0.055, -0.04 + Math.sin(a) * 0.02, 0.12 + Math.sin(a) * 0.04, 0, 0, 0, 0.008, 0.008, 0.012, bird); }
+  const g = new THREE.Group(), k = buildModel(shapeOf(mKartRoccia)); g.add(k);
+  const wheels = fourWheels(k, 1.05, 0.55, 1.15, -1.15);
+  const bird = plumpCockatiel({ v: 'ancestrale' }); bird.scale.setScalar(5.8); bird.position.set(0, 2.15, -0.15); g.add(bird);
+  const crestMats = []; bird.userData.crest.traverse(o => { if (o.isMesh) { const m = o.material.clone(); cartoon(m, 0.13, 0.4); m.emissive = new THREE.Color(0); m.emissiveIntensity = 1; o.material = m; crestMats.push(m); } });
+  // soft eyebrows that frown when she is cross (the game moves the inner mesh), and a necklace of little bones
+  const browM = std(0x3a2210, 0.5), browG = new THREE.CapsuleGeometry(0.0055, 0.03, 4, 10).rotateZ(Math.PI / 2), head = bird.userData.head;
+  const brows = [-1, 1].map(x => { const w = new THREE.Group(); w.position.set(x * 0.052, 0.092 - 0.034, 0.093); w.rotation.y = x * 0.72; head.add(w); return add(browG, browM, 0, 0.034, 0, 0, 0, 0, 1, 1, 1, w); });
+  const boneM = std(0xfff3dc, 0.35); for (let i = 0; i < 9; i++) { const a = (i / 8 - 0.5) * 2.5; add(SPH, boneM, Math.sin(a) * 0.082, 0.082 - 0.030 * Math.cos(a), 0.022 + Math.cos(a) * 0.078, 0, a, 0, 0.0095, i % 2 ? 0.018 : 0.011, 0.009, bird); }
   for (const w of bird.userData.wings) w.piv.rotation.z = w.sx * 0.05;
   g.userData = { bird, wings: bird.userData.wings, brows, crestMats, wheels };
-  g.traverse(o => { if (o.isMesh) o.castShadow = true; });
   return g;
+}
+// one modelled wheel, copied to the four corners
+function fourWheels(k, x, y, zF, zR) {
+  const src = k.userData.parts['ruota'] || k.userData.parts['ruota#2'], out = []; k.remove(src);
+  for (const sx of [-1, 1]) for (const z of [zF, zR]) { const w = new THREE.Group(); w.position.set(sx * x, y, z); for (const m of src.children) { const c = m.clone(); w.add(c); } k.add(w); out.push(w); }
+  return out;
 }
 export const birds = [];
 for (let i = 0; i < 7; i++) { const b = cockatiel(i % 2 === 0); scene.add(b); b.userData.p = { R: 3.5 + Math.random() * 5, w: 0.25 + Math.random() * 0.35, ph: Math.random() * 6.28, hy: 3 + Math.random() * 3.5, fz: -2 + Math.random() * 10, fl: 9 + Math.random() * 6, dir: Math.random() < 0.5 ? -1 : 1 }; birds.push(b); }
@@ -636,6 +596,16 @@ const wingTex = canvasTex(512, 256, (g, w, h) => {
   g.strokeStyle = 'rgba(40,40,48,.45)'; g.lineWidth = 3; for (let x = 8; x < w; x += 26) { g.beginPath(); g.moveTo(x, 30); g.lineTo(x + (x - w / 2) * 0.08, h); g.stroke(); }
   g.fillStyle = '#ff7a2a'; g.beginPath(); g.arc(w / 2, 70, 22, 0, 6.3); g.fill();
 });
+// The gliders of the garage are Blender models (blend/script/deltaplani.py -> modelli/deltaplano_<id>.js), loaded when chosen;
+// this simple wing is only what you see if a model cannot be loaded.
+export const GLIDERS = ['classico', 'piuma', 'petali', 'stelle', 'foglia'];
+const gliderModels = {}; let gliderG = null, gliderWant = 'classico';
+function showGlider(id) { const G = gliderG, U = G.userData, m = gliderModels[id]; for (const o of U.simple) o.visible = !m; for (const k in gliderModels) { gliderModels[k].g.visible = gliderModels[k].sail.visible = gliderModels[k] === m; } }
+export function setGlider(id, done) {
+  gliderWant = GLIDERS.includes(id) ? id : 'classico'; const want = gliderWant; if (!gliderG) return; if (gliderModels[want]) { showGlider(want); done && done(true); return; }
+  loadModel('deltaplano_' + want).then(d => { if (!gliderModels[want]) { const g = buildModel(d), sail = g.userData.parts.vela; gliderG.add(g); gliderG.userData.wing.add(sail); gliderModels[want] = { g, sail }; } showGlider(gliderWant === want ? want : gliderWant); done && done(true); })
+    .catch(e => { console.warn('deltaplano', e); done && done(false); });
+}
 export function makeGlider() {
   const g = new THREE.Group(), wing = new THREE.Group(); g.add(wing);
   const sh = new THREE.Shape(), SPAN = 3.8; sh.moveTo(-SPAN, -0.6);
@@ -649,8 +619,8 @@ export function makeGlider() {
   add(new THREE.CylinderGeometry(0.05, 0.05, 2.9, 6), bar, 0, -0.05, -0.1, Math.PI / 2, 0, 0, 1, 1, 1, wing);
   for (const [x, z] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) add(new THREE.CylinderGeometry(0.035, 0.035, 1.7, 5), bar, x * 0.6, -0.8, z * 0.5, z * 0.25, 0, -x * 0.35, 1, 1, 1, g);
   wing.scale.setScalar(1.25); wing.rotation.x = -0.1;
-  g.position.set(0, 3.0, -0.2); g.scale.setScalar(0.001); g.visible = false; g.userData.wing = wing;
-  return g;
+  g.position.set(0, 3.0, -0.2); g.scale.setScalar(0.001); g.visible = false; g.userData.wing = wing; g.userData.simple = [...wing.children, ...g.children.filter(o => o !== wing)];
+  gliderG = g; return g;
 }
 
 // ======================= TURBO JUMP RAMP =======================
@@ -742,169 +712,46 @@ export function makeGoal() {
   return g;
 }
 // ---- the giant nest at the finish, with an enormous mother cockatiel brooding her eggs ----
-// ---- cockatiels sculpted as one smooth, compact shape (kart-game style): a body and head blended into a single surface,
-// coloured with soft gradients instead of being assembled from separate balls ----
-const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };
-function sdE(px, py, pz, cx, cy, cz, rx, ry, rz) { const x = (px - cx) / rx, y = (py - cy) / ry, z = (pz - cz) / rz, k0 = Math.hypot(x, y, z), k1 = Math.hypot(x / rx, y / ry, z / rz); return k1 > 1e-9 ? k0 * (k0 - 1) / k1 : -Math.min(rx, ry, rz); }
-// project a dense sphere onto the surface sdf = 0 along rays from a centre; normals from the sdf gradient
-function blobGeo(sdf, cx, cy, cz, rmax, ws = 72, hs = 54) {
-  const geo = new THREE.SphereGeometry(1, ws, hs), p = geo.attributes.position, nrm = geo.attributes.normal, e = 0.0015 * rmax;
-  for (let i = 0; i < p.count; i++) {
-    const dx = p.getX(i), dy = p.getY(i), dz = p.getZ(i); let lo = 0, hi = rmax;
-    for (let k = 0; k < 22; k++) { const m = (lo + hi) / 2; if (sdf(cx + dx * m, cy + dy * m, cz + dz * m) < 0) lo = m; else hi = m; }
-    const x = cx + dx * lo, y = cy + dy * lo, z = cz + dz * lo; p.setXYZ(i, x, y, z);
-    const gx = sdf(x + e, y, z) - sdf(x - e, y, z), gy = sdf(x, y + e, z) - sdf(x, y - e, z), gz = sdf(x, y, z + e) - sdf(x, y, z - e), l = Math.hypot(gx, gy, gz) || 1; nrm.setXYZ(i, gx / l, gy / l, gz / l);
-  }
-  return geo;
-}
-function surfAt(sdf, c, d, rmax) { let lo = 0, hi = rmax; for (let k = 0; k < 24; k++) { const m = (lo + hi) / 2; if (sdf(c.x + d.x * m, c.y + d.y * m, c.z + d.z * m) < 0) lo = m; else hi = m; } return c.clone().addScaledVector(d, lo); }
-function paintGeo(geo, fn) { const p = geo.attributes.position, cols = new Float32Array(p.count * 3), c = new THREE.Color(); for (let i = 0; i < p.count; i++) { fn(p.getX(i), p.getY(i), p.getZ(i), c); cols[i * 3] = c.r; cols[i * 3 + 1] = c.g; cols[i * 3 + 2] = c.b; } geo.setAttribute('color', new THREE.BufferAttribute(cols, 3)); return geo; }
-const softMat = (r = 0.62) => new THREE.MeshPhysicalMaterial({ color: 0xffffff, vertexColors: true, roughness: r, sheen: 0.25, sheenRoughness: 0.6, sheenColor: new THREE.Color(0xffffff) });
-// a smooth tapered leaf shape (wings, tail feathers): a squashed sphere pulled to a point along -y
-function leafGeo(w, l, t, tip = 0.8, seg = 32) { const g = new THREE.SphereGeometry(1, seg, seg * 0.75 | 0), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i), k = 1 - tip * Math.pow(Math.max(0, -y), 1.6) - 0.15 * Math.max(0, y); p.setXYZ(i, p.getX(i) * w * k, y * l, p.getZ(i) * t * k); } g.computeVertexNormals(); return g; }
-// smooth tapered strand for crest feathers and chick tufts
-function strandGeo(pts, r0) { const cur = new THREE.CatmullRomCurve3(pts), tg = new THREE.TubeGeometry(cur, 20, r0, 7), pa = tg.attributes.position; for (let j = 0; j < pa.count; j++) { const seg = Math.floor(j / 8) / 20, c = cur.getPointAt(Math.min(1, seg)), sc = 1 - 0.85 * seg; pa.setXYZ(j, c.x + (pa.getX(j) - c.x) * sc, c.y + (pa.getY(j) - c.y) * sc, c.z + (pa.getZ(j) - c.z) * sc); } tg.computeVertexNormals(); return tg; }
-const COCK_HEAD = new THREE.Vector3(0, 0.168, 0.052);
-function cockSdf(x, y, z) {
-  // lean the torso forward a little, like a perched bird
-  const c = Math.cos(0.3), s = Math.sin(0.3), ty = y * c - z * s, tz = y * s + z * c;
-  let d = sdE(x, ty, tz, 0, -0.012, -0.004, 0.1, 0.132, 0.1);
-  d = smin(d, sdE(x, y, z, 0, -0.02, 0.03, 0.088, 0.1, 0.082), 0.05);                     // round chest
-  d = smin(d, sdE(x, y, z, 0, 0.12, 0.028, 0.058, 0.06, 0.06), 0.06);                       // neck
-  d = smin(d, sdE(x, y, z, COCK_HEAD.x, COCK_HEAD.y, COCK_HEAD.z, 0.064, 0.066, 0.068), 0.045); // head
-  for (const sx of [-1, 1]) d = smin(d, sdE(x, y, z, sx * 0.034, 0.152, 0.083, 0.027, 0.026, 0.022), 0.02); // chubby cheeks
-  return d;
-}
-let cockGeoBase = null; const cockGeoCache = new Map();
-function cockGeo(o) {
-  const key = JSON.stringify([o.feath, o.belly, o.crown, o.face, o.cheek]); if (cockGeoCache.has(key)) return cockGeoCache.get(key);
-  if (!cockGeoBase) cockGeoBase = blobGeo(cockSdf, 0, 0.06, 0.03, 0.32, 96, 72);
-  const g = cockGeoBase.clone(), F = new THREE.Color((o.feath || ['#909297'])[0]), B = new THREE.Color((o.belly || ['#a8a9ae'])[0]), CR = new THREE.Color(o.crown || '#9d9ea3'), FY = new THREE.Color(o.face || '#f6d84e'), CH = new THREE.Color('#f07a30'), tmp = new THREE.Color();
-  paintGeo(g, (x, y, z, c) => {
-    c.copy(F).lerp(B, sstep(0.0, 0.06, z) * sstep(0.1, 0.02, y) * 0.9);                       // lighter chest and belly
-    c.multiplyScalar(0.82 + 0.18 * sstep(-0.14, 0.02, y));                                     // soft darkening underneath
-    const hx = x - COCK_HEAD.x, hy = y - COCK_HEAD.y, hz = z - COCK_HEAD.z, inHead = sstep(0.09, 0.115, y);
-    c.lerp(CR, inHead);
-    const fk = sstep(-0.005, 0.035, hz - 0.25 * hy) * sstep(0.09, 0.115, y); c.lerp(FY, fk);     // yellow mask on face and forehead
-    if (o.cheek !== false) for (const sx of [-1, 1]) { const dd = Math.hypot(x - sx * 0.05, y - 0.15, z - 0.08); c.lerp(CH, sstep(0.03, 0.017, dd)); }
-  });
-  cockGeoCache.set(key, g); return g;
-}
-const EYE_M = new THREE.MeshPhysicalMaterial({ color: 0x0b0706, roughness: 0.08, clearcoat: 1, clearcoatRoughness: 0.05 }), SHINE_M = new THREE.MeshBasicMaterial({ color: 0xffffff });
-function eyeOn(parent, pos, nrm, r) {
-  const e = new THREE.Mesh(SPH, EYE_M); e.position.copy(pos).addScaledVector(nrm, -r * 0.35); e.scale.set(r, r * 1.1, r * 0.75); e.lookAt(e.position.clone().add(nrm)); parent.add(e);
-  const s = new THREE.Mesh(SPH, SHINE_M); s.position.set(-0.32, 0.38, 0.7); s.scale.setScalar(0.26); e.add(s); return e;
-}
+// ---- the perched cockatiel (mother, rivals, rare ones) and the chick, sculpted in Blender ----
+// o.v is the colour variety painted in the model: '', lutino, perla, bianco, cannella, arlecchino, pastello, ancestrale
 export function plumpCockatiel(o = {}) {
-  const g = new THREE.Group();
-  const body = new THREE.Mesh(cockGeo(o), softMat()); body.castShadow = body.receiveShadow = true; g.add(body);
-  const head = new THREE.Group(); head.position.copy(COCK_HEAD); g.add(head);
-  // the head group holds the face details; the head shape itself is part of the body so there are no seams
-  const eyes = [];
-  for (const sx of [-1, 1]) { const d = new THREE.Vector3(sx * Math.sin(0.95), 0.18, Math.cos(0.95)).normalize(), p = surfAt(cockSdf, COCK_HEAD, d, 0.2), n = p.clone().sub(COCK_HEAD).normalize(); eyes.push(eyeOn(head, p.sub(COCK_HEAD), n, 0.0125)); }
-  // small rounded beak, curving down to a soft hook
-  const bp = surfAt(cockSdf, COCK_HEAD, new THREE.Vector3(0, -0.2, 1).normalize(), 0.2).sub(COCK_HEAD), beakM = new THREE.MeshPhysicalMaterial({ color: o.beak ?? 0xb4a6a2, roughness: 0.35, clearcoat: 0.6 });
-  const upper = new THREE.Mesh(strandGeo([V3(0, 0.004, -0.004), V3(0, 0.002, 0.012), V3(0, -0.01, 0.022), V3(0, -0.024, 0.02)], 0.0175), beakM); upper.position.copy(bp).add(V3(0, 0.002, -0.006)); upper.scale.set(1.0, 0.82, 0.82); head.add(upper);
-  const lower = new THREE.Mesh(SPH, beakM); lower.position.copy(bp).add(V3(0, -0.012, -0.004)); lower.scale.set(0.009, 0.006, 0.008); head.add(lower);
-  // the crest: a few long, clean, curving feathers, yellow fading to grey at the tips
-  const crA = new THREE.Color(o.crestA ?? 0xf3d54e), crB = new THREE.Color(o.crestB ?? 0xbdb68e);
-  const crest = new THREE.Group(); crest.position.set(0, 0.045, 0.045); head.add(crest);
-  const crestM = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.55 });
-  for (let i = 0; i < 7; i++) {
-    const t = i / 6 - 0.5, dx = t * 0.03, L = 1 - Math.abs(t) * 0.5, bk = i % 2 ? 0.012 : 0;
-    const geo = strandGeo([V3(dx * 0.4, 0.015, 0.02 - bk), V3(dx * 0.8, 0.09 * L, 0.03 - bk), V3(dx, 0.16 * L, 0.0 - bk), V3(dx * 1.1, 0.19 * L, -0.045 * L - bk), V3(dx * 1.1, 0.18 * L, -0.07 * L - bk)], 0.0075);
-    paintGeo(geo, (x, y, z, c) => c.copy(crA).lerp(crB, sstep(0.09, 0.18, y))); geo.translate(0, -0.045, -0.045);
-    const m = new THREE.Mesh(geo, crestM); m.castShadow = true; crest.add(m);
-  }
-  // smooth folded wings with the white shoulder patch and darker flight-feather tips
-  const W0 = new THREE.Color((o.wing || ['#7c7e86'])[0]), PR = new THREE.Color(o.prim ?? 0x55575f), WH = new THREE.Color(0xf4f2ec);
-  const wingGeo = paintGeo(leafGeo(0.03, 0.125, 0.07, 0.85), (x, y, z, c) => { c.copy(W0).lerp(PR, sstep(-0.02, -0.1, y)); const pk = sstep(0.0, 0.025, y) * sstep(0.085, 0.055, y) * sstep(-0.035, 0.0, z) * sstep(0.008, 0.016, Math.abs(x)); c.lerp(WH, pk * 0.95); });
-  const wings = [];
-  for (const sx of [-1, 1]) {
-    const piv = new THREE.Group(); piv.position.set(sx * 0.08, 0.085, 0.012); g.add(piv);
-    const w = new THREE.Mesh(wingGeo, softMat(0.55)); w.position.set(sx * 0.006, -0.075, -0.045); w.rotation.set(0.6, sx * 0.08, sx * -0.04); w.castShadow = true; piv.add(w);
-    wings.push({ piv, sx });
-  }
-  // long, smooth, tapered tail
-  const tailGeo = paintGeo(leafGeo(0.028, 0.15, 0.007, 0.85), (x, y, z, c) => c.copy(new THREE.Color(o.tail ?? 0x5d5f67)).multiplyScalar(0.85 + 0.15 * sstep(-0.1, 0.1, y)));
-  for (let k = -1; k <= 1; k++) { const t = new THREE.Mesh(tailGeo, softMat(0.55)); t.position.set(k * 0.014, -0.13, -0.11 + Math.abs(k) * 0.01); t.rotation.set(1.0, k * 0.15, 0); t.scale.y = 1 - Math.abs(k) * 0.15; t.castShadow = true; g.add(t); }
-  g.userData = { wings, head, crest, eyes };
+  const data = shapeOf(mCalopsita), g = buildModel(data, { variant: o.v || '' }), p = g.userData.parts, head = p.testa;
+  // crest and eyes follow the head
+  for (const k of ['ciuffo', 'occhio_L', 'occhio_R']) { p[k].position.sub(head.position); head.add(p[k]); }
+  g.userData = { wings: wingsOf(p), head, crest: p.ciuffo, eyes: [p.occhio_L, p.occhio_R] };
   return g;
 }
-const CHICK_HEAD = new THREE.Vector3(0, 0.7, 0.06);
-function chickSdf(x, y, z) {
-  let d = sdE(x, y, z, 0, 0.32, 0, 0.33, 0.31, 0.35);
-  d = smin(d, sdE(x, y, z, 0, CHICK_HEAD.y, CHICK_HEAD.z, 0.255, 0.245, 0.255), 0.14);
-  for (const sx of [-1, 1]) d = smin(d, sdE(x, y, z, sx * 0.12, 0.66, 0.2, 0.09, 0.08, 0.07), 0.06);
-  return d;
-}
-let chickGeoC = null;
 export function chick() {
-  // a fluffy cockatiel chick: one round, soft shape, pale yellow down with a warm pinkish tummy, big glossy eyes
-  const g = new THREE.Group();
-  if (!chickGeoC) { chickGeoC = blobGeo(chickSdf, 0, 0.45, 0.03, 0.8, 72, 54); const Y = new THREE.Color('#f9e48c'), Yd = new THREE.Color('#efcf6a'), P = new THREE.Color('#f6c9b0');
-    paintGeo(chickGeoC, (x, y, z, c) => { c.copy(Yd).lerp(Y, sstep(0.05, 0.5, y)); c.lerp(P, sstep(0.05, 0.25, z) * sstep(0.55, 0.3, y) * 0.8); }); }
-  const body = new THREE.Mesh(chickGeoC, softMat(0.75)); body.castShadow = true; body.receiveShadow = true; g.add(body);
-  const pinkM = std(0xf0a894, 0.55), wingGeo = paintGeo(leafGeo(0.06, 0.15, 0.11, 0.5, 20), (x, y, z, c) => c.set('#f3d878'));
-  for (const sx of [-1, 1]) { const w = new THREE.Mesh(wingGeo, softMat(0.75)); w.position.set(sx * 0.31, 0.37, -0.03); w.rotation.set(0.3, 0, sx * 0.5); w.userData.wing = sx; w.castShadow = true; g.add(w);
-    for (let t = 0; t < 3; t++) add(new THREE.CylinderGeometry(0.02, 0.013, 0.11, 8), pinkM, sx * 0.12 + (t - 1) * 0.035 * sx, 0.03, 0.08 + (t === 1 ? 0.04 : 0), 1.3, (t - 1) * 0.5, 0, 1, 1, 1, g);
-    add(new THREE.CylinderGeometry(0.032, 0.032, 0.1, 8), pinkM, sx * 0.12, 0.08, 0.02, 0, 0, 0, 1, 1, 1, g); }
-  const head = new THREE.Group(); head.position.copy(CHICK_HEAD); g.add(head);
-  for (const sx of [-1, 1]) { const d = new THREE.Vector3(sx * 0.62, 0.22, 0.75).normalize(), p = surfAt(chickSdf, CHICK_HEAD, d, 0.6), n = p.clone().sub(CHICK_HEAD).normalize(); eyeOn(head, p.sub(CHICK_HEAD), n, 0.055); }
-  const beakM = new THREE.MeshPhysicalMaterial({ color: 0xe9c6b4, roughness: 0.35, clearcoat: 0.5 }), bp = surfAt(chickSdf, CHICK_HEAD, new THREE.Vector3(0, -0.25, 1).normalize(), 0.6).sub(CHICK_HEAD);
-  const up = new THREE.Mesh(strandGeo([V3(0, 0.01, -0.02), V3(0, 0.005, 0.04), V3(0, -0.03, 0.075), V3(0, -0.07, 0.07)], 0.05), beakM); up.position.copy(bp); up.scale.set(1.2, 1, 1); head.add(up);
-  // soft tuft of down on top: the first hint of a crest
-  const tuftM = new THREE.MeshStandardMaterial({ color: 0xfbe794, roughness: 0.8 });
-  for (let k = 0; k < 5; k++) { const t = k / 4 - 0.5, m = new THREE.Mesh(strandGeo([V3(t * 0.06, 0, 0), V3(t * 0.08, 0.07, 0.01), V3(t * 0.12, 0.13, -0.03), V3(t * 0.14, 0.15, -0.08)], 0.025), tuftM); m.position.set(0, 0.2, 0.0); head.add(m); }
-  g.userData.head = head; g.userData.wings = g.children.filter(o => o.userData.wing); return g;
+  const g = buildModel(shapeOf(mPullo)), p = g.userData.parts, wings = [p.ala_R, p.ala_L];
+  wings.forEach((w, i) => { w.userData.wing = i ? 1 : -1; w.rotation.z = w.userData.wing * 0.12; });
+  g.userData = { head: p.testa, wings }; return g;
 }
 // ---- rival karts: a rounded racing kart with a plump cockatiel driver of a given colour variety ----
-const BIRD_VARIETIES = {
-  lutino: { feath: ['#f6efd8', '#fffaf0', '#e2d8bc'], belly: ['#fbf5e4', '#fffdf6', '#e9e0c8'], wing: ['#f1e8cc', '#fff8e6', '#dbcfae'], crown: '#f3eccf', face: '#ffe14a', crestA: 0xf7dc4a, crestB: 0xf3e6a0, prim: 0xe9dcb4, tail: 0xeee3c2 },
-  pearl: { feath: ['#9c8670', '#efe0bf', '#76624c'], belly: ['#c9b48f', '#f3e6c8', '#a8916c'], wing: ['#8e7862', '#f0deb8', '#6a5844'], crown: '#a08a72', face: '#ffe066', crestA: 0xf0cf52, crestB: 0xb8a67a, prim: 0x6e5c48, tail: 0x8a745e },
-  white: { crown: '#9a9ca2', face: '#f7f7f4', cheek: false, crestA: 0xe8e8e6, crestB: 0xbfc0c4 },
-};
+const BIRD_VARIETIES = { lutino: { v: 'lutino' }, pearl: { v: 'perla' }, white: { v: 'bianco' } };
 // rare cockatiel colours hatched from the magic egg in the flying challenge (a collection to complete)
 export const RARE_BIRDS = [
-  { id: 'lutino', name: 'Lutino', o: BIRD_VARIETIES.lutino },
-  { id: 'perla', name: 'Perla', o: BIRD_VARIETIES.pearl },
-  { id: 'faccia', name: 'Faccia Bianca', o: BIRD_VARIETIES.white },
-  { id: 'cannella', name: 'Cannella', o: { feath: ['#9a7b5e', '#b8977a', '#7d6049'], belly: ['#ad8f74', '#c8ab90', '#917258'], wing: ['#8a6c52', '#a88a6e', '#6e533e'], crown: '#a6876a', crestA: 0xf2cf4a, crestB: 0xa8906e, prim: 0x6e543f, tail: 0x86684f } },
-  { id: 'arlecchino', name: 'Arlecchino', o: { feath: ['#f4efe2', '#8b8c90', '#fbf8ef'], belly: ['#fbf7ea', '#a3a4a8', '#efe8d6'], wing: ['#7f8189', '#f5f0e2', '#62646b'], crestA: 0xf7dc4a, crestB: 0xe6e2d2, prim: 0xece6d4, tail: 0x8b8c90 } },
-  { id: 'pastello', name: 'Faccia Pastello', o: { face: '#ffd9a0', crown: '#b4b2a6', crestA: 0xf6d9a8, crestB: 0xbab7aa, cheek: '#ffb48a' } },
+  { id: 'lutino', name: 'Lutino', o: { v: 'lutino' } },
+  { id: 'perla', name: 'Perla', o: { v: 'perla' } },
+  { id: 'faccia', name: 'Faccia Bianca', o: { v: 'bianco' } },
+  { id: 'cannella', name: 'Cannella', o: { v: 'cannella' } },
+  { id: 'arlecchino', name: 'Arlecchino', o: { v: 'arlecchino' } },
+  { id: 'pastello', name: 'Faccia Pastello', o: { v: 'pastello' } },
 ];
 export function makeBot(kartCol, variety) {
-  const g = new THREE.Group(), k = new THREE.Group(); g.add(k);
-  const paintB = new THREE.MeshPhysicalMaterial({ color: kartCol, metalness: 0.35, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.05 });
-  const dark = std(0x1d1f24, 0.5), tyre = std(0x16161a, 0.9), rimM = std(0xd8dce2, 0.3, { metalness: 1 });
-  const sh = new THREE.Shape(); sh.moveTo(1.9, 0.3); sh.quadraticCurveTo(2.05, 0.62, 1.4, 0.72); sh.lineTo(0.5, 0.78); sh.quadraticCurveTo(0, 1.1, -0.7, 0.82); sh.lineTo(-1.7, 0.9); sh.quadraticCurveTo(-1.95, 0.6, -1.85, 0.3); sh.lineTo(1.9, 0.3);
-  const bg = new THREE.ExtrudeGeometry(sh, { depth: 1.3, bevelEnabled: true, bevelThickness: 0.18, bevelSize: 0.16, bevelSegments: 4, curveSegments: 10 }); bg.rotateY(-Math.PI / 2); bg.translate(0.65, 0, 0);
-  add(bg, paintB, 0, 0, 0, 0, 0, 0, 1, 1, 1, k);
-  add(new THREE.BoxGeometry(1.0, 0.1, 1.1), dark, 0, 0.84, -0.35, 0, 0, 0, 1, 1, 1, k); // seat well
-  add(new THREE.BoxGeometry(1.9, 0.08, 0.42), dark, 0, 1.28, -1.75, 0.1, 0, 0, 1, 1, 1, k); // wing
-  for (const x of [-0.7, 0.7]) add(new THREE.BoxGeometry(0.06, 0.42, 0.12), dark, x, 1.05, -1.7, 0, 0, 0, 1, 1, 1, k);
-  add(new THREE.BoxGeometry(1.95, 0.06, 0.4), dark, 0, 0.28, 2.05, 0, 0, 0, 1, 1, 1, k); // front bumper
-  const wheels = [];
-  for (const x of [-0.98, 0.98]) for (const z of [-1.2, 1.25]) { const w = new THREE.Group(); w.position.set(x, 0.42, z); k.add(w); add(new THREE.CylinderGeometry(0.42, 0.42, 0.36, 18), tyre, 0, 0, 0, 0, 0, Math.PI / 2, 1, 1, 1, w); add(new THREE.CylinderGeometry(0.22, 0.22, 0.38, 12), rimM, 0, 0, 0, 0, 0, Math.PI / 2, 1, 1, 1, w); wheels.push(w); }
+  const g = new THREE.Group(), paintB = cartoon(new THREE.MeshPhysicalMaterial({ color: kartCol, metalness: 0.15, roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.05 }), 0.13, 0.4);
+  const k = buildModel(shapeOf(mKartRivale), { mats: { vernice: paintB } }); g.add(k);
+  const wheels = fourWheels(k, 0.98, 0.44, 1.25, -1.2);
   const bird = plumpCockatiel(BIRD_VARIETIES[variety] || {}); bird.scale.setScalar(5.2); bird.position.set(0, 1.55, -0.3); g.add(bird);
   // only the big shapes cast shadows: keeps the frame rate up with several racers on screen
-  g.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } }); k.children[0].castShadow = true; bird.children[0].castShadow = true;
+  let big = {}; g.traverse(o => { if (o.isMesh) { o.receiveShadow = false; if (o.castShadow) { o.castShadow = false; const r = k.children.includes(o) ? 'k' : 'b', n = o.geometry.index ? o.geometry.index.count : 0; if (!big[r] || n > big[r].n) big[r] = { o, n }; } } }); for (const r in big) big[r].o.castShadow = true;
   g.userData = { bird, wings: bird.userData.wings, wheels, head: bird.userData.head, crest: bird.userData.crest, eyes: bird.userData.eyes };
   return g;
 }
 export function makeNest() {
-  const g = new THREE.Group(), B = new Builder(), r = rng(9), tg = new THREE.CylinderGeometry(0.09, 0.09, 1, 5), m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
-  const cols = ['#a47a46', '#7d5630', '#bb9258', '#6a4a2a'].map(C);
-  for (let i = 0; i < 520; i++) {
-    const a = r() * Math.PI * 2, h = r(), rad = 2.6 + 1.4 * Math.sin(Math.PI * h) + r() * 0.3, y = 0.2 + h * 2.4;
-    e.set((r() - 0.5) * 0.7, -a + (r() - 0.5) * 0.6, Math.PI / 2 + (r() - 0.5) * 0.6); q.setFromEuler(e);
-    m.compose(V3(Math.cos(a) * rad, y, Math.sin(a) * rad), q, V3(1, 1.6 + r() * 1.6, 1)); B.geo(tg, m, cols[i % 4]);
-  }
-  for (let i = 0; i < 60; i++) { const a = r() * 6.28, rr = r() * 2.6; e.set(Math.PI / 2, r() * 6, 0); q.setFromEuler(e); m.compose(V3(Math.cos(a) * rr, 1.9 + r() * 0.2, Math.sin(a) * rr), q, V3(1, 1.5, 1)); B.geo(tg, m, cols[(i + 1) % 4]); }
-  const nm = new THREE.Mesh(B.build(), std(0xffffff, 0.95, { vertexColors: true })); nm.castShadow = nm.receiveShadow = true; g.add(nm);
-  add(new THREE.CylinderGeometry(2.9, 2.2, 0.6, 24), std(0x9a7444, 1), 0, 1.9, 0, 0, 0, 0, 1, 1, 1, g);
+  const g = new THREE.Group(); g.add(buildModel(shapeOf(mNido))); // woven twigs, straw, feathers and flowers
   // eggs (each with two shell halves and a chick waiting inside)
-  const shell = std(0xfbf5e6, 0.45), eggs = [];
+  const eggTex = canvasTex(256, 128, (c, w, h) => { c.fillStyle = '#fff8ea'; c.fillRect(0, 0, w, h); const r = rng(4); for (let i = 0; i < 70; i++) { c.fillStyle = ['rgba(240,190,120,.55)', 'rgba(255,150,120,.4)', 'rgba(200,170,220,.45)'][i % 3]; c.beginPath(); c.ellipse(r() * w, r() * h, 2 + r() * 4, 2 + r() * 3, r() * 3, 0, 7); c.fill(); } });
+  const shell = std(0xffffff, 0.25, { map: eggTex }), eggs = [];
   for (let k = 0; k < 4; k++) {
     const a = k, eg = new THREE.Group(); eg.position.set(-0.75 - (k % 2) * 0.25, 1.95, (k - 1.5) * 0.85); eg.rotation.y = (k - 1.5) * 0.3; g.add(eg);
     const bot = add(new THREE.SphereGeometry(0.5, 20, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), shell, 0, 0.5, 0, 0, 0, 0, 1, 1.3, 1, eg);
@@ -1174,7 +1021,7 @@ Object.assign(COSTUMES, {
       add(new THREE.ExtrudeGeometry(heart, { depth: 0.01, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.004, bevelSegments: 2 }), red, 0, 0.38, 0.115, 0, 0, 0, 0.7, 0.7, 1, B); // heart brooch
       add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V3(0, 0.08, -0.13), V3(0.02, 0.0, -0.3), V3(0.12, 0.1, -0.44), V3(0.1, 0.28, -0.5)]), 24, 0.016, 8), lac, 0, 0, 0, 0, 0, 0, 1, 1, 1, B); // devil tail
       add(new THREE.ExtrudeGeometry(heart, { depth: 0.012, bevelEnabled: true, bevelThickness: 0.005, bevelSize: 0.005, bevelSegments: 2 }), red, 0.1, 0.33, -0.5, 0, Math.PI / 2, Math.PI, 1, 1, 1, B); } }, // ...with a heart tip
-  agente: { sleeve: 0x1c2740, pants: 0x1c2740, // undercover agent: navy suit, white shirt, dark tie, pocket square
+  laguna: { sleeve: 0x127b82, pants: 0x127b82, // undercover agent: navy suit, white shirt, dark tie, pocket square
     paint(g, w, h) { g.fillStyle = '#1c2740'; g.fillRect(0, 0, w, h); g.fillStyle = '#f6f6f2'; g.beginPath(); g.moveTo(430, 200); g.lineTo(512, 560); g.lineTo(594, 200); g.fill();
       g.fillStyle = '#26324f'; g.beginPath(); g.moveTo(400, 200); g.lineTo(480, 470); g.lineTo(430, 200); g.fill(); g.beginPath(); g.moveTo(624, 200); g.lineTo(544, 470); g.lineTo(594, 200); g.fill();
       g.fillStyle = '#121a2e'; g.beginPath(); g.moveTo(498, 230); g.lineTo(526, 230); g.lineTo(534, 500); g.lineTo(512, 540); g.lineTo(490, 500); g.fill();
@@ -1264,61 +1111,67 @@ function loadBuiltInModels(done) {
 }
 
 
-// ======================= KARTS (made in Blender: art/karts.py -> karts.json) =======================
-// Original designs chosen in the garage. The spider is the built-in car; the others are loaded on demand and replace its
-// body (seats, dash and livery included). Wheels, steering wheel, flames and the travellers stay where they are.
-export const KARTS = ['spider', 'freccia', 'cocco', 'gelato', 'banana'];
-const FLAMES_AT = { spider: [[-0.31, 0.33, -2.42], [0.31, 0.33, -2.42]], freccia: [[-0.12, 0.55, -2.38], [0.12, 0.55, -2.38]], cocco: [[-0.3, 0.4, -2.1], [0.3, 0.4, -2.1]], gelato: [[-0.45, 0.3, -2.44], [0.45, 0.3, -2.44]], banana: [[-0.28, 0.5, -2.3], [0.28, 0.5, -2.3]] };
-const kartTrim = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.38, clearcoat: 0.6, clearcoatRoughness: 0.15 });
-const kartGroups = {}; let kartGeo = null, kartLoading = null, kartWant = 'spider';
-function wheelStyle(id) { // a wheel for each kart, built once per wheel
-  const tyreM = tire, mk = (geo, m, x = 0) => { const o = new THREE.Mesh(geo, m); o.position.x = x; o.castShadow = true; return o; };
-  return wheels.map(W => { if (W.styles[id]) return W.styles[id]; const g = new THREE.Group(), sx = Math.sign(W.x);
-    if (id === 'freccia') { // wide racing slicks, orange rims, a lagoon stripe
-      g.add(mk(new THREE.CylinderGeometry(0.37, 0.37, 0.4, 32).rotateZ(Math.PI / 2), tyreM));
-      g.add(mk(new THREE.TorusGeometry(0.3, 0.09, 12, 36).rotateY(Math.PI / 2), tyreM, sx * 0.13));
-      g.add(mk(new THREE.CylinderGeometry(0.23, 0.23, 0.41, 24).rotateZ(Math.PI / 2), std(0xff8a3d, 0.3, { metalness: 0.5 })));
-      g.add(mk(new THREE.TorusGeometry(0.33, 0.012, 6, 40).rotateY(Math.PI / 2), std(0x2ec4b6, 0.4), sx * 0.205));
-      for (let k = 0; k < 6; k++) { const b = mk(new THREE.BoxGeometry(0.03, 0.05, 0.4), std(0x22252b, 0.4), sx * 0.2); b.rotation.x = k / 6 * Math.PI; g.add(b); }
-    } else if (id === 'cocco') { // fat balloon tyres on wooden hubs bound with rope
-      g.add(mk(new THREE.TorusGeometry(0.25, 0.13, 16, 36).rotateY(Math.PI / 2), tyreM));
-      g.add(mk(new THREE.CylinderGeometry(0.26, 0.26, 0.3, 24).rotateZ(Math.PI / 2), tyreM));
-      g.add(mk(new THREE.CylinderGeometry(0.17, 0.17, 0.34, 20).rotateZ(Math.PI / 2), std(0x9a6a3a, 0.7)));
-      g.add(mk(new THREE.TorusGeometry(0.17, 0.02, 6, 28).rotateY(Math.PI / 2), std(0xd9c27a, 0.8), sx * 0.17));
-      g.add(mk(new THREE.CylinderGeometry(0.05, 0.05, 0.36, 10).rotateZ(Math.PI / 2), std(0x6b4426, 0.7)));
-    } else if (id === 'banana') { // chunky tyres with cream rims dotted like banana seeds
-      g.add(mk(new THREE.CylinderGeometry(0.36, 0.36, 0.32, 32).rotateZ(Math.PI / 2), tyreM));
-      g.add(mk(new THREE.TorusGeometry(0.29, 0.075, 10, 36).rotateY(Math.PI / 2), tyreM, sx * 0.11));
-      g.add(mk(new THREE.CylinderGeometry(0.22, 0.22, 0.33, 24).rotateZ(Math.PI / 2), std(0xfff1c8, 0.45)));
-      for (let k = 0; k < 7; k++) { const a = k / 7 * Math.PI * 2, d = mk(new THREE.SphereGeometry(0.022, 8, 6), std(0x6b4a1e, 0.6), sx * 0.165); d.position.y = Math.sin(a) * 0.12; d.position.z = Math.cos(a) * 0.12; g.add(d); }
-      g.add(mk(new THREE.CylinderGeometry(0.06, 0.06, 0.34, 12).rotateZ(Math.PI / 2), std(0xffd84a, 0.4)));
-    } else { // whitewalls and a chrome dome hubcap
-      g.add(mk(new THREE.CylinderGeometry(0.35, 0.35, 0.28, 32).rotateZ(Math.PI / 2), tyreM));
-      g.add(mk(new THREE.TorusGeometry(0.29, 0.065, 10, 36).rotateY(Math.PI / 2), tyreM, sx * 0.1));
-      g.add(mk(new THREE.TorusGeometry(0.255, 0.035, 8, 36).rotateY(Math.PI / 2), std(0xfbfaf4, 0.5), sx * 0.13));
-      g.add(mk(new THREE.CylinderGeometry(0.2, 0.2, 0.29, 24).rotateZ(Math.PI / 2), std(0xfff1d8, 0.4)));
-      const cap = mk(new THREE.SphereGeometry(0.13, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), chrome, sx * 0.14); cap.rotation.z = -sx * Math.PI / 2; g.add(cap);
-    }
-    g.visible = false; W.w.add(g); W.styles[id] = g; return g; });
-}
-function buildKart(id) {
-  const g = new THREE.Group(); g.visible = false; car.add(g);
-  const M = { paint, trim: kartTrim, chrome, glass };
-  for (const part of ['paint', 'trim', 'chrome', 'glass']) { const geo = kartGeo[id + '_' + part]; if (!geo) continue; const m = new THREE.Mesh(geo, M[part]); m.castShadow = part !== 'glass'; m.receiveShadow = true; if (part === 'glass') m.renderOrder = 5; g.add(m); }
-  toonAll(g); kartGroups[id] = g; return g;
+// ======================= KARTS (made in Blender: blend/script/kart.py -> modelli/kart_<id>.js) =======================
+// Original designs chosen in the garage, one file each, loaded when picked. A model brings its own body, seats, wheels and
+// steering wheel; flames and travellers stay where they are. Until it arrives (or if it cannot load) the built-in car is shown.
+export const KARTS = ['spider', 'freccia', 'cocco', 'gelato', 'banana', 'torta', 'luna', 'glitter'];
+const FLAMES_AT = { spider: [[-0.24, 0.4, -2.38], [0.24, 0.4, -2.38]], freccia: [[-0.12, 0.55, -2.38], [0.12, 0.55, -2.38]], cocco: [[-0.3, 0.4, -2.1], [0.3, 0.4, -2.1]], gelato: [[-0.45, 0.3, -2.44], [0.45, 0.3, -2.44]], banana: [[-0.28, 0.5, -2.3], [0.28, 0.5, -2.3]],
+  torta: [[-0.27, 0.4, -2.43], [0.27, 0.4, -2.43]], luna: [[-0.26, 0.42, -2.34], [0.26, 0.42, -2.34]], glitter: [[-0.24, 0.42, -2.4], [0.24, 0.42, -2.4]] };
+const kartModels = {}; let kartWant = 'spider', kartOn = null;
+const builtInWheelBits = steeringWheel.children.slice();
+cartoon(paint, 0.06, 0.4); let ownOn = null; // null: not decided yet
+function buildKart(id, data) {
+  const g = buildModel(data, { mats: { vernice: paint } }), parts = g.userData.parts, K = { g, parts, wheels: [], turn: [] };
+  body.add(g); g.visible = false; ownOn = null;
+  K.painted = []; g.traverse(o => { if (o.isMesh && o.userData.k === 'vernice') K.painted.push({ o, own: materialOf(o.userData.g) }); });
+  // the steering wheel was modelled already tilted like the game's: it hangs under a group that undoes the tilt
+  if (parts.volante) { const v = new THREE.Group(); v.rotation.x = 0.5; g.remove(parts.volante); parts.volante.position.set(0, 0, 0); v.add(parts.volante); steeringWheel.add(v); K.steer = v; v.visible = false; }
+  for (const W of wheels) { const src = parts[W.front ? 'ruota_ant_L' : 'ruota_post_L']; if (!src) continue; const w = new THREE.Group(), y = data.piv[W.front ? 'ruota_ant_L' : 'ruota_post_L'];
+    for (const m of src.children) { const c = m.clone(); w.add(c); } if (W.x < 0) w.rotation.y = Math.PI; w.visible = false; W.w.add(w); K.wheels.push({ w, r: y[1] * 1.08 + 0.03, x: y[0] }); }
+  for (const k of ['ruota_ant_L', 'ruota_post_L']) if (parts[k]) g.remove(parts[k]);
+  for (const k in parts) if (k.startsWith('orbita')) K.turn.push([parts[k], { orbita1: 1.5, orbita2: -0.8, orbita3: 0.5 }[k]]);
+  return kartModels[id] = K;
 }
 function showKart(id) {
-  const spider = id === 'spider' || !kartGeo;
-  for (const c of body.children) if (c !== steeringWheel && !flames.includes(c)) c.visible = spider;
-  for (const k in kartGroups) kartGroups[k].visible = false;
-  if (!spider) (kartGroups[id] || buildKart(id)).visible = true;
-  const styles = spider ? null : wheelStyle(id);
-  wheels.forEach((W, i) => { W.base.visible = spider; W.cal.visible = spider; for (const k in W.styles) W.styles[k].visible = !!styles && W.styles[k] === styles[i]; });
-  const fa = FLAMES_AT[spider ? 'spider' : id]; flames.forEach((f, i) => f.position.set(...fa[i]));
+  const K = kartModels[id]; kartOn = K || null;
+  for (const c of body.children) if (c !== steeringWheel && !flames.includes(c)) c.visible = !K;
+  for (const b of builtInWheelBits) b.visible = !K;
+  for (const k in kartModels) { const o = kartModels[k], on = o === K; o.g.visible = on; if (o.steer) o.steer.visible = on; for (const w of o.wheels) w.w.visible = on; }
+  wheels.forEach((W, i) => { W.base.visible = !K; W.cal.visible = !K; W.piv.position.set(K ? Math.sign(W.x) * K.wheels[i].x : W.x, K ? K.wheels[i].r : 0.36, W.z); });
+  const fa = FLAMES_AT[K ? id : 'spider']; flames.forEach((f, i) => f.position.set(...fa[i]));
 }
+// ---------- Mirtilla and her puppy Biscotto, in a little wagon beside the kart ----------
+// blend/script/personaggi.py (mirtilla) and compagni.py. Only a passenger: driving and collisions do not change. Every kart has
+// a wagon of its own (modelli/vagone_<kart>.js) that takes the same paint.
+export const sidecar = new THREE.Group(); sidecar.position.set(-1.52, 0, 0); sidecar.visible = false; car.add(sidecar);
+const wagons = {}; let buddyOn = false, wagonOn = null, kid = null, pup = null, cheerK = 0;
+function showWagon() { const want = kartWant; if (!buddyOn) { sidecar.visible = false; return; }
+  const show = () => { for (const k in wagons) wagons[k].g.visible = k === want; wagonOn = wagons[want]; sidecar.visible = !!(kid && pup); };
+  if (wagons[want]) { show(); return; }
+  loadModel('vagone_' + want).then(d => { if (!wagons[want]) { const g = buildModel(d, { mats: { vernice: paint } }), W = wagons[want] = { g, wheels: g.userData.parts.ruote, painted: [] };
+    g.traverse(o => { if (o.isMesh && o.userData.k === 'vernice') W.painted.push({ o, own: materialOf(o.userData.g) }); }); g.visible = false; sidecar.add(g); ownOn = null; } if (kartWant === want && buddyOn) show(); }).catch(e => console.warn('vagoncino', e)); }
+export function setBuddy(on, done) { buddyOn = on; showWagon(); if (!on || (kid && pup)) { done && done(true); return; }
+  Promise.all([loadModel('mirtilla'), loadModel('biscotto')]).then(([a, b]) => { if (!kid) {
+    const g = buildModel(a), p = g.userData.parts; g.scale.setScalar(0.85); g.position.set(0.03, 0.22, -0.27); p.gambe.visible = false; sidecar.add(g); g.updateMatrixWorld(true); p.testa.attach(p.occhi); kid = { g, p };
+    const h = buildModel(b), q = h.userData.parts; h.position.set(-0.03, 0.40, 0.28); h.scale.setScalar(0.92); sidecar.add(h); h.updateMatrixWorld(true); q.testa.attach(q.orecchio_L); q.testa.attach(q.orecchio_R); pup = { g: h, p: q }; }
+    showWagon(); done && done(true); }).catch(e => { console.warn('mirtilla', e); done && done(false); }); }
+// v: speed, steer: -1..1, happy: jumping, gliding or celebrating
+export function buddyTick(dt, t, v, steer, happy) { if (!sidecar.visible) return; const sp = Math.min(1, Math.abs(v) / 25), S = Math.sin;
+  if (wagonOn && wagonOn.wheels) wagonOn.wheels.rotation.x += v * dt / 0.215; const hop = Math.abs(S(t * 11)) * 0.016 * sp; sidecar.position.y = hop; sidecar.rotation.z = S(t * 7.3) * 0.012 * sp;
+  cheerK += ((happy ? 1 : 0) - cheerK) * (1 - Math.exp(-dt * 7)); const w = Math.max(0, S(t * 0.37) - 0.86) * 7 * (1 - cheerK), k = kid.p, q = pup.p; // now and then she says hello
+  k.testa.rotation.set(-0.10 * cheerK + S(t * 5.1) * 0.02 * sp, 0.30 * S(t * 0.6) * (1 - cheerK) + steer * 0.25, S(t * 1.3) * 0.05 - steer * 0.08);
+  k.occhi.scale.y = (t % 3.7) < 0.12 ? 0.08 : 1; const up = Math.min(1, cheerK), wv = Math.min(1, w);
+  k.braccio_L.rotation.set(-0.85 * (1 - up), 0, up * (2.35 + S(t * 12) * 0.2)); k.braccio_R.rotation.set(-0.85 * (1 - Math.max(up, wv)), 0, -(up * (2.35 + S(t * 12 + 1) * 0.2) + wv * (1 - up) * (2.3 + S(t * 9) * 0.35)));
+  kid.g.position.y = 0.22 + 0.05 * cheerK * Math.abs(S(t * 8)); pup.g.position.y = 0.40 + 0.04 * cheerK * Math.abs(S(t * 9 + 1));
+  q.testa.rotation.set(-0.08 * cheerK + S(t * 2.1) * 0.03, 0.55 * S(t * 0.43 + 1) - steer * 0.1, S(t * 0.9) * 0.10); q.coda.rotation.z = S(t * (9 + 6 * cheerK)) * 0.45;
+  const fl = 0.10 + 0.45 * sp + 0.5 * cheerK; q.orecchio_L.rotation.set(-0.35 * sp, 0, fl * (0.6 + 0.4 * S(t * 13))); q.orecchio_R.rotation.set(-0.35 * sp, 0, -fl * (0.6 + 0.4 * S(t * 13 + 0.7))); }
 export function setKart(id, done) {
-  kartWant = KARTS.includes(id) ? id : 'spider';
-  if (kartWant === 'spider' || kartGeo) { showKart(kartWant); done && done(true); return; }
-  if (!kartLoading) kartLoading = gltfModule('./karts.js').then(gl => { kartGeo = {}; gl.scene.traverse(o => { if (o.isMesh) kartGeo[o.name] = o.geometry; }); return true; }).catch(e => { console.warn('karts', e); kartLoading = null; return false; });
-  kartLoading.then(ok => { showKart(ok ? kartWant : 'spider'); done && done(ok); });
+  kartWant = KARTS.includes(id) ? id : 'spider'; const want = kartWant; showWagon();
+  if (kartModels[want]) { showKart(want); done && done(true); return; }
+  loadModel('kart_' + want).then(d => { if (!kartModels[want]) buildKart(want, d); if (kartWant === want) showKart(want); done && done(true); })
+    .catch(e => { console.warn('kart', e); if (kartWant === want) showKart('none'); done && done(false); });
 }
+// every frame: planets turn around their sun, the glitter twinkles
+// 'Colori del kart' shows each kart in the colours it was painted with in Blender; any other paint (and the frenzy rainbow) covers it
+export function kartTick(dt, t, frenzy) { sparkU.value = t % 1000; const own = !!paint.userData.own && !frenzy;
+  if (own !== ownOn) { ownOn = own; for (const L of [kartModels, wagons]) for (const k in L) for (const p of L[k].painted) p.o.material = own ? p.own : paint; } if (kartOn) for (const [o, v] of kartOn.turn) o.rotation.y += v * dt; }

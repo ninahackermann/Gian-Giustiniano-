@@ -219,7 +219,7 @@ Le spighe di miglio brillano e suonano come monete quando le prendi. I cubi **?*
 
 ### Kart sceglibili (Blender) e testa scolpita
 - Officina → 🏎️ Kart: PULLI Spider (di serie), Freccia Laguna (monoposto allargata a due posti, alettoni, pinna a cresta di calopsita), Cocco Buggy (scafo a guscio di cocco, bambù, ibisco, bandiera a piuma), Gelato Retrò (roadster anni '50 con cromature e cono gelato). Design originali; la carrozzeria prende la vernice scelta.
-- I kart sono in `art/karts.py` → `game/karts.js`, caricati solo quando ne scegli uno.
+- I kart partono da `art/karts.py` e vengono rifiniti da `art/blender/kart.py` → `game/modelli/kart_<id>.js`, caricati solo quando ne scegli uno.
 - Testa modellata in Blender (guance piene, mento piccolo, nuca più piena) con le UV della sfera, così il viso dipinto resta al suo posto.
 
 ## Circuiti più curvi e nuova home
@@ -227,3 +227,14 @@ Le spighe di miglio brillano e suonano come monete quando le prendi. I cubi **?*
 - **Visita Roma diventa un circuito chiuso:** si fa un giro di 3,36 km (circa 1:30), con partenza e arrivo nello stesso punto, sotto l'arco del traguardo. Ci sono 7 curve da 70° a 130°, calcolate perché l'anello si chiuda esattamente, più qualche esse sui rettilinei lunghi. Il nido è subito dopo il traguardo, a sinistra, in una zona senza palazzi, alberi o lampioni, così resta sempre visibile.
 - **La costa resta aperta ma ha più curve:** c'è una nuova famiglia di curve medie, che si attenua vicino ai salti sui burroni e nel canyon della Sfida in volo.
 - **Nuova schermata iniziale:** niente emoji sui pulsanti. Sono targhe inclinate in stile corsa, con bordo spesso, bordo 3D e colori diversi, e ondeggiano piano su e giù. Anche gli altri menu sono senza emoji.
+
+## Aggiornamento: grafica nuova da kart racer (tutto modellato in Blender)
+
+- **Personaggi**: visi ovali con guance piene, nasino, occhi a mandorla, sopracciglia espressive e capelli a ciocche morbide, per lei, Gabri e tutti i costumi (`game/personaggi/`).
+- **Kart**: otto modelli completi con carrozzeria lucida, ruote e cerchi, fari, scarichi e adesivi originali. Nuovi: **Torta di Compleanno**, **Luna e Pianeti** (i pianeti con gli anelli girano) e **Glitterato** (i brillantini si muovono mentre guidi). La vernice "Colori del kart" (gratuita) lascia a ogni kart i suoi colori.
+- **Calopsite**: in volo, mamma, pulli, rivali e nido rifatti con piume scolpite, ciuffo morbido, guance arancioni e occhi lucidi.
+- **Visita Roma**: tredici monumenti e luoghi morbidi e riconoscibili, palazzi ocra, terracotta e giallo romano con tetti di tegole, pini marittimi, cipressi, fontanelle, limoni, vespe, tavolini, bancarelle, sampietrini. Il pomeriggio è luminoso e finisce in una sera rosata con i lampioni accesi. L'angolo del nido resta sempre libero. I modelli si scaricano solo quando scegli Roma; da lontano si usano versioni leggere.
+- **Deltaplani**: cinque da scegliere in Officina (Vela Laguna, Piume di Calopsita, Petali in Fiore, Vela di Stelle, Foglia Tropicale).
+- **Costumi nuovi**: **Rosa di Mezzanotte** per lei (abito prugna a grandi petali orlati d'argento, mantellina con la luna) e **Agente Laguna** per lui (completo verde petrolio, cravatta di piume, occhiali a goccia). Sostituiscono "Abito nero elegante" e "Agente in incognito".
+- **Mirtilla e il cucciolo Biscotto**: personaggi originali che viaggiano in un vagoncino accanto al kart. Ogni kart ha il suo vagoncino abbinato, che prende la stessa vernice. Salutano, guardano in giro ed esultano nei salti. Sono solo decorativi: guida e urti non cambiano. Officina → Vagoncino per averli o toglierli.
+- **File**: `art/blender/` contiene gli script per Blender 5, `art/models/` i `.glb`. `modelli.py` crea `game/modelli/*.js`, letti da `game/modelli.js`. Nessun file del gioco supera 1,5 MB (`game/karts.js`, più pesante, è stato sostituito).

@@ -86,14 +86,17 @@ function material(g, tex) {
 
 // ---------- face: closed and happy eyes are little curves drawn on the head ----------
 const g2 = (x, a, w) => Math.exp(-Math.pow((x - a) / w, 2));
-function face(la, lo, off) { const a = la * Math.PI / 180, b = lo * Math.PI / 180, f = Math.max(0, Math.cos(b)), s = Math.abs(Math.sin(b)), t = Math.min(1, Math.max(0, (-a - 0.55) / 0.7));
-  const k = 1 + 0.055 * g2(a, -0.36, 0.3) * g2(Math.abs(b), 0.8, 0.5) - 0.1 * t * t * (3 - 2 * t) * s + 0.02 * g2(a, -0.95, 0.2) * Math.pow(f, 4), r = 0.3 * k + off;
-  return V3(Math.cos(a) * Math.sin(b) * 1.02 * r, Math.sin(a) * 0.94 * r, Math.cos(a) * Math.cos(b) * 0.94 * r); }
+// (the same shape as head_shape in blend/script/personaggi.py)
+const smo = t => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
+function face(la, lo, off) { const a = la * Math.PI / 180, b = lo * Math.PI / 180, f = Math.max(0, Math.cos(b)), s = Math.abs(Math.sin(b)), al = Math.abs(b);
+  let k = 1 + 0.062 * g2(a, -0.40, 0.27) * g2(al, 0.74, 0.42) - 0.115 * smo((-a - 0.55) / 0.62) * smo(s * 1.25) + 0.034 * g2(a, -1.0, 0.3) * f * f + 0.022 * g2(a, 0.62, 0.35) * f - 0.02 * g2(a, 0.12, 0.3) * g2(al, 1.25, 0.3);
+  k += 0.095 * g2(a, -0.235, 0.075) * g2(al, 0, 0.085) + 0.028 * g2(a, -0.09, 0.13) * g2(al, 0, 0.07); const r = 0.272 * k + off;
+  return V3(Math.cos(a) * Math.sin(b) * 1.03 * r, Math.sin(a) * 1.07 * r, Math.cos(a) * Math.cos(b) * 0.96 * r); }
 function arcs(me, mat) { const G = [new THREE.Group(), new THREE.Group()];
-  for (const s of [-1, 1]) for (const k of [0, 1]) { const pts = []; for (let i = 0; i <= 8; i++) { const u = i / 4 - 1; pts.push(face(k ? 5 - 10 * u * u : -8 + 5 * u * u, s * 24 + u * 12, 0.008)); }
+  for (const s of [-1, 1]) for (const k of [0, 1]) { const pts = []; for (let i = 0; i <= 8; i++) { const u = i / 4 - 1; pts.push(face(k ? 3 - 11 * u * u : -9 + 6 * u * u, s * 25 + u * 13.5, 0.008)); }
     const add = (p, r) => { const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p), 14, r, 7), mat); G[k].add(m); };
     add(pts, me ? 0.0062 : 0.0078);
-    if (!me) for (const e of [0, 1]) { const la = (k ? -5 : -3) + e * 0.5, l0 = s * (35 - e * 5); add([face(la - (k ? -e * 6 : e * 3), l0, 0.008), face(la + (k ? 2 + e * 5 : -3 - e * 3), l0 + s * 3, 0.016), face(la + (k ? 5 + e * 5 : -4 - e * 5), l0 + s * 6, 0.024)], 0.0042); } }
+    if (!me) for (const e of [0, 1]) { const la = (k ? -7 : -4) + e * 0.5, l0 = s * (38 - e * 5); add([face(la - (k ? -e * 6 : e * 3), l0, 0.008), face(la + (k ? 2 + e * 5 : -3 - e * 3), l0 + s * 3, 0.016), face(la + (k ? 5 + e * 5 : -4 - e * 5), l0 + s * 6, 0.024)], 0.0042); } }
   return G; }
 
 // ---------- a model worn by a traveller ----------

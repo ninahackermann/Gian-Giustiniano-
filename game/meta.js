@@ -4,17 +4,18 @@
 //  - driver level (XP = race score), feathers to spend in the garage (paints and trails)
 //  - daily challenge with a streak, achievements, golden feathers hidden on each route, best score per route
 import * as THREE from 'three';
-import { paint, driver, passenger, wearCostume, toonAll, setKart, setHair } from './actors.js';
+import { paint, driver, passenger, wearCostume, toonAll, setBuddy, setKart, setGlider, setHair } from './actors.js';
 import { HAIR } from './personaggi.js';
 import { tileBg } from './garage_art.js';
 const C3 = c => new THREE.Color(c);
 const $ = id => document.getElementById(id);
 const KEY = 'pulli_profile';
 const today = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-const P = Object.assign({ xp: 0, lvl: 1, piume: 0, owned: ['platino', 'nessuna'], paint: 'platino', trail: 'nessuna', hat: 'nessuno', cos: 'calopsita', cosM: 'base', hair: 'originale', hairM: 'originale', kart: 'spider', ach: {}, miss: {}, best: {}, gold: {}, rare: {}, daily: {}, streak: 0, lastDaily: '',
+const P = Object.assign({ xp: 0, lvl: 1, piume: 0, owned: ['platino', 'nessuna'], paint: 'originale', trail: 'nessuna', hat: 'nessuno', cos: 'calopsita', cosM: 'base', hair: 'originale', hairM: 'originale', kart: 'spider', glider: 'classico', buddy: 'mirtilla', ach: {}, miss: {}, best: {}, gold: {}, rare: {}, daily: {}, streak: 0, lastDaily: '',
   stats: { races: 0, wins: 0, millet: 0, drifts: 0, ultra: 0, hits: 0, tricks: 0, glides: 0, perfect: 0, five: 0, roma: 0, marathon: 0, buys: 0, clean: 0 } }, JSON.parse(localStorage.getItem(KEY) || '{}'));
-if (P.cos === 'yor') P.cos = 'abito_nero'; // renamed look
+if (P.cos === 'yor' || P.cos === 'abito_nero') P.cos = 'mezzanotte'; if (P.cosM === 'agente') P.cosM = 'laguna'; // looks replaced by new designs
 P.stats = Object.assign({ races: 0, wins: 0, millet: 0, drifts: 0, ultra: 0, hits: 0, tricks: 0, glides: 0, perfect: 0, five: 0, roma: 0, marathon: 0, buys: 0, clean: 0 }, P.stats);
+if (!P.v3d) { P.v3d = 1; if (P.paint === 'platino') P.paint = 'originale'; } // the karts now have colours of their own
 const save = () => localStorage.setItem(KEY, JSON.stringify(P));
 export const profile = P;
 export const routeKey = (sec, track) => track === 'roma' ? 'roma' : 's' + sec;
@@ -108,6 +109,7 @@ function checkAch(run) { const out = []; for (const a of ACH) if (!P.ach[a.id] &
 
 // ---------- garage ----------
 export const PAINTS = [
+  { id: 'originale', name: 'Colori del kart', own: true, col: 0xe9e8ea, m: 0.85, r: 0.22, cost: 0, lvl: 1 },
   { id: 'platino', name: 'Platino', col: 0xe9e8ea, m: 0.85, r: 0.22, cost: 0, lvl: 1 },
   { id: 'rosso', name: 'Rosso corsa', col: 0xd8231c, m: 0.35, r: 0.25, cost: 150, lvl: 1 },
   { id: 'laguna', name: 'Azzurro laguna', col: 0x18b6d8, m: 0.4, r: 0.22, cost: 150, lvl: 1 },
@@ -170,7 +172,7 @@ export const COS = [
   { id: 'felina', name: 'Ladra felina', icon: '🐈‍⬛', cost: 0, lvl: 1 },
   { id: 'diavoletta', name: 'Diavoletta in vernice', icon: '😈', cost: 0, lvl: 1 },
   { id: 'dama', name: 'Dama in nero', icon: '🌹', cost: 0, lvl: 1 },
-  { id: 'abito_nero', name: 'Abito nero elegante', icon: '🖤', cost: 0, lvl: 1 },
+  { id: 'mezzanotte', name: 'Rosa di Mezzanotte', cost: 0, lvl: 1 },
 ];
 // cosplay for him (Gabri)
 export const COSM = [
@@ -179,7 +181,7 @@ export const COSM = [
   { id: 'impiegato', name: 'Completo e occhiali', icon: '👔', cost: 0, lvl: 1 },
   { id: 'stregone', name: 'Stregone bendato', icon: '🕶️', cost: 0, lvl: 1 },
   { id: 'elfo', name: 'Arciere elfico', icon: '🏹', cost: 0, lvl: 1 },
-  { id: 'agente', name: 'Agente in incognito', icon: '🕴️', cost: 0, lvl: 1 },
+  { id: 'laguna', name: 'Agente Laguna', cost: 0, lvl: 1 },
 ];
 // karts: original designs modelled in Blender (free for now, to try them out)
 export const KARTS = [
@@ -188,8 +190,26 @@ export const KARTS = [
   { id: 'cocco', name: 'Cocco Buggy', icon: '🥥', cost: 0, lvl: 1 },
   { id: 'gelato', name: 'Gelato Retrò', icon: '🍦', cost: 0, lvl: 1 },
   { id: 'banana', name: 'Banana Sbucciata', icon: '🍌', cost: 0, lvl: 1 },
+  { id: 'torta', name: 'Torta di Compleanno', icon: '🎂', cost: 0, lvl: 1 },
+  { id: 'luna', name: 'Luna e Pianeti', icon: '🌙', cost: 0, lvl: 1 },
+  { id: 'glitter', name: 'Glitterato', icon: '✨', cost: 0, lvl: 1 },
 ];
 export function applyKart(done) { setKart(KARTS.some(k => k.id === P.kart) ? P.kart : 'spider', done); }
+// hang gliders for the big jumps and the flying challenge: only the look changes
+export const GLIDERS = [
+  { id: 'classico', name: 'Vela Laguna', cost: 0, lvl: 1 },
+  { id: 'piuma', name: 'Piume di Calopsita', cost: 0, lvl: 1 },
+  { id: 'petali', name: 'Petali in Fiore', cost: 0, lvl: 1 },
+  { id: 'stelle', name: 'Vela di Stelle', cost: 0, lvl: 1 },
+  { id: 'foglia', name: 'Foglia Tropicale', cost: 0, lvl: 1 },
+];
+// who rides along in the little wagon beside the kart
+export const BUDDIES = [
+  { id: 'mirtilla', name: 'Mirtilla e Biscotto', cost: 0, lvl: 1 },
+  { id: 'nessuno', name: 'Senza vagoncino', cost: 0, lvl: 1 },
+];
+export function applyBuddy(done) { setBuddy(P.buddy !== 'nessuno', done); }
+export function applyGlider(done) { setGlider(P.glider, done); }
 // hair colours for her and for him (free): one of the list or a colour of your own ('#rrggbb'); they stay with every costume
 export function applyHair() { setHair(passenger, P.hair); setHair(driver, P.hairM); }
 // the greeting bubbles at the start: each one introduces the look chosen in the garage (no voice)
@@ -203,7 +223,7 @@ export function applyHat() {
   for (const p of [driver, passenger]) { if (!p || !p.head || (p === passenger && ['maga', 'piratessa'].includes(P.cos))) continue; const h = buildHat(P.hat, 0.275); (h.userData.onTorso ? (p.body || p.torso) : p.head).add(h); toonAll(h); worn.push(h); }
 }
 export function applyPaint() {
-  const p = PAINTS.find(x => x.id === P.paint) || PAINTS[0]; paint.color.setHex(p.col); paint.metalness = p.m; paint.roughness = p.r; paint.userData.rainbow = !!p.rainbow;
+  const p = PAINTS.find(x => x.id === P.paint) || PAINTS[0]; paint.color.setHex(p.col); paint.metalness = p.m; paint.roughness = p.r; paint.userData.rainbow = !!p.rainbow; paint.userData.own = !!p.own;
 }
 export const trailOf = () => { const t = TRAILS.find(x => x.id === P.trail); return t && t.cols ? t : null; };
 
@@ -285,7 +305,7 @@ export const bestScore = key => P.best[key] || 0;
 
 // ---------- HUD ----------
 const css = document.createElement('style'); css.textContent = `
-#scoreBox{position:absolute;top:calc(106px + env(safe-area-inset-top));left:14px;text-align:left;display:none;font:900 20px Nunito,sans-serif;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.5);font-variant-numeric:tabular-nums}
+#scoreBox{position:absolute;top:calc(130px + env(safe-area-inset-top));left:14px;text-align:left;display:none;font:900 20px Nunito,sans-serif;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.5);font-variant-numeric:tabular-nums}
 #hud.racing #scoreBox{display:block}#scoreBox small{font-size:11px;opacity:.85;display:block;margin-top:-3px}
 #comboBox{margin-top:4px;display:inline-block;background:linear-gradient(90deg,#ff9f43,#ff6b57);border-radius:12px;padding:2px 9px;font-size:15px;opacity:0;transform:scale(.6);transition:opacity .2s,transform .25s cubic-bezier(.2,1.6,.4,1);position:relative;overflow:hidden}
 #comboBox.on{opacity:1;transform:scale(1)}#comboBox i{position:absolute;left:0;bottom:0;height:3px;background:#fff;opacity:.85}
@@ -409,20 +429,20 @@ function renderHair() {
   for (const b of $('gGrid').querySelectorAll('button')) b.onclick = () => { if (b.dataset.id === 'mio') { pick.click(); return; } set(b.dataset.id); save(); const y = $('gGrid').scrollTop; renderGarage(); $('gGrid').scrollTop = y; };
 }
 export function renderGarage() {
-  const items = gTab === 'kart' ? KARTS : gTab === 'paint' ? PAINTS : gTab === 'hat' ? HATS : gTab === 'cos' ? COS : gTab === 'cosm' ? COSM : TRAILS, sel = gTab === 'kart' ? P.kart : gTab === 'paint' ? P.paint : gTab === 'hat' ? P.hat : gTab === 'cos' ? P.cos : gTab === 'cosm' ? P.cosM : P.trail;
+  const items = gTab === 'buddy' ? BUDDIES : gTab === 'glider' ? GLIDERS : gTab === 'kart' ? KARTS : gTab === 'paint' ? PAINTS : gTab === 'hat' ? HATS : gTab === 'cos' ? COS : gTab === 'cosm' ? COSM : TRAILS, sel = gTab === 'buddy' ? P.buddy : gTab === 'glider' ? P.glider : gTab === 'kart' ? P.kart : gTab === 'paint' ? P.paint : gTab === 'hat' ? P.hat : gTab === 'cos' ? P.cos : gTab === 'cosm' ? P.cosM : P.trail;
   $('gPiume').textContent = 'Piume ' + fmtN(P.piume) + ' · Livello ' + P.lvl;
   for (const b of document.querySelectorAll('#s4 .tabs button')) b.classList.toggle('sel', b.dataset.tab === gTab);
   if (gTab === 'hair' || gTab === 'hairm') { renderHair(); return; }
   $('gGrid').innerHTML = items.map(it => { const own = P.owned.includes(gTab + ':' + it.id) || it.cost === 0, lock = P.lvl < it.lvl;
     // no emoji: the name over a themed pattern; paints show the glossy colour itself
-    const hex = gTab === 'paint' && !it.rainbow ? '#' + it.col.toString(16).padStart(6, '0') : '', dark = hex && C3(hex).getHSL({}).l < 0.42;
-    const bg = gTab === 'paint' ? (it.rainbow ? 'linear-gradient(135deg,#ff5a5a,#ffa83a,#ffe14a,#5ad66a,#4aa8ff,#9a6aff)' : `radial-gradient(120% 80% at 30% 10%, rgba(255,255,255,.75), rgba(255,255,255,0) 45%), linear-gradient(160deg, ${hex}, ${hex})`) : tileBg(gTab, it.id);
+    const hex = gTab === 'paint' && !it.rainbow && !it.own ? '#' + it.col.toString(16).padStart(6, '0') : '', dark = hex && C3(hex).getHSL({}).l < 0.42;
+    const bg = gTab === 'paint' && !it.own ? (it.rainbow ? 'linear-gradient(135deg,#ff5a5a,#ffa83a,#ffe14a,#5ad66a,#4aa8ff,#9a6aff)' : `radial-gradient(120% 80% at 30% 10%, rgba(255,255,255,.75), rgba(255,255,255,0) 45%), linear-gradient(160deg, ${hex}, ${hex})`) : tileBg(gTab, it.id);
     return `<button data-id="${it.id}" class="tile ${it.id === sel ? 'sel' : ''} ${!own ? 'lock' : ''} ${dark ? 'dark' : ''}" style="background:${bg}"><span>${it.name}</span><small>${own ? (it.id === sel ? 'In uso' : 'Tocca per usare') : lock ? 'Livello ' + it.lvl : it.cost + ' piume'}</small></button>`; }).join('');
   for (const b of $('gGrid').querySelectorAll('button')) b.onclick = () => {
     const it = items.find(x => x.id === b.dataset.id), tag = gTab + ':' + it.id, own = P.owned.includes(tag) || it.cost === 0;
     if (!own) { if (P.lvl < it.lvl) { toast('Si sblocca al livello ' + it.lvl, '#c8443a'); return; } if (P.piume < it.cost) { toast('Servono ancora ' + (it.cost - P.piume) + ' 🪶', '#c8443a'); return; }
       P.piume -= it.cost; P.owned.push(tag); P.stats.buys++; checkAch(); toast('Sbloccato: ' + it.name + '!'); }
-    if (gTab === 'kart') { P.kart = it.id; applyKart(ok => { if (!ok) toast('Kart non caricato, riprova', '#c8443a'); }); } else if (gTab === 'paint') { P.paint = it.id; applyPaint(); } else if (gTab === 'hat') { P.hat = it.id; applyHat(); } else if (gTab === 'cos') { P.cos = it.id; applyCostume(); } else if (gTab === 'cosm') { P.cosM = it.id; applyCostume(); } else P.trail = it.id;
+    if (gTab === 'buddy') { P.buddy = it.id; applyBuddy(ok => { if (!ok) toast('Vagoncino non caricato, riprova', '#c8443a'); }); } else if (gTab === 'glider') { P.glider = it.id; applyGlider(ok => { if (!ok) toast('Deltaplano non caricato, riprova', '#c8443a'); }); } else if (gTab === 'kart') { P.kart = it.id; applyKart(ok => { if (!ok) toast('Kart non caricato, riprova', '#c8443a'); }); } else if (gTab === 'paint') { P.paint = it.id; applyPaint(); } else if (gTab === 'hat') { P.hat = it.id; applyHat(); } else if (gTab === 'cos') { P.cos = it.id; applyCostume(); } else if (gTab === 'cosm') { P.cosM = it.id; applyCostume(); } else P.trail = it.id;
     save(); renderGarage(); garageHook && garageHook(gTab);
   };
 }
@@ -467,4 +487,4 @@ export function renderResults(R) {
   const t0 = performance.now(), D = 1400;
   const step = now => { const k = Math.min(1, (now - t0) / D); $('rScoreN').textContent = fmtN(R.total * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(step); else $('rRec').classList.add('in'); }; requestAnimationFrame(step);
 }
-applyPaint(); applyHat(); applyCostume(); applyHair(); if (P.kart && P.kart !== 'spider') applyKart();
+applyPaint(); applyHat(); applyCostume(); applyHair(); applyKart();

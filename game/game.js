@@ -4,7 +4,7 @@ import { chunks, CH, buildChunk, buildChunkSteps, boats, foamMat, water, floor, 
 import { createMusic } from './music.js';
 import { romaLayout, romaLoad, romaReady } from './roma.js';
 import * as meta from './meta.js';
-import { kartTick, LEG_H, loadCharacterModels, bake, poseLegs, chick, plumpCockatiel, cockatiel, RARE_BIRDS, car, body, wheels, steeringWheel, flames, driver, passenger, poseArms, birds, dolphins, emit, updateParts, makeMillet, makePad, padTex, paint, boxMat, makeBox, makeGoal, makeNest, extraBirds, makeRamp, RAMP, rampTex, makeRival, makeGlider, glideTex, dolphin, makeBot } from './actors.js';
+import { kartTick, buddyTick, sidecar, LEG_H, loadCharacterModels, bake, poseLegs, chick, plumpCockatiel, cockatiel, RARE_BIRDS, car, body, wheels, steeringWheel, flames, driver, passenger, poseArms, birds, dolphins, emit, updateParts, makeMillet, makePad, padTex, paint, boxMat, makeBox, makeGoal, makeNest, extraBirds, makeRamp, RAMP, rampTex, makeRival, makeGlider, glideTex, dolphin, makeBot } from './actors.js';
 
 const showErr = m => { const e = $('err'); e.style.display = 'block'; e.textContent = 'Errore: ' + m; };
 addEventListener('error', e => showErr(e.message));
@@ -172,7 +172,7 @@ const DRIFT_COLS = [null, 0x4fb2ff, 0xff9a1f, 0xd45bff];
 const DRIFT_T = [5, 7, 9]; // seconds of drifting for blue, orange and purple sparks
 const driftLevel = c => c > DRIFT_T[2] ? 3 : c > DRIFT_T[1] ? 2 : c > DRIFT_T[0] ? 1 : 0;
 let sparkBurst = 0, boostKick = 0, speedO = '', glideCam = 0;
-const glider = makeGlider(); car.add(glider); meta.applyGlider();
+const glider = makeGlider(); car.add(glider); meta.applyGlider(); meta.applyBuddy();
 const gliderShow = () => phase === 'menu' && $('start').dataset.screen === 'garage' && meta.garageTab() === 'glider'; // tried on in the garage
 function startDrift(dir) {
   st.drift = 1; tp.wasDrift = true; st.dDir = dir; st.charge = 0; st.driftT = 0; st.center = 0; st.holdT = 0; st.dIn = 0;
@@ -1234,7 +1234,7 @@ function frame(now) {
   body.rotation.z = lerp(body.rotation.z, roll - (st.drift ? 0 : st.steer * 0.03 * Math.min(1, st.v / 20)) - st.slip * 0.12, dt * 4);
     for (const w of wheels) { w.w.rotation.x += st.v * dt / 0.36; if (w.front) w.piv.rotation.y = st.drift ? -st.slip * 0.7 : st.steer * 0.4 - st.slip * 0.6; }
   st.wheelA = lerp(st.wheelA, st.drift ? st.slip * 1.6 : st.steer * 1.4 + st.slip * 1.2, dt * 8);
-  steeringWheel.rotation.set(-0.5, 0, st.wheelA, 'XYZ'); kartTick(dt, T, frenzyT > 0);
+  steeringWheel.rotation.set(-0.5, 0, st.wheelA, 'XYZ'); kartTick(dt, T, frenzyT > 0); buddyTick(dt, T, st.v, st.steer, phase !== 'menu' && (st.air || st.glide || cheerT > 0));
   left.set(Math.cos(st.h), 0, -Math.sin(st.h));
   car.updateMatrixWorld();
   // ---- sparks, dust, flames ----
@@ -1404,6 +1404,7 @@ function frame(now) {
   camPos.lerp(camTarget, 1 - Math.exp(-dt * stiff)); camLook.lerp(lookTarget, 1 - Math.exp(-dt * 10));
   if (phase === 'menu' && $('start').dataset.screen === 'garage') { const gt = meta.garageTab(), who = gt === 'cos' || gt === 'hair' ? passenger : gt === 'cosm' || gt === 'hairm' ? driver : null, a = T * 0.35;
     if (who) { const hp = who.head.getWorldPosition(new THREE.Vector3()), b = st.h + (who === driver ? 0.35 : -0.35) + Math.sin(T * 0.4) * 0.75; camPos.set(hp.x + Math.sin(b) * 3.3, hp.y + 0.15, hp.z + Math.cos(b) * 3.3); camLook.set(hp.x, hp.y - 0.55, hp.z); } // a close look at who is trying on a costume or a hair colour
+    else if (gt === 'buddy' && sidecar.visible) { const hp = sidecar.getWorldPosition(new THREE.Vector3()), b = st.h - 0.55 + Math.sin(T * 0.4) * 0.7; camPos.set(hp.x + Math.sin(b) * 4.3, hp.y + 1.7, hp.z + Math.cos(b) * 4.3); camLook.set(hp.x, hp.y + 0.62, hp.z); }
     else if (gt === 'glider') { camPos.set(carW.x + Math.sin(a) * 11.5, carW.y + 5.4, carW.z + Math.cos(a) * 11.5); camLook.set(carW.x, carW.y + 1.5, carW.z); }
     else { camPos.set(carW.x + Math.sin(a) * 6.5, carW.y + 2.4, carW.z + Math.cos(a) * 6.5); camLook.set(carW.x, carW.y + 0.1, carW.z); } firstCam = true; } // garage showroom: the camera circles the car
   { const gar = phase === 'menu' && $('start').dataset.screen === 'garage', v = camera.view; // garage: frame the subject in the upper part

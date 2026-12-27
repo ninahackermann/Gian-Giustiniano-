@@ -4,9 +4,9 @@ import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from comune import *
 WHO, OUT, RD = sys.argv[sys.argv.index('--') + 1:][:3]; V1 = sys.argv[-1]
-HERE = os.path.dirname(os.path.abspath(__file__)); HIS = ('gabri', 'comandante', 'impiegato', 'stregone', 'elfo', 'agente'); BASE = WHO in ('gabri', 'lei')
-HAIR = {'gabri': 'ciuffo', 'comandante': 'ciuffo', 'agente': 'ciuffo', 'impiegato': 'riga', 'stregone': 'punte', 'guerriera': 'caschetto', 'monaca': 'chignon', 'astronauta': 'codini'}.get(WHO, 'lunghi')
-start(); ME = WHO in HIS
+HERE = os.path.dirname(os.path.abspath(__file__)); HIS = ('gabri', 'comandante', 'impiegato', 'stregone', 'elfo', 'laguna'); KID = WHO == 'mirtilla'; BASE = WHO in ('gabri', 'lei')
+HAIR = {'gabri': 'ciuffo', 'comandante': 'ciuffo', 'laguna': 'ciuffo', 'mezzanotte': 'chignon', 'mirtilla': 'caschetto', 'impiegato': 'riga', 'stregone': 'punte', 'guerriera': 'caschetto', 'monaca': 'chignon', 'astronauta': 'codini'}.get(WHO, 'lunghi')
+start(); ME = WHO in HIS or KID
 C = V(0, 1.27, 0.01); R = 0.272
 
 SK = '#ffb58a' if ME else '#ffc9a6'
@@ -48,7 +48,7 @@ def patch(name, la, lo, a, b, off, m, bulge=0.0, col=None, nr=14, na=48):
     return o
 # ------------------------------------------------------------ occhi a mandorla, lucidi
 EA, EB, EL, EO = 14.6, 15.8 if ME else 16.6, -3.0, 25.0
-I0, I1, I2 = (hexc(h) for h in (('#0b2f86', '#1f86ff', '#8ff0ff') if ME else ('#4a1a08', '#b85c1a', '#ffc46a')))
+I0, I1, I2 = (hexc(h) for h in (('#1d4a1c', '#4a9a3c', '#c9ec7a') if KID else ('#0b2f86', '#1f86ff', '#8ff0ff') if ME else ('#4a1a08', '#b85c1a', '#ffc46a')))
 wet = mat('iride', '#ffffff', 0.12, 1.0, vc=True); eyew = mat('occhio_bianco', '#ffffff', 0.12, 1.0); glint = mat('riflesso', '#ffffff', 0.2, 0, emit=1.0)
 TILT = 1.6 if ME else 3.4
 def almond(ph, k=1.0):
@@ -197,8 +197,18 @@ else:
 CLOTH = ('maglia', 'pantaloncini', 'pantaloni', 'abito', 'culotte', 'giacca', 'busto', 'camicia', 'tunica', 'vestito', 'kimono', 'tonaca', 'casacca', 'corpetto', 'gilet', 'mantello', 'tuta', 'manica', 'gonna')
 for o in list(bpy.context.scene.objects):
     if o.type == 'MESH' and o.name.startswith(CLOTH) and not o.name.startswith('gonna_') and len(o.data.vertices) > 2500: folds(o, 0.006, len(o.name))
-col, lo, hi = gather('personaggio_' + WHO)
-c, r, cam = studio(lo, hi, {'maga': '#ffc84a', 'gattina': '#5fd3e8', 'piratessa': '#3fc9d6', 'kimono': '#8fd6a8', 'fata': '#ffa6cf', 'astronauta': '#5a6cf0', 'guerriera': '#8fd0a0', 'monaca': '#ffc36b', 'felina': '#ffb43a', 'diavoletta': '#ffc0a0', 'dama': '#d8a0e0', 'abito_nero': '#ffb7a8', 'comandante': '#ffd27a', 'impiegato': '#6fc6e8', 'stregone': '#ff9f6b', 'elfo': '#ffd98a', 'agente': '#ff9aa8'}.get(WHO, '#35b6f2' if ME else '#ff8fb8'))
+if KID:        # bimba: corpo piu' piccolo sotto una testa grande; i pezzi che si muovono nel gioco hanno il loro perno
+    kk = 0.74; mid = lambda o: sum((v.co.z for v in o.data.vertices), 0) / len(o.data.vertices)
+    for o in list(bpy.context.scene.objects):
+        if o.type != 'MESH': continue
+        n = o.name; hd = mid(o) > 1.03 and n != 'collo'; eye = n.startswith(('occhio_', 'iride', 'pupilla', 'riflesso', 'ciglia', 'ciglio'))
+        o['pezzo'] = 'occhi' if eye else 'testa' if hd else 'braccio' + n.split('.')[0][-2:] if n.startswith(('braccio', 'manica')) else 'gambe' if n.startswith(('pantaloni', 'risvolto', 'scarpa', 'suola', 'gambale')) else ''
+        o['peso'] = 2.2 if n.startswith(('testa', 'capelli')) else 1.0
+        for v in o.data.vertices: v.co = v.co + Vector((0, 0, 0.985 * kk - 0.985)) if hd else v.co * kk
+    dy = 0.985 * (kk - 1)
+    for n, p in (('testa', (0, 0.985 + dy, 0)), ('occhi', (0, C.y + dy - 0.012, 0.2)), ('braccio_L', (0.135 * kk, 0.89 * kk, 0)), ('braccio_R', (-0.135 * kk, 0.89 * kk, 0)), ('gambe', (0, 0.5 * kk, 0))): e = bpy.data.objects.new('perno_' + n, None); e.empty_display_size = 0.02; e.location = G(p); bpy.context.scene.collection.objects.link(e)
+col, lo, hi = gather('modello_mirtilla' if KID else 'personaggio_' + WHO)
+c, r, cam = studio(lo, hi, {'maga': '#ffc84a', 'gattina': '#5fd3e8', 'piratessa': '#3fc9d6', 'kimono': '#8fd6a8', 'fata': '#ffa6cf', 'astronauta': '#5a6cf0', 'guerriera': '#8fd0a0', 'monaca': '#ffc36b', 'felina': '#ffb43a', 'diavoletta': '#ffc0a0', 'dama': '#d8a0e0', 'mezzanotte': '#b9b4ec', 'mirtilla': '#8fdcf0', 'comandante': '#ffd27a', 'impiegato': '#6fc6e8', 'stregone': '#ff9f6b', 'elfo': '#ffd98a', 'laguna': '#ffc58a'}.get(WHO, '#35b6f2' if ME else '#ff8fb8'))
 shot(cam, c, (0.5, 1, 0.2), r * 4.5, os.path.join(RD, WHO + '_retro.png'), (500, 700))
 shot(cam, c, (-0.42, -1, 0.12), r * 4.5, os.path.join(RD, WHO + '_fronte.png'), (700, 980))
 save(OUT); print('RISULTATO', WHO, 'mesh', len(col.objects), 'facce', sum(len(o.data.polygons) for o in col.objects if o.type == 'MESH'), 'minZ', round(lo.z, 3), 'alt', round(hi.z, 2))

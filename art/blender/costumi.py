@@ -1,4 +1,4 @@
-# Tutti i costumi (eseguito dentro personaggi.py). Design del progetto rimodellati in 3D; "abito_nero" riprende l'abito nero con fodera rossa.
+# Tutti i costumi (eseguito dentro personaggi.py): design originali del progetto.
 SS = (-1, 1); M_ = lambda n, c, r=0.32, k=0.6, **q: mat(n, c, r, k, **q)
 PM = [(0.001, 0.545), (0.10, 0.545), (0.160, 0.553), (0.166, 0.60), (0.162, 0.70), (0.155, 0.82), (0.135, 0.92), (0.085, 0.965), (0.001, 0.975)]
 PF = [(0.001, 0.55), (0.10, 0.552), (0.146, 0.60), (0.128, 0.69), (0.136, 0.78), (0.142, 0.86), (0.118, 0.93), (0.075, 0.965), (0.001, 0.975)]
@@ -256,37 +256,58 @@ def dama():
     for y in (0.875, 0.835, 0.795, 0.755): w = lerp(0.028, 0.05, (y - 0.75) / 0.15); [sweep('laccetto', [on(-s * w, y + 0.014, 0.012), on(0, y, 0.014), on(s * w, y - 0.014, 0.012)], 0.0038, gold) for s in SS]
     torus('fascia', (0, 0.70, 0), 0.131, 0.111, 0.017, rd); rose(0.036, rr, rd, (0.0, 0.705, 0.128), (0, 0.1, 1)); shell('colletto', [(0.104, 1.01), (0.094, 0.985), (0.088, 0.95)], k, 120, 420, 0.010); ell('cammeo', (0, 0.948, 0.098), (0.019, 0.023, 0.009), rr); torus('cammeo_bordo', (0, 0.948, 0.097), 0.021, 0.025, 0.0055, gold, (math.pi / 2, 0, 0), 28, 8)
     hband(gold, 0.012); rosehair(rr, rd); legs(k); shoes('#1b1722', '#a3122e', h=0.24)
-def abito_nero():
-    """abito nero da sera: corpetto a cuore senza spalline, girocollo dorato con spine, gonna lunga dietro e aperta davanti con fodera rossa, guanti e stivali alti neri, rose dorate"""
-    k = mat('abito_nero', '#16131b', 0.24, 0.85); rd = M_('fodera_rossa', '#d0122f', 0.25, 0.8); rr = M_('rosa_rossa', '#e81a3c', 0.2, 1); go = M_('oro_rosa', '#ffbf4d', 0.15, 0.5, metal=1.0)
-    global TB
-    o = lathe('busto_pelle', PF, skin, sz=0.84); TB = bvh(o);
-    # corpetto: il bordo superiore disegna un cuore davanti e scende dietro
-    def edge(a):
-        f = math.sin(a); x = math.cos(a); return 0.872 + 0.034 * math.exp(-((abs(x) - 0.42) / 0.24) ** 2) * max(0, f) - 0.026 * math.exp(-(x / 0.13) ** 2) * max(0, f) - 0.06 * max(0, -f)
-    pr = catmull([(r, y, 0) for r, y in PF], 6); rad = lambda y: next((lerp(a.x, b.x, (y - a.y) / max(1e-6, b.y - a.y)) for a, b in zip(pr, pr[1:]) if a.y <= y <= b.y and b.y > a.y), 0.1)
-    g = [[V((rad(y) + d) * math.cos(a), y, (rad(y) + d) * math.sin(a) * 0.84) for a in (2 * math.pi * j / 96 for j in range(96)) for y in (lerp(0.565, edge(a), t),)] for t, d in [(i / 20, 0.009) for i in range(21)] + [(1.004, 0.0), (0.97, -0.004)]]; mesh('corpetto', *grid(g), k)
-    sweep('corpetto_bordo', [V((rad(edge(a)) + 0.0085) * math.cos(a), edge(a), (rad(edge(a)) + 0.0085) * math.sin(a) * 0.84) for a in (2 * math.pi * j / 72 for j in range(73))], 0.0052, go, res=2, cap=False)
-    # gonna asimmetrica: davanti aperta e corta, dietro lunga fino a terra; fodera rossa all'interno
-    def skirt(name, d, m, th):
-        A0, A1, N_, L_ = 98, 442, 120, 22; rows = []
-        def pt(i, j, dd):
-            a = math.radians(lerp(A0, A1, j / N_)); u = abs(2 * j / N_ - 1); t = i / L_; yb = lerp(0.085, 0.40, u ** 2.6); y = lerp(0.70, yb, t); f = 0.125 + 0.165 * ((0.70 - y) / 0.6) ** 0.85 + 0.016 * t * math.sin(9 * a) + 0.012 * smooth((t - 0.8) / 0.2)
-            return V((f + dd) * math.cos(a), y, (f + dd) * math.sin(a) * 0.86 - 0.05 * t * (1 - u))
-        for i, dd in [(i, d) for i in range(L_ + 1)] + [(i, d - th) for i in range(L_, -1, -1)] + [(0, d)]: rows.append([pt(i, j, d - th / 2 if j in (0, N_) else dd) for j in range(N_ + 1)])
-        mesh(name, *grid(rows, False), m); return pt
-    pt = skirt('gonna_nera', 0.010, k, 0.007); skirt('gonna_fodera', 0.0025, rd, 0.006)
-    sweep('gonna_bordo', [pt(22, j, 0.004) for j in range(0, 121)], 0.0085, go, res=1);
-    for j in (0, 120): sweep('gonna_apertura', [pt(i, j, 0.004) for i in range(0, 23, 2)], 0.0055, go, res=2)
-    fuse('pantaloncini', [ell('b', (0, 0.56, 0), (0.128, 0.085, 0.108))] + [sweep('g', [(s * 0.07, 0.55, 0), (s * 0.084, 0.45, 0.004)], (0.072, 0.074)) for s in SS], 0.0075, 6, k)
-    torus('cintura', (0, 0.70, 0), 0.136, 0.115, 0.011, go); rose(0.040, go, M_('oro_scuro', '#e08a1f', 0.18, 0.5, metal=1.0), (0.078, 0.70, 0.108), (0.55, 0.1, 1))
-    for s in SS:      # bretelle verso il girocollo, guanti lunghi senza dita, stivali alti
-        sweep('bretella' + sd(s), [on(s * 0.062, 0.895, 0.006), on(s * 0.052, 0.93, 0.007), V(s * 0.048, 0.968, 0.068)], (0.0085, 0.006), k, 1.8, (0, 0.3, 1)); P = [V(s * p.x, p.y, p.z) for p in armpts()]; sweep('guanto' + sd(s), [P[15], P[21], P[27], P[32], P[32] + (P[32] - P[29]).normalized() * 0.045], (0.0525, 0.047), k); cuff('guanto_bordo' + sd(s), P[15], 0.051, 0.0065, go, P[17] - P[14])
-        sweep('stivale_alto' + sd(s), [(s * 0.088, 0.415, 0.003), (s * 0.095, 0.28, 0.006), (s * 0.1, 0.12, -0.033)], (0.0665, 0.055), k); torus('stivale_bordo' + sd(s), (s * 0.088, 0.415, 0.003), 0.066, 0.066, 0.0075, go)
-    torus('girocollo', (0, 0.975, -0.003), 0.071, 0.071, 0.0135, k); torus('girocollo_oro', (0, 0.960, -0.002), 0.075, 0.075, 0.0052, go)
-    for i in range(9): a = math.radians(30 + 15 * i); e = V(math.cos(a), 0, math.sin(a)); sweep('spina', [e * 0.074 + V(0, 0.958, -0.002), e * 0.092 + V(0, 0.944 - 0.012 * math.sin(a) ** 6, -0.002), e * 0.100 + V(0, 0.924 - 0.018 * math.sin(a) ** 6, 0)], lambda t: 0.0078 * (1 - t) + 0.001, go)
-    legs(skin); shoes('#16131b', '#ffbf4d', 'scarpa', sole='#16131b'); hband(go, 0.0125); rosehair(rr, rd)
-    p = surf(34, 72, 0.10); [sweep('spillone', [p + V(0.0, 0.0, 0.01), p + V(0.05 + 0.03 * q, -0.07 - 0.03 * q, 0.02)], lambda t: 0.0068 * (1 - t) + 0.001, go) for q in (0, 1)]
+def mezzanotte():
+    """Rosa di Mezzanotte: abito da gran sera color prugna, gonna a grandi petali orlati d'argento, mantellina corta con una falce di luna"""
+    pl, p2, p3 = M_('prugna', '#6b1f5c', 0.26, 0.8), M_('prugna_chiaro', '#93357e', 0.28, 0.8), M_('malva', '#d9a3d6', 0.3, 0.7); sv = M_('argento', '#e3e8f4', 0.16, 0.5, metal=1.0); pearl = M_('perla', '#fdf4ff', 0.12, 1)
+    busto('corpetto', pl, (0.060, 0.050), 0.95); cuffs('polsino', 0.050, 0.0105, sv, 0.95)
+    for k in range(5): a = -0.052 + 0.026 * k; sweep('corpetto_piega', [on(a * 1.7, 0.86, 0.001), on(a * 1.2, 0.78, 0.002), on(a * 0.8, 0.705, 0.002)], lambda t: 0.002 + 0.0055 * math.sin(math.pi * t), p2, 1.6, (0, 0, 1))
+    for y in (0.835, 0.795, 0.755): ell('bottone', on(0, y, 0.011), (0.0095, 0.0095, 0.007), pearl, seg=16)
+    # gonna: sottogonna color malva e tre giri di petali sovrapposti, ognuno con il bordo d'argento
+    g = shell('gonna', [(0.126, 0.69), (0.185, 0.56), (0.235, 0.38), (0.262, 0.20)], p3, wave=0.012, nw=12, sz=0.9); hem('gonna_orlo', 0.262, 0.202, 0.009, sv, 0.9, 0.012, 12)
+    for tier, (n, L, y0, r0, w, m, sl) in enumerate(((8, 0.40, 0.66, 0.128, 0.118, pl, 0.40), (8, 0.29, 0.68, 0.132, 0.108, p2, 0.47), (7, 0.18, 0.695, 0.134, 0.098, pl, 0.62))):
+        for i in range(n):
+            q0 = 2 * math.pi * (i + 0.5 * tier) / n + math.pi / 2
+            def P_(u, v, off=0.0):      # u = lungo il petalo, v = da un lato all'altro
+                h = w * math.sin(math.pi * min(1, 0.20 + 0.68 * u) ** 1.15) ** 0.75 * (1 if u < 0.86 else math.sqrt(max(0, 1 - ((u - 0.86) / 0.14) ** 2)))
+                r = r0 + sl * L * u ** 0.85 + 0.012 * tier + 0.022 * u * u * (1 - v * v) + off; a = q0 + v * h / max(0.1, r); return V(r * math.cos(a), y0 - L * u - 0.004 * tier, r * math.sin(a) * 0.9)
+            rows = [[P_(k / 16, j / 8 - 1) for j in range(17)] for k in range(17)]; o = mesh('gonna_petalo_%d' % tier, *grid(rows, False), m); s_ = o.modifiers.new('s', 'SOLIDIFY'); s_.thickness = 0.007; s_.offset = 0; bake(o)
+            sweep('gonna_filo', [P_(k / 12, -1, 0.001) for k in range(2, 13)] + [P_(k / 12, 1, 0.001) for k in range(11, 1, -1)], 0.0042, sv, res=2, n=8)
+    torus('fascia', (0, 0.70, 0), 0.134, 0.114, 0.016, sv); star(0.030, sv, (0, 0.70, 0.132), (0, 0.1, 1), 0.4); ell('gemma', (0, 0.70, 0.147), (0.010, 0.010, 0.006), M_('ametista', '#b05cff', 0.05, 1))
+    # mantellina corta con lo scollo morbido
+    shell('mantellina', [(0.088, 0.972), (0.135, 0.935), (0.182, 0.865), (0.205, 0.795)], p2, 100, 440, 0.011, 0.88, 0.009, 11, n=110)
+    sweep('mantellina_bordo', [V(math.cos(a) * (0.205 + 0.009 * math.sin(11 * a)), 0.796, math.sin(a) * (0.205 + 0.009 * math.sin(11 * a)) * 0.88) for a in (math.radians(100 + 340 * i / 90) for i in range(91))], 0.0075, sv, res=1)
+    for i in range(18): q = 2 * math.pi * i / 18; ell('colletto', (math.cos(q) * 0.094, 0.968 - 0.012 * max(0, math.sin(q)), math.sin(q) * 0.086), (0.023, 0.015, 0.022), p3, seg=14)
+    c = V(0, 0.905, 0.142); mo = [V(c.x + 0.034 * math.cos(a), c.y + 0.034 * math.sin(a), c.z) for a in (math.radians(50 + 260 * i / 16) for i in range(17))]; sweep('spilla_luna', mo, lambda t: 0.002 + 0.0125 * math.sin(math.pi * t), sv, res=2); star(0.014, sv, c + V(0.012, 0, 0.002), (0, 0, 1), 0.4)
+    # capelli raccolti, cerchietto d'argento con luna, stelline e un fiore di notte
+    hband(sv, 0.0105)
+    for la, lo, r in ((80, 40, 0.021), (72, 62, 0.027), (54, 78, 0.021), (72, -62, 0.021)): p = surf(la, lo, 0.088); star(r, sv, p, out(p) + V(0, 0, 0.1), 0.4)
+    p = surf(40, 66, 0.085); flower(0.064, p2, sv, p, out(p) + V(0, 0, 0.14), 6); flower(0.040, p3, pearl, p + out(p).normalized() * 0.016, out(p) + V(0, 0, 0.14), 5)
+    for s in SS: e = surf(-30, s * 63, 0.03); sweep('orecchino' + sd(s), [e, e + V(0, -0.05, 0)], 0.003, sv, n=8); ell('orecchino' + sd(s), e + V(0, -0.062, 0), (0.0125, 0.017, 0.0125), pearl, seg=16)
+    legs(p3); shoes('#6b1f5c', '#e3e8f4', h=0.17, sole='#3a1233')
+
+def mirtilla():
+    """Mirtilla: maglietta a righe, salopette gialla, stivaletti da pioggia e zainetto a forma di uovo"""
+    ye, cr, tl, sk_ = M_('salopette', '#ffc928', 0.34, 0.5), M_('maglia_crema', '#fff6e4', 0.42, 0.3), M_('ottanio', '#17b3a8', 0.2, 1.0), M_('mirtillo', '#5468d8', 0.2, 1.0)
+    st = mat('maglia_righe', '#ffffff', 0.42, 0.3, vc=True); o = busto('maglia', st); a_, b_ = hexc('#fff6e4'), hexc('#ff8f5a'); band = lambda x, y, z: b_ if (y * 21) % 1 < 0.42 else a_; paint(o, band)
+    for s in SS:
+        m = fuse('manica' + sd(s), [ell('p', (s * 0.168, 0.868, 0), (0.078, 0.070, 0.072), rot=(0, 0, s * 0.75))], 0.006, 2, st); paint(m, band); cuff('manica_bordo' + sd(s), (s * 0.218, 0.818, -0.008), 0.052, 0.011, cr, (s * 0.7, -0.72, 0))
+    pants(ye, 0.24, (0.088, 0.080), M_('risvolto', '#ffe48a', 0.34, 0.5)); shell('vita_salopette', [(r + 0.012, y) for r, y in ((0.150, 0.73), (0.158, 0.68), (0.163, 0.61), (0.160, 0.53))], ye, th=0.012)
+    panel('pettorina', [(0.875, -0.078, 0.078), (0.80, -0.088, 0.088), (0.715, -0.100, 0.100)], ye, 0.013, 0.005); panel('tasca', [(0.815, -0.050, 0.050), (0.775, -0.050, 0.050), (0.745, -0.036, 0.036)], M_('risvolto', '#ffe48a', 0.34, 0.5), 0.022, 0.004)
+    for k, (x, y) in enumerate(((-0.014, 0.785), (0.016, 0.785), (0.001, 0.807))): ell('mirtillo', on(x, y, 0.030), (0.0155, 0.0155, 0.009), sk_, seg=18)
+    for s in SS:
+        sweep('bretella' + sd(s), [on(s * 0.066, 0.868, 0.018), on(s * 0.074, 0.925, 0.012), V(s * 0.078, 0.966, 0.0), on(s * 0.070, 0.90, 0.012, True), on(s * 0.050, 0.74, 0.012, True)], 0.0085, ye, 2.2, lambda p: (0, max(0, p[1] - 0.9) * 14, p[2])); ell('bottone', on(s * 0.066, 0.862, 0.030), (0.0155, 0.0155, 0.009), tl, seg=18)
+    # zainetto: un uovo con il guscio a macchioline
+    e = lathe('zaino', [(0.001, -0.135), (0.075, -0.115), (0.112, -0.045), (0.108, 0.030), (0.072, 0.110), (0.001, 0.145)], mat('guscio', '#ffffff', 0.25, 0.9, vc=True), (0, 0.790, -0.215), sz=0.82); w_, d_ = hexc('#fff3dd'), hexc('#ffb36b'); SP = [(0.55, 0.06), (1.7, -0.05), (2.7, 0.03), (3.9, 0.085), (4.6, -0.03), (5.5, 0.02), (4.1, -0.085), (5.2, 0.10)]
+    paint(e, lambda x, y, z: d_ if any((V(x, y, z) - V(0.108 * math.cos(q), 0.79 + h, -0.215 + 0.089 * math.sin(q))).length < 0.026 for q, h in SP) else w_)
+    sweep('zaino_cerniera', [V(0.111 * math.cos(q), 0.812 + 0.008 * (1 if i % 2 else -1), -0.215 + 0.092 * math.sin(q)) for i, q in enumerate(2 * math.pi * k / 36 for k in range(37))], 0.0055, M_('arancio_zaino', '#ff8f3a', 0.25, 0.9), res=1, cap=False)
+    for s in SS: sweep('zaino_spallaccio' + sd(s), [(s * 0.060, 0.865, -0.150), (s * 0.108, 0.955, -0.050), (s * 0.116, 0.930, 0.055), (s * 0.128, 0.835, 0.085), (s * 0.125, 0.745, 0.020), (s * 0.085, 0.720, -0.140)], 0.0085, M_('arancio_zaino', '#ff8f3a', 0.25, 0.9), 1.8, lambda p: (p[0], 0.3, p[2]))
+    shoes('#17b3a8', '#fff6e4', h=0.24, sole='#0e7f78')
+    # molletta: due mirtilli con la fogliolina; lentiggini
+    p = surf(38, 60, 0.085)
+    for d in (V(0, 0, 0.02), V(0.012, -0.045, 0.012)): q = p + d; ell('molletta', q, (0.030, 0.030, 0.030), sk_, seg=22); ell('molletta', q + out(q).normalized() * 0.026, (0.011,) * 3, M_('mirtillo_scuro', '#33409a', 0.3, 0.6), seg=12)
+    for a in (0.7, 2.2): sweep('molletta_foglia', [p + V(0, 0.02, 0.015), p + V(0.045 * math.cos(a), 0.02 + 0.045 * math.sin(a), 0.02), p + V(0.080 * math.cos(a), 0.02 + 0.075 * math.sin(a), 0.012)], lambda t: 0.003 + 0.011 * math.sin(math.pi * (0.1 + 0.85 * t)), M_('foglia', '#4fc65a'), 2.0, out)
+    for s in SS:
+        for la, lo in ((-13, 25), (-17, 31), (-12, 35)): p = surf(la - 2, s * lo, 0.001); place(ell('lentiggine', (0, 0, 0), (0.0048, 0.0048, 0.0018), M_('lentiggini', '#d98650', 0.5, 0.1), seg=10), p, out(p))
 
 # ============================================================ LUI
 def comandante():
@@ -323,10 +344,20 @@ def elfo():
     for i in range(5): o_ = V(0.024 * math.cos(i * 1.26), 0, 0.024 * math.sin(i * 1.26)); sweep('freccia', [q1 + o_, q1 + o_ + d * 0.13], 0.0045, M_('legno', '#c98a45')); [sweep('freccia_piuma', [q1 + o_ + d * 0.08, q1 + o_ + d * 0.135], 0.0035, M_('piume', '#ff5a4d') if i % 2 else cr, 4.0, (math.cos(z), 0, math.sin(z))) for z in (0, 1.57)]
     A = lambda a: V(0.40 + 0.115 * math.cos(a), 0.60 + 0.46 * math.sin(a), 0.07); sweep('arco', [A(-1.5) + V(0.0, 0, 0)] + [A(x / 10) for x in range(-12, 13, 3)] + [A(1.5)], lambda t: 0.008 + 0.009 * math.sin(math.pi * t), M_('legno', '#c98a45')).data.transform(Matrix.Translation(G((-0.135, -0.06, -0.005)))); sweep('corda', [A(-1.5), A(1.5)], 0.0026, white).data.transform(Matrix.Translation(G((-0.135, -0.06, -0.005))))
     pants(M_('pantaloni', '#7a5a38', 0.4, 0.35), 0.31, (0.082, 0.062)); shoes('#8a5228', '#256b33', h=0.33)
-def agente():
-    suit('#20306b', '#2f45a0', '#fffdf6', M_('cravatta', '#e8263c', 0.25, 0.8)); pants(M_('giacca', '#20306b'), 0.14); buttons((0.685, 0.63), gold); shoes('#17131c', '#2f45a0', 'scarpa', sole='#0f0d14')
-    panel('fazzoletto', [(0.872, 0.082, 0.112), (0.852, 0.080, 0.114)], white, 0.014, 0.004, n=6); fr = M_('montatura', '#15131c', 0.1, 1)
-    for s in SS:      # occhiali da sole alzati sui capelli della fronte
-        p = surf(37, s * 17, 0.040) ; place(ell('occhiali_sole' + sd(s), (0, 0, 0), (0.060, 0.042, 0.014), fr), p, out(p)); sweep('stanghetta' + sd(s), [surf(37, s * 30, 0.04), surf(26, s * 62, 0.055), surf(8, s * 90, 0.045)], 0.0065, fr)
-    sweep('ponte', [surf(38, -7, 0.042), surf(39, 7, 0.042)], 0.007, fr); a = surf(-4, 90, 0.045); ell('auricolare', a, (0.014, 0.018, 0.018), white)
+def laguna():
+    """Agente Laguna: completo verde petrolio, gilet avorio, cravatta di piccole piume e occhiali tondi a goccia sui capelli"""
+    lap = '#0a4f58'; suit('#127b82', lap, '#fffaf0', M_('cravatta', '#ffb52e', 0.3, 0.7), 0.70); pants(M_('giacca', '#127b82'), 0.14, cuffm=M_('risvolti', lap)); gi, cu, tar = M_('gilet_avorio', '#f6e3bd', 0.34, 0.5), M_('rame', '#e8894a', 0.15, 0.5, metal=1.0), M_('tartaruga', '#7a3b1c', 0.1, 1)
+    for s in SS: panel('gilet' + sd(s), [(0.880, s * 0.026, s * 0.050), (0.82, s * 0.010, s * 0.040), (0.76, s * 0.002, s * 0.024), (0.725, s * 0.0005, s * 0.010)], gi, 0.0065, 0.003)
+    for i in range(7):           # cravatta: file di piumette dalla punta in su
+        y = 0.752 + 0.024 * i; w = lerp(0.026, 0.015, i / 6); c = (M_('piuma_gialla', '#ffd23f', 0.3, 0.7), M_('piuma_arancio', '#ff9a3a', 0.3, 0.7), M_('piuma_crema', '#fff0c8', 0.3, 0.7))[i % 3]
+        for k in (-1, 1, 0): sweep('cravatta_piuma', [on(k * w * 0.35, y + 0.030, 0.019), on(k * w * 0.62, y + 0.008, 0.022 + 0.002 * (k == 0)), on(k * w * 0.5, y - 0.016, 0.020)], lambda t: 0.0025 + 0.0072 * math.sin(math.pi * (0.12 + 0.82 * t)), c, 1.5, (0, 0, 1), 10, 4)
+    buttons((0.665, 0.615), cu); shoes('#8a4a22', '#f6e3bd', 'scarpa', sole='#3a1f10')
+    for k, (dx, c) in enumerate(((-0.010, '#ffd23f'), (0.002, '#ff9a3a'), (0.014, '#fff0c8'))): sweep('taschino_piuma', [on(0.097 + dx * 0.4, 0.835, 0.016), on(0.097 + dx, 0.872, 0.020), on(0.097 + dx * 2.4, 0.908 - 0.005 * k, 0.020)], lambda t: 0.003 + 0.0085 * math.sin(math.pi * (0.12 + 0.82 * t)), M_('piuma_' + ('gialla', 'arancio', 'crema')[k], c, 0.3, 0.7), 1.5, (0, 0, 1), 10, 4)
+    panel('taschino', [(0.848, 0.076, 0.118), (0.834, 0.076, 0.118)], M_('risvolti', lap, 0.35, 0.5), 0.017, 0.003, n=6)
+    L = mat('lente_laguna', '#1fd0c4', 0.04, 1.0, metal=0.3)
+    for s in SS:      # occhiali a goccia alzati sui capelli
+        p = surf(37, s * 17, 0.070); d = out(p); g = lambda k: [(math.cos(a) * 0.058 * k, (math.sin(a) * 0.046 - 0.010 * max(0, -math.sin(a)) ** 2) * k, 0) for a in (2 * math.pi * i / 32 for i in range(33))]
+        place(sweep('occhiali_sole' + sd(s), g(1), 0.0078, tar, res=1, cap=False), p, d); place(mesh('occhiali_lente' + sd(s), *grid([[(x, y, 0.010 * math.sqrt(max(0, 1 - k * k))) for x, y, _ in g(max(0.001, k))[:-1]] for k in (0, 0.35, 0.7, 0.9, 1)]), L), p, d)
+        sweep('stanghetta' + sd(s), [surf(39, s * 31, 0.070), surf(27, s * 62, 0.072), surf(10, s * 90, 0.050)], 0.0065, tar)
+    sweep('ponte', [surf(41, -7, 0.074), surf(43, 0, 0.080), surf(41, 7, 0.074)], 0.0065, tar)
 globals()[WHO]()

@@ -58,14 +58,14 @@ const T = {
   'cos:felina': ['paw', '#f0ecf5', '#cfc6dc', '#3b2f4a'],
   'cos:diavoletta': ['heart', '#fff0f0', '#ffc2c2', '#e0352b', '#7a0f14'],
   'cos:dama': ['rose', '#fbeef0', '#ecc2c8', '#b0203a', '#3a5a2a'],
-  'cos:abito_nero': ['lace', '#f3eef2', '#d3c8d2', '#3a2a3a'],
+  'cos:mezzanotte': ['moon', '#f6eafa', '#d9b8e0', '#7a2a6c', '#ffffff'],
   // his looks
   'cosm:base': ['shirt', '#eaf6ff', '#bfe2ff', '#4aa8e8', '#ffffff'],
   'cosm:comandante': ['chevron', '#fff4e6', '#ffd9a8', '#c8443a', '#ffc93c'],
   'cosm:impiegato': ['glasses', '#eef1f6', '#ccd4e2', '#2f3a52', '#c8443a'],
   'cosm:stregone': ['eye', '#ecf0ff', '#c2cdf5', '#3a4ab8', '#7ad0ff'],
   'cosm:elfo': ['arrow', '#f0fbe8', '#cdeab8', '#4a7a2a', '#a8d66a'],
-  'cosm:agente': ['stripes', '#eceef3', '#c6cbd8', '#2a3042'],
+  'cosm:laguna': ['feather', '#e6f8f6', '#a8dcd8', '#127b82', '#ffd23f'],
   // karts
   'kart:spider': ['check', '#f6f6f8', '#d8dbe4', '#3b1f4f'],
   'kart:freccia': ['speed', '#e6fbff', '#a8ecf5', '#1fb0c8', '#ffffff'],
@@ -82,6 +82,9 @@ const T = {
   'glider:petali': ['flower', '#fff2f8', '#ffc0dc', '#ff6fa8', '#ffd23f'],
   'glider:stelle': ['star', '#ece8ff', '#b5a8f5', '#6a4bd8', '#ffd23f'],
   'glider:foglia': ['leaf', '#f0fce6', '#b8ecb0', '#37b355', '#f0ffd8'],
+  // who rides in the wagon
+  'buddy:mirtilla': ['paw', '#fff8e0', '#ffe08a', '#e39a4c'],
+  'buddy:nessuno': ['none', '#f7f3ea', '#e9e1cf'],
   // trails
   'trail:nessuna': ['none', '#f7f3ea', '#e9e1cf'],
   'trail:petali': ['flower', '#fff0f0', '#ffc4c4', '#ff5a5a', '#ffd23f'],

@@ -1021,7 +1021,7 @@ Object.assign(COSTUMES, {
       add(new THREE.ExtrudeGeometry(heart, { depth: 0.01, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.004, bevelSegments: 2 }), red, 0, 0.38, 0.115, 0, 0, 0, 0.7, 0.7, 1, B); // heart brooch
       add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V3(0, 0.08, -0.13), V3(0.02, 0.0, -0.3), V3(0.12, 0.1, -0.44), V3(0.1, 0.28, -0.5)]), 24, 0.016, 8), lac, 0, 0, 0, 0, 0, 0, 1, 1, 1, B); // devil tail
       add(new THREE.ExtrudeGeometry(heart, { depth: 0.012, bevelEnabled: true, bevelThickness: 0.005, bevelSize: 0.005, bevelSegments: 2 }), red, 0.1, 0.33, -0.5, 0, Math.PI / 2, Math.PI, 1, 1, 1, B); } }, // ...with a heart tip
-  agente: { sleeve: 0x1c2740, pants: 0x1c2740, // undercover agent: navy suit, white shirt, dark tie, pocket square
+  laguna: { sleeve: 0x127b82, pants: 0x127b82, // undercover agent: navy suit, white shirt, dark tie, pocket square
     paint(g, w, h) { g.fillStyle = '#1c2740'; g.fillRect(0, 0, w, h); g.fillStyle = '#f6f6f2'; g.beginPath(); g.moveTo(430, 200); g.lineTo(512, 560); g.lineTo(594, 200); g.fill();
       g.fillStyle = '#26324f'; g.beginPath(); g.moveTo(400, 200); g.lineTo(480, 470); g.lineTo(430, 200); g.fill(); g.beginPath(); g.moveTo(624, 200); g.lineTo(544, 470); g.lineTo(594, 200); g.fill();
       g.fillStyle = '#121a2e'; g.beginPath(); g.moveTo(498, 230); g.lineTo(526, 230); g.lineTo(534, 500); g.lineTo(512, 540); g.lineTo(490, 500); g.fill();
@@ -1140,8 +1140,33 @@ function showKart(id) {
   wheels.forEach((W, i) => { W.base.visible = !K; W.cal.visible = !K; W.piv.position.set(K ? Math.sign(W.x) * K.wheels[i].x : W.x, K ? K.wheels[i].r : 0.36, W.z); });
   const fa = FLAMES_AT[K ? id : 'spider']; flames.forEach((f, i) => f.position.set(...fa[i]));
 }
+// ---------- Mirtilla and her puppy Biscotto, in a little wagon beside the kart ----------
+// blend/script/personaggi.py (mirtilla) and compagni.py. Only a passenger: driving and collisions do not change. Every kart has
+// a wagon of its own (modelli/vagone_<kart>.js) that takes the same paint.
+export const sidecar = new THREE.Group(); sidecar.position.set(-1.52, 0, 0); sidecar.visible = false; car.add(sidecar);
+const wagons = {}; let buddyOn = false, wagonOn = null, kid = null, pup = null, cheerK = 0;
+function showWagon() { const want = kartWant; if (!buddyOn) { sidecar.visible = false; return; }
+  const show = () => { for (const k in wagons) wagons[k].g.visible = k === want; wagonOn = wagons[want]; sidecar.visible = !!(kid && pup); };
+  if (wagons[want]) { show(); return; }
+  loadModel('vagone_' + want).then(d => { if (!wagons[want]) { const g = buildModel(d, { mats: { vernice: paint } }), W = wagons[want] = { g, wheels: g.userData.parts.ruote, painted: [] };
+    g.traverse(o => { if (o.isMesh && o.userData.k === 'vernice') W.painted.push({ o, own: materialOf(o.userData.g) }); }); g.visible = false; sidecar.add(g); ownOn = null; } if (kartWant === want && buddyOn) show(); }).catch(e => console.warn('vagoncino', e)); }
+export function setBuddy(on, done) { buddyOn = on; showWagon(); if (!on || (kid && pup)) { done && done(true); return; }
+  Promise.all([loadModel('mirtilla'), loadModel('biscotto')]).then(([a, b]) => { if (!kid) {
+    const g = buildModel(a), p = g.userData.parts; g.scale.setScalar(0.85); g.position.set(0.03, 0.22, -0.27); p.gambe.visible = false; sidecar.add(g); g.updateMatrixWorld(true); p.testa.attach(p.occhi); kid = { g, p };
+    const h = buildModel(b), q = h.userData.parts; h.position.set(-0.03, 0.40, 0.28); h.scale.setScalar(0.92); sidecar.add(h); h.updateMatrixWorld(true); q.testa.attach(q.orecchio_L); q.testa.attach(q.orecchio_R); pup = { g: h, p: q }; }
+    showWagon(); done && done(true); }).catch(e => { console.warn('mirtilla', e); done && done(false); }); }
+// v: speed, steer: -1..1, happy: jumping, gliding or celebrating
+export function buddyTick(dt, t, v, steer, happy) { if (!sidecar.visible) return; const sp = Math.min(1, Math.abs(v) / 25), S = Math.sin;
+  if (wagonOn && wagonOn.wheels) wagonOn.wheels.rotation.x += v * dt / 0.215; const hop = Math.abs(S(t * 11)) * 0.016 * sp; sidecar.position.y = hop; sidecar.rotation.z = S(t * 7.3) * 0.012 * sp;
+  cheerK += ((happy ? 1 : 0) - cheerK) * (1 - Math.exp(-dt * 7)); const w = Math.max(0, S(t * 0.37) - 0.86) * 7 * (1 - cheerK), k = kid.p, q = pup.p; // now and then she says hello
+  k.testa.rotation.set(-0.10 * cheerK + S(t * 5.1) * 0.02 * sp, 0.30 * S(t * 0.6) * (1 - cheerK) + steer * 0.25, S(t * 1.3) * 0.05 - steer * 0.08);
+  k.occhi.scale.y = (t % 3.7) < 0.12 ? 0.08 : 1; const up = Math.min(1, cheerK), wv = Math.min(1, w);
+  k.braccio_L.rotation.set(-0.85 * (1 - up), 0, up * (2.35 + S(t * 12) * 0.2)); k.braccio_R.rotation.set(-0.85 * (1 - Math.max(up, wv)), 0, -(up * (2.35 + S(t * 12 + 1) * 0.2) + wv * (1 - up) * (2.3 + S(t * 9) * 0.35)));
+  kid.g.position.y = 0.22 + 0.05 * cheerK * Math.abs(S(t * 8)); pup.g.position.y = 0.40 + 0.04 * cheerK * Math.abs(S(t * 9 + 1));
+  q.testa.rotation.set(-0.08 * cheerK + S(t * 2.1) * 0.03, 0.55 * S(t * 0.43 + 1) - steer * 0.1, S(t * 0.9) * 0.10); q.coda.rotation.z = S(t * (9 + 6 * cheerK)) * 0.45;
+  const fl = 0.10 + 0.45 * sp + 0.5 * cheerK; q.orecchio_L.rotation.set(-0.35 * sp, 0, fl * (0.6 + 0.4 * S(t * 13))); q.orecchio_R.rotation.set(-0.35 * sp, 0, -fl * (0.6 + 0.4 * S(t * 13 + 0.7))); }
 export function setKart(id, done) {
-  kartWant = KARTS.includes(id) ? id : 'spider'; const want = kartWant;
+  kartWant = KARTS.includes(id) ? id : 'spider'; const want = kartWant; showWagon();
   if (kartModels[want]) { showKart(want); done && done(true); return; }
   loadModel('kart_' + want).then(d => { if (!kartModels[want]) buildKart(want, d); if (kartWant === want) showKart(want); done && done(true); })
     .catch(e => { console.warn('kart', e); if (kartWant === want) showKart('none'); done && done(false); });
@@ -1149,4 +1174,4 @@ export function setKart(id, done) {
 // every frame: planets turn around their sun, the glitter twinkles
 // 'Colori del kart' shows each kart in the colours it was painted with in Blender; any other paint (and the frenzy rainbow) covers it
 export function kartTick(dt, t, frenzy) { sparkU.value = t % 1000; const own = !!paint.userData.own && !frenzy;
-  if (own !== ownOn) { ownOn = own; for (const k in kartModels) for (const p of kartModels[k].painted) p.o.material = own ? p.own : paint; } if (kartOn) for (const [o, v] of kartOn.turn) o.rotation.y += v * dt; }
+  if (own !== ownOn) { ownOn = own; for (const L of [kartModels, wagons]) for (const k in L) for (const p of L[k].painted) p.o.material = own ? p.own : paint; } if (kartOn) for (const [o, v] of kartOn.turn) o.rotation.y += v * dt; }

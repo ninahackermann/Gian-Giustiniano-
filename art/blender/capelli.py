@@ -1,5 +1,5 @@
 # Acconciature (eseguito dentro personaggi.py: usa surf, lock, cap, fuse...)
-PAL = {'elfo': ('#d9b765', '#f7e3a1', '#fff6d6'), 'stregone': ('#b9c6e6', '#eef3ff', '#ffffff'), 'impiegato': ('#d99a1e', '#ffca4a', '#ffe48a')}.get(WHO, ('#e58a12', '#ffb92e', '#ffdf6e') if ME else ('#1b1030', '#2c1a4c', '#7a3fd0'))
+PAL = {'mirtilla': ('#b06a22', '#dd9a44', '#ffd08a'), 'elfo': ('#d9b765', '#f7e3a1', '#fff6d6'), 'stregone': ('#b9c6e6', '#eef3ff', '#ffffff'), 'impiegato': ('#d99a1e', '#ffca4a', '#ffe48a')}.get(WHO, ('#e58a12', '#ffb92e', '#ffdf6e') if ME else ('#1b1030', '#2c1a4c', '#7a3fd0'))
 def finish(S, vox=0.006, it=4, tips=False):
     h = fuse('capelli', S, vox, it, hairm); a, b, c3 = (hexc(q) for q in PAL)
     if tips: paint(h, lambda x, y, z: mix(mix(a, b, smooth((out((x, y, z)).length - 0.31) / 0.05)), c3, 0.75 * smooth((0.80 - y) / 0.28)))

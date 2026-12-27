@@ -180,7 +180,7 @@ const extras = { foamMat, makeMillet, makePad, makeBox, makeRamp, RAMP, tmp: {},
 st.uv = 0; st.holdT = 0; st.holdDir = 0; st.driftT = 0; st.center = 0; st.air = false; st.trick = 0; st.tricked = false; st.rampY = 0; st.spin = 0; st.glide = false;
 const ST0 = { ...st };
 const DRIFT_COLS = [null, 0x4fb2ff, 0xff9a1f, 0xd45bff];
-const DRIFT_T = [5, 7, 9]; // seconds of drifting for blue, orange and purple sparks
+const DRIFT_T = [3, 6, 9]; // seconds of drifting for blue, orange and purple sparks (3 s each; moving the finger while drifting fills them faster)
 const driftLevel = c => c > DRIFT_T[2] ? 3 : c > DRIFT_T[1] ? 2 : c > DRIFT_T[0] ? 1 : 0;
 let sparkBurst = 0, boostKick = 0, speedO = '', glideCam = 0;
 const glider = makeGlider(); car.add(glider); meta.applyGlider(); meta.applyBuddy();
@@ -1183,7 +1183,9 @@ function frame(now) {
     const k = (st.dIn + 1) / 2;
     uVel = st.dDir * (-1.6 + 10.6 * Math.pow(k, 1.15)) * (0.45 + 0.55 * ease) * clamp(st.v / 15, 0, 1);
     const lv0 = driftLevel(st.charge);
-    st.charge += dt * (meta.mod('drift') ? 2 : 1);
+    const wig = Math.min(3, Math.abs(st.steer - (st.lastSteer ?? st.steer)) / Math.max(dt, 1e-3)); // how much the finger is working the drift
+    st.wigK = lerp(st.wigK || 0, Math.min(0.6, wig * 0.3), 1 - Math.exp(-dt * 4));
+    st.charge += dt * (1 + st.wigK) * (meta.mod('drift') ? 2 : 1);
     const lv1 = driftLevel(st.charge);
     if (lv1 > lv0) { buzz(30); beep([0, 1200, 1500, 1800][lv1], [0, 1500, 1900, 2300][lv1], 0.12, 0.05, 'triangle'); sparkBurst = 0.25; }
     st.slip = lerp(st.slip, st.dDir * (0.28 + 0.42 * (st.dIn + 1) / 2) * ease, 1 - Math.exp(-dt * 7)); // the kart angles more as you tighten

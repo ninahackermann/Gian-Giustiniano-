@@ -952,11 +952,12 @@ function buildVolNest(s0) {
   const g = new THREE.Group(), p = worldAt(s0, 0); pathAt(s0, tmp); g.position.set(p.x, roadY(s0), p.z); g.rotation.y = tmp.h;
   const disc = new THREE.Mesh(new THREE.CircleGeometry(VTR, 72).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: targetTex, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -2 })); disc.position.y = 0.06; disc.receiveShadow = true; g.add(disc);
   const straw = new THREE.Mesh(new THREE.CircleGeometry(VNR, 48).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: strawTex, roughness: 1, polygonOffset: true, polygonOffsetFactor: -4 })); straw.position.y = 0.1; straw.receiveShadow = true; g.add(straw);
-  const twig = new THREE.MeshStandardMaterial({ color: 0x8a5f34, roughness: 0.95 });
+  const twig = new THREE.MeshStandardMaterial({ color: 0x4a331d, roughness: 1 });
   const rim = new THREE.Mesh(new THREE.TorusGeometry(VNR + 0.3, 1.05, 10, 56).rotateX(Math.PI / 2), twig); rim.scale.y = 0.6; rim.position.y = 0.55; rim.castShadow = rim.receiveShadow = true; g.add(rim);
-  const sticks = new THREE.InstancedMesh(new THREE.CapsuleGeometry(0.11, 0.9, 3, 9), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95 }), 160), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), cols = [0xa47a46, 0x7d5630, 0xbb9258, 0x6a4a2a].map(c => new THREE.Color(c));
-  for (let i = 0; i < 160; i++) { const a = Math.random() * 6.28, r = VNR + (Math.random() - 0.4) * 2.2; e.set(Math.PI / 2 + (Math.random() - .5) * 0.6, -a + (Math.random() - .5) * 0.8, (Math.random() - .5) * 0.5); q.setFromEuler(e);
-    m4.compose(new THREE.Vector3(Math.cos(a) * r, 0.3 + Math.random() * 1.0, Math.sin(a) * r), q, new THREE.Vector3(1, 2.2 + Math.random() * 2.2, 1)); sticks.setMatrixAt(i, m4); sticks.setColorAt(i, cols[i % 4]); }
+  // hundreds of twigs woven along the rim, each lying on its curve and a little crooked
+  const NT = isMobile ? 420 : 700, sticks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.045, 0.075, 1, 5), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95 }), NT), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), dir = new THREE.Vector3(), upY = new THREE.Vector3(0, 1, 0), cols = [0xa8804e, 0x7d5630, 0xc49c64, 0x60432a, 0x8f6a40, 0xd8b67c].map(c => new THREE.Color(c));
+  for (let i = 0; i < NT; i++) { const a = Math.random() * 6.28, b = Math.random() * 3.6 - 0.25, k = 0.95 + Math.random() * 0.22, r = VNR + 0.3 + Math.cos(b) * 1.08 * k, loose = i % 9 === 0 ? 1.1 : 0.34; dir.set(-Math.sin(a), 0, Math.cos(a)).multiplyScalar(Math.random() < 0.5 ? 1 : -1).add(new THREE.Vector3((Math.random() - .5) * loose, (Math.random() - .42) * loose, (Math.random() - .5) * loose)).normalize(); q.setFromUnitVectors(upY, dir);
+    const w = 0.7 + Math.random() * 0.9; m4.compose(new THREE.Vector3(Math.cos(a) * r, 0.55 + Math.sin(b) * 0.70 * k, Math.sin(a) * r), q, new THREE.Vector3(w, 1.8 + Math.random() * 1.9, w)); sticks.setMatrixAt(i, m4); sticks.setColorAt(i, cols[i % 6]); }
   sticks.castShadow = true; g.add(sticks);
   // eggs all around the inside of the rim, each with a chick waiting
   const eggs = [];

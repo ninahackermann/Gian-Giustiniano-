@@ -77,7 +77,7 @@ export class Botteghe {
   bottega(m, w, tipo, piano) {
     this.o = m; const r = this.r, scelta = { trattoria: [0, 1, 2, 3, 4, 7, 10], gelateria: [5, 8], pasta: [6, 6, 9, 11] }[tipo], i = scelta[r() * scelta.length | 0], Z = -w / 2 + 0.55;
     // the flag sign on its iron arm, for who comes along the road; the long one over the shop window
-    this.add(BOX, mx(-1.55, 6.25, Z, 0, 3.3, 0.07, 0.07), 0x2a2a2c); this.add(BOX, mx(-1.7, 5.02, Z, 0, 2.92, 1.14, 0.09), 0x3a2a1c); for (const X of [-2.9, -0.5]) this.add(BOX, mx(X, 6.1, Z, 0, 0.03, 0.2, 0.03), 0x2a2a2c); for (const s of [1, -1]) this.insegna(i, mx(-1.7, 5.59, Z + s * 0.055, s > 0 ? 0 : Math.PI, 2.8, 1.03, 1));
+    this.add(BOX, mx(-1.95, 6.62, Z, 0, 4.1, 0.08, 0.08), 0x2a2a2c); this.add(BOX, mx(-2.05, 5.0, Z, 0, 3.72, 1.45, 0.10), 0x3a2a1c); for (const X of [-3.6, -0.5]) this.add(BOX, mx(X, 6.42, Z, 0, 0.04, 0.24, 0.04), 0x2a2a2c); for (const s of [1, -1]) this.insegna(i, mx(-2.05, 5.725, Z + s * 0.062, s > 0 ? 0 : Math.PI, 3.58, 1.32, 1));
     if (!piano) return; const t = r() * 3 | 0;
     if (tipo === 'trattoria') { const X = -3.1; for (const z of w > 16 ? [-4.6, 0.2, 4.8] : [-2.9, 2.6]) this.tavolo(X, z); this.persona(-1.6, w > 16 ? 2.5 : -0.1, -Math.PI / 2, 'oste', t); this.persona(-4.0, w > 16 ? -2.3 : 5.1, -Math.PI / 2 + 0.4, 'piatto', (t + 1) % 3); this.lavagna(r() < 0.5 ? 0 : 1, -3.9, -w / 2 + 1.9); }
     else if (tipo === 'gelateria') { this.gelateria(-2.6, -0.6); this.persona(-1.6, -0.6, -Math.PI / 2, 'oste', 0); this.persona(-4.1, -1.7, 0.5, 'cono'); this.persona(-4.2, 0.5, -1.2, 'cono'); this.persona(-3.6, 3.6, -Math.PI / 2, 'cono'); this.lavagna(2, -3.9, -w / 2 + 1.9); }

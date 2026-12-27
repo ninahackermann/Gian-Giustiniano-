@@ -14,16 +14,18 @@ export function vnoise(x, y) {
 }
 export const fbm = (x, y) => vnoise(x, y) * 0.5 + vnoise(x * 2.1, y * 2.1) * 0.27 + vnoise(x * 4.3, y * 4.3) * 0.15 + vnoise(x * 8.7, y * 8.7) * 0.08;
 export const isMobile = matchMedia('(hover:none)').matches;
+// graphics level from Impostazioni: 'hd' (sharper, more detail, more battery), 'normale', 'risparmio' (lighter, saves battery)
+export const GFX = ['hd', 'normale', 'risparmio'].includes(localStorage.getItem('pulli_gfx')) ? localStorage.getItem('pulli_gfx') : 'normale';
 export const C = h => new THREE.Color(h);
 
-export const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, isMobile ? 1.5 : 2));
+export const renderer = new THREE.WebGLRenderer({ antialias: GFX !== 'risparmio', powerPreference: GFX === 'risparmio' ? 'low-power' : 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, GFX === 'hd' ? (isMobile ? 2.2 : 2.5) : GFX === 'risparmio' ? 1 : isMobile ? 1.5 : 2));
 renderer.setSize(innerWidth, innerHeight);
 // warm, saturated "kart game" look: filmic curve, then extra colour and a sunny tint
 THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }',
   'vec3 CustomToneMapping( vec3 color ) { vec3 c = ACESFilmicToneMapping( color * 1.08 ); float l = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) ); c = max( mix( vec3( l ), c, 1.42 ), 0.0 ); c *= vec3( 1.06, 1.0, 0.92 ); return c; }');
 renderer.toneMapping = THREE.CustomToneMapping;
-renderer.shadowMap.enabled = true;
+renderer.shadowMap.enabled = GFX !== 'risparmio';
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 document.body.prepend(renderer.domElement);
 export const scene = new THREE.Scene();

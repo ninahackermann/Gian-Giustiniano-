@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { renderer, scene, C, rng, vnoise, fbm, lerp, clamp, sstep, isMobile, DS, PX, PZ, PH, ensure, pathAt, worldAt, roadY, heightAt, beachW, ROAD_HW, ROMA_L, CHASM, chasmChunk, chasmK, seaDip, hillY, THEME, inStairs, flatAt, duneK, tunnelsIn, inTunnel, normalFrom, squashU } from './core.js';
+import { renderer, scene, C, rng, vnoise, fbm, lerp, clamp, sstep, isMobile, DS, PX, PZ, PH, ensure, pathAt, worldAt, roadY, heightAt, beachW, ROAD_HW, ROMA_L, CHASM, chasmChunk, chasmK, seaDip, hillY, THEME, inStairs, flatAt, duneK, tunnelsIn, inTunnel, normalFrom, squashU, GFX } from './core.js';
 import { makePerson, facingRoad } from './people.js';
 import { romaChunk, romaPark, romaNight } from './roma.js';
 const RD = ROAD_HW - 4.75;
@@ -617,7 +617,7 @@ export const sky = new THREE.Mesh(new THREE.SphereGeometry(8000, 32, 16), skyMat
 export const sunDir = V3();
 export const sun = new THREE.DirectionalLight(0xfff1dc, 3.2);
 sun.castShadow = true;
-sun.shadow.mapSize.set(isMobile ? 1536 : 4096, isMobile ? 1536 : 4096);
+{ const ms = GFX === 'hd' ? (isMobile ? 2048 : 4096) : isMobile ? 1536 : 4096; sun.shadow.mapSize.set(ms, ms); }
 { const c = sun.shadow.camera; const E = isMobile ? 30 : 45; c.left = -E; c.right = E; c.top = E; c.bottom = -E; c.near = 1; c.far = 300; }
 sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.05; sun.shadow.radius = 3;
 scene.add(sun, sun.target);

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { ROAD_HW, isMobile, $, lerp, clamp, sstep, renderer, scene, camera, DS, pathAt, worldAt, project, roadY, heightAt, groundAt, chasmK, chasmChunk, CHASM, seaDip, THEME, setTheme, inTunnel, setVoid, voidK, VOID_TOP, ROMA_L } from './core.js';
+import { ROAD_HW, isMobile, $, lerp, clamp, sstep, renderer, scene, camera, DS, pathAt, worldAt, project, roadY, heightAt, groundAt, chasmK, chasmChunk, CHASM, seaDip, THEME, setTheme, inTunnel, setVoid, voidK, VOID_TOP, ROMA_L, GFX } from './core.js';
 import { chunks, CH, buildChunk, buildChunkSteps, boats, foamMat, water, floor, sky, clouds, sun, sunDir, waterU, swayU, applyTime, applyTimeK, TIMES, farHills, applyTheme } from './world.js';
 import { createMusic } from './music.js';
 import { romaLayout, romaLoad, romaReady } from './roma.js';
@@ -11,6 +11,8 @@ addEventListener('error', e => showErr(e.message));
 
 // ---------- audio ----------
 let AC = null, eng = null, soundOn = localStorage.getItem('pulli_snd') !== '0', music = null, silentEl = null;
+// Impostazioni: music and sound effects can be switched off on their own
+let musicOn = localStorage.getItem('pulli_mus') !== '0', sfxOn = localStorage.getItem('pulli_sfx') !== '0';
 // iPhone: Web Audio is muted by the silent switch unless the page also plays a media element,
 // and the audio session is "playback". Both happen on the first touch.
 function silentWav() { const n = 4410, b = new ArrayBuffer(44 + n * 2), v = new DataView(b), w = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
@@ -30,23 +32,24 @@ function initAudio() {
   try {
     AC = new (window.AudioContext || window.webkitAudioContext)();
     const master = AC.createGain(); master.gain.value = 0.5; const uwLP = AC.createBiquadFilter(); uwLP.type = 'lowpass'; uwLP.frequency.value = 20000; master.connect(uwLP); uwLP.connect(AC.destination);
-    const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 500; lp.connect(master);
+    const fx = AC.createGain(); fx.gain.value = sfxOn ? 1 : 0; fx.connect(master); const mus = AC.createGain(); mus.gain.value = musicOn ? 1 : 0; mus.connect(master);
+    const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 500; lp.connect(fx);
     const eg = AC.createGain(); eg.gain.value = 0.045; eg.connect(lp);
     const o1 = AC.createOscillator(); o1.type = 'sawtooth'; const o2 = AC.createOscillator(); o2.type = 'square'; o1.connect(eg); o2.connect(eg); o1.start(); o2.start();
     const nb = AC.createBuffer(1, AC.sampleRate * 3, AC.sampleRate), d = nb.getChannelData(0); let l = 0; for (let i = 0; i < d.length; i++) { l = (l + 0.02 * (Math.random() * 2 - 1)) / 1.02; d[i] = l * 3.5; }
-    const ns = AC.createBufferSource(); ns.buffer = nb; ns.loop = true; const ng = AC.createGain(); ng.gain.value = 0.22; ns.connect(ng); ng.connect(master); ns.start();
+    const ns = AC.createBufferSource(); ns.buffer = nb; ns.loop = true; const ng = AC.createGain(); ng.gain.value = 0.22; ns.connect(ng); ng.connect(fx); ns.start();
     const lfo = AC.createOscillator(); lfo.frequency.value = 0.12; const lg = AC.createGain(); lg.gain.value = 0.14; lfo.connect(lg); lg.connect(ng.gain); lfo.start();
     const wb = AC.createBuffer(1, AC.sampleRate, AC.sampleRate), wd = wb.getChannelData(0); for (let i = 0; i < wd.length; i++) wd[i] = Math.random() * 2 - 1;
-    const ws = AC.createBufferSource(); ws.buffer = wb; ws.loop = true; const bp = AC.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2400; bp.Q.value = 8; const sg = AC.createGain(); sg.gain.value = 0; ws.connect(bp); bp.connect(sg); sg.connect(master); ws.start();
-    eng = { o1, o2, lp, master, sg, uwLP }; master.gain.value = soundOn ? 0.5 : 0;
+    const ws = AC.createBufferSource(); ws.buffer = wb; ws.loop = true; const bp = AC.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2400; bp.Q.value = 8; const sg = AC.createGain(); sg.gain.value = 0; ws.connect(bp); bp.connect(sg); sg.connect(fx); ws.start();
+    eng = { o1, o2, lp, master, sg, uwLP, fx, mus }; master.gain.value = soundOn ? 0.5 : 0;
     const sfx = AC.createGain(); sfx.gain.value = 1; sfx.connect(master); eng.sfx = sfx;
-    music = createMusic(AC, master);
+    music = createMusic(AC, mus);
   } catch (e) { AC = null; }
 }
 function beep(f0, f1, dur, vol = 0.06, type = 'sine') {
-  if (!AC || !soundOn) return; const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain(); o.type = type;
+  if (!AC || !soundOn || !sfxOn) return; const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain(); o.type = type;
   o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
-  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.015); g.gain.linearRampToValueAtTime(0, t + dur); o.connect(g); g.connect(eng.master); o.start(t); o.stop(t + dur + 0.02);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.015); g.gain.linearRampToValueAtTime(0, t + dur); o.connect(g); g.connect(eng.fx); o.start(t); o.stop(t + dur + 0.02);
 }
 const chirp = () => { const f = 2200 + Math.random() * 1400; beep(f, f * 1.35, 0.1); setTimeout(() => beep(f * 1.2, f * 0.9, 0.12), 120); };
 
@@ -59,6 +62,14 @@ const cycleTime = () => {}; let dayK = 0, dayKShown = -1; // the day goes by on 
 const toggleSound = () => { soundOn = !soundOn; localStorage.setItem('pulli_snd', soundOn ? '1' : '0'); $('bSnd').textContent = soundOn ? '🔊' : '🔇'; $('sndHome').classList.toggle('off', !soundOn); unlockAudio(); if (eng) eng.master.gain.value = soundOn ? 0.5 : 0; flash(soundOn ? 'Audio acceso' : 'Audio spento', '#ffffff'); };
 $('bSnd').textContent = soundOn ? '🔊' : '🔇'; $('sndHome').classList.toggle('off', !soundOn);
 $('sndHome').onclick = e => { e.stopPropagation(); toggleSound(); };
+// ---- Impostazioni ----
+function renderSettings() {
+  for (const b of document.querySelectorAll('#setGfx button')) b.classList.toggle('sel', b.dataset.v === GFX);
+  $('setMus').classList.toggle('sel', musicOn); $('setMus').textContent = 'Musica · ' + (musicOn ? 'sì' : 'no');
+  $('setSfx').classList.toggle('sel', sfxOn); $('setSfx').textContent = 'Effetti · ' + (sfxOn ? 'sì' : 'no'); }
+for (const b of document.querySelectorAll('#setGfx button')) b.onclick = () => { if (b.dataset.v === GFX) return; localStorage.setItem('pulli_gfx', b.dataset.v); localStorage.setItem('pulli_back', 'settings'); location.reload(); }; // the new graphics need a restart
+$('setMus').onclick = () => { musicOn = !musicOn; localStorage.setItem('pulli_mus', musicOn ? '1' : '0'); if (eng) eng.mus.gain.value = musicOn ? 1 : 0; renderSettings(); };
+$('setSfx').onclick = () => { sfxOn = !sfxOn; localStorage.setItem('pulli_sfx', sfxOn ? '1' : '0'); if (eng) eng.fx.gain.value = sfxOn ? 1 : 0; renderSettings(); };
 addEventListener('keydown', e => {
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
   if (!keys[e.code]) { if (e.code === 'KeyC') cycleCam(); if (e.code === 'KeyT') cycleTime(); if (e.code === 'KeyM') toggleSound(); if (phase === 'menu' && e.code === 'Enter') { const sc = $('start').dataset.screen; if (sc === 'title') $('toModes').click(); else if (sc === 'drive') document.querySelector('#drive button').click(); else $('go').click(); } if (phase === 'race' && (e.code === 'KeyE' || e.code === 'KeyX')) useItem(1); if (phase === 'race' && e.code === 'KeyQ') useItem(-1); if (st.air && ['Space', 'ArrowUp', 'KeyW'].includes(e.code)) doTrick(); }
@@ -218,7 +229,7 @@ function dropChunk(g) { scene.remove(g); g.traverse(o => { if (o.isInstancedMesh
 let pend = null; // the chunk being built a step per frame
 function updateChunks(buildAll) {
   const c0 = Math.floor(st.s / DS / CH);
-  const AHEAD = isMobile ? 5 : 7;
+  const AHEAD = (isMobile ? 5 : 7) + (GFX === 'hd' ? 2 : GFX === 'risparmio' ? -1 : 0);
   if (buildAll) pend = null;
   if (pend) { if (pend.c < c0 - 1 || pend.c > c0 + AHEAD) pend = null; else { const urgent = Math.abs(pend.c - c0) <= 1; let r; do { r = pend.it.next(); } while (urgent && !r.done); if (r.done) { bake(r.value, null, true); chunks.set(pend.c, r.value); pend = null; } } }
   for (let c = c0 - 1; c <= c0 + AHEAD; c++) if ((c >= 0 || THEME === 'roma') && !chunks.has(c) && !(pend && pend.c === c)) {
@@ -325,7 +336,7 @@ function pickVoice(male) { const vs = speechSynthesis.getVoices().filter(v => /^
   // no named voice of the right kind: use any Italian voice that is NOT of the other kind, shifting the pitch (Gabri always speaks)
   const other = vs.filter(v => !(male ? FEMALE : MALE).test(v.name)), any = (other.length ? other : vs).sort((a, b) => q(b) - q(a))[0];
   return { v: any || null, fake: true }; }
-function sayAloud(text, who, vol = 1) { try { if (!('speechSynthesis' in window) || !soundOn) return; const u = new SpeechSynthesisUtterance(text); u.lang = 'it-IT';
+function sayAloud(text, who, vol = 1) { try { if (!('speechSynthesis' in window) || !soundOn || !sfxOn) return; const u = new SpeechSynthesisUtterance(text); u.lang = 'it-IT';
   let fake = true; if (vol > 0) { const p = pickVoice(who === 'm'); if (p.v) u.voice = p.v; fake = p.fake; } // warm, unhurried delivery
   u.pitch = who === 'm' ? (fake ? 0.55 : 0.9) : (fake ? 1.2 : 1.0); u.rate = 0.92; u.volume = vol; speechSynthesis.speak(u); } catch (e) {} }
 if ('speechSynthesis' in window) speechSynthesis.getVoices();
@@ -404,7 +415,7 @@ loadCharacterModels(); // sculpted hair, hands, sleeves, shorts and shoes from B
 const bots = BOT_DEFS.map((d, k) => { const mesh = d.anc ? makeRival() : makeBot(d.kart, d.bird); mesh.visible = false; scene.add(mesh); return { def: d, k, mesh, on: false, s: 0, u: d.lane, v: 0, mad: 0, taunt: 0, hit: 0, wasAhead: true, tmp: {}, gap: 0 }; });
 const rival = bots[0].mesh, rv = bots[0];
 function rivalStart() { for (const b of bots) { Object.assign(b, { on: true, s: st.s + 10 + b.k * 7, u: b.def.lane * 0.8, v: 0, mad: 0, taunt: 0, hit: 0, stun: 0, slow: 0, push: 0, atk: undefined, wasAhead: true }); botAtkT = 0; b.mesh.visible = true; } }
-function squawk(angry) { if (!AC) return; const t = AC.currentTime; for (let k = 0; k < (angry ? 3 : 2); k++) { const o = AC.createOscillator(), g = AC.createGain(); o.type = angry ? 'sawtooth' : 'square'; const f = angry ? 900 : 1500; o.frequency.setValueAtTime(f, t + k * 0.16); o.frequency.exponentialRampToValueAtTime(angry ? f * 0.45 : f * 1.4, t + k * 0.16 + 0.13); g.gain.setValueAtTime(0.0001, t + k * 0.16); g.gain.linearRampToValueAtTime(0.06, t + k * 0.16 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + k * 0.16 + 0.14); o.connect(g); g.connect(eng.master); o.start(t + k * 0.16); o.stop(t + k * 0.16 + 0.16); } }
+function squawk(angry) { if (!AC) return; const t = AC.currentTime; for (let k = 0; k < (angry ? 3 : 2); k++) { const o = AC.createOscillator(), g = AC.createGain(); o.type = angry ? 'sawtooth' : 'square'; const f = angry ? 900 : 1500; o.frequency.setValueAtTime(f, t + k * 0.16); o.frequency.exponentialRampToValueAtTime(angry ? f * 0.45 : f * 1.4, t + k * 0.16 + 0.13); g.gain.setValueAtTime(0.0001, t + k * 0.16); g.gain.linearRampToValueAtTime(0.06, t + k * 0.16 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + k * 0.16 + 0.14); o.connect(g); g.connect(eng.fx); o.start(t + k * 0.16); o.stop(t + k * 0.16 + 0.16); } }
 function botHop(s) { const ci = Math.floor(s / 160); if (!chasmChunk(ci)) return 0; const d = (s - ci * 160 - CHASM.off + 10) / (CHASM.len + 20); return d > 0 && d < 1 ? 28 * d * (1 - d) : 0; }
 function updateBot(b, dt) {
   if (!b.on) return;
@@ -684,7 +695,7 @@ function wNote(f0, f1, t, dur, vol = 0.11) {
   o.type = 'sine'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur * 0.8);
   lf.frequency.value = 7; lg.gain.value = f0 * 0.018; lf.connect(lg); lg.connect(o.frequency);
   g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.025); g.gain.setValueAtTime(vol, t + dur * 0.7); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  o.connect(g); g.connect(eng.master); o.start(t); lf.start(t); o.stop(t + dur + 0.05); lf.stop(t + dur + 0.05);
+  o.connect(g); g.connect(eng.fx); o.start(t); lf.start(t); o.stop(t + dur + 0.05); lf.stop(t + dur + 0.05);
 }
 let wIdx = 0;
 // famous tunes that pet cockatiels are known to whistle (all public domain), sung in the cockatiel's high whistle range.
@@ -1088,8 +1099,8 @@ addEventListener('keydown', e => { if ((e.code === 'Escape' || e.code === 'KeyP'
 meta.onCombo(c => { beep(520 + Math.min(c, 40) * 18, 780 + Math.min(c, 40) * 22, 0.12, 0.045, 'triangle'); if (c % 10 === 0) { flash('Combo ' + c + '!', c >= 20 ? '#e08bff' : '#ffb347'); cheerT = Math.max(cheerT, 1); } });
 // ---------- menus of the meta game ----------
 let dailyRun = false;
-function showScreen(sc) { $('start').dataset.screen = sc; if (sc === 'garage') meta.renderGarage(); if (sc === 'ach') meta.renderAch(); if (sc === 'daily') meta.renderDaily(); if (sc === 'title') meta.renderProfile(); }
-$('bGarage').onclick = () => showScreen('garage'); $('bAch').onclick = () => showScreen('ach'); $('bDaily').onclick = () => showScreen('daily');
+function showScreen(sc) { $('start').dataset.screen = sc; if (sc === 'settings') renderSettings(); if (sc === 'garage') meta.renderGarage(); if (sc === 'ach') meta.renderAch(); if (sc === 'daily') meta.renderDaily(); if (sc === 'title') meta.renderProfile(); }
+$('bGarage').onclick = () => showScreen('garage'); $('bSet').onclick = () => showScreen('settings'); if (localStorage.getItem('pulli_back') === 'settings') { localStorage.removeItem('pulli_back'); setTimeout(() => showScreen('settings'), 0); } $('bAch').onclick = () => showScreen('ach'); $('bDaily').onclick = () => showScreen('daily');
 for (const b of document.querySelectorAll('.toTitle')) b.onclick = () => showScreen('title');
 $('goDaily').onclick = () => { const d = meta.dailyInfo(); goalSec = d.sec; switchTrack(d.track); renderDist(); dailyRun = true; $('go').onclick(); };
 meta.renderProfile();
@@ -1108,10 +1119,11 @@ let slotsEmpty = null;
 const hudT = (o, k, v) => { v = String(v); if (o[k] !== v) o[k] = v; };
 function frame(now) {
   requestAnimationFrame(frame);
+  if (GFX === 'risparmio' && now - last < 30) return; // saving mode: about 30 frames a second
   const dt = paused ? 0 : Math.min(0.05, (now - last) / 1000) * (window.__ts || 1); last = now; T += dt;
   // adaptive resolution: keep the game smooth on slower phones (drops the pixel ratio a little when frames get slow, raises it back when there is headroom)
   if (!window.__ts) { perf.n++; perf.t += Math.min(100, now - perf.last0); perf.last0 = now; if (perf.n >= 90) { const ms = perf.t / perf.n; perf.n = 0; perf.t = 0;
-    const max = Math.min(devicePixelRatio, isMobile ? 1.6 : 2), min = isMobile ? 0.85 : 1; let pr = renderer.getPixelRatio();
+    const max = Math.min(devicePixelRatio, GFX === 'hd' ? (isMobile ? 2.2 : 2.5) : GFX === 'risparmio' ? 1 : isMobile ? 1.6 : 2), min = GFX === 'risparmio' ? 0.75 : isMobile ? 0.85 : 1; let pr = renderer.getPixelRatio();
     if (ms > 24 && pr > min) pr = Math.max(min, pr - 0.15); else if (ms < 14.5 && pr < max) pr = Math.min(max, pr + 0.1); else pr = null;
     if (pr) renderer.setPixelRatio(pr); } }
   // ---- input ----

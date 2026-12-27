@@ -90,8 +90,14 @@ button:focus-visible{outline:3px solid #ffc93c;outline-offset:2px}
 #start{overflow-y:auto}
 @media (max-width:700px){#hud.racing #brand{display:none}#prog{width:44vw}}
 #card{position:relative;text-align:center;padding:24px;max-width:600px;width:100%}
-#start:not([data-screen=title]) #s1,#start:not([data-screen=modes]) #s2,#start:not([data-screen=drive]) #s3{display:none}
-#s1{animation:fadeUp .6s ease-out both}#s2,#s3{animation:fadeUp .45s ease-out both}
+#start:not([data-screen=settings]) #s7,#start:not([data-screen=title]) #s1,#start:not([data-screen=modes]) #s2,#start:not([data-screen=drive]) #s3{display:none}
+#s1{animation:fadeUp .6s ease-out both}#s7{animation:fadeUp .45s ease-out both}#s7 h2{font:900 26px Nunito,sans-serif;margin:0 0 6px;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.35)}
+.setH{margin:14px 0 8px;font:italic 900 14px Nunito,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#fff;text-shadow:0 2px 0 rgba(59,31,79,.6)}
+.setRow{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-bottom:6px}
+.setRow button{position:relative;isolation:isolate;background:none!important;border:0!important;box-shadow:none!important;color:#3b1f4f!important;font:italic 900 15px/1 Nunito,sans-serif!important;letter-spacing:.06em;text-transform:uppercase;min-height:50px;padding:0 18px}
+.setRow button::before{content:'';position:absolute;inset:0;z-index:-1;border:3px solid #3b1f4f;border-radius:14px;transform:skewX(-11deg);background:#fff4de;box-shadow:0 5px 0 #3b1f4f}
+.setRow button.sel::before{background:linear-gradient(180deg,#ffe890,#ffb43c)}
+#bSet{--bg:linear-gradient(180deg,#ffffff 0%,#e4ddf2 45%,#b8a8dc 100%);animation-delay:-1.2s!important}#s2,#s3{animation:fadeUp .45s ease-out both}
 #s3 h2{font:900 26px Nunito,sans-serif;margin:0 0 4px;text-shadow:0 2px 8px rgba(0,0,0,.35)}#s3 .sub{margin:0 auto 14px;font-size:15px}
 /* route and drive choice: slanted plates like the home menu, only the names */
 #dist button,#drive button{position:relative;isolation:isolate;background:none!important;border:0!important;box-shadow:none!important;color:#3b1f4f!important;font:italic 900 17px/1 Nunito,sans-serif!important;letter-spacing:.06em;text-transform:uppercase;min-height:60px;padding:6px 18px;justify-content:center;text-align:center;animation:mbob 3.4s ease-in-out infinite}
@@ -152,7 +158,7 @@ button:focus-visible{outline:3px solid #ffc93c;outline-offset:2px}
  <p class="tag2">Race along the tropical coast to the cockatiels' nest!</p>
  <div id="profBar"></div>
  <button id="toModes">Gioca</button>
- <div id="homeBtns"><button id="bDaily">Sfida del giorno</button><button id="bGarage">Officina</button><button id="bAch">Traguardi</button></div>
+ <div id="homeBtns"><button id="bDaily">Sfida del giorno</button><button id="bGarage">Officina</button><button id="bAch">Traguardi</button><button id="bSet">Impostazioni</button></div>
 </div>
 <div id="s4"><div class="glass">
  <h2>Officina</h2>
@@ -160,6 +166,14 @@ button:focus-visible{outline:3px solid #ffc93c;outline-offset:2px}
  <div class="tabs"><button data-tab="kart">Kart</button><button data-tab="buddy">Vagoncino</button><button data-tab="glider">Deltaplani</button><button data-tab="paint">Vernici</button><button data-tab="trail">Scie</button><button data-tab="hat">Cappelli</button><button data-tab="cos">Lei</button><button data-tab="cosm">Lui</button><button data-tab="hair">Capelli lei</button><button data-tab="hairm">Capelli lui</button></div>
  <div class="grid" id="gGrid"></div>
  <p class="sub foot">Guadagni piume con le sfide, i livelli, i traguardi e le piume d'oro nascoste.</p>
+ <button class="toTitle">← Indietro</button>
+</div></div>
+<div id="s7"><div class="glass">
+ <h2>Impostazioni</h2>
+ <h3 class="setH">Grafica</h3>
+ <div id="setGfx" class="setRow"><button data-v="hd">HD</button><button data-v="normale">Normale</button><button data-v="risparmio">Risparmio</button></div>
+ <h3 class="setH">Audio</h3>
+ <div class="setRow"><button id="setMus">Musica</button><button id="setSfx">Effetti</button></div>
  <button class="toTitle">← Indietro</button>
 </div></div>
 <div id="s5"><div class="glass">

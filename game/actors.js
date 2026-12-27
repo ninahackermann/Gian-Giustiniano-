@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { scene, C, rng, sstep, lerp, isMobile } from './core.js';
+import { scene, C, rng, sstep, lerp, isMobile, GFX } from './core.js';
 import { canvasTex, Builder, mat4 } from './world.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { wearModel, hairTones, tintHair, SHOULDER } from './personaggi.js';
@@ -548,7 +548,7 @@ export const petalTex = canvasTex(64, 64, g => { g.fillStyle = '#fff'; g.beginPa
 // particle density: every burst and trail is thinned evenly (an accumulator, so small bursts keep their shape) and the
 // pool is capped, so the screen never fills with confetti; each kept particle is a touch bigger to keep the effect readable
 // (halved for a calmer picture; the previous values were PART_K 0.38 / 0.5 and PART_MAX 90 / 140)
-const PART_K = isMobile ? 0.2 : 0.26, PART_MAX = isMobile ? 45 : 70; let partAcc = 0;
+const PART_K = (isMobile ? 0.2 : 0.26) * (GFX === 'hd' ? 1.4 : GFX === 'risparmio' ? 0.5 : 1), PART_MAX = Math.round((isMobile ? 45 : 70) * (GFX === 'hd' ? 1.4 : GFX === 'risparmio' ? 0.5 : 1)); let partAcc = 0;
 export function emit(pos, vel, color, size, life, additive = true, grav = 9.8, star = false) {
   partAcc += PART_K; if (partAcc < 1) return; partAcc -= 1;
   size *= 1.12; life *= 0.85;

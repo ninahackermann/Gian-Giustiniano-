@@ -178,7 +178,7 @@ export const COS = [
 export const COSM = [
   { id: 'base', name: 'Maglietta (il suo)', icon: '👕', cost: 0, lvl: 1 },
   { id: 'comandante', name: 'Comandante col mantello', icon: '🪽', cost: 0, lvl: 1 },
-  { id: 'impiegato', name: 'Completo e occhiali', icon: '👔', cost: 0, lvl: 1 },
+  { id: 'impiegato', name: 'Capitan Brina', icon: '👔', cost: 0, lvl: 1 },
   { id: 'stregone', name: 'Stregone bendato', icon: '🕶️', cost: 0, lvl: 1 },
   { id: 'elfo', name: 'Arciere elfico', icon: '🏹', cost: 0, lvl: 1 },
   { id: 'laguna', name: 'Agente Laguna', cost: 0, lvl: 1 },

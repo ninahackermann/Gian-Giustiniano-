@@ -71,6 +71,10 @@ const toggleSound = () => { soundOn = !soundOn; localStorage.setItem('pulli_snd'
 $('bSnd').classList.toggle('mute', !soundOn); $('sndHome').classList.toggle('off', !soundOn);
 $('sndHome').onclick = e => { e.stopPropagation(); toggleSound(); };
 // ---- Impostazioni ----
+// the drift: 'arco' = the kart really turns, along an arc, and the view turns with it; 'morbida' = the gentle one of 18 December
+let DER = localStorage.getItem('pulli_der') === 'morbida' ? 'morbida' : 'arco';
+const segnaDer = () => { for (const b of document.querySelectorAll('.setDer button')) b.classList.toggle('sel', b.dataset.v === DER); }; segnaDer();
+for (const b of document.querySelectorAll('.setDer button')) b.onclick = () => { DER = b.dataset.v; localStorage.setItem('pulli_der', DER); if (st.drift) endDrift(); segnaDer(); };
 function renderSettings() {
   for (const b of document.querySelectorAll('#setGfx button')) b.classList.toggle('sel', b.dataset.v === GFX);
   $('setMus').classList.toggle('sel', musicOn); $('setMus').textContent = 'Musica · ' + (musicOn ? 'sì' : 'no');
@@ -184,7 +188,7 @@ const extras = { foamMat, makeMillet, makePad, makeBox, makeRamp: (W = RAMP.W, L
   shellGeo: (() => { const g = new THREE.SphereGeometry(0.5, 14, 6, Math.PI * 0.15, Math.PI * 0.7, 0, Math.PI / 2); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const a = Math.atan2(p.getZ(i), p.getX(i)); p.setY(i, p.getY(i) * 0.45 * (1 + 0.12 * Math.cos(a * 14))); } g.computeVertexNormals(); return g; })(),
   starGeo: (() => { const sh = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5, r = i % 2 ? 0.16 : 0.45; i ? sh.lineTo(Math.cos(a) * r, Math.sin(a) * r) : sh.moveTo(r, 0); } const g = new THREE.ExtrudeGeometry(sh, { depth: 0.08, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.04, bevelSegments: 2 }); g.rotateX(-Math.PI / 2); return g; })(),
   coralMat: c => coralMats[c] ||= new THREE.MeshStandardMaterial({ color: c, roughness: 0.6, emissive: c, emissiveIntensity: 0.15 }) };
-st.uv = 0; st.presa = 0; st.presaT = 0; st.holdDir = 0; st.slipV = 0; st.freddo = 9; st.stacco = 0; st.driftT = 0; st.center = 0; st.air = false; st.trick = 0; st.tricked = false; st.rampY = 0; st.spin = 0; st.glide = false;
+st.uv = 0; st.presa = 0; st.holdT = 0; st.holdDir = 0; st.slipV = 0; st.freddo = 9; st.driftT = 0; st.center = 0; st.air = false; st.trick = 0; st.tricked = false; st.rampY = 0; st.spin = 0; st.glide = false;
 const ST0 = { ...st };
 const DRIFT_COLS = [null, 0x4fb2ff, 0xff9a1f, 0xd45bff];
 const DRIFT_T = [3, 6, 9]; // seconds of drifting for blue, orange and purple sparks (3 s each; moving the finger while drifting fills them faster)
@@ -194,12 +198,9 @@ const glider = makeGlider(); car.add(glider); meta.applyGlider(); meta.applyBudd
 const gliderShow = () => phase === 'menu' && $('start').dataset.screen === 'garage' && meta.garageTab() === 'glider'; // tried on in the garage
 const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
 function startDrift(dir) {
-  st.drift = 1; tp.wasDrift = true; st.dDir = dir; st.charge = st.presaT; st.driftT = 0; st.center = 0; st.presa = 0; st.presaT = 0; st.dIn = 0.2; // the time spent winning the grip counts for the turbo
-  // the tyres let go: the tail steps out at once and the kart is thrown towards the inside
-  st.hopV = 1.9; st.hopY = 0.001; st.slipV = (st.slipV || 0) + dir * 2.4; st.uv += dir * 2.2; buzz(28); st.stacco = 0.3;
-  if (tp.id !== null) { const dr = tpRange() * 0.65 * 0.62, dx = tp.x - tp.x0; if (Math.abs(dx) > dr) tp.x0 = tp.x - Math.sign(dx) * dr; tpSteer(); } // a hard push is needed only to start: from here the finger has room both ways
-  beep(220, 520, 0.09, 0.04, 'square');
-  for (const w of wheels) if (!w.front) { const wp = new THREE.Vector3(w.x, 0.1, w.z).applyMatrix4(car.matrixWorld); for (let k = 0; k < 7; k++) emit(wp, new THREE.Vector3((Math.random() - .5) * 3, 0.6 + Math.random() * 1.2, (Math.random() - .5) * 3).addScaledVector(left, -dir * 3).addScaledVector(fwd, st.v * 0.35), 0xf2f0ec, 1.5, 1.0, false, -0.3, 'fumo'); }
+  st.drift = 1; tp.wasDrift = true; st.dDir = dir; st.charge = 0; st.driftT = 0; st.center = 0; st.presa = 0; st.holdT = 0; st.dIn = 0;
+  st.hopV = 2.4; st.hopY = 0.001; buzz(16);
+  beep(220, 520, 0.09, 0.045, 'square');
 }
 function endDrift() {
   const lvl = driftLevel(st.charge);
@@ -208,7 +209,7 @@ function endDrift() {
     flash(['', 'Mini-turbo!', 'Super turbo!', 'Ultra turbo!'][lvl], ['', '#7cc8ff', '#ffb347', '#e08bff'][lvl]); beep(300, 900 + lvl * 150, 0.35, 0.08, 'sawtooth'); cheerT = 1.4;
     for (const w of wheels) if (!w.front) { const wp = new THREE.Vector3(w.x, 0.2, w.z).applyMatrix4(car.matrixWorld); for (let k = 0; k < 10; k++) emit(wp, new THREE.Vector3((Math.random() - .5) * 5, 1 + Math.random() * 3, (Math.random() - .5) * 5), DRIFT_COLS[lvl], 0.5, 0.5, true, 6, true); }
   }
-  st.drift = 0; st.dDir = 0; st.charge = 0; st.center = 0; st.presa = 0; st.presaT = 0; st.freddo = 0;
+  st.drift = 0; st.dDir = 0; st.charge = 0; st.center = 0; st.presa = 0; st.holdT = 0; st.freddo = 0;
 }
 // ---- turbo jumps: fly off the ramp, tap (or swipe) in the air for a trick, land for a boost ----
 let volaV = 0; const tv2V = new THREE.Vector3();
@@ -237,7 +238,6 @@ function land() {
   if (st.crest) { st.crest = false; const tk = st.tricked; st.tricked = false; if (!tk) { st.shake = Math.max(st.shake || 0, 0.12); return; } // a plain hop over a crest: no reward
     st.boost = Math.max(st.boost, 0.9); boostKick = 1; flash('Acrobazia turbo!', '#ffb347'); beep(250, 1000, 0.3, 0.07, 'sawtooth'); cheerT = 1.2; return; }
   if (st.glide) { st.glide = false; meta.ev('glide'); st.boost = Math.max(st.boost, 0.9); boostKick = 1; flash('Atterraggio!', '#5fe1ff'); beep(250, 800, 0.3, 0.07, 'sawtooth'); for (let k = 0; k < 16; k++) { const a = k / 16 * 6.28; emit(carW.clone().add(new THREE.Vector3(0, 0.2, 0)), new THREE.Vector3(Math.cos(a) * 5, 0.8 + Math.random(), Math.sin(a) * 5), 0xfff2d0, 0.9, 0.5, false, 2); } return; }
-  if (st.drift) { st.slipV += st.dDir * 1.6; st.stacco = 0.2; } // the slide goes on, with a jolt
   meta.ev('jump'); const b = st.tricked ? 1.6 : 0.9; st.boost = Math.max(st.boost, b); st.v = Math.max(st.v, st.tricked ? 46 : 41);
   flash(st.tricked ? 'Super salto turbo!' : 'Salto turbo!', st.tricked ? '#ff9a1f' : '#7cc8ff'); beep(250, 1000, 0.35, 0.08, 'sawtooth'); cheerT = 1.4;
   for (let k = 0; k < 16; k++) { const a = k / 16 * 6.28; emit(carW.clone().add(new THREE.Vector3(0, 0.2, 0)), new THREE.Vector3(Math.cos(a) * 5, 0.8 + Math.random(), Math.sin(a) * 5), 0xfff2d0, 0.9, 0.5, false, 2); }
@@ -322,12 +322,11 @@ function splash(p) { for (let i = 0; i < 12; i++) emit(tv.set(p.x + (Math.random
 const tp = { id: null, x0: 0, y0: 0, x: 0, y: 0, t0: 0, steer: 0, pitch: 0, drift: false, swiped: false };
 // a second finger (while the first one steers or drifts) uses the item: tap = straight ahead, slide = aim left/right, slide down = throw backwards
 const tp2 = { id: null, x0: 0, y0: 0 };
-const tpRange = () => clamp(innerWidth * 0.24, 90, 210); // about a thumb's sweep for full lock
+const tpRange = () => DER === 'morbida' ? Math.min(innerWidth, 900) * 0.22 : clamp(innerWidth * 0.24, 90, 210); // about a thumb's sweep for full lock
 function tpSteer() {
-  const range = tpRange(), dz = 7; let dx = tp.x - tp.x0;
-  if (st.drift) { const dr = range * 0.65; dx = clamp(dx, -dr, dr) * range / dr; } // while sliding a smaller movement is enough; the start point stays put, so the same finger spot always means the same line
-  else if (dx > range) { tp.x0 = tp.x - range; dx = range; } else if (dx < -range) { tp.x0 = tp.x + range; dx = -range; }
-  const m = Math.max(0, Math.abs(dx) - dz) / (range - dz); tp.steer = -Math.sign(dx) * Math.pow(m, 1.25); // quick, proportional: the further the finger slides, the harder the turn
+  const range = tpRange(), full = st.drift && DER === 'arco' ? range * 0.85 : range, dz = DER === 'morbida' ? 12 : 7; let dx = tp.x - tp.x0;
+  if (dx > full) { tp.x0 = tp.x - full; dx = full; } else if (dx < -full) { tp.x0 = tp.x + full; dx = -full; } // past the end the start point follows, so coming back answers at once
+  const m = Math.max(0, Math.abs(dx) - dz) / (full - dz); tp.steer = -Math.sign(dx) * Math.pow(m, DER === 'morbida' ? 1.6 : 1.25); // proportional: the further the finger slides, the harder the turn
 }
 renderer.domElement.addEventListener('pointerdown', e => { if (st.air) doTrick(); if (phase === 'race' && tp.id !== null && tp2.id === null && e.pointerId !== tp.id) { Object.assign(tp2, { id: e.pointerId, x0: e.clientX, y0: e.clientY }); return; } if ((phase !== 'race' && phase !== 'count') || tp.id !== null) return; Object.assign(tp, { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, x0s: e.clientX, t0: performance.now(), steer: 0, pitch: 0, drift: false, swiped: false }); });
 addEventListener('pointermove', e => {
@@ -1211,26 +1210,24 @@ function frame(now) {
   const lf = keys.ArrowLeft || keys.KeyA, rt = keys.ArrowRight || keys.KeyD;
   const held = tp.id !== null && !tp.swiped, keyDrift = keys.Space || keys.ShiftLeft || keys.ShiftRight || keys.KeyZ;
   const steerIn = racing ? clamp((lf ? 1 : 0) - (rt ? 1 : 0) + tp.steer, -1, 1) : 0;
-  st.steer = lerp(st.steer, steerIn, 1 - Math.exp(-dt * (st.drift ? 22 : steerIn * st.steer < 0 || !steerIn ? 16 : 11))); // snappy response, even faster when re-centring or switching side
+  const MORB = DER === 'morbida';
+  st.steer = lerp(st.steer, steerIn, 1 - Math.exp(-dt * (MORB ? 5 : st.drift ? 28 : steerIn * st.steer < 0 || !steerIn ? 16 : 11))); // snappy response, even faster when re-centring or switching side
   // manual mode: off the asphalt the car slows down (grass a little, deep sand and rocks a lot)
   const offD = manual && !st.air && !st.fly ? Math.abs(st.u) - ROAD_HW : -1, offroad = offD > 0.1;
-  // ---- drift: the tyres hold, then let go, then slide (like a real tyre: about half a second of effort, then a third less grip) ----
-  // 1. grip: finger pushed to one side = the kart leans on its tyres and resists, the bend pushes it wide. The harder the push, the sooner it gives.
-  // 2. let go: the tail steps out, with a small hop.
-  // 3. slide: little effort is needed now. Finger further in = tighter, eased off = wider, swung = charges faster. The side never flips;
-  //    lifting the finger gives the mini-turbo and the tyres bite again. A new drift right after another starts sooner (warm tyres).
-  st.freddo += dt; st.stacco = Math.max(0, st.stacco - dt);
+  // ---- drift ----
+  // finger down + slide to one side = the kart hops and starts to drift that way, smoothly.
+  // The kart then really turns: it describes an arc and the view turns with it. At first the tyres still hold and it runs a little wide;
+  // in about half a second they give and turning gets easy. Finger further in = tighter, back = wider. The side never flips;
+  // lifting the finger gives the mini-turbo. Jumps and crests do not break it.
+  st.freddo += dt;
   if (st.drift) {
     st.driftT += dt;
-    if (!racing || st.glide || (!held && !keyDrift)) endDrift(); // jumps and crests do not break it
+    if (!racing || st.glide || (!held && !keyDrift)) endDrift();
   }
   if (!st.drift) {
-    const push = Math.abs(steerIn), dir = Math.sign(steerIn), want = racing && st.v > 8 && !st.air && (held && push > 0.34 || keyDrift && push > 0.2);
-    if (want && (st.holdDir === dir || st.presa < 0.05)) {
-      st.holdDir = dir; const need = lerp(0.52, 0.27, clamp((push - 0.34) / 0.5, 0, 1)) * (st.freddo < 0.8 ? 0.6 : 1); st.presa += dt / need; st.presaT += dt;
-      st.tic = (st.tic || 0) - dt; if (st.tic <= 0) { st.tic = 0.075; buzz(4 + 9 * st.presa); }
-      if (st.presa >= 1) startDrift(dir);
-    } else { st.presa = Math.max(0, st.presa - dt * 5); if (!st.presa) st.presaT = 0; }
+    const push = Math.abs(steerIn), dir = Math.sign(steerIn), want = racing && held && push > 0.3 && st.v > 8 && !st.air;
+    if (want) { if (st.holdDir === dir) st.holdT += dt; else { st.holdDir = dir; st.holdT = 0; } } else if (!held) { st.holdT = 0; st.holdDir = 0; } else st.holdT = Math.max(0, st.holdT - dt);
+    if (racing && st.v > 8 && !st.air && (st.holdT > (MORB ? 0.12 : 0.07) || (keyDrift && push > 0.2))) startDrift(dir);
   }
   // ---- speed ----
   let maxV = 38 * Math.min(1.12, 1 + st.seeds * 0.002);
@@ -1241,7 +1238,6 @@ function frame(now) {
   if (offroad && phase === 'race') maxV = st.boost > 0 ? Math.min(maxV, 40) : offD > 2.5 ? 8 : 17;
   if (gas) st.v += (st.boost > 0 ? 34 + 20 * boostKick : 15) * dt * clamp(1 - st.v / maxV, -1.5, 1);
   boostKick = Math.max(0, boostKick - dt * 1.5);
-  if (st.presa > 0 && st.boost <= 0) st.v -= 5 * st.presa * dt; // tyres at their limit scrub a little speed
   if (st.v > maxV) st.v = lerp(st.v, maxV, dt * (offroad ? 2.6 : 1.5));
   if (st.stalled) st.v = Math.max(0, st.v - 25 * dt);
   if (phase === 'finish') st.v = VOLO() ? (volFell ? st.v : volRes && volRes.inNest && st.s < volRS ? Math.min(st.v, Math.sqrt(2 * 14 * Math.max(0, volRS - st.s))) : Math.max(0, st.v - 30 * dt)) : Math.min(st.v, Math.sqrt(2 * 11 * Math.max(0, sGoal + 58 - st.s)));
@@ -1250,31 +1246,33 @@ function frame(now) {
   const HW = ROAD_HW - 1.2;
   let uVel, slipTo = 0;
   if (st.drift) {
-    // the finger moves the kart sideways (with the momentum of a sliding body), it does not flip it
-    // the kart is tied to the finger: back where the push began = it slides straight along the road, further in = tighter, further out = wider
-    const a = clamp(st.steer * st.dDir, -1, 1), t = clamp((a + 0.55) / 1.4, 0, 1); // 0 = full outside, 1 = full inside
-    st.dIn = lerp(st.dIn || 0, t * 2 - 1, 1 - Math.exp(-dt * 20));
-    const k = (st.dIn + 1) / 2;
-    uVel = st.dDir * (-4.6 + 14.4 * Math.pow(k, 1.1)) * clamp(st.v / 15, 0, 1); slipTo = st.dDir * (0.22 + 0.55 * k); // the kart angles more as you tighten
+    if (MORB) { const ease = sstep(0, 0.45, st.driftT); uVel = (st.steer * 6.8 * (0.35 + 0.65 * ease) + st.dDir * 1.6 * ease) * clamp(st.v / 15, 0, 1); slipTo = st.dDir * 0.5 * ease; }
+    else { // where the arc tends to: finger back at its start = almost along the road, further in = tighter, further out = wide
+      const a = clamp(st.steer * st.dDir, -1, 1); st.dIn = lerp(st.dIn || 0, a, 1 - Math.exp(-dt * 26)); const f = st.dIn, inn = Math.max(0, f);
+      st.presa = sstep(0.05, 0.8, st.driftT * (0.8 + 0.5 * inn)); // how much the tyres have given
+      uVel = st.dDir * (1.2 + (f > 0 ? 11.4 * Math.pow(f, 1.2) : 6.4 * f)) * clamp(st.v / 15, 0, 1); slipTo = st.dDir * (0.36 + 0.24 * inn + 0.12 * Math.min(0, f)); }
     const lv0 = driftLevel(st.charge);
     const wig = Math.min(3, Math.abs(st.steer - (st.lastSteer ?? st.steer)) / Math.max(dt, 1e-3)); // how much the finger is working the drift
     st.wigK = lerp(st.wigK || 0, Math.min(0.6, wig * 0.3), 1 - Math.exp(-dt * 4));
     st.charge += dt * (1 + st.wigK) * (meta.mod('drift') ? 2 : 1);
     const lv1 = driftLevel(st.charge);
     if (lv1 > lv0) { buzz(30); beep([0, 1200, 1500, 1800][lv1], [0, 1500, 1900, 2300][lv1], 0.12, 0.05, 'triangle'); sparkBurst = 0.25; }
-  } else { // while the tyres still hold they give only so much: pushing harder does not turn more, it loads them
-    const cap = lerp(12, 5.2, sstep(0, 0.3, st.presa)); uVel = clamp(st.steer * 12, -cap, cap) * clamp(st.v / 15, 0, 1); slipTo = st.holdDir * 0.09 * st.presa; }
-  // the tail swings like a weight on a spring: it overshoots a little when it lets go and when the tyres bite again
-  { const w = st.drift ? 13 : 12, z = st.drift ? 0.62 : 0.55, n = Math.max(1, Math.ceil(dt / 0.012)), h = dt / n; for (let i = 0; i < n; i++) { st.slipV += ((slipTo - st.slip) * w * w - 2 * z * w * st.slipV) * h; st.slip = clamp(st.slip + st.slipV * h, -0.95, 0.95); } }
+  } else { uVel = st.steer * (MORB ? 10.5 : 12) * clamp(st.v / 15, 0, 1); st.presa = 0; }
+  if (MORB) { st.slip = lerp(st.slip, slipTo, 1 - Math.exp(-dt * (st.drift ? 5 : 6))); st.slipV = 0; }
+  else { const w = st.drift ? 8.5 : 8, n = Math.max(1, Math.ceil(dt / 0.012)), h = dt / n; for (let i = 0; i < n; i++) { st.slipV += ((slipTo - st.slip) * w * w - 2 * 0.95 * w * st.slipV) * h; st.slip += st.slipV * h; } } // the tail swings out and back like a weight, without jerks
   st.lastSteer = st.steer;
   if (racing && !st.air) {
     // curves push the car outwards (gently in auto mode, fully in manual); drifting into the curve cancels most of it
     pathAt(st.s + 4, tmpA); pathAt(st.s - 4, tmpB); const curv = (tmpA.h - tmpB.h) / 8, into = st.drift && Math.sign(curv) === st.dDir;
-    uVel += -curv * st.v * st.v * (manual ? 0.42 : 0.2) * (into ? 0.15 : st.drift ? 0.45 : 1 + 0.9 * st.presa); // while the tyres still hold, the bend pushes hardest
+    uVel += -curv * st.v * st.v * (manual ? 0.42 : 0.2) * (MORB ? (into ? 0.25 : 1) : into ? lerp(0.75, 0.12, st.presa) : st.drift ? 0.45 : 1); // until the tyres give, the bend still pushes the kart wide
     if (manual && st.stalled) uVel = st.steer * 4;
   }
   if (phase === 'finish') uVel = VOLO() ? (volRes && volRes.inNest ? -st.u * 1.5 : 0) : (8 - st.u) * 1.2;
-  st.uv = lerp(st.uv, uVel, 1 - Math.exp(-dt * (st.drift ? 10 : 11))); // sliding has momentum
+  const arco = !MORB && phase === 'race' && !st.fly && (st.drift || st.freddo < 0.6);
+  if (arco) { // a real turn: the direction of travel changes gradually (that is the arc), slowly while the tyres hold, quickly once they slide
+    const A = st.drift ? lerp(10, 48, st.presa) : 26; st.uv += clamp((uVel - st.uv) * (st.drift ? lerp(5, 12, st.presa) : 6), -A, A) * dt;
+    if (!manual && st.uv * st.u > 0) { const m = Math.sqrt(30 * Math.max(0, HW - Math.abs(st.u))); st.uv = clamp(st.uv, -m, m); } // smart steering: it straightens up in time along the edge
+  } else st.uv = lerp(st.uv, uVel, 1 - Math.exp(-dt * (MORB ? (st.drift ? 6 : 8) : 11)));
   if (st.fly) st.u = clamp(st.u + st.uv * 1.45 * dt, -46, 46); else if (!manual || phase !== 'race') {
     if (st.uv * st.u > 0) st.uv *= 1 - sstep(HW - 0.9, HW, Math.abs(st.u)); // ease off before the edge, never hit it
     st.u = clamp(st.u + st.uv * dt, -HW, HW);
@@ -1292,7 +1290,7 @@ function frame(now) {
   }
   st.s += st.v * dt; st.dist += st.v * dt;
   pathAt(st.s, tmp); const roadH = tmp.h, wp0 = worldAt(st.s, st.u); st.x = wp0.x; st.z = wp0.z;
-  st.yawOff = lerp(st.yawOff || 0, st.drift ? 0 : Math.atan2(st.uv, Math.max(st.v, 4)) * 0.8, 1 - Math.exp(-dt * 6));
+  st.yawOff = lerp(st.yawOff || 0, st.drift && MORB ? 0 : Math.atan2(st.uv, Math.max(st.v, 4)) * (arco ? 1 : 0.8), 1 - Math.exp(-dt * (arco ? 12 : 6))); // the kart points where it is going
   st.h = roadH + st.yawOff;
   fwd.set(Math.sin(st.h), 0, Math.cos(st.h));
   // ---- height, hop, attitude ----
@@ -1330,7 +1328,7 @@ function frame(now) {
   car.rotation.set(st.glide ? -0.06 - (st.glidePitch || 0) * 0.22 + Math.sin(T * 1.7) * 0.03 : st.air ? clamp(-st.hopV * 0.025, -0.3, 0.3) : pitch + rampP, st.h + st.slip + spin, st.glide ? -st.steer * 0.28 + Math.sin(T * 1.3) * 0.04 : 0, 'YXZ');
   updateVolFall(dt);
   { const gk = glider.userData.k = lerp(glider.userData.k || 0, (st.glide && !st.fly) || gliderShow() ? 1 : 0, 1 - Math.exp(-dt * (st.glide ? 5 : 9))); glider.visible = gk > 0.02; glider.scale.set(gk, gk, gk); glider.userData.wing.rotation.z = Math.sin(T * 2.1) * 0.04; if (st.glide && !st.fly && Math.random() < 0.3) for (const sx of [-1, 1]) emit(glider.localToWorld(new THREE.Vector3(sx * 3.7, 0, -0.4)), fwd.clone().multiplyScalar(st.v * 0.9), 0xffffff, 0.35, 0.5, true, 0); }
-  body.rotation.z = lerp(body.rotation.z, clamp(roll - (st.drift ? 0 : st.steer * 0.03 * Math.min(1, st.v / 20)) - st.holdDir * st.presa * 0.06 - st.slip * 0.12, -LEAN_MAX, LEAN_MAX), Math.min(1, dt * 4)); // never enough to touch the wheels
+  body.rotation.z = lerp(body.rotation.z, clamp(roll - (st.drift ? 0 : st.steer * 0.03 * Math.min(1, st.v / 20)) - st.slip * 0.12, -LEAN_MAX, LEAN_MAX), Math.min(1, dt * 4)); // never enough to touch the wheels
     for (const w of wheels) { w.w.rotation.x += st.v * dt / 0.36; if (w.front) w.piv.rotation.y = clamp(st.drift ? -st.slip * 0.7 : st.steer * 0.4 - st.slip * 0.6, -STEER_MAX, STEER_MAX); }
   st.wheelA = lerp(st.wheelA, st.drift ? st.slip * 1.6 : st.steer * 1.4 + st.slip * 1.2, dt * 8);
   steeringWheel.rotation.set(-0.5, 0, st.wheelA, 'XYZ'); kartTick(dt, T, frenzyT > 0); buddyTick(dt, T, st.v, st.steer, phase !== 'menu' && (st.air || st.glide || cheerT > 0));
@@ -1342,8 +1340,8 @@ function frame(now) {
     const wp = new THREE.Vector3(w.x, 0.05, w.z).applyMatrix4(car.matrixWorld);
     if (lvl) for (let k = 0; k < (isMobile ? 2 : 3) + (sparkBurst > 0 ? 4 : 0); k++) emit(wp, new THREE.Vector3((Math.random() - .5) * 2.6, 1 + Math.random() * 2.6, (Math.random() - .5) * 2.6).addScaledVector(fwd, -2).addScaledVector(left, -st.dDir * 1.5), DRIFT_COLS[lvl], 0.36 + lvl * 0.08, 0.32, true, 9, k === 0);
     
-    const fuma = !st.hopY && (st.drift ? 0.85 : st.presa > 0.3 ? st.presa * 0.5 : 0); // a wisp while the tyres hold, a trail while they slide
-    if (fuma && !offroad && !underwater && Math.random() < fuma) emit(wp, new THREE.Vector3((Math.random() - .5) * 1.2, 0.3 + Math.random() * 0.5, (Math.random() - .5) * 1.2).addScaledVector(fwd, st.v * 0.3).addScaledVector(left, -(st.dDir || st.holdDir) * 1.4), 0xf0eee9, st.drift ? 1.15 : 0.8, 0.9, false, -0.25, 'fumo');
+    const fuma = !st.hopY && st.drift ? MORB ? 0.6 : 0.3 + 0.55 * st.presa : 0; // a wisp while the tyres hold, a trail while they slide
+    if (fuma && !offroad && !underwater && Math.random() < fuma) emit(wp, new THREE.Vector3((Math.random() - .5) * 1.2, 0.3 + Math.random() * 0.5, (Math.random() - .5) * 1.2).addScaledVector(fwd, st.v * 0.3).addScaledVector(left, -st.dDir * 1.4), 0xf0eee9, 1.15, 0.9, false, -0.25, 'fumo');
     if (offroad && st.v > 8 && Math.random() < 0.5) emit(wp, new THREE.Vector3(Math.random() - .5, 0.6 + Math.random(), Math.random() - .5).addScaledVector(fwd, -1), 0xd9c9a0, 0.9, 0.9, false, -0.5);
   }
   for (const f of flames) { const s = st.boost > 0 || frenzyT > 0 ? 1 + Math.random() * 0.4 : 0.001; f.scale.set(s, s, s * (1.2 + Math.random() * 0.6)); }
@@ -1486,7 +1484,7 @@ function frame(now) {
   // ---- camera ----
   const loc = (x, y, z, out) => out.copy(carW).addScaledVector(left, x).addScaledVector(fwd, z).add(tv.set(0, y, 0));
   let stiff = 6;
-  camYaw = lerp(camYaw, st.h + st.slip * 0.35, 1 - Math.exp(-dt * 3));
+  camYaw = lerp(camYaw, st.h + st.slip * (DER === 'arco' ? 0.28 : 0.35), 1 - Math.exp(-dt * (DER === 'arco' ? 4.5 : 3))); // the view turns with the kart
   if (phase === 'finish' && VOLO() && volFell) { camTarget.copy(camPos); lookTarget.copy(carW); stiff = 3; }
   else if (phase === 'finish' && VOLO() && volNest) { const c = volNest.position; let fx = c.x, fz = c.z, R0 = 19; if (vf) { const m = vf.people[0].p.P.position; const dd = Math.hypot(m.x - c.x, m.z - c.z); fx = lerp(c.x, m.x, 0.3); fz = lerp(c.z, m.z, 0.3); R0 = Math.max(19, dd * 0.9 + 10); if (vf.hatch0 !== undefined) R0 = lerp(R0, 16, sstep(vf.hatch0, vf.hatch0 + 2, finishT)); } const a = (Math.hypot(carW.x - c.x, carW.z - c.z) > 3 ? Math.atan2(carW.x - c.x, carW.z - c.z) : st.h + Math.PI) + 0.55 + 0.35 * Math.sin(finishT * 0.3); camTarget.set(fx + Math.sin(a) * R0, c.y + 7 + R0 * 0.2, fz + Math.cos(a) * R0); lookTarget.set(fx, c.y + 2.8, fz); stiff = 1.6; }
   else if (phase === 'finish') { const c = worldAt(sGoal + 40, -13); camTarget.set(c.x, roadY(sGoal + 40) + 6.5, c.z); if (finishT < 2.5) { loc(-5, 3.5, -8, camTarget); } if (fin && fin.kind === 'sad' && fin.verdict && finishT - fin.vT > 3) { const c2 = worldAt(st.s + 5, st.u - 4); camTarget.set(c2.x, st.y + 2.6, c2.z); } lookTarget.copy(carW).add(tv.set(0, 1.5, 0)); if (nestW) { const nb = nest.userData.base.clone().add(tv.set(0, 7, 0)); lookTarget.lerp(nb, sstep(0.5, 3, finishT) * 0.7 * (fin && fin.kind === 'sad' && fin.verdict ? 1 - sstep(2.5, 4.5, finishT - fin.vT) : 1)); }
@@ -1548,9 +1546,9 @@ function frame(now) {
   for (const c of clouds) c.position.set(camera.position.x + c.userData.x, c.userData.y, camera.position.z + c.userData.z);
   sun.position.copy(carW).addScaledVector(sunDir, 150); sun.target.position.copy(carW).addScaledVector(fwd, 15); sun.target.updateMatrixWorld();
   if (intorno && intorno.visible) intorno.userData.tick(T); waterU.uTime.value = T; waterU.uCam.value.copy(camera.position); swayU.uTime.value = T; timeU.value = T; luceNido.value = lerp(luceNido.value, phase === 'finish' ? 0.34 : 0.03, 1 - Math.exp(-dt * 1.5)); aheadTick(camera.position, st.s, dayK, innerHeight * renderer.getPixelRatio()); waterU.uPk.value.x = ahead.position.x; waterU.uPk.value.y = ahead.position.z; /* the volcano mirrored in the sea */ flyFx(dt); trailTick(); airTick(camera.position, innerHeight * renderer.getPixelRatio()); carU.value.set(st.s, st.u, st.air ? 0 : 1);
-  if (eng && soundOn) { const f = 40 + Math.abs(st.v) * 2.6 + (st.boost > 0 ? 25 : 0) + (phase === 'count' && holdingStart() ? 55 + 15 * Math.sin(T * 30) : 0); eng.o1.frequency.value = f; eng.o2.frequency.value = f * 0.5; eng.lp.frequency.value = 300 + Math.abs(st.v) * 20; // the tyres are heard: a thin whine that climbs while they hold, a screech when they let go, a lower hiss that follows the angle while sliding
-    const terra = !st.air && !st.glide && st.hopY < 0.3, q = Math.abs(st.slip); eng.sg.gain.value = lerp(eng.sg.gain.value, !terra ? 0 : st.drift ? 0.045 + 0.16 * st.stacco + 0.02 * Math.min(1, st.wigK || 0) : st.presa > 0 ? 0.055 * st.presa * st.presa : 0, 1 - Math.exp(-dt * 14));
-    eng.bp.frequency.value = lerp(eng.bp.frequency.value, st.drift ? 1500 + 900 * q + 1500 * st.stacco : 1700 + 1300 * st.presa, 1 - Math.exp(-dt * 16)); eng.bp.Q.value = st.drift ? 7 : 14; }
+  if (eng && soundOn) { const f = 40 + Math.abs(st.v) * 2.6 + (st.boost > 0 ? 25 : 0) + (phase === 'count' && holdingStart() ? 55 + 15 * Math.sin(T * 30) : 0); eng.o1.frequency.value = f; eng.o2.frequency.value = f * 0.5; eng.lp.frequency.value = 300 + Math.abs(st.v) * 20; // the tyres are heard: a thin whine while they still hold, then a lower hiss that follows the angle
+    const terra = !st.air && !st.glide && st.hopY < 0.3; eng.sg.gain.value = lerp(eng.sg.gain.value, terra && st.drift ? 0.035 + 0.02 * st.presa + 0.02 * Math.min(1, st.wigK || 0) : 0, 1 - Math.exp(-dt * 10));
+    eng.bp.frequency.value = lerp(eng.bp.frequency.value, 1500 + 900 * Math.abs(st.slip) + 1000 * (1 - st.presa), 1 - Math.exp(-dt * 10)); }
   hudT($('spd').firstChild, 'nodeValue', Math.round(Math.abs(st.v) * 3.6));
   if (sGoal) {
     const left = Math.max(0, sGoal - st.s), k = clamp(1 - left / goalLen, 0, 1);

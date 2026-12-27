@@ -485,8 +485,10 @@ export function* buildChunkSteps(ci, extras) {
     // turbo jump ramp across the whole road, with a line of millet in the air that only a jump can reach
     // Visita Roma copies Rome Avanti: a glide at the gates of Villa Borghese and one over the Fontana di Trevi
     const glideHere = THEME === 'roma' ? (ci === 11 || ci === 18) : ci % 15 === 3, afterGlide = THEME === 'roma' ? (ci === 12 || ci === 19) : ci % 15 === 4;
+    // turbo jumps only where the road is flat from the ramp to well past the landing: never on a hill or a slope
+    const flatSpan = (a, b) => { for (let x = a; x <= b; x += 10) if (!flatAt(x) || Math.abs(roadY(x + 10) - roadY(x - 10)) > 1.1) return false; return true; };
     const inVoid = chasmK(S0, 40) > 0 || chasmK(S0 + 160, 40) > 0 || chasmK(S0 + 80, 40) > 0;
-    if (inVoid) { } else if ((glideHere && flatAt(S0 + 110)) || (ci > 2 && ci % 3 === 1 && !afterGlide && flatAt(S0 + 100) && flatAt(S0 + 140))) {
+    if (inVoid) { } else if ((glideHere && flatAt(S0 + 110)) || (ci > 2 && ci % 3 === 1 && !afterGlide && flatSpan(S0 + 90, S0 + 210))) {
       const glide = glideHere, s = S0 + 100 + r() * 30, L = glide ? 11 : extras.RAMP.L, H = glide ? 2.0 : extras.RAMP.H; pathAt(s, extras.tmp); const p = worldAt(s, 0);
       const m = extras.makeRamp(extras.RAMP.W, L, H, glide); m.position.set(p.x, roadY(s) - 0.02, p.z); m.rotation.y = extras.tmp.h; grp.add(m);
       grp.userData.items.push({ kind: 'ramp', m, s, u: 0, L, H, W: extras.RAMP.W, glide });
@@ -499,7 +501,7 @@ export function* buildChunkSteps(ci, extras) {
         const vy = 7 + 38 * 0.12, v = 38; for (let j = 1; j <= 6; j++) { const t = j * 0.17, sj = s + L + v * t, h = H + vy * t - 10 * t * t + 0.4; if (h < 1.6) break; const mm = extras.makeMillet(); const pj = worldAt(sj, 0); mm.position.set(pj.x, roadY(sj) + h, pj.z); grp.add(mm); grp.userData.items.push({ kind: 'millet', m: mm, s: sj, u: 0, air: h }); }
       }
     }
-    else if (ci > 2 && r() < 0.75 && !afterGlide && flatAt(S0 + 105) && flatAt(S0 + 150)) {
+    else if (ci > 2 && r() < 0.75 && !afterGlide && flatSpan(S0 + 95, S0 + 200)) {
       // a narrow side ramp on one lane
       const s = S0 + 105 + r() * 30, u = pick([-5.8, 5.8]), W = 5, L = extras.RAMP.L * 0.8, H = extras.RAMP.H * 0.9; pathAt(s, extras.tmp); const p = worldAt(s, u);
       const m = extras.makeRamp(W, L, H); m.position.set(p.x, roadY(s) - 0.02, p.z); m.rotation.y = extras.tmp.h; grp.add(m);

@@ -202,7 +202,7 @@ function endDrift() {
 }
 // ---- turbo jumps: fly off the ramp, tap (or swipe) in the air for a trick, land for a boost ----
 function launch(it) {
-  if (st.drift) endDrift();
+  if (st.drift && it && it.glide) endDrift(); // a turbo jump keeps the drift going (same side, same charge); only the hang glider ends it
   st.air = true; st.flare = 0; st.tricked = false; st.hopY = st.rampY; st.rampY = 0;
   if (it.glide) { st.glide = true; st.glideUp = false; st.hopV = 13; tp.y0 = tp.y; st.v = Math.max(st.v, 36); beep(300, 700, 0.6, 0.06, 'triangle'); setTimeout(() => beep(700, 1100, 0.4, 0.05, 'sine'), 300); cheerT = 2; flash('Planata!', '#5fe1ff'); return; }
   st.hopV = 7 + Math.max(st.v, 20) * 0.12;
@@ -1148,7 +1148,7 @@ function frame(now) {
   if (st.drift) {
     st.driftT += dt;
     // the direction chosen at the start stays until the finger is lifted: moving the finger only slides the kart across the road
-    if (!racing || st.air || (!held && !keyDrift)) endDrift();
+    if (!racing || st.glide || (!held && !keyDrift)) endDrift(); // jumps and crests do not break it
   }
   if (!st.drift) {
     const want = racing && held && Math.abs(steerIn) > 0.3 && st.v > 8 && !st.air;
@@ -1222,9 +1222,11 @@ function frame(now) {
   // ---- height, hop, attitude ----
   const overGap = chasmK(st.s) > 0, gy = overGap ? roadY(st.s) + 0.02 : groundAt(st.s, st.u);
   if (overGap && !st.air && phase !== 'menu' && volFallT < 0) launch({ clear: Math.floor(st.s / 160) * 160 + CHASM.off + CHASM.len + 6 }); // never fall in
+  // no turbo jumps on the hills (asked by the player): the kart stays on the road over every crest
+  const CREST_JUMPS = false;
   // kart-style crest jumps: when the road drops away faster than gravity can follow, the kart takes off (tap = trick + turbo)
   { const vr = (roadY(st.s + 1.5) - roadY(st.s - 1.5)) / 3 * st.v, dvr = st.vrPrev === undefined ? 0 : vr - st.vrPrev; st.vrPrev = vr;
-    if (phase === 'race' && !st.air && !st.glide && st.hopY === 0 && !overGap && dt > 0 && dvr / dt < -16) { st.air = true; st.crest = true; st.tricked = false; st.hopV = 0; st.hopY = 0.001; }
+    if (CREST_JUMPS && phase === 'race' && !st.air && !st.glide && st.hopY === 0 && !overGap && dt > 0 && dvr / dt < -16) { st.air = true; st.crest = true; st.tricked = false; st.hopV = 0; st.hopY = 0.001; }
     if (st.crest && st.air) st.hopV = Math.min(9, st.hopV - dvr); }
   // tunnels: a glide dives before the mouth and nothing flies through the vault
   if (st.glide && inTunnel(st.s + 45)) { st.glideUp = true; st.glidePitch = -1; st.hopV = Math.min(st.hopV, -7); }

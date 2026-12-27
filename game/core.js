@@ -67,23 +67,37 @@ function romaK(s) { s = rw(s); let k = 0;
 // the highways (strade.js): long sweeping bends, an even road, no hills and no gaps
 export const isStrada = () => ['citta', 'deserto', 'neve', 'vulcano', 'faro', 'isola'].includes(THEME);
 const stradaK = s => { const p = GIRO ? 1.9 : { citta: 0, deserto: 2.4, neve: 4.1, vulcano: 1.3, faro: 0.7, isola: 3.3 }[THEME]; return sstep(20, 160, s) * (0.0034 * Math.sin(s * 0.0043 + p) + 0.0046 * Math.sin(s * 0.0117 + 1.1 + p) + 0.0032 * Math.sin(s * 0.0205 + p)); };
-const stradaY = s => GIRO ? tourY(s) : THEME === 'citta' ? 14 + 1.6 * Math.sin(s * 0.0031) + 0.7 * Math.sin(s * 0.0083 + 1) : THEME === 'faro' ? 17 + 2.6 * Math.sin(s * 0.0036) + 1.1 * Math.sin(s * 0.0081 + 2) : THEME === 'vulcano' ? 3.6 + 2.6 * sstep(700, 1300, s) + 0.8 * Math.sin(s * 0.0041) + 0.4 * Math.sin(s * 0.009 + 2) : THEME === 'isola' ? 3.5 + 0.7 * Math.sin(s * 0.0041) + 0.35 * Math.sin(s * 0.009 + 2) : 8 + 2.4 * Math.sin(s * 0.0032) + 1.1 * Math.sin(s * 0.0077 + 2);
+// the lagoon: here the road goes down into the sea and you drive through a palm of clear water, between banks of sand
+const WADE = [[330, 800], [1040, 1590], [1960, 2720], [3010, 3600]], WADEG = [[1390, 1950]];
+export function wadeK(s) { if (THEME !== 'isola' && !GIRO) return 0; for (const [a, b] of GIRO ? WADEG : WADE) if (s > a && s < b) return sstep(a, a + 80, s) * sstep(b, b - 80, s); return 0; }
+export const WADE_Y = -0.3;
+const stradaY = s => { const y = stradaY0(s), k = wadeK(s); return k ? lerp(y, WADE_Y, k) : y; };
+const stradaY0 = s => GIRO ? tourY(s) : THEME === 'citta' ? 14 + 1.6 * Math.sin(s * 0.0031) + 0.7 * Math.sin(s * 0.0083 + 1) : THEME === 'faro' ? 17 + 2.6 * Math.sin(s * 0.0036) + 1.1 * Math.sin(s * 0.0081 + 2) : THEME === 'vulcano' ? 3.6 + 2.6 * sstep(700, 1300, s) + 0.8 * Math.sin(s * 0.0041) + 0.4 * Math.sin(s * 0.009 + 2) : THEME === 'isola' ? 3.5 + 0.7 * Math.sin(s * 0.0041) + 0.35 * Math.sin(s * 0.009 + 2) : 8 + 2.4 * Math.sin(s * 0.0032) + 1.1 * Math.sin(s * 0.0077 + 2);
 let padS = -1e9; export function setPad(s) { padS = s; } // a level space beside the road for the nest
 export const nestK = s => sstep(padS - 70, padS - 10, s) * sstep(padS + 200, padS + 140, s);
 export const hasSea = () => THEME === 'vulcano' || THEME === 'faro' || THEME === 'isola';
-export const lavaK = s => GIRO ? sstep(1490, 1740, s) : sstep(900, 1250, s); // the volcano road starts between two beaches, then the lava takes the right side
+export const lavaK = s => GIRO ? sstep(2230, 2500, s) : sstep(900, 1250, s); // the volcano road starts between two beaches, then the lava takes the right side
 export const lavaY = s => roadY(s) - 0.95 - 12 * (1 - lavaK(s));
 export const shoreU = (s, sd) => { const q = THEME === 'isola' ? 37 + 13 * vnoise(s * 0.009, sd > 0 ? 5 : 17) : THEME === 'faro' ? 42 + 6 * vnoise(s * 0.012, 3) : 45 + 8 * vnoise(s * 0.01, 3); return sd > 0 ? lerp(q, 64, nestK(s)) : q; }; // where the sand meets the water
-function beachY(s, u, ry, n) { const a = Math.abs(u); if (a < 15.6) return ry - 0.1; const sd = Math.sign(u), sh = shoreU(s, sd), a0 = lerp(16, 49, sd > 0 ? nestK(s) : 0);
+function beachY(s, u, ry, n) { const k = wadeK(s); if (!k) return beachY0(s, u, ry, n); const a = Math.abs(u); if (a < 15.6) return ry - 0.1; const l = wadeY(s, u, a); return k >= 1 ? l : lerp(beachY0(s, u, ry, n), l, k); }
+// the bed of the lagoon slopes gently away from the lane; long banks of white sand come up here and there
+function wadeY(s, u, a) { const sd = u > 0 ? 1 : 7, b = vnoise(s * 0.0098 + sd * 31, a * 0.021 + sd * 9) + 0.3 * vnoise(s * 0.041 + sd, a * 0.06), bank = sstep(-0.04, 0.24, b) * sstep(17, 25, a) * sstep(118, 88, a);
+  return lerp(-0.42 - 0.5 * sstep(16, 34, a) - 2.5 * sstep(34, 100, a) + 0.12 * vnoise(s * 0.06, u * 0.08), 0.42 + 0.3 * vnoise(s * 0.03 + 5, a * 0.05), bank); }
+function beachY0(s, u, ry, n) { const a = Math.abs(u); if (a < 15.6) return ry - 0.1; const sd = Math.sign(u), sh = shoreU(s, sd), a0 = lerp(16, 49, sd > 0 ? nestK(s) : 0);
   if (a < sh - 5) return lerp(ry - 0.12, 0.6, sstep(a0, sh - 5, a)) + n * 0.22 * sstep(17, 22, a); return a < sh ? 0.6 * (sh - a) / 5 + n * 0.22 * (sh - a) / 5 : -Math.min(3.4, (a - sh) * 0.07); }
 export const padK = (s, m = 0) => s > padS + 14 - m && s < padS + 122 + m;
 export const pathK = s => THEME === 'roma' ? romaK(s) : isStrada() ? stradaK(s) : coastK(s);
 // underwater stretches: every 2.4 km the road dives under the sea for a while
 export let THEME = 'coast'; // 'coast' (the island coast) or 'roma' (Visita Roma)
 // 'giro' (Gran Tour) crosses all the landscapes in one race: the road is one, the landscape depends on the stretch
-export let GIRO = false; export const TOUR = [[0, 'citta', 14], [800, 'deserto', 8], [1440, 'vulcano', 4.6], [2080, 'neve', 8], [2720, 'faro', 17], [3360, 'isola', 3.6]];
+export let GIRO = false; export const TOUR = [[0, 'citta', 14], [640, 'faro', 15], [1280, 'isola', 3.6], [2080, 'vulcano', 4.6], [2880, 'deserto', 8], [3520, 'neve', 9]];
+// one landscape melts into the next along 320 m: which two they are here, and how far the change has gone (0 to 1)
+const TM = { a: 'citta', b: 'faro', w: 0 }, TZ = 160;
+export function tourMix(s) { const i = tourI(s), n = TOUR[i + 1]; TM.a = TM.b = TOUR[i][1]; TM.w = 0; if (n && s > n[0] - TZ) { TM.b = n[1]; TM.w = sstep(n[0] - TZ, n[0] + TZ, s); } else if (i && s < TOUR[i][0] + TZ) { TM.a = TOUR[i - 1][1]; TM.w = sstep(TOUR[i][0] - TZ, TOUR[i][0] + TZ, s); } return TM; }
+// how much of this landscape there is at s
+export const quotaDi = (t, s) => { if (!GIRO) return 1; const m = tourMix(s); return t === m.a ? 1 - m.w : t === m.b ? m.w : 0; }, quota = s => quotaDi(THEME, s);
 export const tourI = s => { let i = 0; while (i < TOUR.length - 1 && s >= TOUR[i + 1][0]) i++; return i; };
-const tourY = s => { let y = TOUR[0][2]; for (let i = 1; i < TOUR.length; i++) y += (TOUR[i][2] - TOUR[i - 1][2]) * sstep(TOUR[i][0] - 75, TOUR[i][0] + 75, s); return y + 0.7 * Math.sin(s * 0.0041) + 0.35 * Math.sin(s * 0.009 + 2); };
+const tourY = s => { let y = TOUR[0][2]; for (let i = 1; i < TOUR.length; i++) y += (TOUR[i][2] - TOUR[i - 1][2]) * sstep(TOUR[i][0] - 110, TOUR[i][0] + 110, s); return y + 0.7 * Math.sin(s * 0.0041) + 0.35 * Math.sin(s * 0.009 + 2); };
 export function useTheme(t) { const o = THEME; THEME = t; return o; } // only for one stretch of the Gran Tour
 export const trackNow = () => GIRO ? 'giro' : THEME;
 export function setTheme(t) { if (trackNow() !== t) { PX.length = PZ.length = PH.length = 1; } GIRO = t === 'giro'; THEME = GIRO ? 'citta' : t; } // the road is re-laid for the new course
@@ -175,7 +189,10 @@ export function heightAt(s, u) {
   const ck = chasmK(s, 4); const h0 = heightAt0(s, u); if (!ck) return h0;
   return lerp(h0, roadY(s) - 26, ck * sstep(46, 30, Math.abs(u)));
 }
-function heightAt0(s, u) {
+// Gran Tour: the ground is that of the landscape the stretch belongs to; where two of them meet, a bit of both
+function heightAt0(s, u) { if (!GIRO) return heightAt1(s, u); const { a, b, w } = tourMix(s), o = THEME; THEME = a; let h = heightAt1(s, u); if (w > 0) { THEME = b; h = Math.abs(u) < 15.6 ? h : lerp(a === 'citta' ? -0.5 : h, heightAt1(s, u), w); } THEME = o; return h; }
+export function groundMix(s, u) { if (!GIRO) return heightAt(s, u); const { a, b, w } = tourMix(s); if (a !== 'citta' || !w) return heightAt(s, u); const o = THEME; THEME = b; const h = heightAt1(s, u); THEME = o; return lerp(-0.5, h, w) - (Math.abs(u) < 15.6 ? 0.25 : 0); }
+function heightAt1(s, u) {
   const ry = roadY(s), n = fbm(s * 0.012, u * 0.03);
   if (THEME === 'citta') return Math.abs(u) < 15.6 || (u > 0 && u < 48 && padK(s)) ? ry - 0.1 : 0;
   if (THEME === 'neve') { const a = Math.abs(u); if (a < 15.6) return ry - 0.1; const pk = u > 0 && padK(s, 40) ? 1 : 0, far = u > 0 ? sstep(112, 96, a) : sstep(140, 122, a); // soft snow banks, then hills

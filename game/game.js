@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 import { ROAD_HW, isMobile, $, lerp, clamp, sstep, renderer, scene, camera, DS, pathAt, worldAt, project, roadY, heightAt, groundAt, chasmK, chasmChunk, CHASM, seaDip, THEME, setTheme, inTunnel, inStairs, setVoid, voidK, VOID_TOP, ROMA_L, GFX, isStrada, setPad, GIRO, TOUR, tourI as tourSeg, useTheme, trackNow } from './core.js';
-import { ahead, aheadTick } from './paesaggi.js'; import { uovoG, uovoM, luceNido } from './calopsite.js';
+import { peakAt, ahead, aheadTick } from './paesaggi.js'; import { uovoG, uovoM, luceNido } from './calopsite.js';
 import { lavaR } from './strade.js';
 import { isolaLoad, isolaReady, isolaGoal } from './isola.js';
-import { chunks, CH, buildChunk, buildChunkSteps, boats, foamMat, water, floor, sky, clouds, sun, sunDir, waterU, swayU, applyTime, applyTimeK, TIMES, farHills, applyTheme, floorY } from './world.js';
+import { acquaTick } from './acqua.js';
+import { setTourS, depthTick, chunks, CH, buildChunk, buildChunkSteps, boats, foamMat, water, floor, sky, clouds, sun, sunDir, waterU, swayU, applyTime, applyTimeK, TIMES, farHills, applyTheme, floorY } from './world.js';
 import { createMusic } from './music.js';
 import { trampolino, inVolo } from './salto.js';
 import { romaLayout, romaLoad, romaReady, romaIntorno } from './roma.js';
@@ -274,7 +275,7 @@ const TN = isMobile ? 90 : 150, trP = new Float32Array(TN * 4 * 3), trA = new Fl
 const trM = new THREE.Mesh(trG, new THREE.ShaderMaterial({ uniforms: { uC: { value: new THREE.Color() } }, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, vertexShader: 'attribute float al; varying float vA; void main(){ vA=al; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'uniform vec3 uC; varying float vA; void main(){ gl_FragColor=vec4(uC,vA); }' })); trM.frustumCulled = false; trM.renderOrder = 1; scene.add(trM);
 const TRC = { neve: 0x59647e, isola: 0x8a7350, vulcano: 0x7c6748, deserto: 0x7a4a32 }; let trS = -1e9;
 function trailTick() { const col = TRC[THEME]; trM.visible = !!col && phase !== 'menu'; if (!trM.visible) { trL.length = 0; trS = -1e9; return; } if (st.s < trS || st.s - trS > 8) { trL.length = 0; } else if (st.s - trS < 0.7) return; trS = st.s; trM.material.uniforms.uC.value.set(col);
-  const w = []; for (const x of [-0.98, -0.7, 0.7, 0.98]) { const p = new THREE.Vector3(x, 0, -1.4).applyMatrix4(car.matrixWorld), q = project(p.x, p.z, st.s); w.push(p.x, groundAt(q.s, q.u) + 0.035, p.z); } trL.push({ w, a: st.air ? 0 : (0.3 + 0.25 * Math.min(1, Math.abs(st.u) / 9)) }); if (trL.length > TN) trL.shift();
+  const w = []; for (const x of [-0.98, -0.7, 0.7, 0.98]) { const p = new THREE.Vector3(x, 0, -1.4).applyMatrix4(car.matrixWorld), q = project(p.x, p.z, st.s); w.push(p.x, groundAt(q.s, q.u) + 0.035, p.z); } trL.push({ w, a: st.air || nuoto ? 0 : (0.3 + 0.25 * Math.min(1, Math.abs(st.u) / 9)) }); if (trL.length > TN) trL.shift();
   for (let i = 0; i < TN; i++) { const e = trL[Math.min(i, trL.length - 1)], f = i >= trL.length ? 0 : Math.min(1, i / 25); trP.set(e.w, i * 12); trA.fill(e.a * f, i * 4, i * 4 + 4); } trG.attributes.position.needsUpdate = trG.attributes.al.needsUpdate = true; }
 // only the messages that matter; everything else is told by the picture and the sound
 const ZITTO = /^(Decollo|Volo perfetto|Planata|Acrobazia|Atterraggio|Salto turbo|Super salto|Rimbalzo|Sott|Combo|Vortice|Turbo!|Sportellata|Travolta|Colpita|Bum|Cocco in testa|Tempesta|Salta il)/;
@@ -284,16 +285,9 @@ function dropChunk(g) { scene.remove(g); g.traverse(o => { if (o.isInstancedMesh
 let pend = null; // the chunk being built a step per frame
 // each stretch of the Gran Tour is built with its own landscape
 const inTheme = (c, f) => { if (!GIRO) return f(); const o = useTheme(TOUR[tourSeg(c * 160 + 1)][1]); try { return f(); } finally { useTheme(o); } };
-const mist = $('mist'); let mistO = '0', banks = null;
-function tourTick() { // drive through a bank of cloud, and the world has changed on the other side
-  if (banks) banks.visible = GIRO; if (!GIRO) { if (mistO !== '0') mist.style.opacity = mistO = '0'; return; }
-  const i = tourSeg(st.s), t = TOUR[i][1]; if (THEME !== t) { useTheme(t); applyTheme(t); dayK = 0; dayKShown = 0; applyTimeK(0); if (phase === 'race') { if (music) music.play('race', songOf()); beep(500, 1500, 0.5, 0.05, 'sine'); } }
-  for (const [c, g] of chunks) g.visible = tourSeg(c * 160 + 1) === i;
-  let o = 0; for (const [b] of TOUR.slice(1)) { const d = st.s - b; o = Math.max(o, sstep(-26, -4, d) * sstep(34, 6, d)); } o = o.toFixed(2); if (o === '0.00') o = '0'; if (o !== mistO) mist.style.opacity = mistO = o;
-  if (!banks) { const cv = document.createElement('canvas'); cv.width = cv.height = 256; const g = cv.getContext('2d'); for (let k = 0; k < 90; k++) { const a = Math.random() * 6.28, d = Math.sqrt(Math.random()) * 74, x = 128 + Math.cos(a) * d, y = 128 + Math.sin(a) * d * 0.8, R = 16 + Math.random() * 34, l = clamp(250 - (y - 90) * 0.5, 190, 255) | 0, gr = g.createRadialGradient(x, y, 0, x, y, R); gr.addColorStop(0, `rgba(${l},${l},${Math.min(255, l + 6)},.42)`); gr.addColorStop(1, `rgba(${l},${l},${l},0)`); g.fillStyle = gr; g.fillRect(0, 0, 256, 256); }
-    const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; const n = 64; banks = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: tx, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide, toneMapped: false }), n); banks.frustumCulled = false; banks.renderOrder = 7; banks.userData.b = -1; scene.add(banks); }
-  const nb = (TOUR.find(q => q[0] > st.s) || [0])[0]; banks.visible = nb > 0 && nb - st.s < 700; banks.material.color.copy(scene.fog.color).lerp(new THREE.Color(0xffffff), 0.55);
-  if (nb && banks.userData.b !== nb) { banks.userData.b = nb; pathAt(nb, tmp); const h = tmp.h, y0 = roadY(nb), m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(); for (let k = 0; k < 64; k++) { const u = (k % 16 - 7.5) * 24 + (Math.random() - .5) * 12, row = k >> 4, p = worldAt(nb, 0), w = 62 + Math.random() * 34; m.compose(new THREE.Vector3(p.x + Math.cos(h) * u + Math.sin(h) * (row * 5 + 4), y0 - 4 + row * 17 * (1 - Math.abs(u) / 420) + Math.random() * 6, p.z - Math.sin(h) * u + Math.cos(h) * (row * 5 + 4)), q.setFromEuler(e.set(0, h, (Math.random() - .5) * 0.7)), new THREE.Vector3(w, w * 0.72, 1)); banks.setMatrixAt(k, m); } banks.instanceMatrix.needsUpdate = true; } }
+let tourSh = -1e9;
+function tourTick() { // the landscapes melt into each other: ground, road, plants, sky and light change little by little along the way
+  if (!GIRO) return; setTourS(st.s); const t = TOUR[tourSeg(st.s)][1]; if (THEME !== t) { useTheme(t); applyTheme(t); dayK = 0; dayKShown = 0; applyTimeK(0); tourSh = st.s; } else if (Math.abs(st.s - tourSh) > 2) { applyTimeK(dayK); dayKShown = dayK; tourSh = st.s; } }
 function updateChunks(buildAll) {
   const c0 = Math.floor(st.s / DS / CH);
   const AHEAD = (isMobile ? 5 : 7) + (GFX === 'hd' ? 2 : GFX === 'risparmio' ? -1 : 0);
@@ -474,7 +468,7 @@ function updateEffects(dt) {
   if (cocoStorm > 0) { cocoStorm -= dt; cocoT -= dt; if (cocoT < 0) { cocoT = 0.09; spawnCoco(); } }
   for (const c of cocos) { if (!c.visible) continue; const u = c.userData; u.vy -= 24 * dt; c.position.y += u.vy * dt; c.rotation.x += u.spin.x * dt * 8; c.rotation.z += u.spin.z * dt * 8;
     if (u.bot) { // aimed at a rival: follows her and bonks her on the head
-      const b = u.bot, bp = b.mesh.position; c.position.x = bp.x; c.position.z = bp.z; const top = bp.y + 2.6;
+      const b = u.bot, bp = b.mesh.position; c.position.x = bp.x; c.position.z = bp.z; const top = bp.y + 1.9;
       if (c.position.y <= top) { c.visible = false; if (b.on && !(b.stun > 0)) { b.stun = 2.2; hitPop(b); meta.ev('coco'); b.mad = 3; squawk(true); beep(260, 120, 0.18, 0.1, 'square'); if (Math.abs(b.gap) < 60) flash('Cocco in testa! 🥥 ' + b.def.name, '#ffe680'); cheerT = 1.5; }
         for (let k = 0; k < 14; k++) emit(c.position, new THREE.Vector3((Math.random() - .5) * 6, 2 + Math.random() * 3, (Math.random() - .5) * 6), k % 2 ? 0xffffff : 0x8a5a2b, 0.5, 0.7, false, 12); }
       continue; }
@@ -503,7 +497,7 @@ const BOT_DEFS = [
   { name: 'Faccia Bianca', icon: '🤍', kart: 0x2fbf62, bird: 'white', pref: -34, lane: -2 },
 ];
 loadCharacterModels(); // sculpted hair, hands, sleeves, shorts and shoes from Blender (falls back to the built-in shapes)
-const bots = BOT_DEFS.map((d, k) => { const mesh = d.anc ? makeRival() : makeBot(d.kart, d.bird); mesh.visible = false; scene.add(mesh); return { def: d, k, mesh, on: false, s: 0, u: d.lane, v: 0, mad: 0, taunt: 0, hit: 0, wasAhead: true, tmp: {}, gap: 0 }; });
+const bots = BOT_DEFS.map((d, k) => { const mesh = d.anc ? makeRival() : makeBot(d.kart, d.bird); mesh.scale.setScalar(0.7); /* smaller than the player's car */ mesh.visible = false; scene.add(mesh); return { def: d, k, mesh, on: false, s: 0, u: d.lane, v: 0, mad: 0, taunt: 0, hit: 0, wasAhead: true, tmp: {}, gap: 0 }; });
 const rival = bots[0].mesh, rv = bots[0];
 function rivalStart() { for (const b of bots) { Object.assign(b, { on: true, s: st.s + 10 + b.k * 7, u: b.def.lane * 0.8, v: 0, mad: 0, taunt: 0, hit: 0, stun: 0, slow: 0, push: 0, atk: undefined, wasAhead: true }); botAtkT = 0; b.mesh.visible = true; } }
 function squawk(angry) { if (!AC) return; const t = AC.currentTime; for (let k = 0; k < (angry ? 3 : 2); k++) { const o = AC.createOscillator(), g = AC.createGain(); o.type = angry ? 'sawtooth' : 'square'; const f = angry ? 900 : 1500; o.frequency.setValueAtTime(f, t + k * 0.16); o.frequency.exponentialRampToValueAtTime(angry ? f * 0.45 : f * 1.4, t + k * 0.16 + 0.13); g.gain.setValueAtTime(0.0001, t + k * 0.16); g.gain.linearRampToValueAtTime(0.06, t + k * 0.16 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + k * 0.16 + 0.14); o.connect(g); g.connect(eng.fx); o.start(t + k * 0.16); o.stop(t + k * 0.16 + 0.16); } }
@@ -528,7 +522,7 @@ function updateBot(b, dt) {
   if (racing && raceT > 12) { b.atk = (b.atk ?? 14 + Math.random() * 14) - dt; if (b.atk <= 0) { b.atk = 18 + Math.random() * 14; if (T > botAtkT && gap < -8 && gap > -50 && !(b.stun > 0) && !(b.hit > 0) && Math.random() < 0.7) { botAtkT = T + 13; throwEggAt(b); } } }
   b.s += b.v * dt;
   let tu = b.def.lane + 2.5 * Math.sin(b.s * 0.011 + b.k * 1.3) + (b.push || 0); b.push = (b.push || 0) * Math.exp(-dt * 1.5);
-  if (racing && Math.abs(gap) < 3.3 && Math.abs(b.u - st.u) < 2.7 && st.hopY < 1.5 && !(b.hit > 0)) bumpBot(b, gap);
+  if (racing && Math.abs(gap) < 2.8 && Math.abs(b.u - st.u) < 2.1 && st.hopY < 1.5 && !(b.hit > 0)) bumpBot(b, gap);
   tu = clamp(tu, -ROAD_HW + 1.6, ROAD_HW - 1.6);
   const u0 = b.u; b.u = lerp(b.u, tu, 1 - Math.exp(-dt * 1.2));
   pathAt(b.s, b.tmp); const p = worldAt(b.s, b.u), hop = botHop(b.s), m3 = b.mesh;
@@ -537,7 +531,7 @@ function updateBot(b, dt) {
   if (b.face) m3.rotation.y += Math.PI;
   if (b.hit > 0) m3.rotation.y += (1 - b.hit / 1.6) * Math.PI * 4;
   if (b.stun > 0) { m3.rotation.z = Math.sin(T * 14) * 0.08; if (Math.random() < 0.5) { const a = T * 8 + Math.random(); emit(m3.position.clone().add(new THREE.Vector3(Math.cos(a) * 1.1, 3.1, Math.sin(a) * 1.1)), new THREE.Vector3(0, 0.3, 0), [0xffe14d, 0xffffff][Math.random() * 2 | 0], 0.45, 0.35, true, 0, true); } } else m3.rotation.z = 0;
-  for (const w of m3.userData.wheels) w.rotation.x += b.v * dt / 0.5;
+  for (const w of m3.userData.wheels) w.rotation.x += b.v * dt / 0.35;
   if (phase === 'finish' && Math.abs(gap) > 90) { m3.visible = false; b.on = false; }
   // overtaking: they get cross when you pass them and smug when they pass you
   const ahead = gap > 0;
@@ -731,7 +725,7 @@ for (const b of document.querySelectorAll('#dist button')) b.onclick = () => { g
 // the island coast or Visita Roma: swap the world and rebuild the road around the car
 function switchTrack(t) {
   localStorage.setItem('pulli_track', t); if (trackNow() === t) return;
-  setTheme(t); applyTheme(THEME); lavaR.value.set(...(GIRO ? [1460, 1740] : [800, 1250]));
+  setTheme(t); applyTheme(THEME); lavaR.value.set(...(GIRO ? [2200, 2500] : [800, 1250]));
   rebuildRoad(); firstCam = true; applyTimeK(0); dayKShown = 0; fetchRoma();
 }
 scene.add(air);
@@ -1207,7 +1201,7 @@ let greet = null; let chat = null, chatT = 6, last = performance.now(), T = 0, t
 const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), camTarget = new THREE.Vector3(), lookTarget = new THREE.Vector3();
 let camYaw = st.h, firstCam = true, tourI = 0, tag = null;
 applyTimeK(0); dayKShown = 0;
-{ const t = localStorage.getItem('pulli_track'); if (t && t !== 'coast' && t === trackOf(goalSec)) { setTheme(t); applyTheme(THEME); lavaR.value.set(...(GIRO ? [1460, 1740] : [800, 1250])); applyTimeK(0); } fetchRoma(); }
+{ const t = localStorage.getItem('pulli_track'); if (t && t !== 'coast' && t === trackOf(goalSec)) { setTheme(t); applyTheme(THEME); lavaR.value.set(...(GIRO ? [2200, 2500] : [800, 1250])); applyTimeK(0); } fetchRoma(); }
 updateChunks(true);
 
 const perf = { n: 0, t: 0, last0: performance.now() };
@@ -1563,10 +1557,10 @@ function frame(now) {
     if (!underwater && Math.abs(dayK - dayKShown) > 0.003) { applyTimeK(dayK); dayKShown = dayK; } }
   for (const c of clouds) c.position.set(camera.position.x + c.userData.x, c.userData.y, camera.position.z + c.userData.z);
   sun.position.copy(carW).addScaledVector(sunDir, 150); sun.target.position.copy(carW).addScaledVector(fwd, 15); sun.target.updateMatrixWorld();
-  if (intorno && intorno.visible) intorno.userData.tick(T); waterU.uTime.value = T; waterU.uCam.value.copy(camera.position); swayU.uTime.value = T; timeU.value = T; luceNido.value = lerp(luceNido.value, phase === 'finish' ? 0.34 : 0.03, 1 - Math.exp(-dt * 1.5)); aheadTick(camera.position, st.s, dayK, innerHeight * renderer.getPixelRatio()); waterU.uPk.value.x = ahead.position.x; waterU.uPk.value.y = ahead.position.z; /* the volcano mirrored in the sea */ flyFx(dt); trailTick(); airTick(camera.position, innerHeight * renderer.getPixelRatio()); carU.value.set(st.s, st.u, st.air ? 0 : 1);
+  if (intorno && intorno.visible) intorno.userData.tick(T); waterU.uTime.value = T; waterU.uCam.value.copy(camera.position); swayU.uTime.value = T; timeU.value = T; luceNido.value = lerp(luceNido.value, phase === 'finish' ? 0.34 : 0.03, 1 - Math.exp(-dt * 1.5)); aheadTick(camera.position, st.s, dayK, innerHeight * renderer.getPixelRatio()); waterU.uPk.value.x = peakAt.x; waterU.uPk.value.y = peakAt.z; /* the volcano mirrored in the sea */ flyFx(dt); trailTick(); airTick(camera.position, innerHeight * renderer.getPixelRatio()); carU.value.set(st.s, st.u, st.air ? 0 : 1);
   if (eng && soundOn) { const f = 40 + Math.abs(st.v) * 2.6 + (st.boost > 0 ? 25 : 0) + (phase === 'count' && holdingStart() ? 55 + 15 * Math.sin(T * 30) : 0); eng.o1.frequency.value = f; eng.o2.frequency.value = f * 0.5; eng.lp.frequency.value = 300 + Math.abs(st.v) * 20; // the tyres are heard: a thin whine while they still hold, then a lower hiss that follows the angle
-    const terra = !st.air && !st.glide && st.hopY < 0.3; eng.sg.gain.value = lerp(eng.sg.gain.value, terra && st.drift ? 0.035 + 0.02 * st.presa + 0.02 * Math.min(1, st.wigK || 0) : 0, 1 - Math.exp(-dt * 10));
-    eng.bp.frequency.value = lerp(eng.bp.frequency.value, 1500 + 900 * Math.abs(st.slip) + 1000 * (1 - st.presa), 1 - Math.exp(-dt * 10)); }
+    const terra = !st.air && !st.glide && st.hopY < 0.3; eng.sg.gain.value = lerp(eng.sg.gain.value, terra && st.drift && !nuoto ? 0.035 + 0.02 * st.presa + 0.02 * Math.min(1, st.wigK || 0) : nuoto ? 0.05 * clamp(st.v / 30, 0, 1) : 0, 1 - Math.exp(-dt * 10));
+    eng.bp.frequency.value = lerp(eng.bp.frequency.value, nuoto ? 700 + 500 * Math.abs(st.slip) + st.v * 12 : 1500 + 900 * Math.abs(st.slip) + 1000 * (1 - st.presa), 1 - Math.exp(-dt * 10)); }
   hudT($('spd').firstChild, 'nodeValue', Math.round(Math.abs(st.v) * 3.6));
   if (sGoal) {
     const left = Math.max(0, sGoal - st.s), k = clamp(1 - left / goalLen, 0, 1);
@@ -1575,8 +1569,10 @@ function frame(now) {
     hudT($('time'), 'textContent', fmt(raceT)); drawMap(dt);
     { const emp = slots.every(x => !x) && roll <= 0 && frenzyT <= 0; if (emp !== slotsEmpty) { slotsEmpty = emp; $('slots').classList.toggle('empty', emp); } $('slots').classList.toggle('rolling', roll > 0 || frenzyT > 0); }
   }
+  nuoto = acquaTick(dt, carW, st, bots, innerHeight * renderer.getPixelRatio()); { const e = camera.matrixWorld.elements, n = Math.hypot(e[8], e[10]) || 1; depthTick(camera.position.x, camera.position.z, -e[8] / n, -e[10] / n); }
   renderer.render(scene, camera);
 }
+let nuoto = 0; // the player is driving through the water
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 requestAnimationFrame(frame);
 window.__game = { renderer, tp, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geo: renderer.info.memory.geometries, tex: renderer.info.memory.textures, prog: renderer.info.programs.length }), scene, THREE, groundAt, worldAt, roadY, car, chunksMap: chunks, updateChunks: () => updateChunks(true), sky: () => vortices.map(v => [v.s, v.u]).concat(volRS ? [[volRS, 0]] : []), volRes: () => volRes, tour: () => romaLayout(), rv, bots, throwEggAt: b => throwEggAt(b), setIbisco: x => { ibiscoT = x; }, bench: () => { const t0 = performance.now(); for (let c = 40; c < 48; c++) buildChunk(c, extras); return ((performance.now() - t0) / 8).toFixed(1); }, give: id => { slots = [ITEMS.find(x => x.id === id), null, null]; renderSlots(); }, step: d => { if (phase === 'count') updateCount(d); else updateRocket(d); }, countT: () => countT, chunks, audio: () => ({ ac: AC && AC.state, song: music && music.name }), bump: d => { if (phase === 'finish') finishT += d; }, finT: () => finishT, st, keys, tp, useItem, startRoll, startFrenzy: () => { rollRes = [ITEMS[0], ITEMS[0], ITEMS[0]]; startFrenzy(); }, finishNow: () => finish(), tele: s => { st.s = s; st.glide = false; st.air = false; st.crest = false; st.hopY = 0; st.hopV = 0; st.vrPrev = undefined; firstCam = true; updateChunks(true); }, rvSet: o => Object.assign(rv, o), setTs: x => { window.__ts = x; }, frenzy: () => frenzyT, slots: () => slots, sGoal: () => sGoal, setGoal: s => { goalSec = s; }, setCam: m => { camMode = m; }, start: () => $('go').click(), phase: () => phase, track: t => switchTrack(t), introT: () => introT, skip: () => { introT = Math.max(introT, 8.1); }, touches, turn: () => { turnTimer = 0; }, driver, passenger };

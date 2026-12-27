@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { renderer, scene, C, rng, vnoise, fbm, lerp, clamp, sstep, isMobile, DS, PX, PZ, PH, ensure, pathAt, worldAt, roadY, heightAt, beachW, ROAD_HW, ROMA_L, ROMA_BENDS, bendLen, rs as romaS, voidOn, CHASM, chasmChunk, chasmK, seaDip, hillY, THEME, inStairs, flatAt, duneK, tunnelsIn, inTunnel, normalFrom, squashU, GFX, isStrada, padK, lavaY, lavaK, shoreU, hasSea } from './core.js';
+import { renderer, scene, C, rng, vnoise, fbm, lerp, clamp, sstep, isMobile, DS, PX, PZ, PH, ensure, pathAt, worldAt, roadY, heightAt, beachW, ROAD_HW, ROMA_L, ROMA_BENDS, bendLen, rs as romaS, voidOn, wadeK, GIRO, tourMix, groundMix, useTheme, quota, CHASM, chasmChunk, chasmK, seaDip, hillY, THEME, inStairs, flatAt, duneK, tunnelsIn, inTunnel, normalFrom, squashU, GFX, isStrada, padK, lavaY, lavaK, shoreU, hasSea } from './core.js';
 import { makePerson, facingRoad } from './people.js';
-import { RWS, wetMat, stradaRoad, cittaChunk, desertoChunk, horizon, horizonFor, nightLevel } from './strade.js';
-import { neveChunk, vulcanoChunk, faroChunk, isolaChunk, ahead, aheadFor, aheadLight } from './paesaggi.js';
+import { timeU, RWS, wetMat, stradaRoad, cittaChunk, desertoChunk, horizon, horizonFor, nightLevel } from './strade.js';
+import { ospiti, neveChunk, vulcanoChunk, faroChunk, isolaChunk, ahead, aheadFor, aheadLight } from './paesaggi.js';
 import { grana } from './vero.js';
 import { romaChunk, romaPark, romaNight } from './roma.js';
 import { Isola, VERDE, isolaReady, isolaBoat } from './isola.js';
@@ -115,11 +115,12 @@ roadMat.onBeforeCompile = sh => {
     '#include <map_fragment>\n vec3 sd = texture2D(tS, vRw * 0.09).rgb * (0.92 + 0.08 * sin(vRw.x * 1.7 + vRw.y * 1.3)); float deep = smoothstep(-0.2, -1.4, vRy); float eD = min(vRu, 1.0 - vRu), edge = smoothstep(0.12, 0.085, eD) * smoothstep(0.0, 0.02, eD) + smoothstep(0.03, 0.0, eD) * 0.6;\n vec3 wet = mix(sd * vec3(0.42, 0.37, 0.34), vec3(1.25, 1.2, 1.05), clamp(edge, 0.0, 1.0));\n diffuseColor.rgb = mix(diffuseColor.rgb, mix(sd * vec3(1.0, 0.96, 0.86), wet, deep), vSand);');
 };
 const uPav = { value: 0 }; // 1 in Rome: the ground beside the road is paved with stone slabs
+const uCau = { value: 0 };
 export const terrainMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 });
 terrainMat.onBeforeCompile = sh => {
-  Object.assign(sh.uniforms, { tG: { value: grassTex }, tS: { value: sandTex }, tR: { value: rockTex }, tJ: { value: jungleTex }, uPav, uGr: { value: grana } });
+  Object.assign(sh.uniforms, { tG: { value: grassTex }, tS: { value: sandTex }, tR: { value: rockTex }, tJ: { value: jungleTex }, uPav, uGr: { value: grana }, uCau, uTw: timeU });
   sh.vertexShader = 'attribute vec4 tw; varying vec4 vTw; varying vec3 vWp;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vTw = tw; vWp = (modelMatrix*vec4(transformed,1.)).xyz;');
-  sh.fragmentShader = 'uniform sampler2D tG,tS,tR,tJ,uGr; uniform float uPav; varying vec4 vTw; varying vec3 vWp;\n' + sh.fragmentShader.replace('#include <map_fragment>', `
+  sh.fragmentShader = 'uniform sampler2D tG,tS,tR,tJ,uGr; uniform float uPav,uCau,uTw; varying vec4 vTw; varying vec3 vWp;\n' + sh.fragmentShader.replace('#include <map_fragment>', `
     vec2 q = vWp.xz * 0.22, q2 = vWp.xz * 0.027 + vec2(.37,.11);
     vec3 cg = texture2D(tG, q).rgb * (0.75 + 0.5*texture2D(tG, q2).g*1.6);
     vec3 cs = texture2D(tS, q * 0.8).rgb * (0.9 + 0.2*texture2D(tS, q2).r);
@@ -128,7 +129,9 @@ terrainMat.onBeforeCompile = sh => {
     vec3 cr = texture2D(tR, vec2(vWp.x+vWp.z, vWp.y)*0.12).rgb * (0.85 + 0.3*texture2D(tR, q2).r);
     vec3 cj = vec3(1.18,.86,.80) * texture2D(tJ, q).rgb * (0.8 + 0.4*texture2D(tJ, q2).g*1.5);
     vec4 w = vTw / max(0.001, vTw.x+vTw.y+vTw.z+vTw.w);
-    diffuseColor.rgb *= cg*w.x*1.6 + cs*w.y*1.2 + cr*w.z*1.7 + cj*w.w*1.25;`)
+    diffuseColor.rgb *= cg*w.x*1.6 + cs*w.y*1.2 + cr*w.z*1.7 + cj*w.w*1.25;
+    if(uCau>0.&&vWp.y<.05){ float cn=smoothstep(90.,15.,length(vViewPosition)); if(cn>0.){ // the light dancing on the bed of the lagoon
+      vec2 c=vWp.xz*.62; c+=.55*vec2(tn(c*.8+uTw*.35),tn(c*.8+vec2(7.3,uTw*.31))); float k1=1.-abs(2.*tn(c+vec2(uTw*.22,0.))-1.), k2=1.-abs(2.*tn(c*1.37-vec2(4.,uTw*.27))-1.); diffuseColor.rgb*=.93+cn*uCau*1.5*pow(k1*k2,5.)*smoothstep(.05,-.18,vWp.y)*smoothstep(-3.4,-.8,vWp.y); } }`)
     .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
     { float fd = smoothstep(46., 6., length(vViewPosition)); if (fd > 0.) { // wind ripples in the sand and grain in the ground, near the camera
       vec2 e = vec2(.05, 0.); float rp = w.y; vec2 P = vWp.xz; float h0 = hgt(P,rp); vec2 gd = vec2(hgt(P+e.xy,rp)-h0, hgt(P+e.yx,rp)-h0)/.05; normal = normalize(normal - fd*.55*(viewMatrix*vec4(gd.x,0.,gd.y,0.)).xyz); } }`);
@@ -339,28 +342,23 @@ export const QV = isMobile ? 0.35 : 1, QB = isMobile ? 0.6 : 1;
 export const CH = 40; // samples per chunk -> 160 m
 export const chunks = new Map();
 const COLS = [112, 95, 82, 70, 60, 52, 45, 39, 34, 29.5, 25.5, 22, 18.5, 15.5, 13, 10.8, 8.8, 7, 5.0, -5.0, -6.5, -8.2, -10, -12, -14.5, -17.5, -21, -25, -30, -36, -43, -51, -60, -70, -81, -93, -106, -122, -140].map(u => Math.abs(u) <= 22 ? u + Math.sign(u) * RD : u);
-const millets = []; export const pads = [];
+const millets = []; export const pads = [], S00 = ci => ci * 160;
 // chunks are built in small steps spread over several frames, so streaming the road never causes a hitch
 export function buildChunk(ci, extras) { const it = buildChunkSteps(ci, extras); let r; while (!(r = it.next()).done); return r.value; }
 export function* buildChunkSteps(ci, extras) {
   if (THEME === 'roma') { const n = ROMA_L / (CH * DS); ci = ((ci % n) + n) % n; } // the Rome circuit repeats: chunk 21 is chunk 0 again
   const r = rng(ci * 7919 + 13), grp = new THREE.Group();
   const i0 = ci * CH, i1 = i0 + CH; ensure(i1 + 1);
-  const strada = isStrada();
-  // terrain
-  const tp = [], tc = [], tw = [], idx = [];
-  for (let i = i0; i <= i1; i++) {
-    const s = i * DS, h = PH[i], cx = PX[i], cz = PZ[i], lx = Math.cos(h), lz = -Math.sin(h), bw = beachW(s);
-    for (const u of COLS) {
-      const y = heightAt(s, u), uw = squashU(s, u); tp.push(cx + lx * uw, y, cz + lz * uw);
-      const n = vnoise(s * 0.03, u * 0.05);
+  const strada = isStrada(), mix = GIRO && [S00(ci) + 1, S00(ci) + 159].some(q => tourMix(q).w > 0); let mixW = 0;
+  // the colours of the ground at a point, for the landscape in use
+  const tinta = (s, u, y, n, bw, tc, tw) => {
       let w = [0, 0, 0, 0], c = 1;
       if (THEME === 'roma') { const a = Math.abs(u), foro = sstep(romaS(426) - 90, romaS(426) - 80, s) * sstep(romaS(426) + 94, romaS(426) + 82, s) * (u > 0 ? sstep(16, 20, a) : 0) * (0.55 + 0.45 * sstep(-0.3, 0.3, n)), piazza = u < 0 ? sstep(ROMA_BENDS[3][0] - 53, ROMA_BENDS[3][0] - 43, s) * sstep(ROMA_BENDS[3][0] + bendLen(3) + 12, ROMA_BENDS[3][0] + bendLen(3), s) * sstep(96, 88, a) : 0, gr = romaPark(s) ? sstep(13, 16, a) * (1 - piazza) : Math.max(foro, sstep(70, 90, a)); w = [gr, 1 - gr, 0, 0]; c = (gr ? 0.95 : 0.82) + n * 0.06; }
-      else if (THEME === 'neve') { const a = Math.abs(u), slope = Math.max(Math.abs(heightAt(s, u - 3) - heightAt(s, u + 3)) / 6, Math.abs(heightAt(s + 4, u) - heightAt(s - 4, u)) / 8), rk = sstep(0.5, 0.95, slope + n * 0.2) * sstep(24, 34, a); tw.push(0, 1 - rk, rk, 0); tc.push(lerp(0.98, 0.62, rk), lerp(1.08, 0.66, rk), lerp(1.36, 0.78, rk)); continue; }
-      else if (THEME === 'vulcano' || THEME === 'isola') { const a = Math.abs(u), K = THEME === 'vulcano' ? lavaK(s) : 0, sh = shoreU(s, Math.sign(u)), hot = u < 0 && K > 0.6 ? 1 - sstep(0.1, 1.3, Math.abs(y - lavaY(s))) : 0, wet = 1 - sstep(-0.1, 0.45, y), gr = THEME === 'isola' ? sstep(0.1, 0.45, n + 0.35 * vnoise(s * 0.11, u * 0.13)) * sstep(sh - 6, sh - 16, a) * sstep(16, 20, a) * 0.75 : 0; c = (1.02 + n * 0.08) * (1 - 0.34 * wet);
-        const kd = u < 0 ? K : K * 0.9, bl = [0.15 + n * 0.04, 0.125 + n * 0.035, 0.135 + n * 0.035], sd = THEME === 'isola' ? [1.1, 1.08, 1.02] : [1.02, 0.94, 0.8]; tw.push(gr, 1 - gr - 0.5 * kd * (1 - gr), 0.5 * kd * (1 - gr), 0); tc.push(lerp(c * sd[0], bl[0] * (1 - 0.3 * wet) + hot * 0.3, kd), lerp(c * sd[1], bl[1] * (1 - 0.3 * wet) + hot * 0.045, kd), lerp(c * sd[2], bl[2] * (1 - 0.3 * wet) + hot * 0.01, kd)); continue; }
-      else if (THEME === 'faro') { const slope = Math.max(Math.abs(heightAt(s, u - 2) - heightAt(s, u + 2)) / 4, Math.abs(heightAt(s + 3, u) - heightAt(s - 3, u)) / 6), rk = Math.max(sstep(0.45, 0.9, slope + n * 0.2), sstep(2.6, 1.4, y) * (u > 0 ? 1 : 0)), dr = sstep(0, 0.5, n) * 0.35; tw.push((1 - rk) * (1 - dr), (1 - rk) * dr, rk, 0); c = 0.86 + n * 0.12; const wt = 1 - 0.45 * sstep(0.9, 0, y); tc.push(lerp(c * 0.92, 0.78, rk) * wt, lerp(c * 0.95, 0.74, rk) * wt, lerp(c * 0.62, 0.7, rk) * wt); continue; }
-      else if (THEME === 'deserto') { const a = Math.abs(u), slope = Math.max(Math.abs(heightAt(s, u - 3) - heightAt(s, u + 3)) / 6, Math.abs(heightAt(s + 4, u) - heightAt(s - 4, u)) / 8), rk = sstep(0.35, 0.8, slope + n * 0.15); w = [0, 1 - rk, rk, 0]; c = 0.8 + n * 0.1; const band = rk * (0.5 + 0.5 * Math.sin(y * 1.1 + n)), g = sstep(17, 15, a) * 0.2; tc.push(c * lerp(0.95, 1.15 + 0.2 * band, rk) * (1 - g), c * lerp(0.56, 0.56 + 0.16 * band, rk) * (1 - g), c * lerp(0.36, 0.36 + 0.1 * band, rk) * (1 - g)); tw.push(...w); continue; }
+      else if (THEME === 'neve') { const a = Math.abs(u), slope = Math.max(Math.abs(heightAt(s, u - 3) - heightAt(s, u + 3)) / 6, Math.abs(heightAt(s + 4, u) - heightAt(s - 4, u)) / 8), rk = sstep(0.5, 0.95, slope + n * 0.2) * sstep(24, 34, a); tw.push(0, 1 - rk, rk, 0); tc.push(lerp(0.98, 0.62, rk), lerp(1.08, 0.66, rk), lerp(1.36, 0.78, rk)); return; }
+      else if (THEME === 'vulcano' || THEME === 'isola') { const a = Math.abs(u), K = THEME === 'vulcano' ? lavaK(s) : 0, sh = shoreU(s, Math.sign(u)), hot = u < 0 && K > 0.6 ? 1 - sstep(0.1, 1.3, Math.abs(y - lavaY(s))) : 0, wet = (1 - sstep(-0.1, 0.45, y)) * (THEME === 'isola' ? 0.6 * sstep(-0.5, -0.1, y) : 1), gr = THEME === 'isola' ? sstep(0.1, 0.45, n + 0.35 * vnoise(s * 0.11, u * 0.13)) * sstep(sh - 6, sh - 16, a) * sstep(16, 20, a) * 0.75 * (1 - wadeK(s)) * sstep(0.7, 1.1, y) : 0; c = (1.02 + n * 0.08) * (1 - 0.34 * wet);
+        const kd = u < 0 ? K : K * 0.9, bl = [0.15 + n * 0.04, 0.125 + n * 0.035, 0.135 + n * 0.035], sd = THEME === 'isola' ? [1.1, 1.08, 1.02] : [1.02, 0.94, 0.8]; tw.push(gr, 1 - gr - 0.5 * kd * (1 - gr), 0.5 * kd * (1 - gr), 0); tc.push(lerp(c * sd[0], bl[0] * (1 - 0.3 * wet) + hot * 0.3, kd), lerp(c * sd[1], bl[1] * (1 - 0.3 * wet) + hot * 0.045, kd), lerp(c * sd[2], bl[2] * (1 - 0.3 * wet) + hot * 0.01, kd)); return; }
+      else if (THEME === 'faro') { const slope = Math.max(Math.abs(heightAt(s, u - 2) - heightAt(s, u + 2)) / 4, Math.abs(heightAt(s + 3, u) - heightAt(s - 3, u)) / 6), rk = Math.max(sstep(0.45, 0.9, slope + n * 0.2), sstep(2.6, 1.4, y) * (u > 0 ? 1 : 0)), dr = sstep(0, 0.5, n) * 0.35; tw.push((1 - rk) * (1 - dr), (1 - rk) * dr, rk, 0); c = 0.86 + n * 0.12; const wt = 1 - 0.45 * sstep(0.9, 0, y); tc.push(lerp(c * 0.92, 0.78, rk) * wt, lerp(c * 0.95, 0.74, rk) * wt, lerp(c * 0.62, 0.7, rk) * wt); return; }
+      else if (THEME === 'deserto') { const a = Math.abs(u), slope = Math.max(Math.abs(heightAt(s, u - 3) - heightAt(s, u + 3)) / 6, Math.abs(heightAt(s + 4, u) - heightAt(s - 4, u)) / 8), rk = sstep(0.35, 0.8, slope + n * 0.15); w = [0, 1 - rk, rk, 0]; c = 0.8 + n * 0.1; const band = rk * (0.5 + 0.5 * Math.sin(y * 1.1 + n)), g = sstep(17, 15, a) * 0.2; tc.push(c * lerp(0.95, 1.15 + 0.2 * band, rk) * (1 - g), c * lerp(0.56, 0.56 + 0.16 * band, rk) * (1 - g), c * lerp(0.36, 0.36 + 0.1 * band, rk) * (1 - g)); tw.push(...w); return; }
       else if (u >= 0) {
         const sa = sstep(9 + RD, 13 + RD, u); w = [1 - sa, sa, 0, 0];
         c = 0.95 + n * 0.08;
@@ -376,6 +374,17 @@ export function* buildChunkSteps(ci, extras) {
       }
       { const sk = sstep(-0.2, -1.6, y); if (sk > 0) { w = w.map((x, q) => x * (1 - sk) + (q === 1 ? sk : 0)); c *= 1 - 0.08 * sk; } } // the sea floor is sand
       tc.push(c, c, c); tw.push(...w);
+  };
+  // terrain
+  const tp = [], tc = [], tw = [], idx = [];
+  for (let i = i0; i <= i1; i++) {
+    const s = i * DS, h = PH[i], cx = PX[i], cz = PZ[i], lx = Math.cos(h), lz = -Math.sin(h), bw = beachW(s);
+    for (const u of COLS) {
+      const y = mix ? groundMix(s, u) : heightAt(s, u), uw = squashU(s, u); tp.push(cx + lx * uw, y, cz + lz * uw);
+      const n = vnoise(s * 0.03, u * 0.05);
+      if (!mix || !(mixW = tourMix(s).w)) { tinta(s, u, y, n, bw, tc, tw); continue; }
+      const { a, b } = tourMix(s), c1 = [], w1 = [], c2 = [], w2 = [], q = sstep(0.12, 0.88, mixW + 0.42 * vnoise(s * 0.045, u * 0.06) * (1 - Math.abs(2 * mixW - 1)) + 0.2 * vnoise(s * 0.16, u * 0.2) * (1 - Math.abs(2 * mixW - 1))), o = useTheme(a); if (a !== 'citta') tinta(s, u, y, n, bw, c1, w1); useTheme(b); tinta(s, u, y, n, bw, c2, w2); useTheme(o); if (a === 'citta') { c1.push(...c2); w1.push(...w2); } // patches of the next ground come up through the old one
+      for (let k = 0; k < 3; k++) tc.push(lerp(c1[k], c2[k], q)); for (let k = 0; k < 4; k++) tw.push(lerp(w1[k], w2[k], q));
     }
   }
   const NC = COLS.length;
@@ -384,12 +393,13 @@ export function* buildChunkSteps(ci, extras) {
   yield;
   // road
   const rp = [], ruv = [], ri = [], rsd = [], rhd = [], RW = strada ? RWS : ROAD_HW;
-  for (let i = i0; i <= i1; i++) { const s = i * DS, h = PH[i], lx = Math.cos(h), lz = -Math.sin(h), y = roadY(s) + 0.02, sk = Math.max(sstep(0.12, 0.45, seaDip(s)), duneK(s) * 0.8); rp.push(PX[i] + lx * RW, y, PZ[i] + lz * RW, PX[i] - lx * RW, y, PZ[i] - lz * RW); ruv.push(0, s / 16, 1, s / 16); rsd.push(sk, sk); rhd.push(h, h); }
-  for (let i = 0; i < CH; i++) { if (chasmK((i0 + i) * DS + DS / 2) || inStairs((i0 + i) * DS + DS / 2, 2)) continue; const a = i * 2; ri.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+  for (let i = i0; i <= i1; i++) { const s = i * DS, h = PH[i], lx = Math.cos(h), lz = -Math.sin(h), y = roadY(s) + 0.02, sk = Math.max(sstep(0.12, 0.45, seaDip(s)), duneK(s) * 0.8, sstep(0.05, 0.6, wadeK(s))); rp.push(PX[i] + lx * RW, y, PZ[i] + lz * RW, PX[i] - lx * RW, y, PZ[i] - lz * RW); ruv.push(0, s / 16, 1, s / 16); rsd.push(sk, sk); rhd.push(h, h); }
+  for (let i = 0; i < CH; i++) { if (chasmK((i0 + i) * DS + DS / 2) || inStairs((i0 + i) * DS + DS / 2, 2) || wadeK((i0 + i) * DS) >= 1 && wadeK((i0 + i + 1) * DS) >= 1) continue; const a = i * 2; ri.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
   const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(rp, 3)); rg.setAttribute('uv', new THREE.Float32BufferAttribute(ruv, 2)); rg.setAttribute('sandK', new THREE.Float32BufferAttribute(rsd, 1)); if (strada) rg.setAttribute('rh', new THREE.Float32BufferAttribute(rhd, 1)); rg.setIndex(ri);
   for (const g of [tg, rg]) { g.computeVertexNormals(); const n = g.attributes.normal; let sum = 0; for (let i = 0; i < n.count; i++) sum += n.getY(i); if (sum < 0) { const ix = g.index.array; for (let i = 0; i < ix.length; i += 3) { const t = ix[i + 1]; ix[i + 1] = ix[i + 2]; ix[i + 2] = t; } g.computeVertexNormals(); } }
-  const terr = new THREE.Mesh(tg, terrainMat); terr.receiveShadow = true; if (THEME !== 'citta') grp.add(terr);
+  const terr = new THREE.Mesh(tg, terrainMat); terr.receiveShadow = true; if (THEME !== 'citta' || mix) { grp.add(terr); grp.userData.terr = tg; }
   const road = new THREE.Mesh(rg, strada ? stradaRoad(THEME) : roadMat); road.receiveShadow = true; grp.add(road);
+  if (mix) { const tk = [], at = tourMix(S00(ci) + 80), A = at.a, B = at.b; for (let i = i0; i <= i1; i++) { const m = tourMix(i * DS), w = m.w || (THEME === B ? 1 : 0); tk.push(w, w); } rg.setAttribute('tk', new THREE.Float32BufferAttribute(tk, 1)); road.material = stradaRoad(A, 1); const r2 = new THREE.Mesh(rg, stradaRoad(B, 2)); r2.receiveShadow = true; grp.add(r2); } // the new asphalt shows through in patches, then takes over
   for (const [ta, tb] of tunnelsIn(i0 * DS, i1 * DS)) grp.add(tunnelMesh(ta, tb, Math.max(ta, i0 * DS), Math.min(tb, i1 * DS)));
   // track-side barrier: bamboo posts with red and white rails, like a kart circuit (not across chasms or under the sea)
   if (!strada) { const FB = new Builder(), m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), FU = ROAD_HW + 4.6;
@@ -406,7 +416,7 @@ export function* buildChunkSteps(ci, extras) {
   if (THEME === 'roma') { yield* romaChunk(ci, grp, extras); }
   else if (strada) { const cityT = new Isola(), S = new Builder(), L = new Builder(), put = (tpl, s, u, sc) => { const p = worldAt(s, u), m = mat4(p.x, heightAt(s, u) - 0.06, p.z, r() * 6.28, sc); S.append(tpl.S, m); L.append(tpl.L, m); };
     if (THEME === 'citta') yield* cittaChunk(ci, grp, (s, u, sc) => cityT.add(pick(['v_quercia0', 'v_quercia1', 'v_quercia2']), worldAt(s, u).x, heightAt(s, u) - 0.06, worldAt(s, u).z, r() * 6.28, sc)); else yield* ({ deserto: desertoChunk, neve: neveChunk, vulcano: vulcanoChunk, faro: faroChunk, isola: isolaChunk })[THEME](ci, grp, THEME === 'deserto' ? (s, u, sc) => put(pick(T.dry), s, u, sc) : foamMat, (s, u, sc) => put(pick(T.tree), s, u, sc));
-    for (const [B, m] of [[S, solidMat], [L, leafMat]]) if (B.p.length) { const q = new THREE.Mesh(B.build(), m); q.castShadow = q.receiveShadow = THEME !== 'citta'; grp.add(q); } cityT.flush(grp); yield; }
+    for (const [B, m] of [[S, solidMat], [L, leafMat]]) if (B.p.length) { const q = new THREE.Mesh(B.build(), m); q.castShadow = q.receiveShadow = THEME !== 'citta'; grp.add(q); } cityT.flush(grp); yield; if (mix) { const m = tourMix(S00(ci) + 80); ospiti(ci, grp, THEME === m.a ? m.b : m.a); yield; } }
   else {
   // foam line
   const fp = [], fuv = [], fi = [];
@@ -508,7 +518,7 @@ export function* buildChunkSteps(ci, extras) {
     // turbo jumps only where the road is flat from the ramp to well past the landing: never on a hill or a slope
     const flatSpan = (a, b) => { for (let x = a; x <= b; x += 10) if (!flatAt(x) || Math.abs(roadY(x + 10) - roadY(x - 10)) > 1.1) return false; return true; };
     const inVoid = chasmK(S0, 40) > 0 || chasmK(S0 + 160, 40) > 0 || chasmK(S0 + 80, 40) > 0;
-    if (inVoid) { } else if ((glideHere && flatAt(S0 + 110)) || (ci > 2 && ci < 26 && ci % 6 === 2 && !afterGlide && flatSpan(S0 + 90, S0 + 210))) {
+    if (inVoid || !glideHere && wadeK(S0 + 110) > 0.01) { } else if ((glideHere && flatAt(S0 + 110)) || (ci > 2 && ci < 26 && ci % 6 === 2 && !afterGlide && flatSpan(S0 + 90, S0 + 210))) {
       const glide = glideHere, s = S0 + 100 + r() * 30, L = glide ? 11 : extras.RAMP.L, H = glide ? 2.0 : extras.RAMP.H; pathAt(s, extras.tmp); const p = worldAt(s, 0);
       const m = extras.makeRamp(extras.RAMP.W, L, H, glide); m.position.set(p.x, roadY(s) - 0.02, p.z); m.rotation.y = extras.tmp.h; grp.add(m);
       grp.userData.items.push({ kind: 'ramp', m, s, u: 0, L, H, W: extras.RAMP.W, glide });
@@ -579,18 +589,19 @@ function polarGrid() {
   for (let i = 0; i < rings.length - 1; i++) for (let j = 0; j < segs; j++) { const a = i * segs + j, b = i * segs + (j + 1) % segs, c = a + segs, d = b + segs; idx.push(a, c, b, b, c, d); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); return g;
 }
-export const waterU = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uTime: { value: 0 }, uSun: { value: V3() }, uHz: { value: V3() }, uZn: { value: V3() }, uSunCol: { value: new THREE.Color() }, uCam: { value: V3() }, uTeal: { value: C(0x18b0b4) }, uDeep: { value: C(0x0a4f86) }, uPk: { value: new THREE.Vector4(0, 0, 620, 0.2) }, uPkH: { value: 0 } }]);
+export const waterU = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uTime: { value: 0 }, uSun: { value: V3() }, uHz: { value: V3() }, uZn: { value: V3() }, uSunCol: { value: new THREE.Color() }, uCam: { value: V3() }, uTeal: { value: C(0x18b0b4) }, uDeep: { value: C(0x0a4f86) }, uPk: { value: new THREE.Vector4(0, 0, 620, 0.2) }, uPkH: { value: 0 }, uAmp: { value: 1 }, uDm: { value: new THREE.Vector4(0, 0, 360, 0) }, uSh: { value: C(0x7fe9dc) }, uFo: { value: 1 }, uCb: { value: 0 }, uAl: { value: 1 } }]);
+waterU.tD = { value: null }; waterU.uCar = { value: Array.from({ length: 3 }, () => new THREE.Vector4(0, 0, 0, 1)) }; waterU.uCw = { value: [0, 0, 0] };
 const waterMat = new THREE.ShaderMaterial({
   uniforms: waterU, fog: true, transparent: true, depthWrite: false, side: THREE.DoubleSide,
-  vertexShader: `uniform float uTime; uniform vec3 uCam; varying vec3 vW;
+  vertexShader: `uniform float uTime, uAmp; uniform vec3 uCam; varying vec3 vW;
   #include <fog_pars_vertex>
   float wave(vec2 p, vec2 d, float A, float L, float sp){ float k=6.2831/L; return A*sin(k*dot(d,p)-uTime*sp*k); }
   void main(){ vec4 wp = modelMatrix*vec4(position,1.); float dist = length(wp.xz-uCam.xz); float fade = 1.-smoothstep(120.,520.,dist);
     float h = wave(wp.xz,normalize(vec2(1.,.3)),.16,21.,3.2)+wave(wp.xz,normalize(vec2(.6,1.)),.10,11.,2.4)+wave(wp.xz,normalize(vec2(-.4,1.)),.06,6.,1.8);
-    wp.y += h*fade; vW = wp.xyz; vec4 mvPosition = viewMatrix*wp; gl_Position = projectionMatrix*mvPosition;
+    wp.y += h*fade*uAmp; vW = wp.xyz; vec4 mvPosition = viewMatrix*wp; gl_Position = projectionMatrix*mvPosition;
     #include <fog_vertex>
   }`,
-  fragmentShader: `uniform float uTime, uPkH; uniform vec3 uSun, uHz, uZn, uSunCol, uTeal, uDeep; uniform vec4 uPk; varying vec3 vW;
+  fragmentShader: `uniform float uTime, uPkH, uFo, uCb, uAl; uniform vec3 uSun, uHz, uZn, uSunCol, uTeal, uDeep, uSh; uniform vec4 uPk, uDm, uCar[3]; uniform float uCw[3]; uniform sampler2D tD; varying vec3 vW;
   #include <fog_pars_fragment>
   float hs(vec2 p){ p=fract(p*vec2(.1031,.1030)); p+=dot(p,p.yx+33.33); return fract((p.x+p.y)*p.x*7.31+p.y*3.17); }
   vec3 nd(vec2 p){ vec2 i=floor(p),f=fract(p),u=f*f*(3.-2.*f),d=6.*f*(1.-f); float a=hs(i),b=hs(i+vec2(1,0)),c=hs(i+vec2(0,1)),e=hs(i+vec2(1,1)); return vec3(a+(b-a)*u.x+(c-a)*u.y+(a-b-c+e)*u.x*u.y, d*(vec2(b-a,c-a)+(a-b-c+e)*u.yx)); } // noise and its slope
@@ -599,16 +610,33 @@ const waterMat = new THREE.ShaderMaterial({
     vec3 n=normalize(vec3(-g.x,1.,-g.y)); vec3 v=normalize(cameraPosition-vW); float fr=.02+.98*pow(1.-max(dot(n,v),0.),5.); fr=min(fr,.92);
     vec3 r=reflect(-v,n); r.y=abs(r.y); vec3 skyc=mix(uHz,uZn,clamp(pow(r.y,.5),0.,1.)); float cl=nd(r.xz/(r.y+.2)*1.6+t*.004).x; skyc=mix(skyc,mix(uHz,vec3(1.),.45),smoothstep(.5,.8,cl)*.4);
     if(uPkH>0.){ vec2 h=normalize(r.xz), k=uPk.xy-p; float D=dot(k,h), o=abs(k.x*h.y-k.y*h.x); float ht=uPkH*pow(max(0.,1.-o/uPk.z),2.15); skyc=mix(skyc,uPk.w*uHz,step(0.,D)*smoothstep(8.,-8.,r.y/max(length(r.xz),.01)*D-ht)*.8); } // the great volcano mirrored in the calm water
-    float sh=smoothstep(-.35,.4,g.x*2.+g.y); vec3 body=mix(uTeal*(.82+.35*sh),uDeep,smoothstep(50.,900.,dist)*.92); vec3 col=mix(body,skyc,clamp(fr,0.,.9));
-    vec3 hv=normalize(v+uSun); col+=uSunCol*(pow(max(dot(n,hv),0.),420.)*7.+pow(max(dot(r,uSun),0.),40.)*.28);
+    // how deep the water is here: read from a small map of the ground, drawn from above around the player
+    float dep=3.4; if(uDm.w>.5){ vec2 dq=vec2(p.x-uDm.x,uDm.y-p.y)/uDm.z+.5, e=abs(dq-.5)*2.; vec4 D=texture2D(tD,dq); float w=smoothstep(0.,.05,D.g)*smoothstep(1.,.95,D.g), yb=mix(D.r*6.-4.,D.g*1.6-1.,w); dep=mix(3.4,max(0.,vW.y-yb),smoothstep(.995,.9,max(e.x,e.y))*D.b); }
+    float sh=smoothstep(-.35,.4,g.x*2.+g.y), dk=smoothstep(1.2,3.3,dep); vec3 body=mix(uTeal*(.82+.35*sh),uDeep,smoothstep(50.,900.,dist)*.92*mix(.35,1.,dk)); body=mix(uSh*(.9+.2*sh),body,smoothstep(.25,2.3,dep)); vec3 col=mix(body,skyc,clamp(fr,0.,.9));
+    vec3 hv=normalize(v+uSun); col+=uSunCol*(pow(max(dot(n,hv),0.),420.)*7.+pow(max(dot(r,uSun),0.),70.)*.11);
     float cr=smoothstep(.72,.95,nd(p*.35+t*.3).x)*smoothstep(.18,.32,length(g))*df; col=mix(col,vec3(.95),cr*.35);
-    gl_FragColor=vec4(col,mix(.52,.985,clamp(fr*1.3+smoothstep(22.,200.,dist),0.,1.)));
+    float al=1.-exp(-dep*1.75), fo=0.; al=max(al*mix(.93,1.,smoothstep(20.,200.,dist)),clamp(fr*1.25,0.,1.)*smoothstep(0.,.14,dep));
+    if(uFo>0.&&dep<1.5&&dist<420.){ // white water: a ragged edge on the sand and small waves that run up to it
+      float nz=nd(p*.42+vec2(t*.10,-t*.07)).x, nf=nd(p*2.3-t*.13).x*.6+nd(p*5.1+t*.17).x*.4, sw=.085+.045*sin(t*.8+nd(p*.045).x*9.); float ed=smoothstep(sw+.10*nz,sw*.35,dep); float ph=dep*6.4+t*.75+nz*3.4, ln=smoothstep(.80,.99,sin(ph))*smoothstep(.36,.16,dep)*smoothstep(.02,.10,dep);
+      fo=clamp(ed*smoothstep(.22,.62,nf+ed*.35)*1.1+ln*smoothstep(.38,.70,nf)*.8,0.,1.)*uFo*smoothstep(420.,150.,dist); }
+    for(int i=0;i<3;i++){ float k=uCw[i]; if(k<=0.) continue; vec2 d=p-uCar[i].xy; float b=-dot(d,uCar[i].zw); if(b<-2.4||b>46.) continue; float l=abs(d.x*uCar[i].w-d.y*uCar[i].z-(i==0?uCb*b*b*.5:0.)); if(l>14.) continue; // the wake
+      float n1=nd(p*2.4+t*.3).x, n2=nd(p*6.3-t*.6).x, n3=nd(p*14.).x, nf=n1*.32+n2*.38+n3*.30, bb=max(b,0.), v=1.0+bb*.16, w=.16+bb*.032, arm=exp(-pow((l-v)/w,2.))*smoothstep(-2.4,-.6,b)*exp(-bb*.055), churn=smoothstep(1.3+b*.03,.3,l)*smoothstep(-.4,1.2,b)*exp(-bb*.13); // lace that breaks up as it gets older
+      fo=max(fo,k*clamp(arm*smoothstep(.30+bb*.006,.62,nf)*1.2+churn*smoothstep(.42+bb*.012,.70+bb*.01,nf)*.85,0.,1.)); }
+    col=mix(col,vec3(1.42,1.46,1.48)*(.45+.55*uSunCol),fo*.94); al=max(al,fo*.95);
+    gl_FragColor=vec4(col,al*uAl);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
     #include <fog_fragment>
   }`,
 });
 export const water = new THREE.Mesh(polarGrid(), waterMat); water.frustumCulled = false; water.renderOrder = 2; scene.add(water);
+// the map of the depths: the ground of the near stretches seen from above, one small picture, drawn again when the player has moved on
+const DMW = 360, DMN = 256, depthRT = new THREE.WebGLRenderTarget(DMN, DMN, { generateMipmaps: false }), depthScene = new THREE.Scene(), depthCam = new THREE.OrthographicCamera(-DMW / 2, DMW / 2, DMW / 2, -DMW / 2, 1, 400);
+const depthMat = new THREE.ShaderMaterial({ side: THREE.DoubleSide, vertexShader: 'varying float vY; void main(){ vec4 p=modelMatrix*vec4(position,1.); vY=p.y; gl_Position=projectionMatrix*viewMatrix*p; }', fragmentShader: 'varying float vY; void main(){ gl_FragColor=vec4(clamp((vY+4.)/6.,0.,1.),clamp((vY+1.)/1.6,0.,1.),1.,1.); }' });
+depthCam.rotation.set(-Math.PI / 2, 0, 0); waterU.tD.value = depthRT.texture; let depthK = '';
+export function depthTick(x, z, fx, fz) { if (!water.visible) return; const st = DMW / DMN * 6, cx = Math.round((x + fx * 125) / st) * st, cz = Math.round((z + fz * 125) / st) * st; let k = cx + '|' + cz; for (const [c, g] of chunks) if (g.userData.terr) k += '|' + c; if (k === depthK) return; depthK = k;
+  depthScene.clear(); for (const [, g] of chunks) if (g.userData.terr) { const m = g.userData.terrM ||= new THREE.Mesh(g.userData.terr, depthMat); m.userData.keep = true; m.frustumCulled = false; depthScene.add(m); }
+  depthCam.position.set(cx, 200, cz); waterU.uDm.value.set(cx, cz, DMW, 1); const a = renderer.getClearAlpha(), c = renderer.getClearColor(new THREE.Color()); renderer.setClearColor(0x000000, 0); renderer.setRenderTarget(depthRT); renderer.clear(); renderer.render(depthScene, depthCam); renderer.setRenderTarget(null); renderer.setClearColor(c, a); }
 export const floor = new THREE.Mesh(new THREE.CircleGeometry(9000, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x0b3352 })); floor.position.y = -5; scene.add(floor);
 export const foamMat = new THREE.ShaderMaterial({
   uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uTime: { value: 0 } }]), transparent: true, depthWrite: false, fog: true,
@@ -703,18 +731,32 @@ const ST = { citta: [{ sH: 0x6a4a92, sZ: 0x1a1648, fog: 0x3a2c5c, sg: 0xb05a88, 
   { sH: 0xe89a9c, sZ: 0x5c569c, fog: 0x9a7894, sg: 0xffa080, cA: 0x7a6290, cB: 0xf4b8bc, cv: 0.42, exp: 0.74, sun: 0xffb49a, si: 2.2, el: 12, az: 44, h: 0xb09ad0, g: 0x8a4a40, hi: 0.8, n: 0.8, d: 0.0014, env: 0.9 }],
   faro: [{ sH: 0xf3dcc0, sZ: 0x4a83c4, fog: 0xd4d6d8, sg: 0xffe4b8, cA: 0xa8b0c0, cB: 0xfffaf0, cv: 0.38, exp: 0.6, sun: 0xffe4bc, si: 3.2, el: 26, az: 48, h: 0xc8dcf0, g: 0x7a8050, hi: 0.6, n: 0, d: 0.0013, env: 0.9 },
   { sH: 0xf08a62, sZ: 0x2a3470, fog: 0x8a7490, sg: 0xff9a58, cA: 0x504a78, cB: 0xff9c78, cv: 0.4, exp: 0.78, sun: 0xffa878, si: 1.9, el: 8, az: 40, h: 0x9a96cc, g: 0x5a5648, hi: 0.8, n: 0.9, d: 0.0015, env: 0.95 }],
-  isola: [{ sH: 0xd2ecf4, sZ: 0x1f74d4, fog: 0xc6e2ee, sg: 0xfff4dc, cA: 0xb4c4d4, cB: 0xffffff, cv: 0.44, exp: 0.58, sun: 0xfff2dc, si: 3.5, el: 44, az: 36, h: 0xd4ecff, g: 0xc8b088, hi: 0.6, n: 0, d: 0.001, env: 0.95 },
-  { sH: 0xffa878, sZ: 0x4a5cb0, fog: 0xe0a498, sg: 0xffb070, cA: 0x9a6c94, cB: 0xffc4a0, cv: 0.42, exp: 0.66, sun: 0xffb482, si: 2.6, el: 10, az: 30, h: 0xc0a8d8, g: 0xb08468, hi: 0.7, n: 0.4, d: 0.0011, env: 0.95 }] };
+  isola: [{ sH: 0xc4e8f6, sZ: 0x1466d2, fog: 0xc6e2ee, sg: 0xfff4dc, cA: 0xb4c4d4, cB: 0xffffff, cv: 0.44, exp: 0.58, sun: 0xfff2dc, si: 3.5, el: 44, az: 36, h: 0xd4ecff, g: 0xc8b088, hi: 0.6, n: 0, d: 0.001, env: 0.95 },
+  { sH: 0xffc08a, sZ: 0x3d6cc4, fog: 0xf0bfa0, sg: 0xffb870, cA: 0xb48a9c, cB: 0xffd8b4, cv: 0.42, exp: 0.64, sun: 0xffc08c, si: 2.9, el: 14, az: 30, h: 0xc0a8d8, g: 0xb08468, hi: 0.7, n: 0.4, d: 0.0011, env: 0.95 }] };
+const SHAL = { coast: 0x66dccb, isola: 0x35dccb, vulcano: 0x6fc4b8, faro: 0x5fa39c }; // over the shallows
 const SEA = { coast: [0x18b0b4, 0x0a4f86], isola: [0x22c4c0, 0x0c639c], vulcano: [0x2fa9b4, 0x174c78], faro: [0x2a7f8c, 0x123f62] };
 const _sd = V3(), _hz = new THREE.Color();
-function stradaTime(k) { const [A, B] = ST[THEME], t = k * k * (3 - 2 * k), L = (x, y) => x + (y - x) * t, el = L(A.el, B.el), az = L(A.az, B.az), dg = THREE.MathUtils.degToRad;
-  sunDir.setFromSphericalCoords(1, dg(90 - el), dg(az)); _sd.setFromSphericalCoords(1, dg(90 - (THEME === 'citta' ? L(-5, 4) : el)), dg(az)); skyU.uSun.value.copy(_sd); lc(A.sH, B.sH, t, skyU.uHz.value); lc(A.sZ, B.sZ, t, skyU.uZn.value); lc(A.sg, B.sg, t, skyU.uSunCol.value); skyU.uCl.value = 1; lc(A.cA, B.cA, t, skyU.uClA.value); lc(A.cB, B.cB, t, skyU.uClB.value);
-  lc(A.fog, B.fog, t, scene.fog.color); scene.fog.density = L(A.d, B.d); renderer.toneMappingExposure = L(A.exp, B.exp); lc(A.sun, B.sun, t, sun.color); sun.intensity = L(A.si, B.si); lc(A.h, B.h, t, hemi.color); lc(A.g, B.g, t, hemi.groundColor); hemi.intensity = L(A.hi, B.hi); scene.environmentIntensity = L(A.env, B.env);
-  const n = L(A.n, B.n); nightLevel(THEME === 'citta' ? n : 0, t); starMat.opacity = THEME === 'citta' ? 0.5 * (1 - t) : 0.4 * sstep(0.6, 1, t); stars.visible = starMat.opacity > 0.05; floor.material.color.copy(scene.fog.color).multiplyScalar(THEME === 'citta' ? 0.35 : 0.8);
-  skyU.uCv.value = L(A.cv ?? 0.4, B.cv ?? 0.4); skyU.uAu.value = (B.au || 0) * sstep(0.45, 0.9, t); if (B.au) { starMat.opacity = 0.8 * sstep(0.5, 0.9, t); stars.visible = starMat.opacity > 0.05; }
-  _ca.copy(hemi.color).multiplyScalar(hemi.intensity * 0.75); _cb.copy(sun.color).multiplyScalar(sun.intensity * 0.33); aheadLight(sunDir, _cb, _ca, _hz.copy(skyU.uHz.value).lerp(scene.fog.color, 0.5), n);
-  if (hasSea()) { waterU.uSun.value.copy(sunDir); const h = skyU.uHz.value, z = skyU.uZn.value; waterU.uHz.value.set(h.r, h.g, h.b); waterU.uZn.value.set(z.r, z.g, z.b); waterU.uSunCol.value.copy(sun.color); const dim = L(1, 0.62); waterU.uTeal.value.set(SEA[THEME][0]).multiplyScalar(dim); waterU.uDeep.value.set(SEA[THEME][1]).multiplyScalar(dim); floor.material.color.set(SEA[THEME][1]).multiplyScalar(0.5); }
-  if (Math.abs(k - envK) > 0.08 || envK < 0 || envRoma !== THEME) { envK = k; envRoma = THEME; envSun.position.copy(sunDir).multiplyScalar(90); envGround.material.color.set({ citta: 0x241a30, neve: 0xa4b0d0, vulcano: 0x6a5a50, isola: 0x4a9a98, faro: 0x4a5a48 }[THEME] || 0x9a5a38); if (envRT) envRT.dispose(); envRT = pmrem.fromScene(skyScene); scene.environment = envRT.texture; } }
+// everything the light of a landscape is made of, at a moment of its day (k: 0 start, 1 end)
+const PC = ['sH', 'sZ', 'fog', 'sg', 'cA', 'cB', 'sun', 'h', 'g'], PN = ['exp', 'si', 'el', 'az', 'hi', 'n', 'd', 'env', 'cv'], EG = { citta: 0x241a30, neve: 0xa4b0d0, vulcano: 0x6a5a50, isola: 0x4a9a98, faro: 0x4a5a48 };
+const SEAS = ['vulcano', 'faro', 'isola'];
+function pal(th, k) { if (th === 'isola') k = Math.max(0, (k - 0.42) / 0.58); /* the lagoon stays in full daylight for a good while */ const [A, B] = ST[th], t = k * k * (3 - 2 * k), O = {}, ci = th === 'citta', sea = SEAS.includes(th);
+  for (const c of PC) O[c] = new THREE.Color(A[c]).lerp(_cb.set(B[c]), t); for (const c of PN) O[c] = lerp(A[c] ?? 0.4, B[c] ?? 0.4, t);
+  O.ds = ci ? 1 : 0; O.nc = ci ? O.n : 0; O.t = t; O.elS = ci ? lerp(-5, 4, t) : O.el; O.st = ci ? 0.5 * (1 - t) : B.au ? 0.8 * sstep(0.5, 0.9, t) : 0.4 * sstep(0.6, 1, t); O.au = (B.au || 0) * sstep(0.45, 0.9, t);
+  const dim = lerp(1, 0.62, t), S = SEA[th] || SEA.faro; O.sea = sea ? 1 : 0; O.te = new THREE.Color(S[0]).multiplyScalar(dim); O.de = new THREE.Color(S[1]).multiplyScalar(dim); O.sl = new THREE.Color(SHAL[th] || SHAL.faro); O.amp = th === 'isola' ? 0.34 : 1; O.cau = th === 'isola' ? 1 : 0; O.pk = th === 'vulcano' ? 430 : 0;
+  O.fl = sea ? new THREE.Color(S[1]).multiplyScalar(0.5) : O.fog.clone().multiplyScalar(ci ? 0.35 : 0.8); O.eg = new THREE.Color(EG[th] || 0x9a5a38); O.fy = sea ? -5 : ci ? -3 : 1.2; return O; }
+const mixP = (X, Y, w) => { if (!X.sea && Y.sea) for (const c of ['te', 'de', 'sl', 'amp', 'cau']) X[c] = Y[c]; else if (X.sea && !Y.sea) for (const c of ['te', 'de', 'sl', 'amp', 'cau']) Y[c] = X[c];
+  const O = {}; for (const c in X) O[c] = X[c].isColor ? X[c].clone().lerp(Y[c], w) : lerp(X[c], Y[c], w); if (X.sea !== Y.sea) O.fy = lerp(X.sea ? Y.fy : X.fy, -0.4, sstep(0, 0.55, O.sea)); return O; };
+// Gran Tour: which hours of its own day each landscape shows, so that one race goes from the night to the dawn, the noon, the sunset and the night again
+const KR = { citta: [0, 1], faro: [0.05, 0.3], isola: [0, 0.55], vulcano: [0.1, 0.5], deserto: [0.5, 1], neve: [0.52, 1] }; let tS = 0, envS = -1e9; export const setTourS = s => { tS = s; };
+function stradaTime(k) { let O, m = null; if (!GIRO) O = pal(THEME, k); else { const q = tourMix(tS); m = { a: q.a, b: q.b, w: q.w }; const kk = x => lerp(KR[x][0], KR[x][1], x === THEME ? k : x === m.a ? 1 : 0); O = pal(m.a, kk(m.a)); if (m.w > 0) O = mixP(O, pal(m.b, kk(m.b)), m.w); O.az = lerp(44, -44, clamp(tS / 4320, 0, 1));
+    aheadFor(m.a, m.b, m.w); horizonFor(m.a, m.b, m.w); }
+  const dg = THREE.MathUtils.degToRad; sunDir.setFromSphericalCoords(1, dg(90 - O.el), dg(O.az)); _sd.setFromSphericalCoords(1, dg(90 - O.elS), dg(O.az)); skyU.uSun.value.copy(_sd); skyU.uHz.value.copy(O.sH); skyU.uZn.value.copy(O.sZ); skyU.uSunCol.value.copy(O.sg); skyU.uCl.value = 1; skyU.uClA.value.copy(O.cA); skyU.uClB.value.copy(O.cB);
+  scene.fog.color.copy(O.fog); scene.fog.density = O.d; renderer.toneMappingExposure = O.exp; sun.color.copy(O.sun); sun.intensity = O.si; hemi.color.copy(O.h); hemi.groundColor.copy(O.g); hemi.intensity = O.hi; scene.environmentIntensity = O.env;
+  nightLevel(O.nc, O.t); starMat.opacity = O.st; stars.visible = O.st > 0.05; floor.material.color.copy(O.fl); skyU.uCv.value = O.cv; skyU.uAu.value = O.au;
+  _ca.copy(hemi.color).multiplyScalar(hemi.intensity * 0.75); _cb.copy(sun.color).multiplyScalar(sun.intensity * 0.33); aheadLight(sunDir, _cb, _ca, _hz.copy(skyU.uHz.value).lerp(scene.fog.color, 0.5), O.n);
+  if (O.sea > 0) { waterU.uSun.value.copy(sunDir); const h = skyU.uHz.value, z = skyU.uZn.value; waterU.uHz.value.set(h.r, h.g, h.b); waterU.uZn.value.set(z.r, z.g, z.b); waterU.uSunCol.value.copy(sun.color); waterU.uTeal.value.copy(O.te); waterU.uDeep.value.copy(O.de); waterU.uSh.value.copy(O.sl); waterU.uAmp.value = O.amp; uCau.value = O.cau; waterU.uPkH.value = O.pk; }
+  waterU.uAl.value = O.sea >= 1 ? 1 : sstep(0.3, 0.95, O.sea); water.visible = O.sea > 0.3; floor.position.y = floorY = O.fy;
+  if (GIRO ? Math.abs(tS - envS) > (m.w > 0 ? 64 : 240) || envK < 0 : Math.abs(k - envK) > 0.08 || envK < 0 || envRoma !== THEME) { envK = k; envS = tS; envRoma = THEME; envSun.position.copy(sunDir).multiplyScalar(90); envGround.material.color.copy(O.eg); if (envRT) envRT.dispose(); envRT = pmrem.fromScene(skyScene); scene.environment = envRT.texture; } }
 export function applyTimeK(k) {
   k = Math.min(1, Math.max(0, k)); if (isStrada()) return stradaTime(k); const roma = THEME === 'roma'; skyU.uCl.value = 1; skyU.uCv.value = roma ? 0.405 : 0.43; skyU.uAu.value = 0; skyU.uTr.value = roma ? 0.55 + 0.45 * k : 0; { const e = sstep(0.55, 1, k); if (roma) { lc(0xcf9f92, 0x9c6478, k, skyU.uClA.value); lc(0xffe6c0, 0xffb27a, k, skyU.uClB.value); } else { lc(0xaebccc, 0x9a7088, e, skyU.uClA.value); lc(0xffffff, 0xffcfa8, e, skyU.uClB.value); } }
   // the coast goes morning -> midday -> sunset; Rome ("Roma romantica") goes from a bright golden afternoon to a rosy evening with the lamps on
@@ -774,7 +816,7 @@ const cobbleTex = canvasTex(1024, 1024, (g, w, h) => { // sampietrini: small dar
 const cobbleN = normalFrom(cobbleTex, 5);
 export let floorY = -5; horizon.visible = false; farHills.add(horizon); scene.add(ahead);
 export function applyTheme(t) {
-  const roma = t === 'roma', st = t !== 'roma' && t !== 'coast'; water.visible = !roma && (!st || hasSea()); aheadFor(t); waterU.uPkH.value = t === 'vulcano' ? 430 : 0; if (!st) { waterU.uTeal.value.set(SEA.coast[0]); waterU.uDeep.value.set(SEA.coast[1]); } envK = -1; uPav.value = roma ? 1 : 0; horizonFor(t); horizon.visible = st;
+  const roma = t === 'roma', st = t !== 'roma' && t !== 'coast'; waterU.uAl.value = 1; water.visible = !roma && (!st || hasSea()); aheadFor(t); waterU.uPkH.value = t === 'vulcano' ? 430 : 0; uCau.value = t === 'isola' ? 1 : 0; waterU.uAmp.value = t === 'isola' ? 0.34 : 1; waterU.uSh.value.set(SHAL[t] || SHAL.coast); if (!st) { waterU.uTeal.value.set(SEA.coast[0]); waterU.uDeep.value.set(SEA.coast[1]); } envK = -1; uPav.value = roma ? 1 : 0; horizonFor(t); horizon.visible = st;
   floor.material.color.set(roma ? 0xb9c07c : 0x0b3352); floor.position.y = floorY = roma ? 19.4 : t === 'citta' ? -3 : st && !hasSea() ? 1.2 : -5;
   roadMat.map = roma ? cobbleTex : roadTex; roadMat.normalMap = roma ? cobbleN : roadN; roadMat.normalScale.setScalar(roma ? 0.16 : 0.45); roadMat.needsUpdate = true;
   for (const m of farHills.children) if (m !== horizon && m !== stars) m.visible = !st;

@@ -539,6 +539,8 @@ export const starTex = canvasTex(128, 128, g => {
   const gr = g.createRadialGradient(64, 64, 0, 64, 64, 40); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.25, 'rgba(255,255,255,.5)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
   g.fillStyle = '#fff'; for (const [w, L] of [[7, 62], [4, 34]]) for (let k = 0; k < (L > 40 ? 4 : 4); k++) { g.save(); g.translate(64, 64); g.rotate(k * Math.PI / 2 + (L > 40 ? 0 : Math.PI / 4)); g.beginPath(); g.moveTo(0, -L); g.quadraticCurveTo(w * 0.4, -w, w, 0); g.lineTo(-w, 0); g.quadraticCurveTo(-w * 0.4, -w, 0, -L); g.fill(); g.restore(); }
 });
+// tyre smoke: a soft, uneven cloud that swells and thins out just above the road
+const fumoTex = canvasTex(128, 128, g => { let q = 7; const rn = () => (q = (q * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 26; i++) { const a = rn() * 6.28, d = rn() * 30, x = 64 + Math.cos(a) * d, y = 64 + Math.sin(a) * d, R = 14 + rn() * 18, gr = g.createRadialGradient(x, y, 0, x, y, R); gr.addColorStop(0, 'rgba(255,255,255,.20)'); gr.addColorStop(0.5, 'rgba(255,255,255,.10)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); } });
 export const petalTex = canvasTex(64, 64, g => { g.fillStyle = '#fff'; g.beginPath(); g.moveTo(32, 4); g.bezierCurveTo(60, 18, 54, 50, 32, 60); g.bezierCurveTo(10, 50, 4, 18, 32, 4); g.fill(); g.fillStyle = 'rgba(255,200,220,.8)'; g.beginPath(); g.ellipse(32, 44, 5, 12, 0, 0, 6.3); g.fill(); });
 // particle density: every burst and trail is thinned evenly (an accumulator, so small bursts keep their shape) and the
 // pool is capped, so the screen never fills with confetti; each kept particle is a touch bigger to keep the effect readable
@@ -550,11 +552,11 @@ export function emit(pos, vel, color, size, life, additive = true, grav = 9.8, s
   let s = parts.find(p => !p.visible);
   if (!s) { if (parts.length >= PART_MAX) return; s = new THREE.Sprite(new THREE.SpriteMaterial({ map: dotTex, transparent: true, depthWrite: false, toneMapped: false })); scene.add(s); parts.push(s); }
   s.visible = true; s.material.color.set(color); s.material.blending = additive ? THREE.AdditiveBlending : THREE.NormalBlending;
-  s.material.map = star === 'petal' ? petalTex : star ? starTex : dotTex; s.material.rotation = Math.random() * 6;
-  s.position.copy(pos); s.userData = { v: vel.clone(), life, max: life, size, grav, spin: star ? (Math.random() - 0.5) * 8 : 0 }; s.scale.setScalar(size);
+  s.material.map = star === 'fumo' ? fumoTex : star === 'petal' ? petalTex : star ? starTex : dotTex; s.material.rotation = Math.random() * 6;
+  s.position.copy(pos); s.userData = { v: vel.clone(), life, max: life, size, grav, fumo: star === 'fumo', y0: pos.y, spin: star === 'fumo' ? (Math.random() - 0.5) * 1.2 : star ? (Math.random() - 0.5) * 8 : 0 }; s.scale.setScalar(size);
 }
 export function updateParts(dt) {
-  for (const s of parts) { if (!s.visible) continue; const u = s.userData; u.life -= dt; if (u.life <= 0) { s.visible = false; continue; } u.v.y -= u.grav * dt; s.position.addScaledVector(u.v, dt); const k = u.life / u.max; s.material.opacity = k; s.material.rotation += u.spin * dt; s.scale.setScalar(u.size * (u.spin ? Math.sin(Math.PI * k) * 1.2 + 0.2 : 0.6 + 0.8 * (1 - k))); }
+  for (const s of parts) { if (!s.visible) continue; const u = s.userData; u.life -= dt; if (u.life <= 0) { s.visible = false; continue; } u.v.y -= u.grav * dt; s.position.addScaledVector(u.v, dt); const k = u.life / u.max; if (u.fumo) { const z = u.size * (0.55 + 1.7 * Math.sqrt(1 - k)); s.scale.setScalar(z); s.material.opacity = 0.62 * k * Math.min(1, (1 - k) * 7); s.material.rotation += u.spin * dt; s.position.y = Math.max(s.position.y, u.y0 + z * 0.36); u.v.multiplyScalar(1 - 1.6 * dt); continue; } s.material.opacity = k; s.material.rotation += u.spin * dt; s.scale.setScalar(u.size * (u.spin ? Math.sin(Math.PI * k) * 1.2 + 0.2 : 0.6 + 0.8 * (1 - k))); }
 }
 
 // ======================= ITEMS =======================

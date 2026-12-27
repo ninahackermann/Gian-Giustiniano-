@@ -37,6 +37,10 @@ const M = {
   crown: (c, c2) => `<path d='M8 28l-2-14 8 6 6-10 6 10 8-6-2 14z' fill='${c}'/><circle cx='20' cy='23' r='2' fill='${c2}'/>`,
   lei: (c, c2) => [0, 60, 120, 180, 240, 300].map(a => `<circle cx='20' cy='9' r='4.6' fill='${a % 120 ? c : c2}' transform='rotate(${a} 20 20)'/>`).join(''),
   shirt: (c, c2) => `<path d='M12 8l-8 6 4 6 4-2v16h16V18l4 2 4-6-8-6q-4 4-8 0z' fill='${c}'/><path d='M16 22h8' stroke='${c2}' stroke-width='2'/>`,
+  glider: (c, c2) => `<path d='M3 25Q9 9 20 8q11 1 17 17q-4-4-8.5 0q-4-4-8.5 0q-4-4-8.5 0q-4.5-4-8.5 0z' fill='${c}'/><path d='M20 8v17M20 8q-6 6-8.5 17M20 8q6 6 8.5 17' stroke='${c2}' stroke-width='1.5' fill='none'/><path d='M15 27l5 8 5-8' stroke='${c}' stroke-width='1.8' fill='none'/>`,
+  cake: (c, c2) => `<rect x='7' y='22' width='26' height='11' rx='3' fill='${c}'/><path d='M7 24q0-6 6-6h14q6 0 6 6q-2 5-4.5 0q-2 6-4.5 0q-2 4-4 0q-2 6-4.5 0q-2 4-4 0q-2 5-4.5 0z' fill='${c2}'/><path d='M20 17v-6' stroke='${c}' stroke-width='2.4' stroke-linecap='round'/><path d='M20 4q3.5 4 0 6q-3.5-2 0-6z' fill='#ffb52e'/>`,
+  orbit: (c, c2) => `<path d='M17 5a11 11 0 1 0 9 17A9.5 9.5 0 0 1 17 5z' fill='${c2}'/><circle cx='31' cy='31' r='4' fill='${c}'/><ellipse cx='31' cy='31' rx='7.5' ry='2.2' fill='none' stroke='${c}' stroke-width='1.4' transform='rotate(-18 31 31)'/><circle cx='32' cy='9' r='1.5' fill='${c2}'/><circle cx='6' cy='34' r='1.3' fill='${c2}'/>`,
+  glitter: (c, c2) => `<path d='M12 3l2 7 7 2-7 2-2 7-2-7-7-2 7-2z' fill='${c}'/><path d='M30 18l1.5 5 5 1.5-5 1.5-1.5 5-1.5-5-5-1.5 5-1.5z' fill='${c2}'/><circle cx='29' cy='7' r='2' fill='${c2}'/><circle cx='10' cy='31' r='2.4' fill='${c}'/><circle cx='20' cy='35' r='1.3' fill='${c2}'/>`,
   none: () => '',
 };
 // theme of each item: [motif, background top, background bottom, motif colour, accent, text colour]
@@ -68,6 +72,16 @@ const T = {
   'kart:cocco': ['coconut', '#f6efe6', '#dcc8ac', '#7a4a22', '#3f8a3a'],
   'kart:gelato': ['icecream', '#fff3f8', '#ffd0e4', '#ff8ab8', '#e8b46a'],
   'kart:banana': ['banana', '#fffbe0', '#fff0a0', '#ffd23f', '#5a3a12'],
+  'kart:torta': ['cake', '#fff4f8', '#ffc4da', '#e0a45a', '#ff6fa3'],
+  'kart:luna': ['orbit', '#e9ebff', '#a7aef0', '#5a4bd0', '#ffffff'],
+  'kart:glitter': ['glitter', '#ffe6f8', '#c9b8ff', '#ff4fb8', '#ffffff'],
+  'paint:originale': ['check', '#fff6e8', '#ffd9c0', '#ff8a5a'],
+  // hang gliders
+  'glider:classico': ['glider', '#e6faff', '#ffd9b8', '#ff7a5a', '#ffffff'],
+  'glider:piuma': ['feather', '#fbfaf5', '#ffe49a', '#8f93a4', '#ffffff'],
+  'glider:petali': ['flower', '#fff2f8', '#ffc0dc', '#ff6fa8', '#ffd23f'],
+  'glider:stelle': ['star', '#ece8ff', '#b5a8f5', '#6a4bd8', '#ffd23f'],
+  'glider:foglia': ['leaf', '#f0fce6', '#b8ecb0', '#37b355', '#f0ffd8'],
   // trails
   'trail:nessuna': ['none', '#f7f3ea', '#e9e1cf'],
   'trail:petali': ['flower', '#fff0f0', '#ffc4c4', '#ff5a5a', '#ffd23f'],

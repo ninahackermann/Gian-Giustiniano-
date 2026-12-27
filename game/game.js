@@ -619,7 +619,7 @@ function bestOf(sec) { return +localStorage.getItem('pulli_best_' + sec) || 0; }
 const starsFor = n => { const r = n / expMillet; return r >= 0.6 ? 5 : r >= 0.45 ? 4 : r >= 0.3 ? 3 : r >= 0.15 ? 2 : 1; };
 const starStr = k => '★'.repeat(k) + '☆'.repeat(5 - k);
 function renderStars() { $('seedStars').textContent = starStr(starsFor(st.seeds)); }
-function renderDist() { meta.renderRouteInfo(goalSec, goalSec === 90 ? 'roma' : 'coast'); for (const b of document.querySelectorAll('#dist button')) { const sec = +b.dataset.sec, best = bestOf(sec); b.classList.toggle('sel', sec === goalSec); const bs = +localStorage.getItem('pulli_stars_' + sec) || 0; b.querySelector('small').textContent = best ? '★' + bs + ' · record ' + fmt(best) : (sec * AVG / 1000).toFixed(1).replace('.', ',') + ' km'; } }
+function renderDist() { meta.renderRouteInfo(goalSec, goalSec === 90 ? 'roma' : 'coast'); for (const b of document.querySelectorAll('#dist button')) { const sec = +b.dataset.sec, best = bestOf(sec); b.classList.toggle('sel', sec === goalSec); const bs = +localStorage.getItem('pulli_stars_' + sec) || 0; b.querySelector('small').textContent = best ? '★'.repeat(bs) + '☆'.repeat(5 - bs) : ''; } }
 for (const b of document.querySelectorAll('#dist button')) b.onclick = () => { goalSec = +b.dataset.sec; localStorage.setItem('pulli_sec', goalSec); renderDist(); switchTrack(b.dataset.track || 'coast'); };
 // the island coast or Visita Roma: swap the world and rebuild the road around the car
 function switchTrack(t) {

@@ -84,7 +84,7 @@ $('go').onclick = () => {
   phase = 'intro'; introT = 0; greet = null; firstCam = true; turnTimer = 99; pTurn = null; pTurnTimer = 99; chat = null; chatT = 20;
   $('start').classList.add('hide');
   unlockAudio(); if (music) music.play('intro'); if (!VOLO()) rivalStart(); $('pos').style.visibility = $('slots').style.visibility = $('seed').style.visibility = VOLO() ? 'hidden' : ''; sayAloud(' ', 'f', 0); // wakes the speech voice up inside the tap (iPhone)
-  meta.startRun({ sec: goalSec, track: THEME, daily: dailyRun }); startGhost(); placeGold(); if (VOLO()) placeSky(); meta.showObjectives(true, VOLO() ? "Attraversa il burrone col deltaplano e arriva sano e salvo! I vortici d'aria ti spingono su. Prendi le monete e cerca l'uovo magico nascosto: ogni volta è in un posto diverso! Atterra dentro il nido per far nascere i pulli." : null);
+  meta.startRun({ sec: goalSec, track: THEME, daily: dailyRun }); startGhost(); placeGold(); if (VOLO()) placeSky(); meta.showObjectives(true);
   manual = localStorage.getItem('pulli_drive') === 'manual'; st.stalled = false; st.rehold = 0; $('manTip').style.display = 'none';
 };
 let introT = 0;
@@ -717,13 +717,13 @@ function finish() {
   const stars = VOLO() ? (volRes ? volRes.stars : 4) : starsFor(st.seeds); localStorage.setItem('pulli_stars_' + goalSec, Math.max(stars, +localStorage.getItem('pulli_stars_' + goalSec) || 0));
   fin = { stars, kind: stars >= 5 ? 'joy' : stars >= 3 ? 'happy' : 'sad', seeds: st.seeds, sent: 0, sendT: 0, whT: 0, verdict: false };
   if (VOLO()) Object.assign(fin, { kind: volFell ? 'sad' : volRes && volRes.inNest ? 'joy' : 'happy', seeds: 0, verdict: true, vT: -20 });
-  $('rTime').textContent = fmt(t); $('rBest').textContent = rec ? 'Nuovo record di tempo!' : 'Record: ' + fmt(best); $('rBest').textContent += ' · Arrivo: ' + posNow + '° su 5' + (posNow === 1 ? ' 🏆' : '');
+  $('rTime').textContent = fmt(t); $('rBest').textContent = rec ? 'Nuovo record di tempo!' : 'Record: ' + fmt(best); $('rPos').textContent = posNow + '°'; $('rPos').className = 'p' + posNow; $('rPos').style.display = VOLO() ? 'none' : '';
   $('rStars').textContent = starStr(stars); $('rSeeds').textContent = st.seeds;
   $('rTarget').textContent = stars < 5 ? 'Per 5 stelle servono ' + Math.ceil(expMillet * 0.6) + ' spighe' : 'Il massimo!';
   meta.renderResults(meta.finishRun({ pos: VOLO() ? (volFell ? 5 : 1) : posNow, stars, seeds: st.seeds, time: t, flown: VOLO() && !volFell, nested: VOLO() && volRes && volRes.inNest, dist: volRes ? volRes.dist : 0 })); if (rec && !volFell) saveGhost(t);
-  if (VOLO()) { const d = volRes ? volRes.dist : Math.round(st.s - volS0); $('rBest').textContent = 'Volo: ' + d + ' m · 🪙 ' + volCoins + '/8' + (volMagic ? ' · 🥚 ' + volMagic.name : ''); $('rTarget').textContent = volFell ? 'Più lontano voli, più stelle: entra nei vortici e non scendere sotto il bordo!' : volRes && volRes.inNest ? 'Perfetto: dritti nel nido!' : 'Per 5 stelle atterra dentro il nido!'; $('rSeeds').parentNode.style.display = 'none'; }
+  if (VOLO()) { const d = volRes ? volRes.dist : Math.round(st.s - volS0); $('rBest').textContent = 'Volo: ' + d + ' m · monete ' + volCoins + '/8' + (volMagic ? ' · uovo magico: ' + volMagic.name : ''); $('rTarget').textContent = volFell ? 'Più lontano voli, più stelle: entra nei vortici e non scendere sotto il bordo!' : volRes && volRes.inNest ? 'Perfetto: dritti nel nido!' : 'Per 5 stelle atterra dentro il nido!'; $('rSeeds').parentNode.style.display = 'none'; }
   else $('rSeeds').parentNode.style.display = '';
-  if (VOLO()) $('rTitle').textContent = volFell ? 'Caduti nel burrone! 🪂' : volRes && volRes.inNest ? 'Dritti nel nido! Sono nati i pulli! 🐣' : 'Atterraggio riuscito! 🪂'; else $('rTitle').textContent = { joy: 'Sono nati i pulli!', happy: 'Mamma calopsita è felice!', sad: 'Oh no... mamma calopsita se n\'è andata' }[fin.kind];
+  if (VOLO()) $('rTitle').textContent = volFell ? 'Caduti nel burrone!' : volRes && volRes.inNest ? 'Dritti nel nido!' : 'Atterraggio riuscito!'; else $('rTitle').textContent = { joy: 'Sono nati i pulli!', happy: 'Mamma calopsita è felice!', sad: 'Oh no... mamma calopsita se n\'è andata' }[fin.kind];
 }
 function updateFinish(dt) {
   const t = finishT, ud = nest.userData, mom = ud.pivot, nTop = nest.position.clone().add(new THREE.Vector3(0, 8.4, 0));
@@ -793,8 +793,9 @@ function resetRace(toHome) {
   clearSky(); updateChunks(true); renderDist(); meta.renderProfile(); dailyRun = false; clearGold(); if (ghost) ghost.visible = false; $('result').classList.add('hide'); $('start').dataset.screen = toHome ? 'title' : 'modes'; $('start').classList.remove('hide');
   if (music) music.play('menu');
 }
-$('again').onclick = () => { const d = dailyRun; resetRace(false); if (d) showScreen('daily'); }; $('home').onclick = () => resetRace(true);
+$('again').onclick = () => { $('rMore').classList.add('hide'); const d = dailyRun; resetRace(false); if (d) showScreen('daily'); }; $('home').onclick = () => { $('rMore').classList.add('hide'); resetRace(true); };
 $('rGarage').onclick = () => { resetRace(true); showScreen('garage'); };
+$('rMoreB').onclick = () => { $('rMore').classList.remove('hide'); meta.fillXp(); }; $('rMoreX').onclick = () => $('rMore').classList.add('hide');
 // ---------- ghost of the best time: a see-through copy of the car replays the record run ----------
 let ghost = null, gRec = [], gPlay = null, gT = 0, gJ = 0, gShown = 0;
 const ghostKey = () => 'pulli_ghost2_' + meta.routeKey(goalSec, THEME);
@@ -1398,8 +1399,11 @@ function frame(now) {
   if (firstCam) { camPos.copy(camTarget); camLook.copy(lookTarget); firstCam = false; }
   camPos.lerp(camTarget, 1 - Math.exp(-dt * stiff)); camLook.lerp(lookTarget, 1 - Math.exp(-dt * 10));
   if (phase === 'menu' && $('start').dataset.screen === 'garage') { const gt = meta.garageTab(), who = gt === 'cos' || gt === 'hair' ? passenger : gt === 'cosm' || gt === 'hairm' ? driver : null, a = T * 0.35;
-    if (who) { const hp = who.head.getWorldPosition(new THREE.Vector3()), b = st.h + (who === driver ? 0.35 : -0.35) + Math.sin(T * 0.4) * 0.75; camPos.set(hp.x + Math.sin(b) * 3.7, hp.y + 0.5, hp.z + Math.cos(b) * 3.7); camLook.set(hp.x, hp.y - 0.98, hp.z); } // a close look at who is trying on a costume or a hair colour
-    else { camPos.set(carW.x + Math.sin(a) * 7, carW.y + 3, carW.z + Math.cos(a) * 7); camLook.set(carW.x, carW.y - 2.6, carW.z); } firstCam = true; } // garage showroom: the camera circles the car
+    if (who) { const hp = who.head.getWorldPosition(new THREE.Vector3()), b = st.h + (who === driver ? 0.35 : -0.35) + Math.sin(T * 0.4) * 0.75; camPos.set(hp.x + Math.sin(b) * 3.3, hp.y + 0.15, hp.z + Math.cos(b) * 3.3); camLook.set(hp.x, hp.y - 0.55, hp.z); } // a close look at who is trying on a costume or a hair colour
+    else { camPos.set(carW.x + Math.sin(a) * 6.5, carW.y + 2.4, carW.z + Math.cos(a) * 6.5); camLook.set(carW.x, carW.y + 0.1, carW.z); } firstCam = true; } // garage showroom: the camera circles the car
+  { const gar = phase === 'menu' && $('start').dataset.screen === 'garage', v = camera.view; // garage: frame the subject in the upper part
+    if (gar && (!v || !v.enabled || v.offsetY !== Math.round(innerHeight * 0.2))) camera.setViewOffset(innerWidth, innerHeight, 0, Math.round(innerHeight * 0.2), innerWidth, innerHeight);
+    else if (!gar && v && v.enabled) camera.clearViewOffset(); }
   const cp = project(camPos.x, camPos.z, st.s); camPos.y = Math.max(camPos.y, heightAt(cp.s, cp.u) + 0.9, seaDip(cp.s) > 0.02 || seaDip(st.s) > 0.02 ? -99 : 0.8);
   if (Math.abs(camPos.y) < 0.35) camPos.y = camPos.y < 0 ? -0.35 : 0.35; // never cut the camera through the water surface
   if (inTunnel(cp.s, 3)) camPos.y = Math.min(camPos.y, roadY(cp.s) + 7); // stay under the vault

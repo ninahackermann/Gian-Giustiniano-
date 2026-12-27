@@ -290,8 +290,8 @@ const css = document.createElement('style'); css.textContent = `
 #ptPop{position:absolute;top:calc(176px + env(safe-area-inset-top));left:14px;font:900 15px Nunito,sans-serif;text-shadow:0 2px 6px rgba(0,0,0,.6);opacity:0;white-space:nowrap}
 #ptPop.go{animation:ptUp .9s ease-out}@keyframes ptUp{0%{opacity:0;transform:translateY(8px) scale(.8)}15%{opacity:1;transform:none}75%{opacity:1}100%{opacity:0;transform:translateY(-14px)}}
 #mChips{position:absolute;left:14px;top:calc(206px + env(safe-area-inset-top));display:none;flex-direction:column;gap:4px;max-width:46vw}
-#objCard{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translate(-50%,20px);width:min(92vw,420px);background:rgba(255,250,240,.95);color:#4a2b1a;border-radius:20px;padding:12px 16px;box-shadow:0 10px 30px rgba(0,0,0,.3);opacity:0;transition:all .5s;z-index:4;pointer-events:none}
-#objCard.show{opacity:1;transform:translate(-50%,0)}#objCard h3{margin:0 0 6px;font:900 17px Nunito,sans-serif;color:#e8553f}#objCard p{margin:0 0 6px;font-weight:800;font-size:14px;color:#1a6f9a}#objCard li{font-weight:800;font-size:13px;margin:3px 0;list-style:none}#objCard ul{margin:0;padding:0}
+#objCard{position:fixed;left:50%;bottom:calc(120px + env(safe-area-inset-bottom));transform:translate(-50%,30px) skewX(-10deg);display:flex;align-items:center;gap:10px;padding:8px 20px;background:linear-gradient(90deg,#ff7a4a,#ffc93c);border:3px solid #3b1f4f;border-radius:12px;box-shadow:0 5px 0 #3b1f4f;opacity:0;transition:all .45s cubic-bezier(.2,1.4,.4,1);z-index:5;pointer-events:none;white-space:nowrap}
+#objCard.show{opacity:1;transform:translate(-50%,0) skewX(-10deg)}#objCard b{font:italic 900 24px Nunito,sans-serif;color:#fff;-webkit-text-stroke:1.5px #3b1f4f;paint-order:stroke fill;text-transform:uppercase;letter-spacing:.04em}#objCard small{font:900 12px Nunito,sans-serif;color:#3b1f4f;background:#fff4de;border-radius:8px;padding:2px 8px;text-transform:uppercase}
 #mChips div{font:800 11px Nunito,sans-serif;background:rgba(0,0,0,.32);color:#fff;border-radius:10px;padding:3px 8px;transition:all .4s}
 #mChips div.ok{background:rgba(46,170,80,.85)}#mChips div b{color:#ffc93c}
 #hud.racing.fade #mChips{opacity:.45}
@@ -319,7 +319,17 @@ const css = document.createElement('style'); css.textContent = `
 @media (prefers-reduced-motion:reduce){#homeBtns button,#toModes,#toModes::after{animation:none}}
 #bDaily.done::after{content:'';position:absolute;top:-9px;right:-6px;width:24px;height:24px;border-radius:50%;border:3px solid #3b1f4f;background:#2eaa50 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='%23fff' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/16px no-repeat}
 #start:not([data-screen=garage]) #s4,#start:not([data-screen=ach]) #s5,#start:not([data-screen=daily]) #s6{display:none}
-#start[data-screen=garage]{background:transparent}#start[data-screen=garage] #homeBg{display:none}#start[data-screen=garage] #card{align-self:end;padding-bottom:10px}#start[data-screen=garage] .grid{max-height:30vh}#start[data-screen=garage] #s4 .glass{padding:10px 12px}#start[data-screen=garage] #s4 h2{font-size:20px}#s4 .foot{display:none}body:has(#start[data-screen=garage]) #hud{visibility:hidden}
+#start[data-screen=garage]{background:transparent}#start[data-screen=garage] #homeBg{display:none}#start[data-screen=garage] #card{align-self:end;padding:0;max-width:none}
+/* garage: a low strip at the bottom, so the top of the screen shows who or what is being changed */
+#start[data-screen=garage] #s4 .glass{padding:8px 0 calc(8px + env(safe-area-inset-bottom));border-radius:22px 22px 0 0;border-width:1px 0 0;background:rgba(40,22,58,.55);backdrop-filter:none;-webkit-backdrop-filter:none}
+#start[data-screen=garage] #s4 h2{display:none}#start[data-screen=garage] #s4{animation:none}
+#start[data-screen=garage] #gPiume{position:fixed;top:calc(14px + env(safe-area-inset-top));left:0;right:0;margin:0 auto;width:fit-content;font:900 14px Nunito,sans-serif;background:rgba(40,22,58,.55);padding:5px 14px;border-radius:999px;color:#fff}
+#start[data-screen=garage] #s4 .toTitle{position:fixed;top:calc(10px + env(safe-area-inset-top));left:12px;margin:0;min-height:38px;padding:4px 14px;font-size:14px}
+#start[data-screen=garage] .tabs{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;padding:4px 14px 8px;margin:0;scrollbar-width:none}#start[data-screen=garage] .tabs::-webkit-scrollbar,#start[data-screen=garage] .grid::-webkit-scrollbar{display:none}
+#start[data-screen=garage] .tabs button{flex:none}
+#start[data-screen=garage] .grid{display:flex;gap:8px;overflow-x:auto;overflow-y:hidden;max-height:none;max-width:none;margin:0;padding:4px 14px 6px;scroll-snap-type:x proximity;scrollbar-width:none}
+#start[data-screen=garage] .grid button{flex:none;width:108px;min-height:92px;scroll-snap-align:start}
+#start[data-screen=garage] .grid button.tile span{font-size:12px}#s4 .foot{display:none}body:has(#start[data-screen=garage]) #hud{visibility:hidden}
 #s4,#s5,#s6{animation:fadeUp .45s ease-out both}#s4 h2,#s5 h2,#s6 h2{font:900 26px Nunito,sans-serif;margin:0 0 4px;text-shadow:0 2px 8px rgba(0,0,0,.35)}
 .tabs{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;margin:8px 0 12px}.tabs button{min-height:34px;font:italic 900 12.5px Nunito,sans-serif;text-transform:uppercase;letter-spacing:.05em;padding:4px 12px;white-space:nowrap;color:#3b1f4f;background:#fff4de;border:2px solid #3b1f4f;border-radius:10px;transform:skewX(-8deg);box-shadow:0 3px 0 #3b1f4f}.tabs button.sel{background:linear-gradient(180deg,#ffe08a,#ffb43c);transform:skewX(-8deg) translateY(-1px)}
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:460px;margin:0 auto 14px;max-height:52vh;overflow-y:auto;padding:4px}
@@ -344,7 +354,16 @@ const css = document.createElement('style'); css.textContent = `
 #dailyCard h3{margin:0 0 6px;font:900 20px Nunito,sans-serif;color:#1a7fb5}#dailyCard p{margin:4px 0;font-size:14px;color:#4a2b1a;text-shadow:none}
 #rCard{max-height:92vh;overflow-y:auto}
 #rMeta{text-align:left;margin:10px 0 4px;font-size:14px}
-#rScore{text-align:center;font:900 34px Nunito,sans-serif;color:#e8553f;font-variant-numeric:tabular-nums}#rScore small{display:block;font-size:12px;color:#7a5a20;font-weight:800}
+#rScore{text-align:center;font:italic 900 56px/1 Nunito,sans-serif;color:#fff;-webkit-text-stroke:3px #3b1f4f;paint-order:stroke fill;text-shadow:0 5px 0 #3b1f4f;font-variant-numeric:tabular-nums;margin-top:6px}#rScore small{display:block;font:900 13px Nunito,sans-serif;-webkit-text-stroke:0;text-shadow:none;color:#7a5a20;text-transform:uppercase;letter-spacing:.2em;margin-top:6px}
+#rPos{font:italic 900 84px/0.95 Nunito,sans-serif;color:#ffc93c;-webkit-text-stroke:4px #3b1f4f;paint-order:stroke fill;text-shadow:0 6px 0 #3b1f4f;animation:posPop .7s cubic-bezier(.2,1.6,.4,1) both}#rPos.p1{color:#ffd23f}#rPos.p2{color:#dfe6f2}#rPos.p3{color:#f0a46a}#rPos.p4,#rPos.p5{color:#b8c4d8;font-size:64px}
+@keyframes posPop{from{transform:scale(.3) rotate(-12deg);opacity:0}}
+#rRec{display:table;margin:8px auto 2px;padding:4px 14px;border-radius:10px;font:italic 900 14px Nunito,sans-serif;text-transform:uppercase;letter-spacing:.06em;background:#efe4cc;color:#5a4220;transform:skewX(-8deg);opacity:0;transition:opacity .3s,transform .3s}#rRec.in{opacity:1}
+#rRec.new{background:linear-gradient(90deg,#ff7a4a,#ffc93c);color:#fff;box-shadow:0 3px 0 #3b1f4f;animation:recPulse 1s ease-in-out infinite alternate}@keyframes recPulse{to{transform:skewX(-8deg) scale(1.07)}}
+.rPills{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:8px 0 0}.rPills span{background:#fff;border:2px solid #3b1f4f;border-radius:999px;padding:3px 12px;font:900 13px Nunito,sans-serif;color:#3b1f4f}.rPills span.up{background:#ffe08a}
+#rMoreB{margin-top:10px;background:none;border:0;box-shadow:none;font:800 13px Nunito,sans-serif;color:#7a5a20;text-decoration:underline;min-height:30px}
+#rMore{position:fixed;inset:0;display:grid;place-items:center;background:rgba(6,40,60,.5);z-index:8;transition:opacity .3s}#rMore.hide{opacity:0;pointer-events:none}
+#rMore .glass{background:#fff7ea;color:#4a2b1a;border-radius:22px;padding:18px 20px;width:min(90vw,400px);max-height:86vh;overflow-y:auto;text-align:left}#rMore h2{margin:0 0 6px;text-align:center;font:900 22px Nunito,sans-serif;color:#e8553f}#rMore h3{margin:10px 0 4px;font:900 14px Nunito,sans-serif;color:#5a4220;text-transform:uppercase;letter-spacing:.06em}#rMore p{margin:3px 0;font-weight:700;font-size:14px;text-align:center}#rMoreX{display:block;margin:12px auto 0}
+.rLine{margin:5px 0;padding:6px 9px;border-radius:10px;background:#f3ead6;font-weight:800;font-size:13px;color:#5a4220}.rLine.up{background:#ffefb8}.rLine small{display:block;font-weight:700;opacity:.8}
 .rRows{display:grid;grid-template-columns:1fr auto;gap:1px 10px;font-size:13px;font-weight:700;margin:6px 0;color:#5a4220}.rRows b{text-align:right}
 .rMiss{margin:8px 0;display:grid;gap:4px}.rMiss div{background:#f3ead6;border-radius:10px;padding:5px 8px;font-size:13px;font-weight:800;color:#5a4220;opacity:0;transform:translateX(-10px);transition:all .4s}
 .rMiss div.in{opacity:1;transform:none}.rMiss div.ok{background:#d9f5df;color:#1c6b30}.rMiss small{display:block;font-weight:700;opacity:.75}
@@ -356,7 +375,8 @@ const css = document.createElement('style'); css.textContent = `
 const hud = $('hud');
 hud.insertAdjacentHTML('beforeend', '<div id="scoreBox"><span id="scoreN">0</span><small>punti</small><div id="comboBox"><span id="comboN">Combo ×0</span><i id="comboT"></i></div></div><div id="ptPop"></div><div id="mChips"></div>');
 document.body.insertAdjacentHTML('beforeend', '<div id="toast"></div><div id="objCard"></div>');
-export function showObjectives(on, head) { const c = $('objCard'); if (on && run) c.innerHTML = '<h3>🎯 Obiettivi</h3>' + (head ? '<p>' + head + '</p>' : '') + '<ul>' + run.missions.map(m => `<li>• ${mTxt(m)} <b style="color:#b06a00">+${mReward(m)}🪶</b></li>`).join('') + '</ul>'; c.classList.toggle('show', !!on); }
+// start of a race: only the name of the route on a slanted banner (the challenges are listed on the route screen)
+export function showObjectives(on) { const c = $('objCard'); if (on && run) c.innerHTML = `<b>${ROUTE_NAME[run.key] || ''}</b><small>${run.missions.length} sfide</small>`; c.classList.toggle('show', !!on); }
 let shownScore = 0;
 function renderScore(reset) { if (!run) return; if (reset) shownScore = 0; $('scoreN').textContent = fmtN(run.score); renderCombo(); }
 function renderCombo() { if (!run) return; const b = $('comboBox'), on = run.combo >= 2; b.classList.toggle('on', on); b.classList.toggle('big', run.combo >= 20); if (on) { $('comboN').textContent = 'Combo ' + run.combo + ' · ×' + comboMult().toFixed(2).replace(/\.?0+$/, '').replace('.', ','); $('comboT').style.width = (100 * run.comboT / comboWin()) + '%'; } }
@@ -416,25 +436,32 @@ export function renderDaily() {
 for (const b of document.querySelectorAll('#s4 .tabs button')) b.onclick = () => { gTab = b.dataset.tab; renderGarage(); };
 
 // ---------- results ----------
+// end of race, in the style of kart racers on phones: big position, stars, the score counting up and the record; everything
+// else (score breakdown, challenges, levels, achievements) waits in "Dettagli della gara"
+let xpFill = 0;
+export function fillXp() { const i = $('rXpI'); if (i) { i.style.width = '0%'; requestAnimationFrame(() => requestAnimationFrame(() => { i.style.width = xpFill + '%'; })); } }
 export function renderResults(R) {
-  const el = $('rMeta'); if (!el || !R) return;
+  const el = $('rMeta'), dt = $('rDetail'); if (!el || !R) return;
   const rows = [];
   const L = R.run.log, grp = [['Spighe', ['millet']], ['Derapate', ['drift1', 'drift2', 'drift3']], ['Salti e planate', ['trick', 'jump', 'glide']], ['Duelli', ['hit', 'bump', 'coco', 'overtake']], ['Partenza', ['rocket1', 'rocket2', 'rocket3']], ['Altro', ['box', 'frenzy', 'gold', 'monument']]];
   for (const [n, ks] of grp) { const v = ks.reduce((a, k) => a + (L[k] || 0), 0); if (v) rows.push([n, v]); }
   rows.push([R.run.key === 's30' ? (R.run.nested ? 'Atterrati nel nido' : R.run.flown ? 'Atterraggio sicuro' : 'Caduti a ' + R.run.dist + ' m') : R.pos + '° posto', R.posBonus], ['Stelle ×' + R.stars, R.starBonus]); if (R.cleanBonus) rows.push(['Mai colpiti!', R.cleanBonus]);
-  const need = xpNeed(R.lvl0);
-  el.innerHTML = `<div id="rScore"><span id="rScoreN">0</span><small>${R.newBest ? '🎉 Nuovo record di punti!' : 'Record: ' + fmtN(R.bestPrev)} · combo massima ${R.run.maxCombo}</small></div>
-    <div class="rRows">${rows.map(([a, b]) => `<span>${a}</span><b>${fmtN(b)}</b>`).join('')}</div>
-    ${R.daily ? `<div class="rUp" style="background:${R.daily.got ? 'linear-gradient(90deg,#c4f1ea,#7fdccf)' : '#f3ead6'}">${R.daily.got ? (R.daily.first ? '📅 Sfida del giorno completata! 🔥 ' + R.daily.streak : '📅 Sfida del giorno già completata') : '📅 Sfida del giorno: servono ' + fmtN(R.daily.target) + ' punti'}</div>` : ''}
-    <div class="rMiss">${R.miss.map(m => `<div class="${m.done ? 'ok' : ''}">${m.done ? '✅ ' + m.txt + ' <b>+' + m.r + '🪶</b><small>Nuova sfida: ' + m.next + '</small>' : '🎯 ' + m.txt + (m.n > 1 ? ' (' + m.have + '/' + m.n + ')' : '')}</div>`).join('')}</div>
+  rows.push(['Combo massima', R.run.maxCombo]);
+  const need = xpNeed(R.lvl0), gain = R.gain + R.ach.reduce((a, x) => a + x.r, 0), lvl = R.ups.length ? R.ups[R.ups.length - 1].lvl : 0, doneM = R.miss.filter(m => m.done).length;
+  xpFill = R.ups.length ? 100 : Math.min(100, 100 * (R.xp0 + R.total) / need);
+  el.innerHTML = `<div id="rScore"><span id="rScoreN">0</span><small>punti</small></div>
+    <div id="rRec" class="${R.newBest ? 'new' : ''}">${R.newBest ? 'Nuovo record!' : 'Record ' + fmtN(R.bestPrev)}</div>
+    <div class="rPills"><span>+${fmtN(gain)} piume</span>${lvl ? `<span class="up">Livello ${lvl}!</span>` : ''}${R.daily && R.daily.got && R.daily.first ? '<span class="up">Sfida del giorno fatta</span>' : ''}</div>`;
+  $('rMoreB').textContent = 'Dettagli della gara' + (doneM || R.ach.length || R.ups.length ? ' · novità ' + (doneM + R.ach.length + R.ups.length) : '');
+  dt.innerHTML = `<div class="rRows">${rows.map(([a, b]) => `<span>${a}</span><b>${fmtN(b)}</b>`).join('')}<span><b>Totale</b></span><b>${fmtN(R.total)}</b></div>
+    ${R.daily ? `<div class="rLine">${R.daily.got ? (R.daily.first ? 'Sfida del giorno completata · serie ' + R.daily.streak : 'Sfida del giorno già completata') : 'Sfida del giorno: servono ' + fmtN(R.daily.target) + ' punti'}</div>` : ''}
+    <h3>Sfide</h3><div class="rMiss">${R.miss.map(m => `<div class="in ${m.done ? 'ok' : ''}">${m.done ? m.txt + ' <b>+' + m.r + '</b><small>Nuova sfida: ' + m.next + '</small>' : m.txt + (m.n > 1 ? ' (' + m.have + '/' + m.n + ')' : '')}</div>`).join('')}</div>
     <div class="rXp">Livello ${R.lvl0}<div class="bar"><i id="rXpI"></i></div></div>
-    ${R.ups.map(u => `<div class="rUp">🎖️ Livello ${u.lvl}! +${u.r}🪶${u.unlock.length ? '<br>Sbloccati in officina: ' + u.unlock.join(', ') : ''}</div>`).join('')}
-    ${R.ach.map(a => `<div class="rUp">${a.icon} Traguardo: ${a.name} +${a.r}🪶</div>`).join('')}
-    <div class="rGain">+${fmtN(R.gain + R.ach.reduce((a, x) => a + x.r, 0))} 🪶 · totale ${fmtN(P.piume)}</div>`;
-  // count-up, then the challenges slide in one by one, then the XP bar fills
+    ${R.ups.map(u => `<div class="rLine up">Livello ${u.lvl} · +${u.r} piume${u.unlock.length ? '<small>Sbloccati: ' + u.unlock.join(', ') + '</small>' : ''}</div>`).join('')}
+    ${R.ach.length ? '<h3>Traguardi</h3>' + R.ach.map(a => `<div class="rLine up">${a.name} · +${a.r} piume</div>`).join('') : ''}
+    <div class="rGain">+${fmtN(gain)} piume · totale ${fmtN(P.piume)}</div>`;
+  $('rMore').classList.add('hide');
   const t0 = performance.now(), D = 1400;
-  const step = now => { const k = Math.min(1, (now - t0) / D); $('rScoreN').textContent = fmtN(R.total * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(step); }; requestAnimationFrame(step);
-  [...el.querySelectorAll('.rMiss div')].forEach((d, i) => setTimeout(() => d.classList.add('in'), D + 250 * i));
-  setTimeout(() => { const i = $('rXpI'); if (i) i.style.width = (R.ups.length ? 100 : Math.min(100, 100 * (R.xp0 + R.total) / need)) + '%'; }, D + 800);
+  const step = now => { const k = Math.min(1, (now - t0) / D); $('rScoreN').textContent = fmtN(R.total * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(step); else $('rRec').classList.add('in'); }; requestAnimationFrame(step);
 }
 applyPaint(); applyHat(); applyCostume(); applyHair(); if (P.kart && P.kart !== 'spider') applyKart();

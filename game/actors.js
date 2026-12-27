@@ -1114,9 +1114,9 @@ function loadBuiltInModels(done) {
 // ======================= KARTS (made in Blender: blend/script/kart.py -> modelli/kart_<id>.js) =======================
 // Original designs chosen in the garage, one file each, loaded when picked. A model brings its own body, seats, wheels and
 // steering wheel; flames and travellers stay where they are. Until it arrives (or if it cannot load) the built-in car is shown.
-export const KARTS = ['spider', 'freccia', 'cocco', 'gelato', 'banana', 'torta', 'luna', 'glitter'];
+export const KARTS = ['spider', 'freccia', 'cocco', 'gelato', 'banana', 'torta', 'luna', 'glitter', 'ombra', 'ufficio'];
 const FLAMES_AT = { spider: [[-0.24, 0.4, -2.38], [0.24, 0.4, -2.38]], freccia: [[-0.12, 0.55, -2.38], [0.12, 0.55, -2.38]], cocco: [[-0.3, 0.4, -2.1], [0.3, 0.4, -2.1]], gelato: [[-0.45, 0.3, -2.44], [0.45, 0.3, -2.44]], banana: [[-0.28, 0.5, -2.3], [0.28, 0.5, -2.3]],
-  torta: [[-0.27, 0.4, -2.43], [0.27, 0.4, -2.43]], luna: [[-0.26, 0.42, -2.34], [0.26, 0.42, -2.34]], glitter: [[-0.24, 0.42, -2.4], [0.24, 0.42, -2.4]] };
+  torta: [[-0.27, 0.4, -2.43], [0.27, 0.4, -2.43]], luna: [[-0.26, 0.42, -2.34], [0.26, 0.42, -2.34]], glitter: [[-0.24, 0.42, -2.4], [0.24, 0.42, -2.4]], ombra: [[-0.24, 0.42, -2.38], [0.24, 0.42, -2.38]], ufficio: [[-0.24, 0.4, -2.38], [0.24, 0.4, -2.38]] };
 const kartModels = {}; let kartWant = 'spider', kartOn = null;
 const builtInWheelBits = steeringWheel.children.slice();
 cartoon(paint, 0.06, 0.4); let ownOn = null; // null: not decided yet

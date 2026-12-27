@@ -21,7 +21,7 @@ ORD = ['gabri', 'lei', 'mezzanotte', 'maga', 'gattina', 'piratessa', 'kimono', '
 R = [ORD[:6], ORD[6:12], ORD[12:]]; Y = 1.32
 for j, row in enumerate(R):
     for i, n in enumerate(row): x = (i - (len(row) - 1) / 2) * 1.32; load(os.path.join(GLB, 'personaggi', 'personaggio_' + n + '.glb'), Vector((x, -(17.5 - 1.9 * j), Y)), -x * -0.03, CP)
-for n, x, z in (('spider', -2.9, 5.6), ('gelato', 0, 5.6), ('freccia', 2.9, 5.6), ('banana', -1.7, 10.2), ('cocco', 1.7, 10.2), ('torta', -2.9, 0.6), ('luna', 0, 0.6), ('glitter', 2.9, 0.6)): load(os.path.join(GLB, 'kart', 'kart_' + n + '.glb'), Vector((x, -z, Y)), 0, CK)
+for n, x, z in (('spider', -2.9, 5.6), ('gelato', 0, 5.6), ('freccia', 2.9, 5.6), ('banana', -1.7, 10.2), ('cocco', 1.7, 10.2), ('torta', -2.9, 0.6), ('luna', 0, 0.6), ('glitter', 2.9, 0.6), ('ombra', -1.7, -4.4), ('ufficio', 1.7, -4.4)): load(os.path.join(GLB, 'kart', 'kart_' + n + '.glb'), Vector((x, -z, Y)), 0, CK)
 for n, x, z in (('mirtilla', -4.55, 18.3), ('biscotto', -3.95, 18.6), ('vagone_spider', -4.5, 5.6)): load(os.path.join(GLB, 'mirtilla', n + '.glb'), Vector((x, -z, Y)), 0, CP if n[0] != 'v' else CK)
 def cam(n, p, t, l):
     c = bpy.data.objects.new(n, bpy.data.cameras.new(n)); bpy.data.collections['Luci'].objects.link(c); c.data.lens = l; c.data.clip_end = 2000; c.location = p; c.rotation_euler = (Vector(t) - Vector(p)).to_track_quat('-Z', 'Y').to_euler(); return c

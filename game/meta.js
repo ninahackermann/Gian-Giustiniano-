@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { paint, driver, passenger, wearCostume, toonAll, setBuddy, setKart, setGlider, setHair } from './actors.js';
 import { HAIR } from './personaggi.js';
-import { tileBg } from './garage_art.js';
+import { tileBg, plateIcon } from './garage_art.js';
 const C3 = c => new THREE.Color(c);
 const $ = id => document.getElementById(id);
 const KEY = 'pulli_profile';
@@ -193,7 +193,19 @@ export const KARTS = [
   { id: 'torta', name: 'Torta di Compleanno', icon: '🎂', cost: 0, lvl: 1 },
   { id: 'luna', name: 'Luna e Pianeti', icon: '🌙', cost: 0, lvl: 1 },
   { id: 'glitter', name: 'Glitterato', icon: '✨', cost: 0, lvl: 1 },
+  { id: 'ombra', name: 'Ombra Laguna', cost: 0, lvl: 1 },
+  { id: 'ufficio', name: 'Ufficio Volante', cost: 0, lvl: 1 },
 ];
+// some looks come with a kart of their own: picking the look picks the kart, leaving it brings the old kart back.
+// Any kart can still be chosen by hand in the Kart tab, and then it stays.
+const LOOK_KART = { laguna: 'ombra', impiegato: 'ufficio' };
+function pairKart() { const k = LOOK_KART[P.cosM], old = P.kart;
+  if (k && P.kart !== k) { if (!Object.values(LOOK_KART).includes(P.kart)) P.kart0 = P.kart; P.kart = k; } else if (!k && P.kart0) { P.kart = P.kart0; P.kart0 = ''; }
+  if (P.kart !== old) applyKart(ok => toast(ok ? 'Kart: ' + KARTS.find(x => x.id === P.kart).name : 'Kart non caricato, riprova', ok ? undefined : '#c8443a')); }
+// name plate of the look being worn (tabs Lei and Lui)
+const PLATE = { impiegato: 'Gli Straordinari li Faccio Dopo il Turno' };
+function renderPlate() { const el = $('namePlate'), her = gTab === 'cos', L = her ? COS : gTab === 'cosm' ? COSM : null; el.hidden = !L; if (!L) return;
+  const c = L.find(x => x.id === (her ? P.cos : P.cosM)) || L[0]; el.innerHTML = `<div class="pl"><i>${plateIcon(gTab, c.id)}</i><b>${PLATE[c.id] || c.name}</b><u></u></div><div class="st">${'<svg viewBox="0 0 24 24"><path d="M12 2l3 6.600 7 .8-5.200 4.800 1.400 7L12 17.700 5.800 21.200l1.400-7L2 9.400l7-.8z"/></svg>'.repeat(3)}</div>`; }
 export function applyKart(done) { setKart(KARTS.some(k => k.id === P.kart) ? P.kart : 'spider', done); }
 // hang gliders for the big jumps and the flying challenge: only the look changes
 export const GLIDERS = [
@@ -345,6 +357,12 @@ const css = document.createElement('style'); css.textContent = `
 #start[data-screen=garage]{background:transparent}#start[data-screen=garage] #homeBg{display:none}#start[data-screen=garage] #card{align-self:end;padding:0;max-width:none}
 /* garage: a low strip at the bottom, so the top of the screen shows who or what is being changed */
 #start[data-screen=garage] #s4 .glass{padding:8px 0 calc(8px + env(safe-area-inset-bottom));border-radius:22px 22px 0 0;border-width:1px 0 0;background:rgba(40,22,58,.55);backdrop-filter:none;-webkit-backdrop-filter:none}
+#start[data-screen=garage] #s4 .glass{position:relative}
+#namePlate{position:absolute;left:18px;bottom:calc(100% + 24px);z-index:2;pointer-events:none;max-width:min(70vw,330px)}#namePlate[hidden]{display:none}
+#namePlate .pl{display:flex;align-items:stretch;min-height:44px;background:linear-gradient(#fffaf0,#ffe9c2);border:3px solid #e0a52a;border-radius:12px;box-shadow:0 0 0 2px #3b1f4f,0 6px 0 2px #3b1f4f;overflow:hidden;transform:skewX(-9deg)}
+#namePlate i{flex:none;width:46px;display:grid;place-items:center;background:#3b1f4f}#namePlate i svg{width:34px;height:34px;transform:skewX(9deg)}
+#namePlate b{flex:1;align-self:center;padding:5px 12px;font:italic 900 16px/1.150 Nunito,sans-serif;color:#3b1f4f;text-align:left}#namePlate u{flex:none;width:20px;background:conic-gradient(#3b1f4f 25%,transparent 0 50%,#3b1f4f 0 75%,transparent 0) 0 0/20px 20px}
+#namePlate .st{position:absolute;left:0;right:0;bottom:-17px;display:flex;justify-content:center;gap:2px}#namePlate .st svg{width:22px;height:22px;fill:#ffc93c;stroke:#3b1f4f;stroke-width:2.200;stroke-linejoin:round;paint-order:stroke}
 #start[data-screen=garage] #s4 h2{display:none}#start[data-screen=garage] #s4{animation:none}
 #start[data-screen=garage] #gPiume{position:fixed;top:calc(14px + env(safe-area-inset-top));left:0;right:0;margin:0 auto;width:fit-content;font:900 14px Nunito,sans-serif;background:rgba(40,22,58,.55);padding:5px 14px;border-radius:999px;color:#fff}
 #start[data-screen=garage] #s4 .toTitle{position:fixed;top:calc(10px + env(safe-area-inset-top));left:12px;margin:0;min-height:38px;padding:4px 14px;font-size:14px}
@@ -432,6 +450,7 @@ export function renderGarage() {
   const items = gTab === 'buddy' ? BUDDIES : gTab === 'glider' ? GLIDERS : gTab === 'kart' ? KARTS : gTab === 'paint' ? PAINTS : gTab === 'hat' ? HATS : gTab === 'cos' ? COS : gTab === 'cosm' ? COSM : TRAILS, sel = gTab === 'buddy' ? P.buddy : gTab === 'glider' ? P.glider : gTab === 'kart' ? P.kart : gTab === 'paint' ? P.paint : gTab === 'hat' ? P.hat : gTab === 'cos' ? P.cos : gTab === 'cosm' ? P.cosM : P.trail;
   $('gPiume').textContent = 'Piume ' + fmtN(P.piume) + ' · Livello ' + P.lvl;
   for (const b of document.querySelectorAll('#s4 .tabs button')) b.classList.toggle('sel', b.dataset.tab === gTab);
+  renderPlate();
   if (gTab === 'hair' || gTab === 'hairm') { renderHair(); return; }
   $('gGrid').innerHTML = items.map(it => { const own = P.owned.includes(gTab + ':' + it.id) || it.cost === 0, lock = P.lvl < it.lvl;
     // no emoji: the name over a themed pattern; paints show the glossy colour itself
@@ -442,7 +461,7 @@ export function renderGarage() {
     const it = items.find(x => x.id === b.dataset.id), tag = gTab + ':' + it.id, own = P.owned.includes(tag) || it.cost === 0;
     if (!own) { if (P.lvl < it.lvl) { toast('Si sblocca al livello ' + it.lvl, '#c8443a'); return; } if (P.piume < it.cost) { toast('Servono ancora ' + (it.cost - P.piume) + ' 🪶', '#c8443a'); return; }
       P.piume -= it.cost; P.owned.push(tag); P.stats.buys++; checkAch(); toast('Sbloccato: ' + it.name + '!'); }
-    if (gTab === 'buddy') { P.buddy = it.id; applyBuddy(ok => { if (!ok) toast('Vagoncino non caricato, riprova', '#c8443a'); }); } else if (gTab === 'glider') { P.glider = it.id; applyGlider(ok => { if (!ok) toast('Deltaplano non caricato, riprova', '#c8443a'); }); } else if (gTab === 'kart') { P.kart = it.id; applyKart(ok => { if (!ok) toast('Kart non caricato, riprova', '#c8443a'); }); } else if (gTab === 'paint') { P.paint = it.id; applyPaint(); } else if (gTab === 'hat') { P.hat = it.id; applyHat(); } else if (gTab === 'cos') { P.cos = it.id; applyCostume(); } else if (gTab === 'cosm') { P.cosM = it.id; applyCostume(); } else P.trail = it.id;
+    if (gTab === 'buddy') { P.buddy = it.id; applyBuddy(ok => { if (!ok) toast('Vagoncino non caricato, riprova', '#c8443a'); }); } else if (gTab === 'glider') { P.glider = it.id; applyGlider(ok => { if (!ok) toast('Deltaplano non caricato, riprova', '#c8443a'); }); } else if (gTab === 'kart') { P.kart = it.id; P.kart0 = ''; applyKart(ok => { if (!ok) toast('Kart non caricato, riprova', '#c8443a'); }); } else if (gTab === 'paint') { P.paint = it.id; applyPaint(); } else if (gTab === 'hat') { P.hat = it.id; applyHat(); } else if (gTab === 'cos') { P.cos = it.id; applyCostume(); } else if (gTab === 'cosm') { P.cosM = it.id; applyCostume(); pairKart(); } else P.trail = it.id;
     save(); renderGarage(); garageHook && garageHook(gTab);
   };
 }

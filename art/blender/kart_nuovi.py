@@ -170,6 +170,76 @@ def glitter():
     seats(T, '#ff8fd0', '#ffb8e4'); N['column'](T); T.append(colour(box((0, 0.78, 0.64), (1.3, 0.17, 0.24), 0.05), '#6a2f9a'))
     return P, T, M, GL
 
+def flat(pts, th=0.02, dome=0.0):
+    """sagoma piatta e cicciotta nel piano xy, rivolta verso +z"""
+    n = len(pts); cx, cy = sum(p[0] for p in pts) / n, sum(p[1] for p in pts) / n
+    return mesh('sagoma', *grid([[V(cx + (x - cx) * k, cy + (y - cy) * k, h * th) for x, y in pts] for k, h in ((0.001, 1 + dome), (0.6, 1 + dome * 0.7), (0.93, 1), (1, 0.55), (1, -1), (0.001, -1))]))
+def onto(o, c, nrm): o.data.transform(Matrix.Translation(G(c)) @ Vector((0, -1, 0)).rotation_difference(G(nrm).normalized()).to_matrix().to_4x4()); return o
+def circ(r, cx=0, cy=0, ry=None, n=40): return [(cx + r * math.cos(2 * math.pi * i / n), cy + (ry or r) * math.sin(2 * math.pi * i / n)) for i in range(n)]
+def dense(Q, k=8): return [(lerp(a[0], b[0], t / k), lerp(a[1], b[1], t / k)) for a, b in zip(Q, Q[1:] + Q[:1]) for t in range(k)]
+def emblem(T, c, nrm, r, base, ring, shapes):
+    """stemma tondo: disco, bordo e sagome (punti, colore, spessore)"""
+    T.append(colour(onto(flat(circ(r * 1.1), 0.030), c, nrm), ring)); T.append(colour(onto(flat(circ(r), 0.040), c, nrm), base))
+    for pts, col, th in shapes: T.append(colour(onto(flat([(x * r, y * r) for x, y in pts], th), c, nrm), col))
+def fenders(P, h=0.0):
+    for s in SS:
+        for wz, u in ((1.4, 0.0), (-1.4, 0.04)): P.append(loft([(wz + 0.72, 0.60, 0.03, 0.03, 2.1, 2.4), (wz + 0.55, 0.69, 0.18, 0.15, 2.1, 2.4), (wz + 0.15, 0.77 + u + h, 0.25, 0.20, 2.1, 2.4), (wz - 0.3, 0.75 + u + h, 0.24, 0.18, 2.1, 2.4), (wz - 0.62, 0.67, 0.14, 0.10, 2.1, 2.4), (wz - 0.78, 0.61, 0.03, 0.03, 2.1, 2.4)], NC=28, xc=s * 0.88))
+
+def ombra():
+    """una manta che scivola silenziosa: ali, codina, periscopio e valigetta a forma di uovo"""
+    P, T, M = [], [], []; IV, GO, DK = '#f6ead0', '#ffc93c', '#123238'
+    P.append(loft([(2.44, 0.46, 0.34, 0.05, 2.3, 2.6), (2.26, 0.48, 0.64, 0.14, 2.3, 2.6), (1.9, 0.54, 0.76, 0.22, 2.4, 2.8), (1.3, 0.60, 0.78, 0.28, 2.4, 3), (0.86, 0.62, 0.77, 0.27, 2.5, 3), (0.62, 0.50, 0.76, 0.16, 3, 3), (-0.86, 0.50, 0.76, 0.16, 3, 3), (-1.06, 0.66, 0.76, 0.30, 2.5, 3), (-1.6, 0.69, 0.70, 0.30, 2.4, 3), (-2.05, 0.64, 0.54, 0.21, 2.3, 2.8), (-2.34, 0.58, 0.20, 0.07, 2.3, 2.6)], NC=40)); hood = bvh(P[0]); fenders(P)
+    for s in SS:
+        P.append(loft([(1.0, 0.62, 0.03, 0.04, 2.2, 3), (0.8, 0.64, 0.10, 0.16, 2.2, 3), (-0.9, 0.64, 0.10, 0.17, 2.2, 3), (-1.15, 0.62, 0.03, 0.04, 2.2, 3)], NC=24, xc=s * 0.74))
+        P.append(sweep('ala', [(s * 0.55, 0.90, -1.30), (s * 0.86, 1.05, -1.72), (s * 1.06, 1.22, -2.10), (s * 1.14, 1.36, -2.42)], lambda t: 0.012 + 0.050 * (1 - t) ** 0.8, None, 5.2, (0, 1, 0.35), 18)); T.append(E((s * 1.14, 1.365, -2.43), (0.040, 0.030, 0.045), GO))
+        T.append(colour(sweep('corno', [(s * 0.36, 0.47, 2.28), (s * 0.44, 0.45, 2.48), (s * 0.34, 0.42, 2.62)], lambda t: 0.075 - 0.035 * t, None, 0.7, (0, 1, 0)), IV)); T.append(colour(tube([(s * 0.80, 0.37, 0.88), (s * 0.84, 0.35, 0.0), (s * 0.80, 0.37, -0.88)], 0.055), IV))
+        X.append((ell('luce', (s * 0.50, 0.655, 2.05), (0.185, 0.062, 0.12), None, (0, 0, s * 0.30)), 'luce', mat('luce_calda', '#fff3c4', 0.2, 0, emit=1.2))); T.append(colour(sweep('palpebra', [(s * 0.30, 0.660, 2.16), (s * 0.49, 0.745, 2.12), (s * 0.70, 0.790, 1.98)], 0.030, None, 1.6, (0, 1, 0)), DK))
+        X.append((ell('stop', (s * 0.40, 0.70, -2.13), (0.14, 0.045, 0.05), None, (0, 0, s * 0.3)), 'luce', mat('luce_stop', '#ff4f3d', 0.2, 0, emit=0.9))); M.append(tube([(s * 0.24, 0.42, -1.9), (s * 0.24, 0.42, -2.34)], 0.068)); T.append(colour(ell('b', (s * 0.24, 0.42, -2.345), (0.052, 0.052, 0.02)), DK))
+        for k in range(3): T.append(colour(sweep('branchia', [(s * 0.846, 0.75, 0.42 - 0.17 * k), (s * 0.856, 0.62, 0.36 - 0.17 * k)], 0.018, None, 1, None, 10, 3), GO))
+    T.append(colour(sweep('coda', [(0, 0.66, -2.24), (0, 0.80, -2.50), (0, 1.02, -2.62), (0.05, 1.20, -2.56)], lambda t: 0.050 - 0.026 * t, None), IV)); T.append(E((0.055, 1.22, -2.545), (0.055, 0.055, 0.055), GO))
+    y = hood.ray_cast(G((0, 3, 1.42)), G((0, -1, 0)))[0].z
+    brim = [(0.74 * math.cos(a), 0.17 + 0.12 * math.sin(a) + 0.07 * math.cos(a) ** 2) for a in (2 * math.pi * i / 40 for i in range(40))]; crown = dense([(-0.42, 0.20), (0.42, 0.20), (0.36, 0.66), (0.14, 0.72), (0, 0.64), (-0.14, 0.72), (-0.36, 0.66)]); band = dense([(-0.42, 0.24), (0.42, 0.24), (0.41, 0.35), (-0.41, 0.35)])
+    emblem(T, (0, y + 0.004, 1.42), (0, 1, 0.13), 0.40, IV, GO, [(crown, DK, 0.056), (brim, DK, 0.060), (band, GO, 0.064), (circ(0.22, -0.27, -0.20, 0.18), DK, 0.058), (circ(0.22, 0.27, -0.20, 0.18), DK, 0.058), (dense([(-0.14, -0.10), (0.14, -0.10), (0.14, -0.18), (-0.14, -0.18)]), DK, 0.056), (circ(0.07, -0.32, -0.14, 0.05), '#bff4ee', 0.066), (circ(0.07, 0.22, -0.14, 0.05), '#bff4ee', 0.066)])
+    egg = lathe('uovo', [(0.001, -0.33), (0.13, -0.30), (0.215, -0.17), (0.235, 0.0), (0.20, 0.17), (0.115, 0.31), (0.001, 0.36)], n=44, soft=5); egg.data.transform(Matrix.Translation(G((0, 1.175, -1.68))) @ Matrix.Rotation(math.pi / 2, 4, 'Y')); T.append(colour(egg, lambda x, y, z: GO if abs(y - 1.175) < 0.016 else '#8a4f2a' if y > 1.175 else '#a5653a'))      # valigetta
+    T.append(colour(sweep('manico', [(-0.10, 1.38, -1.68), (-0.08, 1.48, -1.68), (0.08, 1.48, -1.68), (0.10, 1.38, -1.68)], 0.022, None), DK)); [T.append(colour(box((x, 1.175, -1.445), (0.07, 0.085, 0.04), 0.015), GO)) for x in (-0.13, 0.13)]; [T.append(E((x, 0.985, -1.68), (0.09, 0.05, 0.15), IV)) for x in (-0.16, 0.16)]
+    M.append(tube([(-0.50, 0.92, -1.42), (-0.50, 1.62, -1.42)], 0.045)); T.append(colour(sweep('periscopio', [(-0.50, 1.56, -1.42), (-0.50, 1.74, -1.42), (-0.50, 1.80, -1.32), (-0.50, 1.80, -1.16)], 0.072, None), '#0f6a70')); T.append(colour(torus('g', (-0.50, 1.80, -1.16), 0.078, 0.078, 0.020, None, (math.pi / 2, 0, 0)), GO)); X.append((ell('lente', (-0.50, 1.80, -1.155), (0.064, 0.064, 0.026)), 'luce', mat('lente_periscopio', '#9ffaf0', 0.1, 1, emit=0.7)))
+    M.append(tube([(-0.68, 0.82, 0.74), (-0.66, 1.08, 0.54), (0.66, 1.08, 0.54), (0.68, 0.82, 0.74)], 0.030)); GL = [box((0, 0.95, 0.63), (1.3, 0.28, 0.012), 0, rx=-0.55)]
+    seats(T, '#174f58', '#1f6f78'); N['column'](T); T.append(colour(box((0, 0.76, 0.62), (1.3, 0.17, 0.24), 0.05), DK)); [T.append(E((x, 0.80, 0.50), (0.035, 0.035, 0.02), c)) for x, c in ((-0.45, '#ff5a4a'), (-0.33, GO), (-0.21, '#5fe0a0'))]
+    return P, T, M, GL
+
+def ufficio():
+    """una scrivania che corre: cassetti, lampade per fari, tastiera per paraurti, righello per alettone, caffe' e valigetta"""
+    P, T, M = [], [], []; IV, GO, DK, LE = '#fff6e4', '#ffc93c', '#2a2f42', '#9a5a2c'
+    wood = lambda x, y, z: '#%02x%02x%02x' % tuple(int(lerp(p, q, 0.5 + 0.5 * math.sin(x * 34 + 2.2 * math.sin(z * 3.1 + x * 5)))) for p, q in zip((201, 138, 74), (230, 176, 112)))
+    T.append(colour(box((0, 0.45, 0), (1.54, 0.26, 4.28), 0.05), wood)); P.append(box((0, 0.68, 1.42), (1.40, 0.44, 1.46), 0.05)); P.append(box((0, 0.71, -1.60), (1.40, 0.50, 1.18), 0.05)); fenders(P)
+    T.append(colour(box((0, 0.925, 1.40), (1.50, 0.085, 1.56), 0.03), wood)); T.append(colour(box((0, 0.985, -1.60), (1.50, 0.085, 1.28), 0.03), wood))
+    for x in (-0.34, 0.34): T.append(colour(box((x, 0.70, 2.135), (0.58, 0.25, 0.06), 0.02), IV)); M.append(ell('pomello', (x, 0.70, 2.185), (0.045, 0.045, 0.035)))      # cassetti davanti
+    for x in (-0.36, 0.36): T.append(colour(box((x, 0.73, -2.18), (0.52, 0.24, 0.06), 0.02), IV)); X.append((ell('stop', (x, 0.73, -2.22), (0.075, 0.075, 0.03)), 'luce', mat('luce_stop', '#ff4f3d', 0.2, 0, emit=0.9)))
+    T.append(colour(box((0, 0.36, 2.27), (1.34, 0.13, 0.30), 0.04), DK))         # tastiera
+    for j in range(2):
+        for i in range(10): T.append(colour(box((-0.56 + 0.1245 * i, 0.435, 2.20 + 0.125 * j), (0.10, 0.05, 0.095), 0.015), '#ff7a5a' if (i, j) == (9, 1) else '#7fd8c8' if (i, j) == (0, 0) else IV))
+    for s in SS:
+        T.append(colour(ell('base', (s * 0.52, 0.985, 1.74), (0.125, 0.035, 0.125)), GO)); M.append(tube([(s * 0.52, 0.99, 1.74), (s * 0.56, 1.14, 1.62), (s * 0.52, 1.25, 1.78)], 0.022))      # lampade
+        sh = lathe('paralume', [(0.045, 0.0), (0.075, 0.02), (0.15, 0.17), (0.16, 0.185), (0.145, 0.18), (0.06, 0.05)], n=36, soft=3); X.append((colour(onto2(sh, (s * 0.52, 1.27, 1.76), (0, -0.28, 1)), GO), '', trim)); X.append((ell('luce', (s * 0.52, 1.232, 1.895), (0.085, 0.085, 0.075)), 'luce', mat('luce_calda', '#fff3c4', 0.2, 0, emit=1.2)))
+        for z, w in ((0.42, 0.42), (-0.10, 0.50), (-0.58, 0.36)): T.append(colour(box((s * 0.795, 0.52, z), (0.07, 0.20, w), 0.02), IV)); M.append(ell('pomello', (s * 0.845, 0.52, z), (0.025, 0.030, 0.030)))      # cassetti sui fianchi
+        P.append(loft([(1.0, 0.68, 0.03, 0.03, 2.2, 3), (0.8, 0.70, 0.09, 0.08, 2.2, 3), (-0.9, 0.70, 0.09, 0.08, 2.2, 3), (-1.15, 0.68, 0.03, 0.03, 2.2, 3)], NC=24, xc=s * 0.76))
+        px, pz = s * 0.62, -2.02; T.append(colour(sweep('matita', [(px, 0.98, pz), (px, 1.60, pz)], 0.052, None, 1, None, 6, 10), lambda x, y, z: '#ff8fa8' if y < 1.05 else '#d5dae6' if y < 1.10 else '#ff7a3d')); T.append(colour(lathe('punta', [(0.052, 1.60), (0.017, 1.72), (0.001, 1.775)], c=(px, 0, pz), n=18, soft=2), lambda x, y, z: DK if y > 1.715 else '#f2d2a0'))
+        M.append(tube([(s * 0.24, 0.40, -1.9), (s * 0.24, 0.40, -2.34)], 0.068)); T.append(colour(ell('b', (s * 0.24, 0.40, -2.345), (0.052, 0.052, 0.02)), DK))
+    T.append(colour(box((0, 1.555, -2.02), (1.78, 0.050, 0.34), 0.02), '#ffe08a'))      # righello
+    for i in range(29): l = 0.13 if i % 5 == 0 else 0.07; T.append(colour(box((-0.84 + 0.06 * i, 1.583, -1.865 - l / 2), (0.012, 0.008, l), 0), DK))
+    tie = dense([(-0.17, 0.78), (0.17, 0.78), (0.11, 0.50), (0.27, -0.42), (0, -0.76), (-0.27, -0.42), (-0.11, 0.50)]); emblem(T, (0, 0.965, 1.36), (0, 1, 0), 0.36, IV, GO, [(tie, '#2f5fc4', 0.056)] + [(dense([(-0.13 - 0.03 * k, 0.24 - 0.30 * k), (0.15 + 0.03 * k, 0.36 - 0.30 * k), (0.15 + 0.03 * k, 0.27 - 0.30 * k), (-0.13 - 0.03 * k, 0.15 - 0.30 * k)]), GO, 0.062) for k in range(3)])
+    for x, z, c, a in ((-0.60, 1.12, '#ffe45a', 0.2), (0.60, 0.98, '#ff9cc2', -0.25), (0.56, 1.16, '#8fe8d8', 0.1)):         # foglietti adesivi
+        T.append(colour(onto(flat([(p * math.cos(a) - q * math.sin(a), p * math.sin(a) + q * math.cos(a)) for p, q in dense([(-0.085, -0.085), (0.085, -0.085), (0.085, 0.085), (-0.085, 0.085)])], 0.008), (x, 0.975, z), (0, 1, 0)), c))
+    T.append(colour(box((-0.10, 1.215, -1.78), (0.72, 0.40, 0.24), 0.04), LE)); T.append(colour(box((-0.10, 1.30, -1.78), (0.74, 0.030, 0.26), 0.01), '#6b3a1c'))      # valigetta
+    for x in (-0.32, 0.12): T.append(colour(box((x, 1.215, -1.78), (0.060, 0.415, 0.262), 0.02), '#6b3a1c')); T.append(colour(box((x, 1.27, -1.645), (0.080, 0.075, 0.03), 0.01), GO))
+    T.append(colour(sweep('manico', [(-0.21, 1.40, -1.78), (-0.19, 1.49, -1.78), (-0.01, 1.49, -1.78), (0.01, 1.40, -1.78)], 0.024, None), '#6b3a1c'))
+    c = V(0.46, 1.03, -1.52); T.append(colour(lathe('portabicchiere', [(0.001, 0), (0.135, 0), (0.150, 0.03), (0.150, 0.075), (0.120, 0.085), (0.001, 0.085)], c=tuple(c), n=36, soft=3), DK))      # caffe'
+    T.append(colour(lathe('bicchiere', [(0.001, 0.02), (0.085, 0.02), (0.128, 0.34), (0.140, 0.355), (0.128, 0.372), (0.112, 0.355), (0.108, 0.325), (0.001, 0.32)], c=tuple(c), n=40, soft=3), lambda x, y, z: '#5a2f16' if y > c.y + 0.30 and math.hypot(x - c.x, z - c.z) < 0.110 else '#ff7a5a' if 0.13 < y - c.y < 0.25 else IV))
+    for dx, h in ((-0.045, 0.22), (0.04, 0.28)): T.append(colour(sweep('vapore', [c + V(dx, 0.40, 0), c + V(dx + 0.05, 0.40 + h * 0.35, 0), c + V(dx - 0.03, 0.40 + h * 0.7, 0), c + V(dx + 0.03, 0.40 + h, 0)], lambda t: 0.006 + 0.022 * math.sin(math.pi * (0.1 + 0.85 * t)), None), '#ffffff'))
+    seats(T, LE, '#c07a42'); N['column'](T); T.append(colour(box((0, 0.80, 0.62), (1.3, 0.17, 0.22), 0.05), '#7a4524'))
+    return P, T, M, []
+def onto2(o, c, d): o.data.transform(Matrix.Translation(G(c)) @ Vector((0, 0, 1)).rotation_difference(G(d).normalized()).to_matrix().to_4x4()); return o      # come onto, ma per i solidi girati attorno a y
+
 def wheel_new(name, s, z, R0, W):
     """ruote a tema: biscotto, pianeta con anello, palla da discoteca"""
     c = V(s * 0.95, R0, z); h = W / 2; A = []; f = lambda x: s * x; put = lambda o, k: A.append(colour(o, k))
@@ -181,6 +251,19 @@ def wheel_new(name, s, z, R0, W):
         put(lathe('ripieno', [(R0 * 0.6, -h * 0.42), (R0 * 0.93, -h * 0.40), (R0 * 0.99, 0), (R0 * 0.93, h * 0.40), (R0 * 0.6, h * 0.42)], axis='x', soft=5), '#fff4de')
         for i, (a, r) in enumerate(((0.3, 0.62), (1.5, 0.72), (2.6, 0.55), (3.7, 0.70), (4.8, 0.60), (5.7, 0.74), (0.9, 0.36), (3.0, 0.30), (4.3, 0.34))): put(ell('goccia', (f(h * 0.99), math.cos(a) * R0 * r, math.sin(a) * R0 * r), (0.022, 0.042, 0.042), seg=14), '#4a2010')
         put(ell('mozzo', (f(h * 1.02), 0, 0), (0.05, 0.07, 0.07)), '#ff5470'); put(torus('m', (f(h * 1.0), 0, 0), 0.075, 0.075, 0.02, None, (0, 0, math.pi / 2)), '#fff8ee')
+    elif ID in ('ombra', 'ufficio'):
+        om = ID == 'ombra'; put(lathe('gomma', [(R0 * 0.5, -h * 0.72), (R0 * 0.74, -h * 0.98), (R0 * 0.93, -h * 0.86), (R0, -h * 0.4), (R0, h * 0.4), (R0 * 0.93, h * 0.86), (R0 * 0.74, h * 0.98), (R0 * 0.5, h * 0.72)], axis='x', soft=6), '#14262b' if om else '#262a3a')
+        for i in range(16):
+            a = 2 * math.pi * i / 16
+            for q in SS: b = a + (0.19 if q > 0 else 0); put(ell('t', (q * h * 0.43, math.cos(b) * R0 * 0.985, math.sin(b) * R0 * 0.985), (h * 0.36, 0.02, 0.05), None, (b, 0, 0), 12), '#24434a' if om else '#3a4056')
+        P_ = lambda a, r, x: V(f(h * x), math.cos(a) * R0 * r, math.sin(a) * R0 * r)
+        put(lathe('disco', [(0.001, f(h * 0.84)), (R0 * 0.62, f(h * 0.84)), (R0 * 0.68, f(h * 0.62))], axis='x', soft=3), '#0f8f96' if om else '#fff6e4'); put(torus('ghiera', (f(h * 0.90), 0, 0), R0 * 0.68, R0 * 0.68, 0.026, None, (0, 0, math.pi / 2)), '#ffc93c')
+        if om:         # onde della laguna che girano
+            for i in range(5): a = 2 * math.pi * i / 5; put(sweep('onda', [P_(a, 0.14, 0.92), P_(a + 0.45, 0.36, 0.92), P_(a + 1.05, 0.58, 0.90)], lambda t: 0.012 + 0.030 * math.sin(math.pi * (0.15 + 0.7 * t)), None, 0.8, (1, 0, 0), 12, 5), '#f6ead0')
+        else:          # un orologio: tacche e lancette
+            for i in range(12): a = 2 * math.pi * i / 12; put(sweep('tacca', [P_(a, 0.47 if i % 3 else 0.42, 0.88), P_(a, 0.57, 0.88)], 0.010 if i % 3 else 0.016, None, 1, (1, 0, 0), 8, 2), '#2a2f42')
+            put(sweep('lancetta', [P_(0.9, 0.0, 0.92), P_(0.9, 0.30, 0.92)], 0.020, None, 1, (1, 0, 0), 10, 2), '#2a2f42'); put(sweep('lancetta', [P_(-0.7, 0.0, 0.95), P_(-0.7, 0.46, 0.95)], 0.015, None, 1, (1, 0, 0), 10, 2), '#ff5a3d')
+        put(ell('mozzo', (f(h * 0.95), 0, 0), (0.035, 0.05, 0.05)), '#ffc93c')
     else:
         lu = ID == 'luna'; put(lathe('gomma', [(R0 * 0.5, -h * 0.72), (R0 * 0.74, -h * 0.98), (R0 * 0.93, -h * 0.86), (R0, -h * 0.4), (R0, h * 0.4), (R0 * 0.93, h * 0.86), (R0 * 0.74, h * 0.98), (R0 * 0.5, h * 0.72)], axis='x', soft=6), '#1b1740' if lu else '#26182e')
         for i in range(16):

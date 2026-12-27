@@ -4,6 +4,8 @@
 const svg = (w, h, body) => `url('data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${h}' viewBox='0 0 ${w} ${h}'>${body}</svg>`).replace(/'/g, '%27')}')`;
 // motif shapes: (c = colour, c2 = accent)
 const M = {
+  spy: (c, c2) => `<path d='M12 17l2-9q3-2 6 0 3-2 6 0l2 9z' fill='${c}'/><path d='M12.4 15h15.2l.5 3H11.900z' fill='${c2}'/><ellipse cx='20' cy='18.500' rx='14' ry='2.600' fill='${c}'/><ellipse cx='14.500' cy='26' rx='4.600' ry='3.800' fill='${c}'/><ellipse cx='25.500' cy='26' rx='4.600' ry='3.800' fill='${c}'/><path d='M18 25h4' stroke='${c}' stroke-width='1.800'/>`,
+  cup: (c, c2) => `<path d='M9 18h18v7q0 8-9 8t-9-8z' fill='${c}'/><path d='M27 20q7-1 6 4t-7 4' stroke='${c}' stroke-width='2.600' fill='none'/><path d='M14 14q-3-3 0-5t0-5M21 14q-3-3 0-5t0-5' stroke='${c2}' stroke-width='2.200' fill='none' stroke-linecap='round'/>`,
   flower: (c, c2) => [0, 72, 144, 216, 288].map(a => `<ellipse cx='20' cy='11' rx='5' ry='8' fill='${c}' transform='rotate(${a} 20 20)'/>`).join('') + `<circle cx='20' cy='20' r='4' fill='${c2}'/>`,
   rose: (c, c2) => `<circle cx='20' cy='19' r='9' fill='${c}'/><path d='M14 18q6-7 12 0q-6 6-12 0z' fill='${c2}' opacity='.6'/><path d='M20 28q-2 7-7 9M20 28q4 4 9 3' stroke='${c2}' stroke-width='2' fill='none'/>`,
   star: (c, c2) => `<path d='M20 5l4 9.5 10 .8-7.6 6.6 2.4 9.8L20 26.4l-8.8 5.3 2.4-9.8L6 15.3l10-.8z' fill='${c}'/><path d='M34 30l1.2 3 3 1.2-3 1.2L34 38.4l-1.2-3-3-1.2 3-1.2z' fill='${c2}'/>`,
@@ -75,6 +77,8 @@ const T = {
   'kart:torta': ['cake', '#fff4f8', '#ffc4da', '#e0a45a', '#ff6fa3'],
   'kart:luna': ['orbit', '#e9ebff', '#a7aef0', '#5a4bd0', '#ffffff'],
   'kart:glitter': ['glitter', '#ffe6f8', '#c9b8ff', '#ff4fb8', '#ffffff'],
+  'kart:ombra': ['spy', '#e6f8f6', '#a8dcd8', '#0f6a70', '#ffc93c'],
+  'kart:ufficio': ['cup', '#fff4e2', '#f0cfa0', '#7a4524', '#2f5fc4'],
   'paint:originale': ['check', '#fff6e8', '#ffd9c0', '#ff8a5a'],
   // hang gliders
   'glider:classico': ['glider', '#e6faff', '#ffd9b8', '#ff7a5a', '#ffffff'],
@@ -102,6 +106,8 @@ const T = {
   'hat:corona': ['crown', '#fffbe6', '#ffe8a0', '#e8b020', '#e0352b'],
 };
 const pick = (t, id) => T[t + ':' + id] || ['sparkle', '#fff7ea', '#f3e3c4', '#d8b88a', '#ffffff'];
+// the little drawing on a character's name plate
+export const plateIcon = (tab, id) => { const [m] = pick(tab, id), k = { 'cosm:laguna': 'spy', 'cosm:impiegato': 'cup' }[tab + ':' + id] || m; return `<svg viewBox='0 0 40 40' aria-hidden='true'>${M[k]('#fff4de', '#ffc93c')}</svg>`; };
 // the CSS background of a tile (pattern over a soft gradient); `seed` staggers the pattern between tiles
 export function tileBg(tab, id) {
   const [m, a, b, c = '#000', c2 = '#fff'] = pick(tab, id), body = M[m](c, c2);

@@ -146,10 +146,23 @@ def v_glitter():
         dye(sweep('pinna', [(s * 0.34, 0.62, -0.48), (s * 0.40, 0.76, -0.66), (s * 0.44, 0.90, -0.84)], lambda t: 0.014 + 0.026 * (1 - t), None, 2.6, (1, 0, 0)), grad, g)
         for z, r, c in ((0.30, 0.060, '#ffffff'), (0.08, 0.085, '#ffe27a'), (-0.18, 0.062, '#ffffff')): star((s * 0.424, 0.52, z), r, c, (s, 0.05, 0), 0.22)
     m = mat('luce_rosa', '#ffe6f4', 0.15, 0, emit=1.3); m['tinta'] = 'luce'; star((0, 0.50, 0.680), 0.110, '', (0, 0.15, 1), 0.35, m); wheels('#26182e', '#a03ce0', '#ffe9ff', face='stella')
+def v_ombra():          # una piccola manta
+    P = vern('#0f7f86'); put(turnt('scocca', OUTER, n=2.3), P); dye(turnt('interno', INNER, n=2.3), '#f6ead0'); rim('#ffc93c', 0.028, n=2.3); seat('#1f6f78')
+    put(sweep('ala', [(-0.38, 0.52, 0.10), (-0.52, 0.58, -0.16), (-0.60, 0.70, -0.46)], lambda t: 0.012 + 0.034 * (1 - t), None, 4.6, (0.3, 1, 0), 16), P); E((-0.602, 0.705, -0.475), (0.028, 0.022, 0.030), '#ffc93c')
+    for s in SS: light((s * 0.17, 0.50, 0.655), (0.095, 0.036, 0.045)); dye(sweep('palpebra', [(s * 0.07, 0.525, 0.675), (s * 0.17, 0.550, 0.655), (s * 0.27, 0.580, 0.590)], 0.018, None, 1.5, (0, 1, 0)), '#123238'); dye(sweep('corno', [(s * 0.15, 0.36, 0.60), (s * 0.19, 0.34, 0.74), (s * 0.13, 0.32, 0.82)], lambda t: 0.042 - 0.018 * t, None, 0.8, (0, 1, 0)), '#f6ead0')
+    dye(sweep('coda', [(0, 0.44, -0.64), (0, 0.52, -0.80), (0, 0.70, -0.88), (0.03, 0.82, -0.84)], lambda t: 0.034 - 0.017 * t, None), '#f6ead0'); E((0.032, 0.835, -0.835), (0.038,) * 3, '#ffc93c'); wheels('#14262b', '#0f8f96', '#f6ead0')
+def v_ufficio():        # un cassetto della scrivania con le ruote
+    wood = lambda x, y, z: mix(hexc('#c98a4a'), hexc('#e6b070'), 0.5 + 0.5 * math.sin(y * 46 + 2.2 * math.sin(z * 4 + x * 5)))
+    dye(turnt('cassetto', OUTER, n=5.5), wood); dye(turnt('interno', INNER, n=5.5), '#fff6e4'); P = vern('#2f5fc4'); rim('', 0.036, n=5.5, m=P); seat('#9a5a2c')
+    dye(ell('targhetta', (0, 0.47, 0.672), (0.22, 0.085, 0.022), None, (0, 0, 0), 28), '#fff6e4'); put(sweep('maniglia', [(-0.10, 0.47, 0.68), (-0.08, 0.45, 0.745), (0.08, 0.45, 0.745), (0.10, 0.47, 0.68)], 0.018), chrome)
+    for i, (x, z, c, h) in enumerate(((-0.33, -0.63, '#ff7a3d', 0.98), (-0.26, -0.66, '#ffd23f', 0.92), (0.30, -0.64, '#3fc0a8', 0.95))):         # matite infilate dietro
+        dye(sweep('matita', [(x, 0.50, z), (x, h, z - 0.02)], 0.028, None, 1, None, 6, 8), c); dye(lathe('punta', [(0.028, 0), (0.010, 0.062), (0.001, 0.088)], None, (x, h, z - 0.02), n=14, soft=2), lambda X, Y, Z, h=h: '#2a2f42' if Y > h + 0.055 else '#f2d2a0')
+    for z, c in ((0.36, '#ffe45a'), (0.02, '#ff9cc2'), (-0.32, '#8fe8d8')): dye(ell('foglietto', (-0.418, 0.52, z), (0.014, 0.070, 0.075), None, (0, 0, 0.05), 20), c)
+    wheels('#262a3a', '#fff6e4', '#2f5fc4')
 
 chrome = mat('cromature', '#e6ebf5', 0.09, 0.3, metal=1.0)
 if ID == 'biscotto': biscotto(); BG = '#8fdcf0'
-else: globals()['v_' + ID[7:]](); BG = {'spider': '#ffb92e', 'freccia': '#ff9a4d', 'cocco': '#33cfc4', 'gelato': '#7fdcc4', 'banana': '#8f7bff', 'torta': '#8fdcf0', 'luna': '#8f94e8', 'glitter': '#ffb3e0'}[ID[7:]]
+else: globals()['v_' + ID[7:]](); BG = {'spider': '#ffb92e', 'freccia': '#ff9a4d', 'cocco': '#33cfc4', 'gelato': '#7fdcc4', 'banana': '#8f7bff', 'torta': '#8fdcf0', 'luna': '#8f94e8', 'glitter': '#ffb3e0', 'ombra': '#ffc58a', 'ufficio': '#8fd8e8'}[ID[7:]]
 col, lo, hi = gather('modello_' + ID); c, r, cam = studio(lo, hi, BG)
 shot(cam, c, (-0.75, -1, 0.42), r * 4.6, os.path.join(IMG, ID + '_1.png'), (640, 520)); shot(cam, c, (-0.8, 1, 0.42), r * 4.6, os.path.join(IMG, ID + '_2.png'), (640, 520))
 save(OUT); print('RISULTATO', ID, 'mesh', len(col.objects), 'facce', sum(len(o.data.polygons) for o in col.objects if o.type == 'MESH'), 'min', [round(x, 2) for x in lo], 'max', [round(x, 2) for x in hi])

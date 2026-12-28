@@ -113,7 +113,7 @@ $('go').onclick = () => {
   // cinematic intro first: a crane shot from above, the two turn round and introduce themselves, a little pre-race tune
   phase = 'intro'; introT = 0; greet = null; firstCam = true; turnTimer = 99; pTurn = null; pTurnTimer = 99; chat = null; chatT = 20;
   scalda();
-  unlockAudio(); if (music) music.play('intro'); if (!VOLO()) rivalStart(); $('pos').style.visibility = $('slots').style.visibility = $('seed').style.visibility = VOLO() ? 'hidden' : ''; sayAloud(' ', 'f', 0); // wakes the speech voice up inside the tap (iPhone)
+  unlockAudio(); if (music) { music.prepara(songOf()); music.play('intro'); } if (!VOLO()) rivalStart(); $('pos').style.visibility = $('slots').style.visibility = $('seed').style.visibility = VOLO() ? 'hidden' : ''; sayAloud(' ', 'f', 0); // wakes the speech voice up inside the tap (iPhone)
   meta.startRun({ sec: goalSec, track: trackNow(), daily: dailyRun }); preparaLeggero(); stormoLeggero(); startGhost(); placeGold(); if (VOLO()) placeSky(); meta.showObjectives(true);
   manual = localStorage.getItem('pulli_drive') === 'manual'; st.stalled = false; st.rehold = 0; $('manTip').style.display = 'none';
 };
@@ -593,10 +593,13 @@ const LAVA = { emit, // slow splashes near the volcano (lava.js)
 // the parade stuck in the traffic on the Jazz course (parata.js)
 let parataOn = false, balloOn = false; const NOTE = [523, 587, 659, 784, 880, 1047]; let notaI = 0;
 const PARATA = {
-  auto(o, lato) { beep(392, 392, 0.22, 0.05, 'square'); beep(494, 494, 0.22, 0.05, 'square'); for (let k = 0; k < 10; k++) emit(car.position, new THREE.Vector3((Math.random() - .5) * 6, 2 + Math.random() * 3, (Math.random() - .5) * 6), [0xffe08a, 0xffffff][k & 1], 0.4, 0.5, true, 6); if (invincibile()) return; if (st.drift) endDrift(); st.v *= 0.5; st.boost = 0; st.shake = 0.3; st.u = clamp(o.u + lato * 2.05, -ROAD_HW + 1, ROAD_HW - 1); },
+  battito: () => music && music.battito(),
+  striscio(o, lato, d) { beep(330, 300, 0.10, 0.05, 'square'); st.u = clamp(o.u + lato * d, -ROAD_HW + 1, ROAD_HW - 1); if (!invincibile()) st.v *= 0.90; st.shake = Math.max(st.shake || 0, 0.15); },
+  nota(i) { const f = NOTE[i % NOTE.length] * (i % 12 > 5 ? 2 : 1); beep(f, f, 0.16, 0.055, 'triangle'); beep(f * 3.98, f * 3.98, 0.05, 0.018, 'sine'); },
+  auto(o, lato, d = 2.05) { beep(392, 392, 0.22, 0.05, 'square'); beep(494, 494, 0.22, 0.05, 'square'); for (let k = 0; k < 10; k++) emit(car.position, new THREE.Vector3((Math.random() - .5) * 6, 2 + Math.random() * 3, (Math.random() - .5) * 6), [0xffe08a, 0xffffff][k & 1], 0.4, 0.5, true, 6); if (invincibile()) return; if (st.drift) endDrift(); st.v *= 0.5; st.boost = 0; st.shake = 0.3; st.u = clamp(o.u + lato * d, -ROAD_HW + 1, ROAD_HW - 1); },
   gente(n) { st.v *= 0.985; for (let i = 0; i < Math.min(n, 2); i++) { const f = NOTE[notaI++ % NOTE.length]; beep(f, f * 1.01, 0.16, 0.06, 'triangle'); } },
   fila(n) { flash('Domino x' + n + '!', '#ffcf5a'); beep(784, 1568, 0.35, 0.07, 'triangle'); },
-  polvere(o) { if (Math.abs(o.s - st.s) < 40) emit(new THREE.Vector3(o.x + o.dx * 1.4, o.y + 0.2, o.z + o.dz * 1.4), new THREE.Vector3(0, 1.2, 0), 0xd8cbb8, 0.5, 0.6, false, 2); } };
+  polvere(o) { if (Math.abs(o.s - st.s) > 45 || Math.random() > 0.45) return; const e = o.m.elements; emit(new THREE.Vector3(e[12], e[13] + 1.2, e[14]), new THREE.Vector3((Math.random() - .5) * 3, 3 + Math.random() * 2, (Math.random() - .5) * 3), o.c.getHex(), 0.45, 0.7, true, 5); } };
 // the history of life (vita.js): the bacteria that split, the roar, the great asteroid
 let vitaOn = false, luceV = 0; const VITA = {
   portale(dentro) { beep(dentro ? 180 : 1400, dentro ? 2400 : 160, 0.7, 0.10, 'sawtooth'); beep(dentro ? 90 : 700, dentro ? 1200 : 80, 0.9, 0.10, 'sine'); st.shake = 0.3; mmC.style.transition = 'opacity .4s'; mmC.style.opacity = dentro ? 0.12 : ''; const d = document.createElement('div'); d.style.cssText = 'position:fixed;inset:0;background:radial-gradient(circle,#ffffff 0%,#9fe8ff 45%,#5a6aff 100%);opacity:1;pointer-events:none;transition:opacity .75s ease-out;z-index:3'; document.body.append(d); requestAnimationFrame(() => requestAnimationFrame(() => { d.style.opacity = 0; })); setTimeout(() => d.remove(), 900); },

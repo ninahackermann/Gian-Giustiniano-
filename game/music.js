@@ -65,6 +65,7 @@ function makeMelody(song) {
   return [...A, ...A, ...B, ...A];
 }
 
+const DISCHI = { jazz: () => import('./suoni/jazz.js') };
 export function createMusic(AC, out) {
   const bus = AC.createGain(); bus.gain.value = 0.0; bus.connect(out);
   const comp = AC.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 4; comp.connect(bus);
@@ -161,24 +162,35 @@ export function createMusic(AC, out) {
     if (energy > 1.2 && i % 2 === 1) lead('vibes', mtof(root + 24 + ch[(i >> 1) % ch.length]), t, spb);
   }
   function tick() {
-    if (!song) return;
+    if (!song || !song.bpm) return;
     const spb = 60 / (song.bpm * rate) / 4;
     while (next < AC.currentTime + 0.15) {
       const sw = song.swing8 ? (step % 4 === 2 ? song.swing8 * spb : step % 4 === 3 ? song.swing8 * spb * 0.5 : 0) : (step % 2) ? song.swing * spb : 0;
       scheduleStep(step, next + sw, spb); next += spb; step++;
     }
   }
-  return {
+  // pieces recorded by our own band: one file for the whole song, which goes round without a seam. Loaded only by the course that plays it
+  const dischi = {}; let nastro = null;
+  const apri = k => dischi[k] ||= DISCHI[k]().then(({ default: d }) => { const s = atob(d.b), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return new Promise((si, no) => AC.decodeAudioData(u.buffer, si, no)).then(buf => ({ ...d, b: null, buf })); }).catch(e => { delete dischi[k]; throw e; });
+  const togli = () => { if (!nastro) return; const n = nastro; nastro = null; n.g.gain.setTargetAtTime(0, AC.currentTime, 0.15); try { n.src.stop(AC.currentTime + 1); } catch (e) { } };
+  function suona(k) { const mio = song = DISCHI[k]; rate = 1; energy = 1; apri(k).then(d => { if (song !== mio) return; const src = AC.createBufferSource(), g = AC.createGain(); src.buffer = d.buf; src.loop = true; src.loopStart = 0.25; src.loopEnd = 0.25 + d.l; src.playbackRate.value = rate; g.gain.value = d.v; src.connect(g); g.connect(bus); src.start(0, 0.5); nastro = { src, g, t0: AC.currentTime, b0: 0, bpm: d.bpm };
+      bus.gain.cancelScheduledValues(AC.currentTime); bus.gain.setValueAtTime(0, AC.currentTime); bus.gain.linearRampToValueAtTime(on ? vol : 0, AC.currentTime + 0.25); }).catch(() => { if (song === mio) { song = null; io.play('jazz1'); } }); }
+  const io = {
+    prepara(theme) { if (DISCHI[theme]) apri(theme).catch(() => { }); },
+    // where the band is, in beats: the dancers follow it
+    battito() { if (!nastro) return null; return nastro.b0 + (AC.currentTime - nastro.t0) * rate * nastro.bpm / 60; },
     play(name, theme) {
+      if (name === 'race' && DISCHI[theme]) { if (song !== DISCHI[theme]) { togli(); suona(theme); } return; }
       if (name === 'race') { const L = THEMES[theme] || RACE; name = L[Math.random() * L.length | 0]; }
-      if (song === SONGS[name]) return; song = SONGS[name]; mel = makeMelody(song); step = 0; next = AC.currentTime + 0.12; rate = 1; energy = 1;
+      if (song === SONGS[name]) return; togli(); song = SONGS[name]; mel = makeMelody(song); step = 0; next = AC.currentTime + 0.12; rate = 1; energy = 1;
       bus.gain.cancelScheduledValues(AC.currentTime); bus.gain.setValueAtTime(0, AC.currentTime); bus.gain.linearRampToValueAtTime(on ? vol : 0, AC.currentTime + 0.6);
       if (!timer) timer = setInterval(tick, 30); tick();
     },
-    stop() { song = null; bus.gain.setTargetAtTime(0, AC.currentTime, 0.2); },
-    setRate(r) { rate = r; }, setEnergy(e) { energy = e; },
+    stop() { song = null; togli(); bus.gain.setTargetAtTime(0, AC.currentTime, 0.2); },
+    setRate(r) { if (nastro) { nastro.b0 = io.battito(); nastro.t0 = AC.currentTime; nastro.src.playbackRate.setValueAtTime(r, AC.currentTime); } rate = r; }, setEnergy(e) { energy = e; },
     duck(k) { if (song && on) bus.gain.setTargetAtTime(vol * k, AC.currentTime, 0.25); },
     setOn(v) { on = v; bus.gain.setTargetAtTime(v && song ? vol : 0, AC.currentTime, 0.1); },
-    get name() { return song ? Object.keys(SONGS).find(k => SONGS[k] === song) : null; },
+    get name() { return song ? Object.keys(SONGS).find(k => SONGS[k] === song) || 'disco' : null; },
   };
+  return io;
 }

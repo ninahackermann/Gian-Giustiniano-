@@ -171,7 +171,6 @@ function stairsInChunk(B, S0, S1) {
   }
 }
 
-const PENN = (() => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-0.55, 0, 0, 0, -1.25, 0, 0.55, 0, 0, 0.55, 0, 0, 0, -1.25, 0, -0.55, 0, 0], 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, -1, 0, 0, -1, 0, 0, -1], 3)); return g; })();
 // Villa Borghese: marble busts and benches along the avenue, clipped hedges, and the arches of an aqueduct behind the pines
 let vG = null; function viale(S0, S1) {
   vG ||= { b0: busto(MATS, 0), b1: busto(MATS, 1), p: panchina(MATS), a: campata(MATS), h: [[new THREE.BoxGeometry(1.1, 1.0, 7.6, 3, 2, 12).translate(0, 0.5, 0), MATS.foglia]] }; { const g = vG.h[0][0]; if (!g.attributes.color) { const c = []; for (let i = 0; i < g.attributes.position.count; i++) { const v = 0.75 + 0.35 * ((i * 0.618) % 1); c.push(0.30 * v, 0.46 * v, 0.20 * v); } g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); } }
@@ -246,16 +245,6 @@ export function* romaChunk(ci, grp, extras) {
     if (cleared(s, 1) || cleared(s, -1)) continue;
     pathAt(s, B.tmp); const y = roadY(s) + 11 + r() * 1.5, pm = worldAt(s, 0); B.st.add(BOX, mtx(pm.x, y, pm.z, B.tmp.h, 40, 0.06, 0.06), C(0x8a6a5a));
     for (let u = -16; u < 15; u += 2.6 + r() * 2) { const w = 1.2 + r() * 0.8, hh = 1.3 + r() * 1.0, q = worldAt(s, u + w / 2); B.lf.add(BOX, mtx(q.x, y - hh, q.z, B.tmp.h + (r() - 0.5) * 0.2, w, hh, 0.08), C([0xffffff, 0xff6a5a, 0x5a9af0, 0xffcf3a, 0xff9ac0, 0x6fd3b0][(r() * 6) | 0])); }
-  }
-  // strings of little pennants in the colours of the city, and flags
-  for (const [a, b] of [[rs(2226), rs(2350)], [rs(2580), rs(2700)]]) for (let s = Math.ceil(Math.max(S0, a) / 24) * 24; s < Math.min(S1, b); s += 24) {
-    if (inStairs(s, 3)) continue; pathAt(s, B.tmp); const y = roadY(s) + 10.6, h0 = B.tmp.h, U = 13.6; for (const sd of [-1, 1]) { const p = worldAt(s, sd * U); B.st.add(BOX, mtx(p.x, roadY(s) - 0.3, p.z, h0, 0.22, 11.4, 0.22), C(0x4c6a5c)); B.st.add(BALL, mtx(p.x, y + 0.6, p.z, 0, 0.26, 0.26, 0.26), C(0xc9a24a)); }
-    for (let i = 0; i < 17; i++) { const u = (i / 16 - 0.5) * 2 * U, dy = 1.5 * (1 - (u / U) ** 2), p = worldAt(s, u); if (i < 16) B.st.add(BOX, mtx(p.x, y - dy, p.z, h0, 1.72, 0.04, 0.04), C(0xefe6d2)); B.lf.add(PENN, mtx(p.x, y - dy, p.z, h0, 1, 1, 1), C(i % 2 ? 0xb3202e : 0xf2a71b)); }
-  }
-  // towards the Vittoriano they run low along both sides of the street, so that the view stays open
-  for (const [a, b] of [[ROMA_BENDS[1][0] - 101, ROMA_BENDS[1][0] - 6], [ROMA_BENDS[1][0] + 14, ROMA_BENDS[1][0] + 164]]) for (let s = Math.ceil(Math.max(S0, a) / 24) * 24; s < Math.min(S1, b); s += 24) for (const sd of [-1, 1]) {
-    if (inStairs(s, 3)) continue; const U = sd * 13.6, y0 = roadY(s), p = worldAt(s, U); pathAt(s, B.tmp); B.st.add(BOX, mtx(p.x, y0 - 0.3, p.z, B.tmp.h, 0.20, 5.6, 0.20), C(0x4c6a5c)); B.st.add(BALL, mtx(p.x, y0 + 5.4, p.z, 0, 0.24, 0.24, 0.24), C(0xc9a24a)); if (s + 24 >= b) continue;
-    for (let i = 0; i < 14; i++) { const t = (i + 0.5) / 14, q = worldAt(s + t * 24, U), y = roadY(s + t * 24) + 5.0 - 1.1 * (1 - (2 * t - 1) ** 2); pathAt(s + t * 24, B.tmp); B.st.add(BOX, mtx(q.x, y, q.z, B.tmp.h, 0.04, 0.04, 1.76), C(0xefe6d2)); B.lf.add(PENN, mtx(q.x, y, q.z, B.tmp.h + Math.PI / 2, 0.9, 0.8, 0.9), C(i % 2 ? 0xb3202e : 0xf2a71b)); }
   }
   yield;
   if (ready) {

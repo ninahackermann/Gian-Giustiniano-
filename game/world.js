@@ -517,7 +517,7 @@ export function* buildChunkSteps(ci, extras) {
     if ((!isChasm || chasmChunk(ci)) && cubi) { const s = cubi, g = extras.filaCubi(7), fila = { kind: 'fila', s, u: 0, g, box: [] }; for (let k = -3; k <= 3; k++) { const u = k * 2.8, p = worldAt(s, u).clone(); p.y = roadY(s) + 1.1; fila.box.push({ p, u, back: 0 }); g.userData.metti(k + 3, p.x, p.y, p.z, 1); } grp.add(g); grp.userData.items.push(fila); } // a full row, from edge to edge: whoever drives through gets one
     if (chasmChunk(ci)) {
       const gs = S0 + CHASM.off, L = extras.RAMP.L, H = extras.RAMP.H, s = gs - L - 2; pathAt(s, extras.tmp); const p = worldAt(s, 0);
-      const m = extras.makeRamp(); m.position.set(p.x, roadY(s) - 0.02, p.z); m.rotation.y = extras.tmp.h; grp.add(m);
+      const m = extras.makeRamp(undefined, undefined, undefined, false, s, 0); m.position.set(p.x, roadY(s) - 0.02, p.z); m.rotation.y = extras.tmp.h; grp.add(m);
       grp.userData.items.push({ kind: 'ramp', m, s, u: 0, L, H, W: extras.RAMP.W, clear: gs + CHASM.len + 6 });
       for (const [sw, k] of [[gs, 1], [gs + CHASM.len, -1]]) { pathAt(sw, extras.tmp); const pw = worldAt(sw, 0); const w = new THREE.Mesh(new THREE.BoxGeometry(ROAD_HW * 2 + 6, 26, 3), extras.rockMat); w.position.set(pw.x, roadY(sw) - 13.05, pw.z); w.rotation.y = extras.tmp.h; w.translateZ(-k * 1.5); w.receiveShadow = true; grp.add(w); }
       for (let j = 0; j < 7; j++) { const t = 0.15 + j * 0.13, sj = s + L + 38 * t, h = H + 11.5 * t - 10 * t * t + 0.6; if (h < 1.6) continue; const mm = extras.makeMillet(); const pj = worldAt(sj, 0); mm.position.set(pj.x, roadY(sj) + h, pj.z); grp.add(mm); grp.userData.items.push({ kind: 'millet', m: mm, s: sj, u: 0, air: h }); }
@@ -539,7 +539,7 @@ export function* buildChunkSteps(ci, extras) {
       for (const it of grp.userData.items.filter(q => q.kind === 'ramp' && !q.vola && q.L).slice(-1)) for (let j = 1; j <= 3; j++) { const t = j * 0.22, sj = it.s + it.L + 38 * t, h = it.H + 11.5 * (it.salto || 1) * t - 10 * t * t + 0.5; if (h < 1.5) break; const mm = extras.makeMillet(), pj = worldAt(sj, it.u); mm.position.set(pj.x, roadY(sj) + h, pj.z); grp.add(mm); grp.userData.items.push({ kind: 'millet', m: mm, s: sj, u: it.u, air: h }); } }
     if (!inVoid && glideHere && (strada || flatAt(S0 + 110))) {
       const glide = glideHere, s = S0 + 100 + r() * 30, L = glide ? 11 : extras.RAMP.L, H = glide ? 2.0 : extras.RAMP.H; pathAt(s, extras.tmp); const p = worldAt(s, 0);
-      const m = extras.makeRamp(extras.RAMP.W, L, H, glide); m.position.set(p.x, roadY(s) - 0.02, p.z); m.rotation.y = extras.tmp.h; grp.add(m);
+      const m = extras.makeRamp(extras.RAMP.W, L, H, glide, s, 0); m.position.set(p.x, roadY(s) - 0.02, p.z); m.rotation.y = extras.tmp.h; grp.add(m);
       grp.userData.items.push({ kind: 'ramp', m, s, u: 0, L, H, W: extras.RAMP.W, glide });
       if (glide) {
         extras.inVolo(grp, grp.userData.items, s, L);

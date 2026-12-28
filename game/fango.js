@@ -63,7 +63,7 @@ fangoMat.onBeforeCompile = sh => { Object.assign(sh.uniforms, U);
 
 // the strip of one chunk, bank included: a row every two metres, narrow columns where the ground bends
 const COL = [18.4, 17.9, 17.4, 16.9, 16.4, 15.9, 15.4, 14.9, 14.4, 13.8, 13.2, 12.6, 12, 11.4, 10.8, 7.5, 3.8, 0], COLU = [...COL, ...COL.slice(0, -1).reverse().map(u => -u)];
-const eta = s => { const i = eraDi(s + 14), w = sstep(ERE_S[i] - 14, ERE_S[i] + 14, s); return i ? i - 1 + w : 0; }; // 3.4 = between the sea and the dinosaurs
+export const eta = s => { const i = eraDi(s + 14), w = sstep(ERE_S[i] - 14, ERE_S[i] + 14, s); return i ? i - 1 + w : 0; }; // 3.4 = between the sea and the dinosaurs
 export function fangoStrip(i0, i1) {
   ensure(i1 + 1); const p = [], uv = [], fg = [], rh = [], ix = [], n = COLU.length, S = []; for (let i = i0 * 2; i <= i1 * 2; i++) { const s = i * DS / 2; if (s === BURR[1]) S.push([s, 3]); S.push([s, 0]); if (s === BURR[0]) S.push([s, 3]); }
   S.forEach(([s, orlo], m) => { const i = Math.min(PH.length - 2, s / DS | 0), h = PH[i] + (PH[i + 1] - PH[i]) * (s / DS - i), y = roadY(s), e = eta(s);

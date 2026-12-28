@@ -187,7 +187,7 @@ const tmpA = {}, tmpB = {};
 const st = { x: P0.x - Math.cos(P0.h) * 4.5, z: P0.z + Math.sin(P0.h) * 4.5, y: P0.y, h: P0.h, v: 0, s: 30, u: -4.5, steer: 0, slip: 0, drift: 0, dDir: 0, charge: 0, boost: 0, hopY: 0, hopV: 0, seeds: 0, dist: 0, wheelA: 0 };
 const tmp = {}, fwd = new THREE.Vector3(), left = new THREE.Vector3(), carW = new THREE.Vector3(), tv = new THREE.Vector3();
 const coralMats = {};
-const extras = { foamMat, makeMillet, makePad, filaCubi, makeRamp: (W = RAMP.W, L = RAMP.L, H = RAMP.H, glide = false) => trampolino(W, L, H, glide), inVolo, salti, LUNGHI, RAMP, tmp: {},
+const extras = { foamMat, makeMillet, makePad, filaCubi, makeRamp: (W = RAMP.W, L = RAMP.L, H = RAMP.H, glide = false, s = 0, u = 0) => trampolino(W, L, H, glide, s, u), inVolo, salti, LUNGHI, RAMP, tmp: {},
   rockMat: new THREE.MeshStandardMaterial({ color: 0x8a6a4a, roughness: 1 }),
   coralGeoA: (() => { const g = new THREE.ConeGeometry(0.5, 1.8, 7, 3); const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setX(i, p.getX(i) + Math.sin(p.getY(i) * 3) * 0.15); g.translate(0, 0.9, 0); g.computeVertexNormals(); return g; })(),
   coralGeoB: new THREE.IcosahedronGeometry(0.7, 1).translate(0, 0.4, 0),

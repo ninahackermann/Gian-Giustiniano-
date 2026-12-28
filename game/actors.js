@@ -623,19 +623,6 @@ export function makeGlider() {
 // ======================= TURBO JUMP RAMP (modelled in salto.js) =======================
 export const RAMP = { L: 8, H: 1.35, W: 20.6 };
 
-// ======================= ITEM BOX =======================
-const boxTex = canvasTex(256, 256, (g, w, h) => {
-  const gr = g.createLinearGradient(0, 0, w, h); ['#ff4d6d', '#ffb13b', '#ffe14d', '#5ee07a', '#4db8ff', '#b46bff'].forEach((c, i, a) => gr.addColorStop(i / (a.length - 1), c));
-  g.fillStyle = 'rgba(255,255,255,0.28)'; g.fillRect(0, 0, w, h);
-  g.lineWidth = 26; g.strokeStyle = gr; g.beginPath(); g.roundRect(14, 14, w - 28, h - 28, 34); g.stroke();
-  g.lineWidth = 6; g.strokeStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.roundRect(30, 30, w - 60, h - 60, 22); g.stroke();
-  g.font = '900 170px Nunito, Arial Black, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.lineWidth = 14; g.strokeStyle = 'rgba(40,20,90,.55)'; g.strokeText('?', w / 2, h / 2 + 10); g.fillStyle = '#fff'; g.fillText('?', w / 2, h / 2 + 10);
-});
-export const boxMat = new THREE.MeshStandardMaterial({ map: boxTex, emissiveMap: boxTex, emissive: 0xffffff, emissiveIntensity: 0.55, transparent: true, opacity: 0.9, roughness: 0.15, metalness: 0.1, side: THREE.DoubleSide, depthWrite: false });
-const boxGeo = new THREE.BoxGeometry(1.15, 1.15, 1.15);
-const boxGlow = new THREE.SpriteMaterial({ map: dotTex, color: 0xfff0ff, transparent: true, opacity: 0.6, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
-export function makeBox() { const g = new THREE.Group(); const m = new THREE.Mesh(boxGeo, boxMat); m.userData.keep = true; m.renderOrder = 3; g.add(m); const s = new THREE.Sprite(boxGlow); s.scale.setScalar(1.5); g.add(s); g.userData.cube = m; return g; }
 
 // ======================= GOAL: cockatiel nest + finish arch =======================
 export function makeGoal() {

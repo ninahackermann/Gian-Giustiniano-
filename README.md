@@ -30,7 +30,7 @@ Tutte le calopsite del percorso volano dalla mamma; i due ragazzi consegnano il 
 - ⭐⭐⭐–⭐⭐⭐⭐: la mamma fischietta felice e muove il collo su e giù a tempo.
 - ⭐–⭐⭐: la mamma prende il nido e vola via sul mare; i due ragazzi si abbracciano e piangono. Se premi troppo presto durante il conto alla rovescia, l'auto si ingolfa per un attimo.
 
-Le spighe di miglio brillano e suonano come monete quando le prendi. I cubi **?** danno tre oggetti: 🥥 cocco turbo (turbo + tempesta di cocchi che cadono sulla strada davanti, mai sull'auto, e aprendosi lasciano miglio), 🧲 calamita (scintille rosse e blu che attirano il miglio), 🌺 vortice di petali (velocità extra e un turbine di petali che raccoglie il miglio vicino), 🌾 spiga d'oro (pioggia di miglio d'oro). Se escono tre oggetti uguali parte la **Frenesia** per 15 secondi: l'auto diventa arcobaleno, sputa miglio a raffica e le calopsite si radunano felici attorno all'auto.
+Le spighe di miglio brillano e suonano come monete quando le prendi. I cubi **?** di vetro fanno girare i rulli degli oggetti: vedi *Oggetti e rulli*, in fondo.
 
 ### Trampolini, musica e colori
 - Ogni ~500 m c'è un **trampolino turbo** che attraversa tutta la strada, con una fila di miglio in aria. Atterrando prendi un turbo; se fai l'acrobazia in volo (tocco o scorrimento) il turbo è più forte.
@@ -239,7 +239,7 @@ Le spighe di miglio brillano e suonano come monete quando le prendi. I cubi **?*
 - **Isola in Blender**: case, palme, alberi, ombrelloni, barche, faro, chiosco e mongolfiere sulla costa (`game/isola.js`, `game/modelli/isola_*.js`, preparati da `art/blender/isola_gioco.py`).
 - **Kart abbinati al personaggio**: scegliendo Agente Laguna arriva **Ombra Laguna** (una manta con periscopio e valigetta a uovo), scegliendo Capitan Brina arriva **Ufficio Volante** (una scrivania con lampade per fari, tastiera per paraurti, orologi per ruote e righello per alettone). Cambiando personaggio torna il kart di prima; un kart scelto a mano resta. Ognuno ha il suo vagoncino.
 - **Targhe**: in Officina, nelle schede Lei e Lui, una targa con icona, scacchi e tre stelle mostra il nome del personaggio.
-- **File**: `art/blender/` contiene gli script per Blender 5, `art/models/` i `.glb`. `modelli.py` crea `game/modelli/*.js`, letti da `game/modelli.js`. Nessun file del gioco supera 1,5 MB (`game/karts.js`, più pesante, è stato sostituito).
+- **File**: `art/blender/` contiene gli script per Blender 5, `art/models/` i `.glb`. `modelli.py` crea `game/modelli/*.js`, letti da `game/modelli.js`. I file più pesanti sono la valle della Sfida in volo (2,2 MB), le calopsite vere (1,9 MB) e i sampietrini (1,8 MB), caricati solo quando servono (`game/karts.js`, più pesante, è stato sostituito).
 
 ### Novità: valle in volo, DeLorean e slitta
 - **Sfida in volo** in una valle di montagna modellata in Blender (`art/blender/planata`, `game/planata.js`): versanti scolpiti dall'erosione, fiume, cascate, boschi, partenza e arrivo sterrati, correnti d'aria sopra guglie di roccia.
@@ -250,3 +250,17 @@ Le spighe di miglio brillano e suonano come monete quando le prendi. I cubi **?*
 - **Roma**: sampietrini modellati pietra per pietra (`art/blender/sampietrini.py`) e veri palazzi anche sullo sfondo.
 - **Velocità della gara: 100, 150 o 200**, scelta sotto i percorsi. 150 è il gioco di sempre; 100 lascia più tempo per sterzare e raccogliere il miglio; 200 è per esperti e vale più punti. Record e fantasma sono separati.
 - **Salite che si sentono**: in salita il kart (e le avversarie) perde fino a un quarto della velocità, in discesa ne riprende un po'. Le salite hanno forme diverse: a gradini, con il muro all'inizio o alla fine.
+
+## Aggiornamento: oggetti e rulli
+- **Cubi di vetro**: piccoli, trasparenti e lucidi, con leggere sfumature arcobaleno e il **?** inciso dentro. Sono resi in Blender (Cycles, 40 angolazioni) e girano su sé stessi. Da 5 a 7 file per gara, mai su salti, voli e guadi.
+- **Rulli come una slot machine**: prendi un cubo e i tre riquadri girano per 3-4 secondi; si ferma il primo, poi il secondo, poi il terzo. Se i primi due sono uguali l'ultimo rallenta e tamburella: tre uguali = **Frenesia**, quell'oggetto senza limiti.
+- **Si usa con un tocco**, anche con il secondo dito mentre il primo tiene la derapata. Scorri in su per lanciare avanti, in giù per lanciare dietro.
+- 🥚 **Uovo bianco**: parte dove punta il muso del kart. Le frecce sulla strada mostrano la traiettoria e diventano rosse se c'è un rivale in mezzo. Non è mai un colpo sicuro.
+- 🔴 **Uovo rosso**: colpo sicuro, ma solo in avanti: insegue il rivale davanti a te. Lanciato indietro va dritto.
+- 🪽 **Speedfly**: per 4 secondi il kart apre le ali di calopsita piegate come in picchiata, lascia una scia di luce e va 30 km/h più forte. Nessun colpo ti prende e le uova che ti inseguono perdono le tue tracce.
+- 🌻 **Semi di girasole**: tre semi sulla strada, chi ci passa scivola; fermano anche le uova in arrivo.
+- 🥥 **Cocco turbo**, 🧲 **calamita** (vicino a un rivale gli ruba le spighe), 🌺 **ibisco**, 🌾 **dieci spighe**.
+- 🪶 **Piuma d'oro**: per qualche secondo niente ti ferma. 🐦 **Stormo**: le calopsite volano a stendere chi ti sta davanti. Escono più spesso a chi è indietro.
+- Anche i rivali usano uova e semi.
+- **Segni delle ruote**: solchi su sabbia, neve e terra, scia e schizzi in acqua; sull'asfalto solo un riflesso leggero e un'ombra di gomma quando si derapa.
+- **File**: `game/oggetti.js`; modelli e icone in `art/blender/oggetti.py` e `art/blender/cubo_vetro.py`.

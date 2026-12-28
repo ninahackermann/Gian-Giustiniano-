@@ -4,7 +4,7 @@
 // points the slope is steady (long climbs, long descents), rounded where it changes. volo: the stretches (160 m each) with the
 // hang-glider ramp, on the brow of a hill. guado: where the road runs through the water. salti: the stretches of jumps, on level
 // ground, and which kind (salto.js). No two climbs are alike: some rise steadily, some have a terrace half way, some end (or begin) with a wall.
-// cubi: the rows of boxes, about half a minute apart
+// cubi: the rows of boxes; where two are far apart others are added in between (riempi), away from the jumps and the flights
 export const FINE = 4350;
 export const FORME = {
   // a figure of eight: the motorway climbs over itself
@@ -40,6 +40,9 @@ function tratti(via, k) { const o = [], P = via.map(([x, z, r]) => [-x * k, z * 
   return { o, len }; }
 // a running average: turns corners into easy curves without changing where they lead
 function liscia(a, w) { const n = a.length, h = Math.round(w / PASSO / 2), o = new Float64Array(n); let t = 0; const at = i => a[Math.max(0, Math.min(n - 1, i))]; for (let i = -h; i <= h; i++) t += at(i); for (let i = 0; i < n; i++) { o[i] = t / (2 * h + 1); t += at(i + h + 1) - at(i - h); } return o; }
+// more rows of boxes: one every twelve seconds or so, on the first free stretch around the even division
+function riempi(F) { const c = [...(F.cubi || [])]; if (!c.length) return c; const libero = x => !(F.salti || []).some(([s]) => x > s - 60 && x < s + 175) && !(F.volo || []).some(v => x > v * 160 - 60 && x < v * 160 + 480) && !(F.guado || []).some(([a, b]) => x > a - 20 && x < b + 20), o = [...c], P = [...c, FINE - 120];
+  for (let i = 0; i < P.length - 1; i++) { const a = P[i], b = P[i + 1], n = Math.floor((b - a) / 380); for (let k = 1; k < n; k++) { const m = a + (b - a) * k / n; for (let d = 0; d <= 140; d += 10) { const x = [m + d, m - d].find(x => libero(x) && o.every(q => Math.abs(q - x) > 300)); if (x) { o.push(Math.round(x)); break; } } } } return o.sort((a, b) => a - b); }
 const T = {};
 export function tavole(id) { if (T[id]) return T[id]; const F = FORME[id]; let K = new Float64Array(N), Y = new Float64Array(N), a = 0.5, b = 2; for (let i = 0; i < 40; i++) { const m = (a + b) / 2; if (tratti(F.via, m).len < FINE) a = m; else b = m; }
   let s = 0; const { o } = tratti(F.via, a); for (const [L, k] of o) { for (let i = Math.max(0, Math.ceil(s / PASSO)); i * PASSO < s + L && i < N; i++) K[i] = k; s += L; }
@@ -47,5 +50,5 @@ export function tavole(id) { if (T[id]) return T[id]; const F = FORME[id]; let K
   for (let i = 0; i < N; i++) { const q = i * PASSO; let j = 1; while (j < F.quote.length - 1 && q > F.quote[j][0]) j++; const [a, ya] = F.quote[j - 1], [c, yc] = F.quote[j]; Y[i] = ya + (yc - ya) * Math.min(1, Math.max(0, (q - a) / (c - a))); }
   { let m = 1e9; for (const y of Y) m = Math.min(m, y); const k = F.alza || 1.3; for (let i = 0; i < N; i++) Y[i] = m + (Y[i] - m) * k; } // how much the climbs are stressed
   Y = liscia(liscia(Y, 110), 70);
-  return T[id] = { K, Y, volo: F.volo || [], salti: F.salti || [], cubi: F.cubi || [], guado: F.guado || [], fine: s, scala: a, corto: Math.min(...o.map(q => q[0])), cono: F.cono && [(F.via[0][0] - F.cono[0]) * a, (F.cono[1] - F.via[0][1]) * a] }; }
+  return T[id] = { K, Y, volo: F.volo || [], salti: F.salti || [], cubi: riempi(F), guado: F.guado || [], fine: s, scala: a, corto: Math.min(...o.map(q => q[0])), cono: F.cono && [(F.via[0][0] - F.cono[0]) * a, (F.cono[1] - F.via[0][1]) * a] }; }
 export function leggi(t, s) { const f = Math.max(0, s) / PASSO, i = Math.min(t.length - 2, f | 0); return t[i] + (t[i + 1] - t[i]) * Math.min(1, f - i); }

@@ -83,7 +83,7 @@ perno('leva', (-6.2, 1.2, H + 1.8), [tubo([(-6.2, 1.2, H + 1.8), (-6.2, .7, H + 
 box(6.0, 10.2, 1.75, 2.25, H + 3.2, H + 6.4, scuro, .14); tubo([(8.1, 2.1, H), (8.1, 2.1, H + 3.3)], .20, acciaio, 8); box(6.25, 9.95, 1.66, 1.78, H + 3.45, H + 6.15, mat('lab_schermo', (.02, .06, .05), .3), .02)
 # ================= LE MONGOLFIERE =================
 def mongolfiera(id, dis, cesta_c=(.42, .24, .10)): # dis(i, t): colore dello spicchio i all'altezza t (0 bocca, 1 cima)
-    nuova(id, 2300); global CO_; CO_ = CO; ns, nv = 24, 20; v, f, col = [], [], []; R0 = 7.4
+    nuova(id, 9000); global CO_; CO_ = CO; ns, nv = 24, 20; v, f, col = [], [], []; R0 = 7.4
     prof = lambda t: R0 * (.20 + .80 * sin(min(1, t / .66) * pi / 2) ** 1.25) if t < .66 else R0 * cos((t - .66) / .34 * pi / 2) ** .62
     zz_ = lambda t: 5.2 + 15.4 * (t if t < .66 else .66 + .34 * sin((t - .66) / .34 * pi / 2))
     for i in range(ns):

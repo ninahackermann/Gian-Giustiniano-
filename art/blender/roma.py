@@ -211,7 +211,6 @@ def m_colosseo():
         if top(t) > 41.5 and i % 2:
             with at(x, 36.2, z, math.atan2(n.z, -n.x)): arco(-0.05, 0, 0, 1.6, 2.6, '#6b3d2a', 'pietra', MAR, 0.25, 4)
     rot([(0.88, 18), (0.86, 27.5), (0.83, 28.4), (0.80, 27.6), (0.72, 22.0), (0.70, 22.6), (0.62, 16.5), (0.60, 17), (0.52, 10), (0.51, 7.5), (0.001, 7.5)], 0, 0, 0, 48, lambda x, y, z: mix(hexc('#d99a5e'), hexc('#f9e0b0'), smooth((y - 8) / 16)) if y > 7.6 else hexc('#f4cf8e'), sx=b, sz=a, sharp=0.4)
-    for i in range(16): t = 2 * PI * i / 16; x, z = E(t, 0.96); y = top(t) + 0.5; tubo([(x, y, z), (x, y + 5, z)], 0.14, '#c98a4c', 5, 1); tubo([(x, y + 4.4, z), (x + 0.3, y + 4.5, z + 1.6), (x, y + 4.2, z + 3.2)], lambda t_: 0.75 * (1 - 0.8 * t_), ('#ff5a5a', '#ffd23f')[i % 2], 6, 2, wide=0.12, nrm=(0, 1, 0))
 def m_fori():
     def tempio(x, z, n, r, h, base, dz, w=4.6, ped=True, ry=0):
         with at(x, 0, z, ry):

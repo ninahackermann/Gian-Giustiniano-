@@ -279,3 +279,21 @@ Le spighe di miglio brillano e suonano come monete quando le prendi. I cubi **?*
 - **Dinosauri in movimento**: un gigante attraversa e si passa sotto la pancia, un T-rex corre sul bordo e ruggisce, triceratopi in mezzo alla pista da schivare, piccoli dinosauri che scappano. Qualcuno, fuori epoca, compare anche tra gli uomini preistorici.
 - **Il burrone**: si attraversa guidando sulla schiena di un titanosauro che fa da ponte.
 - **File**: `game/jazz.js`, `game/parata.js`, `game/ballo.js`, `game/vita.js`, `game/tempo.js`, `game/fango.js`, `game/dino.js`; modelli da `facciate_jazz.py`, `locandine_jazz.py`, `scena_jazz.py`, `terrazza_jazz.py`, `origini.py`, `laboratorio.py`, `fango.py`, `dinosauri.py` in `art/blender/`.
+## Aggiornamento: spettacolo, tenuta e leggerezza
+### Guida
+- **Derapata col dito** (`game/derapata.js`): il dito sposta la linea che il kart tiene, con attrito e peso. Un dito che trema non fa più oscillare la macchina; al rilascio il kart si assesta senza rimbalzi. Codice nostro, scritto studiando il comportamento dei kart game per telefono.
+- **Rampe** (`game/salto.js`): fatte della stessa materia e dello stesso colore della strada di ogni percorso.
+- Tolti gli striscioni a triangolini da tutti i percorsi, comprese le bandierine sul Colosseo.
+### 🎷 Jazz
+- Coda di macchine con la gente che balla sui tetti e cade a domino quando passa un kart (`game/parata.js`, `game/attori.js`).
+- **Strada pianoforte**: i tasti si abbassano, si accendono e suonano sotto le ruote. **Trombe giganti** che lanciano anelli dorati e danno la spinta. **Insegne volanti** che accompagnano il kart (`game/banda.js`, insegne da `insegne_volanti.py`).
+- **Terrazza del tip tap** che si alza in volo e **notte stellata** con tre coppie che ballano tra le costellazioni (`game/sogno.js`).
+- Musica jazz originale con pianoforte e sax; i ballerini seguono il tempo.
+### 🧬 Origini
+- **Big Bang** prima della partenza (`game/bigbang.js`): scena a parte di otto secondi, dal buio alle galassie alla Terra fusa; si salta con un tocco. Galassie, nebulosa e crosta della Terra calcolate da `cielo_origini.py`.
+- **Vulcani** (`game/vulcani.js`, da `vulcani_origini.py`): uno gigante davanti alla partenza e quattro lungo il rettilineo, con fontane di lava, fumo e lapilli che cadono in pista (un anello mostra dove).
+- **Laboratorio** (`game/rianima.js`, da `laboratorio_due.py`): la dottoressa calopsita in camice rianima Frankencip su una piattaforma che vola davanti al kart; chi le passa sotto prende la scossa turbo.
+### 🏜️ Deserto
+- **Mongolfiere** (`game/mongolfiere.js`): una quarantina, quattro modelli, uno a forma di calopsita. Si alzano dalla sabbia, accompagnano i due voli e attraversano la strada nel rettilineo finale; qualcuna lascia cadere un regalo.
+### Leggerezza
+- Meno particelle ovunque, forme più semplici per ciò che è lontano o piccolo (`game/leggero.js`), oggetti ripetuti disegnati in un colpo solo. La nitidezza dell'immagine non è stata abbassata.

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { pappagalliTick } from './pappagalli.js';
+import { pappagalliTick } from './pappagalli.js'; import { saliciTick } from './salici.js';
 import { forma, incroci, ROAD_HW, isMobile, $, lerp, clamp, sstep, renderer, scene, camera, DS, pathAt, worldAt, project, roadY, heightAt, groundAt, chasmK, chasmChunk, CHASM, seaDip, THEME, setTheme, inTunnel, inStairs, setVoid, voidK, VOID_TOP, ROMA_L, GFX, isStrada, setPad, GIRO, TOUR, tourI as tourSeg, useTheme, trackNow } from './core.js';
 import { peakAt, ahead, aheadTick } from './paesaggi.js'; import { uovoG, uovoM, luceNido } from './calopsite.js';
 import { lavaR } from './strade.js'; import { lavaTick, lavaVia, pozze } from './lava.js';
@@ -203,7 +203,7 @@ const glider = makeGlider(); car.add(glider); meta.applyGlider(); meta.applyBudd
 const gliderShow = () => phase === 'menu' && $('start').dataset.screen === 'garage' && meta.garageTab() === 'glider'; // tried on in the garage
 const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
 function startDrift(dir) {
-  st.drift = 1; tp.wasDrift = true; st.dDir = dir; st.charge = 0; st.driftT = 0; st.center = 0; st.presa = 0; st.holdT = 0; st.giro = GIRO0; tpNeutro(dir); st.dSave = null; if (st.attesa === dir) { const o = (tp.x0 - tp.x) * dir - 6 - 0.45 * tpRange(); if (o > 0) tp.nx = tp.x + dir * o; } st.attesa = 0;
+  st.drift = 1; tp.wasDrift = true; st.dDir = dir; st.charge = 0; st.driftT = 0; st.center = 0; st.presa = 0; st.holdT = 0; st.giro = GIRO0; tpNeutro(dir); st.dSave = null; if (st.attesa === dir) { const o = (tp.x0 - tp.x) * dir - 15 - 0.4 * tpRange(); if (o > 0) { tp.nx = tp.x + dir * (o + SCIVOLA); tp.tiene = false; tp.att = SCIVOLA; } } st.attesa = 0;
   st.hopV = 1.8; st.hopY = 0.001; buzz(14);
   beep(200, 380, 0.09, 0.03, 'triangle');
 }
@@ -329,20 +329,24 @@ const tp = { id: null, x0: 0, y0: 0, x: 0, y: 0, t0: 0, steer: 0, pitch: 0, drif
 const tp2 = { id: null, x0: 0, y0: 0 };
 const tpRange = () => clamp(innerWidth * 0.25, 92, 210) * sensK(); // about a thumb's sweep for full lock
 function tpSteer() {
-  const range = tpRange(), dz = 6, slack = 14; let dx = tp.x - tp.x0;
+  const range = tpRange(), dz = 15, slack = 14; let dx = tp.x - tp.x0;
   if (!st.drift) { if (dx > range + slack) tp.x0 = tp.x - range - slack; else if (dx < -range - slack) tp.x0 = tp.x + range + slack; } // well past the end the start point follows
   dx = clamp(tp.x - tp.x0, -range, range);
   const m = Math.max(0, Math.abs(dx) - dz) / (range - dz); tp.steer = -Math.sign(dx) * Math.pow(m, 1.2); // the further the finger slides, the harder the turn
 }
-// While drifting the finger moves the kart across the road, both ways, and the kart keeps leaning to the side the drift began on:
-// slide further in and it cuts in, slide back and it drifts out, keep still and it holds its line. The place where the finger rests
-// follows the finger when it goes past the end of its way, so that turning back answers at once.
-const GIRO0 = 0.5, GIRO_IN = 1, GIRO_OUT = -0.92; // the push into the bend when the drift begins; then how far the finger can take it
-function tpNeutro(dir) { tp.gx = tp.x; tp.nx = tp.x; tp.p0 = tp.pr; }
-function tpGiro() { // → -0.92 (out) … 1 (in)
-  tp.gx = clamp(tp.gx, tp.x - 1.5, tp.x + 1.5); const R = tpRange() * 0.62, out = R * 0.9; let d = (tp.gx - tp.nx) * -st.dDir; if (d > R + 6) { tp.nx = tp.gx + (R + 6) * st.dDir; d = R + 6; } else if (d < -out - 6) { tp.nx = tp.gx - (out + 6) * st.dDir; d = -out - 6; }
-  const dz = 2.5, k = clamp((Math.abs(d) - dz) / ((d > 0 ? R : out) - dz), 0, 1), g = d > 0 ? GIRO_IN * Math.pow(k, 0.95) : GIRO_OUT * Math.pow(k, 0.95);
-  return clamp(g + 0.5 * sstep(0.75, 0.2, st.driftT) * (1 - k) + clamp((tp.pr - tp.p0) * (tp.pr > tp.p0 ? 0.4 : 0.15), -0.08, 0.25), GIRO_OUT, GIRO_IN); // the first moment pulls into the bend by itself
+// While drifting the finger moves the kart across the road, both ways, and the kart keeps leaning to the side the drift began on.
+// The tyres hold the road: a few millimetres of finger (ATTRITO, in px: about 6 to a millimetre) change nothing, the kart stays on its
+// line. Pushed further they let go, little by little; once they slide less is enough to lead them (SCIVOLA), and when the finger comes back
+// to its resting place they bite again. The further the finger, the wider the move. The resting place follows the finger when it goes past
+// the end of its way, so that turning back answers at once, and creeps after it while the tyres hold, so that a tired thumb never adds up.
+const GIRO0 = 0.3, GIRO_IN = 1, GIRO_OUT = -0.92, ATTRITO = 23, SCIVOLA = 9; // the push into the bend when the drift begins; then how far the finger can take it
+function tpNeutro(dir) { tp.gx = tp.x; tp.nx = tp.x; tp.p0 = tp.pr; tp.tiene = true; tp.att = ATTRITO; tp.quieto = 0; }
+function tpGiro(dt) { // → -0.92 (out) … 1 (in)
+  tp.gx = clamp(tp.gx, tp.x - 2.5, tp.x + 2.5); const R = tpRange() * 0.78, out = R * 0.95; let d = (tp.gx - tp.nx) * -st.dDir; if (d > R + 6) { tp.nx = tp.gx + (R + 6) * st.dDir; d = R + 6; } else if (d < -out - 6) { tp.nx = tp.gx - (out + 6) * st.dDir; d = -out - 6; }
+  const a = Math.abs(d); if (tp.tiene) { if (a > ATTRITO) { tp.tiene = false; tp.quieto = 0; } else tp.nx += (tp.gx - tp.nx) * (1 - Math.exp(-dt * 0.5)); } else if (a < SCIVOLA + 2) { tp.quieto += dt; if (tp.quieto > 0.22) tp.tiene = true; } else tp.quieto = 0;
+  tp.att = lerp(tp.att, tp.tiene ? ATTRITO : SCIVOLA, 1 - Math.exp(-dt * (tp.tiene ? 9 : 5))); // the grip gives way gradually, never with a jerk
+  const k = clamp((a - tp.att) / ((d > 0 ? R : out) - tp.att), 0, 1), g = (d > 0 ? GIRO_IN : GIRO_OUT) * Math.pow(k, 1.2), pr = clamp((tp.pr - tp.p0) * 0.5, -0.1, 0.35);
+  return clamp(g * (1 + pr) + GIRO0 * sstep(0.55, 0.1, st.driftT) * (1 - k), GIRO_OUT, GIRO_IN); // pressing harder makes the same move stronger, by itself it moves nothing
 }
 // how much finger is on the glass: contact size (every recent phone) or force (where it exists); 1 = as at the first touch
 const premi = e => { if (tp.id === null || tp.id < 0) return; let b = null, bd = 60; for (const t of e.touches) { const d = Math.hypot(t.clientX - tp.x, t.clientY - tp.y); if (d < bd) { bd = d; b = t; } } if (!b) return;
@@ -1274,8 +1278,8 @@ function frame(now) {
   const HW = ROAD_HW - 1.2;
   let uVel, slipTo = 0;
   if (st.drift) {
-    const tG = held ? tpGiro() : (steerIn * st.dDir > 0 ? 0.9 : steerIn ? -0.8 : 0), g0 = st.giro;
-    st.giro = lerp(st.giro, tG, 1 - Math.exp(-dt * 16)); st.presa = sstep(0, 0.6, st.driftT * (0.8 + 0.5 * Math.max(0, st.giro))); // how much the tyres have given
+    const tG = held ? tpGiro(dt) : (steerIn * st.dDir > 0 ? 0.9 : steerIn ? -0.8 : 0), g0 = st.giro;
+    st.giro = lerp(st.giro, tG, 1 - Math.exp(-dt * 13)); st.presa = sstep(0, 0.6, st.driftT * (0.8 + 0.5 * Math.max(0, st.giro))); // how much the tyres have given
     uVel = st.dDir * 12.5 * st.giro * (0.45 + 0.55 * st.presa) * clamp(st.v / 15, 0, 1); slipTo = st.dDir * (0.43 + (st.giro > 0 ? 0.13 : 0.06) * st.giro); // the kart keeps its pose: it does not wag with the finger
     const lv0 = driftLevel(st.charge);
     const wig = Math.min(3, Math.abs(st.giro - g0) * 0.8 / Math.max(dt, 1e-3)); // how much the finger is working the drift
@@ -1288,13 +1292,13 @@ function frame(now) {
   if (racing && !st.air) {
     // curves push the car outwards (gently in auto mode, fully in manual); drifting into the curve cancels most of it
     pathAt(st.s + 4, tmpA); pathAt(st.s - 4, tmpB); const curv = (tmpA.h - tmpB.h) / 8;
-    uVel += -curv * st.v * st.v * (manual ? 0.42 : 0.17) * (st.drift ? lerp(0.9, 0.3, st.presa) : 1); // until the tyres give, the bend pushes the kart wide a bit more
+    uVel += -curv * st.v * st.v * (manual ? 0.42 : 0.045) * (st.drift ? lerp(2.2, 0.45, st.presa) : 1); // the tyres hold the road: by itself the bend moves the kart very little, a bit more until the drift has settled
     if (manual && st.stalled) uVel = st.steer * 4;
   }
   if (phase === 'finish') uVel = VOLO() ? (volRes && volRes.inNest ? -st.u * 1.5 : 0) : (8 - st.u) * 1.2;
   const arco = phase === 'race' && !st.fly && (st.drift || st.freddo < 0.6);
   if (arco) { // a real turn: the direction of travel changes gradually (that is the arc), slowly while the tyres hold, quickly once they slide
-    const A = st.drift ? lerp(16, 85, st.presa) : 40; st.uv += clamp(uVel - st.uv, -A * 0.14, A * 0.14) * (1 - Math.exp(-dt * (st.drift ? lerp(5, 11, st.presa) : 9)));
+    const A = st.drift ? lerp(14, 68, st.presa) : 40; st.uv += clamp(uVel - st.uv, -A * 0.14, A * 0.14) * (1 - Math.exp(-dt * (st.drift ? lerp(4.5, 8.5, st.presa) : 9)));
     if (!manual && st.uv * st.u > 0) { const m = Math.sqrt(30 * Math.max(0, HW - Math.abs(st.u))); st.uv = clamp(st.uv, -m, m); } // smart steering: it straightens up in time along the edge
   } else st.uv = lerp(st.uv, uVel, 1 - Math.exp(-dt * 10));
   if (st.fly) st.u = clamp(st.u + st.uv * 1.45 * dt, -46, 46); else if (!manual || phase !== 'race') {
@@ -1594,11 +1598,11 @@ function frame(now) {
     hudT($('time'), 'textContent', fmt(raceT)); drawMap(dt);
     { const emp = slots.every(x => !x) && roll <= 0 && frenzyT <= 0; if (emp !== slotsEmpty) { slotsEmpty = emp; $('slots').classList.toggle('empty', emp); } $('slots').classList.toggle('rolling', roll > 0 || frenzyT > 0); }
   }
-  pappagalliTick(dt, st.s, st.v || 0, THEME === 'costa' && phase !== 'menu');
+  pappagalliTick(dt, st.s, st.v || 0, THEME === 'costa' && phase !== 'menu'); saliciTick(dt, st.s, THEME === 'costa' && phase !== 'menu');
   lavaTick(dt, st, sGoal, phase === 'race', LAVA); nuoto = acquaTick(dt, carW, st, bots, innerHeight * renderer.getPixelRatio()); { const e = camera.matrixWorld.elements, n = Math.hypot(e[8], e[10]) || 1; depthTick(camera.position.x, camera.position.z, -e[8] / n, -e[10] / n); }
   renderer.render(scene, camera);
 }
 let nuoto = 0; // the player is driving through the water
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 requestAnimationFrame(frame);
-window.__game = { renderer, tp, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geo: renderer.info.memory.geometries, tex: renderer.info.memory.textures, prog: renderer.info.programs.length }), scene, THREE, groundAt, worldAt, roadY, car, chunksMap: chunks, updateChunks: () => updateChunks(true), sky: () => vortices.map(v => [v.s, v.u]).concat(volRS ? [[volRS, 0]] : []), volRes: () => volRes, tour: () => romaLayout(), rv, bots, throwEggAt: b => throwEggAt(b), setIbisco: x => { ibiscoT = x; }, bench: () => { const t0 = performance.now(); for (let c = 40; c < 48; c++) buildChunk(c, extras); return ((performance.now() - t0) / 8).toFixed(1); }, give: id => { slots = [ITEMS.find(x => x.id === id), null, null]; renderSlots(); }, step: d => { if (phase === 'count') updateCount(d); else updateRocket(d); }, countT: () => countT, chunks, audio: () => ({ ac: AC && AC.state, song: music && music.name }), bump: d => { if (phase === 'finish') finishT += d; }, finT: () => finishT, st, keys, tp, useItem, startRoll, startFrenzy: () => { rollRes = [ITEMS[0], ITEMS[0], ITEMS[0]]; startFrenzy(); }, finishNow: () => finish(), tele: s => { st.dSave = null; st.s = s; st.glide = false; st.air = false; st.crest = false; st.hopY = 0; st.hopV = 0; st.vrPrev = undefined; firstCam = true; updateChunks(true); }, rvSet: o => Object.assign(rv, o), setTs: x => { window.__ts = x; }, frenzy: () => frenzyT, slots: () => slots, sGoal: () => sGoal, setGoal: s => { goalSec = s; }, setCam: m => { camMode = m; }, start: () => $('go').click(), phase: () => phase, track: t => switchTrack(t), introT: () => introT, skip: () => { introT = Math.max(introT, 8.1); }, touches, turn: () => { turnTimer = 0; }, driver, passenger };
+window.__game = { renderer, camera, tp, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geo: renderer.info.memory.geometries, tex: renderer.info.memory.textures, prog: renderer.info.programs.length }), scene, THREE, groundAt, worldAt, roadY, car, chunksMap: chunks, updateChunks: () => updateChunks(true), sky: () => vortices.map(v => [v.s, v.u]).concat(volRS ? [[volRS, 0]] : []), volRes: () => volRes, tour: () => romaLayout(), rv, bots, throwEggAt: b => throwEggAt(b), setIbisco: x => { ibiscoT = x; }, bench: () => { const t0 = performance.now(); for (let c = 40; c < 48; c++) buildChunk(c, extras); return ((performance.now() - t0) / 8).toFixed(1); }, give: id => { slots = [ITEMS.find(x => x.id === id), null, null]; renderSlots(); }, step: d => { if (phase === 'count') updateCount(d); else updateRocket(d); }, countT: () => countT, chunks, audio: () => ({ ac: AC && AC.state, song: music && music.name }), bump: d => { if (phase === 'finish') finishT += d; }, finT: () => finishT, st, keys, tp, useItem, startRoll, startFrenzy: () => { rollRes = [ITEMS[0], ITEMS[0], ITEMS[0]]; startFrenzy(); }, finishNow: () => finish(), tele: s => { st.dSave = null; st.s = s; st.glide = false; st.air = false; st.crest = false; st.hopY = 0; st.hopV = 0; st.vrPrev = undefined; firstCam = true; updateChunks(true); }, rvSet: o => Object.assign(rv, o), setTs: x => { window.__ts = x; }, frenzy: () => frenzyT, slots: () => slots, sGoal: () => sGoal, setGoal: s => { goalSec = s; }, setCam: m => { camMode = m; }, start: () => $('go').click(), phase: () => phase, track: t => switchTrack(t), introT: () => introT, skip: () => { introT = Math.max(introT, 8.1); }, touches, turn: () => { turnTimer = 0; }, driver, passenger };

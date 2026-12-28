@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { rng, clamp, lerp, sstep, vnoise, worldAt, pathAt, roadY, heightAt, padK, shoreU, wadeK, nestK, ORTO, LAGO, lagoCi, lagoY, DS, isMobile, GFX } from './core.js';
 import { V3, C, NOISE, tex, WALL, timeU, sweep, inst, points, merge, M4, plainMat, farFrom, TP } from './strade.js';
+import { saliciChunk, salK } from './salici.js';
 import { Set2, side, foam, shoreStone, greenRock, islets, QN } from './paesaggi.js';
 import { cut, flat, palms, frondMat, tuftG, PLANTS, spray, fronds, strip, limb, wood, tree, crown, bark } from './alberi.js';
 import { buoy, buoyMat } from './boe.js';
@@ -109,6 +110,7 @@ export function* costaChunk(ci, grp, foamMat) {
   { const id = TIPI[ci % 8], n = tipo === 'pergola' ? 0 : 3; for (let k = 0; k < n; k++) { const s = S0 + 18 + k * 50 + r() * 18, u = -(18.6 + r()); if (wadeK(s) > 0.02 || gia.some(q => Math.abs(q - s) < 9)) continue; const p = worldAt(s, u), y = heightAt(s, u), h = lx(s) + (r() - 0.5) * 0.7, m = M4(p.x, y, p.z, 0, h, 0, 1.15, 1.15, 1.15); S.add('tresp', trespolo, m); tresP.forEach((q, i) => { if (r() < 0.24) return; const w = V3(...q).applyMatrix4(m); uccelli.push([i === 1 ? pick(TIPI) : TIPI[(ci * 3 + k * 2 + i) % 8], M4(w.x, w.y + 0.04, w.z, 0, h + Math.PI + (r() - 0.5) * 1.8, 0, 1.45, 1.45, 1.45)]); }); }
     for (const [a, b] of runs) for (let k = 0; k < 4; k++) { const s = lerp(a, b, r()) * DS; if (nestK(s) > 0) continue; par(s, WALL + 0.36, 1.35, lx(s) + Math.PI + (r() - 0.5) * 2, roadY(s) + 0.95, r() < 0.5 ? id : pick(TIPI)); } }
   riposo(grp, uccelli);
+  saliciChunk(S, S0); // the giant willows
   // ---- animals that peep out ----
   const an = (id, s, u, sc, ry, dy = 0) => { if (!dry(s, u) || !far(s, u) || inSerra(s, u) || padK(s, 34) && u > 0) return; const p = worldAt(s, u); for (const [k, g, m, c] of animale(id)) S.add(k, g, M4(p.x, heightAt(s, u) + dy, p.z, 0, ry, 0, sc, sc, sc), m, c); };
   if (tipo !== 'pergola') { const s = S0 + 60 + r() * 80; an('pavone', s, -(20 + r() * 2), 1.5, lx(s) + Math.PI + 0.35); } { const s = S0 + 20 + r() * 110; an('iguana', s, -(18.4 + r()), 1.7, lx(s) + 2.2 + r()); } for (let i = 0; i < 4; i++) { const s = S0 + r() * 160, u = shoreU(s, 1) - 7 + r() * 4; if (heightAt(s, u) < 1.8) an('tarta', s, u, 1.3 + r() * 0.5, lx(s) + 1.2 + r()); } if (wadeK(S0 + 80) > 0.5) for (let i = 0; i < 6; i++) { const s = S0 + r() * 160, u = side(r) * (22 + r() * 16); if (heightAt(s, u) > 0.2) an(i % 2 ? 'fenico' : 'tarta', s, u, 1.5, lx(s) + r() * 6); }
@@ -117,7 +119,7 @@ export function* costaChunk(ci, grp, foamMat) {
   for (let i = 0; i < 9; i++) { const s = S0 + 8 + i * 17 + r() * 8; put(pick(['palma0', 'palma1', 'palma2', 'rav', 'banana', 'banana', 'jac0', 'fla0', 'felce']), s, -(21.5 + r() * 9), 0.95 + r() * 0.35); }
   for (let i = 0; i < 40 * QN; i++) put('cespo', S0 + r() * 160, -(47 + r() * 62), 0.9 + r() * 0.9);
   // an avenue of palms along the road, their shadows fall across it
-  if (tipo !== 'pergola') for (let s = S0 + 10; s < S0 + 160; s += 20) { if (nestK(s) > 0.02 || wadeK(s) > 0.02) continue; const k = (s / 20 | 0) % 3, sc = 1.12 + r() * 0.16; put('palma' + k, s + r() * 3, -(18.3 + r() * 0.6), sc, sc * 1.12); if ((s / 20 | 0) % 2) put('palma' + (k + 1) % 3, s + 6, 17.6 + r(), sc, sc * 1.05); }
+  if (tipo !== 'pergola') for (let s = S0 + 10; s < S0 + 160; s += 20) { if (nestK(s) > 0.02 || wadeK(s) > 0.02 || salK(s, 17)) continue; const k = (s / 20 | 0) % 3, sc = 1.12 + r() * 0.16; put('palma' + k, s + r() * 3, -(18.3 + r() * 0.6), sc, sc * 1.12); if ((s / 20 | 0) % 2) put('palma' + (k + 1) % 3, s + 6, 17.6 + r(), sc, sc * 1.05); }
   yield; for (let i = 0; i < 22 * QN; i++) put(pick(['jac0', 'jac1', 'fla0', 'palma1', 'palma2', 'banana', 'rav', 'felce']), S0 + r() * 160, -(33 + r() * 22), 1 + r() * 0.6); for (let i = 0; i < 32 * QN; i++) put(pick(['giu0', 'giu1', 'giu0', 'giu1', 'jac1', 'fla0', 'banana']), S0 + r() * 160, -(50 + r() * 60), 1 + r() * 0.7);
   for (let i = 0; i < 16; i++) { const s = S0 + i * 10 + r() * 6, sh = shoreU(s, 1), u = 18.5 + r() * Math.max(2, sh - 25), y = heightAt(s, u); if (y < 0.55) continue; if (nestK(s) > 0.02) continue; put(y > 2.6 ? pick(['hib', 'ster', 'eli', 'rav', 'palma0', 'mon0']) : pick(['palma0', 'palma1', 'palma2']), s, u, 0.9 + r() * 0.4); }
   for (let i = 0; i < 26 * QN; i++) { const s = S0 + r() * 160, k = (r() * 2) | 0, u = shoreU(s, 1) - 10 + r() * 15; if (heightAt(s, u) < 2.4) S.put([['ss' + k, shoreStone[k]]], s, u, 0.5 + Math.pow(r(), 2) * 2.6, 0.5 + r() * 1.6, -0.3); }

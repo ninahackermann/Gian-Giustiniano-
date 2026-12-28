@@ -275,5 +275,7 @@ Le spighe di miglio brillano e suonano come monete quando le prendi. I cubi **?*
 - **Mare in piedi**: le pareti d'acqua restano sollevate ai lati e sopra la strada, con vortici e granchi blu.
 - **Laboratorio del Tempo**: una galleria arrivata dall'anno 2626. Per circa dieci secondi la strada sparisce, poi l'Uovo Temporale parte davanti al kart e si torna nel passato.
 - **Accampamento**: capanna di ossa e pelli, fuoco, Neanderthal che escono a salutare, sapiens che ballano, arco di roccia con pitture rupestri.
-- **In arrivo**: pista di fango incassata tra due rialzi al posto dell'asfalto, più dinosauri, e un burrone da attraversare sulla schiena di un dinosauro.
-- **File**: `game/jazz.js`, `game/parata.js`, `game/ballo.js`, `game/vita.js`, `game/tempo.js`; modelli da `facciate_jazz.py`, `locandine_jazz.py`, `scena_jazz.py`, `terrazza_jazz.py`, `origini.py`, `laboratorio.py` in `art/blender/`.
+- **Fango, non asfalto**: il fondo cambia con le ere (basalto con crepe incandescenti, sabbia, fango, terra battuta), con pozzanghere, solchi e impronte di dinosauri e poi di piedi umani. Un fosso separa la pista dal resto, che sta rialzato.
+- **Dinosauri in movimento**: un gigante attraversa e si passa sotto la pancia, un T-rex corre sul bordo e ruggisce, triceratopi in mezzo alla pista da schivare, piccoli dinosauri che scappano. Qualcuno, fuori epoca, compare anche tra gli uomini preistorici.
+- **Il burrone**: si attraversa guidando sulla schiena di un titanosauro che fa da ponte.
+- **File**: `game/jazz.js`, `game/parata.js`, `game/ballo.js`, `game/vita.js`, `game/tempo.js`, `game/fango.js`, `game/dino.js`; modelli da `facciate_jazz.py`, `locandine_jazz.py`, `scena_jazz.py`, `terrazza_jazz.py`, `origini.py`, `laboratorio.py`, `fango.py`, `dinosauri.py` in `art/blender/`.

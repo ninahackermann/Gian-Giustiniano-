@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { forma, monte, monteY, CM, renderer, scene, C, rng, vnoise, fbm, lerp, clamp, sstep, isMobile, DS, PX, PZ, PH, ensure, pathAt, worldAt, roadY, heightAt, beachW, ROAD_HW, ROMA_L, ROMA_BENDS, bendLen, rs as romaS, voidOn, wadeK, GIRO, tourMix, groundMix, useTheme, quota, CHASM, chasmChunk, chasmK, seaDip, hillY, THEME, inStairs, flatAt, duneK, tunnelsIn, inTunnel, normalFrom, squashU, GFX, isStrada, padK, lavaY, lavaK, shoreU, hasSea } from './core.js';
 import { makePerson, facingRoad } from './people.js';
 import { timeU, RWS, wetMat, stradaRoad, cittaChunk, desertoChunk, horizon, horizonFor, nightLevel } from './strade.js';
-import { costaChunk } from './orto.js'; import { jazzChunk } from './jazz.js'; import { vitaChunk } from './vita.js'; import { ERE_S, eraDi } from './core.js';
+import { costaChunk } from './orto.js'; import { jazzChunk } from './jazz.js'; import { vitaChunk } from './vita.js'; import { ERE_S, eraDi, burroneK, BURR } from './core.js'; import { fangoStrip, sotto } from './fango.js';
 import { ospiti, neveChunk, vulcanoChunk, faroChunk, isolaChunk, ahead, aheadFor, aheadLight } from './paesaggi.js';
 import { grana } from './vero.js';
 import { romaChunk, romaPark, romaNight } from './roma.js';
@@ -347,6 +347,7 @@ export const QV = isMobile ? 0.35 : 1, QB = isMobile ? 0.6 : 1;
 export const CH = 40; // samples per chunk -> 160 m
 export const chunks = new Map();
 const COLS = [112, 95, 82, 70, 60, 52, 45, 39, 34, 29.5, 25.5, 22, 18.5, 15.5, 13, 10.8, 8.8, 7, 5.0, -5.0, -6.5, -8.2, -10, -12, -14.5, -17.5, -21, -25, -30, -36, -43, -51, -60, -70, -81, -93, -106, -122, -140].map(u => Math.abs(u) <= 22 ? u + Math.sign(u) * RD : u);
+const COLS_V = [140, 116, 96, 80, 67, 56, 47, 40, 34.5, 30, 26.5, 23.8, 21.6, 19.9, 18.4, 17.3, 15.8, 14.2, 12.6, 11, 5].flatMap(u => [u, -u]).sort((a, b) => b - a); // Origini: closer together at the banks
 const millets = []; export const pads = [], S00 = ci => ci * 160;
 // chunks are built in small steps spread over several frames, so streaming the road never causes a hitch
 export function buildChunk(ci, extras) { const it = buildChunkSteps(ci, extras); let r; while (!(r = it.next()).done); return r.value; }
@@ -362,7 +363,8 @@ export function* buildChunkSteps(ci, extras) {
       if (THEME === 'roma') { const a = Math.abs(u), foro = sstep(romaS(426) - 90, romaS(426) - 80, s) * sstep(romaS(426) + 94, romaS(426) + 82, s) * (u > 0 ? sstep(16, 20, a) : 0) * (0.55 + 0.45 * sstep(-0.3, 0.3, n)), piazza = u < 0 ? sstep(ROMA_BENDS[3][0] - 53, ROMA_BENDS[3][0] - 43, s) * sstep(ROMA_BENDS[3][0] + bendLen(3) + 12, ROMA_BENDS[3][0] + bendLen(3), s) * sstep(96, 88, a) : 0, gr = romaPark(s) ? sstep(13, 16, a) * (1 - piazza) : Math.max(foro, sstep(70, 90, a)); w = [gr, 1 - gr, 0, 0]; c = (gr ? 0.95 : 0.82) + n * 0.06; }
       else if (THEME === 'jazz') { const a = Math.abs(u), v = sstep(58, 74, a + n * 6), q = lerp(0.40 + n * 0.05, 0.62 + n * 0.1, v); tw.push(v, 1 - v, 0, 0); tc.push(q, q * lerp(0.98, 0.95, v), q * lerp(1.12, 0.7, v)); return; } // pavements, then gardens
       else if (THEME === 'vita') { const i = eraDi(s + 25), w = i ? sstep(ERE_S[i] - 25, ERE_S[i] + 25, s) : 1, G = [[0, 0.35, 0.65, 0, 0.21, 0.165, 0.17], [0.1, 0.9, 0, 0, 0.34, 0.66, 0.62], [0, 1, 0, 0, 0.92, 0.52, 0.66], [0, 0.85, 0.15, 0, 0.72, 0.86, 0.94], [0.75, 0.2, 0.05, 0, 0.80, 0.92, 0.52], [0.3, 0.7, 0, 0, 0.7, 0.74, 0.8], [0.25, 0, 0, 0.75, 0.74, 0.92, 0.48], [0.62, 0.38, 0, 0, 0.98, 0.86, 0.58]], A = G[Math.max(0, i - 1)], B = G[i], q = 1 + 0.28 * n + (i === 1 || i === 2 ? 0.3 * vnoise(s * 0.09, u * 0.09) : 0), hot = sstep(ERE_S[1], ERE_S[1] - 60, s) * sstep(16, 19, Math.abs(u)) * sstep(1.4, 0.2, Math.abs(y - roadY(s) + 1.9)); // the ground of the eight ages; near the lava it glows
-        tw.push(...[0, 1, 2, 3].map(k => lerp(A[k], B[k], w))); tc.push(...[4, 5, 6].map((k, j) => lerp(A[k], B[k], w) * q + hot * [0.55, 0.10, 0.02][j])); return; }
+        const rk = Math.max(burroneK(s, u), burroneK(s - 3, u), burroneK(s + 3, u)), fd = rk * sstep(20, 24, roadY(s) - y); // the walls of the ravine are bare rock, its floor wet gravel
+        tw.push(...[0, 1, 2, 3].map(k => lerp(lerp(A[k], B[k], w), [0, 0.55 * fd, 1 - 0.55 * fd, 0][k], rk))); tc.push(...[4, 5, 6].map((k, j) => lerp(lerp(A[k], B[k], w) * q + hot * [0.55, 0.10, 0.02][j], [1.02, 0.80, 0.62][j] * (0.72 + 0.34 * Math.sin(y * 1.7 + 2 * n)) * lerp(1, 0.5, fd), rk))); return; }
       else if (THEME === 'neve') { const a = Math.abs(u), slope = Math.max(Math.abs(heightAt(s, u - 3) - heightAt(s, u + 3)) / 6, Math.abs(heightAt(s + 4, u) - heightAt(s - 4, u)) / 8), rk = sstep(0.85, 1.4, slope + n * 0.2) * sstep(24, 34, a); tw.push(0, 1 - rk, rk, 0); tc.push(lerp(0.98, 0.62, rk), lerp(1.08, 0.66, rk), lerp(1.36, 0.78, rk)); return; }
       else if (THEME === 'vulcano' || THEME === 'isola') { const a = Math.abs(u), K = THEME === 'vulcano' ? lavaK(s) : 0, sh = shoreU(s, Math.sign(u)), hot = u < 0 && K > 0.6 ? 1 - sstep(0.1, 1.3, Math.abs(y - lavaY(s))) : 0, wet = (1 - sstep(-0.1, 0.45, y)) * (THEME === 'isola' ? 0.6 * sstep(-0.5, -0.1, y) : 1), verde = THEME === 'isola' ? sstep(2.6, 7, y + n * 1.5) : 0, slI = verde ? Math.max(Math.abs(heightAt(s, u - 2.5) - heightAt(s, u + 2.5)) / 5, Math.abs(heightAt(s + 4, u) - heightAt(s - 4, u)) / 8) : 0, roc = verde * sstep(1.0, 1.7, slI + n * 0.3), gr = THEME === 'isola' ? sstep(0.1, 0.45, n + 0.35 * vnoise(s * 0.11, u * 0.13)) * sstep(sh - 6, sh - 16, a) * sstep(16, 20, a) * 0.75 * (1 - wadeK(s)) * sstep(0.7, 1.1, y) : 0; c = (1.02 + n * 0.08) * (1 - 0.34 * wet);
         const alt = THEME === 'vulcano' ? sstep(5, 17, y) : 0, kd = Math.max(u < 0 ? K : K * 0.9, alt * 0.92), bl = [0.15 + n * 0.04, 0.125 + n * 0.035, 0.135 + n * 0.035], sd = THEME === 'isola' ? [1.1, 1.08, 1.02] : [1.02, 0.94, 0.8]; if (verde > 0) { const jg = sstep(20, 34, a + n * 8), g = verde * (1 - roc), c = 0.84 + n * 0.1; tw.push(Math.max(gr * (1 - verde), g * (1 - jg)), (1 - verde) * (1 - gr), roc, g * jg); const L = [lerp(0.86, 0.82, jg), lerp(0.95, 0.92, jg), 0.62], S = [c * 1.24, c * 1.2, c * 1.14], R = [0.72, 0.7, 0.66]; tc.push(...[0, 1, 2].map(q => lerp(lerp(S[q], c * L[q], verde), R[q], roc))); return; } // the hills of the island are green
@@ -388,18 +390,18 @@ export function* buildChunkSteps(ci, extras) {
       tc.push(c, c, c); tw.push(...w);
   };
   // terrain
-  const tp = [], tc = [], tw = [], idx = [];
+  const tp = [], tc = [], tw = [], idx = [], VT = THEME === 'vita' && !GIRO, CL = VT ? COLS_V : COLS;
   for (let i = i0; i <= i1; i++) {
     const s = i * DS, h = PH[i], cx = PX[i], cz = PZ[i], lx = Math.cos(h), lz = -Math.sin(h), bw = beachW(s);
-    for (const u of COLS) {
-      const y = mix ? groundMix(s, u) : heightAt(s, u), uw = squashU(s, u); tp.push(cx + lx * uw, y, cz + lz * uw);
+    for (const u of CL) {
+      const y = mix ? groundMix(s, u) : heightAt(s, u) - (VT ? sotto(u) : 0), uw = squashU(s, u); tp.push(cx + lx * uw, y, cz + lz * uw);
       const n = vnoise(s * 0.03, u * 0.05);
       if (!mix || !(mixW = tourMix(s).w)) { tinta(s, u, y, n, bw, tc, tw); continue; }
       const { a, b } = tourMix(s), c1 = [], w1 = [], c2 = [], w2 = [], q = sstep(0.12, 0.88, mixW + 0.42 * vnoise(s * 0.045, u * 0.06) * (1 - Math.abs(2 * mixW - 1)) + 0.2 * vnoise(s * 0.16, u * 0.2) * (1 - Math.abs(2 * mixW - 1))), o = useTheme(a); if (a !== 'citta') tinta(s, u, y, n, bw, c1, w1); useTheme(b); tinta(s, u, y, n, bw, c2, w2); useTheme(o); if (a === 'citta') { c1.push(...c2); w1.push(...w2); } // patches of the next ground come up through the old one
       for (let k = 0; k < 3; k++) tc.push(lerp(c1[k], c2[k], q)); for (let k = 0; k < 4; k++) tw.push(lerp(w1[k], w2[k], q));
     }
   }
-  const NC = COLS.length;
+  const NC = CL.length;
   for (let i = 0; i < CH; i++) for (let j = 0; j < NC - 1; j++) { const a = i * NC + j, b = a + 1, c = a + NC, d = c + 1; idx.push(a, c, b, b, c, d); }
   const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.Float32BufferAttribute(tp, 3)); tg.setAttribute('color', new THREE.Float32BufferAttribute(tc, 3)); tg.setAttribute('tw', new THREE.Float32BufferAttribute(tw, 4)); tg.setIndex(idx);
   yield;
@@ -410,7 +412,7 @@ export function* buildChunkSteps(ci, extras) {
   const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(rp, 3)); rg.setAttribute('uv', new THREE.Float32BufferAttribute(ruv, 2)); rg.setAttribute('sandK', new THREE.Float32BufferAttribute(rsd, 1)); if (strada) rg.setAttribute('rh', new THREE.Float32BufferAttribute(rhd, 1)); rg.setIndex(ri);
   for (const g of [tg, rg]) { g.computeVertexNormals(); const n = g.attributes.normal; let sum = 0; for (let i = 0; i < n.count; i++) sum += n.getY(i); if (sum < 0) { const ix = g.index.array; for (let i = 0; i < ix.length; i += 3) { const t = ix[i + 1]; ix[i + 1] = ix[i + 2]; ix[i + 2] = t; } g.computeVertexNormals(); } }
   const terr = new THREE.Mesh(tg, terrainMat); terr.receiveShadow = true; if (THEME !== 'citta' || mix) { grp.add(terr); grp.userData.terr = tg; }
-  const road = new THREE.Mesh(rg, strada ? stradaRoad(THEME) : roadMat); road.receiveShadow = true; grp.add(road);
+  const road = VT ? fangoStrip(i0, i1) : new THREE.Mesh(rg, strada ? stradaRoad(THEME) : roadMat); road.receiveShadow = true; grp.add(road);
   if (mix) { const tk = [], at = tourMix(S00(ci) + 80), A = at.a, B = at.b; for (let i = i0; i <= i1; i++) { const m = tourMix(i * DS), w = m.w || (THEME === B ? 1 : 0); tk.push(w, w); } rg.setAttribute('tk', new THREE.Float32BufferAttribute(tk, 1)); road.material = stradaRoad(A, 1); const r2 = new THREE.Mesh(rg, stradaRoad(B, 2)); r2.receiveShadow = true; grp.add(r2); } // the new asphalt shows through in patches, then takes over
   for (const [ta, tb] of tunnelsIn(i0 * DS, i1 * DS)) grp.add(tunnelMesh(ta, tb, Math.max(ta, i0 * DS), Math.min(tb, i1 * DS)));
   // track-side barrier: bamboo posts with red and white rails, like a kart circuit (not across chasms or under the sea)

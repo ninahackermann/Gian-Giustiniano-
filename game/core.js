@@ -222,9 +222,28 @@ export function groundMix(s, u) { if (!GIRO) return heightAt(s, u); const { a, b
 // the Origini course: the metre where each age begins (vita.js), and the age at a metre
 export const ERE_S = [0, 620, 1500, 1880, 2540, 3170, 3610, 4130], LAB = [3170, 3610], MARE = [1900, 2525], eraDi = s => { let i = 0; while (i < 7 && s >= ERE_S[i + 1]) i++; return i; };
 export const BALLO = { s: 3770, u: 30.2, k: 1.35 }; // the dance floor over the canyon, on the last climb of the Jazz course
+// Origini: a track dug into the mud. On each side the road falls into a ditch (bottom at u = 14.2), then a steep bank climbs to the land, which lies
+// about two metres higher; the sea, the laboratory and the finish have none. BURR: the ravine, crossed on the back of a dinosaur standing in it.
+export const BURR = [2856, 2920], FONDO = 27, BORDO_T = 18.4;
+export const fossoK = s => sstep(18, 60, s) * (1 - sstep(MARE[0] - 60, MARE[0] - 8, s) * sstep(MARE[1] + 52, MARE[1] + 4, s)) * (1 - sstep(LAB[0] - 62, LAB[0] - 22, s) * sstep(LAB[1] + 62, LAB[1] + 22, s)) * sstep(4775, 4735, s);
+export const burroneK = (s, u = 0) => { if (THEME !== 'vita' || s < BURR[0] - 16 || s > BURR[1] + 16) return 0; const a = sstep(11, 20, Math.abs(u)), r0 = BURR[0] - a * (5 + 7 * vnoise(u * 0.07, 3)), r1 = BURR[1] + a * (5 + 7 * vnoise(u * 0.07, 8)); return sstep(r0, r0 + 3.9, s) * sstep(r1, r1 - 3.9, s); };
+// the back of the dinosaur across the road: the same curve as in art/blender/dinosauri.py
+const dorso = (s, u) => { const t = clamp((s - BURR[0]) / 64, 0, 1), b = Math.sin(Math.PI * t), w = 10.7 + 2.3 * Math.pow(b, 0.7), h = 7.4 + 6.2 * Math.pow(b, 0.8); return h / 2 * (Math.cbrt(Math.max(0, 1 - Math.pow(Math.abs(u) / w, 3))) - 1); };
+export const sulPonte = s => THEME === 'vita' && s > BURR[0] - 1 && s < BURR[1] + 1;
+function vitaY(s, u, ry) {
+  const a = Math.abs(u); if (a < 10.9) return ry - 0.1 - FONDO * burroneK(s, u);
+  const f = fossoK(s), lava = sstep(ERE_S[1] + 10, ERE_S[1] - 70, s), n1 = vnoise(s * 0.16, u > 0 ? 3 : 9), n2 = vnoise(s * 0.41, u * 0.5 + 20), alto = lerp(1.9 + 0.55 * n1 + 0.5 * vnoise(s * 0.021, u > 0 ? 31 : 47), 0.7 + 0.4 * n1, lava), giu = lerp(1.15 + 0.22 * n1, 2.7, lava);
+  const riva = (-0.1 - giu * sstep(11.2, 13.7 + 0.3 * n1, a) + (giu + alto) * sstep(14.7 + 0.35 * n2, 17.6 + 0.5 * n1, a) + 0.13 * n2 * sstep(13, 15.5, a)) * f - 0.1 * (1 - f); // the ditch and its bank
+  let y = lerp(ry + riva, 6.5 + 4.5 * vnoise(s * 0.011 + 3, u * 0.011), sstep(50, 180, a)) + sstep(19, 36, a) * (1.5 * vnoise(s * 0.05 + 9, u * 0.05) + vnoise(s * 0.013, u * 0.02));
+  const b = sstep(LAB[0] - 30, LAB[0] - 6, s) * sstep(LAB[1] + 30, LAB[1] + 6, s); if (b > 0) y = lerp(y, ry - 0.1, b * sstep(58, 27, a));
+  if (lava > 0) y = lerp(y, ry - 4.6, lava * sstep(-0.25, 0.05, vnoise(s * 0.02 + 5, u * 0.03)) * sstep(19, 24, a) * sstep(88, 74, a)); // hollows full of lava on the young Earth, then gentle hills
+  const k = burroneK(s, u); return k ? lerp(y, ry - FONDO + 1.6 * vnoise(s * 0.09, u * 0.05) + 5 * sstep(70, 130, a), k) : y;
+}
+// how far from the middle a kart can go: up to the ditch, and between the plates on the back of the dinosaur
+export const bordo = s => THEME !== 'vita' ? 99 : lerp(lerp(99, 13.4, fossoK(s)), 8.2, sstep(BURR[0] - 46, BURR[0] - 6, s) * sstep(BURR[1] + 26, BURR[1] + 2, s));
 function heightAt1(s, u) {
   const ry = roadY(s), n = fbm(s * 0.012, u * 0.03);
-  if (THEME === 'vita') { const a = Math.abs(u); if (a < 15.6) return ry - 0.1; let y = lerp(ry + 0.05, 6.5 + 4.5 * vnoise(s * 0.011 + 3, u * 0.011), sstep(50, 180, a)) + sstep(18, 34, a) * (1.5 * vnoise(s * 0.05 + 9, u * 0.05) + vnoise(s * 0.013, u * 0.02)); const b = sstep(LAB[0] - 30, LAB[0] - 6, s) * sstep(LAB[1] + 30, LAB[1] + 6, s); if (b > 0) y = lerp(y, ry - 0.1, b * sstep(58, 27, a)); const l = sstep(ERE_S[1] + 10, ERE_S[1] - 70, s); if (l > 0) y = lerp(y, ry - 4.6, l * sstep(-0.25, 0.05, vnoise(s * 0.02 + 5, u * 0.03)) * sstep(17.5, 22, a) * sstep(88, 74, a)); return y; } // hollows full of lava on the young Earth, then gentle hills
+  if (THEME === 'vita') return vitaY(s, u, ry);
   if (THEME === 'jazz') { const a = Math.abs(u), P = TB && TB.parata, k = P ? sstep(P[0] - 75, P[0] - 45, s) * sstep(P[1] + 65, P[1] + 35, s) : 0; if (a < 15.6) return ry - 0.1; const y = lerp(lerp(ry + 0.05, 2, sstep(62, 170, a)), Math.max(1, ry - 19), k * sstep(16, 25, a)), q = u > 0 ? sstep(BALLO.s - 80, BALLO.s - 38, s) * sstep(BALLO.s + 72, BALLO.s + 34, s) * sstep(17, 23, a) : 0; return q ? lerp(y, Math.max(1, ry - 39 + 5 * vnoise(s * 0.05, a * 0.06)), q) : y; } // streets that climb with the road; under the bridge of the parade the ground falls away
   if (THEME === 'citta') return Math.abs(u) < 15.6 || (u > 0 && u < 48 && padK(s)) ? ry - 0.1 : 0;
   if (THEME === 'neve') { const a = Math.abs(u); if (a < 15.6) return ry - 0.1; const pk = u > 0 ? padD(s) : 0, far = u > 0 ? sstep(112, 96, a) : sstep(140, 122, a), bank = ry - 0.05 + 0.75 * sstep(15.6, 18.5, a) + n * 0.7 * sstep(17, 26, a), hill = (1 - pk) * far * sstep(26, 84, a) * (11 + 17 * vnoise(s * 0.008 + (u > 0 ? 7 : 60), a * 0.014) + 4 * n); // soft snow banks, then hills
@@ -265,4 +284,4 @@ function heightAt0Land(s, a, ry, n) {
   const ridge = 1 - Math.abs(vnoise(s * 0.02, a * 0.025));
   return ry + 0.3 + Math.pow(k, 1.3) * H + n * (0.8 + 9 * k) + ridge * ridge * 7 * k;
 }
-export function groundAt(s, u) { return Math.abs(u) < ROAD_HW && !chasmK(s) ? roadY(s) + 0.02 + stairExtra(s) : heightAt(s, u); }
+export function groundAt(s, u) { if (sulPonte(s)) return roadY(s) + 0.03 + (s > BURR[0] && s < BURR[1] ? dorso(s, Math.min(9.4, Math.abs(u))) : 0); return Math.abs(u) < ROAD_HW && !chasmK(s) ? roadY(s) + 0.02 + stairExtra(s) : heightAt(s, u); }

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { pappagalliTick } from './pappagalli.js'; import { saliciTick } from './salici.js';
-import { forma, incroci, ROAD_HW, isMobile, $, lerp, clamp, sstep, renderer, scene, camera, DS, pathAt, worldAt, project, roadY, heightAt, groundAt, chasmK, chasmChunk, CHASM, seaDip, THEME, setTheme, inTunnel, inStairs, setVoid, voidK, VOID_TOP, ROMA_L, GFX, isStrada, setPad, GIRO, TOUR, tourI as tourSeg, useTheme, trackNow, eraDi, ERE_S, LAB } from './core.js';
+import { forma, incroci, ROAD_HW, isMobile, $, lerp, clamp, sstep, renderer, scene, camera, DS, pathAt, worldAt, project, roadY, heightAt, groundAt, chasmK, chasmChunk, CHASM, seaDip, THEME, setTheme, bordo, fossoK, sulPonte, MARE, inTunnel, inStairs, setVoid, voidK, VOID_TOP, ROMA_L, GFX, isStrada, setPad, GIRO, TOUR, tourI as tourSeg, useTheme, trackNow, eraDi, ERE_S, LAB } from './core.js';
 import { peakAt, ahead, aheadTick } from './paesaggi.js'; import { uovoG, uovoM, luceNido } from './calopsite.js';
 import { lavaR } from './strade.js'; import { lavaTick, lavaVia, pozze } from './lava.js'; import { jazzLoad, jazzPronto } from './jazz.js'; import { parataLoad, parataPronta, parataPosa, parataVia, parataTick, varco } from './parata.js'; import { vitaLoad, vitaPronto, vitaPosa, vitaVia, vitaTick, largo } from './vita.js'; import { balloLoad, balloPronto, balloPosa, balloVia, balloTick } from './ballo.js';
 import { isolaLoad, isolaReady, isolaGoal } from './isola.js';
@@ -286,13 +286,13 @@ function flyFx(dt) { if (st.fly && !st.air) { st.fly = st.flyDown = false; } con
 const TN = isMobile ? 90 : 150, trP = new Float32Array(TN * 4 * 3), trA = new Float32Array(TN * 4), trC = new Float32Array(TN * 4 * 3), trG = new THREE.BufferGeometry(), trL = []; trG.setAttribute('position', new THREE.BufferAttribute(trP, 3)); trG.setAttribute('al', new THREE.BufferAttribute(trA, 1)); trG.setAttribute('col', new THREE.BufferAttribute(trC, 3));
 { const ix = []; for (let i = 0; i < TN - 1; i++) for (const o of [0, 2]) { const a = i * 4 + o; ix.push(a, a + 4, a + 1, a + 1, a + 4, a + 5); } trG.setIndex(ix); }
 const trM = new THREE.Mesh(trG, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, vertexShader: 'attribute float al; attribute vec3 col; varying float vA; varying vec3 vC; void main(){ vA=al; vC=col; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying float vA; varying vec3 vC; void main(){ gl_FragColor=vec4(vC,vA); }' })); trM.frustumCulled = false; trM.renderOrder = 1; scene.add(trM);
-const TRC = Object.fromEntries(Object.entries({ costa: 0x5a5046, neve: 0x59647e, isola: 0x8a7350, vulcano: 0x7c6748, deserto: 0x7a4a32, faro: 0x4a4a2c, coast: 0x7d6a48 }).map(([k, v]) => [k, new THREE.Color(v)])), GOMMA = new THREE.Color(0x17171a), LUCE = new THREE.Color(0xdfe6ee), trK = new THREE.Color(); let trS = -1e9;
+const TRC = Object.fromEntries(Object.entries({ costa: 0x5a5046, neve: 0x59647e, isola: 0x8a7350, vulcano: 0x7c6748, deserto: 0x7a4a32, faro: 0x4a4a2c, coast: 0x7d6a48, vita: 0x3a2618 }).map(([k, v]) => [k, new THREE.Color(v)])), GOMMA = new THREE.Color(0x17171a), LUCE = new THREE.Color(0xdfe6ee), trK = new THREE.Color(); let trS = -1e9;
 // how soft the ground is under a wheel, from 0 (clean asphalt) to 1
-const morbido = (s, u) => { if (!TRC[THEME]) return 0; const e = Math.abs(u), bordo = sstep(9.4, 11.4, e); return Math.max(bordo, THEME === 'neve' ? 0.42 : 0); };
+const morbido = (s, u) => { if (!TRC[THEME]) return 0; const e = Math.abs(u), bordo = sstep(9.4, 11.4, e); return Math.max(bordo, THEME === 'neve' ? 0.42 : THEME === 'vita' && fossoK(s) > 0.5 && !sulPonte(s) && s > 620 ? 0.22 : 0); };
 function trailTick() { trM.visible = phase !== 'menu' && !VOLO(); if (!trM.visible) { trL.length = 0; trS = -1e9; return; } if (st.s < trS || st.s - trS > 8) { trL.length = 0; } else if (st.s - trS < 0.7) return; trS = st.s;
   const w = [], a = [], c = [], via = st.air || st.hopY > 0.25 || nuoto, stride = st.drift ? 0.025 + 0.045 * st.presa : st.spin > 0 ? 0.08 : 0;
   for (const x of [-0.98, -0.7, 0.7, 0.98]) { const p = new THREE.Vector3(x, 0, -1.4).applyMatrix4(car.matrixWorld), q = project(p.x, p.z, st.s), k = morbido(q.s, q.u); w.push(p.x, groundAt(q.s, q.u) + 0.035, p.z); const duro = Math.max(0.025, stride);
-    trK.copy(stride ? GOMMA : LUCE); if (k > 0) trK.lerp(TRC[THEME], sstep(0, 0.35, k)); c.push(trK.r, trK.g, trK.b); a.push(via ? 0 : lerp(duro, 0.55, k)); } trL.push({ w, a, c }); if (trL.length > TN) trL.shift();
+    trK.copy(stride ? GOMMA : LUCE); if (k > 0) trK.lerp(TRC[THEME], THEME === 'vita' ? 1 : sstep(0, 0.35, k)); c.push(trK.r, trK.g, trK.b); a.push(via ? 0 : lerp(duro, 0.55, k)); } trL.push({ w, a, c }); if (trL.length > TN) trL.shift();
   for (let i = 0; i < TN; i++) { const e = trL[Math.min(i, trL.length - 1)], f = i >= trL.length ? 0 : Math.min(1, i / 25); trP.set(e.w, i * 12); trC.set(e.c, i * 12); for (let q = 0; q < 4; q++) trA[i * 4 + q] = e.a[q] * f; } trG.attributes.position.needsUpdate = trG.attributes.al.needsUpdate = trG.attributes.col.needsUpdate = true; }
 // only the messages that matter; everything else is told by the picture and the sound
 const ZITTO = /^(Decollo|Volo perfetto|Planata|Acrobazia|Atterraggio|Salto turbo|Super salto|Rimbalzo|Sott|Combo|Vortice|Turbo!|Sportellata|Travolta|Colpita|Bum|Cocco in testa|Tempesta|Salta il)/;
@@ -611,6 +611,11 @@ let vitaOn = false, luceV = 0; const VITA = {
   barrito() { beep(330, 760, 0.28, 0.12, 'sawtooth'); setTimeout(() => beep(760, 420, 0.75, 0.12, 'sawtooth'), 230); setTimeout(() => beep(390, 820, 0.5, 0.08, 'square'), 260); },
   granchi() { beep(900, 1300, 0.05, 0.06, 'square'); beep(1300, 900, 0.05, 0.06, 'square'); flash('Granchi blu!', '#7fd0ff'); },
   batterio(n) { st.v *= 0.965; beep(300 + 40 * (n % 8), 900 + 60 * (n % 8), 0.14, 0.08, 'sine'); beep(620, 180, 0.12, 0.05, 'triangle'); flash('Scissione binaria x' + n + '!', '#8dffcf'); },
+  tonfo(d, p) { const k = clamp(1 - Math.abs(d) / 150, 0, 1); beep(58, 30, 0.34, 0.16 * k, 'sine'); beep(95, 40, 0.16, 0.06 * k, 'square'); st.shake = Math.max(st.shake || 0, 0.22 * k * k); if (d < 110) for (let i = 0; i < 9; i++) { const a = i / 9 * 6.28; emit(p.clone().add(new THREE.Vector3(Math.cos(a) * 1.7, 0.3, Math.sin(a) * 1.7)), new THREE.Vector3(Math.cos(a) * 4, 1.4 + Math.random() * 2, Math.sin(a) * 4), [0x6b4a30, 0x8a6a48][i & 1], 0.9, 0.8, false, 6); } },
+  zolle(p, n) { for (let i = 0; i < n; i++) emit(p.clone(), new THREE.Vector3((Math.random() - .5) * 5, 2 + Math.random() * 3, (Math.random() - .5) * 5), 0x5a3a22, 0.45, 0.6, false, 11); },
+  ponte() { beep(74, 52, 1.5, 0.10, 'sawtooth'); beep(111, 80, 1.3, 0.06, 'triangle'); flash('Sulla schiena del titanosauro!', '#b8dc6a'); },
+  piccolo(n) { for (let i = 0; i < Math.min(n, 2); i++) setTimeout(() => beep(1500, 2500, 0.09, 0.07, 'triangle'), i * 80); st.v *= 0.99; },
+  urto(o, lato) { beep(o.tipo === 'trice' ? 190 : 120, 60, 0.45, 0.13, 'sawtooth'); beep(80, 45, 0.3, 0.12, 'sine'); for (let k = 0; k < 14; k++) emit(car.position, new THREE.Vector3((Math.random() - .5) * 7, 2 + Math.random() * 3, (Math.random() - .5) * 7), [0x6b4a30, 0x9a7a52][k & 1], 0.5, 0.6, false, 9); st.shake = Math.max(st.shake || 0, 0.3); if (invincibile()) return; if (st.drift) endDrift(); st.v *= 0.5; st.boost = 0; st.u = clamp(o.u + lato * (o.r + 1.0), -ROAD_HW + 1, ROAD_HW - 1); },
   ruggito() { beep(150, 55, 0.95, 0.13, 'sawtooth'); beep(92, 48, 1.1, 0.11, 'square'); st.shake = Math.max(st.shake || 0, 0.35); },
   impatto() { beep(70, 26, 1.8, 0.2, 'sine'); beep(120, 30, 1.2, 0.1, 'sawtooth'); st.shake = 0.7; const d = document.createElement('div'); d.style.cssText = 'position:fixed;inset:0;background:#ffe9c4;opacity:.85;pointer-events:none;transition:opacity 1.1s;z-index:3'; document.body.append(d); requestAnimationFrame(() => requestAnimationFrame(() => { d.style.opacity = 0; })); setTimeout(() => d.remove(), 1300); } };
 function vitaCura(dt) { if (THEME !== 'vita' || GIRO) { if (vitaOn) { vitaVia(scene); vitaOn = false; mmC.style.opacity = ''; } return; } if (!vitaOn && vitaPronto()) vitaOn = vitaPosa(scene); if (vitaOn) vitaTick(dt, st, bots, phase === 'race', camera, VITA); if (phase === 'menu' && mmC.style.opacity) mmC.style.opacity = ''; }
@@ -640,7 +645,7 @@ function updateBot(b, dt) {
   let via = 1.2; for (const o of THEME === 'vulcano' ? pozze() : []) { const d = o.s - b.s; if (d > -3 && d < 48 && Math.abs(o.u - tu) < 3.4) { tu = o.u + (Math.sign(tu - o.u) || 1) * 3.6; if (Math.abs(tu) > ROAD_HW - 1.6) tu = o.u - Math.sign(o.u) * 3.6; via = 2.6; } if (o.giu && !(b.stun > 0) && !(b.hit > 0) && b.bru !== o.p1 && !b.hy && Math.abs(d) < 2 && Math.abs(b.u - o.u) < 1.9) { b.bru = o.p1; b.stun = 0.7; b.slow = 2; } } // the rivals too steer around the lava
   if (THEME === 'vita') { const v = b.k % 3 ? largo(b.s, tu) : null; if (v != null) { tu = v; via = 2.2; } } // one rival in three cannot be bothered to steer round the bacteria
   if (THEME === 'jazz') { const v = varco(b.s); if (v != null) { tu = v + (b.k % 3 - 1) * 0.8; via = 3; } } // in the traffic they follow the way through, and knock the dancers over too
-  tu = clamp(tu, -ROAD_HW + 1.6, ROAD_HW - 1.6);
+  { const L = Math.min(ROAD_HW - 1.6, bordo(b.s + 12)); tu = clamp(tu, -L, L); if (sulPonte(b.s)) b.u = clamp(b.u, -8.2, 8.2); }
   const u0 = b.u; b.u = lerp(b.u, tu, 1 - Math.exp(-dt * via));
   pathAt(b.s, b.tmp); const p = worldAt(b.s, b.u), hop = botHop(b.s), m3 = b.mesh;
   m3.position.set(p.x, (hop ? roadY(b.s) + 0.02 : groundAt(b.s, b.u)) + hop + botSalto(b, dt), p.z);
@@ -1378,7 +1383,7 @@ function frame(now) {
   if (phase === 'finish') st.v = VOLO() ? (volFell ? st.v : volRes && volRes.inNest && st.s < volRS ? Math.min(st.v, Math.sqrt(2 * 14 * Math.max(0, volRS - st.s))) : Math.max(0, st.v - 30 * dt)) : Math.min(st.v, Math.sqrt(2 * 11 * Math.max(0, sGoal + 58 - st.s)));
   st.v = clamp(st.v, 0, 60);
   // ---- smart steering: the car follows the road by itself; the finger only moves it across the lanes ----
-  const HW = ROAD_HW - 1.2;
+  const HW = Math.min(ROAD_HW - 1.2, bordo(st.s));
   let uVel, slipTo = 0;
   if (st.drift) {
     const tG = held ? tpGiro(dt) : (steerIn * st.dDir > 0 ? 0.9 : steerIn ? -0.8 : 0), g0 = st.giro;
@@ -1409,8 +1414,9 @@ function frame(now) {
     st.u = clamp(st.u + st.uv * dt, -HW, HW);
   } else {
     // manual: rocks and palms line the road a few metres out; hitting them stops the car
-    const WALL = ROAD_HW + 3.9; st.u += st.uv * dt;
-    if (Math.abs(st.u) > WALL) { const sg = Math.sign(st.u); st.u = sg * WALL; st.uv = -sg * 3;
+    const WALL = Math.min(ROAD_HW + 3.9, bordo(st.s)); st.u += st.uv * dt;
+    if (WALL < 14 && Math.abs(st.u) > WALL) { const sg = Math.sign(st.u); if (Math.abs(st.uv) > 3) { beep(110, 70, 0.14, 0.07, 'sine'); VITA.zolle(car.position, 5); } st.u = sg * Math.max(WALL, Math.abs(st.u) - 14 * dt); st.uv = -sg * 2.2; } // Origini: the bank of the ditch pushes back gently
+    if (WALL > 14 && Math.abs(st.u) > WALL) { const sg = Math.sign(st.u); st.u = sg * WALL; st.uv = -sg * 3;
       if (st.v > 6 && !st.stalled) { if (st.drift) endDrift(); st.v *= 0.15; st.shake = 0.5; beep(120, 60, 0.3, 0.12, 'sawtooth'); flash('Bum! 💥', '#ff6b5a'); for (let k = 0; k < 14; k++) emit(carW.clone().add(new THREE.Vector3(0, 0.6, 0)), new THREE.Vector3((Math.random() - .5) * 6, 1 + Math.random() * 3, (Math.random() - .5) * 6), 0xd9c9a0, 0.8, 0.6, false, 4); } }
     if (!st.stalled && st.v < 6 && (offroad || Math.abs(st.u) >= WALL - 0.01) && raceT > 3) { st.stalled = true; st.rehold = 0; if (st.drift) endDrift(); $('manTip').style.display = 'block'; }
     if (st.stalled) {

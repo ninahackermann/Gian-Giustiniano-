@@ -20,9 +20,9 @@ def ritratto(lat, lon):
     f, s = max(0, math.cos(lon)), abs(math.sin(lon)); g = lambda x, a, w: math.exp(-((x - a) / w) ** 2); al = abs((lon + math.pi) % (2 * math.pi) - math.pi)
     k = 1 + 0.022 * g(lat, 0.62, 0.35) * f - 0.02 * g(lat, 0.12, 0.3) * g(al, 1.25, 0.3)
     if WHO == 'gabri':
-        k += - 0.062 * smooth((-lat - 0.62) / 0.62) * smooth(s * 1.25) + 0.050 * g(lat, -0.72, 0.24) * g(al, 0.78, 0.30) + 0.090 * g(lat, -1.04, 0.30) * f + 0.022 * g(lat, -0.27, 0.15) * g(al, 0.62, 0.22)      # mandibola larga, mento ampio, guance che sorridono
+        k += - 0.062 * smooth((-lat - 0.62) / 0.62) * smooth(s * 1.25) + 0.078 * g(lat, -0.74, 0.27) * g(al, 0.84, 0.34) + 0.090 * g(lat, -1.04, 0.30) * f + 0.022 * g(lat, -0.27, 0.15) * g(al, 0.62, 0.22)      # mandibola larga, mento ampio, guance che sorridono
         k += 0.022 * g(lat, 0.20, 0.09) * g(al, 0.36, 0.28) - 0.030 * g(lat, 0.03, 0.10) * g(al, 0.40, 0.17)      # arcata e orbite
-        k += 0.150 * g(lat, -0.275, 0.090) * g(al, 0, 0.115) + 0.092 * g(lat, -0.08, 0.15) * g(al, 0, 0.070) + 0.062 * g(lat, -0.325, 0.060) * g(al, 0.165, 0.062)
+        k += 0.155 * g(lat, -0.285, 0.092) * g(al, 0, 0.125) + 0.092 * g(lat, -0.08, 0.15) * g(al, 0, 0.070) + 0.062 * g(lat, -0.325, 0.060) * g(al, 0.165, 0.062)
     else:
         k += 0.034 * g(lat, -0.24, 0.20) * g(al, 0.78, 0.34) - 0.108 * smooth((-lat - 0.5) / 0.62) * smooth(s * 1.25) + 0.026 * g(lat, -0.80, 0.22) * g(al, 0.50, 0.26) + 0.052 * g(lat, -0.98, 0.25) * f ** 1.8
         k += - 0.014 * g(lat, -0.03, 0.10) * g(al, 0.40, 0.17)
@@ -50,8 +50,8 @@ def face_col(x, y, z):
         if ME:
             c = mix(sk, hexc('#ee8078'), 0.50 * e(-19, 38, 10, 14) + 0.30 * e(-16, 0, 6, 9) + 0.12 * e(24, 0, 12, 30)); c = mix(c, hexc('#cf8468'), 0.42 * e(3, 11, 7, 4.5) + 0.36 * e(8.5, 25, 3.5, 12) + 0.30 * e(-5.5, 25, 2.5, 10))      # guance, naso, orbite
             c = mix(c, hexc('#8e4436'), 0.75 * e(-20.6, 7.2, 1.3, 2.6)); c = mix(c, hexc('#d58c74'), 0.40 * e(-22, 17.5, 5, 2.4))      # narici, pieghe del sorriso
-            b = max(smooth((-41 - la) / 10) * smooth((70 - al) / 18), 0.55 * smooth((al - 46) / 16) * smooth((84 - al) / 10) * smooth((-24 - la) / 14), 0.80 * e(-26.6, 10, 2.0, 9))      # barba corta bionda e rossiccia
-            return mix(c, hexc('#bf7f56'), b * (0.42 + 0.14 * math.sin(lo * 2.3 + la * 1.7) * math.sin(la * 2.9 - lo)))
+            b = max(smooth((-38 - la) / 9) * smooth((74 - al) / 18), 0.55 * smooth((al - 46) / 16) * smooth((84 - al) / 10) * smooth((-24 - la) / 14), 0.80 * e(-27.4, 11, 2.2, 10))      # barba corta bionda e rossiccia
+            return mix(c, hexc('#b5794e'), b * (0.62 + 0.20 * math.sin(lo * 2.3 + la * 1.7) * math.sin(la * 2.9 - lo)))
         c = mix(sk, hexc('#ff8a3c'), 0.50 * e(-23, 45, 8, 10)); c = mix(c, hexc('#c98260'), 0.42 * e(-36, 52, 7, 15) + 0.30 * e(-2, 10, 7, 3.5)); c = mix(c, hexc('#ffd9b8'), 0.35 * e(-15, 46, 4, 9) + 0.35 * e(-13, 0, 9, 2.6))      # gote arancio da calopsita ma sfumate, zigomi in luce
         return mix(c, hexc('#a5604a'), 0.50 * e(4.5, 27, 4.2, 13))      # ombretto
     c = mix(sk, bl, (0.08 if KID else 0.22) * math.exp(-((V(x, y, z) - surf(-13, 0)).length / 0.03) ** 2))

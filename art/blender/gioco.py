@@ -57,12 +57,12 @@ for F in FILES:
     for n, me, t in src:
         a = t ** .62 * (2.6 if n.startswith('capelli') else 1.6 if n.startswith('testa') else .8 if n.startswith(EYES + MOUTH) else .45 if n.startswith(('suola', 'riga_suola', 'scarpa', 'laccio')) else 1); want.append(a)
     # quota per oggetto: mai sotto 48 triangoli, poi in proporzione
-    lo, hi = 0, 1e4
+    lo, hi = 0, 1e4; TOT = BUDGET + (7000 if any(n == 'capelli_ciocche' for n, _, _ in src) else 0)
     for _ in range(50):
-        k = (lo + hi) / 2; tot = sum(min(t, max(4600 if n == 'testa' else 48, a * k)) for a, (n, _, t) in zip(want, src)); lo, hi = (k, hi) if tot < BUDGET else (lo, k)
+        k = (lo + hi) / 2; tot = sum(min(t, t if n == 'capelli_ciocche' else max(4600 if n == 'testa' else 48, a * k)) for a, (n, _, t) in zip(want, src)); lo, hi = (k, hi) if tot < TOT else (lo, k)
     G = {}; pts = {}; info = []; images = []
     for a, (n, me, t) in zip(want, src):
-        r = min(1, max(4600 if n == 'testa' else 48, a * lo) / t); N = len(me.vertices); smooth = np.zeros(len(me.polygons), bool); me.polygons.foreach_get('use_smooth', smooth); smooth = smooth.mean() > .5
+        r = 1 if n == 'capelli_ciocche' else min(1, max(4600 if n == 'testa' else 48, a * lo) / t); N = len(me.vertices); smooth = np.zeros(len(me.polygons), bool); me.polygons.foreach_get('use_smooth', smooth); smooth = smooth.mean() > .5
         kd = None
         if smooth and r < .95:
             kd = KDTree(N); [kd.insert(v.co, i) for i, v in enumerate(me.vertices)]; kd.balance(); vn = np.empty(N * 3); me.vertex_normals.foreach_get('vector', vn); vn = vn.reshape(-1, 3)
@@ -79,7 +79,7 @@ for F in FILES:
         cc = np.tile(base, (len(lv), 1))
         if vc and 'Col' in q.color_attributes:
             ca = q.color_attributes['Col']; b = np.empty(len(ca.data) * 4); ca.data.foreach_get('color', b); b = b.reshape(-1, 4)[:, :3]; cc = b[lv] if ca.domain == 'POINT' else b[ll]
-        if img: cc = np.ones((len(lv), 3))
+        if img and n != 'capelli_ciocche': cc = np.ones((len(lv), 3))
         uv = np.zeros((len(lv), 2))
         if img and q.uv_layers: b = np.empty(len(q.loops) * 2); q.uv_layers[0].data.foreach_get('uv', b); uv = b.reshape(-1, 2)[ll]
         P = co[:, [0, 2, 1]] * [1, 1, -1]; nr = nr[:, [0, 2, 1]] * [1, 1, -1]; w = weights(n, P)[lv]

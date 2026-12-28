@@ -1,6 +1,6 @@
 # I due viaggiatori veri, in versione cartone: visi di Gabri e di Lei (eseguito dentro personaggi.py: usa surf, sweep, patch, paint...).
 # Stessa grammatica per tutti e due (occhio, sopracciglio, labbra), misure diverse.
-P_ = dict(EA=11.0, EB=6.3, low=0.62, tilt=-0.7, iris=6.0, iy=0.5, ix=-0.3, I=('#1f2f36', '#4f7480', '#9dbfc0'), lash='#6e4634', lid='#d2836c', brow='#a9785a') if ME else \
+P_ = dict(EA=10.8, EB=5.6, low=0.62, tilt=-0.8, iris=5.7, iy=0.7, ix=-0.3, I=('#1f2a2e', '#516a6c', '#93aaa4'), lash='#6e4634', lid='#d2836c', brow='#a88260') if ME else \
      dict(EA=13.2, EB=9.4, low=0.62, tilt=3.4, iris=8.6, iy=0.6, ix=-0.4, I=('#120805', '#4a2413', '#a5693a'), lash='#0c080e', lid='#b0705a', brow='#17100f')
 EA, EB, EL, EO = P_['EA'], P_['EB'], (1.2 if ME else -3.0), (23.5 if ME else 24.5)
 I0, I1, I2 = (hexc(h) for h in P_['I'])
@@ -47,8 +47,8 @@ for s in (-1, 1):
     sweep('sopracciglio' + n, [surf(la + (0.5 if ME and s < 0 else 0), s * lo, 0.003) for la, lo in B], th, browm, w, out)
 
 # ---------- labbra: due superfici morbide sopra e sotto la linea della bocca; un angolo sale un po' di piu' ----------
-W = 18.5 if ME else 12.4; YB = -32.2 if ME else -30.0
-line = lambda u: YB + (3.3 if ME else 3.0) * abs(u) ** 1.9 + (0.8 if ME else 1.0) * u      # sorriso chiuso
+W = 21.0 if ME else 12.4; YB = -33.6 if ME else -30.0
+line = lambda u: YB + (4.0 if ME else 3.0) * abs(u) ** 1.9 + (0.8 if ME else 1.0) * u      # sorriso chiuso
 ends = lambda u: max(0.0, 1 - abs(u) ** 2.2) ** 0.75
 up = lambda u: (1.7 * ends(u) if ME else (3.3 - 0.9 * math.exp(-(u / 0.13) ** 2) + 0.35 * math.exp(-((abs(u) - 0.26) / 0.2) ** 2)) * ends(u))
 dn = lambda u: (2.7 if ME else 4.4) * max(0.0, 1 - abs(u) ** 2.4) ** 0.85

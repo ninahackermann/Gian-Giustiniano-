@@ -75,7 +75,7 @@ function decode(d) {
 function material(g, tex) {
   const o = { vertexColors: true, roughness: g.r, metalness: g.m ? 0.85 : 0, map: g.t !== undefined ? tex[g.t] : null }, coat = g.c && !g.m && g.k !== 'pelle';
   if (g.a < 0.98) { o.transparent = true; o.opacity = g.a; o.depthWrite = false; o.side = THREE.DoubleSide; }
-  if (g.k === 'capelli') o.roughness = 0.34; if (g.k === 'pelle') o.roughness = 0.5;
+  if (g.k === 'capelli') o.roughness = g.c ? 0.34 : 0.62; if (g.k === 'pelle') o.roughness = 0.5;
   const m = coat ? new THREE.MeshPhysicalMaterial({ ...o, clearcoat: g.k === 'capelli' ? 0.35 : 0.7, clearcoatRoughness: 0.12 }) : new THREE.MeshStandardMaterial(o);
   const own = g.e ? '1.0' : g.k === 'pelle' ? '0.26' : g.m ? '0.10' : '0.17', rim = g.k === 'pelle' ? 'vec3(1.0, 0.72, 0.55) * 0.26' : '(diffuseColor.rgb * 0.75 + 0.12) * 0.5';
   m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `float rimK = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 2.6);
@@ -91,7 +91,7 @@ const smo = t => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); 
 // the two real travellers have their own heads (ritratto in art/blender/personaggi.py)
 function ritratto(id, la, lo, off) { const a = la * Math.PI / 180, b = lo * Math.PI / 180, f = Math.max(0, Math.cos(b)), s = Math.abs(Math.sin(b)), al = Math.abs(b), G = id === 'gabri';
   let k = 1 + 0.022 * g2(a, 0.62, 0.35) * f - 0.02 * g2(a, 0.12, 0.3) * g2(al, 1.25, 0.3);
-  if (G) k += -0.062 * smo((-a - 0.62) / 0.62) * smo(s * 1.25) + 0.050 * g2(a, -0.72, 0.24) * g2(al, 0.78, 0.30) + 0.090 * g2(a, -1.04, 0.30) * f + 0.022 * g2(a, -0.27, 0.15) * g2(al, 0.62, 0.22) + 0.022 * g2(a, 0.20, 0.09) * g2(al, 0.36, 0.28) - 0.030 * g2(a, 0.03, 0.10) * g2(al, 0.40, 0.17) + 0.150 * g2(a, -0.275, 0.090) * g2(al, 0, 0.115) + 0.092 * g2(a, -0.08, 0.15) * g2(al, 0, 0.070) + 0.062 * g2(a, -0.325, 0.060) * g2(al, 0.165, 0.062);
+  if (G) k += -0.062 * smo((-a - 0.62) / 0.62) * smo(s * 1.25) + 0.078 * g2(a, -0.74, 0.27) * g2(al, 0.84, 0.34) + 0.090 * g2(a, -1.04, 0.30) * f + 0.022 * g2(a, -0.27, 0.15) * g2(al, 0.62, 0.22) + 0.022 * g2(a, 0.20, 0.09) * g2(al, 0.36, 0.28) - 0.030 * g2(a, 0.03, 0.10) * g2(al, 0.40, 0.17) + 0.155 * g2(a, -0.285, 0.092) * g2(al, 0, 0.125) + 0.092 * g2(a, -0.08, 0.15) * g2(al, 0, 0.070) + 0.062 * g2(a, -0.325, 0.060) * g2(al, 0.165, 0.062);
   else k += 0.034 * g2(a, -0.24, 0.20) * g2(al, 0.78, 0.34) - 0.108 * smo((-a - 0.5) / 0.62) * smo(s * 1.25) - 0.014 * g2(a, -0.03, 0.10) * g2(al, 0.40, 0.17) + 0.112 * g2(a, -0.265, 0.078) * g2(al, 0, 0.074) + 0.064 * g2(a, -0.11, 0.13) * g2(al, 0, 0.050);
   const r = 0.272 * k + off; return V3(Math.cos(a) * Math.sin(b) * (G ? 0.915 : 0.975) * r, Math.sin(a) * (G ? a > 0 ? 1.13 : 1.10 : 1.07) * r, Math.cos(a) * Math.cos(b) * 0.96 * r); }
 function face(la, lo, off, id) { if (id === 'gabri' || id === 'lei') return ritratto(id, la, lo, off);

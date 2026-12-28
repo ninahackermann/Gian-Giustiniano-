@@ -362,17 +362,17 @@ const css = document.createElement('style'); css.textContent = `
 #profBar>span b{color:#ffc93c;font-size:15px}
 #lvlBar{width:70px;height:8px;background:rgba(255,255,255,.25);border-radius:4px;overflow:hidden;display:inline-block;border:1px solid rgba(255,255,255,.4)}#lvlBar i{display:block;height:100%;background:linear-gradient(90deg,#ff9f43,#ffc93c)}
 /* home menu: chunky slanted racing plates with a 3D edge, gently bobbing like boats on the water */
-#homeBtns{display:flex;flex-direction:column;align-items:center;gap:16px;margin-top:26px;padding:0 6px}#homeBtns button{width:min(74vw,270px)}
-#homeBtns button,#toModes{position:relative;isolation:isolate;background:none!important;border:0!important;box-shadow:none!important;font:italic 900 16px/1 Nunito,sans-serif!important;letter-spacing:.07em;text-transform:uppercase;color:#3b1f4f!important;padding:0 26px;min-height:54px;border-radius:0;animation:mbob 3.4s ease-in-out infinite}
-#homeBtns button::before,#toModes::before{content:'';position:absolute;inset:0;z-index:-1;border:3px solid #3b1f4f;border-radius:16px;transform:skewX(-11deg);background:var(--bg);box-shadow:0 6px 0 #3b1f4f,0 14px 22px rgba(30,12,50,.3),inset 0 -7px 0 rgba(0,0,0,.13),inset 0 5px 0 rgba(255,255,255,.6);transition:transform .12s,box-shadow .12s}
+#homeBtns{display:flex;justify-content:center;gap:10px;margin-top:18px;padding:0 6px}#homeBtns button{flex:0 1 auto;white-space:nowrap}
+#homeBtns button,#toModes{position:relative;isolation:isolate;background:none!important;border:0!important;box-shadow:none!important;font:italic 900 clamp(9.5px,2.75vw,12px)/1 Nunito,sans-serif!important;letter-spacing:.03em;text-transform:uppercase;color:#3b1f4f!important;padding:0 clamp(9px,3vw,15px);min-height:44px;border-radius:0;animation:mbob 3.4s ease-in-out infinite}
+#homeBtns button::before,#toModes::before{content:'';position:absolute;inset:0;z-index:-1;border:2px solid #3b1f4f;border-radius:12px;transform:skewX(-11deg);background:var(--bg);box-shadow:0 3px 0 #3b1f4f,0 8px 14px rgba(30,12,50,.25),inset 0 -4px 0 rgba(0,0,0,.12),inset 0 3px 0 rgba(255,255,255,.6);transition:transform .12s,box-shadow .12s}
 #homeBtns button:active::before,#toModes:active::before{transform:skewX(-11deg) translateY(5px);box-shadow:0 1px 0 #3b1f4f,0 4px 10px rgba(30,12,50,.3),inset 0 -7px 0 rgba(0,0,0,.13),inset 0 5px 0 rgba(255,255,255,.6)}
 #homeBtns button:active,#toModes:active{transform:translateY(5px)!important;animation-play-state:paused}
 #bDaily{--bg:linear-gradient(180deg,#f0fffc 0%,#8fe3d7 45%,#2ec4b6 100%);animation-delay:-1.1s!important}
 #bGarage{--bg:linear-gradient(180deg,#fff7fa 0%,#ffc2d1 45%,#ff7f9f 100%);animation-delay:-2.2s!important}
 #bAch{--bg:linear-gradient(180deg,#f5f9ff 0%,#bcd6ff 45%,#7ea8f7 100%);animation-delay:-0.4s!important}
-#toModes{--bg:linear-gradient(180deg,#fff7e2 0%,#ffd35a 38%,#ff9f43 72%,#f2734f 100%);font-size:32px!important;letter-spacing:.12em;min-height:78px;padding:0 64px;width:min(84vw,310px);color:#fff!important;-webkit-text-stroke:2.5px #3b1f4f;paint-order:stroke fill;text-shadow:0 4px 0 #3b1f4f;animation:mbobBig 2.6s ease-in-out infinite;margin-top:4px}
-#toModes::before{border-width:4px;border-radius:22px;box-shadow:0 8px 0 #3b1f4f,0 18px 30px rgba(30,12,50,.35),inset 0 -10px 0 rgba(200,60,40,.35),inset 0 7px 0 rgba(255,255,255,.7)}
-#toModes::after{content:'';position:absolute;z-index:-1;inset:10px 22px auto 22px;height:14px;border-radius:10px;transform:skewX(-11deg);background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.75),rgba(255,255,255,0));background-size:200% 100%;animation:mshine 2.8s ease-in-out infinite}
+#toModes{--bg:linear-gradient(180deg,#fff7e2 0%,#ffd35a 38%,#ff9f43 72%,#f2734f 100%);font-size:21px!important;letter-spacing:.1em;min-height:50px;padding:0 30px;width:min(50vw,180px);color:#fff!important;-webkit-text-stroke:2px #3b1f4f;paint-order:stroke fill;text-shadow:0 3px 0 #3b1f4f;animation:mbobBig 2.6s ease-in-out infinite;margin-top:4px}
+#toModes::before{border-width:3px;border-radius:15px;box-shadow:0 5px 0 #3b1f4f,0 11px 18px rgba(30,12,50,.3),inset 0 -6px 0 rgba(200,60,40,.35),inset 0 4px 0 rgba(255,255,255,.7)}
+#toModes::after{content:'';position:absolute;z-index:-1;inset:7px 16px auto 16px;height:8px;border-radius:10px;transform:skewX(-11deg);background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.75),rgba(255,255,255,0));background-size:200% 100%;animation:mshine 2.8s ease-in-out infinite}
 @keyframes mbob{0%,100%{transform:translateY(0) rotate(-1.2deg)}50%{transform:translateY(-7px) rotate(1.2deg)}}
 @keyframes mbobBig{0%,100%{transform:translateY(0) scale(1) rotate(-1deg)}50%{transform:translateY(-8px) scale(1.04) rotate(1deg)}}
 @keyframes mshine{0%{background-position:150% 0}60%,100%{background-position:-50% 0}}
@@ -453,8 +453,9 @@ function renderMissionChips() { if (!run) return; $('mChips').innerHTML = run.mi
 // ---------- menus: profile bar, route info, garage, achievements, daily ----------
 export function renderProfile() {
   const pb = $('profBar'); if (!pb) return;
-  pb.innerHTML = `<span>Livello <b>${P.lvl}</b> <span id="lvlBar"><i style="width:${Math.round(100 * P.xp / xpNeed(P.lvl))}%"></i></span></span><span>Piume <b>${fmtN(P.piume)}</b></span>` + (P.streak ? `<span>Serie <b>${P.streak}</b> ${P.streak === 1 ? 'giorno' : 'giorni'}</span>` : '');
-  const d = dailyInfo(); $('bDaily').classList.toggle('done', d.done);
+  pb.innerHTML = `<span>Livello <b>${P.lvl}</b> <span id="lvlBar"><i style="width:${Math.round(100 * P.xp / xpNeed(P.lvl))}%"></i></span></span><span>Piume <b>${fmtN(P.piume)}</b></span>`;
+
+  for (const id of ['streak3', 'streak7']) { const i = ACH.findIndex(a => a.id === id); if (i >= 0 && !P.ach[id]) ACH.splice(i, 1); } // the daily challenge is gone: its goals stay only for those who reached them
   const na = ACH.filter(a => P.ach[a.id]).length; $('bAch').textContent = `Traguardi ${na}/${ACH.length}`;
 }
 export function renderRouteInfo(sec, track) {

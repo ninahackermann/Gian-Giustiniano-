@@ -908,7 +908,7 @@ function resetRace(toHome) { lavaVia();
   clearSky(); updateChunks(true); renderDist(); meta.renderProfile(); dailyRun = false; clearGold(); if (ghost) ghost.visible = false; $('result').classList.add('hide'); $('start').dataset.screen = toHome ? 'title' : 'modes'; $('start').classList.remove('hide');
   if (music) music.play('menu');
 }
-$('again').onclick = () => { $('rMore').classList.add('hide'); const d = dailyRun; resetRace(false); if (d) showScreen('daily'); }; $('home').onclick = () => { $('rMore').classList.add('hide'); resetRace(true); };
+$('again').onclick = () => { $('rMore').classList.add('hide'); resetRace(false); }; $('home').onclick = () => { $('rMore').classList.add('hide'); resetRace(true); };
 $('rGarage').onclick = () => { resetRace(true); showScreen('garage'); };
 $('rMoreB').onclick = () => { $('rMore').classList.remove('hide'); meta.fillXp(); }; $('rMoreX').onclick = () => $('rMore').classList.add('hide');
 // ---------- ghost of the best time: a see-through copy of the car replays the record run ----------
@@ -1199,10 +1199,10 @@ addEventListener('keydown', e => { if ((e.code === 'Escape' || e.code === 'KeyP'
 meta.onCombo(c => { beep(520 + Math.min(c, 40) * 18, 780 + Math.min(c, 40) * 22, 0.12, 0.045, 'triangle'); if (c % 10 === 0) { flash('Combo ' + c + '!', c >= 20 ? '#e08bff' : '#ffb347'); cheerT = Math.max(cheerT, 1); } });
 // ---------- menus of the meta game ----------
 let dailyRun = false;
-function showScreen(sc) { $('start').dataset.screen = sc; if (sc === 'settings') renderSettings(); if (sc === 'garage') meta.renderGarage(); if (sc === 'ach') meta.renderAch(); if (sc === 'daily') meta.renderDaily(); if (sc === 'title') meta.renderProfile(); }
-$('bGarage').onclick = () => showScreen('garage'); $('bSet').onclick = () => showScreen('settings'); if (localStorage.getItem('pulli_back') === 'settings') { localStorage.removeItem('pulli_back'); setTimeout(() => showScreen('settings'), 0); } $('bAch').onclick = () => showScreen('ach'); $('bDaily').onclick = () => showScreen('daily');
+function showScreen(sc) { $('start').dataset.screen = sc; if (sc === 'settings') renderSettings(); if (sc === 'garage') meta.renderGarage(); if (sc === 'ach') meta.renderAch(); if (sc === 'title') meta.renderProfile(); }
+$('bGarage').onclick = () => showScreen('garage'); $('bSet').onclick = () => showScreen('settings'); if (localStorage.getItem('pulli_back') === 'settings') { localStorage.removeItem('pulli_back'); setTimeout(() => showScreen('settings'), 0); } $('bAch').onclick = () => showScreen('ach');
 for (const b of document.querySelectorAll('.toTitle')) b.onclick = () => showScreen('title');
-$('goDaily').onclick = () => { const d = meta.dailyInfo(); goalSec = d.sec; switchTrack(d.track); renderDist(); dailyRun = true; $('go').onclick(); };
+
 meta.renderProfile();
 
 // ---------- loop ----------

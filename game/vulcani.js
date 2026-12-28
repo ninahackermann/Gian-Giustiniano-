@@ -9,8 +9,9 @@ let chiesto = null, F = null, geo = null, H0 = 0.6, G = null, L = [], M = {}, T 
 const FINE = ERE_S[1] + 70, FUORI = 0.25; // the crater rim, as a part of the radius
 // [metre, side, radius, height, turn, mirrored]; the first is the giant: metres straight ahead of the start, metres to the left
 const DOVE = [[830, 52, 235, 1.12, 0.4, 0], [128, 86, 54, 1.05, 2.2, 0], [238, -80, 58, 1.15, 4.4, 1], [350, 84, 64, 1.1, 0.9, 1], [462, 92, 60, 1.2, 3.3, 0]];
-// the rocks: [volcano, metre where it lands, side]
-const SASSI = [[1, 196, 5.6], [1, 208, -1.2], [1, 224, -7.0], [2, 306, -5.4], [2, 318, 2.0], [2, 336, 7.2], [3, 404, 6.0], [3, 420, -0.8], [3, 436, -6.4]];
+// the rocks: [volcano, metre where it lands, side]. Never where a kart comes down from one of the three ramps (160, 207, 254: it flies for about 50 m,
+// the last one 75): up there nobody can dodge, and a hit would end the drift that the jump has to keep. There is always a free lane between them
+const SASSI = [[1, 114, 0.4], [1, 132, -8.4], [1, 180, -0.6], [3, 366, 5.8], [3, 382, -0.8], [3, 398, -6.4], [4, 452, -6.0], [4, 468, 0.8], [4, 484, 6.6]];
 
 const b64 = (s, K) => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new K(u.buffer); };
 export const vulcaniLoad = () => chiesto ||= import('./modelli/vulcano_origini.js').then(async ({ default: d }) => { const o = {}; await Promise.all(Object.entries(d.foto).map(async ([k, x]) => { const im = new Image(); im.src = x; await im.decode(); const t = o[k] = new THREE.Texture(im); t.colorSpace = k === 'colore' ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = isMobile ? 2 : 6; t.needsUpdate = true; }));

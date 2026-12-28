@@ -88,15 +88,22 @@ function material(g, tex) {
 const g2 = (x, a, w) => Math.exp(-Math.pow((x - a) / w, 2));
 // (the same shape as head_shape in blend/script/personaggi.py)
 const smo = t => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
-function face(la, lo, off) { const a = la * Math.PI / 180, b = lo * Math.PI / 180, f = Math.max(0, Math.cos(b)), s = Math.abs(Math.sin(b)), al = Math.abs(b);
+// the two real travellers have their own heads (ritratto in art/blender/personaggi.py)
+function ritratto(id, la, lo, off) { const a = la * Math.PI / 180, b = lo * Math.PI / 180, f = Math.max(0, Math.cos(b)), s = Math.abs(Math.sin(b)), al = Math.abs(b), G = id === 'gabri';
+  let k = 1 + 0.022 * g2(a, 0.62, 0.35) * f - 0.02 * g2(a, 0.12, 0.3) * g2(al, 1.25, 0.3);
+  if (G) k += -0.030 * g2(a, -0.42, 0.34) * g2(al, 1.05, 0.42) - 0.085 * smo((-a - 0.5) / 0.62) * smo(s * 1.25) + 0.082 * g2(a, -0.80, 0.22) * g2(al, 0.66, 0.30) + 0.016 * g2(a, 0.17, 0.10) * g2(al, 0.40, 0.26) - 0.020 * g2(a, -0.03, 0.11) * g2(al, 0.40, 0.17) + 0.128 * g2(a, -0.285, 0.088) * g2(al, 0, 0.098) + 0.074 * g2(a, -0.12, 0.13) * g2(al, 0, 0.066) + 0.040 * g2(a, -0.335, 0.055) * g2(al, 0.135, 0.058);
+  else k += 0.034 * g2(a, -0.24, 0.20) * g2(al, 0.78, 0.34) - 0.108 * smo((-a - 0.5) / 0.62) * smo(s * 1.25) - 0.014 * g2(a, -0.03, 0.10) * g2(al, 0.40, 0.17) + 0.112 * g2(a, -0.265, 0.078) * g2(al, 0, 0.074) + 0.064 * g2(a, -0.11, 0.13) * g2(al, 0, 0.050);
+  const r = 0.272 * k + off; return V3(Math.cos(a) * Math.sin(b) * (G ? 0.965 : 0.975) * r, Math.sin(a) * 1.07 * r, Math.cos(a) * Math.cos(b) * 0.96 * r); }
+function face(la, lo, off, id) { if (id === 'gabri' || id === 'lei') return ritratto(id, la, lo, off);
+  const a = la * Math.PI / 180, b = lo * Math.PI / 180, f = Math.max(0, Math.cos(b)), s = Math.abs(Math.sin(b)), al = Math.abs(b);
   let k = 1 + 0.062 * g2(a, -0.40, 0.27) * g2(al, 0.74, 0.42) - 0.115 * smo((-a - 0.55) / 0.62) * smo(s * 1.25) + 0.034 * g2(a, -1.0, 0.3) * f * f + 0.022 * g2(a, 0.62, 0.35) * f - 0.02 * g2(a, 0.12, 0.3) * g2(al, 1.25, 0.3);
   k += 0.095 * g2(a, -0.235, 0.075) * g2(al, 0, 0.085) + 0.028 * g2(a, -0.09, 0.13) * g2(al, 0, 0.07); const r = 0.272 * k + off;
   return V3(Math.cos(a) * Math.sin(b) * 1.03 * r, Math.sin(a) * 1.07 * r, Math.cos(a) * Math.cos(b) * 0.96 * r); }
-function arcs(me, mat) { const G = [new THREE.Group(), new THREE.Group()];
-  for (const s of [-1, 1]) for (const k of [0, 1]) { const pts = []; for (let i = 0; i <= 8; i++) { const u = i / 4 - 1; pts.push(face(k ? 3 - 11 * u * u : -9 + 6 * u * u, s * 25 + u * 13.5, 0.008)); }
+function arcs(me, mat, id) { const G = [new THREE.Group(), new THREE.Group()];
+  for (const s of [-1, 1]) for (const k of [0, 1]) { const pts = []; for (let i = 0; i <= 8; i++) { const u = i / 4 - 1; pts.push(face(k ? 3 - 11 * u * u : -9 + 6 * u * u, s * 25 + u * 13.5, 0.008, id)); }
     const add = (p, r) => { const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p), 14, r, 7), mat); G[k].add(m); };
     add(pts, me ? 0.0062 : 0.0078);
-    if (!me) for (const e of [0, 1]) { const la = (k ? -7 : -4) + e * 0.5, l0 = s * (38 - e * 5); add([face(la - (k ? -e * 6 : e * 3), l0, 0.008), face(la + (k ? 2 + e * 5 : -3 - e * 3), l0 + s * 3, 0.016), face(la + (k ? 5 + e * 5 : -4 - e * 5), l0 + s * 6, 0.024)], 0.0042); } }
+    if (!me) for (const e of [0, 1]) { const la = (k ? -7 : -4) + e * 0.5, l0 = s * (38 - e * 5); add([face(la - (k ? -e * 6 : e * 3), l0, 0.008, id), face(la + (k ? 2 + e * 5 : -3 - e * 3), l0 + s * 3, 0.016, id), face(la + (k ? 5 + e * 5 : -4 - e * 5), l0 + s * 6, 0.024, id)], 0.0042); } }
   return G; }
 
 // ---------- a model worn by a traveller ----------
@@ -117,7 +124,7 @@ class Model {
       par.add(b); inv.push(I); return b; });
     this.k = k; const sk = this.sk = new THREE.Skeleton(list, inv);
     this.meshes = parts.map(({ g, G }) => { const m = new THREE.SkinnedMesh(G, material(g, tex)); m.userData.k = g.k; m.frustumCulled = false; m.castShadow = g.a > 0.98 && !g.e; m.receiveShadow = true; p.P.add(m); m.bind(sk, new THREE.Matrix4()); if (g.a < 0.98) m.renderOrder = 2; return m; });
-    this.hasEyes = !!d.pts.occhioL; if (this.hasEyes) { this.lash = new THREE.MeshStandardMaterial({ color: me ? 0x5a2f14 : 0x140c18, roughness: 0.4 }); this.arcs = arcs(me, this.lash); for (const a of this.arcs) { a.scale.setScalar(k); a.visible = false; headG.add(a); } }
+    this.hasEyes = !!d.pts.occhioL; if (this.hasEyes) { this.lash = new THREE.MeshStandardMaterial({ color: me ? 0x5a2f14 : 0x140c18, roughness: 0.4 }); this.arcs = arcs(me, this.lash, d.id); for (const a of this.arcs) { a.scale.setScalar(k); a.visible = false; headG.add(a); } }
     this.legs(0, null); this.mouth = 0;
   }
   // one bone from a to b (in the traveller's space), stretched along its length
@@ -133,7 +140,7 @@ class Model {
     const o = this.b['piede' + S]; o.position.copy(a); o.scale.setScalar(k > 0.5 ? K : 0.001); } }
   face(t, mode, blink) { const m = this.b.bocca, k = this.k, sad = mode === 'sad', talk = mode === 'talk';
     if (this.arcs) { const shut = blink || sad, joy = mode === 'happy'; this.arcs[0].visible = shut; this.arcs[1].visible = joy && !shut; const e = shut || joy ? 0.0001 : k; this.b.occhioL.scale.setScalar(e); this.b.occhioR.scale.setScalar(e); }
-    const T = talk ? 1 : 0, y = this.me ? 1 - 0.45 * T * (0.5 + 0.5 * Math.sin(t * 19)) : 1 + 1.1 * T * (0.5 + 0.5 * Math.sin(t * 19)), j = mode === 'happy' ? 1.18 : 1;
+    const T = talk ? 1 : 0, y = this.me && this.id !== 'gabri' ? 1 - 0.45 * T * (0.5 + 0.5 * Math.sin(t * 19)) : 1 + 1.1 * T * (0.5 + 0.5 * Math.sin(t * 19)), j = mode === 'happy' ? 1.18 : 1;
     m.scale.set(k * j * (1 - 0.12 * T), k * y * j, k); m.rotation.z = sad ? Math.PI : 0; }
   hair(tones) { for (const m of this.meshes) { if (m.userData.k === 'capelli') tintHair(m.geometry, tones); else if (m.userData.k === 'sopracciglia') tintBrow(m.geometry, tones); } }
   remove() { for (const m of this.meshes) { m.parent.remove(m); m.material.dispose(); } for (const n in this.b) this.b[n].removeFromParent(); this.headG.removeFromParent(); this.headG.traverse(o => o.geometry && o.geometry.dispose()); this.sk.dispose(); if (this.lash) this.lash.dispose(); }

@@ -259,7 +259,7 @@ const worn = [];
 export function applyHat() {
   for (const w of worn) w.parent && w.parent.remove(w); worn.length = 0;
   if (!P.hat || P.hat === 'nessuno') return;
-  for (const p of [driver, passenger]) { if (!p || !p.head || (p === passenger && ['maga', 'piratessa', 'mirtilla'].includes(P.cos))) continue; const h = buildHat(P.hat, 0.275); (h.userData.onTorso ? (p.body || p.torso) : p.head).add(h); toonAll(h); worn.push(h); }
+  for (const p of [driver, passenger]) { if (!p || !p.head || (p === passenger && ['maga', 'piratessa', 'mirtilla'].includes(P.cos))) continue; const h = buildHat(P.hat, 0.275); if (p === driver && P.hat === 'corona' && P.cosM === 'base' && !kidDrives()) h.position.y += 0.07; (h.userData.onTorso ? (p.body || p.torso) : p.head).add(h); toonAll(h); worn.push(h); }
 }
 export function applyPaint() {
   const p = PAINTS.find(x => x.id === P.paint) || PAINTS[0]; paint.color.setHex(p.col); paint.metalness = p.m; paint.roughness = p.r; paint.userData.rainbow = !!p.rainbow; paint.userData.own = !!p.own;

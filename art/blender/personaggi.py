@@ -10,7 +10,7 @@ PILOTA = os.environ.get('PILOTA') == '1'      # Mirtilla: PILOTA=1 -> modello in
 start(); ME = WHO in HIS or KID; STERN = WHO in ('laguna', 'impiegato')      # visi severi
 C = V(0, 1.27, 0.01); R = 0.272
 
-SK = '#ffc4a4' if WHO == 'gabri' else '#f2b48c' if WHO == 'lei' else '#ffd3b8' if KID else '#ffb58a' if ME else '#ffc9a6'
+SK = '#ffccb6' if WHO == 'gabri' else '#f2b48c' if WHO == 'lei' else '#ffd3b8' if KID else '#ffb58a' if ME else '#ffc9a6'
 skin = mat('pelle', SK, 0.38, 0.35, sss=0.12); white = mat('bianco', '#fffdf8', 0.3, 0.6); dark = mat('scuro', '#17121c', 0.2, 1)
 gold = mat('oro', '#ffc02e', 0.18, 0.5, metal=1.0); yellow = mat('giallo', '#ffcf1f', 0.28, 0.8); orange = mat('arancio', '#ff7417', 0.28, 0.8)
 
@@ -20,14 +20,14 @@ def ritratto(lat, lon):
     f, s = max(0, math.cos(lon)), abs(math.sin(lon)); g = lambda x, a, w: math.exp(-((x - a) / w) ** 2); al = abs((lon + math.pi) % (2 * math.pi) - math.pi)
     k = 1 + 0.022 * g(lat, 0.62, 0.35) * f - 0.02 * g(lat, 0.12, 0.3) * g(al, 1.25, 0.3)
     if WHO == 'gabri':
-        k += -0.030 * g(lat, -0.42, 0.34) * g(al, 1.05, 0.42) - 0.085 * smooth((-lat - 0.5) / 0.62) * smooth(s * 1.25) + 0.082 * g(lat, -0.80, 0.22) * g(al, 0.66, 0.30) + 0.100 * g(lat, -1.02, 0.29) * f ** 1.2      # mandibola e mento
-        k += 0.016 * g(lat, 0.17, 0.10) * g(al, 0.40, 0.26) - 0.020 * g(lat, -0.03, 0.11) * g(al, 0.40, 0.17)      # arcata e orbite
-        k += 0.128 * g(lat, -0.285, 0.088) * g(al, 0, 0.098) + 0.074 * g(lat, -0.12, 0.13) * g(al, 0, 0.066) + 0.040 * g(lat, -0.335, 0.055) * g(al, 0.135, 0.058)
+        k += - 0.062 * smooth((-lat - 0.62) / 0.62) * smooth(s * 1.25) + 0.050 * g(lat, -0.72, 0.24) * g(al, 0.78, 0.30) + 0.090 * g(lat, -1.04, 0.30) * f + 0.022 * g(lat, -0.27, 0.15) * g(al, 0.62, 0.22)      # mandibola larga, mento ampio, guance che sorridono
+        k += 0.022 * g(lat, 0.20, 0.09) * g(al, 0.36, 0.28) - 0.030 * g(lat, 0.03, 0.10) * g(al, 0.40, 0.17)      # arcata e orbite
+        k += 0.150 * g(lat, -0.275, 0.090) * g(al, 0, 0.115) + 0.092 * g(lat, -0.08, 0.15) * g(al, 0, 0.070) + 0.062 * g(lat, -0.325, 0.060) * g(al, 0.165, 0.062)
     else:
         k += 0.034 * g(lat, -0.24, 0.20) * g(al, 0.78, 0.34) - 0.108 * smooth((-lat - 0.5) / 0.62) * smooth(s * 1.25) + 0.026 * g(lat, -0.80, 0.22) * g(al, 0.50, 0.26) + 0.052 * g(lat, -0.98, 0.25) * f ** 1.8
         k += - 0.014 * g(lat, -0.03, 0.10) * g(al, 0.40, 0.17)
         k += 0.112 * g(lat, -0.265, 0.078) * g(al, 0, 0.074) + 0.064 * g(lat, -0.11, 0.13) * g(al, 0, 0.050) + 0.024 * g(lat, -0.305, 0.045) * g(al, 0.105, 0.045)
-    return Vector((math.cos(lat) * math.sin(lon) * (0.965 if WHO == 'gabri' else 0.975), math.sin(lat) * 1.07, math.cos(lat) * math.cos(lon) * 0.96)) * (R * k)
+    return Vector((math.cos(lat) * math.sin(lon) * (0.915 if WHO == 'gabri' else 0.975), math.sin(lat) * ((1.13 if lat > 0 else 1.10) if WHO == 'gabri' else 1.07), math.cos(lat) * math.cos(lon) * 0.96)) * (R * k)
 def head_shape(lat, lon):
     """ovale: guance piene, mandibola morbida, mento appena appuntito, fronte alta, nasino (stessa formula in game/personaggi.js)"""
     if BASE: return ritratto(lat, lon)
@@ -48,9 +48,10 @@ def face_col(x, y, z):
     if BASE:
         d = (V(x, y, z) - C).normalized(); la, lo = math.degrees(math.asin(d.y)), math.degrees(math.atan2(d.x, d.z)); al = abs(lo); e = lambda a, b, p, q: math.exp(-((la - a) / p) ** 2 - ((al - b) / q) ** 2)
         if ME:
-            c = mix(sk, hexc('#ec7f6e'), 0.44 * e(-21, 39, 9, 13) + 0.26 * e(-16, 0, 5, 7)); c = mix(c, hexc('#d9936f'), 0.40 * e(-1, 11, 6, 4) + 0.30 * e(5.5, 26, 4, 13))      # guance, naso, ombra ai lati del naso
-            b = max(smooth((-36 - la) / 9) * smooth((76 - al) / 16), 0.75 * smooth((al - 40) / 16) * smooth((82 - al) / 10) * smooth((-22 - la) / 12), 0.72 * e(-27.0, 9, 2.0, 8))      # barba corta, un po' rossiccia
-            return mix(c, hexc('#b07a48'), b * (0.62 + 0.10 * math.sin(lo * 2.3 + la * 1.7) * math.sin(la * 2.9 - lo)))
+            c = mix(sk, hexc('#ee8078'), 0.50 * e(-19, 38, 10, 14) + 0.30 * e(-16, 0, 6, 9) + 0.12 * e(24, 0, 12, 30)); c = mix(c, hexc('#cf8468'), 0.42 * e(3, 11, 7, 4.5) + 0.36 * e(8.5, 25, 3.5, 12) + 0.30 * e(-5.5, 25, 2.5, 10))      # guance, naso, orbite
+            c = mix(c, hexc('#8e4436'), 0.75 * e(-20.6, 7.2, 1.3, 2.6)); c = mix(c, hexc('#d58c74'), 0.40 * e(-22, 17.5, 5, 2.4))      # narici, pieghe del sorriso
+            b = max(smooth((-41 - la) / 10) * smooth((70 - al) / 18), 0.55 * smooth((al - 46) / 16) * smooth((84 - al) / 10) * smooth((-24 - la) / 14), 0.80 * e(-26.6, 10, 2.0, 9))      # barba corta bionda e rossiccia
+            return mix(c, hexc('#bf7f56'), b * (0.42 + 0.14 * math.sin(lo * 2.3 + la * 1.7) * math.sin(la * 2.9 - lo)))
         c = mix(sk, hexc('#ff8a3c'), 0.50 * e(-23, 45, 8, 10)); c = mix(c, hexc('#c98260'), 0.42 * e(-36, 52, 7, 15) + 0.30 * e(-2, 10, 7, 3.5)); c = mix(c, hexc('#ffd9b8'), 0.35 * e(-15, 46, 4, 9) + 0.35 * e(-13, 0, 9, 2.6))      # gote arancio da calopsita ma sfumate, zigomi in luce
         return mix(c, hexc('#a5604a'), 0.50 * e(4.5, 27, 4.2, 13))      # ombretto
     c = mix(sk, bl, (0.08 if KID else 0.22) * math.exp(-((V(x, y, z) - surf(-13, 0)).length / 0.03) ** 2))

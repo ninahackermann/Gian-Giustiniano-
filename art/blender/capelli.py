@@ -1,5 +1,5 @@
 # Acconciature (eseguito dentro personaggi.py: usa surf, lock, cap, fuse...)
-PAL = {'gabri': ('#83684a', '#b3946a', '#dcc398'), 'mirtilla': ('#c9486a', '#f27f98', '#ffb3c1'), 'elfo': ('#d9b765', '#f7e3a1', '#fff6d6'), 'stregone': ('#b9c6e6', '#eef3ff', '#ffffff'), 'impiegato': ('#c0954a', '#ddb563', '#f5dda0'), 'laguna': ('#bd9550', '#d9b468', '#f5dfa6')}.get(WHO, ('#e58a12', '#ffb92e', '#ffdf6e') if ME else ('#07060b', '#120f1a', '#332a5c'))
+PAL = {'gabri': ('#7a5a42', '#a07c58', '#dcbb8c'), 'mirtilla': ('#c9486a', '#f27f98', '#ffb3c1'), 'elfo': ('#d9b765', '#f7e3a1', '#fff6d6'), 'stregone': ('#b9c6e6', '#eef3ff', '#ffffff'), 'impiegato': ('#c0954a', '#ddb563', '#f5dda0'), 'laguna': ('#bd9550', '#d9b468', '#f5dfa6')}.get(WHO, ('#e58a12', '#ffb92e', '#ffdf6e') if ME else ('#07060b', '#120f1a', '#332a5c'))
 def finish(S, vox=0.006, it=4, tips=False):
     h = fuse('capelli', S, vox, it, hairm); a, b, c3 = (hexc(q) for q in PAL)
     if tips: paint(h, lambda x, y, z: mix(mix(a, b, smooth((out((x, y, z)).length - 0.31) / 0.05)), c3, 0.75 * smooth((0.80 - y) / 0.28)))
@@ -7,21 +7,37 @@ def finish(S, vox=0.006, it=4, tips=False):
     return h
 MHL = [(0, 40), (45, 33), (68, 10), (84, 0), (104, 6), (130, -22), (180, -30)]
 
-if HAIR == 'spazzola':      # Gabri: lati corti, sopra lungo e mosso, pettinato in su, all'indietro e di lato
-    S = [cap(hl([(0, 45), (22, 43), (40, 46), (54, 34), (66, 14), (80, 4), (104, 6), (130, -22), (180, -30)]), 0.018)]
-    tuft = lambda pts, r, w=1.35: sweep('l', pts, lambda t: r * (0.60 + 0.52 * math.sin(math.pi * min(1, 0.08 + t))) * max(0.05, (1 - smooth((t - 0.55) / 0.45)) ** 0.8), None, w, out)
-    for k in range(13):      # ciuffo: nasce dalla fronte, sale e si piega verso la sua sinistra, a onde
-        lo = -57 + 9.4 * k; q = max(0.0, 1 - abs(k - 7) / 8.0); w = 0.011 * (1, -0.6, 0.3)[k % 3]; b = (46, 43, 48)[k % 3] - 7 * abs(k - 6) / 6
-        S.append(tuft([surf(b, lo, 0.004), surf(b + 5, lo - 2, 0.034 + 0.030 * q + w), surf(b + 14, lo + 4, 0.062 + 0.062 * q - w), surf(b + 26, lo + 17, 0.066 + 0.066 * q + w), surf(80 - abs(k - 6), lo + 62, 0.074 + 0.044 * q - w), surf(62, lo + 116, 0.066 + 0.014 * q)], 0.021 + 0.004 * (k % 2), 1.25))
-    for k in range(9):      # secondo giro: scende sulla nuca, lunghezze diverse
-        lo = -80 + 20 * k; w = 0.010 * (1 if k % 2 else -1); j = (k * 7) % 5
-        S.append(tuft([surf(60, lo, 0.03), surf(74, lo + 12, 0.076 + w), surf(84, lo + 60, 0.092 - w), surf(64, 180 + lo * 0.95, 0.078 + w), surf(38, 180 + lo * 1.0, 0.060 - w), surf(10 - 4 * j, 180 + lo * 1.02, 0.036)], 0.038, 1.45))
-    for s in (-1, 1):       # lati corti, pettinati all'indietro
-        for k in range(5): S.append(tuft([surf(46 - 9 * k, s * (58 + 5 * k), 0.006), surf(46 - 10 * k, s * (78 + 4 * k), 0.026), surf(38 - 11 * k, s * 108, 0.034), surf(26 - 11 * k, s * 140, 0.034), surf(16 - 10 * k, s * 168, 0.026)], 0.022, 1.5))
-        for k in range(4): S.append(tuft([surf(40 - 3 * k, s * (176 - 15 * k), 0.022), surf(22 - 3 * k, s * (175 - 14 * k), 0.034), surf(2 - 3 * k, s * (174 - 13 * k), 0.032), surf(-20 - 3 * k, s * (172 - 12 * k), 0.016)], 0.026, 1.5))      # nuca
-        S.append(tuft([surf(20, s * 72, 0.008), surf(6, s * 76, 0.010), surf(-9, s * 78, 0.002)], 0.016, 1.6))
-    h = finish(S, 0.0048, 2); a, b, c3 = (hexc(q) for q in PAL); h.data.color_attributes.remove(h.data.color_attributes[0]); ash = hexc('#8f7655')
-    paint(h, lambda x, y, z: (lambda r: mix(mix(ash, mix(a, b, smooth((r - 0.318) / 0.05)), smooth((r - 0.300) / 0.03)), c3, 0.95 * smooth((r - 0.372) / 0.055)))(out((x, y, z)).length))      # lati cenere, punte dorate
+if HAIR == 'spazzola':      # Gabri: fronte alta e libera, sopra lungo e mosso pettinato in su, indietro e verso la sua sinistra; lati corti all'indietro
+    import random; from mathutils.kdtree import KDTree
+    rnd = random.Random(7); HL = [(0, 47), (16, 47), (32, 45), (46, 39), (56, 29), (63, 16), (70, 4), (80, -2), (104, 4), (130, -24), (180, -33)]; hb = hl(HL); S = [cap(hb, 0.014)]; K_ = []
+    ll = lambda d: (math.degrees(math.asin(max(-1, min(1, d.y)))), math.degrees(math.atan2(d.x, d.z))); dr = lambda la, lo: V(math.cos(math.radians(la)) * math.sin(math.radians(lo)), math.sin(math.radians(la)), math.cos(math.radians(la)) * math.cos(math.radians(lo)))
+    def ciocca(d0, d1, H, r, tint, bow=(0.20, 0.42, 0.0), w=1.45, wave=0.035, ph=0.0, r0=0.30, tail=0.45, n=9):
+        pts = []
+        for i in range(n):
+            t = i / (n - 1); d = (d0 * (1 - t) + d1 * t + V(*bow) * math.sin(math.pi * t)).normalized(); side = d.cross((d1 - d0).normalized()); d = (d + side * wave * math.sin(2 * math.pi * (1.25 * t + ph)) * smooth(t * 3)).normalized()
+            la, lo = ll(d); pts.append(surf(la, lo, H * smooth(t / 0.42) * (1 - 0.62 * smooth((t - 0.45) / 0.55)) + 0.004))
+        rf = lambda t: r * (r0 + (1 - r0) * smooth(t / 0.28)) * max(0.10, 1 - (1 - 0.10) * smooth((t - tail) / (1 - tail)) ** 1.5)
+        S.append(sweep('l', pts, rf, None, w, out)); K_.extend((q, tint) for q in pts[1:]); K_.extend(((pts[i] + pts[i + 1]) / 2, tint) for i in range(1, n - 1))
+    T0, T1, T2, T3 = ('#76553c', '#94704f', '#b48d64', '#d6b182'); SID, SI2 = '#8f7a64', '#a8937a'
+    for k in range(9):       # volume sotto
+        lo = -56 + 14 * k; q = math.cos(math.radians(lo * 1.15)); ciocca(dr(hb(lo) + 5, lo), V(0.42 + 0.45 * math.sin(math.radians(lo)), 0.42, -0.80).normalized(), 0.030 + 0.034 * q, 0.034, T0, r0=0.4, tail=0.6)
+    for k in range(19):      # davanti: ciocche sottili che partono dall'attaccatura
+        lo = -60 + 6.6 * k + rnd.uniform(-1, 1); q = max(0, math.cos(math.radians(lo * 1.1 - 6))); d1 = V(0.52 + 0.42 * math.sin(math.radians(lo)), 0.44 + rnd.uniform(-0.1, 0.1), -0.66).normalized()
+        ciocca(dr(hb(lo) + 0.5, lo), d1, 0.034 + 0.066 * q + (0.011, -0.005, 0.004)[k % 3], 0.0165 + 0.004 * (k % 2), (T1, T2, T0, T2, T3)[k % 5], bow=(0.24, 0.40, 0.10), ph=0.06 * k + (0.12 if k % 2 else 0), wave=0.045)
+    for k in range(13):      # dietro: dal ciuffo alla nuca
+        lo = 98 + 13.7 * k; ciocca(dr(74, lo - 40), dr(-2 - 13 * (k % 3), lo), 0.050, 0.024, (T1, T0, T2, T1)[k % 4], bow=(0, 0, 0), ph=0.17 * k, r0=0.6)
+    for s in (-1, 1):        # lati corti, sfumati, pettinati all'indietro
+        for j in range(9):
+            la = 40 - 5.2 * j; l0 = next((l for l in range(20, 90) if hb(l) <= la), 74); ciocca(dr(la, s * (l0 + 0.5)), dr(la - 12, s * (128 + 4 * (j % 3))), 0.021 + (0.008 if s < 0 else 0.003) * (j % 2), 0.0150, (SID, SI2, T1)[j % 3], bow=(s * 0.1, 0.05, 0), wave=0.020, ph=0.3 * j, r0=0.35)
+        for j in range(9): la = 34 - 6.4 * j; ciocca(dr(la, s * 112), dr(min(la - 16, 2) if j > 5 else la - 20, s * 178), 0.024 + 0.004 * (j % 2), 0.019, (SID, T0, SI2)[j % 3], bow=(0, 0, 0), wave=0.02, ph=0.21 * j, r0=0.5)
+        S.append(sweep('l', [surf(14, s * 74, 0.008), surf(2, s * 77, 0.009), surf(-9, s * 79, 0.002)], lambda t: 0.013 * (1 - 0.8 * t), None, 1.6, out))
+    h = finish(S, 0.0040, 1); h.data.color_attributes.remove(h.data.color_attributes[0]); kd = KDTree(len(K_)); C_ = [hexc(c) for _, c in K_]
+    for i, (q, _) in enumerate(K_): kd.insert(q, i)
+    kd.balance()
+    def tinta(x, y, z):
+        N = kd.find_n((x, y, z), 3); w = [1 / (d + 0.004) ** 3 for _, _, d in N]; W_ = sum(w); c = tuple(sum(C_[i][k] * a for (_, i, _), a in zip(N, w)) / W_ for k in range(3)); r = out((x, y, z)).length
+        c = mix(hexc('#6b4c36'), c, 0.30 + 0.70 * smooth((r - 0.300) / 0.035)); return mix(c, hexc('#e3c497'), 0.55 * smooth((r - 0.375) / 0.05))
+    paint(h, tinta)
 elif HAIR == 'lisci':       # Lei: neri, lisci e lunghissimi, riga in mezzo; davanti scendono sul petto
     S = [cap(hl([(0, 50), (24, 43), (48, 24), (68, -10), (95, -34), (180, -38)]), 0.04)]
     P_ = lambda a, rx, rz, y, z0: V(rx * math.sin(a), y, z0 + rz * math.cos(a)); str_ = lambda t: 1.0 if t < 0.8 else max(0.10, 1 - smooth((t - 0.8) / 0.2) * 0.9)

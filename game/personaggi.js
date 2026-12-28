@@ -3,6 +3,7 @@
 // blink, the mouth talks, and the hair (with the eyebrows) can take any colour. If a file cannot be loaded, actors.js keeps
 // the built-in shapes.
 import * as THREE from 'three';
+import { isMobile } from './core.js'; import { unisci } from './modelli.js'; import { fondi } from './leggero.js';
 import { C } from './core.js';
 
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V3(0, 1, 0);
@@ -68,11 +69,16 @@ function decode(d) {
     A('position', P, 3); A('normal', nr.slice(v0 * 3, (v0 + vn) * 3), 3, true); A('color', K3, 3); A('skinIndex', si.slice(v0 * 4, (v0 + vn) * 4), 4); A('skinWeight', sw.slice(v0 * 4, (v0 + vn) * 4), 4, true);
     if (g.t !== undefined) A('uv', uv.slice(v0 * 2, (v0 + vn) * 2), 2, true);
     G.setIndex(new THREE.BufferAttribute(I, 1)); return { g, G }; });
+  { const L = parts.filter(({ g }) => !g.e && g.a > 0.98 && g.t === undefined && !['pelle', 'capelli', 'sopracciglia'].includes(g.k)); if (L.length > 1) { // the plain surfaces (cloth, leather, metal) become one mesh: how rough and shiny each point is travels with the point
+    let nv = 0, ni = 0; for (const { G } of L) { nv += G.attributes.position.count; ni += G.index.count; } const Z = new THREE.BufferGeometry(), I = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni), S = new Uint8Array(nv * 3); for (const k in L[0].G.attributes) { const a = L[0].G.attributes[k], q = new a.array.constructor(nv * a.itemSize); let v = 0; for (const { G } of L) { q.set(G.attributes[k].array, v * a.itemSize); v += G.attributes.position.count; } Z.setAttribute(k, new THREE.BufferAttribute(q, a.itemSize, a.normalized)); }
+    let v = 0, i = 0; for (const { g, G } of L) { const c = G.attributes.position.count, a = [(isMobile && g.c && !g.m ? Math.min(g.r, 0.26) : g.r) * 255, g.m ? 217 : 0, g.c && !g.m ? 255 : 0]; for (let j = 0; j < c; j++) S.set(a, (v + j) * 3); for (const x of G.index.array) I[i++] = x + v; v += c; } Z.setAttribute('aRMC', new THREE.BufferAttribute(S, 3, true)); Z.setIndex(new THREE.BufferAttribute(I, 1));
+    const p0 = parts.indexOf(L[0]); parts[p0] = { g: { k: '', r: 1, m: 0, c: 0, e: 0, a: 1, u: 1 }, G: Z }; for (const q of L.slice(1)) parts.splice(parts.indexOf(q), 1); } }
   const tex = d.tex.map(u => { const t = new THREE.TextureLoader().load(u); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; });
   return { d, parts, tex };
 }
 // glossy cartoon materials: warm light of their own in the shade, a soft bright rim, a clear coat on what shines
 function material(g, tex) {
+  if (g.u) { const o = { vertexColors: true, roughness: 1, metalness: 1 }, m = isMobile ? new THREE.MeshStandardMaterial(o) : new THREE.MeshPhysicalMaterial({ ...o, clearcoat: 0.7, clearcoatRoughness: 0.12 }); m.onBeforeCompile = sh => unisci(sh, '0.17', '0.10', '(diffuseColor.rgb * 0.75 + 0.12) * 0.5', '2.6'); m.customProgramCacheKey = () => 'pulliunito'; return m; }
   const o = { vertexColors: true, roughness: g.r, metalness: g.m ? 0.85 : 0, map: g.t !== undefined ? tex[g.t] : null }, coat = g.c && !g.m && g.k !== 'pelle';
   if (g.a < 0.98) { o.transparent = true; o.opacity = g.a; o.depthWrite = false; o.side = THREE.DoubleSide; }
   if (g.k === 'capelli') o.roughness = g.c ? 0.34 : 0.62; if (g.k === 'pelle') o.roughness = 0.5;
@@ -104,7 +110,7 @@ function arcs(me, mat, id) { const G = [new THREE.Group(), new THREE.Group()];
     const add = (p, r) => { const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p), 14, r, 7), mat); G[k].add(m); };
     add(pts, id === 'gabri' ? 0.0045 : me ? 0.0062 : 0.0078);
     if (!me) for (const e of [0, 1]) { const la = (k ? -7 : -4) + e * 0.5, l0 = s * (38 - e * 5); add([face(la - (k ? -e * 6 : e * 3), l0, 0.008, id), face(la + (k ? 2 + e * 5 : -3 - e * 3), l0 + s * 3, 0.016, id), face(la + (k ? 5 + e * 5 : -4 - e * 5), l0 + s * 6, 0.024, id)], 0.0042); } }
-  return G; }
+  for (const g of G) fondi(g); return G; }
 
 // ---------- a model worn by a traveller ----------
 const M4 = () => new THREE.Matrix4(), one = V3(1, 1, 1), tq = new THREE.Quaternion(), ta = V3(), tb = V3();

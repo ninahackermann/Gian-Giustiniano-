@@ -3,13 +3,13 @@ import { scene, C, rng, sstep, lerp, isMobile, GFX } from './core.js';
 import { canvasTex, Builder, mat4 } from './world.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { wearModel, hairTones, tintHair, SHOULDER } from './personaggi.js';
-import { build as buildModel, materialOf, loadModel, sparkU, decode, cartoon } from './modelli.js';
+import { build as buildModel, materialOf, loadModel, sparkU, decode, cartoon, compatta } from './modelli.js';
 import { calopsita, calopsitaVolo, pulcino, nido, uovoG, uovoM } from './calopsite.js';
 import mKartRivale from './modelli/kart_rivale.js';
 import mKartRoccia from './modelli/kart_roccia.js';
 import { AUTO, makeAuto, cingoloG, CING, maglia } from './auto.js';
 import { carveWells } from './ruote.js';
-const SHAPES = new Map(), shapeOf = m => SHAPES.get(m) || SHAPES.set(m, decode(m)).get(m); // the birds are always needed: decoded once, shared by all of them
+const SHAPES = new Map(), shapeOf = m => SHAPES.get(m) || SHAPES.set(m, compatta(decode(m))).get(m); // the birds are always needed: decoded once, shared by all of them
 
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const Z = V3(0, 0, 1);
@@ -545,7 +545,7 @@ export const petalTex = canvasTex(64, 64, g => { g.fillStyle = '#fff'; g.beginPa
 // particle density: every burst and trail is thinned evenly (an accumulator, so small bursts keep their shape) and the
 // pool is capped, so the screen never fills with confetti; each kept particle is a touch bigger to keep the effect readable
 // (halved for a calmer picture; the previous values were PART_K 0.38 / 0.5 and PART_MAX 90 / 140)
-const PART_K = (isMobile ? 0.2 : 0.26) * (GFX === 'hd' ? 1.4 : GFX === 'risparmio' ? 0.5 : 1), PART_MAX = Math.round((isMobile ? 45 : 70) * (GFX === 'hd' ? 1.4 : GFX === 'risparmio' ? 0.5 : 1)); let partAcc = 0;
+const PART_K = (isMobile ? 0.12 : 0.2) * (GFX === 'hd' ? 1.4 : GFX === 'risparmio' ? 0.5 : 1), PART_MAX = Math.round((isMobile ? 22 : 46) * (GFX === 'hd' ? 1.4 : GFX === 'risparmio' ? 0.5 : 1)); let partAcc = 0;
 export function emit(pos, vel, color, size, life, additive = true, grav = 9.8, star = false) {
   partAcc += PART_K; if (partAcc < 1) return; partAcc -= 1;
   size *= 1.12; life *= 0.85;
@@ -561,19 +561,20 @@ export function updateParts(dt) {
 
 // ======================= ITEMS =======================
 const milletGeo = (() => {
-  const b = new Builder(), r = rng(99), seed = new THREE.SphereGeometry(1, 6, 5);
+  const b = new Builder(), r = rng(99), seed = isMobile ? new THREE.SphereGeometry(1, 5, 4) : new THREE.SphereGeometry(1, 6, 5), NG = isMobile ? 52 : 70;
   b.geo(new THREE.CylinderGeometry(0.012, 0.02, 0.9, 5), mat4(0, -0.05, 0), C('#b89a5a'));
-  for (let i = 0; i < 70; i++) { const t = i / 70, y = -0.25 + t * 0.75, rad = 0.07 * Math.sin(Math.PI * (0.15 + t * 0.85)) + 0.02, a = i * 2.4; b.geo(seed, mat4(Math.cos(a) * rad + Math.sin(t * 3) * 0.03, y, Math.sin(a) * rad, 0, 0.035 + r() * 0.012), C(r() < 0.5 ? '#e8c35a' : '#d4a840')); }
+  for (let i = 0; i < NG; i++) { const t = i / NG, y = -0.25 + t * 0.75, rad = 0.07 * Math.sin(Math.PI * (0.15 + t * 0.85)) + 0.02, a = i * 2.4; b.geo(seed, mat4(Math.cos(a) * rad + Math.sin(t * 3) * 0.03, y, Math.sin(a) * rad, 0, (0.035 + r() * 0.012) * (isMobile ? 1.13 : 1)), C(r() < 0.5 ? '#e8c35a' : '#d4a840')); }
   return b.build();
 })();
 const milletMat = std(0xffffff, 0.5, { vertexColors: true, emissive: 0x6a4a00, emissiveIntensity: 0.35 });
-const glowMat = new THREE.SpriteMaterial({ map: dotTex, color: 0xffe07a, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
-const twMat = new THREE.SpriteMaterial({ map: starTex, color: 0xfff4c0, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
+// the shine of an ear: the halo and three sparkles in one single drawing, always turned towards the camera
+export const luccicaT = { value: 0 }; const luccicaM = new THREE.ShaderMaterial({ uniforms: { uT: luccicaT, tA: { value: dotTex }, tB: { value: starTex } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  vertexShader: 'uniform float uT; attribute vec3 aQ; varying vec2 vU; varying float vK; void main(){ vU=aQ.xy+.5; vK=aQ.z; float f=modelMatrix[3].x*.7+modelMatrix[3].z*.5+aQ.z*2.1; float z=aQ.z<.5?1.6:.75*pow(max(0.,sin(uT*4.+f)),3.)+.05; vec4 m=modelViewMatrix*vec4(position,1.); m.xy+=aQ.xy*z*length(modelMatrix[0].xyz); gl_Position=projectionMatrix*m; }',
+  fragmentShader: 'uniform sampler2D tA,tB; varying vec2 vU; varying float vK; void main(){ vec4 a=vK<.5?texture2D(tA,vU)*vec4(1.,.74,.195,.55):texture2D(tB,vU)*vec4(1.,.905,.53,1.); if(a.a<.004) discard; gl_FragColor=a;\n#include <colorspace_fragment>\n}' });
+const luccicaG = (() => { const p = [], q = [], ix = []; for (let j = 0; j < 4; j++) { for (const [x, y] of [[-.5, -.5], [.5, -.5], [.5, .5], [-.5, .5]]) { p.push(...(j ? [Math.cos(j * 2.1 - 2.1) * 0.35, j * 0.25 - 0.4, Math.sin(j * 2.1 - 2.1) * 0.35] : [0, 0, 0])); q.push(x, y, j); } ix.push(j * 4, j * 4 + 1, j * 4 + 2, j * 4, j * 4 + 2, j * 4 + 3); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('aQ', new THREE.Float32BufferAttribute(q, 3)); g.setIndex(ix); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1.4); return g; })();
 export function makeMillet(noShadow) {
   const g = new THREE.Group(); const m = new THREE.Mesh(milletGeo, milletMat); m.castShadow = !noShadow; m.userData.keep = true; m.scale.setScalar(1.5); g.add(m);
-  const s = new THREE.Sprite(glowMat); s.scale.setScalar(1.6); g.add(s);
-  g.userData.tw = [0, 1, 2].map(k => { const t = new THREE.Sprite(twMat); t.position.set(Math.cos(k * 2.1) * 0.35, 0.1 + k * 0.25 - 0.25, Math.sin(k * 2.1) * 0.35); t.userData.ph = Math.random() * 6; g.add(t); return t; });
-  return g;
+  const s = new THREE.Mesh(luccicaG, luccicaM); s.userData.keep = true; s.renderOrder = 2; g.add(s); return g;
 }
 export const padTex = canvasTex(256, 320, (g, w, h) => {
   g.fillStyle = 'rgba(255,140,20,.35)'; g.fillRect(0, 0, w, h);
@@ -724,7 +725,8 @@ function mergeList(geos) {
   out.computeBoundingSphere(); return out;
 }
 function plainUD(o) { if (!o.userData) return true; for (const k in o.userData) if (k !== 'keep') return false; return true; }
-export function bake(root, extra, dispose = false) {
+export function bake(root, extra, dispose = false) { const it = bakePassi(root, extra, dispose); let r; while (!(r = it.next()).done); return r.value; }
+export function* bakePassi(root, extra, dispose = false) {
   const keep = refsOf(root, extra); let saved = 0;
   const groups = []; root.traverse(o => { if (o.children.length) groups.push(o); });
   for (const par of groups) {
@@ -738,7 +740,7 @@ export function bake(root, extra, dispose = false) {
       if (list.length < 2) continue;
       const geo = mergeList(list.map(flatGeo)); if (!geo) continue;
       const m = new THREE.Mesh(geo, list[0].material); m.castShadow = list[0].castShadow; m.receiveShadow = list[0].receiveShadow;
-      for (const c of list) { par.remove(c); if (dispose && !c.userData.keep) c.geometry.dispose(); } par.add(m); saved += list.length - 1;
+      for (const c of list) { par.remove(c); if (dispose && !c.userData.keep) c.geometry.dispose(); } par.add(m); saved += list.length - 1; yield;
     }
   }
   return saved;
@@ -1042,7 +1044,7 @@ const kartModels = {}; let kartWant = 'spider', kartOn = null;
 const builtInWheelBits = steeringWheel.children.slice();
 cartoon(paint, 0.06, 0.4); let ownOn = null; // null: not decided yet
 function buildKart(id, data) {
-  if (!AUTO.includes(id) && id !== 'slitta') carveWells(data);
+  if (!AUTO.includes(id) && id !== 'slitta') carveWells(data); compatta(data);
   const g = buildModel(data, { mats: { vernice: paint } }), parts = g.userData.parts, K = { g, parts, wheels: [], turn: [] };
   body.add(g); g.visible = false; ownOn = null;
   K.painted = []; g.traverse(o => { if (o.isMesh && o.userData.k === 'vernice') K.painted.push({ o, own: materialOf(o.userData.g) }); });

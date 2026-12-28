@@ -1,11 +1,11 @@
 // The highways: 'citta' (an elevated road over a neon city, from the night to the dawn) and 'deserto' (red mesas at sunset).
 // Everything is drawn in code: façades, streets and wet asphalt are small shaders, so a whole city costs a handful of draw calls.
 import * as THREE from 'three';
-import { rng, clamp, lerp, sstep, fbm, vnoise, worldAt, pathAt, squashU, roadY, heightAt, padK, GIRO, quota, forma, ensure, PX, PZ, PH, DS, isMobile, GFX, normalFrom, renderer } from './core.js';
+import { rng, clamp, lerp, sstep, fbm, vnoise, worldAt, pathAt, squashU, roadY, heightAt, padK, GIRO, quota, forma, ensure, PX, PZ, PH, DS, isMobile, GFX, normalFrom, renderer, RUMORE } from './core.js';
 
 export const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), C = h => new THREE.Color(h);
 const ANISO = renderer.capabilities.getMaxAnisotropy(), LOW = GFX === 'risparmio';
-export const NOISE = 'float h21(vec2 p){ p=fract(p*vec2(.1031,.1030)); p+=dot(p,p.yx+33.33); return fract((p.x+p.y)*p.x*7.31+p.y*3.17); } float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y); }\n';
+export const NOISE = 'float h21(vec2 p){ p=fract(p*vec2(.1031,.1030)); p+=dot(p,p.yx+33.33); return fract((p.x+p.y)*p.x*7.31+p.y*3.17); }\n' + RUMORE;
 export function tex(w, h, draw, rep = false, srgb = true) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = ANISO; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; }
 export const RWS = 14.9, WALL = 15.0, LAMP = 40, ground = { citta: 0, deserto: 0 };
 // shared by every night shader: how dark it is, the time, and where the player's car is (s, u, lights on)
@@ -251,8 +251,8 @@ export const ashStone = stone.map(g => { const q = g.clone(), c = q.attributes.c
 export const deadTree = merge([[new THREE.CylinderGeometry(0.08, 0.24, 4.4, 6), M4(0, 2.2, 0, 0.05, 0, 0.04), 0x1e1819], ...[[0.6, 3.0, 0.7], [-0.7, 3.4, -0.8], [0.3, 4.3, 0.35], [-0.35, 2.4, -0.95]].map(([x, y, z], i) => [new THREE.CylinderGeometry(0.03, 0.09, 1.9, 5), M4(x, y, i % 2 ? 0.3 : -0.3, i % 2 ? 0.4 : -0.4, 0, -z), 0x1e1819])]);
 // snow or embers in the air, all moved by the graphics card
 const airU = { uT: timeU, uC: { value: V3() }, uMode: { value: 0 }, uPx: { value: 1 }, uQ: { value: 1 } };
-export const air = (() => { const n = LOW ? 350 : isMobile ? 800 : 1500, p = [], r = rng(5); for (let i = 0; i < n * 3; i++) p.push(r()); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); const m = new THREE.Points(g, new THREE.ShaderMaterial({ uniforms: airU, transparent: true, depthWrite: false,
-  vertexShader: 'uniform float uT,uMode,uPx; uniform vec3 uC; varying float vA; void main(){ vec3 B=vec3(46.,24.,46.); vec3 q=position*B; float up=uMode>.5?1.6:-3.1; q.y+=uT*up*(.6+.8*position.x); q.x+=sin(uT*.9+position.z*40.)*1.3; q.z+=cos(uT*.7+position.x*40.)*1.1; q=mod(q-uC,B)-B*.5+uC; vec4 mv=viewMatrix*vec4(q,1.); gl_Position=projectionMatrix*mv; float d=-mv.z; gl_PointSize=uPx*(uMode>.5?.07:.11)*(.6+.8*position.y)/max(d,.6); vA=smoothstep(23.,14.,d)*smoothstep(1.2,3.,d)*(uMode>.5?.5+.5*sin(uT*7.+position.x*90.):.9); }',
+export const air = (() => { const n = LOW ? 160 : isMobile ? 260 : 700, p = [], r = rng(5); for (let i = 0; i < n * 3; i++) p.push(r()); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); const m = new THREE.Points(g, new THREE.ShaderMaterial({ uniforms: airU, transparent: true, depthWrite: false,
+  vertexShader: 'uniform float uT,uMode,uPx; uniform vec3 uC; varying float vA; void main(){ vec3 B=vec3(46.,24.,46.); vec3 q=position*B; float up=uMode>.5?1.6:-3.1; q.y+=uT*up*(.6+.8*position.x); q.x+=sin(uT*.9+position.z*40.)*1.3; q.z+=cos(uT*.7+position.x*40.)*1.1; q=mod(q-uC,B)-B*.5+uC; vec4 mv=viewMatrix*vec4(q,1.); gl_Position=projectionMatrix*mv; float d=-mv.z; gl_PointSize=uPx*(uMode>.5?.08:.13)*(.6+.8*position.y)/max(d,.6); vA=smoothstep(23.,14.,d)*smoothstep(1.2,3.,d)*(uMode>.5?.5+.5*sin(uT*7.+position.x*90.):.9); }',
   fragmentShader: 'uniform float uMode,uQ; varying float vA; void main(){ float d=length(gl_PointCoord-.5); float a=smoothstep(.5,.1,d)*vA*uQ; gl_FragColor=uMode>.5?vec4(1.,.45,.12,a):vec4(1.,1.,1.,a*.85);\n#include <colorspace_fragment>\n}' })); m.frustumCulled = false; m.visible = false; m.renderOrder = 6; return m; })();
 export function airTick(cam, h) { if (air.visible) { airU.uC.value.copy(cam); airU.uPx.value = h; } }
 

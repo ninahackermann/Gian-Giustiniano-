@@ -1,6 +1,7 @@
 // Models made in Blender (blend/script/modelli.py -> modelli/<id>.js): karts, cockatiels, hang gliders, Rome.
 // A model is a handful of merged meshes, one per material, plus the parts that move (wheels, wings, planets) with their pivot.
 import * as THREE from 'three';
+import { isMobile } from './core.js';
 
 const lin = new Float32Array(256); for (let i = 0; i < 256; i++) { const c = i / 255; lin[i] = c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
 // unpacks the module into { groups: [{ part, k, geo, mat }], piv, variants }
@@ -18,7 +19,7 @@ export function decode(d) {
   return { id: d.id, piv: d.piv, var: d.var, groups };
 }
 // geometry of a group in one of its colour variants (positions are shared)
-function geoOf(gr, vi) { if (!vi) return gr.geo; if (!gr.byVar[vi]) { const G = gr.byVar[vi] = new THREE.BufferGeometry(); for (const k of ['position', 'normal']) G.setAttribute(k, gr.geo.attributes[k]); G.setAttribute('color', gr.cols[vi]); G.setIndex(gr.geo.index); G.boundingSphere = gr.geo.boundingSphere; } return gr.byVar[vi]; }
+function geoOf(gr, vi) { if (!vi) return gr.geo; if (!gr.byVar[vi]) { const G = gr.byVar[vi] = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'aRMC']) if (gr.geo.attributes[k]) G.setAttribute(k, gr.geo.attributes[k]); G.setAttribute('color', gr.cols[vi]); G.setIndex(gr.geo.index); G.boundingSphere = gr.geo.boundingSphere; } return gr.byVar[vi]; }
 
 // ---------- materials: glossy cartoon, with a little light of their own in the shade and a soft bright rim ----------
 export const sparkU = { value: 0 }; // time for the glitter
@@ -47,6 +48,7 @@ vec3 flakes(vec3 pos, float size, vec3 nrm, vec3 view, float lim) { vec3 c = flo
   m.customProgramCacheKey = () => 'glitter'; return m;
 }
 export function materialOf(g) {
+  if (g.u) return unitoM();
   const key = [g.k, g.r, g.m, g.c, g.e, g.a].join('_'); if (cache[key]) return cache[key];
   const o = { vertexColors: true, roughness: Math.max(0.12, g.r), metalness: g.m > 0.5 ? 0.85 : g.m }; let m;
   if (g.a < 0.98) { m = new THREE.MeshPhysicalMaterial({ ...o, transparent: true, opacity: g.a, depthWrite: false, side: THREE.DoubleSide }); }
@@ -54,6 +56,28 @@ export function materialOf(g) {
   else m = g.c ? new THREE.MeshPhysicalMaterial({ ...o, clearcoat: 0.8, clearcoatRoughness: 0.08 }) : new THREE.MeshStandardMaterial(o);
   if (g.k === 'brilla') glitter(m); else cartoon(m, g.e > 0 ? 0.55 * g.e : g.m > 0.5 ? 0.08 : 0.13, g.a < 0.98 ? 0.2 : 0.4);
   m.userData.shared = true; return cache[key] = m;
+}
+
+// ---------- one piece instead of ten ----------
+// Every surface of a model (rubber, chrome, feathers...) used to be a mesh of its own, drawn on its own: hundreds of them on the screen kept the
+// processor of a phone busy. The plain surfaces of a part become one mesh: how rough, metallic and varnished each point is travels with the point.
+const unitoM = (() => { let m = null; return () => { if (m) return m; const o = { vertexColors: true, roughness: 1, metalness: 1 }; m = isMobile ? new THREE.MeshStandardMaterial(o) : new THREE.MeshPhysicalMaterial({ ...o, clearcoat: 0.8, clearcoatRoughness: 0.08 }); m.onBeforeCompile = sh => unisci(sh); m.customProgramCacheKey = () => 'unito'; m.userData.shared = true; return m; }; })();
+export function unisci(sh, own = '0.13', ownM = '0.08', rim = '(diffuseColor.rgb * 0.75 + 0.1) * 0.40', p = '2.8') {
+  sh.vertexShader = 'attribute vec3 aRMC; varying vec3 vRMC;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vRMC = aRMC;');
+  sh.fragmentShader = 'varying vec3 vRMC;\n' + sh.fragmentShader.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor *= vRMC.x;').replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n metalnessFactor *= vRMC.y;')
+    .replace('#include <lights_physical_fragment>', THREE.ShaderChunk.lights_physical_fragment.replace('material.clearcoat = clearcoat;', 'material.clearcoat = clearcoat * vRMC.z;'))
+    .replace('#include <opaque_fragment>', `float rimK = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), ${p});
+  outgoingLight += diffuseColor.rgb * mix(${own}, ${ownM}, step(0.5, vRMC.y)) + ${rim} * rimK;
+#include <opaque_fragment>`);
+}
+const SPECIALI = new Set(['vernice', 'veste', 'brilla', 'tinta']); // pieces that other code recolours by name
+export function compatta(d, pelle = false) { // pelle: the rough surfaces stay apart from the glossy ones, because they are dressed with hide or rock
+  const M = new Map(), out = []; for (const gr of d.groups) { const g = gr.g; if (g.a < 0.98 || g.e > 0 || SPECIALI.has(g.k)) { out.push(gr); continue; } const id = (gr.part || '') + (pelle ? g.r > 0.55 ? '|r' : '|l' : ''); if (M.has(id)) M.get(id).push(gr); else { const L = [gr]; M.set(id, L); out.push(L); } }
+  d.groups = out.map(L => { if (!Array.isArray(L)) return L; let n = 0, k = 0, r = 0; const ixDi = g => g.index ? g.index.array : Uint32Array.from({ length: g.attributes.position.count }, (_, i) => i); for (const { geo, g } of L) { const q = ixDi(geo).length; n += geo.attributes.position.count; k += q; r += g.r * q; }
+    const P = new Float32Array(n * 3), N = new Float32Array(n * 3), S = new Uint8Array(n * 3), I = n > 65535 ? new Uint32Array(k) : new Uint16Array(k), cols = L[0].cols.map(() => new Float32Array(n * 3)); let v = 0, i = 0;
+    for (const { geo, g, cols: K } of L) { const c = geo.attributes.position.count; P.set(geo.attributes.position.array, v * 3); N.set(geo.attributes.normal.array, v * 3); K.forEach((q, j) => cols[j].set(q.array, v * 3)); const a = [Math.max(0.12, isMobile && g.c ? Math.min(g.r, 0.24) : g.r) * 255, (g.m > 0.5 ? 0.85 : g.m) * 255, g.c ? 255 : 0]; for (let j = 0; j < c; j++) S.set(a, (v + j) * 3); for (const x of ixDi(geo)) I[i++] = x + v; v += c; }
+    const G = new THREE.BufferGeometry(), C = cols.map(q => new THREE.BufferAttribute(q, 3)); G.setAttribute('position', new THREE.BufferAttribute(P, 3)); G.setAttribute('normal', new THREE.BufferAttribute(N, 3)); G.setAttribute('color', C[0]); G.setAttribute('aRMC', new THREE.BufferAttribute(S, 3, true)); G.setIndex(new THREE.BufferAttribute(I, 1)); G.computeBoundingSphere();
+    return { part: L[0].part, k: '', g: { k: '', r: r / k, m: 0, c: 0, e: 0, a: 1, u: 1 }, geo: G, cols: C, byVar: {} }; }); return d;
 }
 
 // ---------- building ----------
@@ -66,4 +90,4 @@ export function build(data, { variant = '', mats = {}, shadow = true } = {}) {
 }
 const loading = {};
 // loads modelli/<id>.js once; answers the decoded data (throws when the file is missing)
-export const loadModel = id => loading[id] ||= import('./modelli/' + id + '.js').then(m => decode(m.default)).catch(e => { delete loading[id]; throw e; });
+export const loadModel = id => loading[id] ||= import('./modelli/' + id + '.js').then(m => { const d = decode(m.default); return /^(roma|isola|kart)_/.test(id) ? d : compatta(d, id.startsWith('ori_')); }).catch(e => { delete loading[id]; throw e; });

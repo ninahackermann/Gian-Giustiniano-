@@ -4,13 +4,13 @@ import { scene, pathAt, pathK, wadeK, roadY, clamp, lerp, isMobile, GFX } from '
 import { waterU } from './world.js';
 
 // ---------- spray: one cloud of soft drops, a single draw ----------
-const N = GFX === 'risparmio' ? 60 : isMobile ? 130 : 200, P = new Float32Array(N * 3), S = new Float32Array(N), A = new Float32Array(N), V = new Float32Array(N * 3), L = new Float32Array(N), M = new Float32Array(N).fill(1), Z = new Float32Array(N);
+const N = GFX === 'risparmio' ? 40 : isMobile ? 64 : 130, P = new Float32Array(N * 3), S = new Float32Array(N), A = new Float32Array(N), V = new Float32Array(N * 3), L = new Float32Array(N), M = new Float32Array(N).fill(1), Z = new Float32Array(N);
 const c = document.createElement('canvas'); c.width = c.height = 128; { const g = c.getContext('2d'); let q = 11; const r = () => (q = (q * 16807) % 2147483647) / 2147483647;
   for (let i = 0; i < 24; i++) { const a = r() * 6.28, d = r() * 28, x = 64 + Math.cos(a) * d, y = 64 + Math.sin(a) * d, R = 8 + r() * 20, k = g.createRadialGradient(x, y, 0, x, y, R); k.addColorStop(0, 'rgba(255,255,255,.26)'); k.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = k; g.fillRect(0, 0, 128, 128); }
   for (let i = 0; i < 90; i++) { const a = r() * 6.28, d = Math.pow(r(), 0.6) * 54, R = 0.7 + r() * 2.1; g.fillStyle = `rgba(255,255,255,${0.45 + r() * 0.5})`; g.beginPath(); g.arc(64 + Math.cos(a) * d, 64 + Math.sin(a) * d, R, 0, 7); g.fill(); } }
 const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(P, 3)); geo.setAttribute('aS', new THREE.BufferAttribute(S, 1)); geo.setAttribute('aA', new THREE.BufferAttribute(A, 1));
 const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: { value: new THREE.CanvasTexture(c) }, h: { value: 900 }, col: { value: new THREE.Color(1, 1, 1) } },
-  vertexShader: 'attribute float aS,aA; uniform float h; varying float vA,vR; void main(){ vA=aA; vR=position.x*3.+position.z*5.; vec4 mv=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*mv; gl_PointSize=min(h*.34,aS*h*.87/max(.5,-mv.z)); }',
+  vertexShader: 'attribute float aS,aA; uniform float h; varying float vA,vR; void main(){ vA=aA; vR=position.x*3.+position.z*5.; vec4 mv=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*mv; gl_PointSize=min(h*.20,aS*h*.87/max(.5,-mv.z)); }',
   fragmentShader: 'uniform sampler2D t; uniform vec3 col; varying float vA,vR; void main(){ vec2 q=gl_PointCoord-.5; float s=sin(vR),k=cos(vR); q=vec2(k*q.x-s*q.y,s*q.x+k*q.y); if(length(q)>.5) discard; vec4 x=texture2D(t,q+.5); gl_FragColor=vec4(col,x.a*vA);\n#include <colorspace_fragment>\n}' });
 const pts = new THREE.Points(geo, mat); pts.frustumCulled = false; pts.renderOrder = 4; pts.visible = false; scene.add(pts);
 let head = 0;

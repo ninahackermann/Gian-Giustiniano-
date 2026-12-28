@@ -138,8 +138,8 @@ terrainMat.onBeforeCompile = sh => {
     if(uCau>0.&&vWp.y<.05){ float cn=smoothstep(90.,15.,length(vViewPosition)); if(cn>0.){ // the light dancing on the bed of the lagoon
       vec2 c=vWp.xz*.62; c+=.55*vec2(tn(c*.8+uTw*.35),tn(c*.8+vec2(7.3,uTw*.31))); float k1=1.-abs(2.*tn(c+vec2(uTw*.22,0.))-1.), k2=1.-abs(2.*tn(c*1.37-vec2(4.,uTw*.27))-1.); diffuseColor.rgb*=.93+cn*uCau*1.5*pow(k1*k2,5.)*smoothstep(.05,-.18,vWp.y)*smoothstep(-3.4,-.8,vWp.y); } }`)
     .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-    { float fd = smoothstep(46., 6., length(vViewPosition)); if (fd > 0.) { // wind ripples in the sand and grain in the ground, near the camera
-      vec2 e = vec2(.05, 0.); float rp = w.y; vec2 P = vWp.xz; float h0 = hgt(P,rp); vec2 gd = vec2(hgt(P+e.xy,rp)-h0, hgt(P+e.yx,rp)-h0)/.05; normal = normalize(normal - fd*.55*(viewMatrix*vec4(gd.x,0.,gd.y,0.)).xyz); } }`);
+${isMobile ? `    { float fd = smoothstep(46., 6., length(vViewPosition)); if (fd > 0.) { vec2 gd = (texture2D(uGr, vWp.xz*.31).rg-.5)*1.1 + (texture2D(uGr, vWp.zx*.87+.4).gr-.5)*.6 + w.y*.30*vec2(cos(vWp.x*7.+vWp.z*3.4),.5*cos(vWp.x*7.+vWp.z*3.4)); normal = normalize(normal - fd*.42*(viewMatrix*vec4(gd.x,0.,gd.y,0.)).xyz); } }` : `    { float fd = smoothstep(46., 6., length(vViewPosition)); if (fd > 0.) { // wind ripples in the sand and grain in the ground, near the camera
+      vec2 e = vec2(.05, 0.); float rp = w.y; vec2 P = vWp.xz; float h0 = hgt(P,rp); vec2 gd = vec2(hgt(P+e.xy,rp)-h0, hgt(P+e.yx,rp)-h0)/.05; normal = normalize(normal - fd*.55*(viewMatrix*vec4(gd.x,0.,gd.y,0.)).xyz); } }`}`);
   sh.fragmentShader = 'float th(vec2 p){ p=fract(p*vec2(.1031,.1030)); p+=dot(p,p.yx+33.33); return fract((p.x+p.y)*p.x*7.31+p.y*3.17); } float tn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(th(i),th(i+vec2(1,0)),f.x),mix(th(i+vec2(0,1)),th(i+vec2(1,1)),f.x),f.y); }\nfloat hgt(vec2 p, float rp){ return tn(p*.9)*.34 + tn(p*3.7)*.12 + rp*.055*sin(p.x*7.+p.y*3.4+tn(p*.7)*7.) + tn(p*13.)*.028; }\n' + sh.fragmentShader;
 };
 const rockN = normalFrom(rockTex, 4);

@@ -593,7 +593,7 @@ function tunnelMesh(A, B, a, b) {
 
 // ---------- water ----------
 function polarGrid() {
-  const rings = [0], segs = 160; let rr = 1.5; while (rr < 9000) { rings.push(rr); rr *= rr < 300 ? 1.035 : 1.09; }
+  const rings = [0], segs = isMobile ? 104 : 160; let rr = 1.5; while (rr < 9000) { rings.push(rr); rr *= rr < 300 ? (isMobile ? 1.055 : 1.035) : isMobile ? 1.14 : 1.09; }
   const pos = [], idx = [];
   for (let i = 0; i < rings.length; i++) for (let j = 0; j < segs; j++) { const a = j / segs * Math.PI * 2; pos.push(Math.cos(a) * rings[i], 0, Math.sin(a) * rings[i]); }
   for (let i = 0; i < rings.length - 1; i++) for (let j = 0; j < segs; j++) { const a = i * segs + j, b = i * segs + (j + 1) % segs, c = a + segs, d = b + segs; idx.push(a, c, b, b, c, d); }

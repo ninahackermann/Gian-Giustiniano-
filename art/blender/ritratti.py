@@ -1,7 +1,7 @@
 # I due viaggiatori veri, in versione cartone: visi di Gabri e di Lei (eseguito dentro personaggi.py: usa surf, sweep, patch, paint...).
 # Stessa grammatica per tutti e due (occhio, sopracciglio, labbra), misure diverse.
-P_ = dict(EA=10.8, EB=5.6, low=0.62, tilt=-0.8, iris=5.7, iy=0.7, ix=-0.3, I=('#1f2a2e', '#516a6c', '#93aaa4'), lash='#6e4634', lid='#d2836c', brow='#a88260') if ME else \
-     dict(EA=13.2, EB=9.4, low=0.62, tilt=3.4, iris=8.6, iy=0.6, ix=-0.4, I=('#120805', '#4a2413', '#a5693a'), lash='#0c080e', lid='#b0705a', brow='#17100f')
+P_ = dict(EA=10.6, EB=4.7, low=0.50, tilt=-1.7, iris=5.3, iy=0.35, ix=-0.2, I=('#1d2726', '#566b62', '#9aaf9f'), lash='#6a4630', lid='#c97a62', brow='#a27a4c') if ME else \
+     dict(EA=13.4, EB=7.0, low=0.60, tilt=3.6, iris=7.2, iy=0.25, ix=-0.4, I=('#120805', '#45240f', '#8f5a30'), lash='#0c080e', lid='#a4624d', brow='#120c0c')
 EA, EB, EL, EO = P_['EA'], P_['EB'], (1.2 if ME else -3.0), (23.5 if ME else 24.5)
 I0, I1, I2 = (hexc(h) for h in P_['I'])
 wet = mat('iride', '#ffffff', 0.12, 1.0, vc=True); eyew = mat('occhio_bianco', '#fbf7f4', 0.12, 1.0); glint = mat('riflesso', '#ffffff', 0.2, 0, emit=1.0)
@@ -33,28 +33,30 @@ for s in (-1, 1):
     def edge(ph, k=1.0, off=0.004): dx, dy = rim(ph, k); return surf(EL + dy, lo0 + s * dx, off)
     fold = lambda ph, up, off: (lambda q: surf(EL + q[1] + up * math.sin(math.radians(ph)), lo0 + s * q[0] * 1.04, off))(rim(ph))
     if ME:      # palpebra che scende sull'esterno, ciglia chiare, occhiaia sorridente
-        sweep('palpebra' + n, [fold(a, 1.9, 0.0008) for a in range(4, 176, 16)], lambda t: 0.0010 + 0.0052 * math.sin(math.pi * t) ** 0.7, mat('pelle_palpebra', '#f3b096', 0.42, 0.3), 1.5, out)
+        sweep('palpebra' + n, [fold(a, 2.5, 0.0008) for a in range(4, 176, 16)], lambda t: 0.0010 + 0.0074 * math.sin(math.pi * t) ** 0.7, mat('pelle_palpebra', '#f3b096', 0.42, 0.3), 1.5, out)
         sweep('ciglia' + n, [edge(a, 1.0, 0.0045) for a in range(2, 180, 13)], lambda t: 0.0012 + 0.0040 * math.sin(math.pi * min(1, 0.12 + t * 0.85)), lash)
         sweep('ciglia_sotto' + n, [edge(a, 1.0, 0.002) for a in range(-160, -10, 20)], lambda t: 0.0006 + 0.0012 * math.sin(math.pi * t), lid)
         sweep('ciglia_piega' + n, [surf(EL - EB * 0.66 - 3.0 - 0.6 * u * u * -2, lo0 + s * 9.0 * u, 0.0002) for u in (-0.7, -0.2, 0.3, 0.8, 1.05)], lambda t: 0.0004 + 0.0014 * math.sin(math.pi * t), lid)
-        B = ((13.0, 9.5), (13.6, 15), (14.3, 23), (14.0, 31), (11.6, 39)); th = lambda t: 0.0012 + 0.0032 * max(0, math.sin(math.pi * (0.22 + 0.74 * t))) ** 0.8; w = 1.7
+        B = ((9.4, 8.0), (11.0, 14.5), (12.4, 23), (12.3, 31), (8.8, 41)); th = lambda t: 0.0014 + 0.0050 * max(0, math.sin(math.pi * (0.26 + 0.70 * t))) ** 0.8; w = 2.0
     else:       # riga di trucco con la codina in su, ciglia folte, sopracciglia scure e ben disegnate
-        sweep('ciglia_piega' + n, [fold(a, 3.6, 0.0005) for a in range(20, 164, 16)], lambda t: 0.0006 + 0.0022 * math.sin(math.pi * t), lid)
-        sweep('ciglia' + n, [surf(EL + rim(0)[1] + 5.6, lo0 + s * (EA + 6.4), 0.004), surf(EL + rim(0)[1] + 2.2, lo0 + s * (EA + 2.2), 0.005), edge(8, 1.02, 0.006)] + [edge(a, 1.0, 0.005) for a in range(22, 180, 13)], lambda t: 0.0008 + 0.0074 * max(0, math.sin(math.pi * min(1, t * 0.84 + 0.05))) ** 0.8, lash)
-        for a, l in ((26, 1.34), (42, 1.30), (58, 1.25)): sweep('ciglio' + n, [edge(a, 0.98), edge(a - 3, 1.13, 0.012), edge(a - 7, l, 0.022)], lambda t: 0.0050 * (1 - t) ** 0.8 + 0.0007, lash)
+        band = lambda ph, q: (lambda p, z: surf(EL + p[1] + 4.6 * q * z ** 0.8, lo0 + s * p[0] * (1 + 0.03 * q), 0.0010 + 0.0040 * z * math.sin(math.pi * min(1, 0.12 + q * 0.8))))(rim(ph), math.sin(math.radians(ph)))      # la palpebra truccata, un po' abbassata
+        mesh('palpebra' + n, *grid([[band(ph, j / 6) for ph in range(6, 176, 7)] for j in range(7)], False), mat('palpebra_trucco', '#c4806a', 0.34, 0.5))
+        sweep('ciglia_piega' + n, [fold(a, 4.8, 0.0006) for a in range(16, 168, 15)], lambda t: 0.0006 + 0.0020 * math.sin(math.pi * t), lid)
+        sweep('ciglia' + n, [surf(EL + rim(0)[1] + 3.8, lo0 + s * (EA + 7.6), 0.004), surf(EL + rim(0)[1] + 1.6, lo0 + s * (EA + 2.8), 0.005), edge(8, 1.02, 0.006)] + [edge(a, 1.0, 0.005) for a in range(22, 180, 13)], lambda t: 0.0008 + 0.0082 * max(0, math.sin(math.pi * min(1, t * 0.84 + 0.05))) ** 0.8, lash)
+        for a, l in ((24, 1.26), (40, 1.24), (56, 1.21)): sweep('ciglio' + n, [edge(a, 0.98), edge(a - 3, 1.13, 0.012), edge(a - 7, l, 0.022)], lambda t: 0.0050 * (1 - t) ** 0.8 + 0.0007, lash)
         sweep('ciglia_sotto' + n, [edge(a, 1.0, 0.002) for a in range(-150, -2, 18)], lambda t: 0.0006 + 0.0026 * t, lash)
-        B = ((12.0, 8.4), (13.4, 15), (15.6, 24), (15.8, 31.5), (11.8, 41)); th = lambda t: 0.0012 + 0.0055 * max(0, math.sin(math.pi * (0.30 + 0.68 * t))) ** 0.75; w = 1.75
+        B = ((9.6, 7.6), (11.4, 13.5), (14.0, 23), (14.2, 31), (9.8, 43.5)); th = lambda t: 0.0012 + 0.0078 * min(1, 0.62 + 3.0 * t) * max(0, 1 - smooth((t - 0.46) / 0.54)) ** 0.85; w = 1.8
     sweep('sopracciglio' + n, [surf(la + (0.5 if ME and s < 0 else 0), s * lo, 0.003) for la, lo in B], th, browm, w, out)
 
 # ---------- labbra: due superfici morbide sopra e sotto la linea della bocca; un angolo sale un po' di piu' ----------
-W = 21.0 if ME else 12.4; YB = -33.6 if ME else -30.0
-line = lambda u: YB + (4.0 if ME else 3.0) * abs(u) ** 1.9 + (0.8 if ME else 1.0) * u      # sorriso chiuso
+W = 19.5 if ME else 15.2; YB = -33.2 if ME else -30.8
+line = lambda u: YB + (4.6 if ME else 4.3) * abs(u) ** 1.9 + (0.8 if ME else 1.0) * u      # sorriso chiuso
 ends = lambda u: max(0.0, 1 - abs(u) ** 2.2) ** 0.75
-up = lambda u: (1.7 * ends(u) if ME else (3.3 - 0.9 * math.exp(-(u / 0.13) ** 2) + 0.35 * math.exp(-((abs(u) - 0.26) / 0.2) ** 2)) * ends(u))
-dn = lambda u: (2.7 if ME else 4.4) * max(0.0, 1 - abs(u) ** 2.4) ** 0.85
+up = lambda u: (1.5 * ends(u) if ME else (3.7 - 0.9 * math.exp(-(u / 0.13) ** 2) + 0.35 * math.exp(-((abs(u) - 0.26) / 0.2) ** 2)) * ends(u))
+dn = lambda u: (3.0 if ME else 5.2) * max(0.0, 1 - abs(u) ** 2.4) ** 0.85
 def lip(name, f, sg, bul, m, N=40, M=8):
     return mesh(name, *grid([[surf(line(u) + sg * f(u) * j / M, W * u, 0.0008 + bul * math.sin(math.pi * min(1, 0.1 + 0.86 * j / M)) ** 0.8 * ends(u)) for u in (0.995 * (2 * i / N - 1) for i in range(N + 1))] for j in range(M + 1)], False), m)
-lipm = mat('labbra', '#d07f78' if ME else '#c9455f', 0.36 if ME else 0.2, 0.5 if ME else 0.9)
+lipm = mat('labbra', '#d2807a' if ME else '#cc4c62', 0.36 if ME else 0.2, 0.5 if ME else 0.9)
 lip('labbro_sup', up, 1, 0.0042 if ME else 0.0078, lipm); lip('labbro_inf', dn, -1, 0.0052 if ME else 0.0105, lipm)
 sweep('bocca', [surf(line(u), W * 1.03 * u, 0.0022 if ME else 0.0034) for u in (-1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1)], lambda t: 0.0010 + 0.0017 * math.sin(math.pi * t) ** 0.6, mat('bocca', '#94493c' if ME else '#6a1526', 0.4, 0.4))
 for s in (-1, 1): sweep('bocca_piega', [surf(line(s) + d, s * (W + e), 0.0006) for d, e in ((2.2, 0.7), (0.6, 1.8), (-1.6, 1.6))], lambda t: 0.0005 + 0.0016 * math.sin(math.pi * t), lid)

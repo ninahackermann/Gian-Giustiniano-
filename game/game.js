@@ -14,7 +14,7 @@ import { romaLayout, romaLoad, romaReady, romaIntorno } from './roma.js';
 import * as meta from './meta.js';
 import { STEER_MAX, LEAN_MAX } from './ruote.js';
 import { carU, timeU, air, airTick } from './strade.js';
-import { linea, fissa, deriva } from './derapata.js'; import { sagoma, semplifica, fantasmaM, ombraM, lontanoM, snella, fondi } from './leggero.js';
+import { linea, fissa, deriva } from './derapata.js'; import { sagoma, semplifica, fantasmaM, ombraM, soloOmbra, lontanoM, snella, fondi } from './leggero.js';
 import { ITEMS, oggetto, pesca, icone, mostra, rulli, filaCubi, cubiTick, pezzo, corri, mira, miraG, speedfly } from './oggetti.js';
 import { kartMove, kartDritte, dogHead, kartTick, buddyTick, sidecar, LEG_H, loadCharacterModels, bake, bakePassi, poseLegs, chick, plumpCockatiel, cockatiel, RARE_BIRDS, car, body, wheels, steeringWheel, flames, driver, passenger, poseArms, birds, dolphins, emit, updateParts, makeMillet, makePad, padTex, paint, makeGoal, makeNest, extraBirds, RAMP, makeRival, makeGlider, dolphin, makeBot, luccicaT } from './actors.js';
 
@@ -331,8 +331,16 @@ function updateChunks(buildAll) {
     dropChunk(g); chunks.delete(c);
     for (let i = boats.length - 1; i >= 0; i--) if (!boats[i].parent || !boats[i].parent.parent) boats.splice(i, 1);
   }
-  for (const [c, g] of chunks) if (g.userData.lod) g.userData.lod(c - c0);
+  for (const [c, g] of chunks) { if (g.userData.lod) g.userData.lod(c - c0); dirada(g, via.includes(c) ? 0 : c - c0); }
 }
+// from far away what is small cannot be seen: every small piece of the landscape (a flower, a bird, a crab) is drawn only up to a certain stretch of road ahead.
+// it works on the layers, so whoever shows and hides the same piece for other reasons is not disturbed
+// what stays (rocks, statues, arches) takes a coarser shape from the second stretch on, where a hand's width is one point of the screen
+const PICCOLO = isMobile ? [0.75, 1.5, 2.6] : [0.25, 0.5, 1], forme2 = new Map(), GRANA = isMobile ? 0.24 : 0.11;
+function lontana(o, k) { const g = o.geometry, m = o.material; if (Array.isArray(m) || m.alphaTest > 0 || m.transparent || (g.index || g.attributes.position).count < 2100) return null; const id = g.uuid + '|' + Math.round(Math.log2(k) * 2); if (!forme2.has(id)) { const q = semplifica(g, GRANA / Math.pow(2, Math.round(Math.log2(k) * 2) / 2), !!m.map, 0.8); forme2.set(id, q === g ? null : q); } return forme2.get(id); }
+function dirada(g, d) { const U = g.userData;
+  if (!U.piccoli) { U.piccoli = []; U.grosse = []; U.dir = null; const v = new THREE.Vector3(); g.updateWorldMatrix(true, true); g.traverse(o => { const q = o.geometry; if (!o.isMesh || !q?.attributes.position) return; if (!q.boundingSphere) q.computeBoundingSphere(); let k = 1; if (o.isInstancedMesh) { k = 0; const e = o.instanceMatrix.array; for (let i = 0; i < o.count * 16; i += 16) k = Math.max(k, Math.hypot(e[i], e[i + 1], e[i + 2])); } const s = (k || 1) * o.getWorldScale(v).x, r = q.boundingSphere.radius * s, n = PICCOLO.findIndex(x => r < x); if (n >= 0) U.piccoli.push([o, n + 1]); if (o.isInstancedMesh && GFX !== 'hd') { const z = lontana(o, s); if (z) U.grosse.push([o, q, z]); } }); }
+  if (U.dir === d) return; U.dir = d; for (const [o, n] of U.piccoli) if (d <= n) o.layers.enable(0); else o.layers.disable(0); for (const [o, piena, poca] of U.grosse) o.geometry = d >= 2 || d < -1 ? poca : piena; }
 
 // ---------- dolphins ----------
 function respawnPod(pod, s0) {
@@ -1053,15 +1061,15 @@ $('rMoreB').onclick = () => { $('rMore').classList.remove('hide'); meta.fillXp()
 // ---------- ghost of the best time: a see-through copy of the car replays the record run ----------
 let ghost = null, gRec = [], gPlay = null, gT = 0, gJ = 0, gShown = 0;
 const ghostKey = () => 'pulli_ghost3_' + meta.routeKey(goalSec, trackNow()) + ccKey();
-function makeGhost() { const g = new THREE.Group(), m = new THREE.Mesh(sagoma(car, 0.07, { colori: false, salta: o => o === glider }), fantasmaM); m.renderOrder = 2; g.add(m); g.userData.firma = leg.firma; scene.add(g); return g; }
+function makeGhost() { const g = new THREE.Group(), m = new THREE.Mesh(sagoma(car, isMobile ? 0.11 : 0.07, { colori: false, salta: o => o === glider }), fantasmaM); m.renderOrder = 2; g.add(m); g.userData.firma = leg.firma; scene.add(g); return g; }
 // ---------- the light car: while it runs it is seen from behind, so the details smaller than a pixel leave and one simple shape casts the shadow (leggero.js);
 // in the garage, in the intro and at the finish everything is there ----------
-const CELLA = GFX === 'hd' ? 0 : isMobile ? 0.0135 : 0.008, leg = { firma: '', ombra: null, scambi: [], buie: [], on: false }, ridotte = new Map();
+const CELLA = GFX === 'hd' ? 0 : isMobile ? 0.015 : 0.008, leg = { firma: '', ombra: null, scambi: [], buie: [], on: false }, ridotte = new Map();
 function preparaLeggero() {
   alleggerisci(false); let n = 0, t = 0; car.traverse(o => { if (o.isMesh && o !== leg.ombra) { n++; t += (o.geometry.index || o.geometry.attributes.position).count * (o.visible ? 1 : 2); } }); const f = n + '/' + t; if (f === leg.firma) return; leg.firma = f;
   if (leg.ombra) { car.remove(leg.ombra); leg.ombra.geometry.dispose(); } for (const g of ridotte.values()) if (g) g.dispose(); ridotte.clear(); leg.scambi = []; car.updateWorldMatrix(true, true);
-  leg.ombra = new THREE.Mesh(sagoma(car, 0.075, { colori: false, salta: o => o === glider }), ombraM); leg.ombra.castShadow = true; leg.ombra.visible = false; leg.ombra.userData.keep = true;
-  const troppi = isMobile ? 5000 : 15000, quanti = g => (g.index || g.attributes.position).count / 3; // the heaviest pieces (hands, hair, paint) take a coarser grid
+  leg.ombra = soloOmbra(new THREE.Mesh(sagoma(car, isMobile ? 0.1 : 0.075, { colori: false, salta: o => o === glider }), ombraM)); leg.ombra.visible = false;
+  const troppi = isMobile ? 4000 : 15000, quanti = g => (g.index || g.attributes.position).count / 3; // the heaviest pieces (hands, hair, paint) take a coarser grid
   if (CELLA) car.traverseVisible(o => { if (!o.isMesh || o.isInstancedMesh || !o.geometry.attributes.normal) return; const e = o.matrixWorld.elements, k = Math.hypot(e[0], e[1], e[2]) || 1, id = o.geometry.uuid + k.toFixed(2); if (!ridotte.has(id)) { let g = semplifica(o.geometry, CELLA / k, !!o.material.map); const lim = troppi * (o.material.isMeshPhysicalMaterial && !o.isSkinnedMesh ? 2.2 : 1), ecc = quanti(g) / lim; if (ecc > 1.15) { const q = semplifica(o.geometry, CELLA / k * Math.min(2.4, Math.sqrt(ecc) * 1.08), !!o.material.map); if (q !== o.geometry && quanti(q) < quanti(g)) { if (g !== o.geometry) g.dispose(); g = q; } } ridotte.set(id, g === o.geometry ? null : g); } const g = ridotte.get(id); if (g) leg.scambi.push([o, o.geometry, g]); });
   car.add(leg.ombra);
 }
@@ -1070,10 +1078,10 @@ function alleggerisci(on) {
   if (on) { const vai = o => { if (o === glider || o === leg.ombra || !o.visible) return; if (o.isMesh && o.castShadow) { leg.buie.push(o); o.castShadow = false; } for (const f of o.children) vai(f); }; vai(car); } else { for (const o of leg.buie) o.castShadow = true; leg.buie = []; }
 }
 // a rival: everything when it is beside you, one mesh for each moving part a little further, one single small mesh far away
-const VEDI = isMobile ? [10, 34] : GFX === 'hd' ? [60, 140] : [24, 60]; let lodFatti = 0;
+const VEDI = isMobile ? [5.5, 34] : GFX === 'hd' ? [60, 140] : [24, 60]; let lodFatti = 0;
 function vistaBot(b) { const U = b.mesh.userData, d = Math.abs(b.s - st.s), z = U.vista || 0, v = d > VEDI[1] + (z > 1 ? -3 : 3) ? 2 : d > VEDI[0] + (z > 0 ? -1.5 : 1.5) ? 1 : 0;
-  if (!U.lod) { if (lodFatti) return; lodFatti = 1; U.tutto = b.mesh.children.filter(o => o.visible); const q = new THREE.Mesh(sagoma(b.mesh, 0.1), lontanoM); q.visible = false; q.userData.keep = true; U.snello = snella(b.mesh, [...U.wings.map(w => w.piv), U.head || U.bird?.userData.head], 0.024, true); U.tutto.push(...b.mesh.children.filter(o => !U.tutto.includes(o))); U.lod = q; b.mesh.add(q); }
-  if (v === z) return; U.vista = v; U.snello(v === 1); if (v === 2 || z === 2) for (const o of U.tutto) if (!o.isMesh) o.visible = v < 2; U.lod.visible = v === 2; }
+  if (!U.lod) { if (lodFatti) return; lodFatti = 1; U.tutto = b.mesh.children.filter(o => o.visible); if (isMobile && GFX !== 'hd') { U.vicino = snella(b.mesh, [...U.wings.map(w => w.piv), U.head || U.bird?.userData.head, ...(U.wheels || [])], 0.014, true, null, true); U.vicino(true); } /* on a phone a rival beside you is five or six meshes instead of two hundred; the farther shapes start from that one */ const q = new THREE.Mesh(sagoma(b.mesh, 0.1), lontanoM); q.visible = false; q.userData.keep = true; U.snello = snella(b.mesh, [...U.wings.map(w => w.piv), U.head || U.bird?.userData.head], isMobile ? 0.028 : 0.024, true); U.tutto.push(...b.mesh.children.filter(o => !U.tutto.includes(o))); U.lod = q; b.mesh.add(q); }
+  if (v === z && U.messo) return; U.messo = true; U.vista = v; U.snello(false); U.vicino?.(v < 2); U.snello(v === 1); if (v === 2 || z === 2) for (const o of U.tutto) if (!o.isMesh) o.visible = v < 2; U.lod.visible = v === 2; }
 // the flock that flies with you is small on the screen: on a phone each cockatiel is a body and two wings
 let stormoSnello = false; function stormoLeggero() { if (stormoSnello || !isMobile) return; stormoSnello = true; for (const b of [...birds, ...extraBirds]) { const v = b.visible; b.visible = true; snella(b, b.userData.wings.map(w => w.piv), 0.022)(true); b.visible = v; } }
 function startGhost() { gRec = []; gT = 0; gJ = 0; try { gPlay = JSON.parse(localStorage.getItem(ghostKey()) || 'null'); } catch (e) { gPlay = null; } if (ghost && ghost.userData.firma !== leg.firma) { scene.remove(ghost); ghost.children[0].geometry.dispose(); ghost = null; } if (gPlay && !ghost) ghost = makeGhost(); if (ghost) ghost.visible = false; $('ghostD').textContent = ''; }
@@ -1118,7 +1126,9 @@ function updateTrail(dt) {
   const c = tr.cols[Math.floor(Math.random() * tr.cols.length)], gr = tr.id === 'bolle' ? -2 : tr.id === 'fuoco' ? -1.5 : tr.id === 'petali' || tr.id === 'piume' ? 1.5 : 0.5;
   emit(back.addScaledVector(left, (Math.random() - .5) * 1.6), new THREE.Vector3((Math.random() - .5) * 1.5, 0.6 + Math.random(), (Math.random() - .5) * 1.5).addScaledVector(fwd, -2), c, tr.id === 'bolle' ? 0.45 : 0.55, 0.9, tr.id !== 'petali' && tr.id !== 'piume', gr, !!tr.star);
 }
-function metaFrame(dt) { updateSky(dt); if (phase === 'race') { meta.tick(dt); if (!finalCall && !VOLO() && sGoal - st.s < 450 && raceT > 5) { finalCall = true; meta.toast('🏁 Rettilineo finale: dai tutto!', 'rgba(224,53,43,.92)'); } } else if (phase === 'menu') finalCall = false; updateGhost(dt); updateGold(dt); updateTrail(dt); $('hud').classList.toggle('fade', raceT > 12); $('scoreBox').style.visibility = phase === 'finish' ? 'hidden' : ''; $('slots').style.visibility = phase === 'finish' || (VOLO() && phase !== 'menu') ? 'hidden' : ''; }
+// the nest with the mother and the nine chicks: during the race it is one light shape, everybody is there when you arrive
+const nidoP = new THREE.Vector3(); function nidoTick() { if (GFX === 'hd' || phase === 'menu') return; for (const n of [nest, volNest]) { if (!n || !n.visible) continue; const U = n.userData; if (!U.magro) { U.magro = snella(n, [], isMobile ? 0.055 : 0.03); U.lontano = false; } const on = phase === 'race' && camera.position.distanceToSquared(n.getWorldPosition(nidoP)) > (isMobile ? 700 : 1600); if (on !== U.lontano) { U.lontano = on; U.magro(on); } } }
+function metaFrame(dt) { updateSky(dt); nidoTick(); if (phase === 'race') { meta.tick(dt); if (!finalCall && !VOLO() && sGoal - st.s < 450 && raceT > 5) { finalCall = true; meta.toast('🏁 Rettilineo finale: dai tutto!', 'rgba(224,53,43,.92)'); } } else if (phase === 'menu') finalCall = false; updateGhost(dt); updateGold(dt); updateTrail(dt); $('hud').classList.toggle('fade', raceT > 12); $('scoreBox').style.visibility = phase === 'finish' ? 'hidden' : ''; $('slots').style.visibility = phase === 'finish' || (VOLO() && phase !== 'menu') ? 'hidden' : ''; }
 // ---------- Sfida in volo: glide over a canyon and land in the giant nest ----------
 // The goal is to get across safe and fly as far as possible. Falling into the void = 1-3 stars by distance,
 // landing on the far side = 4 stars, landing inside the nest = 5 stars and the chicks hatch around the car.

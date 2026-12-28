@@ -22,10 +22,10 @@ def arco(d0, d1, prof, n=8, bow=(0, 0, 0), wave=0.0, ph=0.0):
     for i in range(n):
         t = i / (n - 1); d = (d0 * (1 - t) + d1 * t + V(*bow) * math.sin(math.pi * t)).normalized(); sd = d.cross(d1 - d0).normalized(); d = (d + sd * wave * math.sin(2 * math.pi * (t + ph)) * smooth(t * 2.5)).normalized(); P.append(surf(*ll(d), prof(t)))
     return P
-MED = [('#78604e', '#ab8d6f', '#dcc3a0'), ('#80664f', '#b89a79', '#eed8b4'), ('#705848', '#9b7d63', '#ccb090'), ('#836a55', '#c0a382', '#f5e3c4')]; LATO = [('#8f7b67', '#ab9780', '#c2b099'), ('#857059', '#a38c73', '#bba68d'), ('#8d7459', '#b0967a', '#cdb698')]
+MED = [('#6e4d2c', '#b48a50', '#e6c48a'), ('#79552f', '#c2985c', '#f3d9a4'), ('#644526', '#a17840', '#d3ad70'), ('#7d5a34', '#cba267', '#f8e2b4')]; LATO = [('#6f5233', '#957046', '#b48c5c'), ('#674a2d', '#8a673f', '#a88254'), ('#755738', '#9f7a4e', '#bd9666')]
 u_ = lambda x: rnd.uniform(-x, x)
 # dietro e sopra: strati corti dalla cima alla nuca (prima quelli sotto)
-for riga, (la0, la1, H, n_, r) in enumerate(((22, -30, 0.020, 15, 0.0085), (44, -14, 0.030, 15, 0.0100), (62, 6, 0.040, 14, 0.0115), (76, 26, 0.050, 12, 0.0125))):
+for riga, (la0, la1, H, n_, r) in enumerate(((22, -30, 0.014, 15, 0.0105), (44, -14, 0.022, 15, 0.0115), (62, 6, 0.032, 14, 0.0125), (76, 26, 0.044, 12, 0.0135))):
     for k in range(n_):
         lo = 92 + (176 / (n_ - 1)) * k + u_(3); la2 = max(la1 + u_(5), hb(min(180, abs((lo + 180) % 360 - 180))) - 1); ciocca(arco(dr(la0, lo - 6), dr(la2, lo + 8 + u_(6)), lambda t: H * (0.55 + 0.6 * math.sin(math.pi * min(1, t * 0.9))) * (1 - 0.55 * t), wave=0.02, ph=rnd.random()), r, 3.0, rnd.choice(LATO if riga < 1 else LATO[1:] + MED[:3:2] if riga < 2 else MED[:3]), r0=0.8, tail=0.45, seg=6, mezza=True)
 # lati: corti, sfumati, pettinati all'indietro
@@ -40,11 +40,22 @@ for s in (-1, 1):
         for j in range(8):
             la = 47 - 4.6 * j - 2 * riga; l0 = next((l for l in range(10, 100) if hb(l) <= la), 76) + 15 * riga; ciocca(arco(dr(la, s * (l0 + 0.8)), dr(la + 13 - 1.5 * j + u_(3), s * (l0 + 52 + u_(5))), lambda t: 0.003 + (0.036 - 0.002 * j + 0.007 * riga) * smooth(t / 0.45), n=6, bow=(s * 0.03, 0.10, 0)), 0.0100, 2.5, rnd.choice(LATO if j > 3 else MED[:3]), seg=6, mezza=True, r0=0.35)
 # ciuffo: tre file, dalla cima verso la fronte; ognuna sale, fa l'onda e ricade verso la sua sinistra
-for riga, (dl, H, n_, r) in enumerate(((26, 0.112, 13, 0.0140), (12, 0.122, 15, 0.0130), (0.4, 0.106, 21, 0.0108))):
+for riga, (dl, H, n_, r) in enumerate(((26, 0.124, 13, 0.0145), (12, 0.134, 15, 0.0132), (0.4, 0.114, 21, 0.0110))):
     for k in range(n_):
         x = 2 * k / (n_ - 1) - 1; lo = 59 * x + u_(1.5); q = max(0.0, math.cos(math.radians(lo * 1.18 - 4))) ** 0.8; la0 = hb(abs(lo)) + dl * (0.4 + 0.6 * q); h = H * (0.42 + 0.58 * q) * (1 + u_(0.10)); fall = 0.50 + 0.12 * riga
         d1 = V(0.44 + 0.42 * x + u_(0.05), 0.62 - 0.20 * abs(x) + u_(0.06), -0.42 + 0.10 * riga + u_(0.08)).normalized()
-        ciocca(arco(dr(la0, lo), d1, lambda t: 0.002 + h * smooth(t / 0.40) * (1 - fall * smooth((t - 0.45) / 0.55)), n=8, bow=(0.00, 0.46, 0.20), wave=0.075, ph=0.05 + 0.03 * k), r, 2.4, MED[(k * 3 + riga) % 4], seg=11, mezza=riga == 0, r0=0.30, tail=0.52)
+        ciocca(arco(dr(la0, lo), d1, lambda t: 0.002 + h * smooth(t / 0.40) * (1 - fall * smooth((t - 0.45) / 0.55)), n=8, bow=(0.00, 0.46, 0.20), wave=0.110, ph=0.05 + 0.03 * k), r, 2.4, MED[(k * 3 + riga) % 4], seg=11, mezza=riga == 0, r0=0.30, tail=0.52)
+# baffi e pizzetto: peli corti e biondi, uno per uno
+BIO = [('#8a5f35', '#b98a52', '#dcb57c'), ('#7d542f', '#a97a46', '#cfa56b'), ('#94683b', '#c79a60', '#e8c68e')]
+def pelo(la0, lo0, la1, lo1, r=0.0030, w=1.9): ciocca([surf(lerp(la0, la1, t), lerp(lo0, lo1, t), 0.0012 + 0.0052 * math.sin(math.pi * min(1, 0.15 + 0.7 * t))) for t in (0, 0.35, 0.7, 1)], r, w, rnd.choice(BIO), seg=2, mezza=True, r0=0.7, tail=0.40)
+sopra = lambda lo: YB + 4.6 * min(1.3, abs(lo) / W) ** 1.9 + 1.7
+for s in (-1, 1):
+    for riga in range(3):
+        for i in range(15): x = (i + 0.5 * (riga % 2)) / 14; lo = s * (0.8 + 17.5 * x); la = -25.4 - 1.5 * riga - 0.9 * x + u_(0.4); pelo(la, lo, min(la - 1.5, max(la - 5.5, sopra(lo + s * 3))), lo + s * (2.4 + 5.0 * x + u_(1.0)))
+    for i in range(10): pelo(-28.2 - 1.2 * i, s * (20.5 + 0.30 * i + u_(0.5)), -31.8 - 1.4 * i, s * (22.8 + u_(1.0)))
+for i in range(9): pelo(-38.6 + u_(0.5), (i - 4) * 1.1, -42.6, (i - 4) * 1.4 + u_(0.6))
+for riga in range(6):
+    for i in range(17): x = 2 * (i + 0.5 * (riga % 2)) / 16.5 - 1; lo = x * (20 + 1.6 * riga); la = -43.4 - 3.4 * riga + 3.0 * x * x + u_(0.6); pelo(la, lo, la - 5.6, lo * 1.06 + u_(1.4), 0.0034, 2.1)
 # texture: righe sottili lungo la ciocca, bordi scuri
 R_ = np.random.default_rng(5); X, Y = 512, 128; im = np.zeros((Y, X)); v = np.linspace(0, 1, Y)[:, None]; W4 = X // 4; xx = np.arange(W4) / W4
 for q in range(4):
@@ -62,5 +73,5 @@ bm = _bm.new(); bm.from_mesh(me); bm.faces.ensure_lookup_table()
 if bm.faces[0].normal.dot(G(out(sum((VS[i] for i in FS[0]), V(0, 0, 0)) / 4))) < 0: _bm.ops.reverse_faces(bm, faces=bm.faces)      # tutte girate verso fuori
 bm.to_mesh(me); bm.free()
 # fondo scuro sotto le ciocche
-h = fuse('capelli', [cap(hb, 0.012)], 0.006, 2, mat('capelli_fondo', '#ffffff', 0.7, 0.0, vc=True)); paint(h, lambda x, y, z: mix(hexc('#8d7863'), hexc('#7a5c44'), smooth((y - 1.28) / 0.12)))
+h = fuse('capelli', [cap(hb, 0.012)], 0.006, 2, mat('capelli_fondo', '#ffffff', 0.7, 0.0, vc=True)); paint(h, lambda x, y, z: mix(hexc('#7c5c38'), hexc('#5f452a'), smooth((y - 1.28) / 0.12)))
 print('CIOCCHE triangoli', len(FS) * 2)

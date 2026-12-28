@@ -9,20 +9,7 @@ MHL = [(0, 40), (45, 33), (68, 10), (84, 0), (104, 6), (130, -22), (180, -30)]
 
 if HAIR == 'spazzola':      # Gabri: ciocche separate e opache, pettinate in su, indietro e verso la sua sinistra; lati corti e sfumati
     exec(compile(open(os.path.join(HERE, 'ciuffo_gabri.py'), encoding='utf-8').read(), 'ciuffo_gabri.py', 'exec'))
-elif HAIR == 'lisci':       # Lei: neri, lisci e lunghissimi, riga in mezzo; davanti scendono sul petto
-    S = [cap(hl([(0, 50), (24, 43), (48, 24), (68, -10), (95, -34), (180, -38)]), 0.04)]
-    P_ = lambda a, rx, rz, y, z0: V(rx * math.sin(a), y, z0 + rz * math.cos(a)); str_ = lambda t: 1.0 if t < 0.8 else max(0.10, 1 - smooth((t - 0.8) / 0.2) * 0.9)
-    for s in (-1, 1):
-        for k, (pl, lo) in enumerate(((54, 57), (64, 73), (75, 92), (86, 114), (89, 136), (89, 158))):
-            P0 = surf(pl, s * 2.0, 0.020); S.append(lock([P0, surf(52 - 3 * k, s * (24 + 13 * k), 0.050), surf(14, s * lo, 0.055), surf(-22, s * (lo + 2), 0.050), surf(-44, s * (lo + 4), 0.052)], 0.046, 1.6, 0.30))
-        for k, (x, z, y1) in enumerate(((0.196, 0.150, 0.66), (0.236, 0.122, 0.62), (0.268, 0.078, 0.60))):      # davanti
-            S.append(sweep('l', [surf(4, s * (58 + 11 * k), 0.046), surf(-26, s * (60 + 11 * k), 0.040), V(s * (x + 0.022), 1.03, z - 0.004), V(s * x, 0.90, z + 0.006), V(s * (x - 0.010), 0.78, z + 0.008), V(s * (x - 0.016), y1, z)], lambda t: 0.030 * (0.8 + 0.2 * smooth(t * 3)) * str_(t), None, 1.5, (s * 0.55, 0, 0.85)))
-    for i in range(9):          # dietro: ciocche dritte, quasi pari in fondo
-        lo = 104 + 19 * i; a = math.radians(lo); y1 = 0.43 + 0.022 * (i % 2) + 0.012 * abs(i - 4)
-        S.append(sweep('l', [surf(40, lo, 0.03), surf(-18, lo, 0.056), P_(a, 0.305, 0.250, 0.92, -0.085), P_(a, 0.300, 0.225, 0.74, -0.105), P_(a, 0.292, 0.212, 0.58, -0.125), P_(a, 0.286, 0.205, y1, -0.140)], lambda t: 0.046 * (0.8 + 0.25 * smooth(t * 2)) * str_(t), None, 1.55, out))
-    for i in range(7): lo = 122 + 19.3 * i; a = math.radians(lo); S.append(lock([surf(30, lo, 0.02), surf(-30, lo, 0.036), P_(a, 0.262, 0.19, 0.88, -0.08), P_(a, 0.255, 0.165, 0.70, -0.10), P_(a, 0.250, 0.160, 0.52, -0.12)], 0.05, 1.6, 0.3))
-    for lo in range(126, 235, 18): S.append(lock([surf(88, lo, 0.034), surf(66, lo, 0.054), surf(30, lo, 0.058), surf(-8, lo, 0.056), surf(-40, lo, 0.048)], 0.050, 1.7, 0.3))
-    finish(S, 0.0052, 2)
+elif HAIR == 'lisci': exec(compile(open(os.path.join(HERE, 'chioma_lei.py'), encoding='utf-8').read(), 'chioma_lei.py', 'exec'))      # Lei: neri, lisci e lunghi, a ciocche sottili
 elif HAIR == 'ciuffo':
     S = [cap(hl(MHL), 0.035)]
     for k in range(6):      # onda: ciocche che nascono dalla riga e scorrono di lato, con la punta all'insu'

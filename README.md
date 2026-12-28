@@ -154,7 +154,6 @@ Le spighe di miglio brillano e suonano come monete quando le prendi. I cubi **?*
 - **Livello pilota** (l'esperienza = i punti della gara) e **Officina**: vernici, scie e cappelli per Gabri e McNugget, con anteprima dell'auto che gira.
 - **Fantasma del record**: un'auto trasparente rifà la tua gara migliore e vedi il distacco in secondi.
 - **Piume d'oro**: 3 nascoste sul bordo di ogni percorso.
-- **Sfida del giorno** con modificatore (spighe d'oro, scintille rapide, combo lunga) e serie di giorni consecutivi.
 - **Traguardi** (21), **pausa** (anche automatica quando si esce dall'app), avviso sul rettilineo finale.
 - Percorsi al massimo di 2 minuti: Sprint 1:00, Classica 1:40, Visita Roma 1:30 (un giro di circuito chiuso).
 

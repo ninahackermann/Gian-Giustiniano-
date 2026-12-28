@@ -24,6 +24,7 @@ export function varco(s) { if (!scena || s < A - 55 || s > B) return null; for (
 // the cars glow a little, so that they are well seen in the evening, and hop on their springs to the beat
 const vivi = {}; const vivo = g => { const k = [g.k, g.r, g.m, g.c, g.u ? 1 : 0].join('_'); if (g.e > 0 || g.a < 0.98) return materialOf(g); return vivi[k] ||= (() => { const m = cartoon(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: Math.max(0.24, g.r), metalness: g.m > 0.5 ? 0.6 : 0 }), 0.36, 0.5), prima = m.onBeforeCompile; m.onBeforeCompile = sh => { prima(sh); sh.uniforms.uB = battitoU; sh.vertexShader = 'uniform float uB;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n#ifdef USE_INSTANCING\n transformed.y*=1.+.045*abs(sin(3.14159*(uB+instanceMatrix[3].x*.013)));\n#endif'); }; m.customProgramCacheKey = () => 'autoviva'; return m; })(); };
 // one warm lamp for the scenes of this course; it is never switched off, only dimmed: a new light would make the game stutter
+let chiama = null; export const accendi = (x, y, z, v) => { chiama = [x, y, z, v]; }; // another scene asks for the lamp
 const luce = new THREE.PointLight(0xffc27a, 0, 60, 1.3), poche = new Map(), piccola = (g, c) => { const k = g.uuid + c; if (!poche.has(k)) poche.set(k, semplifica(g, c, false, 0.9)); return poche.get(k); };
 const pezzi = (id, fine, rada) => D[id].groups.map(gr => ({ fine: piccola(gr.geo, fine), rada: gr.g.a < 0.98 ? null : piccola(gr.geo, rada), mat: vivo(gr.g), tinto: gr.k === 'vernice' || gr.k === 'veste' }));
 const tp = {}, V = new THREE.Vector3(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), SU = new THREE.Vector3(0, 1, 0), ASSE = new THREE.Vector3(1, 0, 0), Q2 = new THREE.Quaternion();
@@ -46,7 +47,7 @@ const sveglia = riga => { riga.on = false; riga.n = 0; };
 
 // st: the player; bots: the rivals; fai: { auto, striscio, nota, fila, polvere, battito } what the game does with a bump, a fall, a finished queue
 export function parataTick(dt, st, bots, corre, fai) {
-  if (!scena) return; { const q = st.s > A - 90 && st.s < B + 15, s = q ? st.s + 15 : BALLO.s, u = q ? 0 : BALLO.u, p = worldAt(s, u), v = q ? 300 : Math.abs(st.s - BALLO.s) < 170 ? 340 : 0; luce.position.set(p.x, roadY(s) + (q ? 9.5 : 8.2), p.z); luce.intensity += (v - luce.intensity) * Math.min(1, dt * 3); }
+  if (!scena) return; if (chiama) { luce.position.set(chiama[0], chiama[1], chiama[2]); luce.intensity += (chiama[3] - luce.intensity) * Math.min(1, dt * 4); chiama = null; } else { const q = st.s > A - 90 && st.s < B + 15, s = q ? st.s + 15 : BALLO.s, u = q ? 0 : BALLO.u, p = worldAt(s, u), v = q ? 300 : Math.abs(st.s - BALLO.s) < 170 ? 340 : 0; luce.position.set(p.x, roadY(s) + (q ? 9.5 : 8.2), p.z); luce.intensity += (v - luce.intensity) * Math.min(1, dt * 3); }
   T += dt; const bt = fai.battito?.(); battitoU.value = bt ?? T * BPS;
   scena.visible = st.s > A - 420 && st.s < B + 60; if (!scena.visible) return; const alto = (st.hopY || 0) + (st.rampY || 0);
   for (const f of file) f.vedi(st.s);

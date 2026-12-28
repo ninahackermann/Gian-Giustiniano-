@@ -178,7 +178,7 @@ export function createMusic(AC, out) {
   const io = {
     prepara(theme) { if (DISCHI[theme]) apri(theme).catch(() => { }); },
     // where the band is, in beats: the dancers follow it
-    battito() { if (!nastro) return null; return nastro.b0 + (AC.currentTime - nastro.t0) * rate * nastro.bpm / 60; },
+    battito() { if (!nastro || AC.state !== 'running') return null; return nastro.b0 + (AC.currentTime - nastro.t0) * rate * nastro.bpm / 60; },
     play(name, theme) {
       if (name === 'race' && DISCHI[theme]) { if (song !== DISCHI[theme]) { togli(); suona(theme); } return; }
       if (name === 'race') { const L = THEMES[theme] || RACE; name = L[Math.random() * L.length | 0]; }

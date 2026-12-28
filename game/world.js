@@ -665,10 +665,12 @@ export const foamMat = new THREE.ShaderMaterial({
 foamMat.uniforms.uTime = waterU.uTime;
 
 // ---------- sky, sun, clouds ----------
-export const skyU = { uSun: { value: V3() }, uHz: { value: new THREE.Color() }, uZn: { value: new THREE.Color() }, uSunCol: { value: new THREE.Color() }, uCl: { value: 0 }, uClA: { value: new THREE.Color() }, uClB: { value: new THREE.Color() }, uT: swayU.uTime, uCv: { value: 0.42 }, uAu: { value: 0 }, uTr: { value: 0 } };
+export const skyU = { uSun: { value: V3() }, uHz: { value: new THREE.Color() }, uZn: { value: new THREE.Color() }, uSunCol: { value: new THREE.Color() }, uCl: { value: 0 }, uClA: { value: new THREE.Color() }, uClB: { value: new THREE.Color() }, uT: swayU.uTime, uCv: { value: 0.42 }, uAu: { value: 0 }, uTr: { value: 0 }, uNo: { value: 0 } };
 const skyMat = new THREE.ShaderMaterial({ uniforms: skyU, side: THREE.BackSide, depthWrite: false, fog: false, toneMapped: false,
   vertexShader: `varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix*modelViewMatrix*vec4(position,1.); gl_Position = p.xyww; }`,
-  fragmentShader: `uniform vec3 uSun, uHz, uZn, uSunCol, uClA, uClB; uniform float uCl, uT, uCv, uAu, uTr; varying vec3 vD;
+  fragmentShader: `uniform vec3 uSun, uHz, uZn, uSunCol, uClA, uClB; uniform float uCl, uT, uCv, uAu, uTr, uNo; varying vec3 vD;
+  vec3 h3(vec3 p){ p=fract(p*vec3(.1031,.1030,.0973)); p+=dot(p,p.yxz+33.33); return fract((p.xxy+p.yxx)*p.zyx); }
+  float stelle(vec3 d,float k,float r,float q){ vec3 p=d*k,g=floor(p),h=h3(g); if(h.x*7.31-floor(h.x*7.31)>q) return 0.; float l=length(p-g-.2-h*.6); return smoothstep(r,0.,l)*(.65+.35*sin(uT*(2.+3.*h.y)+h.z*40.)); }
   float hs(vec2 p){ p=fract(p*vec2(.1031,.1030)); p+=dot(p,p.yx+33.33); return fract((p.x+p.y)*p.x*7.31+p.y*3.17); } float vs(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+vec2(1,1)),f.x),f.y); }
   void main(){ vec3 d = normalize(vD); float t = max(d.y, 0.); vec3 c = mix(uHz, uZn, pow(t, .45));
    if (uTr > 0.) { // the Roman sunset: a band of fire along the horizon that fades through coral and rose, warmer around the sun
@@ -681,6 +683,10 @@ const skyMat = new THREE.ShaderMaterial({ uniforms: skyU, side: THREE.BackSide, 
      float f=vs(q*.85)*.52+vs(q*1.9+7.)*.25; float e=vs(q*4.3+w*2.)*.5+vs(q*9.1+4.)*.28+vs(q*19.)*.15+vs(q*41.)*.08; float m=f+(e-.5)*.42*(1.-.55*smoothstep(.45,.75,f)); float k=smoothstep(uCv,uCv+.17,m)*smoothstep(0.,.06,d.y)*uCl;
      vec2 sd=normalize(uSun.xz+.001)*.10; float f2=vs((q+sd)*.85)*.52+vs((q+sd)*1.9+7.)*.25; float lit=clamp(.62+(f-f2)*3.6-(m-uCv)*.55+(e-.5)*.5,0.,1.)+pow(s,8.)*.35;
      c=mix(c,mix(uClA,uClB,clamp(lit,0.,1.1)),k*.94); }
+   if (uNo > 0. && d.y > -.03) { // the night of the dream: a deep sky, the river of the galaxy, stars of every size
+     vec3 ax=vec3(.46,.62,-.636),e1=normalize(cross(ax,vec3(0.,1.,0.))),e2=cross(ax,e1); float q=dot(d,ax); vec2 w=vec2(atan(dot(d,e1),dot(d,e2))*3.2,q*5.); float n1=vs(w*1.3+2.)*.55+vs(w*3.1+7.)*.30+vs(w*7.7)*.15, n2=vs(w*2.2+19.)*.6+vs(w*5.7+3.)*.4, b=exp(-pow(q*2.9+(n1-.5)*.7,2.)*2.);
+     vec3 v=mix(vec3(.115,.075,.27),vec3(.010,.012,.055),pow(t,.5)); v+=mix(vec3(.10,.09,.30),vec3(.62,.36,.60),n1)*b*(.35+.75*n1)*(1.-.8*smoothstep(.45,.72,n2)*b)*.85; float a=smoothstep(-.02,.10,d.y);
+     v+=(stelle(d,58.,.13,.34)*vec3(1.,.96,.88)*1.25+stelle(d,104.,.15,.30+.3*b)*vec3(.82,.90,1.)*.85+stelle(d,190.,.21,.30+.45*b)*vec3(.86,.88,1.)*.55)*a; c=mix(c,v,uNo); }
    if (uAu > 0. && d.y > .02) { // northern lights
      vec2 q=d.xz/(d.y+.25); float acc=0.; vec3 au=vec3(0.); for(int i=0;i<3;i++){ float fi=float(i); float ln=q.x*1.1+sin(q.y*1.3+uT*.12+fi*2.1)*.55+(vs(q*1.6+uT*.05+fi*9.)-.5)*1.1+fi*.75-.9; float band=exp(-ln*ln*22.); float ray=.45+.75*vs(vec2(q.y*13.+fi*5.+uT*.25,ln*3.)); au+=band*ray*mix(vec3(.10,1.,.52),vec3(.55,.25,1.),clamp(d.y*1.3+fi*.16-.1,0.,1.)); }
      c+=au*uAu*smoothstep(.04,.22,d.y)*smoothstep(1.,.6,d.y)*.85; }
@@ -771,17 +777,20 @@ const mixP = (X, Y, w) => { if (!X.sea && Y.sea) for (const c of ['te', 'de', 's
   const O = {}; for (const c in X) O[c] = X[c].isColor ? X[c].clone().lerp(Y[c], w) : lerp(X[c], Y[c], w); if (X.sea !== Y.sea) O.fy = lerp(X.sea ? Y.fy : X.fy, -0.4, sstep(0, 0.55, O.sea)); return O; };
 // Gran Tour: which hours of its own day each landscape shows, so that one race goes from the night to the dawn, the noon, the sunset and the night again
 const KR = { citta: [0, 1], faro: [0.05, 0.3], isola: [0, 0.55], vulcano: [0.1, 0.5], deserto: [0.5, 1], neve: [0.52, 1] }; let tS = 0, envS = -1e9; export const setTourS = s => { tS = s; };
+// the starry night of the Jazz course (sogno.js) laid over the evening
+let NOTTE = 0; const NTC = { sH: 0x2c1d5c, sZ: 0x070918, fog: 0x211a48, sg: 0x3a3470, cA: 0x140f30, cB: 0x2c2458, sun: 0xa4b4ff, h: 0x6a6cc4, g: 0x3a2f5c }, NTN = { exp: 1.02, si: 0.85, hi: 0.95, env: 0.55, d: 0.0017, st: 0.8, nc: 1, cv: 0.62 }; for (const c in NTC) NTC[c] = new THREE.Color(NTC[c]); export const setNotte = n => { NOTTE = n; };
 function stradaTime(k) { let O, m = null; if (!GIRO) O = pal(THEME, k); else { const q = tourMix(tS); m = { a: q.a, b: q.b, w: q.w }; const kk = x => lerp(KR[x][0], KR[x][1], x === THEME ? k : x === m.a ? 1 : 0); O = pal(m.a, kk(m.a)); if (m.w > 0) O = mixP(O, pal(m.b, kk(m.b)), m.w); O.az = lerp(44, -44, clamp(tS / 4320, 0, 1));
     aheadFor(m.a, m.b, m.w); horizonFor(m.a, m.b, m.w); }
+  if (NOTTE > 0 && !GIRO) { for (const c in NTC) O[c].lerp(NTC[c], NOTTE); for (const c in NTN) O[c] = lerp(O[c], NTN[c], NOTTE); } skyU.uNo.value = GIRO ? 0 : NOTTE;
   const dg = THREE.MathUtils.degToRad; sunDir.setFromSphericalCoords(1, dg(90 - O.el), dg(O.az)); _sd.setFromSphericalCoords(1, dg(90 - O.elS), dg(O.az)); skyU.uSun.value.copy(_sd); skyU.uHz.value.copy(O.sH); skyU.uZn.value.copy(O.sZ); skyU.uSunCol.value.copy(O.sg); skyU.uCl.value = 1; skyU.uClA.value.copy(O.cA); skyU.uClB.value.copy(O.cB);
   scene.fog.color.copy(O.fog); scene.fog.density = O.d; renderer.toneMappingExposure = O.exp; sun.color.copy(O.sun); sun.intensity = O.si; hemi.color.copy(O.h); hemi.groundColor.copy(O.g); hemi.intensity = O.hi; scene.environmentIntensity = O.env;
   nightLevel(O.nc, O.t); starMat.opacity = O.st; stars.visible = O.st > 0.05; floor.material.color.copy(O.fl); skyU.uCv.value = O.cv; skyU.uAu.value = O.au;
   _ca.copy(hemi.color).multiplyScalar(hemi.intensity * 0.75); _cb.copy(sun.color).multiplyScalar(sun.intensity * 0.33); aheadLight(sunDir, _cb, _ca, _hz.copy(skyU.uHz.value).lerp(scene.fog.color, 0.5), O.n);
   if (O.sea > 0) { waterU.uSun.value.copy(sunDir); const h = skyU.uHz.value, z = skyU.uZn.value; waterU.uHz.value.set(h.r, h.g, h.b); waterU.uZn.value.set(z.r, z.g, z.b); waterU.uSunCol.value.copy(sun.color); waterU.uTeal.value.copy(O.te); waterU.uDeep.value.copy(O.de); waterU.uSh.value.copy(O.sl); waterU.uAmp.value = O.amp; uCau.value = O.cau; waterU.uPkH.value = O.pk; }
   waterU.uAl.value = O.sea >= 1 ? 1 : sstep(0.3, 0.95, O.sea); water.visible = O.sea > 0.3; floor.position.y = floorY = O.fy;
-  if (GIRO ? Math.abs(tS - envS) > (m.w > 0 ? 64 : 240) || envK < 0 : Math.abs(k - envK) > 0.08 || envK < 0 || envRoma !== THEME) { envK = k; envS = tS; envRoma = THEME; envSun.position.copy(sunDir).multiplyScalar(90); envGround.material.color.copy(O.eg); if (envRT) envRT.dispose(); envRT = pmrem.fromScene(skyScene); scene.environment = envRT.texture; } }
+  if (GIRO ? Math.abs(tS - envS) > (m.w > 0 ? 64 : 240) || envK < 0 : NOTTE === 0 && Math.abs(k - envK) > 0.08 || envK < 0 || envRoma !== THEME) { envK = k; envS = tS; envRoma = THEME; envSun.position.copy(sunDir).multiplyScalar(90); envGround.material.color.copy(O.eg); if (envRT) envRT.dispose(); envRT = pmrem.fromScene(skyScene); scene.environment = envRT.texture; } }
 export function applyTimeK(k) {
-  k = Math.min(1, Math.max(0, k)); if (isStrada()) return stradaTime(k); const roma = THEME === 'roma'; skyU.uCl.value = 1; skyU.uCv.value = roma ? 0.405 : 0.43; skyU.uAu.value = 0; skyU.uTr.value = roma ? 0.55 + 0.45 * k : 0; { const e = sstep(0.55, 1, k); if (roma) { lc(0xcf9f92, 0x9c6478, k, skyU.uClA.value); lc(0xffe6c0, 0xffb27a, k, skyU.uClB.value); } else { lc(0xaebccc, 0x9a7088, e, skyU.uClA.value); lc(0xffffff, 0xffcfa8, e, skyU.uClB.value); } }
+  k = Math.min(1, Math.max(0, k)); if (isStrada()) return stradaTime(k); const roma = THEME === 'roma'; skyU.uCl.value = 1; skyU.uCv.value = roma ? 0.405 : 0.43; skyU.uAu.value = 0; skyU.uNo.value = 0; skyU.uTr.value = roma ? 0.55 + 0.45 * k : 0; { const e = sstep(0.55, 1, k); if (roma) { lc(0xcf9f92, 0x9c6478, k, skyU.uClA.value); lc(0xffe6c0, 0xffb27a, k, skyU.uClB.value); } else { lc(0xaebccc, 0x9a7088, e, skyU.uClA.value); lc(0xffffff, 0xffcfa8, e, skyU.uClB.value); } }
   // the coast goes morning -> midday -> sunset; Rome ("Roma romantica") goes from a bright golden afternoon to a rosy evening with the lamps on
   const A = roma ? TIMES[4] : k < 0.5 ? TIMES[3] : TIMES[0], B = roma ? TIMES[5] : k < 0.5 ? TIMES[0] : TIMES[1]; let t = roma ? k : k < 0.5 ? k * 2 : (k - 0.5) * 2; t = t * t * (3 - 2 * t);
   const L = (x, y) => x + (y - x) * t;

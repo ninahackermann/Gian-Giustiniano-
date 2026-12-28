@@ -7,6 +7,7 @@ import { rng, worldAt, pathAt, roadY, heightAt, padK, forma, ensure, BALLO } fro
 import { loadModel, build } from './modelli.js';
 import { V3, C, nightU, timeU, haloMat, points, inst, merge, M4, plainMat, sweep, altrove } from './strade.js';
 
+import { TERRAZZA } from './sogno.js';
 const STR = ['contrabbasso', 'sassofono', 'pianoforte', 'calopsax'], MOD = {}; let chiesto = null, pronto = false;
 const U = { g: { value: null }, n: { value: null } }, vuota = new THREE.DataTexture(new Uint8Array([120, 90, 70, 255]), 1, 1); vuota.needsUpdate = true; U.g.value = U.n.value = vuota;
 const insM = new THREE.MeshBasicMaterial({ toneMapped: false, side: THREE.DoubleSide }), locM = new THREE.MeshStandardMaterial({ roughness: 0.6, emissive: 0xffffff, emissiveIntensity: 0.5 });
@@ -54,6 +55,8 @@ export function* jazzChunk(ci, grp) {
   yield;
   const case_ = [], col = [], neon = new Quadri(), cart = new Quadri(), telai = [], occupato = [], libero = (s, sd, m) => !occupato.some(o => o[1] === sd && Math.abs(o[0] - s) < o[2] + m), solido = (s, u, w, h, d) => (grp.userData.blocks ||= []).push({ s0: s - d / 2, s1: s + d / 2, u0: Math.abs(u) - w / 2, sd: Math.sign(u), top: h });
   const gigante = (id, s, u, k, y, ry) => { const g = build(MOD[id]), p = worldAt(s, u); g.position.set(p.x, y, p.z); g.rotation.y = gira(s) + ry; g.scale.setScalar(k); grp.add(g); };
+  for (const s of [1955, 4066]) if (ci === Math.floor(s / 160)) occupato.push([s, 1, 4], [s, -1, 4]); // the trumpets of banda.js
+  if (ci === Math.floor(TERRAZZA.s / 160)) occupato.push([TERRAZZA.s, Math.sign(TERRAZZA.u), 17]);
   if (pronto) {
     // giant billboards, a little turned towards who is coming; floodlit posters of musicals that exist only here
     if (CART[ci]) { const [sd, n] = CART[ci], s = S0 + 96, u = sd * 33, y = roadY(s) + (sulPonte(s) ? 4 : 7.5), p = worldAt(s, u), a = gira(s) + Math.PI - sd * 0.42, rx = V3(Math.cos(a), 0, -Math.sin(a)), nx = V3(Math.sin(a), 0, Math.cos(a)); occupato.push([s, sd, 15]);

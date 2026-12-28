@@ -1,0 +1,134 @@
+"""Pista Origini, seconda parte: il laboratorio del tempo arrivato dal futuro (portale, galleria, macchinari, Uovo Temporale, professoressa calopsita),
+i granchi blu e l'accampamento della preistoria (mammut, capanna, falo', arco di roccia). Disegni originali.
+Usa gli attrezzi di origini.py e la calopsita di terrazza_jazz.py. blender --background --python laboratorio.py -- cartella [subito]"""
+import sys, os
+W = sys.argv[sys.argv.index('--') + 1]; T0_ = open(W + '/origini.py', encoding='utf-8').read(); exec(T0_[:T0_.index("# ================= I MICROBI")]); fn_ = mat
+_q = next(p for p in (W + '/terrazza_src.py', W + '/terrazza_jazz.py') if os.path.exists(p)); T2_ = open(_q, encoding='utf-8').read(); exec(T2_[T2_.index("piuma, chiaro, giallo"):T2_.index("def lei(")])
+pi = math.pi
+scuro, acciaio, panna, giallov = mat('lab_scuro', (.045, .055, .075), .38, .6), mat('lab_acciaio', (.52, .56, .62), .24, 1), mat('lab_panna', (.74, .78, .82), .35, .1, .4), mat('lab_giallo', (.95, .60, .04), .45, 0, .3)
+ciano, ambra2, verdel, viola, rossol = mat('lab_ciano', (.22, .88, 1), .3, em=4), mat('lab_ambra', (1, .52, .10), .3, em=4), mat('lab_verdel', (.25, 1, .50), .3, em=3), mat('lab_viola', (.62, .30, 1), .3, em=4), mat('lab_rosso', (1, .12, .08), .3, em=3); rame = mat('lab_rame', (.78, .30, .12), .25, 1)
+def fascione(c0, c1, y0, y1, m, chiuso=False): # una fascia a sezione rettangolare fra due curve del piano xz
+    n = len(c0); v = [(x, y, z) for (x, z), (X, Z) in zip(c0, c1) for x, y, z in ((x, y0, z), (x, y1, z), (X, y1, Z), (X, y0, Z))]; f = [(i * 4 + k, i * 4 + (k + 1) % 4, ((i + 1) % n) * 4 + (k + 1) % 4, ((i + 1) % n) * 4 + k) for i in range(n if chiuso else n - 1) for k in range(4)]
+    if not chiuso: f += [(3, 2, 1, 0), tuple((n - 1) * 4 + k for k in range(4))]
+    return ogg(mesh(v, f), m, False)
+def volta(d, n=48, t0=0, t1=pi): # la sagoma della galleria, rientrata di d metri
+    o = []
+    for i in range(n + 1): t = t0 + (t1 - t0) * i / n; c, s = cos(t), max(0, sin(t)); x, z = 22.2 * math.copysign(abs(c) ** .74, c), 17 * s ** .74; q = V((x / 22.2 ** 2, z / 17 ** 2)); q = q.normalized() if q.length else V((1, 0)); o.append((x - q.x * d, max(0, z - q.y * d)))
+    return o
+def giro(r, cz=1.5, a0=0, a1=TAU, n=72): return [(r * cos(a0 + (a1 - a0) * i / n), cz + r * sin(a0 + (a1 - a0) * i / n)) for i in range(n + (0 if abs(a1 - a0 - TAU) < 1e-6 else 1))]
+def anello(r0, r1, y0, y1, m, cz=1.5, n=72): return fascione(giro(r0, cz, n=n), giro(r1, cz, n=n), y0, y1, m, True)
+def zebra(x0, x1, y, z0, z1, n): box(x0, x1, y - .02, y + .1, z0, z1, giallov, 0); w = (x1 - x0) / n; [ogg(mesh([(x0 + i * w, y - .035, z0), (x0 + (i + .5) * w, y - .035, z0), (min(x1, x0 + (i + 1) * w), y - .035, z1), (x0 + (i + .5) * w, y - .035, z1)], [(0, 1, 2, 3)]), nero, False) for i in range(n)]
+# ================= IL LABORATORIO =================
+nuova('lab_costola', 1500); fascione(volta(0), volta(1.0), -.55, .55, scuro); fascione(volta(.9), volta(1.25), -.42, .42, panna); fascione(volta(1.2), volta(1.36), -.13, .13, ciano); [fascione(volta(.35), volta(.62), y - .09, y + .09, rame) for y in (-.72, .72)]
+for s in (-1, 1): box(*sorted((s * 20.2, s * 22.6)), -1.2, 1.2, 0, 2.3, scuro, .08); box(*sorted((s * 20.1, s * 20.25)), -.8, .8, 1.5, 1.8, ambra2, .03); box(*sorted((s * 20.05, s * 20.22)), -1.0, 1.0, .25, 1.15, giallov, .03)
+nuova('lab_portale', 7500); anello(24.3, 28.6, -1.0, 3.4, scuro); anello(28.4, 28.9, -1.25, -.6, ciano); anello(25.0, 25.35, -1.15, -.8, ambra2)
+for i in range(20): b = box(-1.55, 1.55, -1.7, 3.7, 27.2, 30.4, panna if i % 2 else acciaio, .18); piega(b, 'Y', i * 18 + 9, (0, 0, 1.5)); b = box(-.7, .7, -1.85, -1.6, 28.3, 29.5, ciano if i % 2 else ambra2, .05); piega(b, 'Y', i * 18 + 9, (0, 0, 1.5))
+A_ = [anello(22.7, 24.2, -1.9, -.9, acciaio)]
+for i in range(24): A_.append(piega(box(-.55, .55, -2.2, -1.7, 24.1, 25.5, ciano if i % 3 else viola, .06), 'Y', i * 15, (0, 0, 1.5))); A_.append(piega(box(-1.1, 1.1, -2.0, -1.0, 24.0, 24.5, scuro, .05), 'Y', i * 15 + 7.5, (0, 0, 1.5)))
+perno('anello', (0, 0, 1.5), A_)
+for s in (-1, 1):
+    X = lambda a, b: sorted((s * a, s * b)); box(*X(30.4, 35.0), -2.4, 3.8, -8, 23, scuro, .2); box(*X(31.2, 34.2), -2.7, -2.3, 1, 21.5, panna, .1); [box(*X(31.6, 33.8), -2.95, -2.6, z, z + .7, ambra2 if k % 3 == 0 else ciano, .05) for k, z in enumerate((4, 6.4, 8.8, 11.2, 13.6, 16.0, 18.4))]; zebra(*X(30.4, 35.0), -2.45, -.5, 2.4, 6)
+    tubo([(s * 32.7, .6, 23), (s * 32.7, .6, 28)], [.8, .55], rame, 14); [disco((s * 32.7, .6, 23.6 + k * .62), 1.05, .16, acciaio, 'z', 18) for k in range(7)]; tubo([(s * 32.7 + 1.7 * cos(a), .6 + 1.7 * sin(a), 28.4) for a in [i / 20 * TAU for i in range(20)]], .55, acciaio, 10, True); palla((s * 32.7, .6, 29.3), (.95,) * 3, viola, 18)
+    box(*X(35, 52), .4, 3.2, -10, 15, panna, .2); [box(*X(36.4 + k * 3.2, 37.0 + k * 3.2), -.1, .6, -10, 15.4, acciaio, .08) for k in range(5)]; box(*X(35, 52), .1, .5, 11.6, 12.2, ciano, .05); [box(*X(37.6 + k * 3.2, 39.2 + k * 3.2), .2, .6, 5.5, 9.5, vetro, .05) for k in range(4)]; [tubo(curva([(s * 35, -.4, z), (s * 40, -.7, z + .3), (s * 45, -.6, z - .2), (s * 52, -.4, z)], 6), .28, rame if z > 2.5 else acciaio, 10) for z in (2.0, 3.1)]
+box(-15, 15, -1.6, 1.2, 30.6, 36.4, scuro, .25); box(-15.3, 15.3, -1.75, 1.3, 30.3, 30.7, ambra2, .05); box(-15.3, 15.3, -1.75, 1.3, 36.3, 36.7, ambra2, .05); [tubo([(x, .2, 27.5), (x, .2, 31)], .35, acciaio, 10) for x in (-9, 9)]
+nuova('lab_bobina', 2200); disco((0, 0, .45), 1.7, .9, scuro, 'z', 26); disco((0, 0, .95), 1.45, .14, giallov, 'z', 26); tubo([(1.35 * cos(i / 14 * TAU), 1.35 * sin(i / 14 * TAU), 1.15 + i * .018) for i in range(57)], .085, rame, 6); tubo([(0, 0, 1), (0, 0, 6.6)], .62, rame, 22); [disco((0, 0, 1.6 + i * .52), .70, .09, scuro, 'z', 22) for i in range(10)]; disco((0, 0, 6.7), 1.0, .2, scuro, 'z', 22); tubo([(1.35 * cos(a), 1.35 * sin(a), 7.25) for a in [i / 26 * TAU for i in range(26)]], .55, acciaio, 12, True); disco((0, 0, 7.25), 1.2, .4, acciaio, 'z', 20); palla((0, 0, 8.05), (.5,) * 3, ciano, 16)
+nuova('lab_vasca', 1900); disco((0, 0, .5), 2.0, 1.0, scuro, 'z', 28); disco((0, 0, 1.02), 1.82, .14, verdel, 'z', 28); tubo([(0, 0, 1.0), (0, 0, 6.2)], 1.62, velo('lab_liquido', (.30, .95, .72), .22, .05, .15), 28); disco((0, 0, 6.5), 1.95, .8, scuro, 'z', 28); disco((0, 0, 6.12), 1.80, .10, verdel, 'z', 28); [tubo(curva([(.8 * cos(a), .8 * sin(a), 6.8), (1.0 * cos(a), 1.0 * sin(a), 7.8), (2.1 * cos(a), 2.1 * sin(a), 7.9), (2.3 * cos(a), 2.3 * sin(a), 6.0), (2.2 * cos(a), 2.2 * sin(a), .6)], 5), .13, rame, 7) for a in (1.1, 2.0)]; [palla((R.uniform(-1, 1), R.uniform(-1, 1), R.uniform(1.4, 5.8)), (R.uniform(.05, .13),) * 3, mat('lab_bolla', (.75, 1, .92), .1, em=.6), 8) for _ in range(16)]; box(-.7, .7, -2.12, -1.8, .25, .75, panna, .04); [box(-.55 + i * .3, -.38 + i * .3, -2.16, -2.08, .4, .58, (rossol, verdel, ambra2, ciano)[i], .02) for i in range(4)]
+nuova('lab_banco', 1500); sagoma([(-3.2, 0), (3.2, 0), (3.0, 1.9), (-3.0, 1.9)], -.7, 1.4, scuro, .08); ogg(mesh([(-3.1, -1.3, 1.75), (3.1, -1.3, 1.75), (3.1, .4, 2.35), (-3.1, .4, 2.35), (-3.1, -1.3, 1.5), (3.1, -1.3, 1.5), (3.1, .4, 1.5), (-3.1, .4, 1.5)], [(0, 1, 2, 3), (4, 5, 1, 0), (7, 6, 5, 4), (1, 5, 6, 2), (4, 0, 3, 7)]), panna, False, .05); box(-3.0, 3.0, -.75, -.68, .3, .5, ciano, .02)
+for i in range(16):
+    for j in range(3): y = -1.05 + j * .42; box(-2.8 + i * .36, -2.58 + i * .36, y - .10, y + .10, 1.86 + (y + 1.3) * .353, 1.94 + (y + 1.3) * .353, (ambra2, ciano, verdel, rossol, panna, panna, scuro)[(i * 5 + j * 3) % 7], .02)
+for x, g in ((-2.1, -14), (0, 0), (2.1, 14)): piega(box(x - 1.02, x + 1.02, .75, .95, 2.75, 4.35, scuro, .06), 'Z', -g, (x, .8, 0)); tubo([(x, .9, 2.2), (x, .9, 2.9)], .1, acciaio, 8)
+nuova('lab_rack', 1700); box(-1.9, 1.9, -.7, .9, 0, 7.4, scuro, .10); box(-1.75, 1.75, -.78, -.66, .3, 7.1, mat('lab_nero2', (.018, .022, .032), .3, .3), .03)
+for j in range(11):
+    z = .55 + j * .59; box(-1.6, 1.6, -.84, -.74, z, z + .44, panna if j % 4 == 1 else scuro, .02); [box(-1.45 + i * .29, -1.30 + i * .29, -.89, -.82, z + .15, z + .29, R.choice((ciano, ciano, verdel, ambra2, rossol)), .01) for i in range(11) if R.random() < .62]
+nuova('lab_braccio', 2000); disco((0, 0, .35), 1.7, .7, scuro, 'z', 26); disco((0, 0, .75), 1.35, .14, giallov, 'z', 26); g = (0, -2.3, 6.6); L = [disco((0, 0, 1.2), 1.0, .8, giallov, 'z', 22), disco((0, 0, 2.1), .75, 1.5, giallov, 'x', 22), tubo([(0, 0, 2.1), g], [.52, .40], giallov, 14), disco(g, .58, 1.2, scuro, 'x', 20), tubo([g, (0, -5.6, 5.3)], [.38, .26], giallov, 14), disco((0, -5.6, 5.3), .36, .8, scuro, 'x', 18), tubo([(0, -5.6, 5.3), (0, -5.75, 4.4)], .18, acciaio, 10), tubo(curva([(.35, .1, 1.5), (.75, -.6, 3.6), (.5, -2.2, 7.3), (.3, -4, 6.6), (.2, -5.4, 5.6)], 5), .09, nero, 7)]
+L += [tubo(curva([(0, -5.75, 4.45), (s * .42, -5.75, 4.1), (s * .30, -5.75, 3.4)], 4), .08, acciaio, 7) for s in (-1, 1)] + [tubo([(0, -5.75, z) for z in (2.5, 2.7, 3.1, 3.4, 3.9)], [.42, .52, .36, .16, .16], velo('lab_fiala', (.55, .9, 1), .35, .05), 16), tubo([(0, -5.75, z) for z in (2.53, 2.7, 3.0)], [.36, .46, .35], viola, 14)]; perno('torre', (0, 0, .8), L)
+nuova('lab_orologio', 1500); tubo([(2.6 * cos(a), 0, 2.6 * sin(a)) for a in [i / 40 * TAU for i in range(40)]], .26, ottone, 10, True); disco((0, .06, 0), 2.55, .2, bianco, 'y', 40)
+for i in range(12): a = i * 30; piega(box(-.09 if i % 3 else -.15, .09 if i % 3 else .15, -.12, -.03, 1.75 if i % 3 else 1.55, 2.25, nero, 0), 'Y', a)
+perno('ore', (0, -.14, 0), [box(-.12, .12, -.20, -.13, -.3, 1.25, nero, .02)]); perno('minuti', (0, -.22, 0), [box(-.07, .07, -.28, -.21, -.4, 2.05, rosso, .02), disco((0, -.26, 0), .2, .12, ottone, 'y', 16)])
+nuova('lab_uovo', 6500); prof = [(-2.7, .15), (-2.55, .75), (-2.1, 1.35), (-1.4, 1.85), (-.6, 2.12), (.3, 2.12), (1.2, 1.85), (2.0, 1.40), (2.7, .82), (3.05, .35), (3.2, .05)]
+lati = mat('lab_inox', (.66, .68, .72), .20, 1); tubo([(0, 0, z) for z, _ in prof[:6]], [r for _, r in prof[:6]], lati, 32); tubo([(0, 0, z) for z, _ in prof[5:]], [r * .985 for _, r in prof[5:]], velo('lab_cupola', (.45, .85, 1), .28, .04), 32); [tubo([(r * cos(a), r * sin(a), z) for a in [i / 36 * TAU for i in range(36)]], w, m, 8, True) for z, r, w, m in ((.3, 2.14, .13, ottone), (-.6, 2.14, .06, ciano), (-1.4, 1.88, .05, scuro), (-2.1, 1.39, .09, ambra2))]
+disco((0, 0, .22), 1.9, .1, scuro, 'z', 28); box(-.5, .5, -.1, .9, .3, .75, rosso, .1); box(-.5, .5, .7, 1.0, .6, 1.9, rosso, .1); box(-.8, .8, -1.45, -1.0, .3, 1.0, scuro, .06); [box(-.7 + i * .29, -.5 + i * .29, -1.0, -.93, .6, .85, (ambra2, verdel, ciano, rossol, viola)[i], .02) for i in range(5)]; [tubo([(1.0 * cos(a), 1.0 * sin(a), -2.75), (1.25 * cos(a), 1.25 * sin(a), -3.3)], [.30, .42], scuro, 12) for a in (.8, 2.35, 3.9, 5.5)]; [palla((1.25 * cos(a), 1.25 * sin(a), -3.32), (.36, .36, .16), viola, 12) for a in (.8, 2.35, 3.9, 5.5)]
+[tubo(curva([(0, .0 + i * .12, 3.1), (0, .25 + i * .30, 4.0 - i * .1), (0, .9 + i * .55, 4.7 - i * .35)], 6), [.06, .10, .13, .14, .14, .13, .12, .10, .08, .06, .04, .02, .01], giallo, 8) for i in range(4)]
+for s in (-1, 1):
+    palla((s * 1.86, -.85, -.35), (.34, .34, .34), ambra2, 14)
+    for i in range(4): a = math.radians(8 - i * 17); q = 1.9 - i * .25; tubo(curva([(s * 2.0, .5, -.1 - i * .25), (s * (2.0 + q * .55 * cos(a)), .9, -.1 - i * .25 + q * .6 * sin(a) + .3), (s * (2.0 + q * cos(a)), 1.5, -.1 - i * .25 + q * sin(a) + .2)], 6), [.10, .17, .22, .25, .26, .26, .25, .23, .20, .16, .11, .06, .02], lati, 8)
+for n, r, m, k in (('giro_a', 4.6, ciano, 12), ('giro_b', 5.5, viola, 16)): perno(n, (0, 0, 0), [tubo([(r * cos(a), 0, r * sin(a)) for a in [i / 56 * TAU for i in range(56)]], .15, acciaio, 8, True)] + [palla((r * cos(i / k * TAU), 0, r * sin(i / k * TAU)), (.27,) * 3, m, 10) for i in range(k)])
+def camice(ciuffo): # camice bianco, occhialoni sulla fronte, penne nel taschino, ciuffo spettinato
+    ca = mat('lab_camice', (.90, .92, .95), .7); tubo([(0, 0, z) for z in (.50, .70, .95, 1.18, 1.34)], [.49, .475, .455, .41, .33], ca, 30); [tubo([(s * .05, -.505 + .02, .52), (s * .045, -.47, .95), (s * .10, -.40, 1.24)], [.014, .014, .014], scuro, 5) for s in (-1, 1)]
+    for s in (-1, 1): sagoma([(s * .04, 1.05), (s * .20, 1.36), (s * .07, 1.38)][::s], -.445, -.40, ca, .01); box(*sorted((s * .14, s * .34)), -.485, -.44, .62, .76, mat('lab_tasca', (.80, .83, .88), .7), .01)
+    [box(.17 + i * .045, .195 + i * .045, -.475, -.445, 1.02, 1.17, (rosso, verde, ambra2)[i], .004) for i in range(3)]; box(.14, .31, -.468, -.43, .95, 1.10, mat('lab_tasca', (.80, .83, .88), .7), .008); [palla((0, -.49 + i * .012, .62 + i * .13), (.018, .012, .018), nero, 7) for i in range(4)]
+    tubo([(.318 * cos(a), -.02 + .308 * sin(a), 1.82) for a in [i / 28 * TAU for i in range(28)]], .028, nero, 6, True)
+    for s in (-1, 1): disco((s * .125, -.30, 1.845), .105, .10, ottone, 'y', 18); disco((s * .125, -.335, 1.845), .083, .06, mat('lab_lente', (1, .45, .10), .08, 0, .9, .35), 'y', 16)
+    for o, (a, b) in zip(ciuffo, ((-22, 10), (18, 4), (-8, -12), (30, -18), (-34, -6))): piega(o, 'Y', a, (0, .08, 1.88)); piega(o, 'X', b, (0, .08, 1.88))
+calopsita('lab_prof', piuma, chiaro, camice)
+nuova('lab_robot', 1500); palla((0, 0, 1.5), (.62, .55, .72), panna, 24); palla((0, -.16, 1.72), (.47, .45, .36), scuro, 22); [palla((s * .18, -.585, 1.76), (.075, .04, .11), ciano, 12) for s in (-1, 1)]; tubo(curva([(-.12, -.60, 1.55), (0, -.615, 1.51), (.12, -.60, 1.55)], 4), .018, ciano, 5); tubo([(0, 0, 2.15), (0, 0, 2.55)], .025, acciaio, 6); palla((0, 0, 2.6), (.08,) * 3, ambra2, 10); tubo([(.40 * cos(a), .40 * sin(a), .86) for a in [i / 20 * TAU for i in range(20)]], .07, ciano, 6, True); [palla((s * .78, -.05, 1.45), (.12, .13, .30), panna, 12) for s in (-1, 1)]; [palla((s * .8, -.12, 1.10), (.10,) * 3, scuro, 10) for s in (-1, 1)]
+# ================= I GRANCHI BLU =================
+nuova('granchio', 2600); gu, gd, gb, ro, bg = mat('gr_blu', (.05, .22, .62), .4), mat('gr_dorso', (.13, .26, .30), .5), mat('gr_azz', (.18, .50, .92), .35), mat('gr_punta', (.92, .20, .08), .4), mat('gr_pancia', (.82, .84, .80), .5)
+L = [palla((0, 0, .62), (1.0, .60, .28), gd, 24), palla((0, .02, .52), (.88, .54, .24), bg, 20)]
+for s in (-1, 1): L += [tubo([(s * .80, .02, .62), (s * 1.42, .06, .66)], [.20, .015], gd, 10)] + [tubo([(s * (.30 + i * .17), -.50 + i * i * .025, .60), (s * (.33 + i * .185), -.68 + i * i * .035, .62)], [.075, .01], gd, 7) for i in range(4)]
+fondi(L, .035, manto(.75, 1.25, .35, 3), 2, pitt('gr_guscio', .32, .7))
+for s in (-1, 1):
+    tubo([(s * .20, -.50, .70), (s * .24, -.62, .92)], .045, gb, 8); palla((s * .245, -.63, .98), (.085, .085, .10), nero, 12); palla((s * .265, -.70, 1.02), (.022,) * 3, luce_, 6)
+    for i, y in enumerate((-.12, .12, .34)): tubo(curva([(s * .75, y, .52), (s * (1.25 + .06 * i), y + .10 + i * .10, .78), (s * (1.62 - .05 * i), y + .20 + i * .22, .02)], 5), [.10, .095, .09, .085, .08, .07, .06, .05, .04, .03, .012], gb, 8)
+    tubo(curva([(s * .62, .44, .52), (s * 1.0, .78, .72), (s * 1.22, 1.10, .62)], 4), [.09, .085, .08, .07, .065, .06, .055, .05, .045], gb, 8); palla((s * 1.30, 1.24, .60), (.15, .24, .05), gu, 12)
+    perno('chela_s' if s > 0 else 'chela_d', (s * .70, -.38, .60), [tubo(curva([(s * .70, -.38, .60), (s * 1.18, -.62, .72), (s * 1.16, -1.00, .92)], 4), [.12, .13, .14, .14, .13, .13, .14, .15, .15], gb, 10), palla((s * 1.12, -1.22, 1.02), (.19, .32, .20), gb, 14), palla((s * 1.12, -1.18, .93), (.15, .26, .13), bg, 12), tubo(curva([(s * 1.17, -1.42, 1.08), (s * 1.20, -1.72, 1.14), (s * 1.08, -1.98, 1.06)], 4), [.10, .095, .09, .08, .07, .055, .04, .025, .01], ro, 8), tubo(curva([(s * 1.08, -1.40, .94), (s * 1.06, -1.70, .90), (s * 1.06, -1.94, .98)], 4), [.085, .08, .075, .07, .06, .045, .03, .02, .01], ro, 8)])
+tubo(curva([(-.12, -.60, .58), (0, -.64, .54), (.12, -.60, .58)], 3), .02, nero, 5)
+# ================= LA PREISTORIA =================
+nuova('mammut', 6500); mm, mc, mv = mat('mam', (.20, .095, .045), .95), mat('mam_c', (.34, .18, .09), .95), mat('avorio', (.88, .80, .64), .35, 0, .5)
+fp = lambda p, n, c: c * (1 + .35 * nz((p.x * 7, p.y * 7, p.z * 1.3), 1) + .22 * nz((p.x * 16, p.y * 16, p.z * 2.2), 1)) * (.72 + .5 * max(0, n.z))
+L = [palla((0, .1, 2.25), (.98, 1.65, 1.05), mm, 26), palla((0, -.85, 2.75), (.85, .95, .90), mm, 22), palla((0, 1.35, 2.05), (.75, .70, .85), mm, 18), palla((0, -1.85, 3.05), (.62, .62, .78), mm, 22), palla((0, -1.80, 3.72), (.40, .38, .36), mc, 16), palla((0, -2.15, 2.72), (.42, .40, .45), mm, 16)]
+for s in (-1, 1): L += [tubo(curva([(s * .52, y, 2.1), (s * .60, y - .05, 1.1), (s * .60, y, .18)], 4), [.46, .45, .43, .41, .38, .36, .35, .36, .38], mm, 14) for y in (-1.0, 1.15)] + [palla((s * .68, -1.55, 3.05), (.10, .30, .34), mc, 14)] + [tubo(curva([(s * (.70 + .1 * sin(i)), -.9 + i * .28, 1.75), (s * (.86 + .05 * cos(i * 2)), -.9 + i * .28, 1.25), (s * .72, -.88 + i * .28, .80 + .1 * sin(i * 3))], 3), [.20, .20, .19, .16, .12, .08, .03], mc, 7) for i in range(9)]
+fondi(L, .062, fp, 2); [occhio((s * .47, -2.28, 3.10), .062, bruno, (s, -.7, 0)) for s in (-1, 1)]; [palla((s * .60 + d * .16, y - .36, .13), (.09, .07, .10), osso, 7) for s in (-1, 1) for y in (-1.0, 1.15) for d in (-1, 0, 1)]
+[tubo(curva([(s * .30, -2.25, 2.62), (s * .55, -2.85, 1.85), (s * .95, -3.75, 1.55), (s * .95, -4.45, 2.15), (s * .45, -4.65, 2.95)], 6), [.155 * (1 - i / 25) ** .7 + .015 for i in range(25)], mv, 12) for s in (-1, 1)]; perno('proboscide', (0, -2.40, 2.75), [fondi([tubo(curva([(0, -2.30, 2.85), (0, -2.75, 2.15), (0, -2.85, 1.25), (0, -3.05, .62), (0, -3.42, .60)], 5), [.33 - .0115 * i for i in range(21)], mm, 14)], .05, fp, 2)])
+nuova('capanna', 8500); n, m_ = 84, 30; pali = 9; ossa_, avor = pitt('osso_vero', .55), pitt('avorio_vero', .38, .25); semi_ = [V((cos(a) * cos(b), sin(a) * cos(b), sin(b))) for a, b in [(R.uniform(0, TAU), R.uniform(.05, 1.3)) for _ in range(26)]]; TIN = [V(c) for c in ((.30, .17, .085), (.42, .27, .14), (.22, .12, .06), (.52, .37, .22), (.36, .24, .15), (.27, .19, .13))]
+def pelle(a, t): # tesa sui pali, cadente fra l'uno e l'altro, con pieghe e bordi delle pelli in rilievo
+    d = V((cos(a) * cos(t), sin(a) * cos(t), sin(t))); D = sorted(((d - q).length + .05 * nz(d, 6), i) for i, q in enumerate(semi_)); bordo = D[1][0] - D[0][0]; tesa = abs(sin(a * pali / 2)); r = 3.1 * (1 - .085 * tesa ** .7 * cos(t) ** .5) + .10 * nz(d, 2.2) + .05 * nz((a * 7, t * 2, 0), 1) * cos(t) + (.055 if bordo < .035 else 0) + .05 * (D[0][1] % 3)
+    return V((r * cos(t) * cos(a), r * cos(t) * sin(a), 3.25 * sin(t) ** .86 + .05 * nz(d, 3))), D[0][1], bordo, tesa
+v, C = [], []
+for j in range(m_ + 1):
+    for i in range(n): a, t_ = i / n * TAU, j / m_ * pi / 2 * .955; q, k, b, te = pelle(a, t_); c = TIN[k % 6] * (1 + .35 * nz(q, 2.5) + .22 * nz(q, 9) - .22 * te) * (.62 + .38 * min(1, j / 7)); c = c * .38 if b < .022 else c; v.append(q); C.append((*[max(.01, min(1, x)) for x in c], 1))
+porta = lambda i, j: j < 15 and abs((i + .5) / n * TAU - 1.5 * pi) < .37 * (1 - .35 * (j / 15) ** 2)
+o = ogg(mesh(v, [(j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i) for j in range(m_) for i in range(n) if not porta(i, j)]), pitt('pelle_capanna', .88)); a = o.data.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT'); a.data.foreach_set('color', [x for c in C for x in c]); q = o.modifiers.new('s', 'SOLIDIFY'); q.thickness = .06
+def tinta_(o, c, f=9, k=.30): a = o.data.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT'); a.data.foreach_set('color', [x for q in o.data.vertices for x in (*[max(.02, min(1, y * (1 + k * nz(q.co, f) + .16 * nz(q.co, f * 3)))) for y in c], 1)]); return o
+OS, AV = (.60, .50, .35), (.66, .54, .36); palla((0, 0, .015), (2.6, 2.6, .015), nero, 24)
+def osso_(P, r): # un osso lungo: sottile al centro, teste nodose
+    C = curva(P, 6); k = len(C) - 1; tinta_(tubo(C, [r * (.72 + .55 * abs(2 * i / k - 1) ** 4 + .06 * sin(i * 1.7)) for i in range(k + 1)], ossa_, 10), OS); [tinta_(palla(V(p) + V(d) * r * .55, (r * 1.02, r * 1.02, r * .9), ossa_, 9), OS) for p in (P[0], P[-1]) for d in ((1, .3, 0), (-1, -.3, .1))]
+for i in range(26): # mandibole e femori accatastati alla base
+    a = i / 26 * TAU + .1
+    if abs(math.atan2(sin(a + pi / 2), cos(a + pi / 2))) < .50: continue
+    r = 3.30 + R.uniform(0, .22); P = lambda da, z, dr=0: ((r + dr) * cos(a + da), (r + dr) * sin(a + da), z)
+    if i % 2: tinta_(tubo(curva([P(-.13, .06), P(-.11, .30, .12), P(-.05, .55, .10), P(0, .62, .14), P(.05, .55, .10), P(.11, .30, .12), P(.13, .06)], 4), [.10, .11, .12, .13, .13, .12, .10, .09, .09, .09, .10, .12, .13, .13, .12, .11, .10, .09, .10, .10, .11, .11, .10, .10, .09], ossa_, 9), OS)
+    else: osso_([P(-.16, .10 + R.uniform(0, .15), .1), P(0, .22, .22), P(.17, .14 + R.uniform(0, .2), .1)], R.uniform(.075, .10))
+for i in range(pali): # i pali che escono in cima e le corde che stringono le pelli
+    a = (i + .5) / pali * TAU; tinta_(tubo([(.62 * cos(a), .62 * sin(a), 3.02), (-.24 * cos(a + .5), -.24 * sin(a + .5), 4.05 + .22 * sin(i * 4))], [.055, .035], ossa_, 7), (.20, .12, .06))
+corda = mat('corda', (.30, .22, .12), .95)
+for t_, k in ((.42, 1), (.86, 1), (1.22, 1)): P = [pelle(i / 60 * TAU, t_)[0] * 1.012 for i in range(61) if t_ > .8 or abs(math.atan2(sin(i / 60 * TAU + pi / 2), cos(i / 60 * TAU + pi / 2))) > .42]; P = P if t_ > .8 else P[len([1 for i in range(61) if i / 60 * TAU < 1.5 * pi and abs(math.atan2(sin(i / 60 * TAU + pi / 2), cos(i / 60 * TAU + pi / 2))) > .42]):] + P[:len([1 for i in range(61) if i / 60 * TAU < 1.5 * pi and abs(math.atan2(sin(i / 60 * TAU + pi / 2), cos(i / 60 * TAU + pi / 2))) > .42])]; tubo(P, .028, corda, 6)
+for a in [(i + .5) / 15 * TAU for i in range(15)]:
+    if abs(math.atan2(sin(a + pi / 2), cos(a + pi / 2))) < .55: continue
+    osso_([pelle(a, .10)[0] * 1.03, pelle(a + .05, .38)[0] * 1.045, pelle(a + .02, .72 + .1 * sin(a * 5))[0] * 1.03], .062 + .014 * sin(a * 9))
+for s in (-1, 1): # l'ingresso: due zanne incrociate e un cranio sopra
+    C = curva([(s * 1.42, -3.05, 0), (s * 1.62, -3.42, 1.1), (s * 1.25, -3.62, 2.2), (s * .30, -3.62, 2.95), (-s * .55, -3.42, 3.25)], 7); k = len(C) - 1; tinta_(tubo(C, [.20 * (1 - (i / k)) ** .55 + .012 for i in range(k + 1)], avor, 12), AV, 4, .22); tubo([(s * .98 + .02 * cos(i), -3.02 - .03 * sin(i), .1 + i * .14) for i in range(15)], .045, mat('pelo_bordo', (.16, .09, .05), 1), 6)
+fondi([palla((0, -3.50, 3.18), (.34, .30, .30), osso, 16), palla((0, -3.74, 2.98), (.20, .24, .20), osso, 14)], .035, lambda p, n, c: V(OS) * (1 + .3 * nz(p, 8)), 1, ossa_); [palla((s * .15, -3.80, 3.10), (.075, .05, .085), nero, 10) for s in (-1, 1)]
+nuova('falo', 1200); sas = pitt('sasso_f', .9)
+for i in range(11): a = i / 11 * TAU; o = palla((1.05 * cos(a), 1.05 * sin(a), .14), (.24 + .05 * sin(i * 5), .20, .19), sas, 9); k = .16 + .05 * sin(i * 7); at = o.data.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT'); at.data.foreach_set('color', [x for _ in o.data.vertices for x in (k * 1.1, k, k * .9, 1)])
+[tubo([(.75 * cos(a), .75 * sin(a), .10), (-.12 * cos(a), -.12 * sin(a), .72)], [.10, .08], mat('tizzone', (.10, .05, .03), .9), 7) for a in [i / 6 * TAU for i in range(6)]]; palla((0, 0, .12), (.6, .6, .12), mat('brace', (1, .22, .03), .5, em=3), 14)
+[tubo([(.62 * cos(a), .62 * sin(a), .16), (-.20 * cos(a + .3), -.20 * sin(a + .3), .58)], [.085, .06], mat('tizzone_acceso', (.55, .09, .02), .8, em=.9), 7) for a in [i / 5 * TAU + .4 for i in range(5)]]
+nuova('arco_roccia', 5200); rc = mat('rocc', (.55, .36, .20), .95); P = [(-23.5, 0, -3), (-23, .3, 4), (-20.8, 0, 11), (-13.5, -.2, 16.6), (-4.5, 0, 18.6), (5, .3, 18.4), (14, 0, 16.3), (21, -.3, 10.5), (23.2, 0, 4), (23.8, 0, -3)]; C = curva(P, 4); L = [tubo(C, [6.2 - 2.2 * sin(i / (len(C) - 1) * pi) for i in range(len(C))], rc, 16)] + [palla((x, y, z), (r, r * .9, r * .8), rc, 12) for x, y, z, r in ((-27, 1.5, 3, 6), (28, 1, 2, 6.5), (-24, 2, 12, 4.4), (25, 1.5, 11, 4.2), (-8, 1.5, 20.5, 3.6), (9, 1.2, 20.8, 3.2), (-30, 0, -1, 5), (31, 0, -1, 5))]
+o = fondi(L, .62, lambda p, n, c: (V((.60, .40, .23)) * (1 + .22 * sin(p.z * 1.9 + 2.2 * nz(p, .12)) + .25 * nz(p, .5)) if n.z < .62 else V((.40, .40, .20)) * (1 + .3 * nz(p, .4))) * (.8 + .25 * n.z), 1, pitt('roccia_arco', .95))
+for q in o.data.vertices: d = q.normal * (1.0 * nz(q.co, .16) + .5 * nz(q.co, .42) + .22 * abs(nz(q.co, .9))); q.co += d * (.35 if q.co.y < -2.2 and q.co.z > 0 and abs(q.normal.y) > .5 else 1)
+bpy.context.preferences.filepaths.save_version = 0; bpy.ops.wm.save_as_mainfile(filepath=W + '/laboratorio.blend', compress=True); print('RISULTATO modelli', len(TUTTE)); sys.stdout.flush()
+# ---------- provini (si saltano aggiungendo la parola: subito) ----------
+if 'subito' in sys.argv: sys.exit()
+FOTO = dict(lab=('lab_portale lab_costola lab_bobina lab_vasca lab_banco lab_rack lab_braccio lab_orologio lab_uovo lab_prof lab_robot granchio', 6), preistoria=('mammut capanna falo arco_roccia', 4))
+for nome, (ids, per) in FOTO.items():
+    for i, id in enumerate(ids.split()):
+        c_ = bpy.data.collections['modello_ori_' + id]; B = [o.matrix_world @ V(q) for o in c_.objects if o.type == 'MESH' for q in o.bound_box]; mn = V([min(b[j] for b in B) for j in range(3)]); mx = V([max(b[j] for b in B) for j in range(3)]); k = 1.75 / max(mx - mn); ce = (mn + mx) / 2
+        M = Matrix.Translation(((i % per) * 2, 0, -(i // per) * 2.1)) @ Matrix.Scale(k, 4) @ Matrix.Rotation(math.radians(-28 if id not in ('lab_portale', 'lab_costola', 'arco_roccia') else -12), 4, 'Z') @ Matrix.Translation((-ce.x, -ce.y, -mn.z))
+        for o in c_.objects: o.matrix_world = M @ o.matrix_world
+CO = sc.collection; ca = bpy.data.objects.new('c', bpy.data.cameras.new('c')); CO.objects.link(ca); sc.camera = ca; ca.data.type = 'ORTHO'
+s = bpy.data.objects.new('s', bpy.data.lights.new('s', 'SUN')); s.data.energy = 3.2; s.data.angle = .2; s.rotation_euler = (.85, .35, .2); CO.objects.link(s); wo = bpy.data.worlds.new('w'); sc.world = wo; wo.use_nodes = True; wo.node_tree.nodes['Background'].inputs[0].default_value = (.42, .52, .68, 1)
+sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = 24; sc.cycles.use_denoising = True; sc.render.threads_mode = 'FIXED'; sc.render.threads = 6; sc.view_settings.view_transform = 'Standard'
+for nome, (ids, per) in FOTO.items():
+    for c_ in TUTTE: c_.hide_render = c_.name[12:] not in ids.split()
+    r = (len(ids.split()) - 1) // per + 1; sc.render.resolution_x, sc.render.resolution_y = 1560, int(1560 * (r * 2.1 + .2) / (per * 2 + .2)); ca.data.ortho_scale = max(per * 2 + .2, r * 2.1 + .2); ca.rotation_euler = (math.radians(84), 0, 0); ca.location = (per - 1, -40, 4.2 + .95 - (r - 1) * 1.05)
+    sc.render.filepath = W + '/provino_%s.png' % nome; bpy.ops.render.render(write_still=True); print('RISULTATO', nome); sys.stdout.flush()

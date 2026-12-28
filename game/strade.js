@@ -39,13 +39,16 @@ const wildMat = (t, hex) => { const m = new THREE.MeshStandardMaterial({ map: ci
     .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n normal=normalize(mix(normal,vNormal,pud*.93));'); }; m.customProgramCacheKey = () => 'wild' + t; return m; };
 const WILD = { neve: wildMat('neve', new THREE.Color().setRGB(3.0, 2.7, 2.3)), vulcano: wildMat('vulcano', new THREE.Color().setRGB(3.0, 2.62, 2.1)), costa: wildMat('costa', new THREE.Color().setRGB(5.4, 4.9, 4.2)), isola: wildMat('isola', new THREE.Color().setRGB(9.4, 8.3, 6.7)), faro: wildMat('faro', new THREE.Color().setRGB(3.0, 2.7, 2.2)) };
 // where two landscapes of the Gran Tour meet each road has a second version that leaves holes: part 1 goes away, part 2 comes in
-const ROADS = {}; export const stradaRoad = (t, part = 0) => { const m = { citta: wetMat, ...WILD }[t] || dryMat; if (!part) return m; const id = t + part; if (ROADS[id]) return ROADS[id]; const q = m.clone(); q.map = m.map; q.normalMap = m.normalMap;
+// the jazz streets: the same wet asphalt, lighter and a little warm
+const jazzMat = wetMat.clone(); jazzMat.map = wetMat.map; jazzMat.normalMap = wetMat.normalMap; jazzMat.color.setRGB(2.5, 2.35, 2.25);
+const ROADS = {}; export const stradaRoad = (t, part = 0) => { const m = { citta: wetMat, jazz: jazzMat, ...WILD }[t] || dryMat; if (!part) return m; const id = t + part; if (ROADS[id]) return ROADS[id]; const q = m.clone(); q.map = m.map; q.normalMap = m.normalMap;
   q.onBeforeCompile = sh => { m.onBeforeCompile(sh); sh.vertexShader = 'attribute float tk; varying float vTk; varying vec2 vRu;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n vTk = tk; vRu = vec2(uv.y*16., (0.5-uv.x)*${(2 * RWS).toFixed(2)});`);
     const nz = sh.fragmentShader.includes('float vn(') ? '' : NOISE; sh.fragmentShader = 'varying float vTk; varying vec2 vRu;\n' + nz + sh.fragmentShader.replace('#include <map_fragment>', `{ float q=vn(vRu*vec2(.05,.11)+3.)*.55+vn(vRu*vec2(.21,.34))*.3+vn(vRu*1.7)*.15; bool nw=q<vTk*1.24-.12; if(${part === 1 ? 'nw' : '!nw'}) discard; }\n#include <map_fragment>`); };
   q.customProgramCacheKey = () => 'giro' + id; return ROADS[id] = q; };
 export const dryMat = new THREE.MeshStandardMaterial({ map: sunTex, normalMap: normalFrom(sunTex, 2.4), roughness: 0.88, metalness: 0 });
 // Wet road at night. Instead of dozens of real lights, each pixel follows its own reflected ray up to the row of street lamps
 // and across to the neon fronts: that gives the long bright streaks, and works at the cost of one light.
+jazzMat.onBeforeCompile = sh => wetMat.onBeforeCompile(sh);
 wetMat.onBeforeCompile = sh => { Object.assign(sh.uniforms, { uN: nightU, uCarP: carU });
   sh.vertexShader = 'attribute float rh; varying float vH; varying vec2 vSU; varying vec3 vWp;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n vH = rh; vSU = vec2(uv.y*16., (0.5-uv.x)*${(2 * RWS).toFixed(2)}); vWp = (modelMatrix*vec4(position,1.)).xyz;`);
   sh.fragmentShader = 'uniform float uN; uniform vec3 uCarP; varying float vH; varying vec2 vSU; varying vec3 vWp;\n' + NOISE + sh.fragmentShader
@@ -268,7 +271,7 @@ const alps = new THREE.Group(); alps.add(ridge(950, 30, 230, 0x7d8bb0, 0xf4f7ff,
 horizon.add(skyline, mesas, alps);
 for (const m of mesas.children) m.material.transparent = true;
 // b and w: the landscape that is coming in and how far it has come
-export function horizonFor(t, b = t, w = 0) { const q = x => (t === x ? 1 - w : 0) + (b === x ? w : 0), c = q('citta'), d = q('deserto'), nv = q('neve'), vu = q('vulcano'); skyline.visible = c > 0.01; skylineMat.opacity = c; mesas.visible = d > 0.01; for (const m of mesas.children) m.material.opacity = d; alps.visible = false;
+export function horizonFor(t, b = t, w = 0) { const q = x => (t === x ? 1 - w : 0) + (b === x ? w : 0), c = q('citta') + q('jazz'), d = q('deserto'), nv = q('neve'), vu = q('vulcano'); skyline.visible = c > 0.01; skylineMat.opacity = c; mesas.visible = d > 0.01; for (const m of mesas.children) m.material.opacity = d; alps.visible = false;
   air.visible = nv > 0.05 || vu > 0.05; airU.uMode.value = vu > nv ? 1 : 0; airU.uQ.value = Math.max(nv, vu); }
 // k: 0 = full night, 1 = dawn
 export function nightLevel(n, dawn) { nightU.value = n; haloMat.opacity = n; haloMat.visible = n > 0.03; signMat.color.setScalar(0.35 + 0.9 * n); bulbMat.color.setRGB(0.6 + 2.4 * n, 0.55 + 1.55 * n, 0.5 + 0.9 * n); skylineMat.color.setRGB(lerp(0.95, 1.15, dawn), lerp(0.95, 0.9, dawn), lerp(1, 0.95, dawn)); }

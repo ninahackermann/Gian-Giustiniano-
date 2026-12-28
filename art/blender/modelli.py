@@ -4,7 +4,7 @@ Ogni raccolta "modello_<id>" del .blend diventa <id>.js. Proprieta' lette:
   oggetto  pezzo = nome del pezzo mobile (ruota, ala, pianeta...); il perno e' l'origine dell'oggetto vuoto "perno_<pezzo>" o dell'oggetto
   materiale tinta = '' | 'vernice' | 'muro' | 'luce' | 'finestra' | 'acqua' | 'brilla' (il gioco li tratta in modo speciale)
 Colori: attributo 'Col' (piu' varianti: 'Col_<variante>')."""
-import bpy, sys, os, json, base64, math
+import bpy, re, sys, os, json, base64, math
 import numpy as np
 from mathutils import Vector
 A = sys.argv[sys.argv.index('--') + 1:]; DST, BUDGET, FILES = A[0], int(A[1]), A[2:]
@@ -18,7 +18,7 @@ for F in FILES:
     for col in [c for c in bpy.data.collections if c.name.startswith(('modello_', 'kart_'))]:
         ID = col.name[8:] if col.name.startswith('modello_') else col.name; ZK, YK = col.get('zk', 1), col.get('yk', 1); objs = [o for o in col.all_objects if o.type == 'MESH' and o.get('pezzo') != 'scarta']; bud = int(col.get('triangoli', BUDGET)); src = []
         rad = next((o for o in col.all_objects if o.name.endswith('_radice')), None); RI = rad.matrix_world.inverted() if rad else None; W = lambda o: RI @ o.matrix_world if RI else o.matrix_world
-        pivots = {o.name[6:]: W(o).translation.copy() for o in col.all_objects if o.type == 'EMPTY' and o.name.startswith('perno_')}
+        pivots = {re.sub(r'\.\d+$', '', o.name[6:]): W(o).translation.copy() for o in col.all_objects if o.type == 'EMPTY' and o.name.startswith('perno_')}
         for o in objs:
             me = bpy.data.meshes.new_from_object(o.evaluated_get(dg)); me.transform(W(o)); part = o.get('pezzo', '')
             if part and part not in pivots: pivots[part] = W(o).translation.copy()

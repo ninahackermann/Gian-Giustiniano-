@@ -81,7 +81,7 @@ export const peakAt = { x: 0, z: 0 };
 export function aheadLight(sun, col, amb, haze, n) { lightU.uSd.value.copy(sun); lightU.uSc.value.copy(col); lightU.uAm.value.copy(amb); lightU.uHz2.value.copy(haze); lightU.uNt.value = n; beamU.uB.value = 0.25 + 0.75 * n; }
 
 // ---------- lava ----------
-const lavaMat = new THREE.ShaderMaterial({ uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uT: { value: 0 } }]), fog: true, vertexShader: 'varying vec2 vU;\n#include <fog_pars_vertex>\nvoid main(){ vU=uv; vec4 mvPosition=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*mvPosition;\n#include <fog_vertex>\n}',
+export const lavaMat = new THREE.ShaderMaterial({ uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uT: { value: 0 } }]), fog: true, vertexShader: 'varying vec2 vU;\n#include <fog_pars_vertex>\nvoid main(){ vU=uv; vec4 mvPosition=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*mvPosition;\n#include <fog_vertex>\n}',
   fragmentShader: 'uniform float uT; varying vec2 vU;\n#include <fog_pars_fragment>\n' + NOISE + `void main(){ vec2 p=vec2(vU.x*.085-uT*.045,vU.y*.17); vec2 w=vec2(vn(p*1.6+uT*.03),vn(p*1.6+5.2-uT*.025))-.5; p+=w*1.5; float a=abs(vn(p*1.25)-.5)*2., b=abs(vn(p*2.9+3.)-.5)*2., c=vn(p*9.), big=smoothstep(.40,.68,vn(p*.45+9.));
     float v=min(a*1.15,b*1.5+.10)+(c-.5)*.16; v-=big*.34; float heat=smoothstep(.36,-.12,v); vec3 cr=vec3(.035,.022,.026)*(.6+c); vec3 hot=mix(vec3(.75,.07,.01),vec3(1.,.40,.05),smoothstep(.3,.7,heat)); hot=mix(hot,vec3(1.,.78,.34),smoothstep(.72,1.,heat)); vec3 col=mix(cr+vec3(.30,.03,0.)*smoothstep(.62,.3,v),hot*1.45,smoothstep(.08,.42,heat)); gl_FragColor=vec4(col,1.);\n#include <colorspace_fragment>\n#include <fog_fragment>\n}` });
 lavaMat.uniforms.uT = timeU;

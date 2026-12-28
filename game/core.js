@@ -66,7 +66,7 @@ function romaK(s) { s = rw(s); let k = 0;
   for (const [w0, w1, A] of ROMA_WIG) if (s > w0 && s < w1) k += A * Math.sin(2 * Math.PI * (s - w0) / (w1 - w0));
   return k; }
 // the highways (strade.js): long sweeping bends, an even road, no hills and no gaps
-export const isStrada = () => ['citta', 'deserto', 'neve', 'vulcano', 'faro', 'isola', 'costa'].includes(THEME);
+export const isStrada = () => ['citta', 'deserto', 'neve', 'vulcano', 'faro', 'isola', 'costa', 'jazz', 'vita'].includes(THEME);
 // shape and climbs of each of them come from the tables of forme.js
 let TB = null; export const forma = () => TB;
 const stradaK = s => leggi(TB.K, s);
@@ -219,8 +219,13 @@ export function heightAt(s, u) {
 // Gran Tour: the ground is that of the landscape the stretch belongs to; where two of them meet, a bit of both
 function heightAt0(s, u) { if (!GIRO) return heightAt1(s, u); const { a, b, w } = tourMix(s), o = THEME; THEME = a; let h = heightAt1(s, u); if (w > 0) { THEME = b; h = Math.abs(u) < 15.6 ? h : lerp(a === 'citta' ? -0.5 : h, heightAt1(s, u), w); } THEME = o; return h; }
 export function groundMix(s, u) { if (!GIRO) return heightAt(s, u); const { a, b, w } = tourMix(s); if (a !== 'citta' || !w) return heightAt(s, u); const o = THEME; THEME = b; const h = heightAt1(s, u); THEME = o; return lerp(-0.5, h, w) - (Math.abs(u) < 15.6 ? 0.25 : 0); }
+// the Origini course: the metre where each age begins (vita.js), and the age at a metre
+export const ERE_S = [0, 620, 1500, 1880, 2540, 3170, 3610, 4130], LAB = [3170, 3610], MARE = [1900, 2525], eraDi = s => { let i = 0; while (i < 7 && s >= ERE_S[i + 1]) i++; return i; };
+export const BALLO = { s: 3770, u: 30.2, k: 1.35 }; // the dance floor over the canyon, on the last climb of the Jazz course
 function heightAt1(s, u) {
   const ry = roadY(s), n = fbm(s * 0.012, u * 0.03);
+  if (THEME === 'vita') { const a = Math.abs(u); if (a < 15.6) return ry - 0.1; let y = lerp(ry + 0.05, 6.5 + 4.5 * vnoise(s * 0.011 + 3, u * 0.011), sstep(50, 180, a)) + sstep(18, 34, a) * (1.5 * vnoise(s * 0.05 + 9, u * 0.05) + vnoise(s * 0.013, u * 0.02)); const b = sstep(LAB[0] - 30, LAB[0] - 6, s) * sstep(LAB[1] + 30, LAB[1] + 6, s); if (b > 0) y = lerp(y, ry - 0.1, b * sstep(58, 27, a)); const l = sstep(ERE_S[1] + 10, ERE_S[1] - 70, s); if (l > 0) y = lerp(y, ry - 4.6, l * sstep(-0.25, 0.05, vnoise(s * 0.02 + 5, u * 0.03)) * sstep(17.5, 22, a) * sstep(88, 74, a)); return y; } // hollows full of lava on the young Earth, then gentle hills
+  if (THEME === 'jazz') { const a = Math.abs(u), P = TB && TB.parata, k = P ? sstep(P[0] - 75, P[0] - 45, s) * sstep(P[1] + 65, P[1] + 35, s) : 0; if (a < 15.6) return ry - 0.1; const y = lerp(lerp(ry + 0.05, 2, sstep(62, 170, a)), Math.max(1, ry - 19), k * sstep(16, 25, a)), q = u > 0 ? sstep(BALLO.s - 80, BALLO.s - 38, s) * sstep(BALLO.s + 72, BALLO.s + 34, s) * sstep(17, 23, a) : 0; return q ? lerp(y, Math.max(1, ry - 39 + 5 * vnoise(s * 0.05, a * 0.06)), q) : y; } // streets that climb with the road; under the bridge of the parade the ground falls away
   if (THEME === 'citta') return Math.abs(u) < 15.6 || (u > 0 && u < 48 && padK(s)) ? ry - 0.1 : 0;
   if (THEME === 'neve') { const a = Math.abs(u); if (a < 15.6) return ry - 0.1; const pk = u > 0 ? padD(s) : 0, far = u > 0 ? sstep(112, 96, a) : sstep(140, 122, a), bank = ry - 0.05 + 0.75 * sstep(15.6, 18.5, a) + n * 0.7 * sstep(17, 26, a), hill = (1 - pk) * far * sstep(26, 84, a) * (11 + 17 * vnoise(s * 0.008 + (u > 0 ? 7 : 60), a * 0.014) + 4 * n); // soft snow banks, then hills
     if (!MB) return lerp(bank, 2, sstep(80, 112, a)) + hill;

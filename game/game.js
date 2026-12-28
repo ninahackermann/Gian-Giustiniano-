@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { pappagalliTick } from './pappagalli.js'; import { saliciTick } from './salici.js';
-import { forma, incroci, ROAD_HW, isMobile, $, lerp, clamp, sstep, renderer, scene, camera, DS, pathAt, worldAt, project, roadY, heightAt, groundAt, chasmK, chasmChunk, CHASM, seaDip, THEME, setTheme, inTunnel, inStairs, setVoid, voidK, VOID_TOP, ROMA_L, GFX, isStrada, setPad, GIRO, TOUR, tourI as tourSeg, useTheme, trackNow } from './core.js';
+import { forma, incroci, ROAD_HW, isMobile, $, lerp, clamp, sstep, renderer, scene, camera, DS, pathAt, worldAt, project, roadY, heightAt, groundAt, chasmK, chasmChunk, CHASM, seaDip, THEME, setTheme, inTunnel, inStairs, setVoid, voidK, VOID_TOP, ROMA_L, GFX, isStrada, setPad, GIRO, TOUR, tourI as tourSeg, useTheme, trackNow, eraDi, ERE_S, LAB } from './core.js';
 import { peakAt, ahead, aheadTick } from './paesaggi.js'; import { uovoG, uovoM, luceNido } from './calopsite.js';
-import { lavaR } from './strade.js'; import { lavaTick, lavaVia, pozze } from './lava.js';
+import { lavaR } from './strade.js'; import { lavaTick, lavaVia, pozze } from './lava.js'; import { jazzLoad, jazzPronto } from './jazz.js'; import { parataLoad, parataPronta, parataPosa, parataVia, parataTick, varco } from './parata.js'; import { vitaLoad, vitaPronto, vitaPosa, vitaVia, vitaTick, largo } from './vita.js'; import { balloLoad, balloPronto, balloPosa, balloVia, balloTick } from './ballo.js';
 import { isolaLoad, isolaReady, isolaGoal } from './isola.js';
 import { acquaTick } from './acqua.js';
 import { setTourS, depthTick, chunks, CH, buildChunk, buildChunkSteps, boats, foamMat, water, floor, sky, clouds, sun, sunDir, waterU, swayU, applyTime, applyTimeK, TIMES, farHills, applyTheme, floorY } from './world.js';
@@ -29,7 +29,7 @@ function silentWav() { const n = 4410, b = new ArrayBuffer(44 + n * 2), v = new 
   w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 44100, true); v.setUint32(28, 88200, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
   return URL.createObjectURL(new Blob([b], { type: 'audio/wav' })); }
 // the song follows who is in the car; with nobody special, it follows the landscape
-const songOf = () => meta.musicTheme() || ({ citta: 'space', deserto: 'mystic', neve: 'magic', vulcano: 'hero', faro: 'celtic', isola: 'funky', costa: 'fiesta' })[THEME] || '';
+const songOf = () => meta.musicTheme() || ({ citta: 'space', deserto: 'mystic', neve: 'magic', vulcano: 'hero', faro: 'celtic', isola: 'funky', costa: 'fiesta', jazz: 'jazz', vita: 'vita' })[THEME] || '';
 function unlockAudio() {
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
   if (!silentEl) { try { silentEl = new Audio(silentWav()); silentEl.loop = true; silentEl.setAttribute('playsinline', ''); silentEl.volume = 0.01; } catch (e) {} }
@@ -596,6 +596,25 @@ const LAVA = { emit, // slow splashes near the volcano (lava.js)
   tonfo: o => { const d = Math.abs(o.s - st.s); if (d < 120) { const k = 1 - d / 120; beep(110, 42, 0.45, 0.02 + 0.07 * k, 'sine'); beep(420, 90, 0.25, 0.012 * k, 'sawtooth'); } if (o.road && d < 26) st.shake = Math.max(st.shake || 0, 0.12); },
   colpisci: o => { if (invincibile() || ibiscoT > 0) { beep(900, 1600, 0.2, 0.06, 'triangle'); for (let k = 0; k < 14; k++) emit(car.position, new THREE.Vector3((Math.random() - .5) * 7, 1 + Math.random() * 3, (Math.random() - .5) * 7), ibiscoT > 0 ? 0xff9ac4 : 0xffe08a, 0.6, 0.8, false, 3, ibiscoT > 0 ? 'petal' : false); return; }
     if (st.drift) endDrift(); meta.ev('hurt'); st.spin = 1.3; st.v *= 0.5; st.boost = 0; st.shake = 0.35; beep(300, 70, 0.4, 0.1, 'sawtooth'); for (let k = 0; k < 24; k++) emit(car.position, new THREE.Vector3((Math.random() - .5) * 8, 2 + Math.random() * 5, (Math.random() - .5) * 8), [0xff5a14, 0xffa62e, 0x3a2a2a][k % 3], 0.6, 0.9, k % 3 < 2, 7); } };
+// the parade stuck in the traffic on the Jazz course (parata.js)
+let parataOn = false, balloOn = false; const NOTE = [523, 587, 659, 784, 880, 1047]; let notaI = 0;
+const PARATA = {
+  auto(o, lato) { beep(392, 392, 0.22, 0.05, 'square'); beep(494, 494, 0.22, 0.05, 'square'); for (let k = 0; k < 10; k++) emit(car.position, new THREE.Vector3((Math.random() - .5) * 6, 2 + Math.random() * 3, (Math.random() - .5) * 6), [0xffe08a, 0xffffff][k & 1], 0.4, 0.5, true, 6); if (invincibile()) return; if (st.drift) endDrift(); st.v *= 0.5; st.boost = 0; st.shake = 0.3; st.u = clamp(o.u + lato * 2.05, -ROAD_HW + 1, ROAD_HW - 1); },
+  gente(n) { st.v *= 0.985; for (let i = 0; i < Math.min(n, 2); i++) { const f = NOTE[notaI++ % NOTE.length]; beep(f, f * 1.01, 0.16, 0.06, 'triangle'); } },
+  fila(n) { flash('Domino x' + n + '!', '#ffcf5a'); beep(784, 1568, 0.35, 0.07, 'triangle'); },
+  polvere(o) { if (Math.abs(o.s - st.s) < 40) emit(new THREE.Vector3(o.x + o.dx * 1.4, o.y + 0.2, o.z + o.dz * 1.4), new THREE.Vector3(0, 1.2, 0), 0xd8cbb8, 0.5, 0.6, false, 2); } };
+// the history of life (vita.js): the bacteria that split, the roar, the great asteroid
+let vitaOn = false, luceV = 0; const VITA = {
+  portale(dentro) { beep(dentro ? 180 : 1400, dentro ? 2400 : 160, 0.7, 0.10, 'sawtooth'); beep(dentro ? 90 : 700, dentro ? 1200 : 80, 0.9, 0.10, 'sine'); st.shake = 0.3; mmC.style.transition = 'opacity .4s'; mmC.style.opacity = dentro ? 0.12 : ''; const d = document.createElement('div'); d.style.cssText = 'position:fixed;inset:0;background:radial-gradient(circle,#ffffff 0%,#9fe8ff 45%,#5a6aff 100%);opacity:1;pointer-events:none;transition:opacity .75s ease-out;z-index:3'; document.body.append(d); requestAnimationFrame(() => requestAnimationFrame(() => { d.style.opacity = 0; })); setTimeout(() => d.remove(), 900); },
+  uovo() { beep(120, 2600, 0.9, 0.13, 'sawtooth'); beep(60, 34, 1.2, 0.16, 'sine'); st.shake = 0.35; flash('Uovo Temporale!', '#8fe8ff'); },
+  arrivo() { beep(2400, 220, 0.6, 0.09, 'sine'); beep(500, 900, 0.3, 0.06, 'triangle'); },
+  barrito() { beep(330, 760, 0.28, 0.12, 'sawtooth'); setTimeout(() => beep(760, 420, 0.75, 0.12, 'sawtooth'), 230); setTimeout(() => beep(390, 820, 0.5, 0.08, 'square'), 260); },
+  granchi() { beep(900, 1300, 0.05, 0.06, 'square'); beep(1300, 900, 0.05, 0.06, 'square'); flash('Granchi blu!', '#7fd0ff'); },
+  batterio(n) { st.v *= 0.965; beep(300 + 40 * (n % 8), 900 + 60 * (n % 8), 0.14, 0.08, 'sine'); beep(620, 180, 0.12, 0.05, 'triangle'); flash('Scissione binaria x' + n + '!', '#8dffcf'); },
+  ruggito() { beep(150, 55, 0.95, 0.13, 'sawtooth'); beep(92, 48, 1.1, 0.11, 'square'); st.shake = Math.max(st.shake || 0, 0.35); },
+  impatto() { beep(70, 26, 1.8, 0.2, 'sine'); beep(120, 30, 1.2, 0.1, 'sawtooth'); st.shake = 0.7; const d = document.createElement('div'); d.style.cssText = 'position:fixed;inset:0;background:#ffe9c4;opacity:.85;pointer-events:none;transition:opacity 1.1s;z-index:3'; document.body.append(d); requestAnimationFrame(() => requestAnimationFrame(() => { d.style.opacity = 0; })); setTimeout(() => d.remove(), 1300); } };
+function vitaCura(dt) { if (THEME !== 'vita' || GIRO) { if (vitaOn) { vitaVia(scene); vitaOn = false; mmC.style.opacity = ''; } return; } if (!vitaOn && vitaPronto()) vitaOn = vitaPosa(scene); if (vitaOn) vitaTick(dt, st, bots, phase === 'race', camera, VITA); if (phase === 'menu' && mmC.style.opacity) mmC.style.opacity = ''; }
+function parataCura(dt) { const F = THEME === 'jazz' && !GIRO && forma() && forma().parata; if (!F) { if (parataOn) { parataVia(scene); parataOn = false; } if (balloOn) { balloVia(scene); balloOn = false; } return; } if (!balloOn && balloPronto()) balloOn = balloPosa(scene); if (balloOn) balloTick(dt, st, phase === 'race', beep); if (!parataOn && parataPronta()) parataOn = parataPosa(scene, F[0], F[1]); if (parataOn) parataTick(dt, st, bots, phase === 'race', PARATA); }
 function updateBot(b, dt) {
   if (!b.on) return;
   const racing = phase === 'race', gap = b.s - st.s;
@@ -619,6 +638,8 @@ function updateBot(b, dt) {
   let tu = b.def.lane + 2.5 * Math.sin(b.s * 0.011 + b.k * 1.3) + (b.push || 0); b.push = (b.push || 0) * Math.exp(-dt * 1.5);
   if (racing && Math.abs(gap) < 2.8 && Math.abs(b.u - st.u) < 2.1 && st.hopY < 1.5 && !(b.hit > 0)) bumpBot(b, gap);
   let via = 1.2; for (const o of THEME === 'vulcano' ? pozze() : []) { const d = o.s - b.s; if (d > -3 && d < 48 && Math.abs(o.u - tu) < 3.4) { tu = o.u + (Math.sign(tu - o.u) || 1) * 3.6; if (Math.abs(tu) > ROAD_HW - 1.6) tu = o.u - Math.sign(o.u) * 3.6; via = 2.6; } if (o.giu && !(b.stun > 0) && !(b.hit > 0) && b.bru !== o.p1 && !b.hy && Math.abs(d) < 2 && Math.abs(b.u - o.u) < 1.9) { b.bru = o.p1; b.stun = 0.7; b.slow = 2; } } // the rivals too steer around the lava
+  if (THEME === 'vita') { const v = b.k % 3 ? largo(b.s, tu) : null; if (v != null) { tu = v; via = 2.2; } } // one rival in three cannot be bothered to steer round the bacteria
+  if (THEME === 'jazz') { const v = varco(b.s); if (v != null) { tu = v + (b.k % 3 - 1) * 0.8; via = 3; } } // in the traffic they follow the way through, and knock the dancers over too
   tu = clamp(tu, -ROAD_HW + 1.6, ROAD_HW - 1.6);
   const u0 = b.u; b.u = lerp(b.u, tu, 1 - Math.exp(-dt * via));
   pathAt(b.s, b.tmp); const p = worldAt(b.s, b.u), hop = botHop(b.s), m3 = b.mesh;
@@ -797,7 +818,7 @@ function seaCamera() {
 // ---------- goal: the cockatiel nest at a chosen distance ----------
 const RACE_SEC = 120; // about two minutes, to enjoy the landscape
 const AVG = 36; // m/s of a good run, so the chosen minutes match a clean race // a saved 120 (old Rome 2:00) becomes 90
-let goalLen = 3600, goalSec = (v => v === 120 ? 90 : [30, 90, 92, 93, 94, 95, 96, 97, 98, 100].includes(v) ? v : 100)(+localStorage.getItem('pulli_sec')), sGoal = 0, goal = null, nest = null, raceT = 0, finishT = 0, birdsHome = false, expMillet = 100, fin = null;
+let goalLen = 3600, goalSec = (v => v === 120 ? 90 : [30, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100].includes(v) ? v : 100)(+localStorage.getItem('pulli_sec')), sGoal = 0, goal = null, nest = null, raceT = 0, finishT = 0, birdsHome = false, expMillet = 100, fin = null;
 const fmt = t => { const m = Math.floor(t / 60), s = t - m * 60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(1); };
 // the speed class, chosen before the race: 100, 150 or 200. It is the pace of the whole race (kart, rivals, jumps, eggs), so every
 // jump and every bend stays the same shape: 100 leaves more time to steer and pick the millet, 200 is for experts. 150 is the
@@ -812,7 +833,7 @@ function bestOf(sec) { return +localStorage.getItem('pulli_best_' + sec + ccKey(
 const starsFor = n => { const r = n / expMillet; return r >= 0.6 ? 5 : r >= 0.45 ? 4 : r >= 0.3 ? 3 : r >= 0.15 ? 2 : 1; };
 const starStr = k => '★'.repeat(k) + '☆'.repeat(5 - k);
 function renderStars() { $('seedStars').textContent = starStr(starsFor(st.seeds)); }
-const trackOf = sec => ({ 90: 'roma', 95: 'citta', 96: 'deserto', 97: 'neve', 98: 'vulcano', 93: 'faro', 94: 'isola', 92: 'giro', 100: 'costa' })[sec] || 'coast'; // every route has its own landscape
+const trackOf = sec => ({ 90: 'roma', 91: 'jazz', 99: 'vita', 95: 'citta', 96: 'deserto', 97: 'neve', 98: 'vulcano', 93: 'faro', 94: 'isola', 92: 'giro', 100: 'costa' })[sec] || 'coast'; // every route has its own landscape
 function renderDist() { renderClasse(); meta.renderRouteInfo(goalSec, trackOf(goalSec)); for (const b of document.querySelectorAll('#dist button')) { const sec = +b.dataset.sec, best = bestOf(sec); b.classList.toggle('sel', sec === goalSec); const bs = +localStorage.getItem('pulli_stars_' + sec) || 0; b.querySelector('small').textContent = best ? '★'.repeat(bs) + '☆'.repeat(5 - bs) : ''; } }
 for (const b of document.querySelectorAll('#cc button')) b.onclick = () => { classe = +b.dataset.cc; localStorage.setItem('pulli_cc', classe); renderDist(); };
 for (const b of document.querySelectorAll('#dist button')) b.onclick = () => { goalSec = +b.dataset.sec; if (VOLO()) planataLoad().catch(e => console.warn('Planata', e)); localStorage.setItem('pulli_sec', goalSec); renderDist(); switchTrack(trackOf(goalSec)); };
@@ -826,7 +847,7 @@ scene.add(air);
 let intorno = null; // the skyline and the balloons of Rome
 function rebuildRoad() { if (THEME === 'roma' && !GIRO && !intorno && romaReady()) try { intorno = romaIntorno(); scene.add(intorno); } catch (e) { console.error('Intorno', e); } if (intorno) intorno.visible = THEME === 'roma' && !GIRO; for (const [, g] of chunks) dropChunk(g); chunks.clear(); boats.length = 0; updateChunks(true); }
 // Rome's models are downloaded when the course is chosen; the road is rebuilt with them as soon as they arrive
-function fetchRoma() { if (!isolaReady()) isolaLoad().then(() => { if (trackNow() === 'coast' && ['menu', 'intro', 'count'].includes(phase)) rebuildRoad(); }).catch(e => console.warn('Isola', e)); if (THEME === 'roma' && !romaReady()) romaLoad().then(() => { if (THEME === 'roma') rebuildRoad(); }).catch(e => console.warn('Roma', e)); }
+function fetchRoma() { if (THEME === 'vita' && !GIRO && !vitaPronto()) vitaLoad().then(() => { if (THEME === 'vita') rebuildRoad(); }).catch(e => console.warn('Origini', e)); if (THEME === 'jazz' && !GIRO) { if (!jazzPronto()) jazzLoad().then(() => { if (THEME === 'jazz') rebuildRoad(); }).catch(e => console.warn('Jazz', e)); if (!parataPronta()) parataLoad().catch(e => console.warn('Parata', e)); if (!balloPronto()) balloLoad().catch(e => console.warn('Ballo', e)); } if (!isolaReady()) isolaLoad().then(() => { if (trackNow() === 'coast' && ['menu', 'intro', 'count'].includes(phase)) rebuildRoad(); }).catch(e => console.warn('Isola', e)); if (THEME === 'roma' && !romaReady()) romaLoad().then(() => { if (THEME === 'roma') rebuildRoad(); }).catch(e => console.warn('Roma', e)); }
 renderDist();
 // ---- minimap (Mario Kart Tour style: the whole course outline at the middle of the right edge) ----
 const mmC = $('mmap'), mmX = mmC.getContext('2d'), mmBg = document.createElement('canvas'), mm = { s0: 0, s1: 1, ca: 1, sa: 0, cx: 0, cz: 0, k: 1, t: 0 };
@@ -845,7 +866,7 @@ function buildMap() {
   const mx = (x0 + x1) / 2, my = (y0 + y1) / 2; mm.cx = mx * mm.ca + my * mm.sa; mm.cz = -mx * mm.sa + my * mm.ca;
   mmBg.width = MMW * MMR; mmBg.height = MMH * MMR; const g = mmBg.getContext('2d'); g.setTransform(MMR, 0, 0, MMR, 0, 0); g.lineCap = g.lineJoin = 'round';
   const line = (w, c) => { g.beginPath(); P.forEach(([x, z], i) => { const [u, v] = mmP(x, z); i ? g.lineTo(u, v) : g.moveTo(u, v); }); g.lineWidth = w; g.strokeStyle = c; g.stroke(); };
-  line(11, 'rgba(59,31,79,.35)'); line(8, '#fff4de'); line(4.5, THEME === 'roma' ? '#c9a57a' : THEME === 'deserto' ? '#c9764a' : THEME === 'citta' ? '#6a4fa8' : THEME === 'neve' ? '#8fb4dc' : THEME === 'vulcano' ? '#8a3324' : THEME === 'faro' ? '#5f8a94' : THEME === 'costa' ? '#58a860' : THEME === 'isola' ? '#4fb8b4' : '#5a6f7a');
+  line(11, 'rgba(59,31,79,.35)'); line(8, '#fff4de'); line(4.5, THEME === 'roma' ? '#c9a57a' : THEME === 'deserto' ? '#c9764a' : THEME === 'citta' ? '#6a4fa8' : THEME === 'jazz' ? '#d08a2c' : THEME === 'vita' ? '#3fae8c' : THEME === 'neve' ? '#8fb4dc' : THEME === 'vulcano' ? '#8a3324' : THEME === 'faro' ? '#5f8a94' : THEME === 'costa' ? '#58a860' : THEME === 'isola' ? '#4fb8b4' : '#5a6f7a');
   const [gx, gy] = mmP(...(p => [p.x, p.z])(pathAt(sGoal, {})));
   g.fillStyle = '#fff'; g.beginPath(); g.arc(gx, gy, 6.5, 0, 7); g.fill();
   for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { g.fillStyle = (i + j) % 2 ? '#fff' : '#111'; g.fillRect(gx - 4 + i * 2, gy - 4 + j * 2, 2, 2); }
@@ -861,7 +882,7 @@ function drawMap(dt) {
 function placeGoal() { if (!GIRO) return placeGoal0(); const o = useTheme(TOUR[TOUR.length - 1][1]); placeGoal0(); useTheme(o); }
 function placeGoal0() {
   if (goal) scene.remove(goal); if (nest) scene.remove(nest);
-  sGoal = st.s + RACE_SEC * AVG; setPad(-1e9); if (isStrada()) setPad(sGoal); if (THEME === 'roma') { sGoal = st.s + ROMA_L; /* one lap: the finish is back at the start line */ } else if (VOLO()) { sGoal = st.s + 960 + 85 + 500; goalLen = 960 + 85; } else if (!isStrada()) {
+  sGoal = st.s + RACE_SEC * AVG; setPad(-1e9); if (isStrada()) setPad(sGoal); if (THEME === 'vita' && !GIRO) { sGoal = 4790; setPad(sGoal); } if (THEME === 'roma') { sGoal = st.s + ROMA_L; /* one lap: the finish is back at the start line */ } else if (VOLO()) { sGoal = st.s + 960 + 85 + 500; goalLen = 960 + 85; } else if (!isStrada()) {
     // the nest must be visible from the road: no sea, chasm or tunnel around, and no cliff between the road and the beach
     const okG = g => ![-160, -80, 0, 60, 120].some(d => seaDip(g + d) > 0 || chasmK(g + d, 30)) && !inTunnel(g, 120) && (THEME === 'roma' || roadY(g + 62) - heightAt(g + 62, 26) < 7 && roadY(g) - heightAt(g + 40, 26) < 9);
     const g0 = sGoal; for (let k = 0; k < 150; k++) { const g = g0 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 20; if (g > st.s + 600 && okG(g)) { sGoal = g; break; } } } goalLen = Math.max(1, sGoal - st.s); expMillet = Math.max(10, Math.round((sGoal - 30) / 160 * 2.6)); renderStars();
@@ -1665,6 +1686,7 @@ function frame(now) {
   seaCamera(); farHills.position.set(camera.position.x, 0, camera.position.z); farHills.visible = !underwater; planataTick(T, camera.position, [water, floor, farHills]);
   { const want = phase === 'race' ? (GIRO ? (i => clamp((st.s - TOUR[i][0]) / ((TOUR[i + 1] || [sGoal])[0] - TOUR[i][0]), 0, 1))(tourSeg(st.s)) : clamp(1 - (sGoal - st.s) / goalLen, 0, 1) * 0.94) : phase === 'finish' ? 1 : phase === 'menu' ? 0 : dayK;
     dayK = phase === 'menu' ? want : lerp(dayK, want, 1 - Math.exp(-dt * (phase === 'finish' ? 0.5 : 2)));
+    if (THEME === 'vita' && !GIRO) { dayK = want; setTourS(phase === 'menu' ? 0 : st.s); const i = eraDi(st.s + 47), q = Math.abs(st.s - ERE_S[i]) < 50 ? Math.floor(st.s / 5) : -i - (st.s > LAB[0] && st.s < LAB[1] ? 20 : 0); if (q !== luceV) { luceV = q; dayKShown = -1; } } // every age has its light
     if (!underwater && Math.abs(dayK - dayKShown) > 0.003) { applyTimeK(dayK); dayKShown = dayK; } }
   for (const c of clouds) c.position.set(camera.position.x + c.userData.x, c.userData.y, camera.position.z + c.userData.z);
   sun.position.copy(carW).addScaledVector(sunDir, 150); sun.target.position.copy(carW).addScaledVector(fwd, 15); sun.target.updateMatrixWorld();
@@ -1681,7 +1703,7 @@ function frame(now) {
     { const gira = rolling(), emp = slots.every(x => !x) && !gira && frenzyT <= 0; if (emp !== slotsEmpty) { slotsEmpty = emp; $('slots').classList.toggle('empty', emp); } $('slots').classList.toggle('rolling', gira || frenzyT > 0); }
   }
   pappagalliTick(dt, st.s, st.v || 0, THEME === 'costa' && phase !== 'menu'); saliciTick(dt, st.s, THEME === 'costa' && phase !== 'menu');
-  lavaTick(dt, st, sGoal, phase === 'race', LAVA); nuoto = acquaTick(dt, carW, st, bots, innerHeight * renderer.getPixelRatio()); { const e = camera.matrixWorld.elements, n = Math.hypot(e[8], e[10]) || 1; depthTick(camera.position.x, camera.position.z, -e[8] / n, -e[10] / n); }
+  lavaTick(dt, st, sGoal, phase === 'race', LAVA); parataCura(dt); vitaCura(dt); nuoto = acquaTick(dt, carW, st, bots, innerHeight * renderer.getPixelRatio()); { const e = camera.matrixWorld.elements, n = Math.hypot(e[8], e[10]) || 1; depthTick(camera.position.x, camera.position.z, -e[8] / n, -e[10] / n); }
   renderer.render(scene, camera);
 }
 let nuoto = 0; // the player is driving through the water

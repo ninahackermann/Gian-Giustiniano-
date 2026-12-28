@@ -5,18 +5,32 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from comune import *
 WHO, OUT, RD = sys.argv[sys.argv.index('--') + 1:][:3]; V1 = sys.argv[-1]
 HERE = os.path.dirname(os.path.abspath(__file__)); HIS = ('gabri', 'comandante', 'impiegato', 'stregone', 'elfo', 'laguna'); KID = WHO == 'mirtilla'; BASE = WHO in ('gabri', 'lei')
-HAIR = {'gabri': 'ciuffo', 'comandante': 'ciuffo', 'laguna': 'mosso', 'mezzanotte': 'chignon', 'mirtilla': 'bimba', 'impiegato': 'indietro', 'stregone': 'punte', 'guerriera': 'caschetto', 'monaca': 'chignon', 'astronauta': 'codini'}.get(WHO, 'lunghi')
+HAIR = {'gabri': 'spazzola', 'lei': 'lisci', 'comandante': 'ciuffo', 'laguna': 'mosso', 'mezzanotte': 'chignon', 'mirtilla': 'bimba', 'impiegato': 'indietro', 'stregone': 'punte', 'guerriera': 'caschetto', 'monaca': 'chignon', 'astronauta': 'codini'}.get(WHO, 'lunghi')
 PILOTA = os.environ.get('PILOTA') == '1'      # Mirtilla: PILOTA=1 -> modello intero che guida (personaggio_mirtilla), altrimenti la bimba del vagoncino
 start(); ME = WHO in HIS or KID; STERN = WHO in ('laguna', 'impiegato')      # visi severi
 C = V(0, 1.27, 0.01); R = 0.272
 
-SK = '#ffd3b8' if KID else '#ffb58a' if ME else '#ffc9a6'
+SK = '#ffc4a4' if WHO == 'gabri' else '#f2b48c' if WHO == 'lei' else '#ffd3b8' if KID else '#ffb58a' if ME else '#ffc9a6'
 skin = mat('pelle', SK, 0.38, 0.35, sss=0.12); white = mat('bianco', '#fffdf8', 0.3, 0.6); dark = mat('scuro', '#17121c', 0.2, 1)
 gold = mat('oro', '#ffc02e', 0.18, 0.5, metal=1.0); yellow = mat('giallo', '#ffcf1f', 0.28, 0.8); orange = mat('arancio', '#ff7417', 0.28, 0.8)
 
 # ------------------------------------------------------------ testa
+def ritratto(lat, lon):
+    """i due viaggiatori veri: lui viso lungo, mandibola larga e naso dritto; lei zigomi alti, viso affilato e naso sottile"""
+    f, s = max(0, math.cos(lon)), abs(math.sin(lon)); g = lambda x, a, w: math.exp(-((x - a) / w) ** 2); al = abs((lon + math.pi) % (2 * math.pi) - math.pi)
+    k = 1 + 0.022 * g(lat, 0.62, 0.35) * f - 0.02 * g(lat, 0.12, 0.3) * g(al, 1.25, 0.3)
+    if WHO == 'gabri':
+        k += -0.030 * g(lat, -0.42, 0.34) * g(al, 1.05, 0.42) - 0.085 * smooth((-lat - 0.5) / 0.62) * smooth(s * 1.25) + 0.082 * g(lat, -0.80, 0.22) * g(al, 0.66, 0.30) + 0.100 * g(lat, -1.02, 0.29) * f ** 1.2      # mandibola e mento
+        k += 0.016 * g(lat, 0.17, 0.10) * g(al, 0.40, 0.26) - 0.020 * g(lat, -0.03, 0.11) * g(al, 0.40, 0.17)      # arcata e orbite
+        k += 0.128 * g(lat, -0.285, 0.088) * g(al, 0, 0.098) + 0.074 * g(lat, -0.12, 0.13) * g(al, 0, 0.066) + 0.040 * g(lat, -0.335, 0.055) * g(al, 0.135, 0.058)
+    else:
+        k += 0.034 * g(lat, -0.24, 0.20) * g(al, 0.78, 0.34) - 0.108 * smooth((-lat - 0.5) / 0.62) * smooth(s * 1.25) + 0.026 * g(lat, -0.80, 0.22) * g(al, 0.50, 0.26) + 0.052 * g(lat, -0.98, 0.25) * f ** 1.8
+        k += - 0.014 * g(lat, -0.03, 0.10) * g(al, 0.40, 0.17)
+        k += 0.112 * g(lat, -0.265, 0.078) * g(al, 0, 0.074) + 0.064 * g(lat, -0.11, 0.13) * g(al, 0, 0.050) + 0.024 * g(lat, -0.305, 0.045) * g(al, 0.105, 0.045)
+    return Vector((math.cos(lat) * math.sin(lon) * (0.965 if WHO == 'gabri' else 0.975), math.sin(lat) * 1.07, math.cos(lat) * math.cos(lon) * 0.96)) * (R * k)
 def head_shape(lat, lon):
     """ovale: guance piene, mandibola morbida, mento appena appuntito, fronte alta, nasino (stessa formula in game/personaggi.js)"""
+    if BASE: return ritratto(lat, lon)
     f, s = max(0, math.cos(lon)), abs(math.sin(lon)); g = lambda x, a, w: math.exp(-((x - a) / w) ** 2); al = abs((lon + math.pi) % (2 * math.pi) - math.pi)
     k = 1 + 0.062 * g(lat, -0.40, 0.27) * g(al, 0.74, 0.42) - (0.060 if KID else 0.115) * smooth((-lat - 0.55) / 0.62) * smooth(s * 1.25) + 0.034 * g(lat, -1.0, 0.3) * f ** 2 + 0.022 * g(lat, 0.62, 0.35) * f - 0.02 * g(lat, 0.12, 0.3) * g(al, 1.25, 0.3)
     k += (0.045 if KID else 0.095) * g(lat, -0.235, 0.075) * g(al, 0, 0.085) + 0.028 * g(lat, -0.09, 0.13) * g(al, 0, 0.07)
@@ -31,6 +45,14 @@ def surf(lat, lon, off=0.0):
 def out(p): return Vector(p) - C
 sk, bl = hexc(SK), hexc('#ff6f6f' if ME else '#ff8a2b')
 def face_col(x, y, z):
+    if BASE:
+        d = (V(x, y, z) - C).normalized(); la, lo = math.degrees(math.asin(d.y)), math.degrees(math.atan2(d.x, d.z)); al = abs(lo); e = lambda a, b, p, q: math.exp(-((la - a) / p) ** 2 - ((al - b) / q) ** 2)
+        if ME:
+            c = mix(sk, hexc('#ec7f6e'), 0.44 * e(-21, 39, 9, 13) + 0.26 * e(-16, 0, 5, 7)); c = mix(c, hexc('#d9936f'), 0.40 * e(-1, 11, 6, 4) + 0.30 * e(5.5, 26, 4, 13))      # guance, naso, ombra ai lati del naso
+            b = max(smooth((-36 - la) / 9) * smooth((76 - al) / 16), 0.75 * smooth((al - 40) / 16) * smooth((82 - al) / 10) * smooth((-22 - la) / 12), 0.72 * e(-27.0, 9, 2.0, 8))      # barba corta, un po' rossiccia
+            return mix(c, hexc('#b07a48'), b * (0.62 + 0.10 * math.sin(lo * 2.3 + la * 1.7) * math.sin(la * 2.9 - lo)))
+        c = mix(sk, hexc('#ff8a3c'), 0.50 * e(-23, 45, 8, 10)); c = mix(c, hexc('#c98260'), 0.42 * e(-36, 52, 7, 15) + 0.30 * e(-2, 10, 7, 3.5)); c = mix(c, hexc('#ffd9b8'), 0.35 * e(-15, 46, 4, 9) + 0.35 * e(-13, 0, 9, 2.6))      # gote arancio da calopsita ma sfumate, zigomi in luce
+        return mix(c, hexc('#a5604a'), 0.50 * e(4.5, 27, 4.2, 13))      # ombretto
     c = mix(sk, bl, (0.08 if KID else 0.22) * math.exp(-((V(x, y, z) - surf(-13, 0)).length / 0.03) ** 2))
     for s in (-1, 1):
         d = (V(x, y, z) - surf(-24, s * 40)).length
@@ -60,7 +82,7 @@ def almond(ph, k=1.0):
 def inside(dx, dy, k=0.985):
     """riporta un punto dentro la mandorla (l'iride resta coperta dalle palpebre)"""
     x = max(-0.98, min(0.98, dx / EA)); q = math.sqrt(1 - x * x); b = TILT * x * abs(x); return dx, max(b - EB * 0.86 * q ** 1.3 * k, min(b + EB * q ** 1.18 * k, dy))
-for s in (() if WHO in ('stregone', 'impiegato') else (-1, 1)):
+for s in (() if BASE or WHO in ('stregone', 'impiegato') else (-1, 1)):
     n = '_L' if s > 0 else '_R'; lo0 = s * EO
     lift = lambda dx, dy, e: e + 0.0125 * math.sqrt(max(0, 1 - (dy / EB) ** 2 * 0.9 - (dx / EA) ** 2))
     at = lambda dx, dy, e: surf(EL + dy, lo0 + s * dx, lift(dx, dy, e))
@@ -93,7 +115,8 @@ for s in (() if WHO in ('stregone', 'impiegato') else (-1, 1)):
 if STERN:
     for s in (-1, 1): sweep('sopracciglio' + ('_L' if s > 0 else '_R'), [surf(11.5, s * 8, 0.006), surf(15.0, s * 18, 0.009), surf(19.5, s * 30, 0.009), surf(19.0, s * 41, 0.004)], lambda t: 0.003 + 0.0085 * max(0, math.sin(math.pi * (0.22 + 0.76 * t))) ** 0.8, mat('sopracciglia', '#9a6c2c', 0.4, 0.5), wide=0.75, normal=out)
 # ------------------------------------------------------------ bocca
-if STERN:   # bocca chiusa e seria
+if BASE: exec(compile(open(os.path.join(HERE, 'ritratti.py'), encoding='utf-8').read(), 'ritratti.py', 'exec'))
+elif STERN:   # bocca chiusa e seria
     w = 9.5 if WHO == 'impiegato' else 7.0; sweep('bocca', [surf(-30.5 - 0.9 * u * u, w * u, 0.0012) for u in (-1, -0.6, -0.2, 0.2, 0.6, 1)], lambda t: 0.0018 + 0.0034 * math.sin(math.pi * t), mat('bocca', '#8f4030', 0.4, 0.4))
 elif ME:   # sorriso aperto
     top = lambda u: -25.5 + 3.2 * u * u; dep = lambda u: (15.5 if KID else 10.5) * math.sqrt(max(0, 1 - abs(u) ** 2.4))
@@ -163,8 +186,11 @@ elif ME:
     t = fuse('maglia', A, 0.0075, 7, tee); TB = bvh(t); hem = mat('bordi_maglia', '#1e6fff', 0.35, 0.5)
     for s in (-1, 1): cuff('bordo_manica' + sd(s), (s * 0.247, 0.779, -0.012), 0.069, 0.0125, hem, (s * 0.7, -0.72, 0))
     torus('colletto', (0, 0.957, 0.008), 0.083, 0.076, 0.0135, hem, (0.16, 0, 0))
-    with bpy.data.libraries.load(V1) as (src, dst): dst.materials = [n for n in src.materials if n.startswith('maglia')][:1]   # stampa originale: cane bernese e calopsita
-    img = next(n.image for n in dst.materials[0].node_tree.nodes if n.type == 'TEX_IMAGE'); img.name = 'stampa_maglia'; bpy.data.materials.remove(dst.materials[0])
+    if V1.endswith('.blend'):
+        with bpy.data.libraries.load(V1) as (src, dst): dst.materials = [n for n in src.materials if n.startswith('maglia')][:1]   # stampa originale: cane bernese e calopsita
+        img = next(n.image for n in dst.materials[0].node_tree.nodes if n.type == 'TEX_IMAGE'); bpy.data.materials.remove(dst.materials[0])
+    else: img = bpy.data.images.load(os.path.abspath(V1)); img.pack()      # la stessa stampa come immagine
+    img.name = 'stampa_maglia'
     nt = tee.node_tree; ti = nt.nodes.new('ShaderNodeTexImage'); ti.image = img; ti.location = (-400, 200); nt.links.new(ti.outputs[0], next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED').inputs['Base Color'])
     uv = t.data.uv_layers.new(name='UVMap'); a = 0.27 / 330; b = a * 1.45 / 1.25
     for p in t.data.polygons:
@@ -215,6 +241,7 @@ if KID and not PILOTA:        # bimba: corpo piu' piccolo sotto una testa grande
     for n, p in (('testa', (0, 0.985 + dy, 0)), ('occhi', (0, C.y + dy - 0.012, 0.2)), ('braccio_L', (0.135 * kk, 0.89 * kk, 0)), ('braccio_R', (-0.135 * kk, 0.89 * kk, 0)), ('gambe', (0, 0.5 * kk, 0))): e = bpy.data.objects.new('perno_' + n, None); e.empty_display_size = 0.02; e.location = G(p); bpy.context.scene.collection.objects.link(e)
 col, lo, hi = gather('modello_mirtilla' if KID and not PILOTA else 'personaggio_' + WHO)
 c, r, cam = studio(lo, hi, {'maga': '#ffc84a', 'gattina': '#5fd3e8', 'piratessa': '#3fc9d6', 'kimono': '#8fd6a8', 'fata': '#ffa6cf', 'astronauta': '#5a6cf0', 'guerriera': '#8fd0a0', 'monaca': '#ffc36b', 'felina': '#ffb43a', 'diavoletta': '#ffc0a0', 'dama': '#d8a0e0', 'mezzanotte': '#b9b4ec', 'mirtilla': '#9fd4f2', 'comandante': '#ffd27a', 'impiegato': '#6fc6e8', 'stregone': '#ff9f6b', 'elfo': '#ffd98a', 'laguna': '#ffc58a'}.get(WHO, '#35b6f2' if ME else '#ff8fb8'))
-shot(cam, c, (0.5, 1, 0.2), r * 4.5, os.path.join(RD, WHO + '_retro.png'), (500, 700))
-shot(cam, c, (-0.42, -1, 0.12), r * 4.5, os.path.join(RD, WHO + '_fronte.png'), (700, 980))
+if os.environ.get('RENDER') != '0':
+    shot(cam, c, (0.5, 1, 0.2), r * 4.5, os.path.join(RD, WHO + '_retro.png'), (500, 700))
+    shot(cam, c, (-0.42, -1, 0.12), r * 4.5, os.path.join(RD, WHO + '_fronte.png'), (700, 980))
 save(OUT); print('RISULTATO', WHO, 'mesh', len(col.objects), 'facce', sum(len(o.data.polygons) for o in col.objects if o.type == 'MESH'), 'minZ', round(lo.z, 3), 'alt', round(hi.z, 2))

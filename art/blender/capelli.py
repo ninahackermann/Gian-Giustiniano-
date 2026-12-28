@@ -1,5 +1,5 @@
 # Acconciature (eseguito dentro personaggi.py: usa surf, lock, cap, fuse...)
-PAL = {'mirtilla': ('#c9486a', '#f27f98', '#ffb3c1'), 'elfo': ('#d9b765', '#f7e3a1', '#fff6d6'), 'stregone': ('#b9c6e6', '#eef3ff', '#ffffff'), 'impiegato': ('#c0954a', '#ddb563', '#f5dda0'), 'laguna': ('#bd9550', '#d9b468', '#f5dfa6')}.get(WHO, ('#e58a12', '#ffb92e', '#ffdf6e') if ME else ('#07060b', '#120f1a', '#332a5c'))
+PAL = {'gabri': ('#83684a', '#b3946a', '#dcc398'), 'mirtilla': ('#c9486a', '#f27f98', '#ffb3c1'), 'elfo': ('#d9b765', '#f7e3a1', '#fff6d6'), 'stregone': ('#b9c6e6', '#eef3ff', '#ffffff'), 'impiegato': ('#c0954a', '#ddb563', '#f5dda0'), 'laguna': ('#bd9550', '#d9b468', '#f5dfa6')}.get(WHO, ('#e58a12', '#ffb92e', '#ffdf6e') if ME else ('#07060b', '#120f1a', '#332a5c'))
 def finish(S, vox=0.006, it=4, tips=False):
     h = fuse('capelli', S, vox, it, hairm); a, b, c3 = (hexc(q) for q in PAL)
     if tips: paint(h, lambda x, y, z: mix(mix(a, b, smooth((out((x, y, z)).length - 0.31) / 0.05)), c3, 0.75 * smooth((0.80 - y) / 0.28)))
@@ -7,7 +7,36 @@ def finish(S, vox=0.006, it=4, tips=False):
     return h
 MHL = [(0, 40), (45, 33), (68, 10), (84, 0), (104, 6), (130, -22), (180, -30)]
 
-if HAIR == 'ciuffo':
+if HAIR == 'spazzola':      # Gabri: lati corti, sopra lungo e mosso, pettinato in su, all'indietro e di lato
+    S = [cap(hl([(0, 45), (22, 43), (40, 46), (54, 34), (66, 14), (80, 4), (104, 6), (130, -22), (180, -30)]), 0.018)]
+    tuft = lambda pts, r, w=1.35: sweep('l', pts, lambda t: r * (0.60 + 0.52 * math.sin(math.pi * min(1, 0.08 + t))) * max(0.05, (1 - smooth((t - 0.55) / 0.45)) ** 0.8), None, w, out)
+    for k in range(13):      # ciuffo: nasce dalla fronte, sale e si piega verso la sua sinistra, a onde
+        lo = -57 + 9.4 * k; q = max(0.0, 1 - abs(k - 7) / 8.0); w = 0.011 * (1, -0.6, 0.3)[k % 3]; b = (46, 43, 48)[k % 3] - 7 * abs(k - 6) / 6
+        S.append(tuft([surf(b, lo, 0.004), surf(b + 5, lo - 2, 0.034 + 0.030 * q + w), surf(b + 14, lo + 4, 0.062 + 0.062 * q - w), surf(b + 26, lo + 17, 0.066 + 0.066 * q + w), surf(80 - abs(k - 6), lo + 62, 0.074 + 0.044 * q - w), surf(62, lo + 116, 0.066 + 0.014 * q)], 0.021 + 0.004 * (k % 2), 1.25))
+    for k in range(9):      # secondo giro: scende sulla nuca, lunghezze diverse
+        lo = -80 + 20 * k; w = 0.010 * (1 if k % 2 else -1); j = (k * 7) % 5
+        S.append(tuft([surf(60, lo, 0.03), surf(74, lo + 12, 0.076 + w), surf(84, lo + 60, 0.092 - w), surf(64, 180 + lo * 0.95, 0.078 + w), surf(38, 180 + lo * 1.0, 0.060 - w), surf(10 - 4 * j, 180 + lo * 1.02, 0.036)], 0.038, 1.45))
+    for s in (-1, 1):       # lati corti, pettinati all'indietro
+        for k in range(5): S.append(tuft([surf(46 - 9 * k, s * (58 + 5 * k), 0.006), surf(46 - 10 * k, s * (78 + 4 * k), 0.026), surf(38 - 11 * k, s * 108, 0.034), surf(26 - 11 * k, s * 140, 0.034), surf(16 - 10 * k, s * 168, 0.026)], 0.022, 1.5))
+        for k in range(4): S.append(tuft([surf(40 - 3 * k, s * (176 - 15 * k), 0.022), surf(22 - 3 * k, s * (175 - 14 * k), 0.034), surf(2 - 3 * k, s * (174 - 13 * k), 0.032), surf(-20 - 3 * k, s * (172 - 12 * k), 0.016)], 0.026, 1.5))      # nuca
+        S.append(tuft([surf(20, s * 72, 0.008), surf(6, s * 76, 0.010), surf(-9, s * 78, 0.002)], 0.016, 1.6))
+    h = finish(S, 0.0048, 2); a, b, c3 = (hexc(q) for q in PAL); h.data.color_attributes.remove(h.data.color_attributes[0]); ash = hexc('#8f7655')
+    paint(h, lambda x, y, z: (lambda r: mix(mix(ash, mix(a, b, smooth((r - 0.318) / 0.05)), smooth((r - 0.300) / 0.03)), c3, 0.95 * smooth((r - 0.372) / 0.055)))(out((x, y, z)).length))      # lati cenere, punte dorate
+elif HAIR == 'lisci':       # Lei: neri, lisci e lunghissimi, riga in mezzo; davanti scendono sul petto
+    S = [cap(hl([(0, 50), (24, 43), (48, 24), (68, -10), (95, -34), (180, -38)]), 0.04)]
+    P_ = lambda a, rx, rz, y, z0: V(rx * math.sin(a), y, z0 + rz * math.cos(a)); str_ = lambda t: 1.0 if t < 0.8 else max(0.10, 1 - smooth((t - 0.8) / 0.2) * 0.9)
+    for s in (-1, 1):
+        for k, (pl, lo) in enumerate(((54, 57), (64, 73), (75, 92), (86, 114), (89, 136), (89, 158))):
+            P0 = surf(pl, s * 2.0, 0.020); S.append(lock([P0, surf(52 - 3 * k, s * (24 + 13 * k), 0.050), surf(14, s * lo, 0.055), surf(-22, s * (lo + 2), 0.050), surf(-44, s * (lo + 4), 0.052)], 0.046, 1.6, 0.30))
+        for k, (x, z, y1) in enumerate(((0.196, 0.150, 0.66), (0.236, 0.122, 0.62), (0.268, 0.078, 0.60))):      # davanti
+            S.append(sweep('l', [surf(4, s * (58 + 11 * k), 0.046), surf(-26, s * (60 + 11 * k), 0.040), V(s * (x + 0.022), 1.03, z - 0.004), V(s * x, 0.90, z + 0.006), V(s * (x - 0.010), 0.78, z + 0.008), V(s * (x - 0.016), y1, z)], lambda t: 0.030 * (0.8 + 0.2 * smooth(t * 3)) * str_(t), None, 1.5, (s * 0.55, 0, 0.85)))
+    for i in range(9):          # dietro: ciocche dritte, quasi pari in fondo
+        lo = 104 + 19 * i; a = math.radians(lo); y1 = 0.43 + 0.022 * (i % 2) + 0.012 * abs(i - 4)
+        S.append(sweep('l', [surf(40, lo, 0.03), surf(-18, lo, 0.056), P_(a, 0.305, 0.250, 0.92, -0.085), P_(a, 0.300, 0.225, 0.74, -0.105), P_(a, 0.292, 0.212, 0.58, -0.125), P_(a, 0.286, 0.205, y1, -0.140)], lambda t: 0.046 * (0.8 + 0.25 * smooth(t * 2)) * str_(t), None, 1.55, out))
+    for i in range(7): lo = 122 + 19.3 * i; a = math.radians(lo); S.append(lock([surf(30, lo, 0.02), surf(-30, lo, 0.036), P_(a, 0.262, 0.19, 0.88, -0.08), P_(a, 0.255, 0.165, 0.70, -0.10), P_(a, 0.250, 0.160, 0.52, -0.12)], 0.05, 1.6, 0.3))
+    for lo in range(126, 235, 18): S.append(lock([surf(88, lo, 0.034), surf(66, lo, 0.054), surf(30, lo, 0.058), surf(-8, lo, 0.056), surf(-40, lo, 0.048)], 0.050, 1.7, 0.3))
+    finish(S, 0.0052, 2)
+elif HAIR == 'ciuffo':
     S = [cap(hl(MHL), 0.035)]
     for k in range(6):      # onda: ciocche che nascono dalla riga e scorrono di lato, con la punta all'insu'
         S.append(lock([surf(46 + 7 * k, 52 - 3 * k, 0.012), surf(55 + 6 * k, 26 - 4 * k, 0.062 + 0.008 * k), surf(53 + 7 * k, -6 - 8 * k, 0.098 + 0.012 * k), surf(44 + 8 * k, -38 - 9 * k, 0.082 + 0.014 * k), surf(42 + 9 * k, -62 - 9 * k, 0.10 + 0.018 * k)], 0.047 + 0.003 * (k < 4), 1.45))

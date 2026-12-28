@@ -122,12 +122,16 @@ terrainMat.onBeforeCompile = sh => {
   Object.assign(sh.uniforms, { tG: { value: grassTex }, tS: { value: sandTex }, tR: { value: rockTex }, tJ: { value: jungleTex }, uPav, uGr: { value: grana }, uCau, uTw: timeU });
   sh.vertexShader = 'attribute vec4 tw; varying vec4 vTw; varying vec3 vWp;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vTw = tw; vWp = (modelMatrix*vec4(transformed,1.)).xyz;');
   sh.fragmentShader = 'uniform sampler2D tG,tS,tR,tJ,uGr; uniform float uPav,uCau,uTw; varying vec4 vTw; varying vec3 vWp;\n' + sh.fragmentShader.replace('#include <map_fragment>', `
-    vec2 q = vWp.xz * 0.22, q2 = vWp.xz * 0.027 + vec2(.37,.11);
+    vec4 w0 = vTw; vec2 q = vWp.xz * 0.22, q2 = vWp.xz * 0.027 + vec2(.37,.11);
     vec3 cg = texture2D(tG, q).rgb * (0.75 + 0.5*texture2D(tG, q2).g*1.6);
     vec3 cs = texture2D(tS, q * 0.8).rgb * (0.9 + 0.2*texture2D(tS, q2).r);
     if(uPav>.5){ vec2 k=vWp.xz*mat2(.8,.6,-.6,.8)/vec2(1.5,.9); k.x+=.5*mod(floor(k.y),2.); vec2 b=abs(fract(k)-.5); float id=fract(sin(dot(floor(k),vec2(12.99,78.2)))*437.5), nr=1.-smoothstep(18.,70.,length(vViewPosition)); float j=max(smoothstep(.480,.5,b.x),smoothstep(.468,.5,b.y))*nr; vec4 t1=texture2D(uGr,vWp.xz*.021),t2=texture2D(uGr,vWp.xz*.13); cs=vec3(.40,.365,.31)*(.62+.6*t1.r)*(.82+.36*mix(.5,id,nr))*(.72+.5*t2.g)*(1.-.5*j); }
+    // slopes: the same pictures laid from the side, so that nothing is pulled long where the ground is steep
+    vec3 wN = normalize((vec4(vNormal, 0.) * viewMatrix).xyz); float sideK = smoothstep(.35, .65, abs(wN.x) / (abs(wN.x) + abs(wN.z) + 1e-4)), stp = smoothstep(.80, .55, abs(wN.y));
+    if (stp > 0.) { vec2 sA = vWp.xy * .22 + .3, sB = vWp.zy * .22; if (w0.x + w0.w > .001) cg = mix(cg, mix(texture2D(tG, sA).rgb, texture2D(tG, sB).rgb, sideK) * (0.75 + 0.8*texture2D(tG, q2).g), stp); if (w0.y > .001 && uPav < .5) cs = mix(cs, mix(texture2D(tS, sA*.8).rgb, texture2D(tS, sB*.8).rgb, sideK) * (0.9 + 0.2*texture2D(tS, q2).r), stp); }
     cg*=vec3(1.12,.78,.66); cg=mix(vec3(dot(cg,vec3(.3,.59,.11))),cg,.86); cg=mix(cg,cg*vec3(1.35,1.12,.72),smoothstep(.42,.68,texture2D(uGr,vWp.xz*.013).r)*.75);
-    vec3 cr = texture2D(tR, vec2(vWp.x+vWp.z, vWp.y)*0.12).rgb * (0.85 + 0.3*texture2D(tR, q2).r);
+    vec3 cr = mix(texture2D(tR, vWp.xy*.12).rgb, texture2D(tR, vWp.zy*.12+.4).rgb, sideK), cR2 = mix(texture2D(tR, vWp.xy*vec2(.031,.037)+.2).rgb, texture2D(tR, vWp.zy*vec2(.031,.037)).rgb, sideK);
+    cr = mix(cr, cR2, .35 + .35*smoothstep(30., 160., length(vViewPosition))) * (0.72 + 0.56*texture2D(uGr, vWp.xz*.017 + vWp.y*.021).r); // two sizes mixed: no wallpaper from afar
     vec3 cj = vec3(1.18,.86,.80) * texture2D(tJ, q).rgb * (0.8 + 0.4*texture2D(tJ, q2).g*1.5);
     vec4 w = vTw / max(0.001, vTw.x+vTw.y+vTw.z+vTw.w);
     diffuseColor.rgb *= cg*w.x*1.6 + cs*w.y*1.2 + cr*w.z*1.7 + cj*w.w*1.25;

@@ -241,3 +241,8 @@ Le spighe di miglio brillano e suonano come monete quando le prendi. I cubi **?*
 - **Kart abbinati al personaggio**: scegliendo Agente Laguna arriva **Ombra Laguna** (una manta con periscopio e valigetta a uovo), scegliendo Capitan Brina arriva **Ufficio Volante** (una scrivania con lampade per fari, tastiera per paraurti, orologi per ruote e righello per alettone). Cambiando personaggio torna il kart di prima; un kart scelto a mano resta. Ognuno ha il suo vagoncino.
 - **Targhe**: in Officina, nelle schede Lei e Lui, una targa con icona, scacchi e tre stelle mostra il nome del personaggio.
 - **File**: `art/blender/` contiene gli script per Blender 5, `art/models/` i `.glb`. `modelli.py` crea `game/modelli/*.js`, letti da `game/modelli.js`. Nessun file del gioco supera 1,5 MB (`game/karts.js`, più pesante, è stato sostituito).
+
+### Novità: valle in volo, DeLorean e slitta
+- **Sfida in volo** in una valle di montagna modellata in Blender (`art/blender/planata`, `game/planata.js`): versanti scolpiti dall'erosione, fiume, cascate, boschi, partenza e arrivo sterrati, correnti d'aria sopra guglie di roccia.
+- **DeLorean** (vola: porte ad ali di gabbiano e ruote che si piegano) e **Slitta di Babbo Natale** con le renne al galoppo (`art/blender/kart_speciali.py`).
+- **Calopsite** con proporzioni reali; pendii degli altri percorsi senza trama stirata; schermata iniziale con pulsanti piccoli.

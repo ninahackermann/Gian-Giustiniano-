@@ -205,8 +205,10 @@ export function project(x, z, sGuess) {
 }
 export const ROAD_HW = 10.5; // half width of the road (wide, kart-track style)
 const RD = ROAD_HW - 4.75;
+let PLAN = null; export const setPlan = f => { PLAN = f; }; // Sfida in volo: the ground of the valley made in Blender (planata.js)
 export const beachW = s => 40 + 12 * vnoise(s * 0.004, 7.3);
 export function heightAt(s, u) {
+  if (PLAN) return PLAN(s, u);
   if (voidK(s, 60)) { // a deep canyon between rock walls; the plateau keeps the sea far away on both sides
     const h0 = heightAt0(s, u), a = Math.abs(u), e = sstep(VA - 30, VA + 4, s) * sstep(VB + 30, VB - 4, s), w = sstep(VA - 60, VA - 10, s) * sstep(VB + 60, VB + 10, s), n = fbm(s * 0.02, u * 0.05);
     const top = VOID_TOP + 2 + 10 * n * sstep(60, 90, a), wall = lerp(4 + 6 * n, top, sstep(38, 58, a) + 0.08 * Math.sin(s * 0.05 + u));

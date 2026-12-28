@@ -1,0 +1,50 @@
+// The shape of every course seen from above and its climbs, metre by metre. Nothing is drawn here: core.js reads the tables.
+// via: the corners of the course on a map (x to the right, z ahead) with the radius of the bend that rounds each one; the whole
+// drawing is scaled so that the finish (the last point) is FINE metres from the start. quote: [metre, height]: between two
+// points the slope is steady (long climbs, long descents), rounded where it changes. volo: the stretches (160 m each) with the
+// hang-glider ramp, on the brow of a hill. guado: where the road runs through the water. salti: the stretches of jumps, on level
+// ground, and which kind (salto.js). cubi: the rows of boxes, about half a minute apart
+export const FINE = 4350;
+export const FORME = {
+  // a figure of eight: the motorway climbs over itself
+  citta: { alza: 1.2, via: [[0, 0], [0, 540, 110], [580, 540, 110], [600, 130, 110], [30, 150, 140], [-130, 90, 140], [-470, 100, 110], [-480, -420, 110], [90, -430, 110], [80, 0, 130], [150, 150, 130], [160, 690]],
+    quote: [[0, 9], [390, 9], [860, 56], [1100, 56], [1390, 32], [1740, 32], [2160, 11], [2520, 11], [3000, 62], [3230, 62], [3800, 13], [5400, 13]], volo: [6, 19], salti: [[190, 'onde'], [1560, 'doppio'], [2280, 'scala'], [3920, 'carrelli']], cubi: [560, 1710, 2520, 3700] },
+  // a bolt of lightning: up onto the mesa, along the brink, down into the canyon
+  deserto: { via: [[0, 0], [0, 290, 150], [90, 520, 150], [40, 860, 110], [330, 960, 110], [560, 640, 150], [480, 330, 130], [740, 60, 120], [1080, 170, 120], [1050, 540, 150], [1200, 820, 120], [1540, 780, 120], [1660, 430, 140], [1990, 330, 140], [2160, 20]],
+    quote: [[0, 8], [330, 8], [920, 78], [1170, 78], [1640, 14], [2000, 14], [2540, 86], [2790, 86], [2960, 64], [3290, 64], [3740, 13], [5400, 12]], volo: [6, 16], salti: [[180, 'carrelli'], [1750, 'scala'], [3140, 'onde'], [3920, 'pontile']], cubi: [560, 1640, 2440, 3580] },
+  // hairpins up the mountain, then the long way down
+  neve: { via: [[0, 0], [0, 270, 110], [370, 330, 100], [410, 560, 100], [10, 620, 100], [-30, 850, 100], [370, 910, 100], [410, 1140, 100], [10, 1200, 100], [-30, 1440, 110], [270, 1660, 140], [590, 1510, 140], [850, 1720, 130], [800, 2040, 140], [1090, 2230, 130], [1440, 2100]],
+    quote: [[0, 8], [320, 8], [940, 74], [1290, 74], [1960, 150], [2220, 150], [2660, 94], [2900, 94], [3680, 18], [5400, 16]], volo: [13, 17], salti: [[180, 'doppio'], [1060, 'onde'], [3860, 'scala']], cubi: [600, 1500, 2700, 3560] },
+  // a snake towards the volcano: every bend brings it closer, the finish lies right under it. cono: where the volcano stands
+  vulcano: { cono: [0, 0], via: [[0, -3560], [0, -3270, 150], [330, -3090, 140], [430, -2740, 130], [70, -2530, 130], [-390, -2590, 130], [-600, -2260, 130], [-340, -1960, 130], [-560, -1650, 130], [-190, -1470, 130], [210, -1560, 130], [490, -1340, 130], [190, -1140, 130], [160, -770]],
+    quote: [[0, 4], [420, 4], [960, 58], [1180, 58], [1590, 10], [1930, 10], [2420, 66], [2660, 66], [2980, 32], [3320, 32], [3580, 58], [3720, 58], [4040, 22], [5400, 21]], volo: [6, 15], salti: [[200, 'pontile'], [1700, 'onde'], [3090, 'carrelli']], cubi: [560, 1580, 2300, 3480] },
+  // a horseshoe round the bay: the lighthouse is always in sight on the other side
+  faro: { via: [[0, 0], [0, 280, 150], [100, 530, 150], [-20, 800, 150], [90, 1100, 150], [-40, 1420, 140], [-330, 1640, 140], [-690, 1600, 140], [-900, 1330, 140], [-790, 1020, 150], [-920, 740, 150], [-800, 420, 150], [-920, 120, 150], [-850, -330]],
+    quote: [[0, 14], [310, 14], [880, 80], [1100, 80], [1580, 24], [1930, 24], [2440, 88], [2680, 88], [3180, 32], [3510, 32], [3780, 17], [5400, 16]], volo: [6, 16], salti: [[180, 'onde'], [1690, 'scala'], [3290, 'doppio'], [3930, 'carrelli']], cubi: [600, 1580, 2360, 3560] },
+  // a ring round the lagoon, with a bite in it
+  isola: { alza: 1.22, via: [[0, 0], [10, 430, 170], [-230, 740, 140], [-620, 690, 140], [-900, 930, 140], [-1270, 780, 140], [-1360, 400, 140], [-1110, 90, 130], [-1270, -260, 140], [-1040, -590, 130], [-650, -550, 130], [-420, -800, 130], [-60, -830, 140], [250, -620, 140], [400, -230]],
+    quote: [[0, 4], [1020, 4], [1400, 50], [1540, 50], [1960, 4], [2790, 4], [3130, 52], [3280, 52], [3640, 4], [3990, 4], [4140, 7], [5400, 6]], volo: [8, 19], salti: [[180, 'carrelli'], [890, 'doppio'], [2630, 'pontile'], [4070, 'onde']], cubi: [560, 1160, 2300, 3610], guado: [[330, 850], [1970, 2550], [3640, 3960]] },
+  // a great S along the cliffs: first round the bay, then round the garden
+  costa: { alza: 1.12, via: [[840, 1180], [770, 1510, 130], [430, 1590, 130], [290, 1790, 130], [-80, 1640, 130], [-200, 1260, 130], [-20, 940, 130], [330, 960, 130], [560, 690, 130], [880, 560, 130], [890, 170, 130], [650, -110, 130], [270, -60, 130], [30, -330, 130], [-330, -240]],
+    quote: [[0, 8], [330, 8], [820, 70], [1040, 70], [1490, 4], [2150, 4], [2580, 76], [2780, 76], [3190, 4], [3540, 4], [3840, 34], [5400, 32]], volo: [5, 16], salti: [[190, 'pontile'], [1970, 'onde'], [3940, 'doppio']], cubi: [560, 1420, 2300, 3700], guado: [[1500, 1900], [3200, 3530]] },
+  // the Gran Tour: a snail, one great bend for each landscape
+  giro: { alza: 1.15, via: [[800, -160], [810, 200, 160], [600, 480, 150], [430, 790, 140], [40, 720, 140], [-300, 850, 140], [-620, 610, 140], [-600, 230, 140], [-840, -80, 140], [-680, -470, 140], [-320, -500, 140], [-60, -790, 140], [310, -690, 140], [400, -330, 140], [280, 40, 150], [330, 330]],
+    quote: [[0, 12], [320, 12], [600, 42], [900, 42], [1030, 60], [1160, 60], [1500, 3.6], [1900, 3.6], [2440, 58], [2720, 58], [3010, 12], [3340, 12], [3660, 58], [3800, 58], [4110, 26], [5400, 24]], volo: [6, 16], salti: [[180, 'onde'], [690, 'scala'], [3160, 'pontile']], cubi: [560, 1940, 2560, 3500], guado: [[1500, 1890]] },
+};
+export const PASSO = 4, LUNGO = 5400; const N = LUNGO / PASSO + 1;
+// from the corners to straights and arcs: [metres, curvature] one after the other, for a drawing k times as big
+function tratti(via, k) { const o = [], P = via.map(([x, z, r]) => [-x * k, z * k, r]); let len = 0, da = 0; const di = (a, b) => [b[0] - a[0], b[1] - a[1]];
+  for (let i = 1; i < P.length; i++) { const d = di(P[i - 1], P[i]), l = Math.hypot(...d); if (i === P.length - 1) { o.push([l - da, 0]); len += l - da; break; }
+    const e = di(P[i], P[i + 1]), a = Math.atan2(e[0], e[1]) - Math.atan2(d[0], d[1]), g = Math.atan2(Math.sin(a), Math.cos(a)), t = P[i][2] * Math.tan(Math.abs(g) / 2), L = Math.abs(g) * P[i][2]; o.push([l - da - t, 0], [L, Math.sign(g) / P[i][2]]); len += l - da - t + L; da = t; }
+  return { o, len }; }
+// a running average: turns corners into easy curves without changing where they lead
+function liscia(a, w) { const n = a.length, h = Math.round(w / PASSO / 2), o = new Float64Array(n); let t = 0; const at = i => a[Math.max(0, Math.min(n - 1, i))]; for (let i = -h; i <= h; i++) t += at(i); for (let i = 0; i < n; i++) { o[i] = t / (2 * h + 1); t += at(i + h + 1) - at(i - h); } return o; }
+const T = {};
+export function tavole(id) { if (T[id]) return T[id]; const F = FORME[id]; let K = new Float64Array(N), Y = new Float64Array(N), a = 0.5, b = 2; for (let i = 0; i < 40; i++) { const m = (a + b) / 2; if (tratti(F.via, m).len < FINE) a = m; else b = m; }
+  let s = 0; const { o } = tratti(F.via, a); for (const [L, k] of o) { for (let i = Math.max(0, Math.ceil(s / PASSO)); i * PASSO < s + L && i < N; i++) K[i] = k; s += L; }
+  K = liscia(liscia(K, 56), 40);
+  for (let i = 0; i < N; i++) { const q = i * PASSO; let j = 1; while (j < F.quote.length - 1 && q > F.quote[j][0]) j++; const [a, ya] = F.quote[j - 1], [c, yc] = F.quote[j]; Y[i] = ya + (yc - ya) * Math.min(1, Math.max(0, (q - a) / (c - a))); }
+  { let m = 1e9; for (const y of Y) m = Math.min(m, y); const k = F.alza || 1.3; for (let i = 0; i < N; i++) Y[i] = m + (Y[i] - m) * k; } // how much the climbs are stressed
+  Y = liscia(liscia(Y, 110), 70);
+  return T[id] = { K, Y, volo: F.volo || [], salti: F.salti || [], cubi: F.cubi || [], guado: F.guado || [], fine: s, scala: a, corto: Math.min(...o.map(q => q[0])), cono: F.cono && [(F.via[0][0] - F.cono[0]) * a, (F.cono[1] - F.via[0][1]) * a] }; }
+export function leggi(t, s) { const f = Math.max(0, s) / PASSO, i = Math.min(t.length - 2, f | 0); return t[i] + (t[i + 1] - t[i]) * Math.min(1, f - i); }

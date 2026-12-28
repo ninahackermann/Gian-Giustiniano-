@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { renderer, scene, C, rng, vnoise, fbm, lerp, clamp, sstep, isMobile, DS, PX, PZ, PH, ensure, pathAt, worldAt, roadY, heightAt, beachW, ROAD_HW, ROMA_L, ROMA_BENDS, bendLen, rs as romaS, voidOn, wadeK, GIRO, tourMix, groundMix, useTheme, quota, CHASM, chasmChunk, chasmK, seaDip, hillY, THEME, inStairs, flatAt, duneK, tunnelsIn, inTunnel, normalFrom, squashU, GFX, isStrada, padK, lavaY, lavaK, shoreU, hasSea } from './core.js';
+import { forma, monte, monteY, CM, renderer, scene, C, rng, vnoise, fbm, lerp, clamp, sstep, isMobile, DS, PX, PZ, PH, ensure, pathAt, worldAt, roadY, heightAt, beachW, ROAD_HW, ROMA_L, ROMA_BENDS, bendLen, rs as romaS, voidOn, wadeK, GIRO, tourMix, groundMix, useTheme, quota, CHASM, chasmChunk, chasmK, seaDip, hillY, THEME, inStairs, flatAt, duneK, tunnelsIn, inTunnel, normalFrom, squashU, GFX, isStrada, padK, lavaY, lavaK, shoreU, hasSea } from './core.js';
 import { makePerson, facingRoad } from './people.js';
 import { timeU, RWS, wetMat, stradaRoad, cittaChunk, desertoChunk, horizon, horizonFor, nightLevel } from './strade.js';
 import { costaChunk } from './orto.js';
@@ -346,6 +346,7 @@ const COLS = [112, 95, 82, 70, 60, 52, 45, 39, 34, 29.5, 25.5, 22, 18.5, 15.5, 1
 const millets = []; export const pads = [], S00 = ci => ci * 160;
 // chunks are built in small steps spread over several frames, so streaming the road never causes a hitch
 export function buildChunk(ci, extras) { const it = buildChunkSteps(ci, extras); let r; while (!(r = it.next()).done); return r.value; }
+const SALTI_ROMA = [[354, 'onde'], [950, 'scala'], [1690, 'carrelli'], [2110, 'pontile'], [3020, 'doppio']]; // in Rome
 export function* buildChunkSteps(ci, extras) {
   if (THEME === 'roma') { const n = ROMA_L / (CH * DS); ci = ((ci % n) + n) % n; } // the Rome circuit repeats: chunk 21 is chunk 0 again
   const r = rng(ci * 7919 + 13), grp = new THREE.Group();
@@ -355,9 +356,10 @@ export function* buildChunkSteps(ci, extras) {
   const tinta = (s, u, y, n, bw, tc, tw) => {
       let w = [0, 0, 0, 0], c = 1;
       if (THEME === 'roma') { const a = Math.abs(u), foro = sstep(romaS(426) - 90, romaS(426) - 80, s) * sstep(romaS(426) + 94, romaS(426) + 82, s) * (u > 0 ? sstep(16, 20, a) : 0) * (0.55 + 0.45 * sstep(-0.3, 0.3, n)), piazza = u < 0 ? sstep(ROMA_BENDS[3][0] - 53, ROMA_BENDS[3][0] - 43, s) * sstep(ROMA_BENDS[3][0] + bendLen(3) + 12, ROMA_BENDS[3][0] + bendLen(3), s) * sstep(96, 88, a) : 0, gr = romaPark(s) ? sstep(13, 16, a) * (1 - piazza) : Math.max(foro, sstep(70, 90, a)); w = [gr, 1 - gr, 0, 0]; c = (gr ? 0.95 : 0.82) + n * 0.06; }
-      else if (THEME === 'neve') { const a = Math.abs(u), slope = Math.max(Math.abs(heightAt(s, u - 3) - heightAt(s, u + 3)) / 6, Math.abs(heightAt(s + 4, u) - heightAt(s - 4, u)) / 8), rk = sstep(0.5, 0.95, slope + n * 0.2) * sstep(24, 34, a); tw.push(0, 1 - rk, rk, 0); tc.push(lerp(0.98, 0.62, rk), lerp(1.08, 0.66, rk), lerp(1.36, 0.78, rk)); return; }
-      else if (THEME === 'vulcano' || THEME === 'isola') { const a = Math.abs(u), K = THEME === 'vulcano' ? lavaK(s) : 0, sh = shoreU(s, Math.sign(u)), hot = u < 0 && K > 0.6 ? 1 - sstep(0.1, 1.3, Math.abs(y - lavaY(s))) : 0, wet = (1 - sstep(-0.1, 0.45, y)) * (THEME === 'isola' ? 0.6 * sstep(-0.5, -0.1, y) : 1), gr = THEME === 'isola' ? sstep(0.1, 0.45, n + 0.35 * vnoise(s * 0.11, u * 0.13)) * sstep(sh - 6, sh - 16, a) * sstep(16, 20, a) * 0.75 * (1 - wadeK(s)) * sstep(0.7, 1.1, y) : 0; c = (1.02 + n * 0.08) * (1 - 0.34 * wet);
-        const kd = u < 0 ? K : K * 0.9, bl = [0.15 + n * 0.04, 0.125 + n * 0.035, 0.135 + n * 0.035], sd = THEME === 'isola' ? [1.1, 1.08, 1.02] : [1.02, 0.94, 0.8]; tw.push(gr, 1 - gr - 0.5 * kd * (1 - gr), 0.5 * kd * (1 - gr), 0); tc.push(lerp(c * sd[0], bl[0] * (1 - 0.3 * wet) + hot * 0.3, kd), lerp(c * sd[1], bl[1] * (1 - 0.3 * wet) + hot * 0.045, kd), lerp(c * sd[2], bl[2] * (1 - 0.3 * wet) + hot * 0.01, kd)); return; }
+      else if (THEME === 'neve') { const a = Math.abs(u), slope = Math.max(Math.abs(heightAt(s, u - 3) - heightAt(s, u + 3)) / 6, Math.abs(heightAt(s + 4, u) - heightAt(s - 4, u)) / 8), rk = sstep(0.85, 1.4, slope + n * 0.2) * sstep(24, 34, a); tw.push(0, 1 - rk, rk, 0); tc.push(lerp(0.98, 0.62, rk), lerp(1.08, 0.66, rk), lerp(1.36, 0.78, rk)); return; }
+      else if (THEME === 'vulcano' || THEME === 'isola') { const a = Math.abs(u), K = THEME === 'vulcano' ? lavaK(s) : 0, sh = shoreU(s, Math.sign(u)), hot = u < 0 && K > 0.6 ? 1 - sstep(0.1, 1.3, Math.abs(y - lavaY(s))) : 0, wet = (1 - sstep(-0.1, 0.45, y)) * (THEME === 'isola' ? 0.6 * sstep(-0.5, -0.1, y) : 1), verde = THEME === 'isola' ? sstep(2.6, 7, y + n * 1.5) : 0, slI = verde ? Math.max(Math.abs(heightAt(s, u - 2.5) - heightAt(s, u + 2.5)) / 5, Math.abs(heightAt(s + 4, u) - heightAt(s - 4, u)) / 8) : 0, roc = verde * sstep(1.0, 1.7, slI + n * 0.3), gr = THEME === 'isola' ? sstep(0.1, 0.45, n + 0.35 * vnoise(s * 0.11, u * 0.13)) * sstep(sh - 6, sh - 16, a) * sstep(16, 20, a) * 0.75 * (1 - wadeK(s)) * sstep(0.7, 1.1, y) : 0; c = (1.02 + n * 0.08) * (1 - 0.34 * wet);
+        const alt = THEME === 'vulcano' ? sstep(5, 17, y) : 0, kd = Math.max(u < 0 ? K : K * 0.9, alt * 0.92), bl = [0.15 + n * 0.04, 0.125 + n * 0.035, 0.135 + n * 0.035], sd = THEME === 'isola' ? [1.1, 1.08, 1.02] : [1.02, 0.94, 0.8]; if (verde > 0) { const jg = sstep(20, 34, a + n * 8), g = verde * (1 - roc), c = 0.84 + n * 0.1; tw.push(Math.max(gr * (1 - verde), g * (1 - jg)), (1 - verde) * (1 - gr), roc, g * jg); const L = [lerp(0.86, 0.82, jg), lerp(0.95, 0.92, jg), 0.62], S = [c * 1.24, c * 1.2, c * 1.14], R = [0.72, 0.7, 0.66]; tc.push(...[0, 1, 2].map(q => lerp(lerp(S[q], c * L[q], verde), R[q], roc))); return; } // the hills of the island are green
+        tw.push(gr, 1 - gr - 0.5 * kd * (1 - gr), 0.5 * kd * (1 - gr), 0); tc.push(lerp(c * sd[0], bl[0] * (1 - 0.3 * wet) + hot * 0.3, kd), lerp(c * sd[1], bl[1] * (1 - 0.3 * wet) + hot * 0.045, kd), lerp(c * sd[2], bl[2] * (1 - 0.3 * wet) + hot * 0.01, kd)); return; }
       else if (THEME === 'costa') { const a = Math.abs(u), slope = Math.max(Math.abs(heightAt(s, u - 2) - heightAt(s, u + 2)) / 4, Math.abs(heightAt(s + 3, u) - heightAt(s - 3, u)) / 6), sd = Math.max(sstep(1.9, 0.9, y + n * 0.4), wadeK(s) * sstep(60, 48, a)) * (u > 0 || wadeK(s) > 0.3 ? 1 : 0), rk = sstep(0.55, 1.0, slope + n * 0.2) * (1 - sd * 0.8), jg = u < 0 ? sstep(38, 50, a + n * 8) : 0, wt = 1 - 0.3 * sstep(0.45, -0.1, y) * sstep(-0.6, -0.1, y), g = (1 - rk) * (1 - sd), st = 0.5 + 0.5 * sstep(-0.12, 0.12, Math.sin(a * 1.4)); // a mown lawn, then the jungle
         tw.push(g * (1 - jg), (1 - rk) * sd, rk, g * jg); c = 0.84 + n * 0.1; const L = [0.86 * (0.94 + 0.1 * st), 0.95 * (0.94 + 0.1 * st), 0.6]; tc.push(...[0, 1, 2].map(q => lerp(lerp(c * lerp(L[q], [0.82, 0.92, 0.64][q], jg), [1.08, 1.04, 0.95][q] * (1 + n * 0.06), sd), [0.8, 0.77, 0.72][q], rk) * wt)); return; }
       else if (THEME === 'faro') { const slope = Math.max(Math.abs(heightAt(s, u - 2) - heightAt(s, u + 2)) / 4, Math.abs(heightAt(s + 3, u) - heightAt(s - 3, u)) / 6), rk = Math.max(sstep(0.45, 0.9, slope + n * 0.2), sstep(2.6, 1.4, y) * (u > 0 ? 1 : 0)), dr = sstep(0, 0.5, n) * 0.35; tw.push((1 - rk) * (1 - dr), (1 - rk) * dr, rk, 0); c = 0.86 + n * 0.12; const wt = 1 - 0.45 * sstep(0.9, 0, y); tc.push(lerp(c * 0.92, 0.78, rk) * wt, lerp(c * 0.95, 0.74, rk) * wt, lerp(c * 0.62, 0.7, rk) * wt); return; }
@@ -490,14 +492,20 @@ export function* buildChunkSteps(ci, extras) {
     // millet in neat figures, as coins on a kart track: a straight row, a lane-changing curve, or a spinning ring
     const mil = (sm, u, extra) => { const m = extras.makeMillet(); const p = worldAt(sm, u); m.position.set(p.x, roadY(sm) + 1.0, p.z); grp.add(m); grp.userData.items.push({ kind: 'millet', m, s: sm, u, ...extra }); };
     const isChasm = chasmChunk(ci) || chasmK(S0, 40) > 0 || chasmK(S0 + 160, 40) > 0 || chasmK(S0 + 80, 40) > 0;
+    const gliding = c => THEME === 'roma' ? c === 14 || c === 23 : forma() ? forma().volo.includes(c) : c % 12 === 5, glideHere = gliding(ci), afterGlide = gliding(ci - 1);
+    const inVoid = chasmK(S0, 40) > 0 || chasmK(S0 + 160, 40) > 0 || chasmK(S0 + 80, 40) > 0;
+    // the stretches of jumps (salto.js), chosen one by one: on level ground, clear of stairs and tunnels
+    const SALTI = forma() ? forma().salti : THEME === 'roma' ? SALTI_ROMA : [], sito = SALTI.find(([s]) => s >= S0 && s < S0 + 160) || null;
+    const cubi = forma() ? forma().cubi.find(s => s >= S0 && s < S0 + 160) : voidOn() ? [2, 6, 11, 14].includes(ci % 15) && S0 + 30 : ci % 7 === 3 && S0 + (sito ? 14 : 30);
+    const libero = (a, b) => !(sito && b > sito[0] - 25 && a < sito[0] + extras.LUNGHI[sito[1]] + 20) && !SALTI.some(([s, k]) => b > s - 25 && a < s + extras.LUNGHI[k] + 20) && !(cubi && b > cubi - 12 && a < cubi + 12);
     // few and tidy: one figure every couple of stretches, so that the road stays clear
-    if (r() < 2 && ci % 5 % 2 === 0 && !isChasm) {
-      const kind = pick(['line', 'curve', 'ring']), s0 = S0 + 20 + r() * 70;
+    { const s0 = S0 + 20 + r() * 70; if (ci % 5 % 2 === 0 && !isChasm && !glideHere && libero(s0 - 4, s0 + 32)) {
+      const kind = pick(['line', 'curve', 'ring']);
       if (kind === 'line') { const u = pick([-5, 0, 5]); for (let j = 0; j < 5; j++) mil(s0 + j * 6, u); }
       else if (kind === 'curve') { const u0 = pick([-1, 1]) * 5.6; for (let j = 0; j < 5; j++) mil(s0 + j * 7, u0 * Math.cos(j / 4 * Math.PI)); }
       else { const cu = pick([-4.6, 0, 4.6]), cs = s0 + 10; for (let j = 0; j < 4; j++) mil(cs, cu, { ring: { cs, cu, a0: j / 4 * Math.PI * 2, R: 1.6 } }); }
-    }
-    if (!isChasm || chasmChunk(ci)) if (voidOn() ? [2, 6, 11, 14].includes(ci % 15) : ci % 7 === 3) { const s = S0 + 30; pathAt(s, extras.tmp); for (const u of ci % 14 === 3 ? [-5.6, 0, 5.6] : [-7.5, -2.5, 2.5, 7.5]) { const m = extras.makeBox(); const p = worldAt(s, u); m.position.set(p.x, roadY(s) + 1.1, p.z); grp.add(m); grp.userData.items.push({ kind: 'box', m, s, u }); } }
+    } }
+    if ((!isChasm || chasmChunk(ci)) && cubi) { const s = cubi, fila = { kind: 'fila', s, u: 0, box: [] }; for (let k = -3; k <= 3; k++) { const u = k * 2.8, m = extras.makeBox(), p = worldAt(s, u); m.position.set(p.x, roadY(s) + 1.1, p.z); grp.add(m); fila.box.push({ m, u, y: roadY(s) + 1.1, back: 0 }); } grp.userData.items.push(fila); } // a full row, from edge to edge: whoever drives through gets one
     if (chasmChunk(ci)) {
       const gs = S0 + CHASM.off, L = extras.RAMP.L, H = extras.RAMP.H, s = gs - L - 2; pathAt(s, extras.tmp); const p = worldAt(s, 0);
       const m = extras.makeRamp(); m.position.set(p.x, roadY(s) - 0.02, p.z); m.rotation.y = extras.tmp.h; grp.add(m);
@@ -517,11 +525,10 @@ export function* buildChunkSteps(ci, extras) {
     }
     // turbo jump ramp across the whole road, with a line of millet in the air that only a jump can reach
     // Visita Roma copies Rome Avanti: a glide at the gates of Villa Borghese and one over the Fontana di Trevi
-    const glideHere = THEME === 'roma' ? (ci === 14 || ci === 23) : ci % 12 === 5, afterGlide = THEME === 'roma' ? (ci === 15 || ci === 24) : ci % 12 === 6;
-    // turbo jumps only where the road is flat from the ramp to well past the landing: never on a hill or a slope
-    const flatSpan = (a, b) => { for (let x = a; x <= b; x += 10) if (!flatAt(x) || Math.abs(roadY(x + 10) - roadY(x - 10)) > 1.1) return false; return true; };
-    const inVoid = chasmK(S0, 40) > 0 || chasmK(S0 + 160, 40) > 0 || chasmK(S0 + 80, 40) > 0;
-    if (inVoid || !glideHere && wadeK(S0 + 110) > 0.01) { } else if ((glideHere && flatAt(S0 + 110)) || (ci > 2 && ci < 26 && ci % 6 === 2 && !afterGlide && flatSpan(S0 + 90, S0 + 210))) {
+    // where the ground is level: a stretch of jumps, each time a different one (salto.js)
+    if (sito) { const [s, tipo] = sito; yield* extras.salti(grp, grp.userData.items, tipo, s, ci & 1 ? 1 : -1);
+      for (const it of grp.userData.items.filter(q => q.kind === 'ramp' && !q.vola && q.L).slice(-1)) for (let j = 1; j <= 3; j++) { const t = j * 0.22, sj = it.s + it.L + 38 * t, h = it.H + 11.5 * (it.salto || 1) * t - 10 * t * t + 0.5; if (h < 1.5) break; const mm = extras.makeMillet(), pj = worldAt(sj, it.u); mm.position.set(pj.x, roadY(sj) + h, pj.z); grp.add(mm); grp.userData.items.push({ kind: 'millet', m: mm, s: sj, u: it.u, air: h }); } }
+    if (!inVoid && glideHere && (strada || flatAt(S0 + 110))) {
       const glide = glideHere, s = S0 + 100 + r() * 30, L = glide ? 11 : extras.RAMP.L, H = glide ? 2.0 : extras.RAMP.H; pathAt(s, extras.tmp); const p = worldAt(s, 0);
       const m = extras.makeRamp(extras.RAMP.W, L, H, glide); m.position.set(p.x, roadY(s) - 0.02, p.z); m.rotation.y = extras.tmp.h; grp.add(m);
       grp.userData.items.push({ kind: 'ramp', m, s, u: 0, L, H, W: extras.RAMP.W, glide });
@@ -531,18 +538,9 @@ export function* buildChunkSteps(ci, extras) {
         let h = H, vy = 13, sj = s + L, t = 0; const v = 40;
         for (let j = 0; t < 4.2; j++) { const dt = 0.05; t += dt; vy = vy > 0 ? vy - 20 * dt : Math.max(vy - 4 * dt, -1.6); h += vy * dt; sj += v * dt; if (h < 1.4) break;
           if (j % 14 === 13 && t > 0.6) { const u = 6 * Math.sin(t * 1.6); const mm = extras.makeMillet(); const pj = worldAt(sj, u); mm.position.set(pj.x, roadY(sj) + h + 0.4, pj.z); grp.add(mm); grp.userData.items.push({ kind: 'millet', m: mm, s: sj, u, air: h + 0.4 }); } }
-      } else {
-        const vy = 7 + 38 * 0.12, v = 38; for (let j = 1; j <= 3; j++) { const t = j * 0.3, sj = s + L + v * t, h = H + vy * t - 10 * t * t + 0.4; if (h < 1.6) break; const mm = extras.makeMillet(); const pj = worldAt(sj, 0); mm.position.set(pj.x, roadY(sj) + h, pj.z); grp.add(mm); grp.userData.items.push({ kind: 'millet', m: mm, s: sj, u: 0, air: h }); }
       }
     }
-    else if (ci > 2 && ci % 6 === 4 && !afterGlide && flatSpan(S0 + 95, S0 + 200)) {
-      // a narrow side ramp on one lane
-      const s = S0 + 105 + r() * 30, u = pick([-5.8, 5.8]), W = 5, L = extras.RAMP.L * 0.8, H = extras.RAMP.H * 0.9; pathAt(s, extras.tmp); const p = worldAt(s, u);
-      const m = extras.makeRamp(W, L, H); m.position.set(p.x, roadY(s) - 0.02, p.z); m.rotation.y = extras.tmp.h; grp.add(m);
-      grp.userData.items.push({ kind: 'ramp', m, s, u, L, H, W });
-      for (let j = 1; j <= 2; j++) { const t = j * 0.25, sj = s + L + 38 * t, h = H + 10.5 * t - 10 * t * t + 0.4; const mm = extras.makeMillet(); const pj = worldAt(sj, u); mm.position.set(pj.x, roadY(sj) + h, pj.z); grp.add(mm); grp.userData.items.push({ kind: 'millet', m: mm, s: sj, u, air: h }); }
-    }
-    if (ci % 4 === 1 && !isChasm) { const s = S0 + 40 + r() * 40, u = (r() - 0.5) * 10; const m = extras.makePad(); const p = worldAt(s, u); pathAt(s, extras.tmp); m.position.set(p.x, roadY(s) + 0.045, p.z); m.rotation.y = extras.tmp.h; grp.add(m); grp.userData.items.push({ kind: 'pad', m, s, u }); }
+    if (ci % 4 === 1 && !isChasm && !glideHere) { const s = S0 + 40 + r() * 40; if (!libero(s - 6, s + 6)) { scene.add(grp); return grp; } const u = (r() - 0.5) * 10; const m = extras.makePad(); const p = worldAt(s, u); pathAt(s, extras.tmp); m.position.set(p.x, roadY(s) + 0.045, p.z); m.rotation.y = extras.tmp.h; grp.add(m); grp.userData.items.push({ kind: 'pad', m, s, u }); }
   }
   scene.add(grp); return grp;
 }
@@ -820,7 +818,17 @@ const cobbleTex = canvasTex(1024, 1024, (g, w, h) => { // sampietrini: small dar
 }, true);
 const cobbleN = normalFrom(cobbleTex, 5);
 export let floorY = -5; horizon.visible = false; farHills.add(horizon); scene.add(ahead);
+// the mountain between the legs of the course (snow, desert): one mesh under the detailed ground of the chunks, always there
+let monteM = null, monteDi = null;
+function montagna() { const M = monte(); if (M === monteDi) return; monteDi = M; if (monteM) { scene.remove(monteM); monteM.geometry.dispose(); monteM = null; } if (!M) return;
+  const cell = THEME === 'deserto' ? 26 : 40, nx = Math.floor((M.nx - 1) * CM / cell), nz = Math.floor((M.nz - 1) * CM / cell), p = [], c = [], w = [], ix = [], D = (x, z) => M.D[Math.round((z - M.z0) / CM) * M.nx + Math.round((x - M.x0) / CM)] ?? 1e3, Y = (x, z) => monteY(x, z) - 9 * sstep(190, 110, D(x, z)) - 0.6;
+  for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const x = M.x0 + i * cell, z = M.z0 + j * cell, y = Y(x, z), n = vnoise(x * 0.02, z * 0.02), e = cell * 0.5, sl = Math.hypot(Y(x + e, z) - Y(x - e, z), Y(x, z + e) - Y(x, z - e)) / (2 * e); p.push(x, y, z);
+    if (THEME === 'neve') { const k = sstep(0.42, 0.8, sl + n * 0.25); w.push(0, 1 - k, k, 0); c.push(lerp(0.98, 0.62, k), lerp(1.08, 0.66, k), lerp(1.36, 0.78, k)); }
+    else { const k = sstep(0.22, 0.5, sl + n * 0.1), b = k * (0.5 + 0.5 * Math.sin(y * 1.1 + n)), q = 0.8 + n * 0.1; w.push(0, 1 - k, k, 0); c.push(q * lerp(0.95, 1.15 + 0.2 * b, k), q * lerp(0.56, 0.56 + 0.16 * b, k), q * lerp(0.36, 0.36 + 0.1 * b, k)); } }
+  const W = nx + 1; for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = j * W + i; if (D(M.x0 + (i + 0.5) * cell, M.z0 + (j + 0.5) * cell) < 660) ix.push(a, a + W, a + 1, a + 1, a + W, a + W + 1); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.setAttribute('tw', new THREE.Float32BufferAttribute(w, 4)); g.setIndex(ix); g.computeVertexNormals(); monteM = new THREE.Mesh(g, terrainMat); monteM.receiveShadow = false; scene.add(monteM); }
 export function applyTheme(t) {
+  montagna();
   const roma = t === 'roma', st = t !== 'roma' && t !== 'coast'; waterU.uAl.value = 1; water.visible = !roma && (!st || hasSea()); aheadFor(t); waterU.uPkH.value = t === 'vulcano' ? 430 : 0; uCau.value = t === 'isola' || t === 'costa' ? 1 : 0; waterU.uAmp.value = t === 'isola' ? 0.34 : t === 'costa' ? 0.6 : 1; waterU.uSh.value.set(SHAL[t] || SHAL.coast); if (!st) { waterU.uTeal.value.set(SEA.coast[0]); waterU.uDeep.value.set(SEA.coast[1]); } envK = -1; uPav.value = roma ? 1 : 0; horizonFor(t); horizon.visible = st;
   floor.material.color.set(roma ? 0xb9c07c : 0x0b3352); floor.position.y = floorY = roma ? 19.4 : t === 'citta' ? -3 : st && !hasSea() ? 1.2 : -5;
   roadMat.map = roma ? cobbleTex : roadTex; roadMat.normalMap = roma ? cobbleN : roadN; roadMat.normalScale.setScalar(roma ? 0.16 : 0.45); roadMat.needsUpdate = true;

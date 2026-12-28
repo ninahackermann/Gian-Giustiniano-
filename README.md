@@ -248,3 +248,5 @@ Le spighe di miglio brillano e suonano come monete quando le prendi. I cubi **?*
 - **Calopsite rimodellate penna per penna** (`art/blender/penne.py`, `calopsite_vere.py`): rivali, stormi, mamma e pulli con piume vere; restano tutte le varietà di colore.
 - **Sfida in volo**: cascate a rivoli con roccia bagnata e spruzzi; la valle arriva fino al suo bordo, le montagne nascono da lì e ogni albero poggia sul terreno.
 - **Roma**: sampietrini modellati pietra per pietra (`art/blender/sampietrini.py`) e veri palazzi anche sullo sfondo.
+- **Velocità della gara: 100, 150 o 200**, scelta sotto i percorsi. 150 è il gioco di sempre; 100 lascia più tempo per sterzare e raccogliere il miglio; 200 è per esperti e vale più punti. Record e fantasma sono separati.
+- **Salite che si sentono**: in salita il kart (e le avversarie) perde fino a un quarto della velocità, in discesa ne riprende un po'. Le salite hanno forme diverse: a gradini, con il muro all'inizio o alla fine.

@@ -198,7 +198,11 @@ const ST0 = { ...st };
 const DRIFT_COLS = [null, 0x4fb2ff, 0xff9a1f, 0xd45bff];
 const DRIFT_T = [3, 6, 9]; // seconds of drifting for blue, orange and purple sparks (3 s each; moving the finger while drifting fills them faster)
 const driftLevel = c => c > DRIFT_T[2] ? 3 : c > DRIFT_T[1] ? 2 : c > DRIFT_T[0] ? 1 : 0;
-let prevS = 0, sparkBurst = 0, boostKick = 0, speedO = '', glideCam = 0, salita = 0; // salita: slope of the road under the kart, smoothed
+// what a slope does to the top speed: on the steepest climbs the kart loses about a quarter of it, on the way down it gets some back.
+// A turbo kept for the climb pays off. The same rule holds for the rivals.
+const peso = p => p > 0 ? 10 * sstep(0.015, 0.17, p) : 7 * sstep(0.015, 0.17, -p) * -1;
+const pendenza = s => (roadY(s + 7) - roadY(s - 5)) / 12;
+let prevS = 0, sparkBurst = 0, boostKick = 0, speedO = '', glideCam = 0, sale = 0, salita = 0; // salita: slope of the road under the kart, smoothed
 const glider = makeGlider(); car.add(glider); meta.applyGlider(); meta.applyBuddy();
 const gliderShow = () => phase === 'menu' && $('start').dataset.screen === 'garage' && meta.garageTab() === 'glider'; // tried on in the garage
 const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
@@ -525,6 +529,7 @@ function updateBot(b, dt) {
     // where this racer wants to be relative to you; it drifts over time so they overtake you and each other
     const want = b.def.pref + 22 * Math.sin(T * 0.045 + b.k * 1.9) + (manual ? 6 : 0);
     target = clamp(37 + (want - gap) * 0.16, 28, 50) + 1.5 * Math.sin(T * 0.4 + b.k);
+    if (!VOLO()) target -= peso(pendenza(b.s)); // the climbs tire them too
     if (b.slow > 0) { b.slow -= dt; target = Math.min(target, 31); } // still shaken after a hit
     if (b.mad > 0) target += 3;
     if (gap < -170) { b.s = st.s - 60 - b.k * 12; b.v = Math.max(b.v, st.v); }
@@ -730,13 +735,22 @@ const RACE_SEC = 120; // about two minutes, to enjoy the landscape
 const AVG = 36; // m/s of a good run, so the chosen minutes match a clean race // a saved 120 (old Rome 2:00) becomes 90
 let goalLen = 3600, goalSec = (v => v === 120 ? 90 : [30, 90, 92, 93, 94, 95, 96, 97, 98, 100].includes(v) ? v : 100)(+localStorage.getItem('pulli_sec')), sGoal = 0, goal = null, nest = null, raceT = 0, finishT = 0, birdsHome = false, expMillet = 100, fin = null;
 const fmt = t => { const m = Math.floor(t / 60), s = t - m * 60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(1); };
-function bestOf(sec) { return +localStorage.getItem('pulli_best_' + sec) || 0; }
+// the speed class, chosen before the race: 100, 150 or 200. It is the pace of the whole race (kart, rivals, jumps, eggs), so every
+// jump and every bend stays the same shape: 100 leaves more time to steer and pick the millet, 200 is for experts. 150 is the
+// game as it always was, and keeps its old records; the other two have records and ghosts of their own.
+const CLASSI = { 100: 0.75, 150: 1, 200: 1.25 };
+let classe = CLASSI[localStorage.getItem('pulli_cc')] ? +localStorage.getItem('pulli_cc') : 150, ritmo = 1; // ritmo: how fast time runs now
+const ccKey = () => classe === 150 ? '' : '_c' + classe;
+const kmh = v => Math.round(Math.abs(v) * classe / 38); // at cruising speed on level ground the dial shows the class
+function renderClasse() { for (const b of document.querySelectorAll('#cc button')) { const on = +b.dataset.cc === classe; b.classList.toggle('sel', on); b.setAttribute('aria-pressed', on); } }
+function bestOf(sec) { return +localStorage.getItem('pulli_best_' + sec + ccKey()) || 0; }
 // stars come from the millet brought to the mother cockatiel (about ten spikes lie on every 160 m of road)
 const starsFor = n => { const r = n / expMillet; return r >= 0.6 ? 5 : r >= 0.45 ? 4 : r >= 0.3 ? 3 : r >= 0.15 ? 2 : 1; };
 const starStr = k => '★'.repeat(k) + '☆'.repeat(5 - k);
 function renderStars() { $('seedStars').textContent = starStr(starsFor(st.seeds)); }
 const trackOf = sec => ({ 90: 'roma', 95: 'citta', 96: 'deserto', 97: 'neve', 98: 'vulcano', 93: 'faro', 94: 'isola', 92: 'giro', 100: 'costa' })[sec] || 'coast'; // every route has its own landscape
-function renderDist() { meta.renderRouteInfo(goalSec, trackOf(goalSec)); for (const b of document.querySelectorAll('#dist button')) { const sec = +b.dataset.sec, best = bestOf(sec); b.classList.toggle('sel', sec === goalSec); const bs = +localStorage.getItem('pulli_stars_' + sec) || 0; b.querySelector('small').textContent = best ? '★'.repeat(bs) + '☆'.repeat(5 - bs) : ''; } }
+function renderDist() { renderClasse(); meta.renderRouteInfo(goalSec, trackOf(goalSec)); for (const b of document.querySelectorAll('#dist button')) { const sec = +b.dataset.sec, best = bestOf(sec); b.classList.toggle('sel', sec === goalSec); const bs = +localStorage.getItem('pulli_stars_' + sec) || 0; b.querySelector('small').textContent = best ? '★'.repeat(bs) + '☆'.repeat(5 - bs) : ''; } }
+for (const b of document.querySelectorAll('#cc button')) b.onclick = () => { classe = +b.dataset.cc; localStorage.setItem('pulli_cc', classe); renderDist(); };
 for (const b of document.querySelectorAll('#dist button')) b.onclick = () => { goalSec = +b.dataset.sec; if (VOLO()) planataLoad().catch(e => console.warn('Planata', e)); localStorage.setItem('pulli_sec', goalSec); renderDist(); switchTrack(trackOf(goalSec)); };
 // the island coast or Visita Roma: swap the world and rebuild the road around the car
 function switchTrack(t) {
@@ -836,14 +850,14 @@ function finish() {
   flash('Al nido!', '#ffe680'); for (let k = 0; k < 4; k++) setTimeout(chirp, k * 250);
   beep(523, 523, 0.15, 0.07, 'square'); setTimeout(() => beep(659, 659, 0.15, 0.07, 'square'), 160); setTimeout(() => beep(784, 784, 0.15, 0.07, 'square'), 320); setTimeout(() => beep(1047, 1047, 0.5, 0.07, 'square'), 480);
   for (const b of extraBirds) { b.visible = true; b.userData.k = 2; b.position.copy(carW).add(new THREE.Vector3((Math.random() - .5) * 40, 15, (Math.random() - .5) * 40)); }
-  const t = raceT, best = bestOf(goalSec), rec = !best || t < best; if (rec) localStorage.setItem('pulli_best_' + goalSec, t.toFixed(2));
+  const t = raceT, best = bestOf(goalSec), rec = !best || t < best; if (rec) localStorage.setItem('pulli_best_' + goalSec + ccKey(), t.toFixed(2));
   const stars = VOLO() ? (volRes ? volRes.stars : 4) : starsFor(st.seeds); localStorage.setItem('pulli_stars_' + goalSec, Math.max(stars, +localStorage.getItem('pulli_stars_' + goalSec) || 0));
   fin = { stars, kind: stars >= 5 ? 'joy' : stars >= 3 ? 'happy' : 'sad', seeds: st.seeds, sent: 0, sendT: 0, whT: 0, verdict: false };
   if (VOLO()) Object.assign(fin, { kind: volFell ? 'sad' : volRes && volRes.inNest ? 'joy' : 'happy', seeds: 0, verdict: true, vT: -20 });
   $('rTime').textContent = fmt(t); $('rBest').textContent = rec ? 'Nuovo record di tempo!' : 'Record: ' + fmt(best); $('rPos').textContent = posNow + '°'; $('rPos').className = 'p' + posNow; $('rPos').style.display = VOLO() ? 'none' : '';
   $('rStars').textContent = starStr(stars); $('rSeeds').textContent = st.seeds;
   $('rTarget').textContent = stars < 5 ? 'Per 5 stelle servono ' + Math.ceil(expMillet * 0.6) + ' spighe' : 'Il massimo!';
-  meta.renderResults(meta.finishRun({ pos: VOLO() ? (volFell ? 5 : 1) : posNow, stars, seeds: st.seeds, time: t, flown: VOLO() && !volFell, nested: VOLO() && volRes && volRes.inNest, dist: volRes ? volRes.dist : 0 })); if (rec && !volFell) saveGhost(t);
+  meta.renderResults(meta.finishRun({ pos: VOLO() ? (volFell ? 5 : 1) : posNow, stars, seeds: st.seeds, time: t, flown: VOLO() && !volFell, nested: VOLO() && volRes && volRes.inNest, dist: volRes ? volRes.dist : 0, classe })); if (rec && !volFell) saveGhost(t);
   if (VOLO()) { const d = volRes ? volRes.dist : Math.round(st.s - volS0); $('rBest').textContent = 'Volo: ' + d + ' m · monete ' + volCoins + '/8' + (volMagic ? ' · uovo magico: ' + volMagic.name : ''); $('rTarget').textContent = volFell ? 'Più lontano voli, più stelle: entra nei vortici e non scendere sotto il bordo!' : volRes && volRes.inNest ? 'Perfetto: dritti nel nido!' : 'Per 5 stelle atterra dentro il nido!'; $('rSeeds').parentNode.style.display = 'none'; }
   else $('rSeeds').parentNode.style.display = '';
   if (VOLO()) $('rTitle').textContent = volFell ? 'Caduti nel burrone!' : volRes && volRes.inNest ? 'Dritti nel nido!' : 'Atterraggio riuscito!'; else $('rTitle').textContent = { joy: 'Sono nati i pulli!', happy: 'Mamma calopsita è felice!', sad: 'Oh no... mamma calopsita se n\'è andata' }[fin.kind];
@@ -921,7 +935,7 @@ $('rGarage').onclick = () => { resetRace(true); showScreen('garage'); };
 $('rMoreB').onclick = () => { $('rMore').classList.remove('hide'); meta.fillXp(); }; $('rMoreX').onclick = () => $('rMore').classList.add('hide');
 // ---------- ghost of the best time: a see-through copy of the car replays the record run ----------
 let ghost = null, gRec = [], gPlay = null, gT = 0, gJ = 0, gShown = 0;
-const ghostKey = () => 'pulli_ghost3_' + meta.routeKey(goalSec, trackNow());
+const ghostKey = () => 'pulli_ghost3_' + meta.routeKey(goalSec, trackNow()) + ccKey();
 function makeGhost() { const g = car.clone(true), mat = new THREE.MeshBasicMaterial({ color: 0xaeeaff, transparent: true, opacity: 0.3, depthWrite: false });
   g.traverse(o => { if (o.isMesh) { o.material = mat; o.castShadow = o.receiveShadow = false; } if (o.isSprite || o.isPoints || o.isLight) o.visible = false; }); g.renderOrder = 2; scene.add(g); return g; }
 function startGhost() { gRec = []; gT = 0; gJ = 0; try { gPlay = JSON.parse(localStorage.getItem(ghostKey()) || 'null'); } catch (e) { gPlay = null; } if (gPlay && !ghost) ghost = makeGhost(); if (ghost) ghost.visible = false; $('ghostD').textContent = ''; }
@@ -935,7 +949,7 @@ function updateGhost(dt) {
     ghost.visible = true; ghost.position.set(lerp(d[a], d[b], k), lerp(d[a + 1], d[b + 1], k), lerp(d[a + 2], d[b + 2], k)); ghost.rotation.set(0, d[a + 3] + da * k, 0, 'YXZ'); }
   // time gap: when did the record run pass the point where the car is now?
   while (gJ < n - 1 && d[gJ * G5 + 4] < st.s) gJ++; gShown -= dt;
-  if (gShown <= 0 && raceT > 2) { gShown = 0.5; const diff = gT - gJ / 10, el = $('ghostD'); el.textContent = '👻 ' + (diff > 0 ? '+' : '−') + Math.abs(diff).toFixed(1).replace('.', ',') + ' s'; el.style.color = diff > 0 ? '#ffb0a0' : '#a8ffb8'; }
+  if (gShown <= 0 && raceT > 2) { gShown = 0.5; const diff = (gT - gJ / 10) / CLASSI[classe], el = $('ghostD'); el.textContent = '👻 ' + (diff > 0 ? '+' : '−') + Math.abs(diff).toFixed(1).replace('.', ',') + ' s'; el.style.color = diff > 0 ? '#ffb0a0' : '#a8ffb8'; }
 }
 // ---------- golden feathers: three hidden on each route, at the very edge of the road ----------
 const featherGeo = (() => { const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.quadraticCurveTo(0.55, 0.6, 0.18, 1.9); sh.quadraticCurveTo(0.05, 2.15, 0, 2.3); sh.quadraticCurveTo(-0.05, 2.15, -0.18, 1.9); sh.quadraticCurveTo(-0.5, 0.6, 0, 0);
@@ -1226,7 +1240,7 @@ const hudT = (o, k, v) => { v = String(v); if (o[k] !== v) o[k] = v; };
 function frame(now) {
   requestAnimationFrame(frame);
   if (GFX === 'risparmio' && now - last < 30) return; // saving mode: about 30 frames a second
-  const dt = paused ? 0 : clamp((now - last) / 1000, 0, 0.05) * (window.__ts || 1); last = now; T += dt;
+  ritmo = phase === 'race' ? CLASSI[classe] : 1; const dt = paused ? 0 : clamp((now - last) / 1000, 0, 0.05) * (window.__ts || 1) * ritmo; last = now; T += dt;
   // adaptive resolution: keep the game smooth on slower phones (drops the pixel ratio a little when frames get slow, raises it back when there is headroom)
   if (!window.__ts) { perf.n++; perf.t += Math.min(100, now - perf.last0); perf.last0 = now; if (perf.n >= 90) { const ms = perf.t / perf.n; perf.n = 0; perf.t = 0;
     const max = Math.min(devicePixelRatio, GFX === 'hd' ? (isMobile ? 2.2 : 2.5) : GFX === 'risparmio' ? 1 : isMobile ? 1.6 : 2), min = GFX === 'risparmio' ? 0.75 : isMobile ? 0.85 : 1; let pr = renderer.getPixelRatio();
@@ -1235,7 +1249,7 @@ function frame(now) {
   // ---- input ----
   if (phase === 'intro') updateIntro(dt); else if (phase === 'count') updateCount(dt); else updateRocket(dt);
   const racing = phase === 'race';
-  if (racing) raceT += dt;
+  if (racing) raceT += dt / ritmo; // the clock is the real one
   if (stall > 0) stall -= dt;
   const gas = racing && stall <= 0 && !st.stalled; // in automatic mode the car never stops
   if (phase === 'finish') finishT += dt;
@@ -1267,7 +1281,8 @@ function frame(now) {
   if (frenzyT > 0) maxV = Math.max(maxV, 50);
   if (magnetT > 0) magnetT -= dt;
   if (st.boost > 0) { maxV = 54; st.boost -= dt; }
-  if (isStrada()) { salita = lerp(salita, (roadY(st.s + 7) - roadY(st.s - 5)) / 12, 1 - Math.exp(-dt * 6)); if (!st.air) maxV -= salita * 24; } else salita = 0; // a little slower uphill, faster on the long descents
+  if (isStrada()) salita = lerp(salita, pendenza(st.s), 1 - Math.exp(-dt * 6)); else salita = 0;
+  sale = VOLO() ? 0 : lerp(sale, peso(pendenza(st.s)), 1 - Math.exp(-dt * 3)); if (!st.air) maxV -= sale;
   if (offroad && phase === 'race') maxV = st.boost > 0 ? Math.min(maxV, 40) : offD > 2.5 ? 8 : 17;
   if (gas) st.v += (st.boost > 0 ? 34 + 20 * boostKick : 15) * dt * clamp(1 - st.v / maxV, -1.5, 1);
   boostKick = Math.max(0, boostKick - dt * 1.5);
@@ -1591,7 +1606,7 @@ function frame(now) {
   if (eng && soundOn) { const f = 40 + Math.abs(st.v) * 2.6 + (st.boost > 0 ? 25 : 0) + (phase === 'count' && holdingStart() ? 55 + 15 * Math.sin(T * 30) : 0); eng.o1.frequency.value = f; eng.o2.frequency.value = f * 0.5; eng.lp.frequency.value = 300 + Math.abs(st.v) * 20; // the tyres are heard: a thin whine while they still hold, then a lower hiss that follows the angle
     const terra = !st.air && !st.glide && st.hopY < 0.3; eng.sg.gain.value = lerp(eng.sg.gain.value, terra && st.drift && !nuoto ? 0.035 + 0.02 * st.presa + 0.02 * Math.min(1, st.wigK || 0) : nuoto ? 0.05 * clamp(st.v / 30, 0, 1) : 0, 1 - Math.exp(-dt * 10));
     eng.bp.frequency.value = lerp(eng.bp.frequency.value, nuoto ? 700 + 500 * Math.abs(st.slip) + st.v * 12 : 1500 + 900 * Math.abs(st.slip) + 1000 * (1 - st.presa), 1 - Math.exp(-dt * 10)); }
-  hudT($('spd').firstChild, 'nodeValue', Math.round(Math.abs(st.v) * 3.6));
+  hudT($('spd').firstChild, 'nodeValue', kmh(st.v));
   if (sGoal) {
     const left = Math.max(0, sGoal - st.s), k = clamp(1 - left / goalLen, 0, 1);
     hudT($('km'), 'textContent', VOLO() && phase === 'finish' ? (volFell ? '' : '🪂 ' + (volRes ? volRes.dist : 0) + ' m') : VOLO() && phase === 'race' ? '🪂 ' + Math.round(Math.max(0, st.s - volS0)) + ' m · 🪙 ' + volCoins : left > 0 ? (left / 1000).toFixed(1).replace('.', ',') + ' km al nido' : 'Arrivato!');

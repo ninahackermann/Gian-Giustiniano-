@@ -310,12 +310,12 @@ function liveMissions() {
 }
 
 // ---------- end of the race ----------
-export function finishRun({ pos, stars, seeds, time, flown, nested, dist }) {
+export function finishRun({ pos, stars, seeds, time, flown, nested, dist, classe = 150 }) {
   if (!run) return null; run.over = true; run.flown = flown ? 1 : 0; run.nested = nested ? 1 : 0; run.dist = dist || 0;
   const s = P.stats, key = run.key;
   for (const m of run.missions) if (!m.done && mVal(m, pos) >= m.n) m.done = true;
   const air = key === 's30', posBonus = air ? (run.nested ? 3500 : run.flown ? 2500 : Math.round(run.dist * 1.5)) : [2500, 1600, 1100, 700, 400][pos - 1] || 300, starBonus = stars * 400, cleanBonus = !air && run.hurt === 0 ? 800 : 0;
-  const total = run.score + posBonus + starBonus + cleanBonus; run.total = total;
+  const total = Math.round((run.score + posBonus + starBonus + cleanBonus) * ({ 100: 0.9, 200: 1.15 }[classe] || 1)); run.total = total; // the faster class is worth more
   const bestPrev = P.best[key] || 0, newBest = total > bestPrev; if (newBest) P.best[key] = total;
   if (!air || run.flown) s.races++; if (pos === 1 && !air) s.wins++; s.millet += run.millet; s.drifts += run.drift; s.ultra += run.ultra; s.hits += run.hits; s.tricks += run.tricks; s.glides += run.glides;
   if (run.rocket3) s.perfect++; if (stars >= 5) s.five++; if (key === 'roma') s.roma++; if (key === 's300') s.marathon++; if (pos === 1 && run.hurt === 0 && !air) s.clean++;

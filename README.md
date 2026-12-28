@@ -245,3 +245,6 @@ Le spighe di miglio brillano e suonano come monete quando le prendi. I cubi **?*
 - **Sfida in volo** in una valle di montagna modellata in Blender (`art/blender/planata`, `game/planata.js`): versanti scolpiti dall'erosione, fiume, cascate, boschi, partenza e arrivo sterrati, correnti d'aria sopra guglie di roccia.
 - **DeLorean** (vola: porte ad ali di gabbiano e ruote che si piegano) e **Slitta di Babbo Natale** con le renne al galoppo (`art/blender/kart_speciali.py`).
 - **Calopsite** con proporzioni reali; pendii degli altri percorsi senza trama stirata; schermata iniziale con pulsanti piccoli.
+- **Calopsite rimodellate penna per penna** (`art/blender/penne.py`, `calopsite_vere.py`): rivali, stormi, mamma e pulli con piume vere; restano tutte le varietà di colore.
+- **Sfida in volo**: cascate a rivoli con roccia bagnata e spruzzi; la valle arriva fino al suo bordo, le montagne nascono da lì e ogni albero poggia sul terreno.
+- **Roma**: sampietrini modellati pietra per pietra (`art/blender/sampietrini.py`) e veri palazzi anche sullo sfondo.

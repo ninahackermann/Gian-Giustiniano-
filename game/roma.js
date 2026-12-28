@@ -187,8 +187,10 @@ let cielo = null; export function romaIntorno() {
   const BIG = { foro: 128, castello: 60, sanPietro: 0, colosseo: 75, fori: 80, navona: 75, vittoriano: 122, carbonara: 60, pantheon: 75, popolo: 40, gemella: 32, trevi: 50, trinita: 50, marcello: 60 };
   const dist = (x, z) => { if (x > -20 && x < 480 && z > -45 && z < 350) return 0; if (MON.some(m => BIG[m.id] && Math.hypot(m.pos.x - x, m.pos.z - z) < BIG[m.id])) return 0; const [d, p] = near(x, z); if (p[3] > rs(1380) && p[3] < rs(1870) && d < 105) return 0; return d; };
   const yAt = (x, z) => { const [d, p] = near(x, z), l = (x - p[0]) * Math.cos(p[2]) - (z - p[1]) * Math.sin(p[2]); return d < 215 ? heightAt(p[3], Math.sign(l) * d) : 20; };
+  // the houses of the skyline are the palazzi modelled in Blender, in their light version, with the front towards the road
+  const casa = (B, i, x, y, z, a, k, c) => { const [id, , dep] = PAL[i], d = K[id + '_l'], m = mtx(x, y - 0.3, z, a, 1, k, 1).multiply(mtx(-dep / 2, 0, 0)); for (const q of d.groups) if (q.k !== 'foglia') B.add(q.geo, m, q.k === 'muro' ? c : 0xffffff, q.k); };
   const x0 = Math.min(...X) - 260, x1 = Math.max(...X) + 260, z0 = Math.min(...Z) - 260, z1 = Math.max(...Z) + 260, xm = (x0 + x1) / 2, zm = (z0 + z1) / 2;
-  for (const b of [[x0, xm, z0, zm], [xm, x1, z0, zm], [x0, xm, zm, z1], [xm, x1, zm, z1]]) { const g = orizzonte(MATS, dist, b, yAt); g.traverse(o => { o.castShadow = o.receiveShadow = false; }); cielo.add(g); }
+  for (const b of [[x0, xm, z0, zm], [xm, x1, z0, zm], [x0, xm, zm, z1], [xm, x1, zm, z1]]) { const g = orizzonte(MATS, dist, b, yAt, casa); g.traverse(o => { o.castShadow = o.receiveShadow = false; }); cielo.add(g); }
   cielo.userData.palloni = [[150, 90, 48, 0xd8323c, 0xffd9a0], [1010, -90, 62, 0xf2a71b, 0xb3202e], [1690, 60, 58, 0x3f8fd0, 0xfff3d8], [2330, 95, 60, 0x3fa58a, 0xfff0c8]].map(([s, u, h, a, b], i) => { s = rs(s); const m = mongolfiera(MATS, a, b), p = worldAt(s, u); m.position.set(p.x, roadY(s) + h, p.z); m.userData = { y: m.position.y, k: i * 1.7 }; m.traverse(o => { o.castShadow = false; }); cielo.add(m); return m; });
   cielo.userData.tick = T => { for (const m of cielo.userData.palloni) { m.position.y = m.userData.y + Math.sin(T * 0.35 + m.userData.k) * 2.2; m.rotation.y = T * 0.06 + m.userData.k; } };
   return cielo;

@@ -821,6 +821,9 @@ const cobbleTex = canvasTex(1024, 1024, (g, w, h) => { // sampietrini: small dar
   for (let y = 0; y < h; y += 64) { g.fillStyle = (y / 64) % 2 ? '#d9d2c4' : '#b8532a'; g.fillRect(0, y, w * 0.035, 64); g.fillRect(w * 0.965, y, w * 0.035, 64); } // kerbs
 }, true);
 const cobbleN = normalFrom(cobbleTex, 5);
+// the real paving, modelled in Blender stone by stone (blend/script/sampietrini.py), takes its place as soon as it has arrived
+let selciato = null, selC = null; const chiediSelciato = () => selciato ||= import('./modelli/sampietrini.js').then(async m => { const mk = async (src, srgb) => { const im = new Image(); im.src = src; await im.decode(); const t = new THREE.Texture(im); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1, 0.5); t.anisotropy = ANISO; t.needsUpdate = true; return t; }; selC = [await mk(m.default.c, true), await mk(m.default.n)]; if (THEME === 'roma') pavimenta(true); }).catch(e => { selciato = null; console.error('Selciato', e); });
+function pavimenta(roma) { roadMat.map = roma ? selC ? selC[0] : cobbleTex : roadTex; roadMat.normalMap = roma ? selC ? selC[1] : cobbleN : roadN; roadMat.normalScale.setScalar(roma ? selC ? 0.55 : 0.16 : 0.45); roadMat.needsUpdate = true; }
 export let floorY = -5; horizon.visible = false; farHills.add(horizon); scene.add(ahead);
 // the mountain between the legs of the course (snow, desert): one mesh under the detailed ground of the chunks, always there
 let monteM = null, monteDi = null;
@@ -835,6 +838,6 @@ export function applyTheme(t) {
   montagna();
   const roma = t === 'roma', st = t !== 'roma' && t !== 'coast'; waterU.uAl.value = 1; water.visible = !roma && (!st || hasSea()); aheadFor(t); waterU.uPkH.value = t === 'vulcano' ? 430 : 0; uCau.value = t === 'isola' || t === 'costa' ? 1 : 0; waterU.uAmp.value = t === 'isola' ? 0.34 : t === 'costa' ? 0.6 : 1; waterU.uSh.value.set(SHAL[t] || SHAL.coast); if (!st) { waterU.uTeal.value.set(SEA.coast[0]); waterU.uDeep.value.set(SEA.coast[1]); } envK = -1; uPav.value = roma ? 1 : 0; horizonFor(t); horizon.visible = st;
   floor.material.color.set(roma ? 0xb9c07c : 0x0b3352); floor.position.y = floorY = roma ? 19.4 : t === 'citta' ? -3 : st && !hasSea() ? 1.2 : -5;
-  roadMat.map = roma ? cobbleTex : roadTex; roadMat.normalMap = roma ? cobbleN : roadN; roadMat.normalScale.setScalar(roma ? 0.16 : 0.45); roadMat.needsUpdate = true;
+  if (roma) chiediSelciato(); pavimenta(roma);
   for (const m of farHills.children) if (m !== horizon && m !== stars) m.visible = !st;
 }

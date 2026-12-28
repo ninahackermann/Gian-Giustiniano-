@@ -43,8 +43,8 @@ function terreno(T, kind) {
       vec3 cd = mix(texture2D(tD, vP.xz*.23).rgb, texture2D(tD, vP.zx*.061+.4).rgb, .3+.4*far1) * vec3(1.62,1.55,1.48);
       cd = mix(cd, vec3(dot(cd, vec3(.36))) * vec3(1.04, 1., .93), smoothstep(.97, .88, N.y) * .62); // screes are stone, not path
       vec3 c = mix(cg, cd, smoothstep(.25,.72, dirt + .28*(g1.g*4.-.35))); c = mix(c, cr, smoothstep(.28,.68, rock + .30*(mid-.5) + .5*(r1.r-.16)));
-      ${kind === 2 ? 'float snow = smoothstep(330., 440., vP.y + 90.*(pn(vP.xz*.009)-.5) + 60.*(big-.5)) * smoothstep(.45,.75,N.y); c = mix(c, vec3(.86,.90,.96), snow);' : ''}
-      ${kind === 0 ? 'float snow = smoothstep(275., 330., vP.y + 40.*(mid-.5)) * smoothstep(.55,.8,N.y); c = mix(c, vec3(.86,.90,.96), snow);' : ''}
+      ${kind === 2 ? 'float snow = smoothstep(300., 385., vP.y + 60.*(big-.5) + 30.*(mid-.5)) * smoothstep(.45,.75,N.y); c = mix(c, vec3(.86,.90,.96), snow);' : ''}
+      ${kind === 0 ? 'float snow = smoothstep(300., 385., vP.y + 60.*(big-.5) + 30.*(mid-.5)) * smoothstep(.45,.75,N.y); c = mix(c, vec3(.86,.90,.96), snow);' : ''}
       diffuseColor.rgb = c * mix(1., ao, .75);
       float nf = smoothstep(${isMobile ? '55., 8.' : '110., 12.'}, dist); vec3 dn = vec3(0.);
       if (nf > 0.) { vec3 a = texture2D(tGn, gu).rgb*2.-1., d2 = texture2D(tDn, vP.xz*.23).rgb*2.-1.; vec2 fl = mix(a.xy*.55, d2.xy, smoothstep(.3,.7,dirt)); vec3 rx = texture2D(tRn, vP.zy*s1).rgb*2.-1., ry = texture2D(tRn, vP.xz*s1).rgb*2.-1., rz = texture2D(tRn, vP.xy*s1).rgb*2.-1.;
@@ -69,8 +69,8 @@ function chioma(kind, lod) {
 
 // ---------- the river and the falls ----------
 const acquaT = (() => { const n = 256, c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d'), o = g.createImageData(n, n), r = rng(5), W = Array.from({ length: 26 }, () => [Math.round((r() - 0.5) * 18), Math.round((r() - 0.5) * 18), r() * 6.28, 0.4 + r()]); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { let a = 0, b = 0, h = 0; for (const [i, j, f, k] of W) { const t = (i * x + j * y) / n * 6.283 + f; h += Math.sin(t) * k; a += Math.cos(t) * k * i; b += Math.cos(t) * k * j; } const q = (y * n + x) * 4; o.data[q] = 128 + a * 0.8; o.data[q + 1] = 128 + b * 0.8; o.data[q + 2] = 128 + h * 9; o.data[q + 3] = 255; } g.putImageData(o, 0, 0); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; })();
-function nastro(P, wide, fall) { // P: [x, y, z, steepness 0..1]
-  const p = [], u = [], k = [], ix = []; let run = 0; P.forEach((q, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], dx = b[0] - a[0], dz = b[2] - a[2], l = Math.hypot(dx, dz) || 1, w = wide(i / (P.length - 1)); if (i) run += Math.hypot(q[0] - a[0], q[1] - a[1], q[2] - a[2]) * (i > 1 ? 0.5 : 1); for (const e of [-1, -0.5, 0, 0.5, 1]) { const x = q[0] + dz / l * w * e, z = q[2] - dx / l * w * e; p.push(x, fall ? Math.max(q[1], quota(x, z)) + 0.35 : q[1], z); u.push(e, run); k.push(q[3]); } if (i) for (let j = 0; j < 4; j++) { const o = (i - 1) * 5 + j; ix.push(o, o + 1, o + 5, o + 1, o + 6, o + 5); } });
+function nastro(P, wide, fall, E = [-1, -0.5, 0, 0.5, 1], alto = 0.35) { // P: [x, y, z, steepness 0..1]
+  const p = [], u = [], k = [], ix = []; let run = 0; P.forEach((q, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], dx = b[0] - a[0], dz = b[2] - a[2], l = Math.hypot(dx, dz) || 1, w = wide(i / (P.length - 1)); if (i) run += Math.hypot(q[0] - a[0], q[1] - a[1], q[2] - a[2]) * (i > 1 ? 0.5 : 1); for (const e of E) { const x = q[0] + dz / l * w * e, z = q[2] - dx / l * w * e; p.push(x, fall ? Math.max(q[1], quota(x, z)) + alto : q[1], z); u.push(e, run); k.push(q[3]); } if (i) for (let j = 0, m = E.length; j < m - 1; j++) { const o = (i - 1) * m + j; ix.push(o, o + 1, o + m, o + 1, o + m + 1, o + m); } });
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setAttribute('kk', new THREE.Float32BufferAttribute(k, 1)); g.setIndex(ix); g.computeVertexNormals(); return g; }
 function acquaMat() {
   const m = new THREE.MeshStandardMaterial({ color: 0x1f4a4c, roughness: 0.08, metalness: 0, transparent: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1 });
@@ -84,6 +84,32 @@ function acquaMat() {
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(roughness, .8, clamp(foam,0.,1.));'); };
   m.customProgramCacheKey = () => 'fiume'; return m;
 }
+
+// falling water: a few channels worn in the rock, threads that speed up as they drop, torn edges; between them the wet stone shows
+const RUM = `float ch(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); } float cn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(ch(i),ch(i+vec2(1,0)),f.x),mix(ch(i+vec2(0,1)),ch(i+vec2(1,1)),f.x),f.y); }\n`;
+const VC = 'attribute float kk; varying float vK; varying vec2 vU;\n', vc = sh => { sh.uniforms.uT = timeU; sh.vertexShader = VC + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vK=kk; vU=uv;'); };
+function cascataMat() {
+  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3 });
+  m.onBeforeCompile = sh => { vc(sh); sh.fragmentShader = 'uniform float uT; varying float vK; varying vec2 vU;\n' + RUM + sh.fragmentShader.replace('#include <map_fragment>', `
+      float x = vU.x, y = vU.y, fl = uT*(3.4 + 5.5*vK);
+      float wx = x + .30*(cn(vec2(y*.11, 3.))-.5) + .12*(cn(vec2(y*.42, 9.))-.5);
+      float can = cn(vec2(wx*2.6 + 4., y*.045)) *.62 + cn(vec2(wx*6.5, y*.10 + 7.))*.38; // where the rock lets it through
+      float fili = cn(vec2(wx*17., (y - fl)*.20))*.55 + cn(vec2(wx*41., (y - fl*1.25)*.34))*.45; // threads
+      float onde = cn(vec2(wx*3.2 + 2., (y - fl*.85)*.42)); // pulses of water
+      float dens = can + .30*(1.-abs(x)*1.15) + .20*(onde-.5) - .30*vK*(.55-fili);
+      float a = smoothstep(.50, .74, dens) * smoothstep(1., .72, abs(x)) * (.45 + .55*smoothstep(.28,.62,fili + .25*onde));
+      float bia = smoothstep(.25,.75, fili*.7 + onde*.45) * mix(.45, 1., vK);
+      diffuseColor.rgb = mix(vec3(.20,.31,.31), vec3(.86,.92,.94), bia); diffuseColor.a = clamp(a,0.,1.)*mix(.72,.94,bia);`); };
+  m.customProgramCacheKey = () => 'cascata'; return m; }
+function bagnatoMat() { // the dark, shining rock beside the water
+  const m = new THREE.MeshStandardMaterial({ color: 0x0d100e, roughness: 0.22, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 });
+  m.onBeforeCompile = sh => { vc(sh); sh.fragmentShader = 'uniform float uT; varying float vK; varying vec2 vU;\n' + RUM + sh.fragmentShader.replace('#include <map_fragment>', 'float q = 1.-abs(vU.x) + .55*(cn(vec2(vU.x*3.,vU.y*.16))-.5) + .25*(cn(vec2(vU.x*9.,vU.y*.7))-.5); diffuseColor.a = smoothstep(.12,.62,q)*.62*smoothstep(.0,.25,vK);'); };
+  m.customProgramCacheKey = () => 'bagnato'; return m; }
+// spray: soft clouds that rise from the foot of the falls and drift away
+function spruzzi(L) { const p = [], f = [], r = rng(77); for (const [x, y, z, R, n] of L) for (let i = 0; i < n; i++) { const a = r() * 6.28, q = R * Math.sqrt(r()); p.push(x + Math.cos(a) * q, y, z + Math.sin(a) * q); f.push(r(), 0.6 + 0.8 * r(), R); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('ff', new THREE.Float32BufferAttribute(f, 3)); const m = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uT: timeU, uH: { value: innerHeight } },
+    vertexShader: 'attribute vec3 ff; uniform float uT, uH; varying float vA, vS; void main(){ float t=fract(ff.x+uT*.16*ff.y); vec3 q=position+vec3(sin(ff.x*40.+uT*.5)*1.2*t, t*(2.+ff.z*.9)*ff.y, cos(ff.x*31.)*1.4*t); vec4 v=modelViewMatrix*vec4(q,1.); gl_Position=projectionMatrix*v; float s=(1.2+ff.z*.75)*(.55+1.1*t); gl_PointSize=min(uH*.35, s*projectionMatrix[1][1]*uH*.5/max(1.,-v.z)); vA=smoothstep(0.,.18,t)*(1.-t)*smoothstep(3.,14.,-v.z); vS=ff.x; }',
+    fragmentShader: 'uniform float uT; varying float vA, vS;\n' + RUM + 'void main(){ vec2 c=gl_PointCoord-.5; float d=length(c)*2.; float n=cn(gl_PointCoord*4.+vS*50.+vec2(0.,uT*.5))*.6+cn(gl_PointCoord*9.+vS*20.)*.4; float a=smoothstep(1.,.15,d+.55*(n-.5))*vA*.30; if(a<.004) discard; gl_FragColor=vec4(vec3(.93,.96,.97),a); }' })); m.frustumCulled = false; m.renderOrder = 8; return m; }
 
 // ---------- the rising air ----------
 const ariaM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uT: timeU }, vertexShader: 'varying vec2 vU; varying vec3 vN, vV; void main(){ vU=uv; vec4 p=modelViewMatrix*vec4(position,1.); vN=normalize(normalMatrix*normal); vV=normalize(-p.xyz); gl_Position=projectionMatrix*p; }',
@@ -115,7 +141,13 @@ let posato = false; function posa() { if (posato) return; posato = true; const g
   { const put = (id, N, sc) => { const L = []; for (let i = 0; i < N; i++) { const land = r() < 0.68, s = land ? 2303 + r() * 165 : 1290 + r() * 76, side = r() < 0.5 ? -1 : 1, u = side * (6.4 + Math.pow(r(), 1.5) * 34), w = worldAt(s, u); if (land && Math.hypot(s - 2385, u) < 20) continue; L.push([w.x, quota(w.x, w.z), w.z, sc * (0.7 + 0.7 * r()), r() * 6.28]); } for (const [gg, mm] of PLANTS[id]) { const m = new THREE.InstancedMesh(gg, mm, L.length); L.forEach(([x, y, z, s, a], i) => m.setMatrixAt(i, M4.compose(V3(x, y - 0.03, z), q.setFromAxisAngle(Y, a), V3(s, s, s)))); m.receiveShadow = true; m.frustumCulled = false; g.add(m); } }; const k = LOW ? 0.35 : isMobile ? 0.6 : 1; put('v_erba', 1500 * k | 0, 0.9); put('v_secca', 700 * k | 0, 0.8); put('v_fiori', 650 * k | 0, 0.75); }
   // the river, and two streams falling from the meadow where you land
   const wm = acquaMat(); { const P = []; for (let s = 1408; s <= 2262; s += 5) { const u = 11 * Math.sin(s / 75) + 6 * Math.sin(s / 31 + 1), w = worldAt(s, u); P.push([w.x, 3.5 + 7 * sstep(2215, 2262, s) + 6 * sstep(1440, 1408, s), w.z, 0.12 + 0.75 * Math.max(sstep(2212, 2235, s), sstep(1442, 1420, s))]); } const m = new THREE.Mesh(nastro(P, t => 11 + 3 * Math.sin(t * 30)), wm); m.renderOrder = 2; g.add(m); }
-  for (const [u0, u1, w0] of [[-27, -11, 1.7], [24, -7, 1.1]]) { const P = []; for (let i = 0; i <= 46; i++) { const t = i / 46, s = 2318 - 96 * t, w = worldAt(s, lerp(u0, u1, sstep(0.3, 1, t)) + 2.5 * Math.sin(t * 9)), y = quota(w.x, w.z); P.push([w.x, y, w.z, 0]); } for (let i = 1; i < P.length; i++) { P[i][1] = Math.min(P[i][1], P[i - 1][1]); P[i][3] = clamp((P[i - 1][1] - P[i][1]) / 1.6, 0.15, 1); } const m = new THREE.Mesh(nastro(P, t => w0 * Math.min(1, 0.08 + t * 7) * (0.55 + 0.7 * t + 0.3 * Math.sin(t * 23) + 0.18 * Math.sin(t * 51 + u0)), true), wm); m.renderOrder = 2; g.add(m); }
+  { const cm = cascataMat(), bm = bagnatoMat(), E = []; for (let i = 0; i <= 12; i++) E.push(i / 6 - 1); const SP = [];
+    for (const [u0, u1, w0] of [[-27, -11, 3.4], [24, -7, 2.5]]) { const P = [], N = 110; for (let i = 0; i <= N; i++) { const t = i / N, s = 2318 - 96 * t, w = worldAt(s, lerp(u0, u1, sstep(0.3, 1, t)) + 2.5 * Math.sin(t * 9) + 0.7 * Math.sin(t * 31 + u0)), y = quota(w.x, w.z); P.push([w.x, y, w.z, 0]); }
+      for (let i = 1; i < P.length; i++) P[i][1] = Math.min(P[i][1], P[i - 1][1]); const pend = i => { const a = P[Math.max(0, i - 2)], b = P[Math.min(N, i + 2)]; return (a[1] - b[1]) / (Math.hypot(a[0] - b[0], a[2] - b[2]) || 1); }; P.forEach((q, i) => { q[3] = clamp(pend(i) / 1.5, 0.12, 1); });
+      const wd = t => w0 * Math.min(1, 0.14 + t * 6) * (0.62 + 0.75 * t + 0.16 * Math.sin(t * 23) + 0.10 * Math.sin(t * 51 + u0)), wet = new THREE.Mesh(nastro(P, t => wd(t) * 1.75, true, E, 0.16), bm), fall = new THREE.Mesh(nastro(P, wd, true, E, 0.32), cm); wet.renderOrder = 1; fall.renderOrder = 2; g.add(wet, fall);
+      let giu = 0; for (let i = 3; i <= N; i++) { const k = P[i][3]; if (k > 0.75) giu += P[i - 1][1] - P[i][1]; else { if (giu > 5) SP.push([P[i][0], P[i][1], P[i][2], Math.min(5, 1.6 + giu * 0.10), 10 + Math.min(16, giu * 0.6 | 0)]); giu = 0; } } const q = P[N]; SP.push([q[0], Math.max(q[1], 3.6), q[2], 4.6, 24]); }
+    for (const [s, n] of [[2212, 26], [1444, 20]]) for (const d of [-6, 0, 6]) { const w = worldAt(s, 11 * Math.sin(s / 75) + 6 * Math.sin(s / 31 + 1) + d); SP.push([w.x, 3.7, w.z, 4.2, n / 3 | 0]); } // the river has its own two falls
+    g.add(spruzzi(SP)); g.userData.spruzzi = SP.length; }
   g.traverse(o => { if (o.geometry) o.userData.keep = true; }); }
 
 let on = false, fogD = 0, vis = []; export const planataOn = () => on;

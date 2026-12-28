@@ -203,6 +203,8 @@ export const KARTS = [
   { id: 'ombra', name: 'Ombra Laguna', cost: 0, lvl: 1 },
   { id: 'ufficio', name: 'Ufficio Volante', cost: 0, lvl: 1 },
   { id: 'nocciolina', name: 'Nocciolina Turbo', cost: 0, lvl: 1 },
+  { id: 'delorean', name: 'DeLorean', cost: 0, lvl: 1 },
+  { id: 'slitta', name: 'Slitta di Babbo Natale', cost: 0, lvl: 1 },
 ];
 // some looks come with a kart of their own: picking the look picks the kart, leaving it brings the old kart back.
 // Any kart can still be chosen by hand in the Kart tab, and then it stays.

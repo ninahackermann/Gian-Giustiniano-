@@ -254,7 +254,7 @@ function land() {
 // VOLA: take off, then the finger steers and points the nose as in every glide. Climbing uses up the charge (the line in the button);
 // on the ground it fills again, and a trampoline on a roof throws the car back up with a full charge.
 const flyLeft = () => sGoal - st.s; // room left before it has to land
-const canFly = () => !VOLO() && THEME !== 'coast' && ['cometa', 'acciaio', 'aereo'].includes(meta.kartId());
+const canFly = () => !VOLO() && THEME !== 'coast' && ['cometa', 'acciaio', 'aereo', 'delorean', 'slitta'].includes(meta.kartId());
 const flyEl = $('bFly'), flyBar = flyEl.querySelector('i'), flyTx = flyEl.querySelector('span'); let flyC = 1, flyUp = 0, flyOver = null; st.fly = false;
 function toggleFly() { if (phase !== 'race' || !canFly()) return;
   if (st.fly) { st.flyDown = true; flyUp = 0; return; } if (st.air || flyLeft() < 420) return;
@@ -273,7 +273,8 @@ function flyStep(dt, pin) { // vertical speed, walls and roofs
   if (y < floorH && flyUp <= 0) { st.hopV = Math.max(st.hopV, Math.min(9, (floorH - y) * 6)); st.u -= sd * 9 * dt; } } // off the road it never touches the ground: it skims and drifts back over the asphalt
 const pods = [[-1, 1.4], [1, 1.4], [-1, -1.4], [1, -1.4]].map(([x, z]) => { const m = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.05, 8, 28).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.5, 1.9, 2.4), toneMapped: false })); m.position.set(x * 0.86, -0.12, z); m.visible = false; car.add(m); return m; });
 function flyFx(dt) { if (st.fly && !st.air) { st.fly = st.flyDown = false; } const c = canFly() && phase === 'race', on = st.fly; flyEl.classList.toggle('show', c && (on || flyLeft() > 420)); if (flyEl.classList.contains('on') !== on) { flyEl.classList.toggle('on', on); flyTx.textContent = on ? 'ATTERRA' : 'VOLA'; } if (c) flyBar.style.transform = 'scaleX(' + flyC.toFixed(2) + ')';
-  if (!on) flyC = Math.min(1, flyC + dt * 0.22); pods.forEach((m, i) => { m.visible = on && meta.kartId() !== 'aereo'; if (m.visible) { m.scale.setScalar(1 + 0.12 * Math.sin(T * 14 + i)); if (Math.random() < 0.35) emit(m.localToWorld(new THREE.Vector3(0, -0.1, 0)), new THREE.Vector3((Math.random() - .5), -4, (Math.random() - .5)).addScaledVector(fwd, st.v * 0.75), 0x7fe9ff, 0.3, 0.3, true, 0); } });
+  if (!on) flyC = Math.min(1, flyC + dt * 0.22); pods.forEach((m, i) => { const sl = meta.kartId() === 'slitta'; m.visible = on && meta.kartId() !== 'aereo' && !sl; if (on && sl && Math.random() < 0.4) emit(m.localToWorld(new THREE.Vector3(0, 0.1, -0.6)), new THREE.Vector3((Math.random() - .5) * 2, -1.2, (Math.random() - .5) * 2).addScaledVector(fwd, st.v * 0.6), Math.random() < 0.5 ? 0xffd76a : 0xffffff, 0.22, 0.7, true, 1); // the sleigh leaves golden sparkles
+    if (m.visible) { m.scale.setScalar(1 + 0.12 * Math.sin(T * 14 + i)); if (Math.random() < 0.35) emit(m.localToWorld(new THREE.Vector3(0, -0.1, 0)), new THREE.Vector3((Math.random() - .5), -4, (Math.random() - .5)).addScaledVector(fwd, st.v * 0.75), 0x7fe9ff, 0.3, 0.3, true, 0); } });
   for (const [, g] of chunks) for (const t of g.userData.tramps || []) if (t.hit > 0) { t.hit = Math.max(0, t.hit - dt * 1.4); t.m.userData.net.position.y = 0.9 - 0.8 * Math.sin(t.hit * 14) * t.hit; } }
 // ---------- wheel tracks in the sand and in the snow ----------
 const TN = isMobile ? 90 : 150, trP = new Float32Array(TN * 4 * 3), trA = new Float32Array(TN * 4), trG = new THREE.BufferGeometry(), trL = []; trG.setAttribute('position', new THREE.BufferAttribute(trP, 3)); trG.setAttribute('al', new THREE.BufferAttribute(trA, 1));

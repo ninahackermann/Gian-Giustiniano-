@@ -506,7 +506,7 @@ export function* buildChunkSteps(ci, extras) {
     // the stretches of jumps (salto.js), chosen one by one: on level ground, clear of stairs and tunnels
     const SALTI = forma() ? forma().salti : THEME === 'roma' ? SALTI_ROMA : [], sito = SALTI.find(([s]) => s >= S0 && s < S0 + 160) || null;
     const cubi = forma() ? forma().cubi.find(s => s >= S0 && s < S0 + 160) : voidOn() ? [2, 6, 11, 14].includes(ci % 15) && S0 + 30 : (ci % 7 === 3 || ci % 7 === 6 && !glideHere && !afterGlide) && S0 + (sito ? 14 : 30);
-    const libero = (a, b) => !(sito && b > sito[0] - 25 && a < sito[0] + extras.LUNGHI[sito[1]] + 20) && !SALTI.some(([s, k]) => b > s - 25 && a < s + extras.LUNGHI[k] + 20) && !(cubi && b > cubi - 12 && a < cubi + 12);
+    const Q = forma() && forma().quieto; const libero = (a, b) => !(sito && b > sito[0] - 25 && a < sito[0] + extras.LUNGHI[sito[1]] + 20) && !SALTI.some(([s, k]) => b > s - 25 && a < s + extras.LUNGHI[k] + 20) && !(cubi && b > cubi - 12 && a < cubi + 12) && !(Q && b > Q[0] && a < Q[1]);
     // few and tidy: one figure every couple of stretches, so that the road stays clear
     { const s0 = S0 + 20 + r() * 70; if (ci % 5 % 2 === 0 && !isChasm && !glideHere && libero(s0 - 4, s0 + 32)) {
       const kind = pick(['line', 'curve', 'ring']);
@@ -546,7 +546,7 @@ export function* buildChunkSteps(ci, extras) {
         // a weaving line of millet along the glide (same physics as the game: up at 20 m/s², then a slow 1.6 m/s sink)
         let h = H, vy = 13, sj = s + L, t = 0; const v = 40;
         for (let j = 0; t < 4.2; j++) { const dt = 0.05; t += dt; vy = vy > 0 ? vy - 20 * dt : Math.max(vy - 4 * dt, -1.6); h += vy * dt; sj += v * dt; if (h < 1.4) break;
-          if (j % 14 === 13 && t > 0.6) { const u = 6 * Math.sin(t * 1.6); const mm = extras.makeMillet(); const pj = worldAt(sj, u); mm.position.set(pj.x, roadY(sj) + h + 0.4, pj.z); grp.add(mm); grp.userData.items.push({ kind: 'millet', m: mm, s: sj, u, air: h + 0.4 }); } }
+          if (j % 14 === 13 && t > 0.6 && !(Q && sj > Q[0] && sj < Q[1])) { const u = 6 * Math.sin(t * 1.6); const mm = extras.makeMillet(); const pj = worldAt(sj, u); mm.position.set(pj.x, roadY(sj) + h + 0.4, pj.z); grp.add(mm); grp.userData.items.push({ kind: 'millet', m: mm, s: sj, u, air: h + 0.4 }); } }
       }
     }
     if (ci % 4 === 1 && !isChasm && !glideHere) { const s = S0 + 40 + r() * 40; if (!libero(s - 6, s + 6)) { scene.add(grp); return grp; } const u = (r() - 0.5) * 10; const m = extras.makePad(); const p = worldAt(s, u); pathAt(s, extras.tmp); m.position.set(p.x, roadY(s) + 0.045, p.z); m.rotation.y = extras.tmp.h; grp.add(m); grp.userData.items.push({ kind: 'pad', m, s, u }); }

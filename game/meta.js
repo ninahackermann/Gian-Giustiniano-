@@ -253,11 +253,13 @@ const THEME_HIM = { laguna: 'spy', comandante: 'hero', stregone: 'mystic', elfo:
 export function musicTheme() { if (P.cosM === 'laguna' || P.cos === 'abito_nero') return 'spy'; return THEME_HER[P.cos] || THEME_HIM[P.cosM] || ''; }
 export function greetings() { return ['Ciao, sono ' + (SAY[P.cosM] || 'Gabri') + '!', 'Ciao, sono ' + (SAY[P.cos] || 'la Calopsita') + '!']; }
 export function applyCostume() { setPilot(kidDrives()); if (passenger && passenger.outfitG) wearCostume(passenger, COS.some(c => c.id === P.cos) ? P.cos : 'calopsita'); if (driver && driver.outfitG) wearCostume(driver, kidDrives() ? 'mirtilla' : COSM.some(c => c.id === P.cosM) ? P.cosM : 'base'); applyHat(); }
+// Gabri's own hair is narrower than the costumes' and has a tall quiff: hats to his measure [width, height, depth, how much higher]
+const SU_GABRI = { elmetto: [0.78, 0.78, 0.8, 0], fiori: [0.9, 1, 0.85, 0], paglia: [1, 1.5, 1, 0], corona: [1, 1, 1, 0.07] };
 const worn = [];
 export function applyHat() {
   for (const w of worn) w.parent && w.parent.remove(w); worn.length = 0;
   if (!P.hat || P.hat === 'nessuno') return;
-  for (const p of [driver, passenger]) { if (!p || !p.head || (p === passenger && ['maga', 'piratessa', 'mirtilla'].includes(P.cos))) continue; const h = buildHat(P.hat, 0.275); if (p === driver && P.hat === 'corona' && P.cosM === 'base' && !kidDrives()) h.position.y += 0.07; (h.userData.onTorso ? (p.body || p.torso) : p.head).add(h); toonAll(h); worn.push(h); }
+  for (const p of [driver, passenger]) { if (!p || !p.head || (p === passenger && ['maga', 'piratessa', 'mirtilla'].includes(P.cos))) continue; const h = buildHat(P.hat, 0.275); const s = p === driver && P.cosM === 'base' && !kidDrives() && SU_GABRI[P.hat]; if (s) { h.scale.set(h.scale.x * s[0], h.scale.y * s[1], h.scale.z * s[2]); h.position.y += s[3]; } (h.userData.onTorso ? (p.body || p.torso) : p.head).add(h); toonAll(h); worn.push(h); }
 }
 export function applyPaint() {
   const p = PAINTS.find(x => x.id === P.paint) || PAINTS[0]; paint.color.setHex(p.col); paint.metalness = p.m; paint.roughness = p.r; paint.userData.rainbow = !!p.rainbow; paint.userData.own = !!p.own;

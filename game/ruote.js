@@ -1,5 +1,6 @@
 // Real wheel wells: the body of a kart never passes through its wheels, not even while they steer or the body leans.
 // The design is not touched elsewhere: only the skin inside the space of a wheel is folded back around it.
+// Below the hub it is cut level: pushed along the circle, the belly of a wide car would hang under it as thin threads.
 import * as THREE from 'three';
 export const STEER_MAX = 0.3, LEAN_MAX = 0.035;
 export const wheelPos = (piv, front) => [piv[0], piv[1] * 1.08 + 0.03, front ? 1.4 : -1.38];
@@ -13,7 +14,7 @@ export function carveWells(d) {
   for (const gr of d.groups) { if (gr.part) continue; const G = gr.geo, P = G.attributes.position, N = G.attributes.normal, K = G.attributes.color, ix = G.index; let touched = false;
     const near = (a, b, c) => W.some(w => { const M = (f, x) => Math[f](x(a), x(b), x(c)); return M('max', v => Math.abs(v[0])) > w.x && M('max', v => v[1]) > w.y - w.R && M('min', v => v[1]) < w.y + w.R && M('max', v => v[2]) > w.z - w.R && M('min', v => v[2]) < w.z + w.R; });
     const p = [], n = [], c = [], get = i => [P.getX(i), P.getY(i), P.getZ(i), N.getX(i), N.getY(i), N.getZ(i), K.getX(i), K.getY(i), K.getZ(i)], mid = (a, b) => a.map((v, i) => (v + b[i]) / 2), len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
-    const fold = v => { for (const w of W) { const dy = v[1] - w.y, dz = v[2] - w.z, q = Math.hypot(dy, dz), ax = Math.abs(v[0]); if (q >= w.R || ax <= w.x) continue; const o = v.slice(); if (w.R - q < (ax - w.x) * 1.15 && q > 0.02) { o[1] = w.y + dy / q * w.R; o[2] = w.z + dz / q * w.R; } else o[0] = Math.sign(v[0]) * w.x; return o; } return v; };
+    const fold = v => { for (const w of W) { const dy = v[1] - w.y, dz = v[2] - w.z, q = Math.hypot(dy, dz), ax = Math.abs(v[0]); if (q >= w.R || ax <= w.x) continue; const o = v.slice(); if (w.R - q < (ax - w.x) * 1.15 && q > 0.02) { if (dy < 0) o[2] = w.z + (dz < 0 ? -1 : 1) * Math.sqrt(w.R * w.R - dy * dy); else { o[1] = w.y + dy / q * w.R; o[2] = w.z + dz / q * w.R; } } else o[0] = Math.sign(v[0]) * w.x; return o; } return v; };
     const inside = (a, b, e) => W.some(w => { const x = (Math.abs(a[0]) + Math.abs(b[0]) + Math.abs(e[0])) / 3, y = (a[1] + b[1] + e[1]) / 3, z = (a[2] + b[2] + e[2]) / 3; return x > w.x + 0.012 && Math.hypot(y - w.y, z - w.z) < w.R - 0.012; });
     const out = (a, b, e) => { for (const v of [a, b, e]) { p.push(v[0], v[1], v[2]); n.push(v[3], v[4], v[5]); c.push(v[6], v[7], v[8]); } };
     const cut = (a, b, e, k) => { if (!near(a, b, e)) return out(a, b, e); const l0 = len(a, b), l1 = len(b, e), l2 = len(e, a), m = Math.max(l0, l1, l2); touched = true;

@@ -103,6 +103,26 @@ button:focus-visible{outline:3px solid #ffc93c;outline-offset:2px}
 #count{font:900 min(34vw,190px) Nunito,sans-serif;text-shadow:0 8px 0 rgba(0,0,0,.3),0 0 40px rgba(0,0,0,.25);-webkit-text-stroke:4px rgba(6,58,79,.55)}
 #count.pop{animation:pop .9s ease-out both}
 @keyframes pop{0%{transform:scale(2.2);opacity:0}18%{transform:scale(1);opacity:1}75%{opacity:1}100%{transform:scale(.85);opacity:0}}
+/* In aereo: an old reel of the fifties. Almost without colour, with the grain, the scratches and the round corners of the projector */
+body.film>canvas{filter:grayscale(.86) sepia(.2) contrast(1.1) brightness(1.02)}
+#film{position:fixed;inset:0;display:none;pointer-events:none;overflow:hidden;z-index:0}
+body.film #film{display:block;animation:filmLuce 1.7s steps(1) infinite}
+#film i{position:absolute;display:block}
+#filmG{inset:-140px;background-size:128px 128px;opacity:.24;animation:filmG .5s steps(1) infinite}
+#filmV{inset:0;background:radial-gradient(ellipse 78% 74% at 50% 48%,transparent 52%,rgba(16,11,6,.34) 82%,rgba(10,7,4,.78) 100%);box-shadow:inset 0 0 0 5px #0d0a07;border-radius:26px;outline:30px solid #0d0a07}
+#filmA,#filmB{top:-5%;height:110%;width:1px;background:linear-gradient(rgba(255,250,235,0),rgba(255,250,235,.55) 12%,rgba(255,250,235,.25) 60%,rgba(255,250,235,.5) 88%,rgba(255,250,235,0));animation:filmR 3.1s steps(1) infinite}
+#filmB{background:linear-gradient(rgba(20,14,8,.5),rgba(20,14,8,.15) 40%,rgba(20,14,8,.45));animation:filmR2 4.3s steps(1) infinite}
+#filmP{width:9px;height:7px;border-radius:60% 40% 55% 45%;background:rgba(18,12,8,.75);animation:filmP 2.3s steps(1) infinite}
+@keyframes filmG{0%{transform:translate(0,0)}17%{transform:translate(-46px,31px)}34%{transform:translate(58px,-62px)}50%{transform:translate(-91px,-24px)}67%{transform:translate(33px,77px)}84%{transform:translate(84px,12px)}}
+@keyframes filmLuce{0%,30%,60%{opacity:1}12%,72%{opacity:.86}44%{opacity:.94}88%{opacity:.8}}
+@keyframes filmR{0%{left:22%;opacity:.8}9%{left:22.4%}14%{opacity:0}46%{left:71%;opacity:.7}58%{left:71.3%}63%{opacity:0}82%{left:44%;opacity:.5}90%{opacity:0}}
+@keyframes filmR2{0%{opacity:0}28%{left:83%;opacity:.8}37%{opacity:0}69%{left:12%;opacity:.7}78%{opacity:0}}
+@keyframes filmP{0%{opacity:0}11%{left:31%;top:24%;opacity:1}14%{opacity:0}38%{left:78%;top:63%;opacity:1;transform:rotate(70deg) scale(1.6)}41%{opacity:0}73%{left:55%;top:12%;opacity:.9;transform:scale(.7)}76%{opacity:0}}
+body.film #countWrap.show::before{content:"";position:absolute;inset:0;background:conic-gradient(rgba(20,16,12,.30) var(--giro,0turn),rgba(240,228,204,.34) 0);animation:filmGiro 1s linear infinite}
+body.film #countWrap::after{content:"";position:absolute;left:50%;top:50%;width:min(66vw,380px);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;box-shadow:0 0 0 4px rgba(29,26,22,.8),inset 0 0 0 9px rgba(240,228,204,.0),inset 0 0 0 13px rgba(29,26,22,.7);background:linear-gradient(rgba(29,26,22,.7),rgba(29,26,22,.7)) 50% 50%/3px 100% no-repeat,linear-gradient(rgba(29,26,22,.7),rgba(29,26,22,.7)) 50% 50%/100% 3px no-repeat;opacity:.75}
+body.film #count{font-family:Georgia,'Times New Roman',serif;-webkit-text-stroke:0;text-shadow:0 0 22px rgba(244,234,212,.9);z-index:1}
+@property --giro{syntax:'<angle>';inherits:false;initial-value:0turn}
+@keyframes filmGiro{to{--giro:1turn}}
 #countTip{position:absolute;bottom:22%;left:0;right:0;text-align:center;font:900 17px Nunito,sans-serif;text-shadow:0 2px 6px rgba(0,0,0,.6);padding:0 20px}
 #hint{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);font-size:13px;font-weight:800;opacity:.9;text-shadow:0 1px 6px rgba(0,0,0,.6);white-space:nowrap}
 @media (hover:none){#hint{display:none}}
@@ -237,6 +257,7 @@ button:focus-visible{outline:3px solid #ffc93c;outline-offset:2px}
   <button data-sec="93" data-track="faro">Faro<small></small></button>
   <button data-sec="94" data-track="isola">Isola<small></small></button>
   <button data-sec="30" data-mode="volo">Sfida in volo<small></small></button>
+  <button data-sec="89" data-mode="volo">In aereo<small></small></button>
  </div>
  <div id="cc" role="group" aria-label="Velocità della gara"><button data-cc="100">100<small>tranquilla</small></button><button data-cc="150">150<small>classica</small></button><button data-cc="200">200<small>veloce</small></button></div>
  <div id="routeInfo"></div>
@@ -247,6 +268,7 @@ button:focus-visible{outline:3px solid #ffc93c;outline-offset:2px}
 </div></div>
 </div></div>
 <div id="speedFx"></div><div id="manTip">Tieni premuto per ripartire!</div>
+<div id="film" aria-hidden="true"><i id="filmG"></i><i id="filmA"></i><i id="filmB"></i><i id="filmP"></i><i id="filmV"></i></div>
 <div id="hud">
  <div id="top">
   <div><div id="brand">PULLI Grand Tour</div><div id="seed"><i></i><span id="seedN">0</span><em id="seedStars">☆☆☆☆☆</em></div><div id="pos"><b id="posN">5°</b><small>/5</small><span id="posTip">🦤 Calopsita Ancestrale davanti</span></div></div>

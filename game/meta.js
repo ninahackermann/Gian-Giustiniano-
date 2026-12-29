@@ -18,8 +18,8 @@ P.stats = Object.assign({ races: 0, wins: 0, millet: 0, drifts: 0, ultra: 0, hit
 if (!P.v3d) { P.v3d = 1; if (P.paint === 'platino') P.paint = 'originale'; } // the karts now have colours of their own
 const save = () => localStorage.setItem(KEY, JSON.stringify(P));
 export const profile = P;
-export const routeKey = (sec, track) => ['roma', 'citta', 'deserto', 'neve', 'vulcano', 'faro', 'isola', 'giro', 'jazz', 'vita'].includes(track) ? track : 's' + sec;
-const ROUTE_NAME = { s30: 'Sfida in volo', s60: 'Costa', s100: 'Costa', roma: 'Roma', citta: 'Città', deserto: 'Deserto', neve: 'Neve', vulcano: 'Vulcano', faro: 'Faro', isola: 'Isola', giro: 'Gran Tour', jazz: 'Jazz', vita: 'Origini' };
+export const routeKey = (sec, track) => sec === 89 ? 's89' : ['roma', 'citta', 'deserto', 'neve', 'vulcano', 'faro', 'isola', 'giro', 'jazz', 'vita'].includes(track) ? track : 's' + sec;
+const ROUTE_NAME = { s30: 'Sfida in volo', s89: 'In aereo', s60: 'Costa', s100: 'Costa', roma: 'Roma', citta: 'Città', deserto: 'Deserto', neve: 'Neve', vulcano: 'Vulcano', faro: 'Faro', isola: 'Isola', giro: 'Gran Tour', jazz: 'Jazz', vita: 'Origini' };
 export const xpNeed = l => 4000 + 3000 * (l - 1);
 const fmtN = n => Math.round(n).toLocaleString('it-IT');
 
@@ -50,15 +50,15 @@ const MT = [
   { id: 'nest', k: 'nested', txt: () => 'Atterra dentro il nido delle calopsite', n: () => 1, only: 's30', end: true },
   { id: 'overtake', k: 'overtake', txt: n => `Fai ${n} sorpassi`, n: (f, t) => Math.round(4 * Math.sqrt(f) * (1 + 0.3 * t)) },
 ];
-const fOf = key => ({ s30: 0.4 })[key] || 0.85;
+const VOLI = ['s30', 's89'], fOf = key => ({ s30: 0.4, s89: 0.6 })[key] || 0.85;
 function newMission(key, tier, avoid) {
   const VOK = ['score', 'rocket', 'vortex', 'nest', 'coins', 'magic', 'pos', 'millet', 'hits'];
-  const pool = MT.filter(m => !avoid.includes(m.id) && (key === 's30' ? VOK.includes(m.id) : !m.only)); const m = pool[Math.floor(Math.random() * pool.length)];
+  const pool = MT.filter(m => !avoid.includes(m.id) && (VOLI.includes(key) ? VOK.includes(m.id) && !(key === 's89' && m.id === 'vortex') : !m.only)); const m = pool[Math.floor(Math.random() * pool.length)];
   return { id: m.id, t: tier, n: m.n(fOf(key), tier) };
 }
 function missionsFor(key) {
   let L = P.miss[key]; if (key === 's30' && L && L.some(m => !mDef(m.id))) L = null; // old saves: some challenges of the first flight are gone
-  if (!L || L.length !== 3) { L = []; const first = key === 's30' ? ['nest', 'coins', 'pos'] : ['millet', 'drift', 'pos']; for (const id of first) { const m = MT.find(x => x.id === id); L.push({ id, t: 0, n: m.n(fOf(key), 0) }); } P.miss[key] = L; save(); }
+  if (!L || L.length !== 3) { L = []; const first = VOLI.includes(key) ? ['nest', 'coins', 'pos'] : ['millet', 'drift', 'pos']; for (const id of first) { const m = MT.find(x => x.id === id); L.push({ id, t: 0, n: m.n(fOf(key), 0) }); } P.miss[key] = L; save(); }
   return L;
 }
 const mDef = id => MT.find(m => m.id === id);
@@ -461,7 +461,7 @@ export function renderProfile() {
 export function renderRouteInfo(sec, track) {
   const el = $('routeInfo'); if (!el) return; const key = routeKey(sec, track), L = missionsFor(key), g = goldMask(key);
   const gs = [0, 1, 2].map(i => g >> i & 1 ? '🪶' : '▫️').join('');
-  el.innerHTML = `<div class="row"><span>${ROUTE_NAME[key]} · record punti: ${P.best[key] ? fmtN(P.best[key]) : '—'}</span><span>${key === 's30' ? '🥚 Calopsite rare ' + Object.keys(P.rare).length + '/6' : "Piume d'oro " + gs}</span></div><ul>${L.map(m => `<li>🎯 ${mTxt(m)} <em>+${mReward(m)}🪶</em></li>`).join('')}</ul>`;
+  el.innerHTML = `<div class="row"><span>${ROUTE_NAME[key]} · record punti: ${P.best[key] ? fmtN(P.best[key]) : '—'}</span><span>${VOLI.includes(key) ? '🥚 Calopsite rare ' + Object.keys(P.rare).length + '/6' : "Piume d'oro " + gs}</span></div><ul>${L.map(m => `<li>🎯 ${mTxt(m)} <em>+${mReward(m)}🪶</em></li>`).join('')}</ul>`;
 }
 let gTab = 'cos'; export const garageTab = () => gTab;
 const HAIR0 = { hair: '#120f1a', hairm: '#ffb92e' }, cssTones = h => h.c ? 'linear-gradient(180deg,' + [h.c[2], h.c[1], h.c[0]].join(',') + ')' : '';

@@ -6,7 +6,7 @@ import { cut, PLANTS } from './alberi.js';
 import { timeU } from './strade.js';
 
 const LOW = GFX === 'risparmio', V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), ANISO = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-const bytes = s => { const a = atob(s), u = new Uint8Array(a.length); for (let i = 0; i < a.length; i++) u[i] = a.charCodeAt(i); return u.buffer; };
+export const bytes = s => { const a = atob(s), u = new Uint8Array(a.length); for (let i = 0; i < a.length; i++) u[i] = a.charCodeAt(i); return u.buffer; };
 let G = null, D = null, HT = null, load = null, near = [], far = [], leaves = null, soffi = [];
 export const planataPronta = () => !!G;
 
@@ -18,7 +18,7 @@ const lungo = (s, u) => { const f = clamp((s - 1100) / 12, 0, LV.length - 1.001)
 // height of the ground in world coordinates
 export function quota(x, z) { const n = D.h.n, f = clamp((x - D.x0) / D.lato * (n - 1), 0, n - 1.001), g = clamp((z - D.z0) / D.lato * (n - 1), 0, n - 1.001), i = f | 0, j = g | 0, k = j * n + i, a = f - i, b = g - j; return D.h.lo + (D.h.hi - D.h.lo) / 65535 * lerp(lerp(HT[k], HT[k + 1], a), lerp(HT[k + n], HT[k + n + 1], a), b); }
 
-const pic = (src, srgb, rep = true) => new Promise((ok, no) => { const im = new Image(); im.onload = () => { const t = new THREE.Texture(im); if (srgb) t.colorSpace = THREE.SRGBColorSpace; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = ANISO; t.needsUpdate = true; ok(t); }; im.onerror = no; im.src = src; });
+export const pic = (src, srgb, rep = true) => new Promise((ok, no) => { const im = new Image(); im.onload = () => { const t = new THREE.Texture(im); if (srgb) t.colorSpace = THREE.SRGBColorSpace; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = ANISO; t.needsUpdate = true; ok(t); }; im.onerror = no; im.src = src; });
 const geom = d => { const q = new Uint16Array(bytes(d.p)), p = new Float32Array(d.nv * 3); for (let i = 0; i < p.length; i++) p[i] = d.min[i % 3] + (d.max[i % 3] - d.min[i % 3]) * q[i] / 65535; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setIndex(new THREE.BufferAttribute(d.w ? new Uint32Array(bytes(d.i)) : new Uint16Array(bytes(d.i)), 1)); g.computeVertexNormals(); return g; };
 // the ground away from the river, straight from the map of the heights: cells of 5 m near the course, of 10 m further off; where the modelled ground lies (salta) there is none.
 // On the edge of a fine block the odd points follow the coarse block beside it, so there are no cracks. It joins the modelled ground in one geometry
@@ -35,7 +35,7 @@ function lontano(d, lato, key) { const n = d.h.n, st = d.lato / (n - 1), H = (i,
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); g.computeVertexNormals(); g.computeBoundingSphere(); return g; }
 const small = d => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(d.p, 3)); g.setIndex(d.i); g.computeVertexNormals(); return g; };
 
-const NOI = 'float ph(vec2 p){ p=fract(p*vec2(.1031,.1030)); p+=dot(p,p.yx+33.33); return fract((p.x+p.y)*p.x*7.31+p.y*3.17); } float pn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(ph(i),ph(i+vec2(1,0)),f.x),mix(ph(i+vec2(0,1)),ph(i+vec2(1,1)),f.x),f.y); }\n';
+export const NOI = 'float ph(vec2 p){ p=fract(p*vec2(.1031,.1030)); p+=dot(p,p.yx+33.33); return fract((p.x+p.y)*p.x*7.31+p.y*3.17); } float pn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(ph(i),ph(i+vec2(1,0)),f.x),mix(ph(i+vec2(0,1)),ph(i+vec2(1,1)),f.x),f.y); }\n';
 // kind 0: the valley (with its two pictures); 1: loose rocks and spires; 2: the far mountains
 function terreno(T, kind) {
   const m = new THREE.MeshStandardMaterial({ roughness: 0.94, metalness: 0 });
@@ -79,7 +79,7 @@ function terreno(T, kind) {
 // the ground in squares of the map: what is out of sight is not drawn
 function piastrelle(g, lato) { const P = g.attributes.position, I = g.index, M = {}, v = V3(); for (let i = 0; i < I.count; i += 3) { const a = I.getX(i); (M[Math.floor(P.getX(a) / lato) + '|' + Math.floor(P.getZ(a) / lato)] ||= []).push(a, I.getX(i + 1), I.getX(i + 2)); }
   return Object.entries(M).map(([key, L]) => { const q = new THREE.BufferGeometry(); q.userData.key = key; const b = new THREE.Box3(); for (const n in g.attributes) q.setAttribute(n, g.attributes[n]); q.setIndex(new THREE.BufferAttribute(new Uint32Array(L), 1)); for (const i of L) b.expandByPoint(v.fromBufferAttribute(P, i)); q.boundingSphere = b.getBoundingSphere(new THREE.Sphere()); return q; }); }
-function chioma(kind, lod) {
+export function chioma(kind, lod) {
   const p = [], n = [], u = [], r = rng(kind * 7 + lod), quad = (o, a, b, nn, uv) => { const P = [o.clone().sub(a), o.clone().add(a), o.clone().add(a).add(b), o.clone().sub(a).add(b)], T = [[uv[0], uv[1]], [uv[2], uv[1]], [uv[2], uv[3]], [uv[0], uv[3]]]; for (const i of [0, 1, 2, 0, 2, 3]) { p.push(P[i].x, P[i].y, P[i].z); n.push(nn.x, nn.y, nn.z); u.push(...T[i]); } };
   const trunk = (h, w, uv) => { for (let i = 0; i < 3; i++) { const a = i / 3 * Math.PI; quad(V3(0, -0.8, 0), V3(Math.cos(a) * w, 0, Math.sin(a) * w), V3(0, h, 0), V3(-Math.sin(a), 0.2, Math.cos(a)), uv); } };
   if (kind === 0 && lod === 2) for (let i = 0; i < 3; i++) { const a = i / 3 * Math.PI, c = Math.cos(a), z = Math.sin(a); quad(V3(0, 0.1, 0), V3(c * 2.7, 0, z * 2.7), V3(0, 12.2, 0), V3(-z * 0.5, 0.8, c * 0.5), [0, 0, 1, 1]); } // from afar one branch standing up is a whole fir
@@ -111,7 +111,7 @@ function acquaMat() {
 // falling water: a few channels worn in the rock, threads that speed up as they drop, torn edges; between them the wet stone shows
 const RUM = `float ch(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); } float cn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(ch(i),ch(i+vec2(1,0)),f.x),mix(ch(i+vec2(0,1)),ch(i+vec2(1,1)),f.x),f.y); }\n`;
 const VC = 'attribute float kk; varying float vK; varying vec2 vU;\n', vc = sh => { sh.uniforms.uT = timeU; sh.vertexShader = VC + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vK=kk; vU=uv;'); };
-function cascataMat() {
+export function cascataMat() {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3 });
   m.onBeforeCompile = sh => { vc(sh); sh.fragmentShader = 'uniform float uT; varying float vK; varying vec2 vU;\n' + RUM + sh.fragmentShader.replace('#include <map_fragment>', `
       float x = vU.x, y = vU.y, fl = uT*(3.4 + 5.5*vK);
@@ -131,7 +131,7 @@ function bagnatoMat() { // the dark, shining rock beside the water
   m.onBeforeCompile = sh => { vc(sh); sh.fragmentShader = 'uniform float uT; varying float vK; varying vec2 vU;\n' + RUM + sh.fragmentShader.replace('#include <map_fragment>', 'float q = 1.-abs(vU.x) + .55*(cn(vec2(vU.x*3.,vU.y*.16))-.5) + .25*(cn(vec2(vU.x*9.,vU.y*.7))-.5); diffuseColor.a = smoothstep(.25,.85,q)*.5*smoothstep(.0,.25,vK);'); };
   m.customProgramCacheKey = () => 'bagnato'; return m; }
 // spray: soft clouds that rise from the foot of the falls and drift away
-function spruzzi(L) { const p = [], f = [], r = rng(77); for (const [x, y, z, R, n] of L) for (let i = 0; i < n * (isMobile ? 0.45 : 0.75); i++) { const a = r() * 6.28, q = R * Math.sqrt(r()); p.push(x + Math.cos(a) * q, y, z + Math.sin(a) * q); f.push(r(), 0.6 + 0.8 * r(), R); }
+export function spruzzi(L) { const p = [], f = [], r = rng(77); for (const [x, y, z, R, n] of L) for (let i = 0; i < n * (isMobile ? 0.45 : 0.75); i++) { const a = r() * 6.28, q = R * Math.sqrt(r()); p.push(x + Math.cos(a) * q, y, z + Math.sin(a) * q); f.push(r(), 0.6 + 0.8 * r(), R); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('ff', new THREE.Float32BufferAttribute(f, 3)); const m = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uT: timeU, uH: { value: innerHeight } },
     vertexShader: 'attribute vec3 ff; uniform float uT, uH; varying float vA, vS; void main(){ float t=fract(ff.x+uT*.16*ff.y); vec3 q=position+vec3(sin(ff.x*40.+uT*.5)*1.2*t, t*(2.+ff.z*.9)*ff.y, cos(ff.x*31.)*1.4*t); vec4 v=modelViewMatrix*vec4(q,1.); gl_Position=projectionMatrix*v; float s=(1.2+ff.z*.75)*(.55+1.1*t); gl_PointSize=min(uH*.35, s*projectionMatrix[1][1]*uH*.5/max(1.,-v.z)); vA=smoothstep(0.,.18,t)*(1.-t)*smoothstep(3.,14.,-v.z); vS=ff.x; }',
     fragmentShader: 'uniform float uT; varying float vA, vS;\n' + RUM + 'void main(){ vec2 c=gl_PointCoord-.5; float d=length(c)*2.; float n=cn(gl_PointCoord*4.+vS*50.+vec2(0.,uT*.5))*.6+cn(gl_PointCoord*9.+vS*20.)*.4; float a=smoothstep(1.,.15,d+.55*(n-.5))*vA*.30; if(a<.004) discard; gl_FragColor=vec4(vec3(.93,.96,.97),a); }' })); m.frustumCulled = false; m.renderOrder = 8; return m; }
@@ -147,8 +147,12 @@ export function corrente(top, k, x, z, guglia = true) { const g = new THREE.Grou
 export const correntiVia = () => { soffi = []; };
 
 // ---------- loading and building ----------
-export function planataLoad() { return load ||= Promise.all(['valle', 'valle_mappe', 'valle_suoli', 'valle_alberi', 'valle_guglie'].map(n => import('./modelli/' + n + '.js').then(m => m.default))).then(async ([d, mp, su, al, gu]) => {
-  const T = {}; await Promise.all([...Object.entries(mp).map(async ([k, v]) => { T[k] = await pic(v, false, false); }), ...Object.entries(su).map(async ([k, v]) => { T[k] = await pic(v, !k.endsWith('_n')); }), ...['abete', 'foglie'].map(async k => { T[k] = await pic(al[k], true, false); })]);
+// the pictures of rock, meadow, soil and leaves serve two courses (aerei.js): they are read once
+let suoliP = null, foglieP = null;
+export const suoliT = () => suoliP ||= import('./modelli/valle_suoli.js').then(async m => { const T = {}; await Promise.all(Object.entries(m.default).map(async ([k, v]) => { T[k] = await pic(v, !k.endsWith('_n')); })); return T; }).catch(e => { suoliP = null; throw e; });
+export const foglieT = () => foglieP ||= import('./modelli/valle_alberi.js').then(m => pic(m.default.foglie, true, false)).catch(e => { foglieP = null; throw e; });
+export function planataLoad() { return load ||= Promise.all(['valle', 'valle_mappe', 'valle_alberi', 'valle_guglie'].map(n => import('./modelli/' + n + '.js').then(m => m.default))).then(async ([d, mp, al, gu]) => {
+  const T = {}; await Promise.all([...Object.entries(mp).map(async ([k, v]) => { T[k] = await pic(v, false, false); }), suoliT().then(q => Object.assign(T, q)), foglieT().then(q => { T.foglie = q; }), pic(al.abete, true, false).then(q => { T.abete = q; })]);
   D = d; HT = new Uint16Array(bytes(d.h.d)); const g = new THREE.Group(), r = rng(21), M4 = new THREE.Matrix4(), q = new THREE.Quaternion(), Y = V3(0, 1, 0), S = V3(), C = new THREE.Color();
   const terraM = terreno(T, 0); for (const q of piastrelle(griglia(d, geom(d.terra)), 260)) { const T2 = [q, lontano(d, 260, q.userData.key)].map(G => { const m = new THREE.Mesh(G, terraM); m.receiveShadow = true; g.add(m); return m; }); near.push({ c: q.boundingSphere.center, r: q.boundingSphere.radius * 0.72, a: T2[0], b: T2[1], lim: isMobile ? 150 : 520 }); } const monti = new THREE.Mesh(geom(d.monti), terreno(T, 2)); monti.frustumCulled = false; g.add(monti);
   D.rocciaM = terreno(T, 1); D.gug = gu.map(small);

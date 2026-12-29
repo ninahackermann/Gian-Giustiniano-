@@ -75,7 +75,7 @@ function romaK(s) { s = rw(s); let k = 0;
 // the highways (strade.js): long sweeping bends, an even road, no hills and no gaps
 export const isStrada = () => ['citta', 'deserto', 'neve', 'vulcano', 'faro', 'isola', 'costa', 'jazz', 'vita'].includes(THEME);
 // shape and climbs of each of them come from the tables of forme.js
-let TB = null; export const forma = () => TB;
+let TB = null; export const forma = () => RO ? null : TB;
 const stradaK = s => leggi(TB.K, s);
 // the lagoon: here the road goes down into the sea and you drive through a palm of clear water, between banks of sand
 export function wadeK(s) { if (!TB) return 0; for (const [a, b] of TB.guado) if (s > a && s < b) return sstep(a, a + 80, s) * sstep(b, b - 80, s); return 0; }
@@ -173,7 +173,7 @@ export const TIBER = [1e9, 1e9 + 76]; // no river on this lap
 export function tunnelsIn(a, b) { if (THEME === 'roma') { const a2 = rw(a), b2 = a2 + (b - a); return [[rs(1005 * RQ), rs(1105 * RQ)]].filter(t => t[1] > a2 && t[0] < b2); }
   if (THEME === 'vulcano' && !GIRO && TB && TB.porta && b > TB.porta + 2 && a < TB.sala - 4) return [[TB.porta + 2, TB.sala - 4]]; // into the mountain (cuore.js)
   return []; } // coast: no galleries any more, the road climbs OVER the headland
-export const inTunnel = (s, pad = 0) => tunnelsIn(s - pad, s + pad).length > 0;
+export const inTunnel = (s, pad = 0) => !RO && tunnelsIn(s - pad, s + pad).length > 0;
 // turns a colour texture into a matching normal map (bright = high), so cobbles, bricks and rock catch the light
 export function normalFrom(tex, k = 2.5) {
   const src = tex.image, w = src.width, h = src.height, d = src.getContext('2d').getImageData(0, 0, w, h).data;

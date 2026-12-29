@@ -3,16 +3,16 @@
 import * as THREE from 'three';
 import { clamp, lerp, sstep, worldAt, pathAt, roadY, isMobile, DS, rotta, rng } from './core.js';
 import { anello, pallone } from './salto.js';
-import { corrente, quota } from './planata.js';
+import { corrente, quota as quotaV } from './planata.js';
 import { timeU } from './strade.js';
 
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V3(0, 1, 0);
 // a smooth line through [metre, height] points that never swings past them (monotone cubic)
-function profilo(P) { const n = P.length, d = [], m = []; for (let i = 0; i < n - 1; i++) d.push((P[i + 1][1] - P[i][1]) / (P[i + 1][0] - P[i][0])); for (let i = 0; i < n; i++) { const a = d[i - 1], b = d[i]; m.push(a === undefined ? b : b === undefined ? a : a * b <= 0 ? 0 : 2 * a * b / (a + b)); }
+export function profilo(P) { const n = P.length, d = [], m = []; for (let i = 0; i < n - 1; i++) d.push((P[i + 1][1] - P[i][1]) / (P[i + 1][0] - P[i][0])); for (let i = 0; i < n; i++) { const a = d[i - 1], b = d[i]; m.push(a === undefined ? b : b === undefined ? a : a * b <= 0 ? 0 : 2 * a * b / (a + b)); }
   return s => { if (s <= P[0][0]) return P[0][1]; if (s >= P[n - 1][0]) return P[n - 1][1]; let i = 0; while (s > P[i + 1][0]) i++; const h = P[i + 1][0] - P[i][0], t = (s - P[i][0]) / h, t2 = t * t, t3 = t2 * t; return (2 * t3 - 3 * t2 + 1) * P[i][1] + (t3 - 2 * t2 + t) * h * m[i] + (3 * t2 - 2 * t3) * P[i + 1][1] + (t3 - t2) * h * m[i + 1]; }; }
 // P: points of the map every `passo` metres; terra: the lowest one can fly (the tops of the trees, or the water, and some air); linea: where the racers fly.
 // R: pedana = where the ramp ends, atterra = from here on the ground is real and one can touch down, nido = the finish, largo(s) = half the width of the course
-function traccia(P, passo, terra, linea, R) {
+export function traccia(P, passo, terra, linea, R) {
   const L = (P.length - 1) * passo, n = Math.floor(L / DS), x = [], z = [], h = [], c = (j, f) => { f = clamp(f, 0, P.length - 1.0001); const i = f | 0, t = f - i, a = P[Math.max(0, i - 1)][j], b = P[i][j], e = P[i + 1][j], d = P[Math.min(P.length - 1, i + 2)][j]; return 0.5 * (2 * b + (e - a) * t + (2 * a - 5 * b + 4 * e - d) * t * t + (3 * b - a - 3 * e + d) * t * t * t); };
   for (let i = 0; i <= n; i++) { x.push(c(0, i * DS / passo)); z.push(c(1, i * DS / passo)); }
   for (let i = 0; i <= n; i++) { const a = Math.min(i, n - 1); let q = Math.atan2(x[a + 1] - x[a], z[a + 1] - z[a]); if (i) { while (q - h[i - 1] > Math.PI) q -= 2 * Math.PI; while (q - h[i - 1] < -Math.PI) q += 2 * Math.PI; } h.push(q); }
@@ -32,9 +32,9 @@ const legnoT = (() => { const c = document.createElement('canvas'); c.width = 25
 const legnoM = new THREE.MeshStandardMaterial({ map: legnoT, roughness: 0.82 }), dipintoM = new THREE.MeshStandardMaterial({ roughness: 0.55 });
 const BOX = new THREE.BoxGeometry(1, 1, 1), PALO = new THREE.CylinderGeometry(0.5, 0.5, 1, 8);
 const M4 = new THREE.Matrix4(), Q4 = new THREE.Quaternion(), E3 = new THREE.Euler(), S3 = V3(), P3 = V3();
-const tra = (a, b, r) => { const d = b.clone().sub(a), l = d.length(); return new THREE.Matrix4().compose(a.clone().add(b).multiplyScalar(0.5), new THREE.Quaternion().setFromUnitVectors(UP, d.normalize()), V3(r, l, r)); };
-function mucchio(g, m, L, sh = true) { const q = new THREE.InstancedMesh(g, m, L.length), c = new THREE.Color(); L.forEach(([M, col], i) => { q.setMatrixAt(i, M); q.setColorAt(i, c.set(col)); }); q.castShadow = sh; q.receiveShadow = true; q.computeBoundingSphere(); return q; }
-function pedana(R) { const g = new THREE.Group(), r = rng(4), A = [], B = [], C = [], t = {}, W = 21.5, a0 = 8, a1 = R.pedana;
+export const tra = (a, b, r) => { const d = b.clone().sub(a), l = d.length(); return new THREE.Matrix4().compose(a.clone().add(b).multiplyScalar(0.5), new THREE.Quaternion().setFromUnitVectors(UP, d.normalize()), V3(r, l, r)); };
+export function mucchio(g, m, L, sh = true) { const q = new THREE.InstancedMesh(g, m, L.length), c = new THREE.Color(); L.forEach(([M, col], i) => { q.setMatrixAt(i, M); q.setColorAt(i, c.set(col)); }); q.castShadow = sh; q.receiveShadow = true; q.computeBoundingSphere(); return q; }
+export function pedana(R) { const g = new THREE.Group(), r = rng(4), A = [], B = [], C = [], t = {}, W = 21.5, a0 = 8, a1 = R.molo || R.pedana, quota = R.molo ? () => -3 : quotaV; // a pier in the sea, or a ramp on the hill
   for (let s = a0; s < a1; s += 0.92) { pathAt(s, t); const p = worldAt(s, 0), y = roadY(s) - 0.09, inc = Math.atan2(roadY(s + 0.5) - roadY(s - 0.5), 1), v = 0.82 + 0.3 * r(), w = W + (r() - 0.5) * 0.5; A.push([new THREE.Matrix4().compose(V3(p.x, y + (r() - 0.5) * 0.02, p.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(-inc, t.h, 0, 'YXZ')), V3(w, 0.16, 0.86)), new THREE.Color(v, v * (0.95 + 0.05 * r()), v * 0.9)]); }
   // posts down to the hill, crossed beams between them
   const P = (s, u, giu = 0) => { const w = worldAt(s, u); return V3(w.x, giu ? quota(w.x, w.z) - 1 : roadY(s) - 0.2, w.z); };

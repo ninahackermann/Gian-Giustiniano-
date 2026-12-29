@@ -642,9 +642,11 @@ const waterMat = new THREE.ShaderMaterial({
 });
 export const water = new THREE.Mesh(polarGrid(), waterMat); water.frustumCulled = false; water.renderOrder = 2; scene.add(water);
 // the map of the depths: the ground of the near stretches seen from above, one small picture, drawn again when the player has moved on
-const DMW = 360, DMN = 256, depthRT = new THREE.WebGLRenderTarget(DMN, DMN, { generateMipmaps: false }), depthScene = new THREE.Scene(), depthCam = new THREE.OrthographicCamera(-DMW / 2, DMW / 2, DMW / 2, -DMW / 2, 1, 400);
+let DMW = 360, DMN = 256; const depthRT = new THREE.WebGLRenderTarget(DMN, DMN, { generateMipmaps: false }), depthScene = new THREE.Scene(), depthCam = new THREE.OrthographicCamera(-DMW / 2, DMW / 2, DMW / 2, -DMW / 2, 1, 400);
 const depthMat = new THREE.ShaderMaterial({ side: THREE.DoubleSide, vertexShader: 'varying float vY; void main(){ vec4 p=modelMatrix*vec4(position,1.); vY=p.y; gl_Position=projectionMatrix*viewMatrix*p; }', fragmentShader: 'varying float vY; void main(){ gl_FragColor=vec4(clamp((vY+4.)/6.,0.,1.),clamp((vY+1.)/1.6,0.,1.),1.,1.); }' });
 depthCam.rotation.set(-Math.PI / 2, 0, 0); waterU.tD.value = depthRT.texture; let depthK = '';
+// from the air more sea is seen: the map of the depths takes in more of it (aerei.js)
+export function mappaMare(w = 360, n = 256) { if (w === DMW) return; DMW = w; DMN = n; depthRT.setSize(n, n); depthCam.left = depthCam.bottom = -w / 2; depthCam.right = depthCam.top = w / 2; depthCam.updateProjectionMatrix(); depthK = ''; }
 export function depthTick(x, z, fx, fz) { if (!water.visible) return; const st = DMW / DMN * 6, cx = Math.round((x + fx * 125) / st) * st, cz = Math.round((z + fz * 125) / st) * st; let k = cx + '|' + cz; for (const [c, g] of chunks) if (g.userData.terr) k += '|' + c; if (k === depthK) return; depthK = k;
   depthScene.clear(); for (const [, g] of chunks) if (g.userData.terr) { const m = g.userData.terrM ||= new THREE.Mesh(g.userData.terr, depthMat); m.userData.keep = true; m.frustumCulled = false; depthScene.add(m); }
   depthCam.position.set(cx, 200, cz); waterU.uDm.value.set(cx, cz, DMW, 1); const a = renderer.getClearAlpha(), c = renderer.getClearColor(new THREE.Color()); renderer.setClearColor(0x000000, 0); renderer.setRenderTarget(depthRT); renderer.clear(); renderer.render(depthScene, depthCam); renderer.setRenderTarget(null); renderer.setClearColor(c, a); }

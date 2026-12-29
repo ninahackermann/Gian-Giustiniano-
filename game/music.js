@@ -29,12 +29,15 @@ const SONGS = {
   // the Jazz course: a big band in a major key, a hot trumpet, a small cellar combo (all original)
   jazz1: { bpm: 152, root: 53, prog: [[2, 5, 9, 12], [7, 11, 14, 17], [0, 4, 7, 11], [9, 12, 16, 19]], seed: 127, lead: 'trumpet', groove: 'swing', swing: 0, swing8: 0.62, scale: [0, 2, 3, 4, 7, 9] },
   jazz2: { bpm: 152, root: 58, prog: [[0, 4, 7, 10], [5, 9, 12, 15], [0, 4, 7, 10], [7, 11, 14, 17]], seed: 203, lead: 'vibes', groove: 'swing', swing: 0, swing8: 0.62, scale: [0, 3, 4, 5, 7, 9, 10] },
+  // the course with the aeroplanes: the cheerful bands of the fifties and sixties, twanging guitars and a small swing combo (all original)
+  cine1: { bpm: 146, root: 52, prog: [[0, 4, 7], [9, 12, 16], [5, 9, 12], [7, 11, 14]], seed: 508, lead: 'twang', groove: 'surf', swing: 0, scale: [0, 2, 4, 5, 7, 9] },
+  cine2: { bpm: 158, root: 53, prog: [[0, 4, 7, 9], [9, 12, 16, 19], [2, 5, 9, 12], [7, 11, 14, 17]], seed: 617, lead: 'vibes', groove: 'swing', swing: 0, swing8: 0.62, scale: [0, 2, 4, 5, 7, 9] },
   // the Origini course: a curious, ticking tune for the history of life, and a brighter one for the second half (original)
   vita1: { bpm: 124, root: 50, prog: [[0, 7, 10, 14], [-2, 5, 9, 12], [-5, 2, 7, 10], [3, 7, 10, 14]], seed: 311, lead: 'marimba', groove: 'house', swing: 0, scale: [0, 2, 3, 5, 7, 9, 10] },
   vita2: { bpm: 124, root: 55, prog: [[0, 4, 7, 11], [9, 12, 16, 19], [5, 9, 12, 16], [7, 11, 14, 17]], seed: 409, lead: 'celesta', groove: 'house', swing: 0, scale: [0, 2, 4, 6, 7, 9, 11] },
   sad: { bpm: 72, root: 50, prog: [[0, 3, 7], [-4, 0, 3], [-7, -3, 0], [-5, -1, 2]], seed: 3, lead: 'marimba', groove: 'none', swing: 0 },
 };
-const RACE = ['race1', 'race2', 'race3'], THEMES = { spy: ['spy1', 'spy2', 'spy3'], pirate: ['pirate'], magic: ['magic'], kimono: ['kimono'], tango: ['tango'], space: ['space'], hero: ['hero'], mystic: ['mystic'], celtic: ['celtic'], cute: ['cute'], funky: ['funky'], lounge: ['lounge', 'spy1'], jazz: ['jazz1', 'jazz2'], vita: ['vita1', 'vita2'] };
+const RACE = ['race1', 'race2', 'race3'], THEMES = { spy: ['spy1', 'spy2', 'spy3'], pirate: ['pirate'], magic: ['magic'], kimono: ['kimono'], tango: ['tango'], space: ['space'], hero: ['hero'], mystic: ['mystic'], celtic: ['celtic'], cute: ['cute'], funky: ['funky'], lounge: ['lounge', 'spy1'], jazz: ['jazz1', 'jazz2'], cine: ['cine1', 'cine2'], vita: ['vita1', 'vita2'] };
 const PENTA_MAJ = [0, 2, 4, 7, 9], PENTA_MIN = [0, 3, 5, 7, 10];
 const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
 

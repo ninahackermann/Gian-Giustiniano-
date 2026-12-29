@@ -1040,7 +1040,7 @@ function loadBuiltInModels(done) {
 // Original designs chosen in the garage, one file each, loaded when picked. A model brings its own body, seats, wheels and
 // steering wheel; flames and travellers stay where they are. Until it arrives (or if it cannot load) the built-in car is shown.
 export const KARTS = ['spider', 'freccia', 'cocco', 'gelato', 'banana', 'torta', 'luna', 'glitter', 'ombra', 'ufficio', 'nocciolina', 'delorean', 'slitta', ...AUTO];
-const FLAMES_AT = { acciaio: [[-0.46, 0.4, -2.68], [0.46, 0.4, -2.68]], aereo: [[-0.25, 0.42, -2.3], [0.25, 0.42, -2.3]], panzer: [[-0.62, 0.9, -2.3], [0.62, 0.9, -2.3]], cometa: [[-0.42, 0.52, -2.75], [0.42, 0.52, -2.75]], notturna: [[-0.3, 0.3, -2.44], [0.3, 0.3, -2.44]], aurora: [[0.35, 0.28, -2.3], [0.35, 0.28, -2.3]], spider: [[-0.24, 0.4, -2.38], [0.24, 0.4, -2.38]], freccia: [[-0.12, 0.55, -2.38], [0.12, 0.55, -2.38]], cocco: [[-0.3, 0.4, -2.1], [0.3, 0.4, -2.1]], gelato: [[-0.45, 0.3, -2.44], [0.45, 0.3, -2.44]], banana: [[-0.28, 0.5, -2.3], [0.28, 0.5, -2.3]],
+const FLAMES_AT = { postale: [[-0.24, 0.62, -3.2], [0.24, 0.62, -3.2]], acciaio: [[-0.46, 0.4, -2.68], [0.46, 0.4, -2.68]], aereo: [[-0.25, 0.42, -2.3], [0.25, 0.42, -2.3]], panzer: [[-0.62, 0.9, -2.3], [0.62, 0.9, -2.3]], cometa: [[-0.42, 0.52, -2.75], [0.42, 0.52, -2.75]], notturna: [[-0.3, 0.3, -2.44], [0.3, 0.3, -2.44]], aurora: [[0.35, 0.28, -2.3], [0.35, 0.28, -2.3]], spider: [[-0.24, 0.4, -2.38], [0.24, 0.4, -2.38]], freccia: [[-0.12, 0.55, -2.38], [0.12, 0.55, -2.38]], cocco: [[-0.3, 0.4, -2.1], [0.3, 0.4, -2.1]], gelato: [[-0.45, 0.3, -2.44], [0.45, 0.3, -2.44]], banana: [[-0.28, 0.5, -2.3], [0.28, 0.5, -2.3]],
   torta: [[-0.27, 0.4, -2.43], [0.27, 0.4, -2.43]], luna: [[-0.26, 0.42, -2.34], [0.26, 0.42, -2.34]], glitter: [[-0.24, 0.42, -2.4], [0.24, 0.42, -2.4]], ombra: [[-0.24, 0.42, -2.38], [0.24, 0.42, -2.38]], ufficio: [[-0.24, 0.4, -2.38], [0.24, 0.4, -2.38]], nocciolina: [[-0.24, 0.4, -2.38], [0.24, 0.4, -2.38]], delorean: [[-0.41, 1.16, -2.52], [0.41, 1.16, -2.52]], slitta: [[-0.72, 0.24, -2.2], [0.72, 0.24, -2.2]] };
 const kartModels = {}; let kartWant = 'spider', kartOn = null;
 const builtInWheelBits = steeringWheel.children.slice();
@@ -1056,6 +1056,7 @@ function buildKart(id, data) {
     for (const m of src.children) { const c = m.clone(); w.add(c); } if (W.x < 0) w.rotation.y = Math.PI; w.visible = false; W.w.add(w); K.wheels.push({ w, r: y[1] * 1.08 + 0.03, x: y[0] }); }
   for (const k of ['ruota_ant_L', 'ruota_post_L']) if (parts[k]) g.remove(parts[k]);
   if (parts.elica) K.elica = parts.elica; if (parts.chiave) K.turn.push([parts.chiave, 2.4]); if (parts.ali_L) { K.ali = [parts.ali_L, parts.ali_R]; for (const w of K.ali) { w.scale.x = 0.001; w.visible = false; } }
+  if (id === 'postale') K.ritira = true; // the wheels go up into the wings
   if (id === 'delorean') K.piega = true; // in the air the wheels fold flat and the gull-wing doors open
   if (parts.zampe_ant_a) { K.zampe = [['ant_a', 0], ['post_a', 0.6], ['ant_b', Math.PI], ['post_b', Math.PI + 0.6]].map(([k, f]) => [parts['zampe_' + k], f]); K.passo = K.lena = 0; }
   if (id === 'panzer') { K.dritte = true; const m = new THREE.InstancedMesh(cingoloG(), new THREE.MeshStandardMaterial({ color: 0x2a2b26, roughness: 0.85 }), CING.n * 2); m.castShadow = true; m.frustumCulled = false; g.add(m); K.cing = { m, d: 0 }; cingoli(K, 0); }
@@ -1066,6 +1067,7 @@ const mgO = {}, mgM = new THREE.Matrix4(), mgQ = new THREE.Quaternion(), mgE = n
 function cingoli(K, d) { const c = K.cing; c.d += d; for (let i = 0; i < CING.n; i++) { maglia(i, c.d, mgO); for (const s of [0, 1]) c.m.setMatrixAt(i + s * CING.n, mgM.compose(mgP.set(s ? -0.88 : 0.88, mgO.y, mgO.z), mgQ.setFromEuler(mgE.set(mgO.a, 0, 0)), mg1)); } c.m.instanceMatrix.needsUpdate = true; }
 // what moves with the speed and the flight: tank tracks, the propeller, the little wings (fly: 0 on the road, 1 in the air)
 export function kartMove(dt, v, fly) { const K = kartOn; if (!K) return; if (K.cing && Math.abs(v) > 0.01) cingoli(K, v * dt); if (K.zampe) { K.passo += dt * Math.min(15, 3 + Math.abs(v) * 0.32); K.lena += ((Math.abs(v) > 0.5 ? Math.min(0.62, 0.22 + Math.abs(v) * 0.012) : 0) - K.lena) * (1 - Math.exp(-dt * 6)); for (const [p, f] of K.zampe) p.rotation.x = Math.sin(K.passo + f) * K.lena; } // the reindeer gallop
+  if (K.ritira) { K.k = (K.k || 0) + (fly - (K.k || 0)) * (1 - Math.exp(-dt * 2.6)); for (const o of K.wheels) { o.w.visible = K.k < 0.97; o.w.position.y = 0.34 * K.k; o.w.scale.setScalar(1 - 0.62 * K.k); } }
   if (K.elica) K.elica.rotation.z -= dt * (9 + Math.abs(v) * 0.7); if (K.ali) { K.k = (K.k || 0) + (fly - (K.k || 0)) * (1 - Math.exp(-dt * 7)); for (const w of K.ali) { w.visible = K.k > 0.02; w.scale.x = Math.max(0.001, K.k); }
     if (K.piega) { K.wheels.forEach(o => { o.w.rotation.z = -1.5 * K.k; }); if (K.k > 0.02) for (const W of wheels) W.w.rotation.x = 0; } } }
 export const kartDritte = () => !!(kartOn && kartOn.dritte);
@@ -1081,11 +1083,12 @@ function showKart(id) {
 // blend/script/personaggi.py (mirtilla) and compagni.py. Only a passenger: driving and collisions do not change. Every kart has
 // a wagon of its own (modelli/vagone_<kart>.js) that takes the same paint.
 export const sidecar = new THREE.Group(); sidecar.position.set(-1.52, 0, 0); sidecar.visible = false; car.add(sidecar);
+let vagoneY = 0; export const vagoneSu = y => { vagoneY = y; }; // on the aeroplane they ride on the wing
 const wagons = {}; let buddyOn = false, wagonOn = null, kid = null, pup = null, cheerK = 0;
 function showWagon() { const want = kartWant; if (!buddyOn) { sidecar.visible = false; return; }
   const show = () => { for (const k in wagons) wagons[k].g.visible = k === want; wagonOn = wagons[want]; sidecar.visible = !!(kid && pup); };
   if (wagons[want]) { show(); return; }
-  loadModel('vagone_' + (AUTO.includes(want) || want === 'delorean' ? 'freccia' : want === 'slitta' ? 'spider' : want)).then(d => { if (!wagons[want]) { const g = buildModel(d, { mats: { vernice: paint } }), W = wagons[want] = { g, wheels: g.userData.parts.ruote, painted: [] };
+  loadModel('vagone_' + ((AUTO.includes(want) && want !== 'postale') || want === 'delorean' ? 'freccia' : want === 'slitta' || want === 'postale' ? 'spider' : want)).then(d => { if (!wagons[want]) { const g = buildModel(d, { mats: { vernice: paint } }), W = wagons[want] = { g, wheels: g.userData.parts.ruote, painted: [] };
     g.traverse(o => { if (o.isMesh && o.userData.k === 'vernice') W.painted.push({ o, own: want === 'delorean' ? new THREE.MeshStandardMaterial({ color: 0xb9bdc0, metalness: 0.85, roughness: 0.33 }) : materialOf(o.userData.g) }); }); g.visible = false; sidecar.add(g); ownOn = null; } if (kartWant === want && buddyOn) show(); }).catch(e => console.warn('vagoncino', e)); }
 // who: 'mirtilla' (she and the dog), 'biscotto' (only the dog, bigger and in the middle) or 'nessuno'
 let buddyWho = 'nessuno', pupY = 0.40;
@@ -1100,7 +1103,7 @@ export function setBuddy(who, done) { const on = who !== 'nessuno'; buddyWho = w
     showWagon(); done && done(true); }).catch(e => { console.warn('mirtilla', e); done && done(false); }); }
 // v: speed, steer: -1..1, happy: jumping, gliding or celebrating
 export function buddyTick(dt, t, v, steer, happy) { if (!sidecar.visible) return; const sp = Math.min(1, Math.abs(v) / 25), S = Math.sin;
-  if (wagonOn && wagonOn.wheels) wagonOn.wheels.rotation.x += v * dt / 0.215; const hop = Math.abs(S(t * 11)) * 0.016 * sp; sidecar.position.y = hop; sidecar.rotation.z = S(t * 7.3) * 0.012 * sp;
+  if (wagonOn && wagonOn.wheels) wagonOn.wheels.rotation.x += v * dt / 0.215; const hop = Math.abs(S(t * 11)) * 0.016 * sp; sidecar.position.y = hop + vagoneY; sidecar.rotation.z = S(t * 7.3) * 0.012 * sp;
   cheerK += ((happy ? 1 : 0) - cheerK) * (1 - Math.exp(-dt * 7)); const w = Math.max(0, S(t * 0.37) - 0.86) * 7 * (1 - cheerK), k = kid.p, q = pup.p; // now and then she says hello
   k.testa.rotation.set(-0.10 * cheerK + S(t * 5.1) * 0.02 * sp, 0.30 * S(t * 0.6) * (1 - cheerK) + steer * 0.25, S(t * 1.3) * 0.05 - steer * 0.08);
   k.occhi.scale.y = (t % 3.7) < 0.12 ? 0.08 : 1; const up = Math.min(1, cheerK), wv = Math.min(1, w);

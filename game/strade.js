@@ -48,6 +48,8 @@ const ROADS = {}; export const stradaRoad = (t, part = 0) => { const m = { citta
 export const dryMat = new THREE.MeshStandardMaterial({ map: sunTex, normalMap: normalFrom(sunTex, 2.4), roughness: 0.88, metalness: 0 });
 // Wet road at night. Instead of dozens of real lights, each pixel follows its own reflected ray up to the row of street lamps
 // and across to the neon fronts: that gives the long bright streaks, and works at the cost of one light.
+// (the grain that breaks the reflections up is taken from the strip of asphalt between the painted lines: with the lines in it, dotted ghosts of them
+// ran along the road; and a neon front that would be squeezed into less than a pixel is left out, or it breaks up into thin arcs)
 jazzMat.onBeforeCompile = sh => wetMat.onBeforeCompile(sh);
 wetMat.onBeforeCompile = sh => { Object.assign(sh.uniforms, { uN: nightU, uCarP: carU });
   sh.vertexShader = 'attribute float rh; varying float vH; varying vec2 vSU; varying vec3 vWp;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n vH = rh; vSU = vec2(uv.y*16., (0.5-uv.x)*${(2 * RWS).toFixed(2)}); vWp = (modelMatrix*vec4(position,1.)).xyz;`);
@@ -55,7 +57,7 @@ wetMat.onBeforeCompile = sh => { Object.assign(sh.uniforms, { uN: nightU, uCarP:
     .replace('#include <roughnessmap_fragment>', `float pud = smoothstep(.46,.72, vn(vSU*vec2(.07,.16))*.65+vn(vSU*vec2(.31,.5))*.35); float roughnessFactor = roughness*mix(1.,.34,pud*uN); diffuseColor.rgb *= mix(1.,.72,pud*uN);`)
     .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
     { vec3 T=vec3(sin(vH),0.,cos(vH)), L=vec3(cos(vH),0.,-sin(vH)), V=normalize(cameraPosition-vWp);
-      float near=smoothstep(70.,8.,length(cameraPosition-vWp)); vec2 gr=(texture2D(map,vMapUv*2.).rg-.2)*near;
+      float near=smoothstep(70.,8.,length(cameraPosition-vWp)); vec2 gr=(texture2D(map,vec2(.41+.18*abs(fract(vMapUv.x*5.)*2.-1.),vMapUv.y*2.)).rg-.2)*near;
       vec3 n=normalize(vec3((gr.x-.05)*.10,1.,(gr.y-.05)*.10)+.03*vec3(vn(vWp.xz*1.7)-.5,0.,vn(vWp.zx*1.3+9.)-.5)); vec3 R=reflect(-V,n); R.y=max(R.y,.015);
       float fr=.05+.95*pow(1.-max(dot(n,V),0.),4.), pool=0., H=9.6; vec3 em=vec3(0.);
       float s=vSU.x, u=vSU.y, k=floor(s/${LAMP}.+.5);
@@ -65,7 +67,7 @@ wetMat.onBeforeCompile = sh => { Object.assign(sh.uniforms, { uN: nightU, uCarP:
       float sp=(exp(-pow((uh-11.4)/wu,2.))+exp(-pow((uh+11.4)/wu,2.)))*exp(-ds*ds/(w*w*2.2))*exp(-t*.006);
       em += vec3(1.,.66,.42)*sp*fr*mix(1.5,3.6,pud);
       float ru=dot(R,L), t2=(sign(ru)*33.-u)/(abs(ru)<.02?.02*sign(ru+.0001):ru), yh=t2*R.y, sq=s+dot(R,T)*t2, id=floor(sq/17.); float hh=h21(vec2(id,sign(ru)*3.+7.));
-      vec3 nc=.5+.5*cos(6.2831*(hh+vec3(0.,.36,.62))); em += mix(nc,vec3(1.,.6,.5),.35)*step(.66,hh)*smoothstep(1.,9.,yh)*smoothstep(26.,9.,yh)*smoothstep(0.,.5,fract(sq/17.))*smoothstep(1.,.5,fract(sq/17.))*fr*mix(.05,.42,pud)*step(0.,t2);
+      vec3 nc=.5+.5*cos(6.2831*(hh+vec3(0.,.36,.62))); em += mix(nc,vec3(1.,.6,.5),.35)*step(.66,hh)*smoothstep(9.,2.,fwidth(sq))*smoothstep(1.,9.,yh)*smoothstep(26.,9.,yh)*smoothstep(0.,.5,fract(sq/17.))*smoothstep(1.,.5,fract(sq/17.))*fr*mix(.05,.42,pud)*step(0.,t2);
       vec2 c=vec2(s-uCarP.x,u-uCarP.y); float hd=c.x-2.; if(uCarP.z>0.&&hd>0.) em += diffuseColor.rgb*vec3(.9,.95,1.)*uCarP.z*1.5*exp(-hd*.07)*smoothstep(0.,5.,hd)*(exp(-pow((c.y-.65-0.02*hd)/(1.1+hd*.10),2.))+exp(-pow((c.y+.65+.02*hd)/(1.1+hd*.10),2.)));
       float bk=-c.x-1.8; if(bk>0.) em += vec3(1.,.05,.04)*uCarP.z*.16*smoothstep(0.,1.4,bk)*exp(-bk*.55)*exp(-c.y*c.y*.7);
       totalEmissiveRadiance += em*uN; }`); };

@@ -78,7 +78,7 @@ VOLTI = {
         EA=12.4, EB=7.8, low=.62, tilt=-.8, iris=7.5, iy=.3, EL=1.0, I=('#123a66', '#3f86c4', '#b5e0f5'), lash='#6a4222', lid='#cf8a6c', palp='#e8a583', brow='#b07a24',
         B=((13.2, 8.2), (14.8, 14), (16.2, 23), (16.0, 32), (12.6, 41)), bt=.0085, bw=2.1, W=16.6, YB=-34.0, sor=2.6, sto=.2, su=1.55, giu=2.15, spesse=.62, col='#c98270', dentro='#8a4032'),
     # elfo: bello e fine: viso ovale, zigomi alti, naso dritto e sottile con la punta leggera, mento affusolato ma non aguzzo, sguardo calmo verde acqua
-    'elfo': dict(SK='#fbd6be', viso=(5, 12, piano(.253, -.010, .225, -.175), piano(.225, -.175, .084, -.298), piano(.262, -.120, .240, -.296), .304, .028, .022, .022), lar=.935, occhiaia=0, naso=.128, nw=.072, nh=.066, nla=-.284, ponte=.082, pw=.047, barba=0,
-        EA=13.0, EB=8.7, low=.62, tilt=1.8, iris=8.4, iy=.5, I=('#12353f', '#3f93a3', '#b6e8e6'), lash='#6e4a28', lid='#dc9a84', palp='#f4bfa8', brow='#a87c3c',
-        B=((14.6, 9.0), (16.2, 15), (17.9, 24), (17.6, 32), (14.6, 41)), bt=.0046, bw=1.8, W=13.4, YB=-33.2, sor=2.5, sto=.4, su=1.9, giu=2.6, spesse=.8, col='#cf8a80'),
+    'elfo': dict(SK='#fbd6be', viso=(5, 12, piano(.253, -.010, .225, -.175), piano(.225, -.175, .076, -.300), piano(.262, -.120, .240, -.298), .304, .026, .021, .020), lar=.92, occhiaia=0, naso=.128, nw=.066, nh=.062, nla=-.284, ponte=.082, pw=.047, barba=0,
+        EA=13.8, EB=9.3, low=.64, tilt=1.9, iris=9.0, iy=.5, I=('#12353f', '#3f93a3', '#b6e8e6'), lash='#4f331f', lid='#dc9a84', palp='#f4bfa8', brow='#a87c3c',
+        B=((15.0, 9.0), (16.8, 15), (18.6, 24), (18.2, 32), (15.0, 41)), bt=.0042, bw=1.6, W=13.0, YB=-33.2, sor=2.5, sto=.4, su=1.9, giu=2.6, spesse=.8, col='#cf8a80'),
 }

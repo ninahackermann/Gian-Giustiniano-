@@ -126,7 +126,7 @@ export function cascataMat() {
       a = mix(a, smoothstep(.95,.35,abs(x) + .5*(can-.5))*(.55 + .45*onde), lon*.75); bia = mix(bia, .62 + .38*onde, lon*.8);
       diffuseColor.rgb = mix(vec3(.24,.36,.37), vec3(.90,.95,.97), bia); diffuseColor.a = clamp(a,0.,1.)*mix(.74,.95,bia);`); };
   m.customProgramCacheKey = () => 'cascata'; return m; }
-function bagnatoMat() { // the dark, shining rock beside the water
+export function bagnatoMat() { // the dark, shining rock beside the water
   const m = new THREE.MeshStandardMaterial({ color: 0x2c2b27, roughness: 0.3, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 });
   m.onBeforeCompile = sh => { vc(sh); sh.fragmentShader = 'uniform float uT; varying float vK; varying vec2 vU;\n' + RUM + sh.fragmentShader.replace('#include <map_fragment>', 'float q = 1.-abs(vU.x) + .55*(cn(vec2(vU.x*3.,vU.y*.16))-.5) + .25*(cn(vec2(vU.x*9.,vU.y*.7))-.5); diffuseColor.a = smoothstep(.25,.85,q)*.5*smoothstep(.0,.25,vK);'); };
   m.customProgramCacheKey = () => 'bagnato'; return m; }

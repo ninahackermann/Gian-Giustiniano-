@@ -2,7 +2,7 @@
 // the cell, sea sand, red mud with the footprints of the dinosaurs, forest soil, dry ochre earth. The tile of mud (clods, pebbles, hollows) and the
 // footprints are modelled in Blender: art/blender/fango.py. The puddles are the low parts of that same surface, filled with water.
 import * as THREE from 'three';
-import { DS, PH, ensure, worldAt, roadY, heightAt, sstep, eraDi, ERE_S, BURR, BORDO_T, renderer, isMobile } from './core.js';
+import { DS, PH, ensure, worldAt, roadY, heightAt, sstep, eraDi, ERE_S, BURR, BORDO_T, renderer } from './core.js';
 import { NOISE, timeU } from './strade.js';
 
 const vuota = (r, g, b) => { const t = new THREE.DataTexture(new Uint8Array([r, g, b, 255]), 1, 1); t.needsUpdate = true; return t; };
@@ -33,7 +33,7 @@ fangoMat.onBeforeCompile = sh => { Object.assign(sh.uniforms, U);
     vec3 c1=texture2D(tC,q1).rgb, c2=texture2D(tC,q2).rgb, n1=texture2D(tN,q1).rgb, n2=texture2D(tN,q2).rgb; vec3 cc=mix(c1,c2,mx); vec2 g1=n1.rg*2.-1., g2=(n2.rg*2.-1.)*mat2(.8,.6,-.6,.8); vec2 t=mix(g1,g2,mx)*1.25; float H=mix(n1.b,n2.b,mx);
     float L=vn(p*vec2(.21,.055)+7.)*.62+vn(p*vec2(.55,.23)+1.7)*.38; // the large hollows, long as the road
     float solco=0.; for(int k=0;k<3;k++){ float x=abs(p.x-(float(k)-1.)*5.8-.7*sin(p.y*.019+float(k)*2.)-.35*(vn(vec2(p.y*.12,float(k)*9.))-.5)); solco=max(solco,exp(-pow((x-.92)*2.6,2.))); } solco*=smoothstep(10.6,9.,a);
-    float imp=0.; vec2 dimp=vec2(0.); if((e>3.96&&e<5.)||e>6.4){ if(near>0.&&a<10.4){ float w=max(fwidth(p.x),fwidth(p.y)), lod=clamp(log2(w*230.),0.,6.); imp=orme(p,e,lod); ${isMobile ? '' : 'vec2 o=vec2(.045,0.); dimp=vec2(orme(p+o.xy,e,lod)-imp,orme(p+o.yx,e,lod)-imp)/.045*near;'} } }${isMobile ? '\n    { vec2 px=dFdx(p), py=dFdy(p); float hx=dFdx(imp), hy=dFdy(imp), de=px.x*py.y-px.y*py.x; dimp=clamp(vec2(hx*py.y-hy*px.y,hy*px.x-hx*py.x)/(abs(de)<1e-7?1e-7:de),-1.5,1.5)*near; }' : ''}
+    float imp=0.; vec2 dimp=vec2(0.); if((e>3.96&&e<5.)||e>6.4){ if(near>0.&&a<10.4){ float w=max(fwidth(p.x),fwidth(p.y)), lod=clamp(log2(w*230.),0.,6.); imp=orme(p,e,lod); if(abs(imp)>.0004){ vec2 o=vec2(.045,0.); dimp=vec2(orme(p+o.xy,e,lod)-imp,orme(p+o.yx,e,lod)-imp)/.045*near; } } }
     float alt=(H-.5)*.55+(L-.5)*1.25-solco*.13+imp*2.4; float W=-.36+pz*1.35; float fa=min(.25,fwidth(alt)*1.2); float pud=smoothstep(W+.05+fa,W-.04-fa,alt)*(1.-smoothstep(10.2,11.3,a));
     float bagna=smoothstep(W+.42,W,alt); // the mud around the water is darker and shines
     // cracks: of the dry earth, or of the crust over the lava

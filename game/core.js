@@ -244,7 +244,7 @@ function vitaY(s, u, ry) {
   const a = Math.abs(u); if (a < 10.9) return ry - 0.1 - FONDO * burroneK(s, u);
   const f = fossoK(s), lava = sstep(ERE_S[1] + 10, ERE_S[1] - 70, s), n1 = vnoise(s * 0.16, u > 0 ? 3 : 9), n2 = vnoise(s * 0.41, u * 0.5 + 20), alto = lerp(1.9 + 0.55 * n1 + 0.5 * vnoise(s * 0.021, u > 0 ? 31 : 47), 0.7 + 0.4 * n1, lava), giu = lerp(1.15 + 0.22 * n1, 2.7, lava);
   const riva = (-0.1 - giu * sstep(11.2, 13.7 + 0.3 * n1, a) + (giu + alto) * sstep(14.7 + 0.35 * n2, 17.6 + 0.5 * n1, a) + 0.13 * n2 * sstep(13, 15.5, a)) * f - 0.1 * (1 - f); // the ditch and its bank
-  let y = lerp(ry + riva, 6.5 + 4.5 * vnoise(s * 0.011 + 3, u * 0.011), sstep(50, 180, a)) + sstep(19, 36, a) * (1.5 * vnoise(s * 0.05 + 9, u * 0.05) + vnoise(s * 0.013, u * 0.02));
+  let y = lerp(ry + riva, lerp(6.5 + 4.5 * vnoise(s * 0.011 + 3, u * 0.011), ry + 27 + 9 * vnoise(s * 0.017 + 7, u * 0.02), sstep(4100, 4260, s)), sstep(50, 180, a)) + sstep(19, 36, a) * (1.5 * vnoise(s * 0.05 + 9, u * 0.05) + vnoise(s * 0.013, u * 0.02));
   const b = sstep(LAB[0] - 30, LAB[0] - 6, s) * sstep(LAB[1] + 30, LAB[1] + 6, s); if (b > 0) y = lerp(y, ry - 0.1, b * sstep(58, 27, a));
   if (lava > 0) y = lerp(y, ry - 4.6, lava * sstep(-0.25, 0.05, vnoise(s * 0.02 + 5, u * 0.03)) * sstep(19, 24, a) * sstep(88, 74, a)); // hollows full of lava on the young Earth, then gentle hills
   const k = burroneK(s, u); return k ? lerp(y, ry - FONDO + 1.6 * vnoise(s * 0.09, u * 0.05) + 5 * sstep(70, 130, a), k) : y;

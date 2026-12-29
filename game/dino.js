@@ -62,7 +62,7 @@ function triceratopi(dt, s, corre) {
 }
 const QQ = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), EE = new THREE.Euler(0, 0, 0, 'YXZ'), M1 = new THREE.Matrix4(), M2 = new THREE.Matrix4(), ZE = new THREE.Matrix4().makeScale(0, 0, 0), PP = V3(), SS = V3(), UNO = V3(1, 1, 1), ORX = V3(1, 0, 0);
 function piccoli(dt, st, bots, corre, fai) {
-  const s = st.s, on = PICCOLI.some(([a, b]) => s > a - 300 && s < b + 90); for (const m of X.serie) m.visible = on; if (!on) return; let n = 0; const alto = (st.hopY || 0) + (st.rampY || 0);
+  const s = st.s, on = PICCOLI.some(([a, b]) => s > a - 300 && s < b + 90); for (const m of X.serie) m.visible = on && PICCOLI.some(([a, b]) => s > a - 300 && s < b + 42); if (!on) return; let n = 0; const alto = (st.hopY || 0) + (st.rampY || 0);
   X.pic.forEach((p, i) => { const d = p.s - s, att = p.a - s < 300 && s < p.b + 90; if (!att || d > 280) { if (p.via || p.s !== p.s0) azzera(p); if (!att) { for (const m of X.serie) m.setMatrixAt(i, ZE); return; } }
     // they wander across the road, and when a kart comes they scatter
     if (corre && !p.via && d < 24 && d > -3) { p.via = Math.sign(p.u - st.u) || 1; if (Math.abs(p.u) > 8) p.via = Math.sign(p.u); } const fuga = p.via && Math.abs(p.u) < 21; p.dir += dt * (0.6 * Math.sin(T * 0.9 + p.f)); const vs = fuga ? 12 : p.via ? 0 : 3.4 * Math.cos(p.dir), vu = fuga ? p.via * 11 : p.via ? 0 : 3.4 * Math.sin(p.dir) - (Math.abs(p.u) > 8.5 ? Math.sign(p.u) * 4 : 0); p.vs = lerp(p.vs, vs, 1 - Math.exp(-dt * 6)); p.vu = lerp(p.vu, vu, 1 - Math.exp(-dt * 6)); p.s += p.vs * dt; p.u += p.vu * dt; if (!p.via) p.s = clamp(p.s, p.a - 6, p.b + 6);

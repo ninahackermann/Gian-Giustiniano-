@@ -87,6 +87,7 @@ function decode(d) {
   const tex = d.tex.map(u => { const t = new THREE.TextureLoader().load(u); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; });
   return { d, parts, tex };
 }
+const BIONDI = new Set(['gabri', 'comandante', 'elfo']), LISCE = new Set(['maga', 'gattina', 'piratessa', 'kimono', 'fata', 'astronauta', 'guerriera', 'monaca', 'felina', 'diavoletta', 'dama', 'abito_nero']); // her other looks: the same clean hair as the first one
 // glossy cartoon materials: warm light of their own in the shade, a soft bright rim, a clear coat on what shines
 function material(g, tex, id) {
   if (g.u) { const o = { vertexColors: true, roughness: 1, metalness: 1 }, m = isMobile ? new THREE.MeshStandardMaterial(o) : new THREE.MeshPhysicalMaterial({ ...o, clearcoat: 0.7, clearcoatRoughness: 0.12 }); m.onBeforeCompile = sh => unisci(sh, '0.17', '0.10', '(diffuseColor.rgb * 0.75 + 0.12) * 0.5', '2.6'); m.customProgramCacheKey = () => 'pulliunito'; return m; }
@@ -97,14 +98,14 @@ function material(g, tex, id) {
   const own = g.e ? '1.0' : g.k === 'pelle' ? '0.26' : g.m ? '0.10' : '0.17', rim = g.k === 'pelle' ? 'vec3(1.0, 0.72, 0.55) * 0.26' : '(diffuseColor.rgb * 0.75 + 0.12) * 0.5';
   const av = m.userData.avanti = { value: 0 }, chioma = g.k === 'capelli'; // hair: how much nearer to the camera it counts, so that the headrest behind it does not come through
   // the two real travellers: a band of light that runs across the strands, as on clean straight hair. It follows the light of the place, so at night it stays low
-  const filo = chioma && (id === 'gabri' ? ['vec3(1.0, 0.95, 0.82)', '0.30', '0.10'] : id === 'lei' ? ['vec3(0.80, 0.84, 1.0)', '0.34', '0.16'] : null), luce = filo ? `{ vec3 su = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz), vista = normalize(vViewPosition), meta = normalize(normalize(su + vista * 0.35) + vista); float lum = dot(vColor.rgb, vec3(0.333)), onda = fract(sin(floor(vFilo * 46.0) * 12.9898) * 43758.5453) - 0.5; vec3 tg = normalize(su - normal * dot(normal, su) + normal * onda * 0.16);
+  const filo = chioma && (BIONDI.has(id) ? ['vec3(1.0, 0.95, 0.82)', '0.30', '0.10'] : id === 'lei' || LISCE.has(id) ? ['vec3(0.80, 0.84, 1.0)', '0.34', '0.16'] : null), luce = filo ? `{ vec3 su = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz), vista = normalize(vViewPosition), meta = normalize(normalize(su + vista * 0.35) + vista); float lum = dot(vColor.rgb, vec3(0.333)), onda = fract(sin(floor(vFilo * 46.0) * 12.9898) * 43758.5453) - 0.5; vec3 tg = normalize(su - normal * dot(normal, su) + normal * onda * 0.16);
   float c1 = dot(tg, meta), c2 = dot(normalize(tg + normal * 0.22), meta), amb = clamp(dot(reflectedLight.indirectDiffuse + reflectedLight.directDiffuse * 0.5, vec3(0.333)) / max(0.004, dot(diffuseColor.rgb, vec3(0.333))), 0.0, 1.0); outgoingLight += ${filo[0]} * amb * (${filo[1]} * pow(max(0.0, 1.0 - c1 * c1), 70.0) + ${filo[2]} * pow(max(0.0, 1.0 - c2 * c2), 14.0)); }` : '';
   m.onBeforeCompile = sh => { if (filo) { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vFilo;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvFilo = atan(position.x, -position.z) + position.y * 0.05;'); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vFilo;'); }
     if (chioma) { sh.uniforms.avanti = av; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float avanti;').replace('#include <project_vertex>', '#include <project_vertex>\nif (avanti > 0.0) { vec4 qa = projectionMatrix * vec4(mvPosition.xyz + vec3(0.0, 0.0, avanti), 1.0); gl_Position.z = qa.z / qa.w * gl_Position.w; }'); }
     sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `float rimK = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 2.6);
   outgoingLight += diffuseColor.rgb * ${own} + ${rim} * rimK; ${luce}
 #include <opaque_fragment>`); };
-  m.customProgramCacheKey = () => 'pulli' + own + g.k + (filo ? id : ''); return m;
+  m.customProgramCacheKey = () => 'pulli' + own + g.k + (filo ? BIONDI.has(id) ? 'gabri' : 'lei' : ''); return m;
 }
 
 // ---------- face: closed and happy eyes are little curves drawn on the head ----------
@@ -127,7 +128,9 @@ function face(la, lo, off, id) { if (id === 'gabri' || id === 'lei') return ritr
   let k = 1 + 0.062 * g2(a, -0.40, 0.27) * g2(al, 0.74, 0.42) - 0.115 * smo((-a - 0.55) / 0.62) * smo(s * 1.25) + 0.034 * g2(a, -1.0, 0.3) * f * f + 0.022 * g2(a, 0.62, 0.35) * f - 0.02 * g2(a, 0.12, 0.3) * g2(al, 1.25, 0.3);
   k += 0.095 * g2(a, -0.235, 0.075) * g2(al, 0, 0.085) + 0.028 * g2(a, -0.09, 0.13) * g2(al, 0, 0.07); const r = 0.272 * k + off;
   return V3(Math.cos(a) * Math.sin(b) * 1.03 * r, Math.sin(a) * 1.07 * r, Math.cos(a) * Math.cos(b) * 0.96 * r); }
-function arcs(me, mat, id) { const G = [new THREE.Group(), new THREE.Group()];
+// (the newer heads bring these curves with them, drawn on their own face in Blender: `archi` = [which, thickness, points...])
+function arcs(me, mat, id, archi) { const G = [new THREE.Group(), new THREE.Group()];
+  if (archi) { for (const [k, r, ...p] of archi) G[k].add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p.map(q => V3(...q))), p.length > 3 ? 14 : 6, r, 7), mat)); for (const g of G) fondi(g); return G; }
   for (const s of [-1, 1]) for (const k of [0, 1]) { const pts = []; for (let i = 0; i <= 8; i++) { const u = i / 4 - 1; pts.push(id === 'gabri' ? face(k ? 5 - 6.5 * u * u : -2.6 + 3.2 * u * u, s * 23.5 + u * 11, 0.006, id) : face(k ? 3 - 11 * u * u : -9 + 6 * u * u, s * 25 + u * 13.5, 0.008, id)); }
     const add = (p, r) => { const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p), 14, r, 7), mat); G[k].add(m); };
     add(pts, id === 'gabri' ? 0.0045 : me ? 0.0062 : 0.0078);
@@ -138,7 +141,7 @@ function arcs(me, mat, id) { const G = [new THREE.Group(), new THREE.Group()];
 const M4 = () => new THREE.Matrix4(), one = V3(1, 1, 1), tq = new THREE.Quaternion(), ta = V3(), tb = V3();
 class Model {
   constructor(p, data, me) {
-    const { d, parts, tex } = data; this.p = p; this.id = d.id; this.me = me; const bones = this.b = {}, inv = [];
+    const { d, parts, tex } = data; this.p = p; this.id = d.id; this.me = me; this.chiusa = !me || d.id === 'gabri' || !!d.archi; /* a closed mouth opens when it talks, an open one closes */ const bones = this.b = {}, inv = [];
     this.limbs = {};
     const headG = this.headG = new THREE.Group(), k = K / p.head.scale.x; p.head.add(headG);
     const list = d.bones.map(n => { const b = bones[n] = new THREE.Bone(); let par = p.P, I = M4();
@@ -153,7 +156,7 @@ class Model {
       par.add(b); inv.push(I); return b; });
     this.k = k; const sk = this.sk = new THREE.Skeleton(list, inv);
     this.meshes = parts.map(({ g, G }) => { const m = new THREE.SkinnedMesh(G, material(g, tex, d.id)); m.userData.k = g.k; m.frustumCulled = false; m.castShadow = g.a > 0.98 && !g.e && g.k !== 'volto'; m.receiveShadow = true; p.P.add(m); m.bind(sk, new THREE.Matrix4()); if (g.a < 0.98) m.renderOrder = 2; return m; });
-    this.hasEyes = !!d.pts.occhioL; if (this.hasEyes) { this.lash = new THREE.MeshStandardMaterial({ color: me ? 0x5a2f14 : 0x140c18, roughness: 0.4 }); this.arcs = arcs(me, this.lash, d.id); for (const a of this.arcs) { a.scale.setScalar(k); a.visible = false; headG.add(a); } }
+    this.hasEyes = !!d.pts.occhioL; if (this.hasEyes) { this.lash = new THREE.MeshStandardMaterial({ color: me ? 0x5a2f14 : 0x140c18, roughness: 0.4 }); this.arcs = arcs(me, this.lash, d.id, d.archi); for (const a of this.arcs) { a.scale.setScalar(k); a.visible = false; headG.add(a); } }
     this.ch = d.chioma ? Math.min(1, d.chioma / 0.45) : 0; if (this.ch) { this.c0 = this.b.capelli.position.clone(); for (const m of this.meshes) if (m.userData.k === 'capelli' && m.material.userData.avanti) m.onBeforeRender = (r, s, cam) => { m.material.userData.avanti.value = this.copre(cam); }; }
     this.legs(0, null); this.pettina(0); this.mouth = 0;
   }
@@ -175,7 +178,7 @@ class Model {
   copre(cam) { const h = this.p.head.matrixWorld.elements, x = cam.matrixWorld.elements, d = ta.set(x[12] - h[12], x[13] - h[13], x[14] - h[14]).normalize(), f = -(d.x * h[8] + d.y * h[9] + d.z * h[10]) / (Math.hypot(h[8], h[9], h[10]) || 1); return 0.26 * smo((f + 0.05) / 0.4) * (1 - this.su); }
   face(t, mode, blink) { this.pettina(t); const m = this.b.bocca, k = this.k, sad = mode === 'sad', talk = mode === 'talk';
     if (this.arcs) { const shut = blink || sad, joy = mode === 'happy'; this.arcs[0].visible = shut; this.arcs[1].visible = joy && !shut; const e = shut || joy ? 0.0001 : k; this.b.occhioL.scale.setScalar(e); this.b.occhioR.scale.setScalar(e); }
-    const T = talk ? 1 : 0, y = this.me && this.id !== 'gabri' ? 1 - 0.45 * T * (0.5 + 0.5 * Math.sin(t * 19)) : 1 + 1.1 * T * (0.5 + 0.5 * Math.sin(t * 19)), j = mode === 'happy' ? 1.18 : 1;
+    const T = talk ? 1 : 0, y = !this.chiusa ? 1 - 0.45 * T * (0.5 + 0.5 * Math.sin(t * 19)) : 1 + 1.1 * T * (0.5 + 0.5 * Math.sin(t * 19)), j = mode === 'happy' ? 1.18 : 1;
     m.scale.set(k * j * (1 - 0.12 * T), k * y * j, k); m.rotation.z = sad ? Math.PI : 0; }
   hair(tones) { for (const m of this.meshes) { if (m.userData.k === 'capelli') tintHair(m.geometry, tones); else if (m.userData.k === 'sopracciglia') tintBrow(m.geometry, tones); } }
   remove() { for (const m of this.meshes) { m.parent.remove(m); m.material.dispose(); } for (const n in this.b) this.b[n].removeFromParent(); this.headG.removeFromParent(); this.headG.traverse(o => o.geometry && o.geometry.dispose()); this.sk.dispose(); if (this.lash) this.lash.dispose(); }

@@ -256,6 +256,37 @@ def dama():
     for y in (0.875, 0.835, 0.795, 0.755): w = lerp(0.028, 0.05, (y - 0.75) / 0.15); [sweep('laccetto', [on(-s * w, y + 0.014, 0.012), on(0, y, 0.014), on(s * w, y - 0.014, 0.012)], 0.0038, gold) for s in SS]
     torus('fascia', (0, 0.70, 0), 0.131, 0.111, 0.017, rd); rose(0.036, rr, rd, (0.0, 0.705, 0.128), (0, 0.1, 1)); shell('colletto', [(0.104, 1.01), (0.094, 0.985), (0.088, 0.95)], k, 120, 420, 0.010); ell('cammeo', (0, 0.948, 0.098), (0.019, 0.023, 0.009), rr); torus('cammeo_bordo', (0, 0.948, 0.097), 0.021, 0.025, 0.0055, gold, (math.pi / 2, 0, 0), 28, 8)
     hband(gold, 0.012); rosehair(rr, rd); legs(k); shoes('#1b1722', '#a3122e', h=0.24)
+def abito_nero():
+    """abito nero da sera: corpetto a cuore senza spalline, girocollo dorato con spine, gonna lunga dietro e aperta davanti con fodera rossa, guanti e stivali alti neri, rose dorate"""
+    k = mat('abito_nero', '#16131b', 0.24, 0.85); rd = M_('fodera_rossa', '#d0122f', 0.25, 0.8); rr = M_('rosa_rossa', '#e81a3c', 0.2, 1); go = M_('oro_rosa', '#ffbf4d', 0.15, 0.5, metal=1.0)
+    global TB
+    o = lathe('busto_pelle', PF, skin, sz=0.84); TB = bvh(o);
+    # corpetto: il bordo superiore disegna un cuore davanti e scende dietro
+    def edge(a):
+        f = math.sin(a); x = math.cos(a); return 0.872 + 0.034 * math.exp(-((abs(x) - 0.42) / 0.24) ** 2) * max(0, f) - 0.026 * math.exp(-(x / 0.13) ** 2) * max(0, f) - 0.06 * max(0, -f)
+    pr = catmull([(r, y, 0) for r, y in PF], 6); rad = lambda y: next((lerp(a.x, b.x, (y - a.y) / max(1e-6, b.y - a.y)) for a, b in zip(pr, pr[1:]) if a.y <= y <= b.y and b.y > a.y), 0.1)
+    g = [[V((rad(y) + d) * math.cos(a), y, (rad(y) + d) * math.sin(a) * 0.84) for a in (2 * math.pi * j / 96 for j in range(96)) for y in (lerp(0.565, edge(a), t),)] for t, d in [(i / 20, 0.009) for i in range(21)] + [(1.004, 0.0), (0.97, -0.004)]]; mesh('corpetto', *grid(g), k)
+    sweep('corpetto_bordo', [V((rad(edge(a)) + 0.0085) * math.cos(a), edge(a), (rad(edge(a)) + 0.0085) * math.sin(a) * 0.84) for a in (2 * math.pi * j / 72 for j in range(73))], 0.0052, go, res=2, cap=False)
+    # gonna asimmetrica: davanti aperta e corta, dietro lunga fino a terra; fodera rossa all'interno
+    def skirt(name, d, m, th):
+        A0, A1, N_, L_ = 98, 442, 120, 22; rows = []
+        def pt(i, j, dd):
+            a = math.radians(lerp(A0, A1, j / N_)); u = abs(2 * j / N_ - 1); t = i / L_; yb = lerp(0.085, 0.40, u ** 2.6); y = lerp(0.70, yb, t); f = 0.125 + 0.165 * ((0.70 - y) / 0.6) ** 0.85 + 0.016 * t * math.sin(9 * a) + 0.012 * smooth((t - 0.8) / 0.2)
+            return V((f + dd) * math.cos(a), y, (f + dd) * math.sin(a) * 0.86 - 0.05 * t * (1 - u))
+        for i, dd in [(i, d) for i in range(L_ + 1)] + [(i, d - th) for i in range(L_, -1, -1)] + [(0, d)]: rows.append([pt(i, j, d - th / 2 if j in (0, N_) else dd) for j in range(N_ + 1)])
+        mesh(name, *grid(rows, False), m); return pt
+    pt = skirt('gonna_nera', 0.010, k, 0.007); skirt('gonna_fodera', 0.0025, rd, 0.006)
+    sweep('gonna_bordo', [pt(22, j, 0.004) for j in range(0, 121)], 0.0085, go, res=1);
+    for j in (0, 120): sweep('gonna_apertura', [pt(i, j, 0.004) for i in range(0, 23, 2)], 0.0055, go, res=2)
+    fuse('pantaloncini', [ell('b', (0, 0.56, 0), (0.128, 0.085, 0.108))] + [sweep('g', [(s * 0.07, 0.55, 0), (s * 0.084, 0.45, 0.004)], (0.072, 0.074)) for s in SS], 0.0075, 6, k)
+    torus('cintura', (0, 0.70, 0), 0.136, 0.115, 0.011, go); rose(0.040, go, M_('oro_scuro', '#e08a1f', 0.18, 0.5, metal=1.0), (0.078, 0.70, 0.108), (0.55, 0.1, 1))
+    for s in SS:      # bretelle verso il girocollo, guanti lunghi senza dita, stivali alti
+        sweep('bretella' + sd(s), [on(s * 0.062, 0.895, 0.006), on(s * 0.052, 0.93, 0.007), V(s * 0.048, 0.968, 0.068)], (0.0085, 0.006), k, 1.8, (0, 0.3, 1)); P = [V(s * p.x, p.y, p.z) for p in armpts()]; sweep('guanto' + sd(s), [P[15], P[21], P[27], P[32], P[32] + (P[32] - P[29]).normalized() * 0.045], (0.0525, 0.047), k); cuff('guanto_bordo' + sd(s), P[15], 0.051, 0.0065, go, P[17] - P[14])
+        sweep('stivale_alto' + sd(s), [(s * 0.088, 0.415, 0.003), (s * 0.095, 0.28, 0.006), (s * 0.1, 0.12, -0.033)], (0.0665, 0.055), k); torus('stivale_bordo' + sd(s), (s * 0.088, 0.415, 0.003), 0.066, 0.066, 0.0075, go)
+    torus('girocollo', (0, 0.975, -0.003), 0.071, 0.071, 0.0135, k); torus('girocollo_oro', (0, 0.960, -0.002), 0.075, 0.075, 0.0052, go)
+    for i in range(9): a = math.radians(30 + 15 * i); e = V(math.cos(a), 0, math.sin(a)); sweep('spina', [e * 0.074 + V(0, 0.958, -0.002), e * 0.092 + V(0, 0.944 - 0.012 * math.sin(a) ** 6, -0.002), e * 0.100 + V(0, 0.924 - 0.018 * math.sin(a) ** 6, 0)], lambda t: 0.0078 * (1 - t) + 0.001, go)
+    legs(skin); shoes('#16131b', '#ffbf4d', 'scarpa', sole='#16131b'); hband(go, 0.0125); rosehair(rr, rd)
+    p = surf(34, 72, 0.10); [sweep('spillone', [p + V(0.0, 0.0, 0.01), p + V(0.05 + 0.03 * q, -0.07 - 0.03 * q, 0.02)], lambda t: 0.0068 * (1 - t) + 0.001, go) for q in (0, 1)]
 def mezzanotte():
     """Rosa di Mezzanotte: abito da gran sera color prugna, gonna a grandi petali orlati d'argento, mantellina corta con una falce di luna"""
     pl, p2, p3 = M_('prugna', '#6b1f5c', 0.26, 0.8), M_('prugna_chiaro', '#93357e', 0.28, 0.8), M_('malva', '#d9a3d6', 0.3, 0.7); sv = M_('argento', '#e3e8f4', 0.16, 0.5, metal=1.0); pearl = M_('perla', '#fdf4ff', 0.12, 1)

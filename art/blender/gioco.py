@@ -104,6 +104,8 @@ for F in FILES:
     for im in images:
         f = os.path.join(tempfile.gettempdir(), 'pulli_tx.webp'); c = im.copy(); sc = bpy.context.scene; sc.render.image_settings.file_format = 'WEBP'; sc.render.image_settings.quality = 88; sc.view_settings.view_transform = 'Standard'; c.save_render(f, scene=sc); tx.append('data:image/webp;base64,' + base64.b64encode(open(f, 'rb').read()).decode()); os.remove(f)
     D = dict(id=ID, nv=int(nv), ni=int(ni), min=[round(float(v), 5) for v in mn], max=[round(float(v), 5) for v in mx], bones=BONES, groups=groups, tex=tx, pts={k: [round(float(v), 4) for v in (np.concatenate(p).min(0) + np.concatenate(p).max(0)) / 2] for k, p in pts.items()}, bin=base64.b64encode(buf).decode())
+    te = bpy.data.objects.get('testa')
+    if te and te.get('archi'): D['archi'] = json.loads(te['archi'])      # occhi chiusi e occhi che ridono
     os.makedirs(DST, exist_ok=True); path = os.path.join(DST, ID + '.js')
     open(path, 'w', encoding='utf-8', newline='\n').write('// generato da blend/script/gioco.py: non modificare a mano\nexport default ' + json.dumps(D, separators=(',', ':')) + ';\n')
     print('RISULTATO', ID, 'triangoli', ni // 3, 'vertici', nv, 'gruppi', len(groups), 'KB', os.path.getsize(path) // 1024, 'punti', D['pts'], flush=True)

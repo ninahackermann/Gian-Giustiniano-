@@ -1,5 +1,5 @@
 # Acconciature (eseguito dentro personaggi.py: usa surf, lock, cap, fuse...)
-PAL = {'gabri': ('#d8b28a', '#edcfa2', '#fdeccb'), 'lei': ('#07060b', '#0f0d14', '#1c1927'), 'mirtilla': ('#c9486a', '#f27f98', '#ffb3c1'), 'elfo': ('#d9b765', '#f7e3a1', '#fff6d6'), 'stregone': ('#b9c6e6', '#eef3ff', '#ffffff'), 'impiegato': ('#c0954a', '#ddb563', '#f5dda0'), 'laguna': ('#bd9550', '#d9b468', '#f5dfa6')}.get(WHO, ('#e58a12', '#ffb92e', '#ffdf6e') if ME else ('#07060b', '#120f1a', '#332a5c'))
+PAL = {'comandante': ('#eba02a', '#fdb832', '#ffdf74'), 'gabri': ('#d8b28a', '#edcfa2', '#fdeccb'), 'lei': ('#07060b', '#0f0d14', '#1c1927'), 'mirtilla': ('#c9486a', '#f27f98', '#ffb3c1'), 'elfo': ('#c79f58', '#ebcd88', '#fbecc0'), 'stregone': ('#b9c6e6', '#eef3ff', '#ffffff'), 'impiegato': ('#c0954a', '#ddb563', '#f5dda0'), 'laguna': ('#bd9550', '#d9b468', '#f5dfa6')}.get(WHO, ('#e58a12', '#ffb92e', '#ffdf6e') if ME else ('#07060b', '#120f1a', '#332a5c'))
 def finish(S, vox=0.006, it=4, tips=False):
     h = fuse('capelli', S, vox, it, hairm); a, b, c3 = (hexc(q) for q in PAL)
     if tips: paint(h, lambda x, y, z: mix(mix(a, b, smooth((out((x, y, z)).length - 0.31) / 0.05)), c3, 0.75 * smooth((0.80 - y) / 0.28)))
@@ -10,16 +10,18 @@ MHL = [(0, 40), (45, 33), (68, 10), (84, 0), (104, 6), (130, -22), (180, -30)]
 if HAIR == 'spazzola':      # Gabri: ciocche separate e opache, pettinate in su, indietro e verso la sua sinistra; lati corti e sfumati
     exec(compile(open(os.path.join(HERE, 'ciuffo_gabri.py'), encoding='utf-8').read(), 'ciuffo_gabri.py', 'exec'))
 elif HAIR == 'lisci':       # Lei: neri, lisci e lunghissimi, riga in mezzo; davanti scendono sul petto
-    S = [cap(hl([(0, 50), (24, 43), (48, 24), (68, -10), (95, -34), (180, -38)]), 0.04)]
+    elf = WHO == 'elfo'      # l'elfo: gli stessi capelli lisci, ma passano dietro le orecchie e scendono sulla schiena
+    S = [cap(hl([(0, 50), (24, 44), (48, 27), (70, 15), (95, 8), (120, -30), (180, -38)] if elf else [(0, 50), (24, 43), (48, 24), (68, -10), (95, -34), (180, -38)]), 0.034 if elf else 0.04)]
     giu = lambda y: 0.79 + 0.21 * smooth((y - 0.48) / 0.52)      # verso le punte la chioma si raccoglie
     P_ = lambda a, rx, rz, y, z0: V(rx * giu(y) * math.sin(a), y, z0 + rz * giu(y) * math.cos(a)); str_ = lambda t: 1.0 if t < 0.96 else 0.86      # taglio pari, netto
     for s in (-1, 1):
         for k, (pl, lo) in enumerate(((54, 57), (64, 73), (75, 92), (86, 114), (89, 136), (89, 158))):
             P0 = surf(pl, s * 2.0, 0.020)
+            if elf and k < 3: S.append(lock([P0, surf(54 - 2 * k, s * (26 + 13 * k), 0.040), surf(30, s * (62 + 14 * k), 0.040), surf(10, s * (102 + 11 * k), 0.046)], 0.040, 1.6, 0.12)); continue
             if k > 2:      # dietro l'orecchio: una ciocca sola fino in fondo
                 a = math.radians(s * lo); S.append(sweep('l', [P0, surf(60, s * (31 + 12 * k), 0.048), surf(24, s * lo, 0.054), surf(-6, s * lo, 0.052), P_(a, 0.322, 0.268, 1.02, -0.070), P_(a, 0.312, 0.245, 0.86, -0.090), P_(a, 0.300, 0.222, 0.68, -0.115), P_(a, 0.292, 0.210, 0.50, -0.138)], lambda t: 0.040 * str_(t), None, 1.6, out)); continue
             x, z = ((0.206, 0.160), (0.246, 0.128), (0.278, 0.082))[k]; S.append(lock([P0, surf(52 - 3 * k, s * (24 + 13 * k), 0.050), surf(14, s * lo, 0.055), surf(-20, s * (lo + 2), 0.050), V(s * (x + 0.016), 1.05, z - 0.004)], 0.046, 1.6, 0.30))      # la punta entra nel ciuffo davanti
-        for k in range(3):      # davanti: ciuffi corti e pari, poco sotto il mento
+        for k in range(0 if elf else 3):      # davanti: ciuffi corti e pari, poco sotto il mento
             x, z = ((0.206, 0.160), (0.246, 0.128), (0.278, 0.082))[k]; S.append(sweep('l', [surf(4, s * (58 + 11 * k), 0.046), surf(-26, s * (60 + 11 * k), 0.040), V(s * (x + 0.016), 1.04, z), V(s * x, 0.97, z + 0.006), V(s * (x - 0.004), 0.90, z + 0.006)], lambda t: 0.031 * (0.8 + 0.2 * smooth(t * 3)) * str_(t), None, 1.5, (s * 0.55, 0, 0.85)))
     for i in range(9):          # dietro: ciocche dritte, quasi pari in fondo
         lo = 104 + 19 * i; a = math.radians(lo); y1 = 0.50
@@ -28,11 +30,12 @@ elif HAIR == 'lisci':       # Lei: neri, lisci e lunghissimi, riga in mezzo; dav
     for lo in range(126, 235, 12):      # dalla cima fino in fondo senza scalino, taglio pari
         a = math.radians(lo); S.append(sweep('l', [surf(88, lo, 0.034), surf(66, lo, 0.050), surf(30, lo, 0.054), surf(-4, lo, 0.052), P_(a, 0.322, 0.268, 1.02, -0.070), P_(a, 0.312, 0.245, 0.86, -0.090), P_(a, 0.300, 0.222, 0.68, -0.115), P_(a, 0.292, 0.210, 0.50, -0.138)], lambda t: 0.036 * str_(t), None, 1.6, out))
     finish(S, 0.0052, 2)
-elif HAIR == 'corto':       # Gabri: corti e aderenti ai lati e dietro, sopra un'onda piena pettinata indietro e verso la sua sinistra
+elif HAIR == 'corto':       # Gabri (e il comandante, con i lati piu' rasati): corti e aderenti ai lati e dietro, sopra un'onda piena pettinata indietro e verso la sua sinistra
     orlo_ = hl([(0, 47), (32, 44), (50, 34), (62, 20), (71, 0), (78, -2), (86, 9), (100, 11), (112, 0), (128, -16), (150, -26), (180, -29)]); orlo = lambda lo: orlo_(abs((lo + 180) % 360 - 180))      # attaccatura: basetta corta, orecchio scoperto, nuca sfumata
-    S = [cap(orlo, 0.012)]
+    ras = 0.45 if WHO == 'comandante' else 1.0      # lati e nuca: quanto restano della lunghezza di Gabri
+    S = [cap(orlo, 0.012 * ras)]
     tuft = lambda pts, r, w=1.3: sweep('l', pts, lambda t: r * (0.60 + 0.5 * math.sin(math.pi * min(1, 0.10 + t))) * max(0.05, (1 - smooth((t - 0.6) / 0.4)) ** 0.8), None, w, out)
-    spess = lambda la: 0.004 + 0.022 * smooth((la + 14) / 46)      # quanto stanno alti sulla testa: niente sul collo, pieni verso la cima
+    spess = lambda la: (0.004 + 0.022 * smooth((la + 14) / 46)) * ras      # quanto stanno alti sulla testa: niente sul collo, pieni verso la cima
     for s in (-1, 1):      # lati: corti, con righe sottili all'indietro che si fermano sopra l'orecchio
         for r_ in range(7):
             for k in range(3):

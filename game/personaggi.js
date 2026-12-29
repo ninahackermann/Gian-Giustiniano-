@@ -109,10 +109,15 @@ function material(g, tex, id) {
 const g2 = (x, a, w) => Math.exp(-Math.pow((x - a) / w, 2));
 // (the same shape as head_shape in blend/script/personaggi.py)
 const smo = t => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
+// his face is cut by planes with soft edges: side, jaw, front of the chin, bottom (VISO in art/blender/personaggi.py)
+const piano = (x1, y1, x2, y2) => { const n = Math.hypot(y1 - y2, x1 - x2), a = (y1 - y2) / n, b = (x2 - x1) / n; return [a, b, x1 * a + y1 * b]; };
+const VISO = { m: 7, q: 22, fianco: piano(0.257, -0.010, 0.234, -0.190), mascella: piano(0.234, -0.190, 0.140, -0.296), davanti: piano(0.262, -0.120, 0.238, -0.292), fondo: 0.296, mento: 0.016, zigomi: 0.022, guance: 0.042 };
+function spigoli(a, b, al) { if (a >= 0) return 0; const V = VISO, F = 1 - smo((al - 1.15) / 0.75), X = 0.2598 * Math.cos(a) * Math.sin(al), Y = 0.2883 * Math.sin(a), Z = 0.2611 * Math.cos(a) * Math.cos(b), m = 2 + V.m * F;
+  let G = Math.pow(Math.pow(Math.abs(Math.cos(a)), m) + Math.pow(-Math.sin(a), m), V.q / m) + Math.pow(-Y / V.fondo, V.q); for (const [P, v, f] of [[V.fianco, X, 1], [V.mascella, X, 1], [V.davanti, Z, F]]) G += Math.pow(Math.max(0, P[0] * v + P[1] * Y) / P[2] * f, V.q); return (Math.pow(G, -1 / V.q) - 1) * smo(-a / 0.50); }
 // the two real travellers have their own heads (ritratto in art/blender/personaggi.py)
 function ritratto(id, la, lo, off) { const a = la * Math.PI / 180, b = lo * Math.PI / 180, f = Math.max(0, Math.cos(b)), s = Math.abs(Math.sin(b)), al = Math.abs(b), G = id === 'gabri';
   let k = 1 + 0.022 * g2(a, 0.62, 0.35) * f - 0.02 * g2(a, 0.12, 0.3) * g2(al, 1.25, 0.3);
-  if (G) k += -0.050 * smo((-a - 0.70) / 0.55) * smo(s * 1.25) + 0.105 * g2(a, -0.72, 0.24) * g2(al, 0.86, 0.32) + 0.070 * g2(a, -0.98, 0.26) * g2(al, 0, 0.62) + 0.020 * g2(a, -0.27, 0.16) * g2(al, 0.62, 0.24) + 0.010 * g2(a, 0.20, 0.10) * g2(al, 0.36, 0.28) - 0.016 * g2(a, 0, 0.12) * g2(al, 0.42, 0.18) + 0.122 * g2(a, -0.280, 0.085) * g2(al, 0, 0.105) + 0.060 * g2(a, -0.09, 0.14) * g2(al, 0, 0.066) + 0.034 * g2(a, -0.315, 0.056) * g2(al, 0.150, 0.058);
+  if (G) k += spigoli(a, b, al) + VISO.mento * smo((0.60 - al) / 0.36) * smo((a + 1.10) / 0.30) * smo((-0.68 - a) / 0.14) - 0.012 * g2(a, -0.665, 0.060) * g2(al, 0, 0.26) + VISO.zigomi * g2(a, -0.17, 0.13) * g2(al, 0.86, 0.25) - VISO.guance * g2(a, -0.50, 0.17) * g2(al, 0.82, 0.22) + 0.012 * g2(a, 0.21, 0.09) * g2(al, 0.38, 0.28) - 0.020 * g2(a, 0, 0.12) * g2(al, 0.42, 0.18) + 0.118 * g2(a, -0.282, 0.080) * g2(al, 0, 0.098) + 0.074 * g2(a, -0.09, 0.15) * g2(al, 0, 0.060) + 0.040 * g2(a, -0.318, 0.050) * g2(al, 0.150, 0.052);
   else k += 0.034 * g2(a, -0.24, 0.20) * g2(al, 0.78, 0.34) - 0.108 * smo((-a - 0.5) / 0.62) * smo(s * 1.25) - 0.014 * g2(a, -0.03, 0.10) * g2(al, 0.40, 0.17) + 0.112 * g2(a, -0.265, 0.078) * g2(al, 0, 0.074) + 0.064 * g2(a, -0.11, 0.13) * g2(al, 0, 0.050);
   const r = 0.272 * k + off; return V3(Math.cos(a) * Math.sin(b) * (G ? 0.955 : 0.975) * r, Math.sin(a) * (G ? a > 0 ? 1.12 : 1.06 : 1.07) * r, Math.cos(a) * Math.cos(b) * 0.96 * r); }
 function face(la, lo, off, id) { if (id === 'gabri' || id === 'lei') return ritratto(id, la, lo, off);

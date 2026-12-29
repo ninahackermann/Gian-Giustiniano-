@@ -57,12 +57,12 @@ for F in FILES:
     for n, me, t in src:
         a = t ** .62 * (2.6 if n.startswith('capelli') else 1.6 if n.startswith('testa') else .8 if n.startswith(EYES + MOUTH) else .45 if n.startswith(('suola', 'riga_suola', 'scarpa', 'laccio')) else 1); want.append(a)
     # quota per oggetto: mai sotto 48 triangoli, poi in proporzione
-    lo, hi = 0, 1e4; TOT = BUDGET + (7000 if any(n == 'capelli_ciocche' for n, _, _ in src) else 0)
+    lo, hi = 0, 1e4; VISO = 6400 if ID == 'gabri' else 4600; TOT = BUDGET + (7000 if any(n == 'capelli_ciocche' for n, _, _ in src) else 0) + VISO - 4600      # il viso di lui ha piani e spigoli: qualche triangolo in piu'
     for _ in range(50):
-        k = (lo + hi) / 2; tot = sum(min(t, t if n == 'capelli_ciocche' else max(4600 if n == 'testa' else 48, a * k)) for a, (n, _, t) in zip(want, src)); lo, hi = (k, hi) if tot < TOT else (lo, k)
+        k = (lo + hi) / 2; tot = sum(min(t, t if n == 'capelli_ciocche' else max(VISO if n == 'testa' else 48, a * k)) for a, (n, _, t) in zip(want, src)); lo, hi = (k, hi) if tot < TOT else (lo, k)
     G = {}; pts = {}; info = []; images = []
     for a, (n, me, t) in zip(want, src):
-        r = 1 if n == 'capelli_ciocche' else min(1, max(4600 if n == 'testa' else 48, a * lo) / t); N = len(me.vertices); smooth = np.zeros(len(me.polygons), bool); me.polygons.foreach_get('use_smooth', smooth); smooth = smooth.mean() > .5
+        r = 1 if n == 'capelli_ciocche' else min(1, max(VISO if n == 'testa' else 48, a * lo) / t); N = len(me.vertices); smooth = np.zeros(len(me.polygons), bool); me.polygons.foreach_get('use_smooth', smooth); smooth = smooth.mean() > .5
         kd = None
         if smooth and r < .95:
             kd = KDTree(N); [kd.insert(v.co, i) for i, v in enumerate(me.vertices)]; kd.balance(); vn = np.empty(N * 3); me.vertex_normals.foreach_get('vector', vn); vn = vn.reshape(-1, 3)

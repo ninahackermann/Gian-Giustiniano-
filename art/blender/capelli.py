@@ -1,5 +1,5 @@
 # Acconciature (eseguito dentro personaggi.py: usa surf, lock, cap, fuse...)
-PAL = {'gabri': ('#d0b68e', '#e9d1a6', '#fcefd2'), 'lei': ('#07060b', '#0f0d14', '#1c1927'), 'mirtilla': ('#c9486a', '#f27f98', '#ffb3c1'), 'elfo': ('#d9b765', '#f7e3a1', '#fff6d6'), 'stregone': ('#b9c6e6', '#eef3ff', '#ffffff'), 'impiegato': ('#c0954a', '#ddb563', '#f5dda0'), 'laguna': ('#bd9550', '#d9b468', '#f5dfa6')}.get(WHO, ('#e58a12', '#ffb92e', '#ffdf6e') if ME else ('#07060b', '#120f1a', '#332a5c'))
+PAL = {'gabri': ('#d8b28a', '#edcfa2', '#fdeccb'), 'lei': ('#07060b', '#0f0d14', '#1c1927'), 'mirtilla': ('#c9486a', '#f27f98', '#ffb3c1'), 'elfo': ('#d9b765', '#f7e3a1', '#fff6d6'), 'stregone': ('#b9c6e6', '#eef3ff', '#ffffff'), 'impiegato': ('#c0954a', '#ddb563', '#f5dda0'), 'laguna': ('#bd9550', '#d9b468', '#f5dfa6')}.get(WHO, ('#e58a12', '#ffb92e', '#ffdf6e') if ME else ('#07060b', '#120f1a', '#332a5c'))
 def finish(S, vox=0.006, it=4, tips=False):
     h = fuse('capelli', S, vox, it, hairm); a, b, c3 = (hexc(q) for q in PAL)
     if tips: paint(h, lambda x, y, z: mix(mix(a, b, smooth((out((x, y, z)).length - 0.31) / 0.05)), c3, 0.75 * smooth((0.80 - y) / 0.28)))

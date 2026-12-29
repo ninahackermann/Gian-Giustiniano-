@@ -15,14 +15,24 @@ skin = mat('pelle', SK, 0.38, 0.35, sss=0.12); white = mat('bianco', '#fffdf8', 
 gold = mat('oro', '#ffc02e', 0.18, 0.5, metal=1.0); yellow = mat('giallo', '#ffcf1f', 0.28, 0.8); orange = mat('arancio', '#ff7417', 0.28, 0.8)
 
 # ------------------------------------------------------------ testa
+def piano(x1, y1, x2, y2): n = math.hypot(y1 - y2, x1 - x2); a, b = (y1 - y2) / n, (x2 - x1) / n; return a, b, x1 * a + y1 * b      # retta per due punti: direzione verso fuori e distanza dal centro
+VISO = {'1': (5, 12, piano(.260, -.010, .228, -.165), piano(.228, -.165, .114, -.288), piano(.262, -.120, .230, -.285), .290, .010, .012, .020),
+        '2': (6, 16, piano(.259, -.010, .231, -.178), piano(.231, -.178, .126, -.291), piano(.262, -.120, .234, -.287), .292, .014, .018, .032),
+        '3': (7, 22, piano(.257, -.010, .234, -.190), piano(.234, -.190, .140, -.296), piano(.262, -.120, .238, -.292), .296, .016, .022, .042)}[os.environ.get('VISO', '3')]
 def ritratto(lat, lon):
     """i due viaggiatori veri: lui viso lungo, mandibola larga e naso dritto; lei zigomi alti, viso affilato e naso sottile"""
     f, s = max(0, math.cos(lon)), abs(math.sin(lon)); g = lambda x, a, w: math.exp(-((x - a) / w) ** 2); al = abs((lon + math.pi) % (2 * math.pi) - math.pi)
     k = 1 + 0.022 * g(lat, 0.62, 0.35) * f - 0.02 * g(lat, 0.12, 0.3) * g(al, 1.25, 0.3)
-    if WHO == 'gabri':      # viso giovane con la mascella squadrata: angoli larghi, mento ampio e piatto
-        k += - 0.050 * smooth((-lat - 0.70) / 0.55) * smooth(s * 1.25) + 0.105 * g(lat, -0.72, 0.24) * g(al, 0.86, 0.32) + 0.070 * g(lat, -0.98, 0.26) * g(al, 0, 0.62) + 0.020 * g(lat, -0.27, 0.16) * g(al, 0.62, 0.24)
-        k += 0.010 * g(lat, 0.20, 0.10) * g(al, 0.36, 0.28) - 0.016 * g(lat, 0.0, 0.12) * g(al, 0.42, 0.18)
-        k += 0.122 * g(lat, -0.280, 0.085) * g(al, 0, 0.105) + 0.060 * g(lat, -0.09, 0.14) * g(al, 0, 0.066) + 0.034 * g(lat, -0.315, 0.056) * g(al, 0.150, 0.058)
+    if WHO == 'gabri':      # viso giovane fatto di piani con gli spigoli morbidi: zigomi alti, guance asciutte, mascella dritta, mento quadrato
+        m0, q, fianco, masc, davanti, fondo, mento, zig, inc = VISO; F = 1 - smooth((al - 1.15) / 0.75); giu = max(0, -math.sin(lat))
+        if lat < 0:
+            X, Y, Z = 0.2598 * math.cos(lat) * math.sin(al), 0.2883 * math.sin(lat), 0.2611 * math.cos(lat) * math.cos(lon); m = 2 + m0 * F
+            G = (abs(math.cos(lat)) ** m + giu ** m) ** (q / m) + (-Y / fondo) ** q
+            for (n1, n2, h), asse, forza in ((fianco, X, 1), (masc, X, 1), (davanti, Z, F)): G += (max(0, n1 * asse + n2 * Y) / h * forza) ** q
+            k += (G ** (-1 / q) - 1) * smooth(-lat / 0.50)
+        k += mento * smooth((0.60 - al) / 0.36) * smooth((lat + 1.10) / 0.30) * smooth((-0.68 - lat) / 0.14) - 0.012 * g(lat, -0.665, 0.060) * g(al, 0, 0.26)
+        k += zig * g(lat, -0.17, 0.13) * g(al, 0.86, 0.25) - inc * g(lat, -0.50, 0.17) * g(al, 0.82, 0.22) + 0.012 * g(lat, 0.21, 0.09) * g(al, 0.38, 0.28) - 0.020 * g(lat, 0.0, 0.12) * g(al, 0.42, 0.18)
+        k += 0.118 * g(lat, -0.282, 0.080) * g(al, 0, 0.098) + 0.074 * g(lat, -0.09, 0.15) * g(al, 0, 0.060) + 0.040 * g(lat, -0.318, 0.050) * g(al, 0.150, 0.052)
     else:
         k += 0.034 * g(lat, -0.24, 0.20) * g(al, 0.78, 0.34) - 0.108 * smooth((-lat - 0.5) / 0.62) * smooth(s * 1.25) + 0.026 * g(lat, -0.80, 0.22) * g(al, 0.50, 0.26) + 0.052 * g(lat, -0.98, 0.25) * f ** 1.8
         k += - 0.014 * g(lat, -0.03, 0.10) * g(al, 0.40, 0.17)
@@ -36,7 +46,8 @@ def head_shape(lat, lon):
     k += (0.045 if KID else 0.095) * g(lat, -0.235, 0.075) * g(al, 0, 0.085) + 0.028 * g(lat, -0.09, 0.13) * g(al, 0, 0.07)
     if WHO == 'impiegato': k += 0.150 * g(lat, -0.76, 0.24) * g(al, 0.78, 0.36) + 0.045 * g(lat, -1.0, 0.25) * f      # mascella squadrata
     return Vector((math.cos(lat) * math.sin(lon) * 1.03, math.sin(lat) * 1.07, math.cos(lat) * math.cos(lon) * 0.96)) * (R * k)
-rows = [[C + head_shape(math.pi / 2 - math.pi * i / 110, 2 * math.pi * j / 176) for j in range(176)] for i in range(111)]
+fitto = lambda t: t - 0.5 * math.sin(t) if WHO == 'gabri' else t      # lui ha piu' punti davanti, dove servono
+rows = [[C + head_shape(math.pi / 2 - math.pi * i / 110, fitto(2 * math.pi * j / 176)) for j in range(176)] for i in range(111)]
 head = mesh('testa', *grid(rows), mat('viso', SK, 0.5 if WHO == 'gabri' else 0.38, 0.12 if WHO == 'gabri' else 0.35, sss=0.12, vc=True))
 T = bvh(head)
 def surf(lat, lon, off=0.0):
@@ -47,7 +58,13 @@ sk, bl = hexc(SK), hexc('#ff6f6f' if ME else '#ff8a2b')
 def face_col(x, y, z):
     if BASE:
         d = (V(x, y, z) - C).normalized(); la, lo = math.degrees(math.asin(d.y)), math.degrees(math.atan2(d.x, d.z)); al = abs(lo); e = lambda a, b, p, q: math.exp(-((la - a) / p) ** 2 - ((al - b) / q) ** 2)
-        if ME: return mix(mix(sk, hexc('#ff9a86'), 0.50 * e(-22, 41, 8, 11) + 0.22 * e(-15, 0, 5, 7)), hexc('#dca878'), 0.30 * smooth((-40 - la) / 10) * smooth((60 - al) / 18))      # gote fresche, un'ombra di barba bionda
+        if ME:      # colorito fresco in alto sugli zigomi, ombra sotto gli zigomi, sotto il labbro e accanto al naso, un'ombra di barba bionda
+            alto = -16 - 0.16 * (al - 45); c = mix(sk, hexc('#ff9a86'), 0.30 * e(alto, 46, 5.5, 13) + 0.20 * e(-16, 0, 4, 6)); c = mix(c, hexc('#ffe2cf'), 0.45 * e(-1, 0, 11, 2.2) + 0.35 * e(-9, 44, 3.5, 10) + 0.30 * e(-47, 0, 4, 9))
+            c = mix(c, hexc('#d98f70'), 0.42 * e(-29 + 0.22 * (al - 50), 52, 4.5, 14) + 0.38 * e(-38.5, 0, 2.2, 10) + 0.30 * e(-14, 9.5, 6, 2.2) + 0.55 * e(-20.5, 5.5, 1.6, 2.4))
+            if y < C.y - 0.05:
+                q = V(x, y, z) - C; _, _, fi, ma, da, fo, *_ = VISO; Q = lambda n, u: (n[0] * u + n[1] * q.y) / n[2]; m = Q(ma, abs(q.x)); alt = max(Q(fi, abs(q.x)), Q(da, q.z))
+                c = mix(c, hexc('#cf8464'), 0.46 * smooth((m - alt + 0.03) / 0.10) * smooth((m - 0.86) / 0.12) + 0.50 * smooth((-q.y / fo - max(m, alt) + 0.01) / 0.06))
+            return mix(c, hexc('#dca878'), 0.28 * smooth((-40 - la) / 10) * smooth((60 - al) / 18))
         c = mix(sk, hexc('#ff8a3c'), 0.50 * e(-23, 45, 8, 10)); c = mix(c, hexc('#c98260'), 0.42 * e(-36, 52, 7, 15) + 0.30 * e(-2, 10, 7, 3.5)); c = mix(c, hexc('#ffd9b8'), 0.35 * e(-15, 46, 4, 9) + 0.35 * e(-13, 0, 9, 2.6))      # gote arancio da calopsita ma sfumate, zigomi in luce
         return mix(c, hexc('#a5604a'), 0.50 * e(4.5, 27, 4.2, 13))      # ombretto
     c = mix(sk, bl, (0.08 if KID else 0.22) * math.exp(-((V(x, y, z) - surf(-13, 0)).length / 0.03) ** 2))
@@ -179,14 +196,14 @@ if not BASE: exec(compile(open(os.path.join(HERE, 'costumi.py'), encoding='utf-8
 elif ME:
     tee = mat('maglia', '#fffdf6', 0.42, 0.25)
     A = [lathe('t', [(0.001, 0.545), (0.10, 0.545), (0.163, 0.553), (0.17, 0.60), (0.166, 0.70), (0.157, 0.82), (0.135, 0.92), (0.085, 0.965), (0.001, 0.975)], sz=0.84)]
-    for s in (-1, 1): A.append(sweep('m', [(s * 0.09, 0.90, 0), (s * 0.165, 0.865, -0.004), (s * 0.228, 0.80, -0.010)], (0.066, 0.076)))
+    for s in (-1, 1): A.append(sweep('m', [(s * 0.09, 0.90, 0), (s * 0.155, 0.872, -0.004), (s * 0.204, 0.823, -0.008)], (0.066, 0.075)))      # la manica finisce prima del gomito: cosi' non si strappa quando lo piega
     t = fuse('maglia', A, 0.0075, 7, tee); TB = bvh(t);
     import bmesh
     for s in (-1, 1):      # la pelle sotto la manica non si vede: tolta, cosi' non buca la maglietta quando il braccio si muove
         o_ = bpy.data.objects['braccio' + sd(s)]; bm = bmesh.new(); bm.from_mesh(o_.data); S_ = Vector((s * 0.13, 0, 0.905)); d_ = Vector((s * 0.105, 0.012, -0.105)).normalized()
-        bmesh.ops.delete(bm, geom=[v for v in bm.verts if (v.co - S_).dot(d_) < 0.118], context='VERTS'); bm.to_mesh(o_.data); bm.free()
+        bmesh.ops.delete(bm, geom=[v for v in bm.verts if (v.co - S_).dot(d_) < 0.084], context='VERTS'); bm.to_mesh(o_.data); bm.free()
     hem = mat('bordi_maglia', '#1e6fff', 0.35, 0.5)
-    for s in (-1, 1): cuff('bordo_manica' + sd(s), (s * 0.247, 0.779, -0.012), 0.069, 0.0125, hem, (s * 0.7, -0.72, 0))
+    for s in (-1, 1): cuff('bordo_manica' + sd(s), (s * 0.223, 0.803, -0.010), 0.069, 0.0125, hem, (s * 0.7, -0.72, 0))
     torus('colletto', (0, 0.957, 0.008), 0.083, 0.076, 0.0135, hem, (0.16, 0, 0))
     if V1.endswith('.blend'):
         with bpy.data.libraries.load(V1) as (src, dst): dst.materials = [n for n in src.materials if n.startswith('maglia')][:1]   # stampa originale: cane bernese e calopsita
@@ -244,7 +261,8 @@ if KID and not PILOTA:        # bimba: corpo piu' piccolo sotto una testa grande
 col, lo, hi = gather('modello_mirtilla' if KID and not PILOTA else 'personaggio_' + WHO)
 c, r, cam = studio(lo, hi, {'maga': '#ffc84a', 'gattina': '#5fd3e8', 'piratessa': '#3fc9d6', 'kimono': '#8fd6a8', 'fata': '#ffa6cf', 'astronauta': '#5a6cf0', 'guerriera': '#8fd0a0', 'monaca': '#ffc36b', 'felina': '#ffb43a', 'diavoletta': '#ffc0a0', 'dama': '#d8a0e0', 'mezzanotte': '#b9b4ec', 'mirtilla': '#9fd4f2', 'comandante': '#ffd27a', 'impiegato': '#6fc6e8', 'stregone': '#ff9f6b', 'elfo': '#ffd98a', 'laguna': '#ffc58a'}.get(WHO, '#35b6f2' if ME else '#ff8fb8'))
 if os.environ.get('RENDER') != '0':
-    shot(cam, c, (0.5, 1, 0.2), r * 4.5, os.path.join(RD, WHO + '_retro.png'), (1000, 1400))
-    shot(cam, c, (-0.42, -1, 0.12), r * 4.5, os.path.join(RD, WHO + '_fronte.png'), (1400, 1960))
-    if os.environ.get('VOLTO'): c2 = Vector(c); c2.z = lo[2] + (hi[2] - lo[2]) * (0.79 if ME else 0.735); shot(cam, c2, (-0.16, -1, 0.03), r * 2.05, os.path.join(RD, WHO + '_volto.png'), (1000, 1000))
+    if os.environ.get('RENDER') != 'volto':      # RENDER=volto: solo il viso, per provare in fretta
+        shot(cam, c, (0.5, 1, 0.2), r * 4.5, os.path.join(RD, WHO + '_retro.png'), (1000, 1400))
+        shot(cam, c, (-0.42, -1, 0.12), r * 4.5, os.path.join(RD, WHO + '_fronte.png'), (1400, 1960))
+    if os.environ.get('VOLTO'): c2 = Vector(c); c2.z = lo[2] + (hi[2] - lo[2]) * (0.79 if ME else 0.735); shot(cam, c2, (-0.16, -1, 0.03), r * 2.05, os.path.join(RD, WHO + '_volto.png'), (1000, 1000)); ME and shot(cam, c2, (-0.80, -1, 0.04), r * 2.05, os.path.join(RD, WHO + '_trequarti.png'), (1000, 1000))
 save(OUT); print('RISULTATO', WHO, 'mesh', len(col.objects), 'facce', sum(len(o.data.polygons) for o in col.objects if o.type == 'MESH'), 'minZ', round(lo.z, 3), 'alt', round(hi.z, 2))

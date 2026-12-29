@@ -8,47 +8,33 @@ import { loadModel, build, materialOf, cartoon } from './modelli.js';
 import { pupazzo } from './attori.js';
 import { haloMat } from './strade.js';
 import { accendi } from './parata.js';
+import { VOCI, zero, TAU, morbido, arco, mista, DUE, DURATA, numero, colpi, cielo } from './coreografia.js';
 
 export const TERRAZZA = { s: 2196, u: 27.5 }; // where it waits (jazz.js keeps the houses away from there)
-const VIA = [2112, 2204], ALTO = [2524, 2640], NOTTE = [2405, 2495, 3085, 3188], K = 0.9, DAV = 20.5, BPS = 152 / 60, TAU = Math.PI * 2, RAD = Math.PI / 180;
-const morbido = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }, arco = x => Math.sin(Math.PI * clamp(x, 0, 1)), V = THREE.Vector3;
+const VIA = [2112, 2204], ALTO = [2548, 2660], NOTTE = [2405, 2495, 3085, 3188], K = 0.9, DAV = 20.5, BPS = 152 / 60, RAD = Math.PI / 180, V = THREE.Vector3;
 const NOMI = ['belvedere', 'tap_lei', 'tap_lui', 'valzer_lei', 'insegna', 'beccobasso', 'sassofono'], D = {}; let chiesto = null, pronto = false, G = null, X = null, T = 0, notte = 0;
 export const sognoLoad = () => chiesto ||= Promise.all(NOMI.map(id => loadModel('jazz_' + id).then(d => { D[id] = d; }))).then(() => { pronto = true; }).catch(e => { chiesto = null; throw e; });
 export const sognoPronto = () => pronto;
 export function sognoVia(sc) { if (!G) return; sc.remove(G); G.traverse(o => { if (o.isSkinnedMesh) o.skeleton.dispose(); }); G = X = null; notte = 0; }
 
-// ---------- how they move ----------
-// arms (forward, sideways), forearms, thighs (forward, sideways), knees; jump, step to the side, leaning (side, front), swing of the skirt; gira = turn
-const VOCI = ['bsx', 'bsz', 'bdx', 'bdz', 'as', 'ad', 'csx', 'csz', 'cdx', 'cdz', 'ks', 'kd', 'su', 'x', 'inc', 'av', 'go', 'z', 'y'], zero = () => { const q = { gira: 0 }; for (const v of VOCI) q[v] = 0; return q; };
-function tipTap(b, q) {
-  const i = Math.floor(b), f = b - i, t = b % 8, fig = Math.floor(b / 8) % 4, pari = i % 2 === 0; for (const v of VOCI) q[v] = 0; q.gira = 0; q.as = q.ad = -0.35; q.bsz = 0.30; q.bdz = -0.30; q.ks = q.kd = 0.10;
-  const gamba = (sx, x, k, z = 0) => { if (sx) { q.csx = x; q.ks = k; q.csz = z; } else { q.cdx = x; q.kd = k; q.cdz = -z; } };
-  if (fig === 0) { // shuffle: the free foot brushes the floor twice for each beat
-    const e = arco(f * 1.05), br = Math.abs(Math.sin(TAU * f)), w = Math.sin(Math.PI * b); gamba(pari, -1.10 * e, 0.40 + 1.25 * e * (0.35 + 0.65 * br), 0.12 * e); gamba(!pari, 0.06, 0.16 + 0.12 * br); q.bsx = 0.75 * w; q.bdx = -0.75 * w; q.bsz = 0.80 + 0.35 * w; q.bdz = -0.80 + 0.35 * w; q.as = q.ad = -1.15; q.av = 0.10; q.inc = 0.12 * w; q.x = 0.45 * Math.sin(Math.PI * b / 4); q.gira = 0.35 * Math.sin(Math.PI * b / 4); q.su = 0.05 * Math.abs(w); q.go = 0.16; }
-  else if (fig === 1) { // kicks across, one for each side
-    const p = b % 2, sx = Math.floor(b / 2) % 2 === 0, e = arco(p), a = p < 1 ? e : 0; if (p < 1) { gamba(sx, -1.80 * e, 0.10 + 1.0 * (1 - e) * (p < 0.5 ? 1 : 0.4), -0.22 * e); gamba(!sx, 0.16 * e, 0.10); q.su = 0.34 * e; } else { const g = arco((p - 1) * 2); gamba(!sx, -0.42 * g, 0.85 * g); }
-    q[sx ? 'bdx' : 'bsx'] = -2.35 * a; q[sx ? 'bsx' : 'bdx'] = 0.90 * a; q.bsz = 0.55 + 0.55 * a; q.bdz = -0.55 - 0.55 * a; q.as = q.ad = -0.35 - 0.5 * (1 - a); q.av = -0.17 * a; q.gira = (sx ? -0.32 : 0.32) * a; q.go = 0.10 + 0.34 * a; }
-  else if (fig === 2) { // together sideways and back, one arm high and one low
-    const va = t < 4 ? 1 : -1, e = arco(f); q.x = 1.05 * Math.sin(TAU * t / 8); gamba(pari === (va > 0), -0.85 * e, 1.30 * e, -0.30 * e); gamba(pari !== (va > 0), 0.10 * e, 0.12, 0.08 * e); q.bsz = va > 0 ? 2.55 : 1.15; q.bdz = va > 0 ? -1.15 : -2.55; q.as = q.ad = -0.28; q.gira = 0.50 * Math.cos(TAU * t / 8); q.inc = -0.14 * va; q.su = 0.12 * e; q.go = 0.20; }
-  else if (t < 4) { const a = 0.55 + 0.75 * arco(t / 4); q.gira = TAU * 2 * morbido(t / 4); gamba(true, -0.55, 1.25); gamba(false, 0, 0.05); q.bsz = a; q.bdz = -a; q.as = q.ad = -0.9; q.go = 0.55 * arco(t / 4); } // two turns on one foot...
-  else if (t < 4.9) { gamba(true, -0.75, 1.25); gamba(false, -0.75, 1.25); q.bsx = q.bdx = 0.75; q.av = 0.30; }
-  else if (t < 6.3) { q.su = 0.95 * arco((t - 4.9) / 1.4); gamba(true, -1.15, 0.25); gamba(false, 0.85, 0.65); q.bsz = 2.45; q.bdz = -2.45; q.go = 0.55; } // ...the leap...
-  else { gamba(true, 0, 0.08); gamba(false, 0.42, 1.35, 0.15); q.bsz = 2.80; q.bdz = -1.50; q.bdx = -0.2; q.inc = -0.16; q.go = 0.15; } // ...and the pose
-  return q; }
-// when the shoes hit the floor (in eighths of a beat pair): the ear must hear what the eye sees
-const COLPI = [[0, 0.33, 0.5, 0.83], [0, 1.0, 1.33, 1.5], [0, 0.5, 0.66], [0, 0.66]];
+// ---------- how they move (the steps are in coreografia.js) ----------
+const giro = a => Math.atan2(Math.sin(a), Math.cos(a));
 // puts a pose on; the foot that is lower always touches the floor
-function indossa(p, q, a = 1) { const c = p.userData.q ||= zero(), o = p.userData.o; for (const v of VOCI) c[v] += (q[v] - c[v]) * a; const est = (x, z, k) => (0.43 * Math.cos(x) + 0.47 * Math.cos(x + k)) * Math.cos(z), h = Math.max(est(c.csx, c.csz, c.ks), est(c.cdx, c.cdz, c.kd)) - 0.90;
+function indossa(p, q, a = 1) { const c = p.userData.q ||= zero(), o = p.userData.o; for (const v of VOCI) c[v] += (q[v] - c[v]) * a; c.gira += giro(q.gira - c.gira) * a; const est = (x, z, k) => (0.43 * Math.cos(x) + 0.47 * Math.cos(x + k)) * Math.cos(z), h = Math.max(est(c.csx, c.csz, c.ks), est(c.cdx, c.cdz, c.kd)) - 0.90;
   o.braccio_s.rotation.set(c.bsx, 0, c.bsz); o.braccio_d.rotation.set(c.bdx, 0, c.bdz); o.avambraccio_s.rotation.x = c.as; o.avambraccio_d.rotation.x = c.ad; o.coscia_s.rotation.set(c.csx, 0, c.csz); o.coscia_d.rotation.set(c.cdx, 0, c.cdz); o.stinco_s.rotation.x = c.ks; o.stinco_d.rotation.x = c.kd;
-  o.corpo.rotation.order = 'YXZ'; o.corpo.rotation.set(c.av, q.gira, c.inc); o.corpo.position.set(c.x, h + c.su + c.y, c.z); if (o.gonna) { o.gonna.scale.set(1 + c.go * 0.55, 1 - c.go * 0.10, 1 + c.go * 0.55); o.gonna.rotation.set((c.csx + c.cdx) * 0.22, -c.go * 0.8, c.inc * -0.6); } }
-// the waltz: in each other's arms, then flying hand in hand, or lifted over his head
-const F = (o) => Object.assign(zero(), o), BALLO = [
-  [F({ bsz: 1.30, as: -0.45, bdx: -1.05, bdz: -0.20, ad: -0.55, z: -0.33 }), F({ bdz: -1.30, ad: -0.45, bsx: -1.25, bsz: 0.25, as: -0.50, av: -0.13, z: 0.33, go: 0.12 })],
-  [F({ bsx: -2.65, bsz: 0.12, bdx: -2.65, bdz: -0.12, av: 0.98, z: -1.52, csx: 0.10, cdx: 0.42, kd: 0.5, y: 0.5 }), F({ bsx: -2.65, bsz: 0.12, bdx: -2.65, bdz: -0.12, av: 0.98, z: 1.52, csx: 0.12, cdx: 0.30, kd: 0.6, y: 0.5, go: 0.35 })],
-  [F({ bsx: -2.85, bsz: 0.18, bdx: -2.85, bdz: -0.18, z: 0, y: -0.35, av: -0.05 }), F({ bsz: 1.55, bdz: -1.55, as: -0.1, ad: -0.1, av: 1.30, z: 0.98, y: 1.62, cdx: 0.25, kd: 0.8, go: 0.30 })]];
-const mista = (A, B, w, q) => { for (const v of VOCI) q[v] = lerp(A[v], B[v], w); return q; };
-const COPPIE = [ // colour of the dress, where in the view (degrees: to the left, above the middle), how far, how big, from which metre
-  { c: 0xffc928, a: 1, e: 17, d: 40, k: 3.7, da: 2590 }, { c: 0xf2f4ff, a: 11.5, e: 23, d: 50, k: 3.8, da: 2478 }, { c: 0xff74ae, a: -11.5, e: 20, d: 50, k: 3.8, da: 2510 }, { c: 0x58c4ff, a: -4.5, e: 28.5, d: 72, k: 4.4, da: 2650 }, { c: 0xb084ff, a: 9.5, e: 12.5, d: 66, k: 4.0, da: 2700 }];
+  o.corpo.rotation.order = 'YXZ'; o.corpo.rotation.set(c.av, c.gira, c.inc); o.corpo.position.set(c.x, h + c.su + c.y, c.z); if (o.gonna) { o.gonna.scale.set(1 + c.go * 0.55, 1 - c.go * 0.10, 1 + c.go * 0.55); o.gonna.rotation.set((c.csx + c.cdx) * 0.22, -c.go * 0.8, c.inc * -0.6); } }
+const COPPIE = [{ c: 0xf2f4ff, k: 3.7 }, { c: 0xff74ae, k: 3.7 }, { c: 0xffc928, k: 3.8 }, { c: 0x58c4ff, k: 3.7 }, { c: 0xb084ff, k: 3.7 }], CIELO = 2505; // colour of the dress, how big; from which metre they come
+
+// ---------- the clouds they dance on: soft balls that melt into each other, bright on top, lit from inside by the colour of the dress ----------
+// [across, up, towards the eye, radius], the far ones first
+const FIOCCHI = [[-0.62, -0.10, -0.55, 0.50], [0.60, -0.08, -0.55, 0.52], [0, -0.02, -0.62, 0.56], [-1.12, -0.20, -0.12, 0.40], [1.14, -0.18, -0.12, 0.42], [-0.40, -0.26, 0.10, 0.60], [0.44, -0.28, 0.10, 0.58], [-0.86, -0.30, 0.42, 0.40], [0.86, -0.32, 0.42, 0.42], [0.02, -0.38, 0.52, 0.50]];
+const ORLO = Array.from({ length: 20 }, (_, i) => { const a = Math.PI + (i + 0.5) / 20 * TAU, z = Math.cos(a), r = 7.2 + 0.7 * Math.sin(i * 2.4); return [Math.sin(a) * r, -1.9 - 0.5 * Math.sin(i * 1.7), z * r, 2.1 + 0.5 * Math.sin(i * 3.1), z]; }).filter(o => o[4] < 0.62).sort((a, b) => a[2] - b[2]); // not in front: there hangs the sign
+function nuvole() { const n = COPPIE.length * FIOCCHI.length + ORLO.length, g = new THREE.IcosahedronGeometry(1, isMobile ? 2 : 3), A = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); A.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aT', A);
+  const m = new THREE.InstancedMesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, vertexShader: `attribute vec4 aT; varying vec3 vN, vW; varying vec4 vT; void main(){ vT=aT; vec3 n=normalize(position); vW=n; vec4 p=modelViewMatrix*instanceMatrix*vec4(position*(1.+.09*sin(n.x*4.+aT.r*9.)*cos(n.y*3.7+aT.g*7.)),1.); vN=normalize(normalMatrix*mat3(instanceMatrix)*n); gl_Position=projectionMatrix*p; }`,
+    fragmentShader: `varying vec3 vN, vW; varying vec4 vT; void main(){ vec3 n=normalize(vN); float z=max(0.,n.z), l=smoothstep(-.85,.95,.8*vW.y+.35*n.y-.25*n.x+.1*n.z); vec3 c=mix(vec3(.20,.16,.40),vec3(.90,.92,1.),l*l*(1.6-.6*l)); c=mix(c,vT.rgb,.26+.34*(1.-l)); c+=vT.rgb*.16*pow(1.-z,2.); gl_FragColor=vec4(c,vT.a*smoothstep(.02,.80,z)*.92);\n#include <colorspace_fragment>\n}` }), n);
+  m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.userData.keep = true; m.renderOrder = 2; m.userData.A = A; return m; }
+const Mn = new THREE.Matrix4(), FN = COPPIE.length * FIOCCHI.length;
+function fiocca(m, da, L, o, y, k, c, op, t) { const cs = Math.cos(y), sn = Math.sin(y); for (let j = 0; j < L.length; j++) { const [x, h, z, r] = L[j], q = op > 0.01 ? r * k * (1 + 0.05 * Math.sin(t * 1.3 + j * 1.9 + da)) : 0; Mn.makeScale(q, q * 0.84, q).setPosition(o.x + (x * cs + z * sn) * k, o.y + (h + 0.03 * Math.sin(t * 1.1 + j * 2.3)) * k, o.z + (z * cs - x * sn) * k); m.setMatrixAt(da + j, Mn); m.userData.A.setXYZW(da + j, c.r, c.g, c.b, op); } }
 
 // ---------- star dust: a few hundred points that stay where they were left and go out ----------
 function polvere(n) { const g = new THREE.BufferGeometry(), at = (k, q) => { const a = new THREE.BufferAttribute(new Float32Array(n * q), q); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); return a; }, P = at('position', 3), C = at('aC', 3), N = at('aN', 2); N.array.fill(-99);
@@ -68,7 +54,7 @@ function luna() { const s = new THREE.Shape(), R = 10, r = 8.7, cx = 2.7, cy = 4
   const al = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloMat.map, color: 0xffd9a0, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, toneMapped: false })); al.scale.setScalar(52); al.position.z = -3; al.renderOrder = -1; g.add(al, m, chi); g.userData = { m, chi, al }; return g; }
 
 export function sognoPosa(sc) {
-  sognoVia(sc); if (!pronto) return false; G = new THREE.Group(); X = { b0: null, colpo: -1, detto: {}, yaw: null, pit: 0, semi: 0, posa: zero() };
+  sognoVia(sc); if (!pronto) return false; G = new THREE.Group(); X = { b0: null, n0: null, bp: null, ks: -1, colpo: -1, detto: {}, yaw: null, pit: 0, semi: 0, L: { q: zero(), r: 0 }, U: { q: zero(), r: 0 }, o: {} };
   // the terrace: the stone floor with the lamp, the hill it tears away with it, the wings, a ring of little lights
   const t = X.t = new THREE.Group(), corpo = build(D.belvedere, { shadow: false }); corpo.traverse(o => { if (o.isMesh) o.receiveShadow = false; }); t.add(corpo);
   { const g = new THREE.ConeGeometry(7.9, 2.3, 26, 4).rotateX(Math.PI).translate(0, -1.12, 0), p = g.attributes.position, c = []; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), n = Math.sin(x * 2.1 + z * 1.3) * Math.cos(z * 1.9 - x * 0.7); if (y < -0.1) { const r = Math.hypot(x, z), q = 1 + 0.16 * n; p.setXYZ(i, x * q * (r > 0.1 ? 1.12 : 1), y * (0.72 + 0.25 * n), z * q * 1.12); } const e = y > -0.4 ? [0.16, 0.24, 0.09] : [0.24 + 0.06 * n, 0.16 + 0.04 * n, 0.10]; c.push(...e); } g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.computeVertexNormals(); t.add(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, flatShading: true }))); }
@@ -77,34 +63,45 @@ export function sognoPosa(sc) {
   X.lei = pupazzo(D.tap_lei, { tinta: 0xffbe14, k: 2.65, cella: isMobile ? 0.018 : 0, own: 0.42, rim: 0.6 }); X.lui = pupazzo(D.tap_lui, { k: 2.65, cella: isMobile ? 0.018 : 0, own: 0.42, rim: 0.6 }); X.lei.position.set(-2.35, 1.07, 5.1); X.lui.position.set(2.35, 1.07, 5.1); t.add(X.lei, X.lui); t.scale.setScalar(K); G.add(t);
   { const p = worldAt(TERRAZZA.s, TERRAZZA.u), q = worldAt(2100, 0); X.p0 = new V(p.x, Math.max(heightAt(TERRAZZA.s, TERRAZZA.u), roadY(TERRAZZA.s)) + 0.35, p.z); X.y0 = Math.atan2(q.x - p.x, q.z - p.z); }
   // the couples in the sky
-  X.cp = COPPIE.map((o, i) => { const g = new THREE.Group(), lei = pupazzo(D.valzer_lei, { tinta: o.c, cella: isMobile ? 0.034 : 0.016, own: 0.70, rim: 1.0 }), lui = pupazzo(D.tap_lui, { cella: isMobile ? 0.034 : 0.016, own: 0.70, rim: 1.0 }), al = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloMat.map, color: o.c, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, toneMapped: false })); lei.castShadow = lui.castShadow = false; al.scale.setScalar(6.4); al.position.y = 1.1; al.renderOrder = 3; lei.frustumCulled = lui.frustumCulled = false; const gira = new THREE.Group(); gira.add(lei, lui); g.add(al, gira); g.visible = false; G.add(g); return { ...o, g, gira, lei, lui, al, q: zero(), col: new THREE.Color(o.c).lerp(new THREE.Color(0xffffff), 0.35), i }; });
-  X.pol = polvere(isMobile ? 420 : 900); X.cos = costellazioni(); X.luna = luna(); G.add(X.pol, X.cos, X.luna); G.visible = false; sc.add(G); return true;
+  X.cp = COPPIE.map((o, i) => { const g = new THREE.Group(), lei = pupazzo(D.valzer_lei, { tinta: o.c, cella: isMobile ? 0.034 : 0.016, own: 0.70, rim: 1.0 }), lui = pupazzo(D.tap_lui, { cella: isMobile ? 0.034 : 0.016, own: 0.70, rim: 1.0 }), al = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloMat.map, color: o.c, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, toneMapped: false })); lei.castShadow = lui.castShadow = false; al.scale.setScalar(6.4); al.position.y = 1.1; al.renderOrder = 3; lei.frustumCulled = lui.frustumCulled = false; const gira = new THREE.Group(); gira.add(lei, lui); g.add(al, gira); g.visible = false; G.add(g); return { ...o, g, gira, lei, lui, al, q: zero(), tinta: new THREE.Color(o.c), col: new THREE.Color(o.c).lerp(new THREE.Color(0xffffff), 0.35), i, a: null, rot: 0 }; });
+  X.pol = polvere(isMobile ? 420 : 900); X.cos = costellazioni(); X.luna = luna(); X.nu = nuvole(); G.add(X.pol, X.cos, X.luna, X.nu); G.visible = false; sc.add(G); return true;
 }
 
-// how deep the night is now (0 dusk, 1 the stars). fai: { battito, tac, luccica, scritta, px }
+const PESCA = new THREE.Color(0xffc48e), da0 = new V();
+// how deep the night is now (0 dusk, 1 the stars). fai: { battito, tac, luccica, scritta, px, vola: are we flying?, stella(from where): a little star falls on the road }
 export function sognoTick(dt, st, camera, corre, fai) {
   if (!G) return 0; const s = st.s, qui = corre && s > NOTTE[0] - 5 && s < NOTTE[3]; const vuole = qui ? sstep(NOTTE[0], NOTTE[1], s) * (1 - sstep(NOTTE[2], NOTTE[3], s)) : 0; notte += (vuole - notte) * (1 - Math.exp(-dt * 6)); if (notte < 0.004) notte = 0;
-  G.visible = s > VIA[0] - 330 && s < NOTTE[3] + 40 && corre || notte > 0; if (!G.visible) { X.detto = {}; return notte; } T += dt; const b = fai.battito?.() ?? T * BPS, A = 1 - Math.exp(-dt * 26);
+  G.visible = s > VIA[0] - 330 && s < NOTTE[3] + 40 && corre || notte > 0; if (!G.visible) { X.detto = {}; return notte; } T += dt; const b = fai.battito?.() ?? T * BPS, A = 1 - Math.exp(-dt * 26), A2 = 1 - Math.exp(-dt * 9); let db = b - (X.bp ?? b), v0 = 1; X.bp = b;
+  if (Math.abs(db) > 1.5) { if (X.b0 !== null) X.b0 = Math.round(X.b0 + db); if (X.n0 !== null) X.n0 = Math.round(X.n0 + db); db = 0; } // the music has started again: the steps go on from where they were
+  // each number begins on a beat; whoever starts the race half way finds it half way
+  if (s < VIA[0]) X.b0 = null; else if (X.b0 === null) X.b0 = Math.round(b - (s - VIA[0]) / 15); if (s < CIELO) X.n0 = null; else if (X.n0 === null) X.n0 = Math.round(b - (s - CIELO) / 15);
   { // ---------- the terrace ----------
-    const t = X.t, w = morbido((s - VIA[0]) / (VIA[1] - VIA[0])), v = sstep(ALTO[0], ALTO[1], s); t.visible = v < 1 && s < ALTO[1];
+    const t = X.t, w = morbido((s - VIA[0]) / (VIA[1] - VIA[0])), v = sstep(ALTO[0], ALTO[1], s); t.visible = v < 1 && s < ALTO[1]; v0 = v; if (!t.visible) fiocca(X.nu, FN, ORLO, t.position, 0, 1, PESCA, 0, T);
     if (t.visible) { const q = s + DAV + v * 26, p = worldAt(q, clamp((st.u || 0) * 0.3, -2.5, 2.5) + 0.7 * Math.sin(T * 0.9) + v * 9), o = {}, e = camera.matrixWorld.elements, l = Math.hypot(e[8], e[10]) || 1, r = DAV + 7.4 + v * 26, m = 0.72 * (1 - v); pathAt(q, o); p.x = lerp(p.x, e[12] - e[8] / l * r, m); p.z = lerp(p.z, e[14] - e[10] / l * r, m); const y = roadY(q) + 6.9 + 0.28 * Math.sin(T * 1.7) + v * v * 34; t.position.set(lerp(X.p0.x, p.x, w), lerp(X.p0.y, y, w) + 5 * arco(w), lerp(X.p0.z, p.z, w));
       let dy = lerp(o.h, o.h + Math.atan2(Math.sin(Math.atan2(-e[8], -e[10]) - o.h), Math.cos(Math.atan2(-e[8], -e[10]) - o.h)), m) + Math.PI - X.y0; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); t.rotation.order = 'YXZ'; t.rotation.set(0.19 * w * (1 - v), X.y0 + dy * w + 0.05 * Math.sin(T * 1.1), 0.035 * Math.sin(T * 1.4) * w); t.scale.setScalar(K * (1 - 0.55 * v));
       const sb = Math.sin(T * 7.5), ap = morbido(w * 5); X.ali.forEach((g, i) => { g.rotation.z = (i ? -1 : 1) * (lerp(-1.15, 0.10 + 0.42 * sb, ap)); g.rotation.y = (i ? 1 : -1) * 0.25 * ap; }); X.luci.material.opacity = 0.75 + 0.25 * Math.sin(T * 5); if (!X.targa && (X.targa = targa(6))) { X.targa.position.set(0, -1.12, 8.75); X.targa.rotation.x = 0.06; t.add(X.targa); } if (X.targa) { const z = Math.max(0.001, morbido((w - 0.35) * 2.2)); X.targa.scale.setScalar(z * 0.78); X.targa.rotation.z = 0.05 * Math.sin(T * 1.9); }
-      const q0 = tipTap(b, X.posa); for (const p of [X.lei, X.lui]) { indossa(p, q0, A); p.rotation.x = -t.rotation.x; }
-      const cp = COLPI[Math.floor(b / 8) % 4], lungo = Math.floor(b / 8) % 4 === 1 ? 2 : 1, giro = Math.floor(b / lungo), f = b - giro * lungo; let n = 0; for (const x of cp) if (f >= x) n++; const id = giro * 8 + n; if (id !== X.colpo) { X.colpo = id; const d = t.position.distanceTo(camera.position); if (n && corre && d < 95 && v < 0.4) fai.tac(n, 1 - d / 95); }
+      const bb = X.b0 === null ? (b % 16 + 16) % 16 - 16 : b - X.b0; numero(bb, X.L, X.U); fiocca(X.nu, FN, ORLO, t.position, t.rotation.y, t.scale.x, PESCA, morbido(w * 3) * (1 - v), T);
+      for (const [p, o] of [[X.lei, X.L], [X.lui, X.U]]) { indossa(p, o.q, A); const z = p.userData; z.r = (z.r || 0) + giro(o.r - (z.r || 0)) * (1 - Math.exp(-dt * 14)); p.position.set(o.x * 2.35, 1.07, 5.1 + o.z * 2.35); p.rotation.set(-t.rotation.x, z.r, 0); }
+      const cp = colpi(bb), k0 = Math.floor(bb), f = bb - k0; let n = 0; for (const x of cp) if (f >= x) n++; const id = k0 * 8 + n; if (id !== X.colpo) { X.colpo = id; const d = t.position.distanceTo(camera.position); if (n && corre && d < 95 && v < 0.4) fai.tac(n, 1 - d / 95); }
       accendi(t.position.x, t.position.y + 7.6 * t.scale.x, t.position.z, s > VIA[0] - 240 ? 330 * (1 - v) : 0); if (corre && w > 0.02 && !X.detto.t) { X.detto.t = 1; fai.scritta('Tip tap sotto il lampione!', '#ffcf5a'); } } }
   // ---------- the night ----------
   const n = notte, u = n > 0.02; X.cos.visible = X.luna.visible = X.pol.visible = u; X.cos.position.copy(camera.position); X.cos.children[0].material.opacity = 0.42 * n; X.cos.children[1].material.opacity = 0.95 * n;
-  if (!u) { for (const c of X.cp) c.g.visible = false; X.yaw = null; return n; }
+  X.nu.instanceMatrix.needsUpdate = X.nu.userData.A.needsUpdate = true; if (!u) { for (const c of X.cp) { c.g.visible = false; c.a = null; fiocca(X.nu, c.i * FIOCCHI.length, FIOCCHI, c.g.position, 0, 1, c.tinta, 0, T); } X.yaw = null; piovono(s, b, corre, v0, fai); return n; }
   const e = camera.matrixWorld.elements, yaw = Math.atan2(-e[8], -e[10]), pit = Math.asin(clamp(-e[9], -1, 1)); if (X.yaw === null) { X.yaw = X.yl = yaw; X.pit = pit; } const verso = (a, z) => a + Math.atan2(Math.sin(yaw - a), Math.cos(yaw - a)) * (1 - Math.exp(-dt * z)); X.yaw = verso(X.yaw, 3.2); X.yl = verso(X.yl, 1.6); X.pit += (pit - X.pit) * (1 - Math.exp(-dt * 2.5));
   const guarda = (o, y, a, el, d) => { const E = X.pit + el * RAD, Q = y + a * RAD; o.set(camera.position.x + Math.sin(Q) * Math.cos(E) * d, camera.position.y + Math.sin(E) * d, camera.position.z + Math.cos(Q) * Math.cos(E) * d); return o; };
   { const L = X.luna, o = L.userData, w = morbido(n * 1.3 - 0.3), fuori = 1 - sstep(NOTTE[2] - 60, NOTTE[3] - 20, s); guarda(L.position, X.yl, -8.5, 25.5 + (1 - w) * 9, 230); L.scale.setScalar(1.55); L.lookAt(camera.position); L.rotateZ(0.06 * Math.sin(T * 0.8)); o.m.material.opacity = w * fuori; o.al.material.opacity = 0.34 * w * fuori; o.chi.visible = w * fuori > 0.25; o.chi.rotation.z = 0.10 * Math.sin(Math.PI * b); o.chi.scale.y = 0.98 * (1 + 0.035 * Math.abs(Math.sin(Math.PI * b))); L.visible = w * fuori > 0.01; }
   X.pol.material.uniforms.uT.value = T; X.pol.material.uniforms.uPx.value = fai.px?.() || 900; X.semi += dt * (isMobile ? 26 : 50); const nuovi = Math.floor(X.semi); X.semi -= nuovi;
-  for (const c of X.cp) { const en = sstep(c.da, c.da + 62, s), us = sstep(NOTTE[2] - 40 + c.i * 14, NOTTE[2] + 56 + c.i * 12, s), w = en * (1 - us) * Math.min(1, n * 1.6); c.g.visible = w > 0.015; if (!c.g.visible) continue; const f = T * 0.42 + c.i * 1.9;
-    guarda(c.g.position, X.yaw, c.a + 1.7 * Math.sin(f) + (1 - en) * (c.a > 0 ? 9 : -9), c.e + 1.1 * Math.sin(f * 1.3 + 1) - (1 - en) * 7 + us * 16, c.d * (1 + 0.5 * (1 - en) + 0.8 * us)); const min = roadY(s + c.d) + 1.5; if (c.g.position.y < min) c.g.position.y = min; c.g.scale.setScalar(c.k * (0.15 + 0.85 * w));
-    // eight beats for a turn; every six bars they let themselves go
-    const bb = b + c.i * 7, ciclo = Math.floor(bb / 24), t = bb % 24, sp = 1 + (ciclo + c.i) % 2, m = morbido((t - 9) / 3) * (1 - morbido((t - 20) / 3)), P = Math.sin(Math.PI * bb / 2), yy = 0.10 * Math.abs(Math.sin(Math.PI * bb / 4)); c.gira.rotation.set(0.10 * Math.sin(bb * 0.3), TAU * bb / 8 * (c.i & 1 ? -1 : 1), 0.08 * Math.sin(bb * 0.23));
-    const q = c.q; mista(BALLO[0][0], BALLO[sp][0], m, q); q.csx += 0.36 * P * (1 - m); q.cdx -= 0.36 * P * (1 - m); q.ks += 0.30 * (1 - m); q.kd += 0.30 * (1 - m); q.y += yy; q.gira = 0; indossa(c.lui, q, A); mista(BALLO[0][1], BALLO[sp][1], m, q); q.csx -= 0.07 * P * (1 - m); q.cdx += 0.07 * P * (1 - m); q.go += 0.12 + 0.08 * Math.sin(bb); q.y += yy; q.gira = Math.PI; indossa(c.lei, q, A);
+  const bc = b - (X.n0 ?? b), O = X.o, R = 1 - Math.exp(-dt * 2.8), su = !!fai.vola?.();
+  for (const c of X.cp) { const i = c.i, en = sstep(CIELO + i * 13, CIELO + i * 13 + 62, s), us = sstep(NOTTE[2] - 40 + i * 14, NOTTE[2] + 56 + i * 12, s), w = en * (1 - us) * Math.min(1, n * 1.6); c.g.visible = w > 0.015; cielo(bc, i, su, O);
+    if (!c.g.visible) { c.a = null; fiocca(X.nu, i * FIOCCHI.length, FIOCCHI, c.g.position, 0, 1, c.tinta, 0, T); continue; } if (c.a === null) { c.a = O.a; c.el = O.e; c.d = O.d; c.rot = X.yaw + (O.v || 0); c.nu = 1; } c.a += (O.a - c.a) * R; c.el += (O.e - c.el) * R; c.d += (O.d - c.d) * R; c.nu += ((O.p1 === 1 ? 1 - 0.5 * O.w : 1) - c.nu) * R;
+    guarda(c.g.position, X.yaw, c.a + (1 - en) * (c.a > 0 ? 9 : -9), c.el - (1 - en) * 7 + us * 16, c.d * (1 + 0.5 * (1 - en) + 0.8 * us)); const min = roadY(s + c.d) + 1.5; if (c.g.position.y < min) c.g.position.y = min; c.g.scale.setScalar(c.k * (0.15 + 0.85 * w));
+    if (O.g) c.rot += db * TAU / O.g * (i & 1 ? -1 : 1); else c.rot += giro(X.yaw + O.v - c.rot) * (1 - Math.exp(-dt * 6)); c.gira.rotation.set(0.10 * Math.sin(bc * 0.3 + i), c.rot, 0.08 * Math.sin(bc * 0.23 + i));
+    const q = c.q, m = O.w, vz = O.p0 ? 0 : 1 - m, P = Math.sin(Math.PI * bc / 2) * vz, yy = 0.10 * Math.abs(Math.sin(Math.PI * bc / 4)); mista(DUE[O.p0][0], DUE[O.p1][0], m, q); q.csx += 0.36 * P; q.cdx -= 0.36 * P; q.ks += 0.30 * vz; q.kd += 0.30 * vz; q.y += yy; q.gira = 0; indossa(c.lui, q, A2); mista(DUE[O.p0][1], DUE[O.p1][1], m, q); q.csx -= 0.07 * P; q.cdx += 0.07 * P; q.go += 0.12 + 0.08 * Math.sin(bc); q.y += yy; q.gira = Math.PI; indossa(c.lei, q, A2);
+    da0.copy(c.g.position).y -= 0.20 * c.g.scale.x; fiocca(X.nu, i * FIOCCHI.length, FIOCCHI, da0, X.yaw + Math.PI, c.g.scale.x * 0.92 * c.nu, c.tinta, w, T);
     c.al.material.opacity = 0.20 * w; const a = c.gira.rotation.y, k = c.g.scale.x; for (let j = 0; j < nuovi; j++) { const r = (0.35 + 0.5 * Math.random()) * k, z = a + (Math.random() - 0.5) * 1.6; X.pol.userData.semina(c.g.position.x + Math.sin(z) * r, c.g.position.y + (0.1 + Math.random() * 0.5) * k, c.g.position.z + Math.cos(z) * r, c.col, 0.45 + Math.random() * 0.75, T); } }
-  if (corre && n > 0.5 && !X.detto.n) { X.detto.n = 1; fai.scritta('Valzer fra le stelle!', '#c9d4ff'); } const bt = Math.floor(b * 2); if (corre && bt !== X.bt) { X.bt = bt; if (bt % 3 === 0) fai.luccica(bt, n); } return n;
+  piovono(s, b, corre, v0, fai); if (corre && n > 0.5 && !X.detto.n) { X.detto.n = 1; fai.scritta('Valzer fra le stelle!', '#c9d4ff'); } const bt = Math.floor(b * 2); if (corre && bt !== X.bt) { X.bt = bt; if (bt % 3 === 0) fai.luccica(bt, n); } return n;
 }
+// little stars from the clouds, one a beat, six in a row and then a breath: first from the terrace, then from a couple after the other
+function piovono(s, b, corre, v, fai) { const k = Math.floor(b); if (!corre || k === X.ks) return; X.ks = k; if (s < VIA[1] || s > NOTTE[2] - 25 || (k % 8 + 8) % 8 > 5) return; const t = X.t;
+  if (v < 0.35) { const a = (k * 2.4) % TAU; da0.set(Math.sin(a) * 6.5, -2.2, 5.5 + Math.cos(a) * 2).applyQuaternion(t.quaternion).multiplyScalar(t.scale.x).add(t.position); fai.stella(da0); return; }
+  for (let j = 0; j < 5; j++) { const c = X.cp[(k + j) % 5]; if (c.g.visible) { da0.copy(c.g.position).y -= 0.55 * c.g.scale.x; fai.stella(da0); return; } } }

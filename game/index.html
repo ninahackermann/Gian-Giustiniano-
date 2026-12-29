@@ -24,6 +24,7 @@ canvas{display:block}
 #tools{position:absolute;top:96px;right:12px;display:flex;flex-direction:column;gap:8px;pointer-events:auto}
 #tools button{width:46px;height:46px;min-height:0;padding:0;border-radius:50%;font-size:21px;background:rgba(255,247,234,.8)}
 #seed.bump{animation:bump .25s ease-out}
+#seed{position:relative}#seed .piu{position:absolute;left:100%;top:0;margin-left:2px;font-size:20px;color:#ffe04a;text-shadow:0 2px 5px rgba(0,0,0,.6);animation:piu .8s ease-out forwards;pointer-events:none}@keyframes piu{0%{transform:translateY(8px) scale(.4);opacity:0}25%{transform:translateY(-2px) scale(1.25);opacity:1}100%{transform:translateY(-22px) scale(1);opacity:0}}
 @keyframes bump{50%{transform:scale(1.22);box-shadow:0 0 18px #ffe680}}
 #prog{position:absolute;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(34vw,320px);text-align:center;display:none}
 #hud.racing #prog,#hud.racing #slots{display:block}
@@ -38,6 +39,7 @@ canvas{display:block}
 #hud.racing #slots{top:calc(52px + env(safe-area-inset-top));background:none;padding:0}
 #pauseO .due{display:flex;gap:10px;justify-content:center}#pauseO .due button{flex:1}
 #hud.racing #slots.empty{display:none}
+#hud.racing #slots:not(.rolling){transition:left .5s,top .5s,transform .5s}#hud.racing.scena #slots:not(.rolling){left:calc(100% - 12px);top:calc(100% - 80px - env(safe-area-inset-bottom));transform:translateX(-100%) scale(.8);transform-origin:100% 100%;pointer-events:none}
 #mmap{position:absolute;right:calc(8px + env(safe-area-inset-right));top:50%;transform:translateY(-50%);width:112px;height:150px;display:none;pointer-events:none;filter:drop-shadow(0 2px 4px rgba(0,0,0,.25))}#hud.racing #mmap{display:block}#hud.racing #mmap.off{display:none}
 @media (max-width:700px){#mmap{width:92px;height:123px}}
 @media (max-height:560px){#mmap{right:calc(66px + env(safe-area-inset-right));width:84px;height:112px}}

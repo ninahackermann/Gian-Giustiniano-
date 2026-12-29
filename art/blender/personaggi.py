@@ -173,7 +173,7 @@ def turn(P, s, c, sn, B):
 for s in ((-1, 1) if BASE else ()):
     shoe(s, mat('scarpa', '#1e6fff' if ME else '#ff3f7f', 0.25, 0.9), mat('scarpa_dettagli', '#ffc21c' if ME else '#ffffff', 0.25, 0.9))
     sweep('gamba' + sd(s), [(s * 0.088, 0.45, 0), (s * 0.095, 0.30, 0.008), (s * 0.1, 0.13, -0.032)], (0.062, 0.05), skin)
-    sweep('calza' + sd(s), [(s * 0.099, 0.205, -0.014), (s * 0.1, 0.14, -0.032)], 0.0595, white)
+    sweep('calza' + sd(s), [(s * 0.099, 0.205, -0.014), (s * 0.1, 0.14, -0.032)], (0.0595, 0.0535), white, cap=False); cuff('calza_bordo' + sd(s), (s * 0.099, 0.206, -0.0145), 0.0555, 0.0085, white, (s * 0.005, -0.165, -0.04))
 
 if not BASE: exec(compile(open(os.path.join(HERE, 'costumi.py'), encoding='utf-8').read(), 'costumi.py', 'exec'))
 elif ME:

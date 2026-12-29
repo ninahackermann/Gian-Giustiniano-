@@ -11,13 +11,14 @@ if HAIR == 'spazzola':      # Gabri: ciocche separate e opache, pettinate in su,
     exec(compile(open(os.path.join(HERE, 'ciuffo_gabri.py'), encoding='utf-8').read(), 'ciuffo_gabri.py', 'exec'))
 elif HAIR == 'lisci':       # Lei: neri, lisci e lunghissimi, riga in mezzo; davanti scendono sul petto
     S = [cap(hl([(0, 50), (24, 43), (48, 24), (68, -10), (95, -34), (180, -38)]), 0.04)]
-    P_ = lambda a, rx, rz, y, z0: V(rx * math.sin(a), y, z0 + rz * math.cos(a)); str_ = lambda t: 1.0 if t < 0.96 else 0.86      # taglio pari, netto
+    giu = lambda y: 0.79 + 0.21 * smooth((y - 0.48) / 0.52)      # verso le punte la chioma si raccoglie
+    P_ = lambda a, rx, rz, y, z0: V(rx * giu(y) * math.sin(a), y, z0 + rz * giu(y) * math.cos(a)); str_ = lambda t: 1.0 if t < 0.96 else 0.86      # taglio pari, netto
     for s in (-1, 1):
         for k, (pl, lo) in enumerate(((54, 57), (64, 73), (75, 92), (86, 114), (89, 136), (89, 158))):
             P0 = surf(pl, s * 2.0, 0.020)
             if k > 2:      # dietro l'orecchio: una ciocca sola fino in fondo
                 a = math.radians(s * lo); S.append(sweep('l', [P0, surf(60, s * (31 + 12 * k), 0.048), surf(24, s * lo, 0.054), surf(-6, s * lo, 0.052), P_(a, 0.322, 0.268, 1.02, -0.070), P_(a, 0.312, 0.245, 0.86, -0.090), P_(a, 0.300, 0.222, 0.68, -0.115), P_(a, 0.292, 0.210, 0.50, -0.138)], lambda t: 0.040 * str_(t), None, 1.6, out)); continue
-            S.append(lock([P0, surf(52 - 3 * k, s * (24 + 13 * k), 0.050), surf(14, s * lo, 0.055), surf(-22, s * (lo + 2), 0.050 if k < 3 else 0.034), surf(-44, s * (lo + 4), 0.052 if k < 3 else 0.020)], 0.046 if k < 3 else 0.040, 1.6, 0.30))
+            x, z = ((0.206, 0.160), (0.246, 0.128), (0.278, 0.082))[k]; S.append(lock([P0, surf(52 - 3 * k, s * (24 + 13 * k), 0.050), surf(14, s * lo, 0.055), surf(-20, s * (lo + 2), 0.050), V(s * (x + 0.016), 1.05, z - 0.004)], 0.046, 1.6, 0.30))      # la punta entra nel ciuffo davanti
         for k in range(3):      # davanti: ciuffi corti e pari, poco sotto il mento
             x, z = ((0.206, 0.160), (0.246, 0.128), (0.278, 0.082))[k]; S.append(sweep('l', [surf(4, s * (58 + 11 * k), 0.046), surf(-26, s * (60 + 11 * k), 0.040), V(s * (x + 0.016), 1.04, z), V(s * x, 0.97, z + 0.006), V(s * (x - 0.004), 0.90, z + 0.006)], lambda t: 0.031 * (0.8 + 0.2 * smooth(t * 3)) * str_(t), None, 1.5, (s * 0.55, 0, 0.85)))
     for i in range(9):          # dietro: ciocche dritte, quasi pari in fondo
@@ -161,7 +162,7 @@ else:                       # lunghi, con riga centrale e punte arricciate
     finish(S, 0.006, 3, not elf)
 
 if WHO == 'lei':            # cerchietto con la cresta da calopsita e orecchini
-    sweep('cerchietto', [surf(la, lo, 0.090) for la, lo in ((4, 88), (30, 86), (58, 80), (82, 60), (82, -60), (58, -80), (30, -86), (4, -88))], 0.013, yellow, 1.7, out)
+    sweep('cerchietto', [surf(la, s * lo, off) for s, giro in ((1, 1), (-1, -1)) for la, lo, off in ((12, 88, 0.030), (24, 87, 0.078), (40, 84, 0.091), (60, 79, 0.091), (82, 60, 0.090))[::giro]], 0.013, yellow, 1.7, out)
     top = surf(86, 0, 0.07); fm = mat('cresta', '#ffffff', 0.28, 0.8, vc=True); ya, yb = hexc('#ffd21a'), hexc('#ff8a14')
     for i in range(5):
         d = (i - 2); f = abs(d) / 2; H = 0.23 - 0.07 * f

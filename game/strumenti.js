@@ -9,7 +9,7 @@ export function vicina(m, ac) { for (let d = 0; d < 7; d++) for (const q of [m -
 export function gradino(n, m, ac) { const L = ac.map(c => (((c - m) % 12) + 12) % 12).sort((a, b) => a - b); return m + L[n % L.length] + 12 * Math.floor(n / L.length); }
 
 export function createStrumenti(AC, out) {
-  let buf = null, D = null, chiesto = null; const da = [], g = AC.createGain(), c = AC.createDynamicsCompressor(); c.threshold.value = -15; c.ratio.value = 3.5; c.attack.value = 0.004; c.release.value = 0.12; g.connect(c); c.connect(out);
+  let buf = null, D = null, chiesto = null; const da = [], g = AC.createGain(), c = AC.createDynamicsCompressor(), z = AC.createGain(); z.gain.value = 0.66; /* measured: a little above the band, never over it */ c.threshold.value = -15; c.ratio.value = 3.5; c.attack.value = 0.004; c.release.value = 0.12; g.connect(c); c.connect(z); z.connect(out);
   return { pronti: () => !!buf,
     prepara() { return chiesto ||= import('./suoni/strumenti.js').then(({ default: d }) => { const s = atob(d.b), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); D = d; return new Promise((si, no) => AC.decodeAudioData(u.buffer, si, no)); })
       .then(b => { const x = b.getChannelData(0), r = b.sampleRate, n = Math.floor(b.duration / D.passo + 0.5); for (let i = 0; i < n; i++) { let k = Math.floor((i * D.passo + 0.03) * r); const z = Math.min(x.length, k + 0.35 * r | 0); while (k < z && Math.abs(x[k]) < 0.012) k++; da.push(k / r - 0.002); } buf = b; }).catch(e => console.warn('Strumenti', e)); }, // the encoder shifts everything a little: here is where each note really begins

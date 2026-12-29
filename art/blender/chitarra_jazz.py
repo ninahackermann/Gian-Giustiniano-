@@ -53,7 +53,7 @@ while y < 45:
     y += 2.8; r += 1
 vv, _, ff, *_ = delaunay_2d_cdt([V(p) for p in pt], ed, [], 0, 1e-4); ff = [f for f in ff if (lambda c: dentro_p(c) and hyp(c[0] - BUCA, c[1]) > RR - .05)((sum(vv[i].x for i in f) / 3, sum(vv[i].y for i in f) / 3))]
 DB = [bordo((p.x, p.y)) for p in vv]; CB = [sum(DB[i] for i in f) / 3 for f in ff]; su = lambda f: f if (vv[f[1]] - vv[f[0]]).cross(vv[f[2]] - vv[f[0]]) > 0 else f[::-1]; ff = [su(f) for f in ff]
-fil = [i for i, c in enumerate(CB) if c < .80]; leg = [i for i, c in enumerate(CB) if c >= .80]; PT = [(p.x, p.y, 0) for p in vv]
+fil = [i for i, c in enumerate(CB) if c < .96]; leg = [i for i, c in enumerate(CB) if c >= .96]; PT = [(p.x, p.y, 0) for p in vv]
 pz(PT, [ff[i] for i in leg], lambda f, v: sole(DB[v]), abete, 'abete'); pz(PT, [ff[i] for i in fil], lambda f, v: CREMA if CB[fil[f]] < .5 else NERO, perla, 'perla')
 # ---------- la rosetta: fili neri e crema, e un mosaico di piccole penne ----------
 AN = [RB, 12.9, 13.25, 13.85, 14.45, 15.05, 15.65, 16.25, 16.6, RR]; TEAL, COR = lin(20, 128, 122), lin(226, 92, 62); MOS2 = [TEAL, TEAL, CREMA, COR, COR, CREMA]; rv = [(x, y, 0) for r in AN for x, y in cer(r)]
@@ -88,12 +88,12 @@ def penna(x, y, L, W_, a, z, c1, c2, parte='perla', m=None, piega=.16): # una pe
     for s, c in ((1, c1), (-1, c2)): pz([R(.10 + .90 * i / n, w * s) for i in range(n + 1) for w in (.03, hw(i / n, True) + .031)], [((i * 2, i * 2 + 2, i * 2 + 3, i * 2 + 1) if s > 0 else (i * 2, i * 2 + 1, i * 2 + 3, i * 2 + 2)) for i in range(n)], c, m or perla, parte)
     pz([R(0, .07), R(0, -.07), R(.96, -.03), R(.96, .03)], [(0, 1, 2, 3)], lin(96, 84, 78), m or perla, parte)
 P1, P2, P3 = lin(236, 244, 240), lin(196, 224, 232), lin(246, 218, 214)
-for n in (3, 5, 7, 9, 15, 17, 19): a, b = tasto(n - 1), tasto(n); L = (b - a) * .80; penna((a + b) / 2, 0, L, min(2.1, L * .36), 0, ZT + .012, P1, P2 if n % 4 == 1 else P3)
+for n in (3, 5, 7, 9, 15, 17, 19): a, b = tasto(n - 1), tasto(n); L = (b - a) * .80; penna((a + b) / 2, 0, L, min(2.1, L * .36), 0, ZT + .045, P1, P2 if n % 4 == 1 else P3)
 def testolina(x, y, k, s, z): # la calopsita del dodicesimo tasto: guarda verso l'altra
     R = lambda a, b: (x + a * k, y - s * b * k, z); d = lambda cx, cy, r, c, q=0, n=18: pz([(*R(cx + r * cos(TAU * i / n), cy + r * sin(TAU * i / n))[:2], z + q) for i in range(n)], [tuple(range(n)) if s < 0 else tuple(range(n))[::-1]], c, perla, 'perla')
     d(0, 0, 1.0, P1); d(-.80, -.42, .80, P1, -.004); d(-.10, .10, .34, COR, .006); d(.28, .42, .13, NERO, .006); f = [(.36, .84), (.10, 1.18), (-.34, 1.22), (-.30, .98), (-.10, .84)]; pz([R(a, b) for a, b in f], [tuple(range(5)) if s < 0 else tuple(range(5))[::-1]], lin(110, 96, 92), perla, 'perla')
     for i, (a, l) in enumerate(((.10, 1.55), (.48, 1.75), (.86, 1.45))): penna(x + (.86 + .30 * cos(a) * l / 1.5) * k * .98, y + s * (.10 + .55 * i + .30 * l * sin(a)) * k * .62, l * k * 1.05, .42 * k, s * a, z + .004 + .002 * i, lin(250, 208, 92), lin(255, 228, 140), piega=.10 * s)
-a, b = tasto(11), tasto(12); [testolina((a + b) / 2 - .5, s * 5.1, 1.55, s, ZT + .012) for s in (-1, 1)]
+a, b = tasto(11), tasto(12); [testolina((a + b) / 2 - .5, s * 5.1, 1.55, s, ZT + .045) for s in (-1, 1)]
 pz([(CAPO + a, y, b) for y in (-11.4, 0, 11.4) for a, b in ((-1.0, .02), (-.86, .20), (-.1, .24), (0, ZT))], [(i * 4 + j, i * 4 + j + 4, i * 4 + j + 5, i * 4 + j + 1) for i in range(2) for j in range(3)], CREMA, perla, 'perla') # il capotasto d'osso
 # ---------- il manico, visto da sotto ----------
 SZ = [(CAPO - 3, 2.6, 0), (CAPO + 6, 3.7, 0), (62, 3.9, 0), (104, 4.2, 0), (111, 5.2, .3), (116, 8.6, .8), (TAV + .6, AL - .4, 1)]; ns = 12; v = []
@@ -107,7 +107,7 @@ for p in PL[1:]:
 n = len(PP); cx = 12; ar = sum(PP[i][0] * PP[(i + 1) % n][1] - PP[(i + 1) % n][0] * PP[i][1] for i in range(n)); PP = PP if ar > 0 else PP[::-1]; int_ = [(cx + (x - cx) * .972, y * .968) for x, y in PP]; ZP = .06
 pz([(x, y, ZP) for x, y in PP + int_], [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)], CREMA, perla, 'perla'); pz([(x, y, ZP) for x, y in int_], [tuple(range(n))], EBANO, lucido, 'lucido')
 pz([(x, y, z) for z in (ZP, -.5, -2.4) for x, y in PP], [(j * n + i, (j + 1) * n + i, (j + 1) * n + (i + 1) % n, j * n + (i + 1) % n) for j in range(2) for i in range(n)], lambda f, v: CREMA if v < n else MOG, mogano, 'mogano', False)
-lettere('Piumini', 8.2, 0, ZP + .03, 6.4, oro, OROC, 'oro', 17.5); lettere('& Figli', 3.0, 0, ZP + .03, 3.0, oro, OROC, 'oro', 9); [penna(15.6 + abs(i) * -.9, i * 3.1, 5.4 - abs(i) * .7, 1.8, i * -.42, ZP + .03, P1, P2 if i else P3) for i in (-1, 0, 1)] # sopra il nome, un ciuffo di tre penne
+lettere('Piumini', 8.2, 0, ZP + .05, 6.4, oro, OROC, 'oro', 17.5); lettere('& Figli', 3.0, 0, ZP + .05, 3.0, oro, OROC, 'oro', 9); [penna(15.6 + abs(i) * -.9, i * 3.1, 5.4 - abs(i) * .7, 1.8, i * -.42, ZP + .05, P1, P2 if i else P3) for i in (-1, 0, 1)] # sopra il nome, un ciuffo di tre penne
 for s in (-1, 1):
     for x in (4.6, 12.0, 19.4):
         y = 13.4 if x > 6 else 13.6; tinto(tubo([(x, s * y, 0), (x, s * y, .5), (x, s * y, .52), (x, s * y, 1.55), (x, s * y, 1.7)], [1.25, 1.15, .74, .70, .5], oro, 16), OROC, 'oro'); [tinto(tubo([(x + .84 * cos(TAU * i / 12), s * y + .84 * sin(TAU * i / 12), .70 + j * .22) for i in range(12)], .11, oro, 5, True), lin(214, 150, 92), 'oro') for j in range(3)]

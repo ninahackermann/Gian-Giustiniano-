@@ -1171,7 +1171,7 @@ function buildVolNest(s0) {
   const g = new THREE.Group(), p = worldAt(s0, 0); pathAt(s0, tmp); g.position.set(p.x, roadY(s0), p.z); g.rotation.y = tmp.h;
   const disc = new THREE.Mesh(new THREE.CircleGeometry(VTR, 72).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: targetTex, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -2 })); disc.position.y = 0.06; disc.receiveShadow = true; g.add(disc);
   const straw = new THREE.Mesh(new THREE.CircleGeometry(VNR, 48).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: strawTex, roughness: 1, polygonOffset: true, polygonOffsetFactor: -4 })); straw.position.y = 0.1; straw.receiveShadow = true; g.add(straw);
-  const twig = new THREE.MeshStandardMaterial({ color: 0x4a331d, roughness: 1 });
+  const twig = new THREE.MeshStandardMaterial({ color: 0x7a5732, roughness: 1 });
   const rim = new THREE.Mesh(new THREE.TorusGeometry(VNR + 0.3, 1.05, 10, 56).rotateX(Math.PI / 2), twig); rim.scale.y = 0.6; rim.position.y = 0.55; rim.castShadow = rim.receiveShadow = true; g.add(rim);
   // hundreds of twigs woven along the rim, each lying on its curve and a little crooked
   const NT = isMobile ? 420 : 700, sticks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.045, 0.075, 1, 5), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95 }), NT), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), dir = new THREE.Vector3(), upY = new THREE.Vector3(0, 1, 0), cols = [0xa8804e, 0x7d5630, 0xc49c64, 0x60432a, 0x8f6a40, 0xd8b67c].map(c => new THREE.Color(c));
@@ -1761,7 +1761,7 @@ function frame(now) {
     const left = Math.max(0, (rotta() ? rotta().nido : sGoal) - st.s), k = clamp(1 - left / goalLen, 0, 1);
     hudT($('km'), 'textContent', left > 3 ? (left / 1000).toFixed(1).replace('.', ',') + ' km al nido' : 'Arrivato!');
     const kp = (k * 100).toFixed(1) + '%'; hudT($('fill').style, 'width', kp); hudT($('pcar').style, 'left', kp);
-    hudT($('time'), 'textContent', fmt(raceT)); drawMap(dt);
+    hudT($('time'), 'textContent', fmt(raceT)); drawMap(dt); if (rotta()) hudT($('mmap').style, 'opacity', phase === 'finish' ? '0' : '1');
     { const gira = rolling(), emp = slots.every(x => !x) && !gira && frenzyT <= 0; if (emp !== slotsEmpty) { slotsEmpty = emp; $('slots').classList.toggle('empty', emp); } $('slots').classList.toggle('rolling', gira || frenzyT > 0); }
   }
   pappagalliTick(dt, st.s, st.v || 0, THEME === 'costa' && phase !== 'menu'); saliciTick(dt, st.s, THEME === 'costa' && phase !== 'menu');

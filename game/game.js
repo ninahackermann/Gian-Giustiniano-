@@ -119,7 +119,7 @@ $('go').onclick = () => {
   phase = 'intro'; introT = 0; greet = null; firstCam = true; turnTimer = 99; pTurn = null; pTurnTimer = 99; chat = null; chatT = 20;
   scalda();
   unlockAudio(); if (music) { music.prepara(songOf()); if (bangOra && bangPronto()) music.stop(); else music.play('intro'); } rivalStart(); sayAloud(' ', 'f', 0); // wakes the speech voice up inside the tap (iPhone)
-  meta.startRun({ sec: goalSec, track: trackNow(), daily: dailyRun }); preparaLeggero(); stormoLeggero(); startGhost(); placeGold(); if (VOLO()) placeSky(); meta.showObjectives(true);
+  meta.startRun({ sec: goalSec, track: trackNow(), daily: dailyRun }); preparaLeggero(); stormoLeggero(); startGhost(); placeGold(); if (VOLO()) placeSky(); nidiPronti(); meta.showObjectives(true);
   manual = localStorage.getItem('pulli_drive') === 'manual'; st.stalled = false; st.rehold = 0; $('manTip').style.display = 'none';
 };
 let introT = 0;
@@ -1164,7 +1164,9 @@ function updateTrail(dt) {
   emit(back.addScaledVector(left, (Math.random() - .5) * 1.6), new THREE.Vector3((Math.random() - .5) * 1.5, 0.6 + Math.random(), (Math.random() - .5) * 1.5).addScaledVector(fwd, -2), c, tr.id === 'bolle' ? 0.45 : 0.55, 0.9, tr.id !== 'petali' && tr.id !== 'piume', gr, !!tr.star);
 }
 // the nest with the mother and the nine chicks: during the race it is one light shape, everybody is there when you arrive
-const nidoP = new THREE.Vector3(); function nidoTick() { if (GFX === 'hd' || phase === 'menu') return; for (const n of [nest, volNest]) { if (!n || !n.visible) continue; const U = n.userData; if (!U.magro) { U.magro = snella(n, [], isMobile ? 0.055 : 0.03); U.lontano = false; } const on = phase === 'race' && camera.position.distanceToSquared(n.getWorldPosition(nidoP)) > (isMobile ? 700 : 1600); if (on !== U.lontano) { U.lontano = on; U.magro(on); } } }
+const nidoP = new THREE.Vector3(), nidoMagro = n => { const U = n.userData; if (!U.magro) { U.magro = snella(n, [], isMobile ? 0.055 : 0.03); U.lontano = false; } return U; }; // made before the start, or the race would stop for a blink when the nest comes into sight
+const nidiPronti = () => { if (GFX !== 'hd') for (const n of [nest, volNest]) if (n && (n === volNest || n.userData.si)) nidoMagro(n); };
+function nidoTick() { if (GFX === 'hd' || phase === 'menu') return; for (const n of [nest, volNest]) { if (!n || !n.visible) continue; const U = nidoMagro(n), on = phase === 'race' && camera.position.distanceToSquared(n.getWorldPosition(nidoP)) > (isMobile ? 700 : 1600); if (on !== U.lontano) { U.lontano = on; U.magro(on); } } }
 function metaFrame(dt) { updateSky(dt); nidoTick(); if (phase === 'race') { meta.tick(dt); if (!finalCall && !VOLO() && sGoal - st.s < 450 && raceT > 5) { finalCall = true; if (!cuoreQui()) meta.toast('🏁 Rettilineo finale: dai tutto!', 'rgba(224,53,43,.92)'); } } else if (phase === 'menu') finalCall = false; updateGhost(dt); updateGold(dt); updateTrail(dt); $('hud').classList.toggle('fade', raceT > 12); $('scoreBox').style.visibility = phase === 'finish' ? 'hidden' : ''; $('slots').style.visibility = phase === 'finish' ? 'hidden' : ''; }
 // ---------- Sfida in volo: the hang gliders in the valley (volo.js, planata.js) ----------
 // Off a wooden ramp, down over the river, up along the cliff, a wide turn and down into the giant nest. The air carries everybody along the line

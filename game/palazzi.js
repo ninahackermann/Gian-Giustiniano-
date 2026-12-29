@@ -1,0 +1,64 @@
+// The houses of the Jazz course: the old centre of a European town, Paris above all. Eleven palazzi modelled in Blender (the fronts are photographs
+// from art/blender/parigi_jazz.py, the volumes come from art/blender/palazzi_jazz.py) stand side by side along the pavement as in a real street:
+// never two equal ones close together, each with its own tint and height, an alley now and then. Farther on their light version takes over.
+import * as THREE from 'three';
+import { rng, worldAt, roadY, isMobile } from './core.js';
+import { nightU, tettiU } from './strade.js';
+
+const vuota = new THREE.DataTexture(new Uint8Array([200, 180, 150, 255]), 1, 1); vuota.needsUpdate = true;
+const U = { g: { value: vuota }, n: { value: vuota } }, CASE = {}; let PASSO = 400;
+async function foto(src, max) { // the sheet of the fronts is very sharp: phones get it a little smaller
+  const im = new Image(); im.src = src; await im.decode(); let q = im; if (max && im.width > max) { q = document.createElement('canvas'); q.width = max; q.height = Math.round(im.height * max / im.width); const g = q.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, max, q.height); }
+  const t = new THREE.Texture(q); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.needsUpdate = true; return t; }
+const apri = a => { if (!a) return null; const [nv, ni, b] = a, raw = atob(b), u8 = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) u8[i] = raw.charCodeAt(i); let o = nv * 6; const P = new Int16Array(u8.buffer, 0, nv * 3), Q = new Uint16Array(u8.buffer, o, nv * 2); o += nv * 4; const I = new Uint16Array(u8.buffer, o, ni); return { nv, ni, P, Q, I, N: new Int8Array(u8.buffer, o + ni * 2, nv * 3) }; };
+export async function palazziLoad(d) { // d: the sheets, read by jazz.js together with the signs and the posters
+  const [m, g, n, f, [tg, tn]] = await Promise.all([import('./modelli/jazz_palazzi.js'), foto(d.giorno, isMobile ? 2048 : 0), foto(d.notte), foto(d.ringhiere), import('./modelli/jazz_tetti.js').then(q => Promise.all([foto(q.default.giorno, isMobile ? 6144 : 0), foto(q.default.notte)]))]);
+  PASSO = m.default.passo; for (const [k, c] of Object.entries(m.default.case)) CASE[k] = { w: c.w, h: c.h, m: apri(c.m), f: apri(c.f), l: apri(c.l) };
+  U.g.value = g; U.n.value = n; tg.wrapS = tn.wrapS = THREE.RepeatWrapping; tettiU.g.value = tg; tettiU.n.value = tn; f.wrapS = THREE.RepeatWrapping; ferroM.map = f; ferroM.needsUpdate = true;
+}
+
+// ---------- skins: the photograph by day, the lit windows at night; the tint only touches the light walls, never doors, shops and windows ----------
+const casaM = new THREE.MeshStandardMaterial({ roughness: 0.84 });
+casaM.onBeforeCompile = sh => { Object.assign(sh.uniforms, { uG: U.g, uNt: U.n, uN: nightU });
+  sh.vertexShader = 'attribute vec2 foto; attribute vec4 tinta; varying vec2 vF; varying vec4 vT;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vF=foto; vT=tinta;');
+  sh.fragmentShader = 'uniform sampler2D uG,uNt; uniform float uN; varying vec2 vF; varying vec4 vT; vec3 lucC;\n' + sh.fragmentShader.replace('#include <color_fragment>', `
+    vec3 fo=texture2D(uG,vF).rgb; fo=mix(vec3(dot(fo,vec3(.30,.59,.11))),fo,.82); diffuseColor.rgb=fo*mix(vec3(1.),vT.rgb*1.7,smoothstep(.17,.40,dot(fo,vec3(.3333)))); lucC=texture2D(uNt,vF).rgb;`)
+    .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n float qz=vT.a*32.; totalEmissiveRadiance += lucC*(.08+1.35*uN)+diffuseColor.rgb*vec3(1.,.66,.40)*uN*(.05+.34*exp(-qz*.22));'); };
+const ferroM = new THREE.MeshStandardMaterial({ roughness: 0.55, metalness: 0.25, alphaTest: 0.36, side: THREE.DoubleSide });
+
+// ---------- many houses gathered in one mesh ----------
+class Fila { constructor() { this.L = []; this.nv = this.ni = 0; } metti(g, p, t) { if (g) { this.L.push([g, p, t]); this.nv += g.nv; this.ni += g.ni; } }
+  *fondi(mat, ferro) {
+    const n = this.nv, P = new Float32Array(n * 3), N = new Int8Array(n * 4), Q = new Uint16Array(n * 2), T = ferro ? null : new Uint8Array(n * 4), I = n > 65535 ? new Uint32Array(this.ni) : new Uint16Array(this.ni); let v = 0, j = 0, k = 0;
+    for (const [g, p, t] of this.L) { const c = Math.cos(p.a), s = Math.sin(p.a), e = p.k / PASSO, z = p.kz / PASSO, G = g.P, M = g.N;
+      for (let i = 0; i < g.nv; i++) { const x = G[i * 3] * e, y = G[i * 3 + 1] * e, w = G[i * 3 + 2] * z, o = v + i; P[o * 3] = p.x + c * x + s * w; P[o * 3 + 1] = p.y + y; P[o * 3 + 2] = p.z - s * x + c * w; const nx = M[i * 3], nz = M[i * 3 + 2]; N[o * 4] = c * nx + s * nz; N[o * 4 + 1] = M[i * 3 + 1]; N[o * 4 + 2] = -s * nx + c * nz; if (T) { T[o * 4] = t[0]; T[o * 4 + 1] = t[1]; T[o * 4 + 2] = t[2]; T[o * 4 + 3] = Math.max(0, Math.min(255, y * 7.97)); } }
+      Q.set(g.Q, v * 2); for (let i = 0; i < g.ni; i++) I[j++] = g.I[i] + v; v += g.nv; if (++k % 4 === 0) yield; }
+    const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.BufferAttribute(P, 3)); b.setAttribute('normal', new THREE.BufferAttribute(N, 4, true)); b.setAttribute(ferro ? 'uv' : 'foto', new THREE.BufferAttribute(Q, 2, true)); if (T) b.setAttribute('tinta', new THREE.BufferAttribute(T, 4, true)); b.setIndex(new THREE.BufferAttribute(I, 1)); b.computeBoundingSphere(); return new THREE.Mesh(b, mat); } }
+
+// ---------- who lives where: the old quarter, the great boulevards, the street of the clubs, the hill ----------
+const QUARTIERI = [['haussmann', 'graticcio', 'liberty', 'portici', 'montmartre', 'bovindi', 'bistrot', 'cupola', 'palazzina'], ['teatro', 'haussmann', 'cupola', 'bistrot', 'bovindi', 'frontone', 'liberty', 'portici'], ['cupola', 'liberty', 'haussmann', 'bistrot', 'frontone', 'graticcio', 'bovindi', 'teatro', 'portici', 'montmartre'], ['montmartre', 'bistrot', 'graticcio', 'palazzina', 'liberty', 'portici']], ALTI = ['haussmann', 'bovindi', 'cupola', 'frontone', 'portici', 'liberty'];
+const TINTE = { haussmann: [[1, 1, 1], [1, .93, .84], [.91, .95, 1.02]], cupola: [[1, 1, 1], [.95, 1, 1.09], [1.02, .92, .86]], frontone: [[1, 1, 1], [1.08, 1.01, .9], [.93, .97, 1.05]], teatro: [[1, 1, 1], [.97, 1.02, 1.13]], bovindi: [[.99, 1, 1.08], [1.02, .89, .98], [.86, 1, 1.03], [1.01, 1.05, 1.12]], liberty: [[1, 1, 1], [1.02, .92, .92], [.88, .97, 1.05]], graticcio: [[1, 1, 1], [1.02, .9, .8], [.92, 1, .94]], portici: [[1, 1, 1], [1, .97, .9]], montmartre: [[1, 1, 1], [1.01, .86, .82], [1, .94, .72], [.82, .93, 1.02], [.88, .98, .86], [1, .82, .68]], palazzina: [[1, 1, 1], [1.01, 1.07, 1.0], [.9, 1.03, 1.17]], bistrot: [[1, 1, 1], [1.01, .92, .87], [.9, 1, 1.07]], colonna: [[1, 1, 1]] };
+const tinta = (id, r) => { const T = TINTE[id], l = 0.97 + r() * 0.06; return T[r() * T.length | 0].map(q => Math.min(255, Math.pow(q * l, 2.2) / 1.7 * 255)); };
+const ordine = (seme, L) => { const r = rng(seme), a = [...L]; for (let i = a.length - 1; i > 0; i--) { const k = r() * (i + 1) | 0; [a[i], a[k]] = [a[k], a[i]]; } return a; };
+const V = new THREE.Vector3(), VISTI = new Map(); // stretch -> [which palazzo, where, side] of the first row
+const UNICI = { teatro: 260, cupola: 110, frontone: 130, bovindi: 80 }; // the most striking ones stay farther apart
+
+// puo(s, side, behind): can a house stand here?   casa(s, side, half length, base, height, first corner): told about every house of the first row
+export function* palazzi(ci, grp, quartiere, puo, casa) {
+  const S0 = ci * 160, vista = [], prima = [...(VISTI.get(ci - 1) || []), ...(VISTI.get(ci - 2) || []), ...(VISTI.get(ci + 1) || [])], vicino = new Fila(), lontano = new Fila(), ferri = new Fila(), r = rng(ci * 4177 + 29);
+  for (const sd of [1, -1]) for (const dietro of [0, 1]) {
+    const u0 = dietro ? 43 : 22.75, C = [0], X = [], Z = [], OK = []; for (let i = 0; i <= 160; i++) { worldAt(S0 + i, sd * u0, V); X.push(V.x); Z.push(V.z); if (i) C.push(C[i - 1] + Math.hypot(X[i] - X[i - 1], Z[i] - Z[i - 1])); OK.push(puo(S0 + i, sd, dietro)); }
+    const a = d => { let i = 0, z = 160; while (z - i > 1) { const m = i + z >> 1; if (C[m] <= d) i = m; else z = m; } const t = Math.max(0, Math.min(1, (d - C[i]) / (C[z] - C[i] || 1))); return [X[i] + (X[z] - X[i]) * t, Z[i] + (Z[z] - Z[i]) * t, S0 + i + t]; };
+    yield;
+    let mazzo = [], giro = 0; const ultime = [], solo = (id, s) => dietro || ![...prima, ...vista].some(([q, z, l]) => q === id && Math.abs(z - s) < (UNICI[id] || (l === sd ? 50 : 26))), prossima = (L, resto, k, s) => { for (let v = 0; v < 3; v++) { if (mazzo.length < 4) mazzo.push(...ordine(ci * 131 + giro++ * 17 + (sd > 0 ? 7 : 3) + dietro * 57, L)); const i = mazzo.findIndex(id => L.includes(id) && (v > 1 || !ultime.includes(id) && solo(id, s)) && CASE[id].w * k <= resto); if (i >= 0) { const id = mazzo.splice(i, 1)[0]; ultime.push(id); if (ultime.length > 3) ultime.shift(); return id; } if (v < 2) mazzo.push(...ordine(ci * 97 + giro++ * 31 + 5, L)); } return null; };
+    for (let i = 0; i < 160; i++) { if (!OK[i]) continue; let j = i; while (j < 160 && OK[j + 1]) j++; const d0 = C[i], d1 = C[j], q = quartiere(S0 + (i + j) / 2), L = dietro ? ALTI : QUARTIERI[q], riga = []; let d = d0; i = j;
+      while (d1 - d > 6) { const k = dietro ? 1.22 + r() * 0.2 : 0.99 + r() * 0.13, id = prossima(L, d1 - d + 0.7, k, a(d)[2] + 7); if (!id) break; const w = CASE[id].w * k; if (!dietro) vista.push([id, a(d)[2] + 7, sd]); riga.push([id, d, w, k]); d += w + (r() < (q === 3 ? 0.4 : dietro ? 0.25 : 0.10) ? 2.6 + (q === 3 ? r() * 6 : 0) : 0.02); }
+      if (!riga.length) continue; const fine = riga.at(-1)[1] + riga.at(-1)[2], f = Math.max(0.95, Math.min(1.07, (d1 - d0) / (fine - d0))); // the row is stretched a little so that it fills its stretch
+      for (const [id, p, w, k] of riga) { const A = a(d0 + (p - d0) * f), B = a(d0 + (p + w - d0) * f), l = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1, an = Math.atan2(B[0] - A[0], B[1] - A[1]) + (sd > 0 ? Math.PI : 0), ya = roadY(A[2]), yb = roadY(B[2]), y = Math.min(ya, yb) + Math.abs(ya - yb) * 0.42 + 0.14, ar = dietro ? 0 : -r() * 0.35, c = CASE[id];
+        const P = { x: (A[0] + B[0]) / 2 + Math.cos(an) * ar, z: (A[1] + B[1]) / 2 - Math.sin(an) * ar, y, a: an, k: k * (0.98 + r() * 0.05), kz: l / c.w }, t = tinta(id, r); lontano.metti(c.l, P, t); if (dietro) vicino.metti(c.l, P, t); else { vicino.metti(c.m, P, t); ferri.metti(c.f, P); casa((A[2] + B[2]) / 2, sd, (B[2] - A[2]) / 2, y, c.h * P.k, sd > 0 ? A : A, r); } }
+      yield; }
+    if (!dietro) { const s = S0 + 30 + r() * 100; if (r() < 0.55 && OK[Math.round(s - S0)]) { worldAt(s, sd * 18.6, V); const P = { x: V.x, y: roadY(s) + 0.12, z: V.z, a: r() * 6.28, k: 1, kz: 1 }, t = tinta('colonna', r); vicino.metti(CASE.colonna.m, P, t); lontano.metti(CASE.colonna.l, P, t); } } }
+  VISTI.set(ci, vista); if (!lontano.L.length) return;
+  const M = [yield* vicino.fondi(casaM), yield* lontano.fondi(casaM)]; M[0].castShadow = M[0].receiveShadow = M[1].receiveShadow = true; if (ferri.L.length) M.push(yield* ferri.fondi(ferroM, true)); grp.add(...M); let visto = -1;
+  grp.userData.lod = d => { const v = d >= (isMobile ? 0 : -1) && d <= 1; if (v === visto) return; visto = v; M[0].visible = v; M[1].visible = !v; if (M[2]) M[2].visible = v; }; grp.userData.lod(9);
+}

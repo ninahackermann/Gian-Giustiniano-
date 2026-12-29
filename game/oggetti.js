@@ -61,7 +61,7 @@ export function filaCubi(n) { const m = new THREE.InstancedMesh(cuG, cuM, n); m.
 
 // ---------- eggs and seeds ----------
 const G = m => decode(m).groups[0].geo, Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), Z = new THREE.Vector3();
-const lucM = cartoon(new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.24, clearcoat: 0.8, clearcoatRoughness: 0.1 }), 0.2, 0.45);
+const lucM = cartoon(new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.24, clearcoat: 0.8, clearcoatRoughness: 0.1 }), 0.4, 0.45); // enough light of their own: against the sun a red egg looked black
 const pezzi = { uovo: G(mUovo), rosso: G(mRosso), seme: G(mSeme) };
 export function pezzo(k) { const m = new THREE.Mesh(pezzi[k], lucM); m.castShadow = true; m.userData.keep = true; return m; }
 

@@ -279,7 +279,7 @@ Le spighe di miglio brillano e suonano come monete quando le prendi. I cubi **?*
 - **Fango, non asfalto**: il fondo cambia con le ere (basalto con crepe incandescenti, sabbia, fango, terra battuta), con pozzanghere, solchi e impronte di dinosauri e poi di piedi umani. Un fosso separa la pista dal resto, che sta rialzato.
 - **Dinosauri in movimento**: un gigante attraversa e si passa sotto la pancia, un T-rex corre sul bordo e ruggisce, triceratopi in mezzo alla pista da schivare, piccoli dinosauri che scappano. Qualcuno, fuori epoca, compare anche tra gli uomini preistorici.
 - **Il burrone**: si attraversa guidando sulla schiena di un titanosauro che fa da ponte.
-- **File**: `game/jazz.js`, `game/parata.js`, `game/ballo.js`, `game/vita.js`, `game/tempo.js`, `game/fango.js`, `game/dino.js`; modelli da `facciate_jazz.py`, `locandine_jazz.py`, `scena_jazz.py`, `terrazza_jazz.py`, `origini.py`, `laboratorio.py`, `fango.py`, `dinosauri.py` in `art/blender/`.
+- **File**: `game/jazz.js`, `game/palazzi.js`, `game/parata.js`, `game/ballo.js`, `game/vita.js`, `game/tempo.js`, `game/fango.js`, `game/dino.js`; modelli da `parigi_jazz.py` (le facciate dei palazzi), `palazzi_jazz.py` (tetti, balconi, cupole), `panorama_jazz.py` (la città sullo sfondo), `insegne_jazz.py`, `locandine_jazz.py`, `scena_jazz.py`, `terrazza_jazz.py`, `origini.py`, `laboratorio.py`, `fango.py`, `dinosauri.py` in `art/blender/`.
 ## Aggiornamento: spettacolo, tenuta e leggerezza
 ### Guida
 - **Derapata col dito** (`game/derapata.js`): il dito sposta la linea che il kart tiene, con attrito e peso. Un dito che trema non fa più oscillare la macchina; al rilascio il kart si assesta senza rimbalzi. Codice nostro, scritto studiando il comportamento dei kart game per telefono.

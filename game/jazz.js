@@ -1,40 +1,30 @@
 // The history of jazz, in one race from the golden afternoon to the neon night: the old town by the river, the ballrooms uptown, the
 // street of the cellar clubs, the bridge where the parade is stuck, the hills of the west with the giant billboards.
-// Houses, signs and billboards are photographs of Blender models (art/blender/facciate_jazz.py, locandine_jazz.py); the instruments
+// The houses are the palazzi of palazzi.js; signs and billboards are photographs of Blender models (art/blender/insegne_jazz.py, locandine_jazz.py); the instruments
 // and the Calopsax club are models (scena_jazz.py). Every name, poster and club is made up for this game.
 import * as THREE from 'three';
 import { rng, worldAt, pathAt, roadY, heightAt, padK, forma, ensure, BALLO, CHITARRA, suChitarra } from './core.js';
 import { loadModel, build } from './modelli.js';
 import { V3, C, nightU, timeU, haloMat, points, inst, merge, M4, plainMat, sweep, altrove } from './strade.js';
 
-import { TERRAZZA } from './sogno.js'; import { TROMBE } from './banda.js'; import { TASTI, GIGANTI } from './orchestra.js';
+import { palazzi, palazziLoad } from './palazzi.js'; import { TERRAZZA } from './sogno.js'; import { TROMBE } from './banda.js'; import { TASTI, GIGANTI } from './orchestra.js';
 const corde = (s, m) => s > TASTI[0] - m && s < TASTI[1] + m; // here the left side belongs to the open piano, on the whole stretch: no lamps, no houses in the first row
 const STR = ['contrabbasso', 'sassofono', 'pianoforte', 'calopsax'], MOD = {}; let chiesto = null, pronto = false;
-const U = { g: { value: null }, n: { value: null } }, vuota = new THREE.DataTexture(new Uint8Array([120, 90, 70, 255]), 1, 1); vuota.needsUpdate = true; U.g.value = U.n.value = vuota;
 const insM = new THREE.MeshBasicMaterial({ toneMapped: false, side: THREE.DoubleSide }), locM = new THREE.MeshStandardMaterial({ roughness: 0.6, emissive: 0xffffff, emissiveIntensity: 0.5 });
 async function foto(src) { const im = new Image(); im.src = src; await im.decode(); const t = new THREE.Texture(im); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.needsUpdate = true; return t; }
-export const jazzLoad = () => chiesto ||= Promise.all([import('./modelli/facciate_jazz.js').then(async m => { const d = m.default; [U.g.value, U.n.value, insM.map, locM.map] = await Promise.all([d.giorno, d.notte, d.insegne, d.locandine].map(foto)); locM.emissiveMap = locM.map; insM.needsUpdate = locM.needsUpdate = true; }),
+export const jazzLoad = () => chiesto ||= Promise.all([import('./modelli/facciate_jazz.js').then(async m => { const d = m.default; [insM.map, locM.map] = await Promise.all([...[d.insegne, d.locandine].map(foto), palazziLoad(d)]); locM.emissiveMap = locM.map; insM.needsUpdate = locM.needsUpdate = true; }),
   ...STR.map(id => loadModel('jazz_' + id).then(d => { MOD[id] = d; }))]).then(() => { pronto = true; }).catch(e => { chiesto = null; throw e; });
 export const jazzPronto = () => pronto;
 
-// ---------- houses: one box each, its front turned to the road shows one of the twelve photographs; at night the lit windows come on ----------
-const CASA = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), casaM = new THREE.MeshStandardMaterial({ roughness: 0.85 });
-casaM.onBeforeCompile = sh => { Object.assign(sh.uniforms, { uG: U.g, uNt: U.n, uN: nightU });
-  sh.vertexShader = 'varying vec3 vB, vBn, vId;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vB=position; vBn=normal; vId=instanceColor;');
-  sh.fragmentShader = 'uniform sampler2D uG,uNt; uniform float uN; varying vec3 vB,vBn,vId; vec3 lucC;\n' + sh.fragmentShader.replace('#include <color_fragment>', `
-    float id=floor(vId.x*12.+.5), co=mod(id,4.), ri=floor(id/4.); vec2 f=clamp(vec2(.5-vB.z,vB.y),.006,.994), t=vec2((co+f.x)/4.,(2.-ri+f.y)/3.); lucC=vec3(0.);
-    if(vBn.x>.5){ diffuseColor.rgb=texture2D(uG,t).rgb*(.88+.24*vId.y); lucC=texture2D(uNt,t).rgb; }
-    else { vec3 m=texture2D(uG,vec2((co+.985)/4.,(2.-ri+.52)/3.)).rgb; diffuseColor.rgb=vBn.y>.5?vec3(.10,.10,.115):m*(.55+.12*step(.5,fract(vB.y*18.))); }`)
-    .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += lucC*(.10+1.5*uN)+diffuseColor.rgb*vec3(1.,.62,.38)*uN*.22*exp(-vB.y*3.);'); };
-const EPOCA = s => s < 1080 ? 0 : s < 2080 ? 1 : s < 3120 ? 2 : 3, CELLE = [[0, 1, 2, 1, 0, 2, 3], [4, 5, 6, 4, 5, 6, 3], [7, 8, 9, 7, 8, 5], [10, 10, 11, 9, 10]], VERT = [[0, 3, 5], [0, 1, 7], [2, 4, 0, 1], [5, 6, 7]];
+const CASA = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0); // the frames of the billboards
+const EPOCA = s => s < 1080 ? 0 : s < 2080 ? 1 : s < 3120 ? 2 : 3, VERT = [[0, 3, 5, 6, 7, 1], [0, 1, 7, 3, 5, 6], [2, 4, 0, 1, 3, 7]], APPESE = new Map(); // which neon words hang in each quarter; stretch -> [where, which sign]
 
 // ---------- street furniture ----------
 const ferro = 0x1d2624, lampione = merge([[new THREE.CylinderGeometry(0.24, 0.32, 0.9, 8), M4(0, 0.45, 0), ferro], [new THREE.CylinderGeometry(0.085, 0.13, 8.7, 8), M4(0, 5.0, 0), ferro], [new THREE.TorusGeometry(1.15, 0.06, 6, 14, Math.PI), M4(1.15, 9.2, 0), ferro], [new THREE.SphereGeometry(0.17, 8, 6), M4(0, 9.45, 0), ferro], [new THREE.CylinderGeometry(0.10, 0.34, 0.3, 10), M4(2.3, 9.12, 0), ferro]]);
 const palla = new THREE.SphereGeometry(0.27, 12, 9).translate(2.3, 8.82, 0), luceM = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.6, 1.9, 1.15), toneMapped: false });
 const marcM = new THREE.MeshStandardMaterial({ color: 0x9a9084, roughness: 0.88 }), tastoG = new THREE.BoxGeometry(0.5, 1.15, 0.94).translate(0, 0.57, 0), neroG = new THREE.BoxGeometry(0.42, 0.72, 0.5).translate(0, 0.79, 0);
 const avorio = new THREE.MeshPhysicalMaterial({ color: 0xf4eedd, roughness: 0.28, clearcoat: 0.6 }), ebano = new THREE.MeshPhysicalMaterial({ color: 0x121216, roughness: 0.22, clearcoat: 0.8 });
-const palma = (() => { const L = [[new THREE.CylinderGeometry(0.16, 0.28, 11, 7), M4(0, 5.5, 0), 0x7a6048]]; for (let i = 0; i < 11; i++) { const a = i / 11 * 6.283, g = new THREE.PlaneGeometry(0.8, 3.6, 2, 5).translate(0, 1.8, 0), p = g.attributes.position; for (let k = 0; k < p.count; k++) { const y = p.getY(k), t = y / 3.6; p.setX(k, p.getX(k) * (1 - 0.75 * t)); p.setZ(k, 0.5 * y - 0.42 * y * y * 0.9 / 1.6 - Math.abs(p.getX(k)) * 0.5); } g.rotateX(Math.PI / 2); g.computeVertexNormals(); L.push([g, M4(0, 11, 0, 0, a, 0), i & 1 ? 0x3f7a3c : 0x54904a]); } return merge(L); })();
-const fogliaM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, side: THREE.DoubleSide }), tp = {};
+const tp = {};
 // flat pictures (neon signs, billboards) gathered in one mesh: a rectangle of the sheet on a rectangle in the world
 class Quadri { constructor() { this.p = []; this.uv = []; this.ix = []; }
   add(c, rx, w, h, [u0, v0, u1, v1]) { const o = this.p.length / 3; for (const [i, j] of [[-1, 0], [1, 0], [1, 1], [-1, 1]]) { this.p.push(c.x + rx.x * w / 2 * i, c.y + h * j, c.z + rx.z * w / 2 * i); this.uv.push(i < 0 ? u0 : u1, j ? v1 : v0); } this.ix.push(o, o + 1, o + 2, o, o + 2, o + 3); }
@@ -54,7 +44,7 @@ export function* jazzChunk(ci, grp, schiuma, albero) {
   if (P) { const W = [], N = []; let k = Math.ceil(S0 / 1); for (let s = Math.ceil(S0); s < S0 + 160; s += 1, k++) { if (!sulPonte(s)) continue; for (const sd of [1, -1]) { W.push(Mt(s, sd * 15.25, roadY(s) - 0.05, 0, 1, 1, 1)); if (![2, 6].includes(k % 7)) N.push(Mt(s + 0.5, sd * 15.25, roadY(s + 0.5) + 0.04, 0, 1.3, 1, 1)); } }
     if (W.length) { const a = inst(tastoG, avorio, W), b = inst(neroG, ebano, N); a.castShadow = a.receiveShadow = true; grp.add(a, b); for (const sd of [1, -1]) grp.add(sweep([[15.6, 0.1], [15.7, -1.6], [11, -2.6], [0, -2.8]], i0, i1, sd, marcM)); } }
   yield;
-  const case_ = [], col = [], neon = new Quadri(), cart = new Quadri(), telai = [], occupato = [], libero = (s, sd, m) => !occupato.some(o => o[1] === sd && Math.abs(o[0] - s) < o[2] + m), solido = (s, u, w, h, d) => (grp.userData.blocks ||= []).push({ s0: s - d / 2, s1: s + d / 2, u0: Math.abs(u) - w / 2, sd: Math.sign(u), top: h });
+  const neon = new Quadri(), cart = new Quadri(), telai = [], occupato = [], libero = (s, sd, m) => !occupato.some(o => o[1] === sd && Math.abs(o[0] - s) < o[2] + m), solido = (s, u, w, h, d) => (grp.userData.blocks ||= []).push({ s0: s - d / 2, s1: s + d / 2, u0: Math.abs(u) - w / 2, sd: Math.sign(u), top: h });
   const gigante = (id, s, u, k, y, ry) => { const g = build(MOD[id]), p = worldAt(s, u); g.position.set(p.x, y, p.z); g.rotation.y = gira(s) + ry; g.scale.setScalar(k); grp.add(g); };
   for (const s of TROMBE) if (ci === Math.floor(s / 160)) occupato.push([s, 1, 4], [s, -1, 4]); // the trumpets of banda.js
   if (ci === Math.floor(TERRAZZA.s / 160)) occupato.push([TERRAZZA.s, Math.sign(TERRAZZA.u), 17]);
@@ -68,14 +58,14 @@ export function* jazzChunk(ci, grp, schiuma, albero) {
     if (ci === CLUB) { const s = S0 + 60, u = -25.5; occupato.push([s, -1, 13]); gigante('calopsax', s, u, 2.1, heightAt(s, u) + 0.9, Math.PI / 2 - 0.22); H.push([V3(worldAt(s, -21).x, roadY(s) + 3, worldAt(s, -21).z), [1.6, 0.85, 0.35]]); }
   }
   yield;
-  // two rows of houses on each side; the hills of the west leave more room to the palms
-  for (const sd of [1, -1]) for (const [u0, k, dietro] of [[22.6, 1.5, 0], [41, 2.3, 1]]) { const w = 8 * k + 0.25; for (let s = S0 + w / 2 + r() * 2; s < S0 + 160 - w / 2 + 1; s += w) { const e = EPOCA(s), u = sd * (u0 + 5.5); if (suChitarra(s, 9) || sd > 0 && (s > BALLO.s - 125 && s < BALLO.s + 78 || !dietro && corde(s, 9))) continue; if (sulPonte(s) || padK(s, 12) && sd > 0 || !mio(s, u, 9) || !dietro && !libero(s, sd, w / 2) || r() < (e === 3 ? 0.42 : dietro ? 0.2 : 0.05)) { if (e === 3 && !sulPonte(s) && !dietro && !(padK(s, 12) && sd > 0) && libero(s, sd, 3)) for (const d of [-3, 3]) telai.palme = [...(telai.palme || []), Mt(s + d, sd * (19 + r() * 6), heightAt(s + d, sd * 20) - 0.1, r() * 6, 1, 0.8 + r() * 0.5, 1)]; continue; }
-      const id = CELLE[e][r() * CELLE[e].length | 0], y = Math.min(heightAt(s - w / 2, u), heightAt(s + w / 2, u)) - 0.6, h = 10 * k + 0.6; case_.push(Mt(s, u, y, sd > 0 ? Math.PI : 0, 11, h, w - 0.25)); col.push([id / 12, r()]); if (!dietro) solido(s, u, 11, y + h, w);
-      if (pronto && !dietro && r() < 0.5) { const q = VERT[e][r() * VERT[e].length | 0], a = gira(s) + Math.PI, p = worldAt(s - w / 2 + 0.6, sd * (u0 - 1.35)); neon.add(V3(p.x, y + 6.2, p.z), V3(Math.cos(a), 0, -Math.sin(a)), 2, 8, [q / 8, 1 / 3, (q + 1) / 8, 1]); H.push([V3(p.x, y + 10, p.z), [0.30, 0.16, 0.20]]); }
-      else if (pronto && !dietro && r() < 0.35) { const q = r() * 4 | 0, a = gira(s) + Math.PI, p = worldAt(s + w / 2 - 0.6, sd * (u0 - 1.7)); neon.add(V3(p.x, y + 5.4, p.z), V3(Math.cos(a), 0, -Math.sin(a)), 3, 3, [q / 4, 0, (q + 1) / 4, 1 / 3]); } } yield; }
+  // the houses, in two rows on each side; on the hill there are trees between them
+  const puo = (s, sd, dietro) => { const u = sd * (dietro ? 49 : 28); return !(suChitarra(s, 9) || sd > 0 && (s > BALLO.s - 125 && s < BALLO.s + 78 || !dietro && corde(s, 9)) || sulPonte(s) || padK(s, 12) && sd > 0 || !mio(s, u, 9) || !dietro && !libero(s, sd, 0.5)); };
+  let appesa = -99; const appese = []; APPESE.set(ci, appese); if (pronto) yield* palazzi(ci, grp, EPOCA, puo, (s, sd, m, y, h, A, q) => { solido(s, sd * 28.1, 11, y + h, m * 2); const e = EPOCA(s); if (e === 3 || q() > 0.30 || Math.abs(s - appesa) < 34) return; // a few neon signs hang from the corners, never two equal ones near each other
+    const tondo = q() < 0.35, N = (tondo ? [8, 9, 10, 11] : VERT[e]).filter(x => ![-2, -1, 0, 1, 2].some(d => (APPESE.get(ci + d) || []).some(([z, w]) => w === x && Math.abs(z - s) < 190))), v = N[q() * N.length | 0], k = v - 8; if (!N.length) return; appesa = s; appese.push([s, v]);
+    const a = gira(s) + Math.PI, p = worldAt(s - m + 0.5, sd * 21.75); neon.add(V3(p.x, y + (tondo ? 5.2 : 5.6), p.z), V3(Math.cos(a), 0, -Math.sin(a)), tondo ? 2.1 : 1.5, tondo ? 2.1 : 6, tondo ? [k / 4, 0, (k + 1) / 4, 1 / 3] : [v / 8, 1 / 3, (v + 1) / 8, 1]); H.push([V3(p.x, y + 8, p.z), [0.26, 0.14, 0.17]]); });
+  if (EPOCA(S0 + 80) === 3 && albero) for (const sd of [1, -1]) for (let s = S0 + 6; s < S0 + 160; s += 13) { const d = s + r() * 8, u = sd * (34 + r() * 34); if (!sulPonte(d) && !(padK(d, 12) && sd > 0) && !(sd > 0 && d > BALLO.s - 130 && d < BALLO.s + 82) && mio(d, u, 6)) albero(d, u, 0.9 + r() * 0.5); }
   if (suChitarra(S0 + 80, 80) && albero) for (const sd of [1, -1]) for (let s = S0 + 8; s < S0 + 160; s += 17) { if (!suChitarra(s, -14)) continue; const u = sd * (54 + r() * 34); if (mio(s, u, 6)) albero(s + r() * 9, u, 0.9 + r() * 0.5); } // a few trees in the little valley of the guitar
-  if (case_.length) { const m = new THREE.InstancedMesh(CASA, casaM, case_.length), c = new THREE.Color(); case_.forEach((x, i) => { m.setMatrixAt(i, x); m.setColorAt(i, c.setRGB(col[i][0], col[i][1], 0, THREE.LinearSRGBColorSpace)); }); m.castShadow = m.receiveShadow = true; m.userData.keep = true; m.computeBoundingSphere(); grp.add(m); }
-  if (telai.length) grp.add(inst(CASA, plainFerro, telai)); if (telai.palme) { const m = inst(palma, fogliaM, telai.palme); m.castShadow = true; grp.add(m); }
+  if (telai.length) grp.add(inst(CASA, plainFerro, telai));
   if (neon.p.length) grp.add(neon.mesh(insM)); if (cart.p.length) grp.add(cart.mesh(locM)); if (H.length > 8) grp.add(points(H.slice(8), haloMat));
 }
 const plainFerro = new THREE.MeshStandardMaterial({ color: 0x23282c, roughness: 0.55, metalness: 0.5 });

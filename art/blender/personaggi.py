@@ -10,7 +10,7 @@ PILOTA = os.environ.get('PILOTA') == '1'      # Mirtilla: PILOTA=1 -> modello in
 start(); ME = WHO in HIS or KID; STERN = WHO in ('laguna', 'impiegato')      # visi severi
 C = V(0, 1.27, 0.01); R = 0.272
 
-SK = '#ffd8c0' if WHO == 'gabri' else '#f2b48c' if WHO == 'lei' else '#ffd3b8' if KID else '#ffb58a' if ME else '#ffc9a6'
+SK = '#ffceb4' if WHO == 'gabri' else '#f2b48c' if WHO == 'lei' else '#ffd3b8' if KID else '#ffb58a' if ME else '#ffc9a6'
 skin = mat('pelle', SK, 0.38, 0.35, sss=0.12); white = mat('bianco', '#fffdf8', 0.3, 0.6); dark = mat('scuro', '#17121c', 0.2, 1)
 gold = mat('oro', '#ffc02e', 0.18, 0.5, metal=1.0); yellow = mat('giallo', '#ffcf1f', 0.28, 0.8); orange = mat('arancio', '#ff7417', 0.28, 0.8)
 
@@ -57,7 +57,7 @@ def face_col(x, y, z):
     return c
 paint(head, face_col)
 if ME and WHO != 'elfo':
-    for s in (-1, 1): fuse('orecchio' + ('_L' if s > 0 else '_R'), [ell('e', surf(-6, s * 92, 0.012), (0.026, 0.056, 0.042), rot=(0, 0, -s * 0.15))], 0.005, 2, skin)
+    for s in (-1, 1): fuse('orecchio' + ('_L' if s > 0 else '_R'), [ell('e', surf(-6, s * (93 if WHO == 'gabri' else 92), 0.016 if WHO == 'gabri' else 0.012), (0.027, 0.058, 0.042) if WHO == 'gabri' else (0.026, 0.056, 0.042), rot=(0, 0, -s * 0.15))], 0.005, 2, skin)
 
 def patch(name, la, lo, a, b, off, m, bulge=0.0, col=None, nr=14, na=48):
     """disco morbido appoggiato sul viso"""
@@ -173,7 +173,7 @@ def turn(P, s, c, sn, B):
 for s in ((-1, 1) if BASE else ()):
     shoe(s, mat('scarpa', '#1e6fff' if ME else '#ff3f7f', 0.25, 0.9), mat('scarpa_dettagli', '#ffc21c' if ME else '#ffffff', 0.25, 0.9))
     sweep('gamba' + sd(s), [(s * 0.088, 0.45, 0), (s * 0.095, 0.30, 0.008), (s * 0.1, 0.13, -0.032)], (0.062, 0.05), skin)
-    sweep('calza' + sd(s), [(s * 0.099, 0.205, -0.014), (s * 0.1, 0.14, -0.032)], 0.0595, white)
+    sweep('calza' + sd(s), [(s * 0.099, 0.205, -0.014), (s * 0.1, 0.14, -0.032)], (0.0595, 0.0535), white, cap=False); cuff('calza_bordo' + sd(s), (s * 0.099, 0.206, -0.0145), 0.0555, 0.0085, white, (s * 0.005, -0.165, -0.04))
 
 if not BASE: exec(compile(open(os.path.join(HERE, 'costumi.py'), encoding='utf-8').read(), 'costumi.py', 'exec'))
 elif ME:
@@ -181,9 +181,10 @@ elif ME:
     A = [lathe('t', [(0.001, 0.545), (0.10, 0.545), (0.163, 0.553), (0.17, 0.60), (0.166, 0.70), (0.157, 0.82), (0.135, 0.92), (0.085, 0.965), (0.001, 0.975)], sz=0.84)]
     for s in (-1, 1): A.append(sweep('m', [(s * 0.09, 0.90, 0), (s * 0.165, 0.865, -0.004), (s * 0.228, 0.80, -0.010)], (0.066, 0.076)))
     t = fuse('maglia', A, 0.0075, 7, tee); TB = bvh(t);
-    for o_ in [q for q in bpy.data.objects if q.type == 'MESH' and q.name.startswith('braccio')]:      # la pelle non buca la maglietta sulle spalle
-        for v in o_.data.vertices:
-            if v.co.z > 0.80 and abs(v.co.x) < 0.20: v.co = Vector((v.co.x * 0.96, v.co.y * 0.8, v.co.z - 0.018 * smooth((v.co.z - 0.80) / 0.05)))
+    import bmesh
+    for s in (-1, 1):      # la pelle sotto la manica non si vede: tolta, cosi' non buca la maglietta quando il braccio si muove
+        o_ = bpy.data.objects['braccio' + sd(s)]; bm = bmesh.new(); bm.from_mesh(o_.data); S_ = Vector((s * 0.13, 0, 0.905)); d_ = Vector((s * 0.105, 0.012, -0.105)).normalized()
+        bmesh.ops.delete(bm, geom=[v for v in bm.verts if (v.co - S_).dot(d_) < 0.118], context='VERTS'); bm.to_mesh(o_.data); bm.free()
     hem = mat('bordi_maglia', '#1e6fff', 0.35, 0.5)
     for s in (-1, 1): cuff('bordo_manica' + sd(s), (s * 0.247, 0.779, -0.012), 0.069, 0.0125, hem, (s * 0.7, -0.72, 0))
     torus('colletto', (0, 0.957, 0.008), 0.083, 0.076, 0.0135, hem, (0.16, 0, 0))
@@ -196,7 +197,7 @@ elif ME:
     ti.extension = 'EXTEND'; uv = t.data.uv_layers.new(name='UVMap'); q_ = lambda x: min(0.997, max(0.003, x)); LS = 0.270      # la stampa e' larga 27 cm
     for p in t.data.polygons:
         front = p.center.y < -0.02
-        for l in p.loop_indices: v = t.data.vertices[t.data.loops[l].vertex_index].co; uv.data[l].uv = (q_(0.5 + v.x / LS), q_(0.5 + (v.z - 0.758) / LS)) if front else (0.012, 0.988)
+        for l in p.loop_indices: v = t.data.vertices[t.data.loops[l].vertex_index].co; uv.data[l].uv = (q_(0.5 + v.x / LS), q_(0.5 + (v.z - 0.772) / LS)) if front else (0.012, 0.988)
     jeans = mat('pantaloncini', '#2450c8', 0.4, 0.35)
     B = [ell('b', (0, 0.535, 0), (0.158, 0.085, 0.132))] + [sweep('g', [(s * 0.077, 0.53, 0), (s * 0.09, 0.375, 0.004)], (0.08, 0.09)) for s in (-1, 1)]; fuse('pantaloncini', B, 0.0075, 6, jeans)
     for s in (-1, 1): cuff('risvolto' + sd(s), (s * 0.0915, 0.318, 0.005), 0.077, 0.0165, mat('risvolto', '#5b8cff', 0.4, 0.35), (s * 0.08, -1, 0))

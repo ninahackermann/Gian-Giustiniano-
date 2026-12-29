@@ -1,5 +1,5 @@
 # Acconciature (eseguito dentro personaggi.py: usa surf, lock, cap, fuse...)
-PAL = {'gabri': ('#a8783f', '#dcb06a', '#f8e0a6'), 'mirtilla': ('#c9486a', '#f27f98', '#ffb3c1'), 'elfo': ('#d9b765', '#f7e3a1', '#fff6d6'), 'stregone': ('#b9c6e6', '#eef3ff', '#ffffff'), 'impiegato': ('#c0954a', '#ddb563', '#f5dda0'), 'laguna': ('#bd9550', '#d9b468', '#f5dfa6')}.get(WHO, ('#e58a12', '#ffb92e', '#ffdf6e') if ME else ('#07060b', '#120f1a', '#332a5c'))
+PAL = {'gabri': ('#d0b68e', '#e9d1a6', '#fcefd2'), 'lei': ('#07060b', '#0f0d14', '#1c1927'), 'mirtilla': ('#c9486a', '#f27f98', '#ffb3c1'), 'elfo': ('#d9b765', '#f7e3a1', '#fff6d6'), 'stregone': ('#b9c6e6', '#eef3ff', '#ffffff'), 'impiegato': ('#c0954a', '#ddb563', '#f5dda0'), 'laguna': ('#bd9550', '#d9b468', '#f5dfa6')}.get(WHO, ('#e58a12', '#ffb92e', '#ffdf6e') if ME else ('#07060b', '#120f1a', '#332a5c'))
 def finish(S, vox=0.006, it=4, tips=False):
     h = fuse('capelli', S, vox, it, hairm); a, b, c3 = (hexc(q) for q in PAL)
     if tips: paint(h, lambda x, y, z: mix(mix(a, b, smooth((out((x, y, z)).length - 0.31) / 0.05)), c3, 0.75 * smooth((0.80 - y) / 0.28)))
@@ -11,30 +11,49 @@ if HAIR == 'spazzola':      # Gabri: ciocche separate e opache, pettinate in su,
     exec(compile(open(os.path.join(HERE, 'ciuffo_gabri.py'), encoding='utf-8').read(), 'ciuffo_gabri.py', 'exec'))
 elif HAIR == 'lisci':       # Lei: neri, lisci e lunghissimi, riga in mezzo; davanti scendono sul petto
     S = [cap(hl([(0, 50), (24, 43), (48, 24), (68, -10), (95, -34), (180, -38)]), 0.04)]
-    P_ = lambda a, rx, rz, y, z0: V(rx * math.sin(a), y, z0 + rz * math.cos(a)); str_ = lambda t: 1.0 if t < 0.96 else 0.86      # taglio pari, netto
+    giu = lambda y: 0.79 + 0.21 * smooth((y - 0.48) / 0.52)      # verso le punte la chioma si raccoglie
+    P_ = lambda a, rx, rz, y, z0: V(rx * giu(y) * math.sin(a), y, z0 + rz * giu(y) * math.cos(a)); str_ = lambda t: 1.0 if t < 0.96 else 0.86      # taglio pari, netto
     for s in (-1, 1):
         for k, (pl, lo) in enumerate(((54, 57), (64, 73), (75, 92), (86, 114), (89, 136), (89, 158))):
-            P0 = surf(pl, s * 2.0, 0.020); S.append(lock([P0, surf(52 - 3 * k, s * (24 + 13 * k), 0.050), surf(14, s * lo, 0.055), surf(-22, s * (lo + 2), 0.050 if k < 3 else 0.034), surf(-44, s * (lo + 4), 0.052 if k < 3 else 0.020)], 0.046 if k < 3 else 0.040, 1.6, 0.30))
+            P0 = surf(pl, s * 2.0, 0.020)
+            if k > 2:      # dietro l'orecchio: una ciocca sola fino in fondo
+                a = math.radians(s * lo); S.append(sweep('l', [P0, surf(60, s * (31 + 12 * k), 0.048), surf(24, s * lo, 0.054), surf(-6, s * lo, 0.052), P_(a, 0.322, 0.268, 1.02, -0.070), P_(a, 0.312, 0.245, 0.86, -0.090), P_(a, 0.300, 0.222, 0.68, -0.115), P_(a, 0.292, 0.210, 0.50, -0.138)], lambda t: 0.040 * str_(t), None, 1.6, out)); continue
+            x, z = ((0.206, 0.160), (0.246, 0.128), (0.278, 0.082))[k]; S.append(lock([P0, surf(52 - 3 * k, s * (24 + 13 * k), 0.050), surf(14, s * lo, 0.055), surf(-20, s * (lo + 2), 0.050), V(s * (x + 0.016), 1.05, z - 0.004)], 0.046, 1.6, 0.30))      # la punta entra nel ciuffo davanti
         for k in range(3):      # davanti: ciuffi corti e pari, poco sotto il mento
             x, z = ((0.206, 0.160), (0.246, 0.128), (0.278, 0.082))[k]; S.append(sweep('l', [surf(4, s * (58 + 11 * k), 0.046), surf(-26, s * (60 + 11 * k), 0.040), V(s * (x + 0.016), 1.04, z), V(s * x, 0.97, z + 0.006), V(s * (x - 0.004), 0.90, z + 0.006)], lambda t: 0.031 * (0.8 + 0.2 * smooth(t * 3)) * str_(t), None, 1.5, (s * 0.55, 0, 0.85)))
     for i in range(9):          # dietro: ciocche dritte, quasi pari in fondo
         lo = 104 + 19 * i; a = math.radians(lo); y1 = 0.50
         S.append(sweep('l', [surf(40, lo, 0.03), surf(-18, lo, 0.056), P_(a, 0.305, 0.250, 0.92, -0.085), P_(a, 0.300, 0.225, 0.74, -0.105), P_(a, 0.292, 0.212, 0.58, -0.125), P_(a, 0.286, 0.205, y1, -0.140)], lambda t: 0.046 * (0.8 + 0.25 * smooth(t * 2)) * str_(t), None, 1.55, out))
     for i in range(7): lo = 122 + 19.3 * i; a = math.radians(lo); S.append(lock([surf(30, lo, 0.02), surf(-30, lo, 0.036), P_(a, 0.262, 0.19, 0.88, -0.08), P_(a, 0.255, 0.165, 0.70, -0.10), P_(a, 0.250, 0.160, 0.52, -0.12)], 0.05, 1.6, 0.3))
-    for lo in range(126, 235, 12): S.append(sweep('l', [surf(88, lo, 0.034), surf(66, lo, 0.054), surf(30, lo, 0.060), surf(0, lo, 0.052), surf(-22, lo, 0.036)], lambda t: 0.036 * (1 - 0.45 * smooth((t - 0.5) / 0.5)), None, 1.7, out))      # dalla cima scendono e si fondono, senza scalino
+    for lo in range(126, 235, 12):      # dalla cima fino in fondo senza scalino, taglio pari
+        a = math.radians(lo); S.append(sweep('l', [surf(88, lo, 0.034), surf(66, lo, 0.050), surf(30, lo, 0.054), surf(-4, lo, 0.052), P_(a, 0.322, 0.268, 1.02, -0.070), P_(a, 0.312, 0.245, 0.86, -0.090), P_(a, 0.300, 0.222, 0.68, -0.115), P_(a, 0.292, 0.210, 0.50, -0.138)], lambda t: 0.036 * str_(t), None, 1.6, out))
     finish(S, 0.0052, 2)
 elif HAIR == 'corto':       # Gabri: corti e aderenti ai lati e dietro, sopra un'onda piena pettinata indietro e verso la sua sinistra
-    S = [cap(hl([(0, 47), (32, 44), (50, 34), (66, 12), (80, 2), (104, 2), (130, -18), (180, -26)]), 0.024)]
+    orlo_ = hl([(0, 47), (32, 44), (50, 34), (62, 20), (71, 0), (78, -2), (86, 9), (100, 11), (112, 0), (128, -16), (150, -26), (180, -29)]); orlo = lambda lo: orlo_(abs((lo + 180) % 360 - 180))      # attaccatura: basetta corta, orecchio scoperto, nuca sfumata
+    S = [cap(orlo, 0.012)]
     tuft = lambda pts, r, w=1.3: sweep('l', pts, lambda t: r * (0.60 + 0.5 * math.sin(math.pi * min(1, 0.10 + t))) * max(0.05, (1 - smooth((t - 0.6) / 0.4)) ** 0.8), None, w, out)
-    for s in (-1, 1):      # lati: rasati morbidi, con righe sottili all'indietro
+    spess = lambda la: 0.004 + 0.022 * smooth((la + 14) / 46)      # quanto stanno alti sulla testa: niente sul collo, pieni verso la cima
+    for s in (-1, 1):      # lati: corti, con righe sottili all'indietro che si fermano sopra l'orecchio
         for r_ in range(7):
-            for k in range(3): la = 42 - 7.5 * r_; lo = 62 + 4 * r_ + 36 * k; S.append(tuft([surf(la + 2, s * lo, 0.010), surf(la, s * (lo + 16), 0.021), surf(la - 4, s * (lo + 34), 0.021), surf(la - 9, s * (lo + 48), 0.012)], 0.013, 2.2))
-    for lo in range(130, 231, 11): S.append(tuft([surf(34, lo, 0.010), surf(10, lo, 0.022), surf(-12, lo, 0.020), surf(-26, lo, 0.010)], 0.017, 1.8))
-    for k in range(11):      # l'onda: due strati di ciocche di lunghezza diversa, si alzano dalla fronte e girano verso la sua sinistra
-        lo = -47 + 9.4 * k; q = k % 3; H = (0.090, 0.108, 0.098)[q] - 0.00045 * abs(lo - 6); p = surf(45 - 0.0026 * lo * lo + (0, 3, 1.5)[q], lo, 0.0)
-        S.append(tuft([p, surf(55 + q, lo - 2, H * 0.72), surf(66 + q, lo + 10, H), surf(79, lo + 32 + 4 * q, H * 0.92), surf(76, 180 - lo * 0.7, H * 0.74), surf(50, 180 - lo * 0.8, 0.030)], (0.029, 0.025, 0.027)[q], 1.15))
-    for k in range(6):      # sopra: ciocche a onda che finiscono di lato, con la punta libera
-        lo = -40 + 15 * k; S.append(tuft([surf(58, lo - 6, 0.070), surf(68, lo + 8, 0.116), surf(74, lo + 34, 0.118), surf(68 - 2 * k, lo + 56, 0.088), surf(58 - 3 * k, lo + 70, 0.050)], 0.024, 1.2))
+            for k in range(3):
+                la = 42 - 6.0 * r_; lo = 60 + 4 * r_ + 34 * k
+                if la - 5 < orlo(lo + 24) or lo > 112: continue
+                S.append(tuft([surf(la + 2, s * lo, 0.006), surf(la, s * (lo + 15), spess(la)), surf(la - 4, s * (lo + 31), spess(la - 4)), surf(max(la - 9, orlo(lo + 45)), s * (lo + 45), 0.006)], 0.0115, 2.2))
+    for k in range(31):      # nuca, strato corto: ciocche fini che si assottigliano fino a sparire sul collo
+        lo = 101 + 5.27 * k; q = (k * 7) % 5; fondo = orlo(lo) - 1.5 + 1.3 * q; w = (1.2, -1.0, 0.5, -0.4, 0.9)[q]
+        S.append(sweep('l', [surf(34, lo, 0.010), surf(22, lo + w, spess(22) - 0.004), surf(lerp(22, fondo, 0.5), lo - w, spess(lerp(22, fondo, 0.5))), surf(fondo, lo + 0.8, -0.001)], lambda t: 0.0125 * (1 - 0.62 * smooth((t - 0.35) / 0.65)), None, 1.4, out))
+    for k in range(19):      # nuca, strato lungo: scende dalla cima e finisce a punte sfalsate a meta' testa
+        lo = 100 + 8.9 * k; q = k % 3; w = (1.8, -1.4, 0.4)[q]; fine = (6, 13, -1)[q] + 0.10 * max(0, abs(lo - 180) - 30)
+        S.append(sweep('l', [surf(66, lo, 0.012), surf(50, lo + w, 0.030 + 0.003 * q), surf(34, lo - w, 0.033 + 0.003 * q), surf(lerp(34, fine, 0.55), lo + w, 0.029 + 0.002 * q), surf(fine, lo + 2.5, 0.010)], lambda t: 0.0185 * (1 - 0.78 * smooth((t - 0.55) / 0.45)), None, 1.45, out))
+    def so(ps, ph, off):      # ps: di lato, ph: dalla fronte (0) alla nuca (180) passando per la cima, cosi' le ciocche scorrono dritte all'indietro
+        a, b = math.radians(ps), math.radians(ph); return surf(math.degrees(math.asin(math.cos(a) * math.sin(b))), math.degrees(math.atan2(math.sin(a), math.cos(a) * math.cos(b))), off)
+    alto = lambda ps: 0.108 - 0.000036 * (ps - 5) ** 2
+    for k in range(14):      # l'onda, strato di sotto: radici affondate nella fronte, piena e liscia
+        ps = -40 + 6.1 * k; H = alto(ps) * 0.86; e = (0, 1.8, 0.8)[k % 3]
+        S.append(sweep('l', [so(ps, 43 + e, -0.016), so(ps, 50 + e, 0.022), so(ps, 58, H * 0.72), so(ps + 3, 71, H), so(ps + 7, 88, H * 0.96), so(ps + 10, 107, H * 0.78), so(ps + 11, 126, H * 0.48), so(ps + 11, 144, 0.018)], lambda t: 0.0235 * (1 - 0.5 * smooth((t - 0.72) / 0.28)), None, 1.25, out))
+    for k in range(12):      # strato di sopra: ciocche piu' fini che ondeggiano verso la sua sinistra e finiscono a lunghezze diverse
+        ps = -36 + 6.3 * k; H = alto(ps) + 0.006 * (k % 2); q = k % 3; f = (128, 112, 142)[q]
+        S.append(sweep('l', [so(ps - 1, 52 + 2 * q, 0.020), so(ps - 2, 60 + q, H * 0.80), so(ps + 2, 72, H * 1.05), so(ps + 9, 88, H * 1.06), so(ps + 12, (88 + f) / 2, H * 0.90), so(ps + 15 + q, f, 0.030 if q == 2 else H * 0.52)], lambda t: 0.0165 * (0.72 + 0.36 * math.sin(math.pi * min(1, 0.10 + t))) * (1 - 0.72 * smooth((t - 0.70) / 0.30)), None, 1.15, out))
     finish(S, 0.005, 2)
 elif HAIR == 'ciuffo':
     S = [cap(hl(MHL), 0.035)]
@@ -143,7 +162,7 @@ else:                       # lunghi, con riga centrale e punte arricciate
     finish(S, 0.006, 3, not elf)
 
 if WHO == 'lei':            # cerchietto con la cresta da calopsita e orecchini
-    sweep('cerchietto', [surf(la, lo, 0.074) for la, lo in ((4, 88), (30, 86), (58, 80), (82, 60), (82, -60), (58, -80), (30, -86), (4, -88))], 0.013, yellow, 1.7, out)
+    sweep('cerchietto', [surf(la, s * lo, off) for s, giro in ((1, 1), (-1, -1)) for la, lo, off in ((12, 88, 0.030), (24, 87, 0.078), (40, 84, 0.091), (60, 79, 0.091), (82, 60, 0.090))[::giro]], 0.013, yellow, 1.7, out)
     top = surf(86, 0, 0.07); fm = mat('cresta', '#ffffff', 0.28, 0.8, vc=True); ya, yb = hexc('#ffd21a'), hexc('#ff8a14')
     for i in range(5):
         d = (i - 2); f = abs(d) / 2; H = 0.23 - 0.07 * f

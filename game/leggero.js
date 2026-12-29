@@ -23,10 +23,22 @@ function griglia(V, I, cella, conUv) {
 }
 const legge = (A, n) => { const o = new Float32Array(A.count * n), G = ['getX', 'getY', 'getZ', 'getW']; for (let i = 0; i < A.count; i++) for (let j = 0; j < n; j++) o[i * n + j] = A[G[j]](i); return o; };
 const indici = g => g.index ? g.index.array : Uint32Array.from({ length: g.attributes.position.count }, (_, i) => i);
-// the same mesh with fewer triangles: same materials, colours, pictures and bones
-export function semplifica(g, cella, conUv = true, resta = 0.8) {
+// the letters of a number plate, a badge: flat little pieces on their own, thinner than the grid, that would fall to bits. Finds them: one mark for each triangle
+function scritte(p, I, passo, largo) {
+  const n = p.length / 3, W = new Int32Array(n), M = new Map(), q = v => Math.round(v / passo) + 65536; for (let i = 0; i < n; i++) { const k = q(p[i * 3]) * 17179869184 + q(p[i * 3 + 1]) * 131072 + q(p[i * 3 + 2]); let w = M.get(k); if (w === undefined) M.set(k, w = M.size); W[i] = w; } // same place, same point
+  const U = Int32Array.from({ length: M.size }, (_, i) => i), capo = i => { while (U[i] !== i) i = U[i] = U[U[i]]; return i; }; for (let t = 0; t < I.length; t += 3) { const a = capo(W[I[t]]); U[capo(W[I[t + 1]])] = a; U[capo(W[I[t + 2]])] = a; }
+  const B = new Map(); for (let t = 0; t < I.length; t++) { const r = capo(W[I[t]]), i = I[t] * 3; let b = B.get(r); if (!b) B.set(r, b = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]); for (let j = 0; j < 3; j++) { const v = p[i + j]; if (v < b[j]) b[j] = v; if (v > b[j + 3]) b[j + 3] = v; } }
+  const S = new Set(); for (const [r, b] of B) { const d = [b[3] - b[0], b[4] - b[1], b[5] - b[2]].sort((x, y) => x - y); if (d[2] < largo && d[0] < largo / 8) S.add(r); } if (!S.size) return null; const m = new Uint8Array(I.length / 3); for (let t = 0; t < m.length; t++) m[t] = S.has(capo(W[I[t * 3]])) ? 1 : 0; return m; }
+const PASSI = { p: 3, n: 3, c: 3, uv: 2, x: 3, si: 4, sw: 4 }, NOMI = { position: 'p', normal: 'n', color: 'c', uv: 'uv', aRMC: 'x', skinIndex: 'si', skinWeight: 'sw' };
+// some triangles with their points only
+function estrai(V, I) { const n = V.p.length / 3, nu = new Int32Array(n).fill(-1), J = new Uint32Array(I.length); let m = 0; for (let i = 0; i < I.length; i++) { if (nu[I[i]] < 0) nu[I[i]] = m++; J[i] = nu[I[i]]; } const O = {}; for (const k in PASSI) { if (!V[k]) continue; const z = PASSI[k], a = O[k] = new Float32Array(m * z); for (let i = 0; i < n; i++) if (nu[i] >= 0) for (let j = 0; j < z; j++) a[nu[i] * z + j] = V[k][i * z + j]; } return [O, J]; }
+function unisciA(o, V, I) { const m = o.attributes.position.count, n = m + V.p.length / 3; for (const k in o.attributes) { const a = o.attributes[k], b = V[NOMI[k]], q = new a.array.constructor(n * a.itemSize), f = a.normalized ? 255 : 1; q.set(a.array); for (let i = 0; i < b.length; i++) q[m * a.itemSize + i] = f > 1 ? Math.round(b[i] * f) : b[i]; o.setAttribute(k, new THREE.BufferAttribute(q, a.itemSize, a.normalized)); }
+  const A = o.index.array, J = new (n > 65535 ? Uint32Array : Uint16Array)(A.length + I.length); J.set(A); for (let i = 0; i < I.length; i++) J[A.length + i] = I[i] + m; o.setIndex(new THREE.BufferAttribute(J, 1)); o.computeBoundingSphere(); return o; }
+// the same mesh with fewer triangles: same materials, colours, pictures and bones; salva: how big a letter can be (0: there are none)
+export function semplifica(g, cella, conUv = true, resta = 0.8, salva = 0) {
   const A = g.attributes; if (!A.position || !A.normal || g.morphAttributes.position) return g; const I = indici(g); if (I.length < 900) return g;
-  const o = griglia({ p: legge(A.position, 3), n: legge(A.normal, 3), c: A.color && legge(A.color, 3), uv: A.uv && legge(A.uv, 2), x: A.aRMC && legge(A.aRMC, 3), si: A.skinIndex && legge(A.skinIndex, 4), sw: A.skinWeight && legge(A.skinWeight, 4) }, I, cella, conUv);
+  const V = { p: legge(A.position, 3), n: legge(A.normal, 3), c: A.color && legge(A.color, 3), uv: A.uv && legge(A.uv, 2), x: A.aRMC && legge(A.aRMC, 3), si: A.skinIndex && legge(A.skinIndex, 4), sw: A.skinWeight && legge(A.skinWeight, 4) }, segni = salva ? scritte(V.p, I, cella / 60, salva) : null; let o;
+  if (segni) { const J = [[], []]; for (let t = 0; t < segni.length; t++) J[segni[t]].push(I[t * 3], I[t * 3 + 1], I[t * 3 + 2]); o = griglia(...estrai(V, J[0]), cella, conUv); for (const k in o.attributes) if (!V[NOMI[k]]) return g; unisciA(o, ...estrai(V, J[1])); } else o = griglia(V, I, cella, conUv);
   if (o.index.count > I.length * resta) return g; for (const k in A) if (!o.attributes[k]) return g; return o; // an attribute it does not know: better leave it alone
 }
 // a picture as one colour

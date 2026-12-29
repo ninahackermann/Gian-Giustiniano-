@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { scene, C, rng, sstep, lerp, isMobile, GFX } from './core.js';
+import { scene, camera, C, rng, sstep, lerp, isMobile, GFX } from './core.js';
 import { canvasTex, Builder, mat4 } from './world.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { wearModel, hairTones, tintHair, SHOULDER } from './personaggi.js';
@@ -545,9 +545,9 @@ export const petalTex = canvasTex(64, 64, g => { g.fillStyle = '#fff'; g.beginPa
 // particle density: every burst and trail is thinned evenly (an accumulator, so small bursts keep their shape) and the
 // pool is capped, so the screen never fills with confetti; each kept particle is a touch bigger to keep the effect readable
 // (halved for a calmer picture; the previous values were PART_K 0.38 / 0.5 and PART_MAX 90 / 140)
-const PART_K = (isMobile ? 0.12 : 0.2) * (GFX === 'hd' ? 1.4 : GFX === 'risparmio' ? 0.5 : 1), PART_MAX = Math.round((isMobile ? 22 : 46) * (GFX === 'hd' ? 1.4 : GFX === 'risparmio' ? 0.5 : 1)); let partAcc = 0;
+const PART_K = (isMobile ? 0.12 : 0.2) * (GFX === 'hd' ? 1.4 : GFX === 'risparmio' ? 0.5 : 1), PART_MAX = Math.round((isMobile ? 15 : 32) * (GFX === 'hd' ? 1.4 : GFX === 'risparmio' ? 0.5 : 1)); let partAcc = 0, vive = 0; // vive: how many there are now
 export function emit(pos, vel, color, size, life, additive = true, grav = 9.8, star = false) {
-  partAcc += PART_K; if (partAcc < 1) return; partAcc -= 1;
+  partAcc += PART_K * (vive > PART_MAX * 0.5 ? 0.35 : 1); if (partAcc < 1) return; partAcc -= 1; vive++; // when there are many already, only one new one in three
   size *= 1.12; life *= 0.85;
   let s = parts.find(p => !p.visible);
   if (!s) { if (parts.length >= PART_MAX) return; s = new THREE.Sprite(new THREE.SpriteMaterial({ map: dotTex, transparent: true, depthWrite: false, toneMapped: false })); scene.add(s); parts.push(s); }
@@ -555,8 +555,10 @@ export function emit(pos, vel, color, size, life, additive = true, grav = 9.8, s
   s.material.map = star === 'fumo' ? fumoTex : star === 'petal' ? petalTex : star ? starTex : dotTex; s.material.rotation = Math.random() * 6;
   s.position.copy(pos); s.userData = { v: vel.clone(), life, max: life, size, grav, fumo: star === 'fumo', y0: pos.y, spin: star === 'fumo' ? (Math.random() - 0.5) * 1.2 : star ? (Math.random() - 0.5) * 8 : 0 }; s.scale.setScalar(size);
 }
-export function updateParts(dt) {
-  for (const s of parts) { if (!s.visible) continue; const u = s.userData; u.life -= dt; if (u.life <= 0) { s.visible = false; continue; } u.v.y -= u.grav * dt; s.position.addScaledVector(u.v, dt); const k = u.life / u.max; if (u.fumo) { const z = u.size * (0.55 + 1.7 * Math.sqrt(1 - k)); s.scale.setScalar(z); s.material.opacity = 0.62 * k * Math.min(1, (1 - k) * 7); s.material.rotation += u.spin * dt; s.position.y = Math.max(s.position.y, u.y0 + z * 0.36); u.v.multiplyScalar(1 - 1.6 * dt); continue; } s.material.opacity = k; s.material.rotation += u.spin * dt; s.scale.setScalar(u.size * (u.spin ? Math.sin(Math.PI * k) * 1.2 + 0.2 : 0.6 + 0.8 * (1 - k))); }
+// one that comes close to the lens melts away, and none is ever bigger than a small part of the screen
+const presso = s => { const d = s.position.distanceTo(camera.position); s.material.opacity *= sstep(4, 7.5, d); s.scale.setScalar(Math.min(s.scale.x, d * 0.075)); };
+export function updateParts(dt) { vive = 0;
+  for (const s of parts) { if (!s.visible) continue; vive++; const u = s.userData; u.life -= dt; if (u.life <= 0) { s.visible = false; continue; } u.v.y -= u.grav * dt; s.position.addScaledVector(u.v, dt); const k = u.life / u.max; if (u.fumo) { const z = u.size * (0.55 + 1.7 * Math.sqrt(1 - k)); s.scale.setScalar(z); s.material.opacity = 0.62 * k * Math.min(1, (1 - k) * 7); s.material.rotation += u.spin * dt; s.position.y = Math.max(s.position.y, u.y0 + z * 0.36); u.v.multiplyScalar(1 - 1.6 * dt); s.material.opacity *= sstep(3, 6, s.position.distanceTo(camera.position)); continue; } s.material.opacity = k; s.material.rotation += u.spin * dt; s.scale.setScalar(u.size * (u.spin ? Math.sin(Math.PI * k) * 1.2 + 0.2 : 0.6 + 0.8 * (1 - k))); presso(s); }
 }
 
 // ======================= ITEMS =======================

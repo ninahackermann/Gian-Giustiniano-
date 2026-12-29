@@ -24,8 +24,8 @@ export const xpNeed = l => 4000 + 3000 * (l - 1);
 const fmtN = n => Math.round(n).toLocaleString('it-IT');
 
 // ---------- points ----------
-const PTS = { vortex: 150, millet: 20, drift1: 120, drift2: 220, drift3: 380, rocket1: 150, rocket2: 250, rocket3: 450, trick: 180, jump: 120, glide: 250, bounce: 150, hit: 300, bump: 200, coco: 250, box: 60, overtake: 150, monument: 120, gold: 600, frenzy: 300, dodge: 200, coin: 100, magic: 800 };
-const NAMES = { vortex: 'Vortice', drift1: 'Mini-turbo', drift2: 'Super turbo', drift3: 'Ultra turbo', rocket1: 'Partenza', rocket2: 'Super partenza', rocket3: 'Partenza perfetta', trick: 'Acrobazia', jump: 'Salto', glide: 'Planata', bounce: 'Rimbalzo', hit: 'Colpita!', bump: 'Sportellata', coco: 'Cocco!', overtake: 'Sorpasso', monument: 'Turista', gold: "Piuma d'oro!", frenzy: 'Frenesia', dodge: 'Schivata', coin: 'Anello', magic: 'Uovo magico!' };
+const PTS = { vortex: 150, millet: 20, drift1: 120, drift2: 220, drift3: 380, rocket1: 150, rocket2: 250, rocket3: 450, trick: 180, jump: 120, glide: 250, bounce: 150, hit: 300, bump: 200, coco: 250, box: 60, overtake: 150, monument: 120, gold: 600, frenzy: 300, dodge: 200, coin: 100, magic: 800, cerchio: 100, assolo: 500 };
+const NAMES = { vortex: 'Vortice', drift1: 'Mini-turbo', drift2: 'Super turbo', drift3: 'Ultra turbo', rocket1: 'Partenza', rocket2: 'Super partenza', rocket3: 'Partenza perfetta', trick: 'Acrobazia', jump: 'Salto', glide: 'Planata', bounce: 'Rimbalzo', hit: 'Colpita!', bump: 'Sportellata', coco: 'Cocco!', overtake: 'Sorpasso', monument: 'Turista', gold: "Piuma d'oro!", frenzy: 'Frenesia', dodge: 'Schivata', coin: 'Anello', magic: 'Uovo magico!', cerchio: 'Cerchio', assolo: 'Assolo perfetto!' };
 
 // ---------- challenges ----------
 // each template: what is counted in the race (k), how the target grows with route length (f) and tier (t)

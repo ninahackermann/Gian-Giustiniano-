@@ -1,13 +1,13 @@
 import * as THREE from 'three';
 import { pappagalliTick } from './pappagalli.js'; import { saliciTick } from './salici.js';
-import { CUORE, vuoto, forma, incroci, ROAD_HW, isMobile, $, lerp, clamp, sstep, renderer, scene, camera, DS, pathAt, worldAt, project, roadY, heightAt, groundAt, chasmK, chasmChunk, CHASM, seaDip, THEME, setTheme, bordo, fossoK, sulPonte, MARE, inTunnel, inStairs, rotta, setRotta, ROMA_L, GFX, isStrada, setPad, GIRO, TOUR, tourI as tourSeg, useTheme, trackNow, eraDi, ERE_S, LAB } from './core.js';
+import { CUORE, vuoto, forma, incroci, ROAD_HW, isMobile, $, lerp, clamp, sstep, renderer, scene, camera, DS, pathAt, worldAt, project, roadY, heightAt, groundAt, chasmK, chasmChunk, CHASM, seaDip, THEME, setTheme, bordo, fossoK, sulPonte, MARE, inTunnel, inStairs, rotta, setRotta, ROMA_L, GFX, isStrada, setPad, GIRO, TOUR, tourI as tourSeg, useTheme, trackNow, eraDi, ERE_S, LAB, CHITARRA } from './core.js';
 import { peakAt, ahead, aheadTick } from './paesaggi.js'; import { uovoG, uovoM, luceNido } from './calopsite.js';
 import { lavaR } from './strade.js'; import { lavaTick, lavaVia, pozze } from './lava.js'; import { cuoreQui, cuoreLoad, cuorePosa, cuoreVia, cuoreTick, cuoreAmbiente, cuoreSfondo } from './cuore.js'; import { jazzLoad, jazzPronto } from './jazz.js'; import { vulcaniScoppio } from './vulcani.js'; import { bangLoad, bangPronto, bangPrepara, bangParte, bangTick, bangFine, bangDisegna, bangSalta } from './bigbang.js';
 import { mongoLoad, mongoPronta, mongoPosa, mongoVia, mongoTick } from './mongolfiere.js'; import { cade, dona, stellineTick, stellineVia, stellineSpegni, stellineProva, VALE } from './stelline.js'; import { bandaLoad, bandaPronta, bandaPosa, bandaVia, bandaTick } from './banda.js'; import { sognoLoad, sognoPronto, sognoPosa, sognoVia, sognoTick } from './sogno.js'; import { parataLoad, parataPronta, parataPosa, parataVia, parataTick, varco } from './parata.js'; import { vitaLoad, vitaPronto, vitaPosa, vitaVia, vitaTick, largo } from './vita.js'; import { balloLoad, balloPronto, balloPosa, balloVia, balloTick } from './ballo.js';
 import { isolaLoad, isolaReady, isolaGoal } from './isola.js';
 import { acquaTick } from './acqua.js';
 import { setTourS, depthTick, chunks, CH, buildChunk, buildChunkSteps, boats, foamMat, water, floor, sky, clouds, sun, sunDir, waterU, swayU, applyTime, applyTimeK, setNotte, setCuore, TIMES, farHills, applyTheme, floorY } from './world.js';
-import { createMusic } from './music.js';
+import { createMusic } from './music.js'; import { createStrumenti, gradino } from './strumenti.js';
 import { trampolino, inVolo, salti, LUNGHI } from './salto.js';
 import { planataLoad, planataPronta, planataEntra, planataEsce, planataOn, planataTick, correntiVia, quota } from './planata.js'; import { valle, posaValle, deltaplano } from './volo.js'; import { aereiLoad, aereiPronti, arcipelago, aereiEntra, aereiEsce, aereiTick, posaIsole, aeroplano, urto, corsia } from './aerei.js';
 import { romaLayout, romaLoad, romaReady, romaIntorno } from './roma.js';
@@ -22,7 +22,7 @@ const showErr = m => { const e = $('err'); e.style.display = 'block'; e.textCont
 addEventListener('error', e => showErr(e.message));
 
 // ---------- audio ----------
-let AC = null, eng = null, soundOn = localStorage.getItem('pulli_snd') !== '0', music = null, silentEl = null;
+let AC = null, eng = null, soundOn = localStorage.getItem('pulli_snd') !== '0', music = null, strum = null, musV = 1, silentEl = null;
 // Impostazioni: music and sound effects can be switched off on their own
 let musicOn = localStorage.getItem('pulli_mus') !== '0', sfxOn = localStorage.getItem('pulli_sfx') !== '0';
 // iPhone: Web Audio is muted by the silent switch unless the page also plays a media element,
@@ -57,7 +57,7 @@ function initAudio() {
     const ws = AC.createBufferSource(); ws.buffer = wb; ws.loop = true; const bp = AC.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2400; bp.Q.value = 8; const sg = AC.createGain(); sg.gain.value = 0; ws.connect(bp); bp.connect(sg); sg.connect(fx); ws.start();
     eng = { bp, o1, o2, lp, master, sg, uwLP, fx, mus, wb }; master.gain.value = soundOn ? 0.5 : 0;
     const sfx = AC.createGain(); sfx.gain.value = 1; sfx.connect(master); eng.sfx = sfx;
-    music = createMusic(AC, mus);
+    music = createMusic(AC, mus); strum = createStrumenti(AC, fx);
   } catch (e) { AC = null; }
 }
 function beep(f0, f1, dur, vol = 0.06, type = 'sine') {
@@ -89,7 +89,7 @@ function renderSettings() {
   $('setMus').classList.toggle('sel', musicOn); $('setMus').textContent = 'Musica · ' + (musicOn ? 'sì' : 'no');
   $('setSfx').classList.toggle('sel', sfxOn); $('setSfx').textContent = 'Effetti · ' + (sfxOn ? 'sì' : 'no'); }
 for (const b of document.querySelectorAll('#setGfx button')) b.onclick = () => { if (b.dataset.v === GFX) return; localStorage.setItem('pulli_gfx', b.dataset.v); localStorage.setItem('pulli_back', 'settings'); location.reload(); }; // the new graphics need a restart
-$('setMus').onclick = () => { musicOn = !musicOn; localStorage.setItem('pulli_mus', musicOn ? '1' : '0'); if (eng) eng.mus.gain.value = musicOn ? 1 : 0; renderSettings(); };
+$('setMus').onclick = () => { musicOn = !musicOn; localStorage.setItem('pulli_mus', musicOn ? '1' : '0'); if (eng) { eng.mus.gain.cancelScheduledValues(AC.currentTime); eng.mus.gain.value = musicOn ? musV : 0; } renderSettings(); };
 $('setSfx').onclick = () => { sfxOn = !sfxOn; localStorage.setItem('pulli_sfx', sfxOn ? '1' : '0'); if (eng) eng.fx.gain.value = sfxOn ? 1 : 0; renderSettings(); };
 addEventListener('keydown', e => {
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
@@ -627,11 +627,24 @@ const SOGNO = { battito: PARATA.battito, px: () => innerHeight * renderer.getPix
   stella(da) { const q = st.s + Math.max(20, st.v) * 2.25, h = st.glide ? st.hopY - 0.7 : 0; for (const [, g] of chunks) for (const it of g.userData.items || []) if (it.kind === 'ramp' && q > it.s - 5 && q < it.s + it.L + 30 || it.kind === 'fila' && Math.abs(q - it.s) < 9) return; cade(scene, da, q, 5.2 * Math.sin(q / 46), 0, 0.95, h > 2 ? h : 0); } };
 // a star is worth three ears of millet; one after the other they play a scale
 let scia = 0, sciaT = -9;
-function prendiStella(p) { st.stelle++; st.seeds += VALE; for (let i = 0; i < VALE; i++) meta.ev('millet'); const n = $('seedN'), d = n.parentNode; n.textContent = st.seeds; renderStars(); d.classList.remove('bump'); void d.offsetWidth; d.classList.add('bump'); const e = document.createElement('b'); e.className = 'piu'; e.textContent = '+' + VALE; d.append(e); setTimeout(() => e.remove(), 800);
+function spighe(k) { st.seeds += k; for (let i = 0; i < k; i++) meta.ev('millet'); const n = $('seedN'), d = n.parentNode; n.textContent = st.seeds; renderStars(); d.classList.remove('bump'); void d.offsetWidth; d.classList.add('bump'); const e = document.createElement('b'); e.className = 'piu'; e.textContent = '+' + k; d.append(e); setTimeout(() => e.remove(), 800); } // many at once, with the little number next to the counter
+function prendiStella(p) { st.stelle++; spighe(VALE);
   scia = T - sciaT < 1.7 ? scia + 1 : 0; sciaT = T; const f = 784 * 2 ** ([0, 2, 4, 7, 9, 12, 14, 16][Math.min(7, scia)] / 12); beep(f, f, 0.2, 0.055, 'triangle'); setTimeout(() => beep(f * 1.5, f * 1.5, 0.34, 0.04, 'sine'), 70); if (navigator.vibrate) navigator.vibrate(12);
   for (let i = 0; i < 10; i++) { const a = i / 10 * 6.28; emit(p, new THREE.Vector3(Math.cos(a) * 3.6, 2 + Math.random() * 2.5, Math.sin(a) * 3.6).addScaledVector(fwd, st.v * 0.55), i % 3 ? 0xffd84a : 0xffffff, 0.6, 0.6, true, 3, true); } }
-// winged signs, the piano road, the trumpets (banda.js)
-const BANDA = { tasto(f) { beep(f, f, 0.42, 0.085, 'triangle'); beep(f * 2, f * 2, 0.22, 0.030, 'sine'); beep(f * 3.01, f * 3, 0.07, 0.016, 'sine'); },
+// the winged sign, the trumpets with their hoops, the piano road (banda.js) and its soloists (orchestra.js)
+const BANDA = { battito: PARATA.battito,
+  // through a hoop: points, three ears of millet and a note of a fanfare that climbs; whoever takes them all has played the whole solo
+  cerchio(p, n, tutti) { spighe(VALE); meta.ev('cerchio'); const f = 392 * 2 ** ([0, 4, 7, 12, 14, 16, 19, 24][Math.min(7, n - 1)] / 12); beep(f * 0.985, f, 0.26, 0.050, 'sawtooth'); beep(f * 2, f * 2, 0.34, 0.040, 'triangle'); if (navigator.vibrate) navigator.vibrate(12);
+    for (let i = 0; i < 12; i++) { const a = i / 12 * 6.28, r = Math.cos(a); emit(new THREE.Vector3(p.x + r * 3 * Math.cos(car.rotation.y), p.y + Math.sin(a) * 3, p.z - r * 3 * Math.sin(car.rotation.y)), new THREE.Vector3(r * 3, Math.sin(a) * 3 + 1, r * 3).addScaledVector(fwd, st.v * 0.7), i % 3 ? 0xffd84a : 0xffffff, 0.55, 0.55, true, 3, true); }
+    if (tutti) { setTimeout(() => { spighe(10); meta.ev('assolo'); flash('Assolo perfetto! +10', '#ffd45a'); for (const [k, f] of [[0, 784], [0, 988], [0, 1175], [130, 1047], [130, 1319], [130, 1568]]) setTimeout(() => beep(f, f, k ? 0.55 : 0.12, 0.045, 'sawtooth'), k); }, 160); } },
+  tic(k, v) { beep(k ? 1900 : 2500, k ? 1500 : 2100, 0.03, 0.05 * v, 'square'); beep(k ? 700 : 900, 500, 0.05, 0.04 * v, 'sine'); },
+  piatti() { for (const [t, f] of [[0, 210], [70, 170], [140, 130]]) setTimeout(() => beep(f, f * 0.6, 0.12, 0.09, 'triangle'), t); setTimeout(() => { soffio(0.16, 1.1, 9000, 3200); beep(5200, 3900, 0.6, 0.012, 'square'); }, 210); },
+  dum() { const ac = BANDA.accordo(); [0, 0.13, 0.26, 0.40].forEach((t, k) => BANDA.basso(gradino(k, 31, ac), 1, t)); },
+  // the real instruments (strumenti.js): note, how loud, in how many seconds, for how long. Until they are ready a plain beep takes their place
+  accordo: () => music && music.accordo() || [5, 9, 0, 2],
+  suona(id, m, v = 0.8, tra = 0, dura = 0) { if (!soundOn || !sfxOn || strum && strum.nota(id, m, v, tra, dura)) return; const f = 440 * 2 ** ((m - 69) / 12); beep(f, f, 0.35, 0.05 * v, 'triangle'); },
+  piano: (...a) => BANDA.suona('piano', ...a), chitarra: (...a) => BANDA.suona('chitarra', ...a), basso: (...a) => BANDA.suona('basso', ...a),
+  abbassa(k) { if (k === musV || !eng) return; musV = k; eng.mus.gain.cancelScheduledValues(AC.currentTime); eng.mus.gain.setTargetAtTime(musicOn ? k : 0, AC.currentTime, k < 1 ? 0.10 : 0.5); },
   squillo(k) { if (k) { st.boost = Math.max(st.boost, 1.3); st.v = Math.max(st.v, 44); boostKick = 1; flash('Fiato alle trombe!', '#ffd45a'); if (navigator.vibrate) navigator.vibrate(20); return; } for (const [k, f] of [[0, 392], [0, 494], [0, 587], [110, 523], [110, 659], [110, 784]]) setTimeout(() => beep(f * 0.985, f, k ? 0.42 : 0.10, 0.045, 'sawtooth'), k); },
   insegna() { beep(300, 900, 0.35, 0.035, 'sine'); beep(700, 1500, 0.25, 0.025, 'triangle'); } };
 const nottePosa = n => { if (n === notteV || n > 0 && Math.abs(n - notteV) < 0.012) return; notteV = n; setNotte(n); applyTimeK(dayK); dayKShown = dayK; };
@@ -672,7 +685,7 @@ function mongoCura(dt) { if (THEME !== 'deserto' || GIRO) { if (mongoOn) { mongo
 let cuoreOn = false, cuV = 0, cuD = 0; const cuCambia = (a, b) => a !== b && (Math.abs(a - b) > 0.012 || a === 0 || a === 1);
 function cuoreCura(dt) { if (!cuoreQui()) { if (cuoreOn) { cuoreVia(scene); cuoreOn = false; } if (cuV || cuD) { cuV = cuD = 0; setCuore(0, 0, null); } return; } if (!cuoreOn) cuoreOn = cuorePosa(scene);
   const q = cuoreTick(dt, st.s, camera.position, innerHeight * renderer.getPixelRatio()); if (q && (cuCambia(q.vicino, cuV) || cuCambia(q.dentro, cuD))) { cuV = q.vicino; cuD = q.dentro; setCuore(cuV, cuD, cuoreAmbiente()); applyTimeK(dayK); dayKShown = dayK; } }
-function parataCura(dt) { const F = THEME === 'jazz' && !GIRO && forma() && forma().parata; if (!F) { if (parataOn) { parataVia(scene); parataOn = false; } if (balloOn) { balloVia(scene); balloOn = false; } if (sognoOn) { sognoVia(scene); sognoOn = false; } if (bandaOn) { bandaVia(scene); bandaOn = false; } if (notteV) { notteV = 0; setNotte(0); } return; } if (!balloOn && balloPronto()) balloOn = balloPosa(scene); if (balloOn) balloTick(dt, st, phase === 'race', beep); if (!parataOn && parataPronta()) parataOn = parataPosa(scene, F[0], F[1]); if (parataOn) parataTick(dt, st, bots, phase === 'race', PARATA); if (!sognoOn && sognoPronto()) sognoOn = sognoPosa(scene); if (!bandaOn && bandaPronta()) bandaOn = bandaPosa(scene); if (bandaOn) bandaTick(dt, st, bots, camera, phase === 'race', BANDA); if (sognoOn) nottePosa(sognoTick(dt, st, camera, phase === 'race', SOGNO)); }
+function parataCura(dt) { const F = THEME === 'jazz' && !GIRO && forma() && forma().parata; if (!F) { if (parataOn) { parataVia(scene); parataOn = false; } if (balloOn) { balloVia(scene); balloOn = false; } if (sognoOn) { sognoVia(scene); sognoOn = false; } if (bandaOn) { bandaVia(scene); bandaOn = false; BANDA.abbassa(1); } if (notteV) { notteV = 0; setNotte(0); } return; } if (!balloOn && balloPronto()) balloOn = balloPosa(scene); if (balloOn) balloTick(dt, st, phase === 'race', beep); if (!parataOn && parataPronta()) parataOn = parataPosa(scene, F[0], F[1]); if (parataOn) parataTick(dt, st, bots, phase === 'race', PARATA); if (!sognoOn && sognoPronto()) sognoOn = sognoPosa(scene); if (!bandaOn && bandaPronta()) bandaOn = bandaPosa(scene); if (bandaOn) { if (strum) strum.prepara(); bandaTick(dt, st, bots, camera, phase === 'race', BANDA); } if (sognoOn) nottePosa(sognoTick(dt, st, camera, phase === 'race', SOGNO)); }
 function stelleCura(dt) { stellineTick(dt, phase === 'race' ? { s: st.s, u: st.u, p: carW, tira: magnetT > 0 || frenzyT > 0 ? 13 : ibiscoT > 0 ? 8 : 0, presa: prendiStella } : null); }
 function updateBot(b, dt) {
   if (!b.on) return;
@@ -1502,7 +1515,9 @@ function frame(now) {
     const pin = clamp(tp.pitch + (keys.ArrowDown || keys.KeyS ? 1 : 0) - (keys.ArrowUp || keys.KeyW ? 1 : 0), -1, 1); // like a glider's control bar: finger (or arrow) down = nose up and climb, up = dive
     st.glidePitch = lerp(st.glidePitch || 0, pin, 1 - Math.exp(-dt * (RT ? RT.aereo ? 15 : 9 : 6)));
     let tv0 = st.glidePitch > 0 ? -1.4 + st.glidePitch * 7 * sstep(14, 9, st.hopY) : -1.4 + st.glidePitch * 8;
-    if (st.termica > 0 && !RT) tv0 += 9 * sstep(15, 10, st.hopY); // rising air
+    const ch = THEME === 'jazz' && !GIRO && !RT ? st.s - CHITARRA.s : -999; // on the way to the giant guitar the air lifts the kart, so that the whole of it is seen from above; then the flight ends on its neck
+    if ((st.termica > 0 || ch > -140 && ch < -52) && !RT) tv0 += 9 * sstep(15, 10, st.hopY); // rising air
+    if (ch > -40 && ch < CHITARRA.l) tv0 = Math.min(tv0, -7.6 * sstep(-40, -20, ch));
     if (forma() && !st.fly && !RT) tv0 = lerp(tv0, -6.5, sstep(310, 370, st.s - (st.gs ?? st.s))); // on the long descents too a flight ends in good time: what comes next (jumps, boxes) is not flown over
     if (cuoreQui() && !st.fly && st.s > CUORE.a) tv0 = -7.5;
     // flare: close to the ground, finger up keeps the glider floating about one second more
@@ -1710,6 +1725,7 @@ function frame(now) {
     const sale = salita * (1 - glideCam); // on a climb the view leans back with the road, on the way down it leans forward and the valley opens below
     camTarget.copy(carW).addScaledVector(cf, -dist).addScaledVector(cl, -look * 1.4).add(tv.set(0, 2.35 + glideCam * ((voloOn ? 1.5 : 3.2) - 2.5 * notteV) - sale * dist * 0.62, 0));
     lookTarget.copy(carW).addScaledVector(cf, 3).add(tv.set(0, 1.15 + sale * 2.7 + (voloOn ? glideCam * 1.15 : 0), 0)); stiff = 9;
+    if (THEME === 'jazz' && !GIRO && !voloOn) { const c = st.s - CHITARRA.s, k = glideCam * sstep(-105, -62, c) * sstep(52, 12, c); if (k > 0) { camTarget.addScaledVector(cf, -3 * k).add(tv.set(0, 5.6 * k, 0)); lookTarget.addScaledVector(cf, 13 * k).add(tv.set(0, -3.4 * k, 0)); } } // gliding towards the giant guitar the view rises and looks down, to show the whole of it
   } else if (camMode === 1) { loc(-0.3 + Math.sin(T * 0.3) * 0.6, 1.65, 4.4, camTarget); loc(0, 1.35, -0.4, lookTarget); }
   else if (camMode === 2) { loc(-4.2, 1.5, 2 + Math.sin(T * 0.25) * 2, camTarget); loc(2, 1.1, -0.5, lookTarget); stiff = 5; }
   else { camTarget.copy(birds[0].position).addScaledVector(fwd, -1.6).add(tv.set(0, 0.5, 0)); loc(0, 1.0, 0, lookTarget); stiff = 3; }

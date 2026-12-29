@@ -69,6 +69,7 @@ function makeMelody(song) {
 }
 
 const DISCHI = { jazz: () => import('./suoni/jazz.js') };
+import { accordoDi } from './strumenti.js';
 export function createMusic(AC, out) {
   const bus = AC.createGain(); bus.gain.value = 0.0; bus.connect(out);
   const comp = AC.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 4; comp.connect(bus);
@@ -182,6 +183,8 @@ export function createMusic(AC, out) {
     prepara(theme) { if (DISCHI[theme]) apri(theme).catch(() => { }); },
     // where the band is, in beats: the dancers follow it
     battito() { if (!nastro || AC.state !== 'running') return null; return nastro.b0 + (AC.currentTime - nastro.t0) * rate * nastro.bpm / 60; },
+    // the notes of the chord that is being played now (0 = C ... 11 = B): whoever plays along is always in tune
+    accordo() { const b = nastro && io.battito(); if (b != null && nastro) return accordoDi(b + 0.2); return song && song.prog ? song.prog[Math.floor(Math.max(0, step - 1) / 16) % 4].map(c => (((song.root + c) % 12) + 12) % 12) : null; },
     play(name, theme) {
       if (name === 'race' && DISCHI[theme]) { if (song !== DISCHI[theme]) { togli(); suona(theme); } return; }
       if (name === 'race') { const L = THEMES[theme] || RACE; name = L[Math.random() * L.length | 0]; }

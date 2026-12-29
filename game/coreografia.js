@@ -1,10 +1,10 @@
 // The steps of the Jazz course (nothing is drawn here: sogno.js puts them on the dancers).
 // A pose is: arms (forward, sideways), forearms, thighs (forward, sideways), knees; jump, step to the side, leaning (side, front), swing of the
 // skirt, forward, up; gira = turn. Everything is counted in beats of the music.
-//   numero()  the number on the flying terrace: they come in from the sides, tap together, one shows off while the other claps, then hand in hand:
+//   numero()  the tap number, danced in the air: they come in from the sides, tap together, one shows off while the other claps, then hand in hand:
 //             the rock step, she turns under his arm, they change places, the lift, the casqué, and they wave goodbye
-//   cielo()   the five couples among the stars, all together: a merry-go-round around the moon, everybody lifts at the same moment, hand in hand
-//             in a V across the sky, and at last around the hang glider
+//   cielo()   the three couples among the stars, all together: a slow merry-go-round, everybody lifts at the same moment, hand in hand in a V
+//             across the sky, and high above the hang glider
 import { clamp, lerp } from './core.js';
 
 export const VOCI = ['bsx', 'bsz', 'bdx', 'bdz', 'as', 'ad', 'csx', 'csz', 'cdx', 'cdz', 'ks', 'kd', 'su', 'x', 'inc', 'av', 'go', 'z', 'y'], zero = () => { const q = { gira: 0 }; for (const v of VOCI) q[v] = 0; return q; };
@@ -44,7 +44,7 @@ export const DUE = [
   [F({ bsx: -1.50, bsz: 0.05, as: -0.05, bdz: -1.75, ad: -0.15, av: -0.26, z: -0.72, csx: -0.35, ks: 0.15, cdx: 0.42, kd: 0.40 }), F({ bdx: -1.50, bdz: -0.05, ad: -0.05, bsz: 1.95, as: -0.15, av: -0.30, z: 0.72, cdx: -0.30, kd: 0.15, csx: 0.75, ks: 0.75, go: 0.42 })],
   [F({ bsx: -1.15, bsz: 0.10, as: -0.55, bdx: -1.05, bdz: -0.10, ad: -0.65, av: 0.50, z: -0.46, csx: -1.35, ks: 1.05, cdx: 0.10, kd: 0.45, y: -0.10 }), F({ bsx: -1.25, bsz: 0.10, as: -0.55, bdx: -2.95, bdz: -0.35, ad: -0.05, av: -0.86, z: 0.30, csx: 0.80, ks: 0.22, cdx: -0.50, kd: 0.85, y: 0.27, go: 0.40 })]];
 
-// the number on the terrace. b: beats since the terrace took off (less than 0: they are still waiting, and warm up). L, U = she, he: { q: pose, x, z: where they stand, r: which way they look }
+// the tap number. b: beats since they took off (less than 0: they are still waiting, and warm up). L, U = she, he: { q: pose, x, z: where they stand, r: which way they look }
 export const DURATA = 28;
 export function numero(b, L, U) {
   const l = L.q, u = U.q; L.x = -1; U.x = 1; L.z = U.z = L.r = U.r = 0; // x: 1 = their usual place, on the two sides of the lamp
@@ -64,14 +64,14 @@ const COLPI = [[0, 0.5], [0, 0.5], [0, 0.66], [0], [0, 0.33, 0.66], [0], [0], [0
 export const colpi = b => b < 0 ? [0, 0.33, 0.5, 0.83] : COLPI[Math.min(7, Math.floor(b / 4))];
 
 // ---------- the sky ----------
-// where couple i (of five) is at beat b: a, e = degrees across and up in the view, d = metres; which pose, how much, and how it turns
-export const GIRI = { giostra: 9, insieme: 17.5, vu: 26 }; const L = Math.PI / 2;
-// g: beats for a whole turn (0 = no turning: seen at the angle v from where we look)
+// where couple i (of three) is at beat b: a, e = degrees across and up in the view, d = metres; which pose, how much, and how it turns
+export const GIRI = { giostra: 7.5, insieme: 17, vu: 26 }; const L = Math.PI / 2, TERZO = TAU / 3;
+// g: beats for a whole turn (0 = no turning: seen at the angle v from where we look). They stay high and far from each other: the road and the middle of the sky are free
 export function cielo(b, i, volo, o) {
-  const G = GIRI, c = i - 2, r = Math.abs(c), lato = c > 0 ? -L : L; o.v = lato; // seen from the side, like in front of a mirror
-  if (volo) { const f = b * 0.16 + i * TAU / 5, t = (((b + (i > 2 ? 4 : 0)) % 8) + 8) % 8; o.a = 12 * Math.sin(f); o.e = 16 + 5 * Math.cos(f * 2 + i); o.d = 46 + 12 * Math.cos(f); o.p0 = 3; o.p1 = 2; o.w = da(3.2, 4.2, t) * (1 - da(7, 8, t)); o.g = 6; } // around the hang glider: wide turns, and the lift again and again
-  else if (b < G.giostra) { const f = i * TAU / 5 + TAU * b / 16; o.a = 11.5 * Math.sin(f); o.e = 14.6 + 3.9 * Math.cos(f); o.d = 53 + 13 * Math.cos(f); o.p0 = 0; o.p1 = 3; o.w = da(G.giostra - 1.4, G.giostra, b); o.g = 8; } // the merry-go-round: near ones below, far ones above, under the moon
-  else if (b < G.insieme) { const t = b - G.giostra; o.a = c * 6.1; o.e = 16.6 - 0.9 * r + 0.8 * Math.sin(Math.PI * b / 2 - r * 0.7); o.d = 57 - 3 * r; o.p0 = t < 5.4 ? 3 : 4; o.p1 = 2; o.w = t < 5.4 ? da(0.9, 1.9, t) : 1 - da(5.4, 6.5, t); o.g = t > 1 && t < 5.4 ? 4.4 : 0; } // all in a row on one long cloud: everybody up at the same moment, a whole turn, and the casqué
-  else if (b < G.vu) { const t = b - G.insieme; o.a = c * 4.9 + 4.5 * Math.sin(t * 0.42); o.e = 11.5 + r * 4.0 + 0.6 * Math.sin(b - r); o.d = 50 + r * 9; o.p0 = 4; o.p1 = 1; o.w = da(0, 1.3, t); o.g = 0; o.v = 0.62; } // a V, hand in hand, that sweeps across like swallows
-  else { const t = b - G.vu, f = i * TAU / 5 - TAU * b / 16, z = t % 8; o.a = 11 * Math.sin(f); o.e = 14.6 + 4 * Math.cos(f); o.d = 54 + 12 * Math.cos(f); o.p0 = 0; o.p1 = t < 2 ? 1 : 2; o.w = t < 2 ? 1 - da(0, 1.3, t) : da(4, 5, z) * (1 - da(7, 8, z)); o.g = 8; }
+  const G = GIRI, c = i - 1, r = Math.abs(c); o.v = c > 0 ? -L : L; // seen from the side, like in front of a mirror
+  if (volo) { const f = b * 0.11 + i * TERZO, t = (((b + i * 2.7) % 8) + 8) % 8; o.a = c * 10 + 3 * Math.sin(b * 0.3 + i * 2); o.e = 21 + 2.5 * Math.sin(b * 0.25 + i * 2.1); o.d = 58 + 8 * Math.cos(f); o.p0 = 3; o.p1 = 2; o.w = da(3.2, 4.2, t) * (1 - da(7, 8, t)); o.g = 7; } // above the hang glider: wide turns, and one lift after the other
+  else if (b < G.giostra) { const f = i * TERZO + TAU * b / 24; o.a = 11.5 * Math.sin(f); o.e = 19 + 3.4 * Math.cos(f); o.d = 60 + 11 * Math.cos(f); o.p0 = 0; o.p1 = 3; o.w = da(G.giostra - 1.4, G.giostra, b); o.g = 9; } // the merry-go-round: near ones below, far ones above
+  else if (b < G.insieme) { const t = b - G.giostra; o.a = c * 10.5; o.e = 18.6 - 2.2 * r + 0.7 * Math.sin(Math.PI * b / 2 - r * 0.7); o.d = 58; o.p0 = t < 5.4 ? 3 : 4; o.p1 = 2; o.w = t < 5.4 ? da(0.9, 1.9, t) : 1 - da(5.4, 6.5, t); o.g = t > 1 && t < 5.4 ? 4.4 : 0; } // side by side: everybody up at the same moment, a whole turn, and the casqué
+  else if (b < G.vu) { const t = b - G.insieme; o.a = c * 8.5 + 4 * Math.sin(t * 0.42); o.e = 14.5 + r * 5 + 0.6 * Math.sin(b - r); o.d = 54 + r * 9; o.p0 = 4; o.p1 = 1; o.w = da(0, 1.3, t); o.g = 0; o.v = 0.62; } // a V, hand in hand, that sweeps across like swallows
+  else { const t = b - G.vu, f = i * TERZO - TAU * b / 24, z = t % 8; o.a = 11.5 * Math.sin(f); o.e = 19 + 3.4 * Math.cos(f); o.d = 60 + 11 * Math.cos(f); o.p0 = 0; o.p1 = t < 2 ? 1 : 2; o.w = t < 2 ? 1 - da(0, 1.3, t) : da(4, 5, z) * (1 - da(7, 8, z)); o.g = 9; }
   return o; }

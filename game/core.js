@@ -168,6 +168,7 @@ export const STAIRS = [[600, 670], [1450, 1530], [2170, 2260]].map(t => t.map(x 
 export const TIBER = [1e9, 1e9 + 76]; // no river on this lap
 // tunnels: a rock gallery on the climb of every headland (coast), a gallery under the Campidoglio (Rome)
 export function tunnelsIn(a, b) { if (THEME === 'roma') { const a2 = rw(a), b2 = a2 + (b - a); return [[rs(1005 * RQ), rs(1105 * RQ)]].filter(t => t[1] > a2 && t[0] < b2); }
+  if (THEME === 'vulcano' && !GIRO && TB && TB.porta && b > TB.porta + 2 && a < TB.sala - 4) return [[TB.porta + 2, TB.sala - 4]]; // into the mountain (cuore.js)
   return []; } // coast: no galleries any more, the road climbs OVER the headland
 export const inTunnel = (s, pad = 0) => tunnelsIn(s - pad, s + pad).length > 0;
 // turns a colour texture into a matching normal map (bright = high), so cobbles, bricks and rock catch the light
@@ -245,6 +246,26 @@ function vitaY(s, u, ry) {
 }
 // how far from the middle a kart can go: up to the ditch, and between the plates on the back of the dinosaur
 export const bordo = s => THEME !== 'vita' ? 99 : lerp(lerp(99, 13.4, fossoK(s)), 8.2, sstep(BURR[0] - 46, BURR[0] - 6, s) * sstep(BURR[1] + 26, BURR[1] + 2, s));
+// ---- the volcano ----
+// a sharp ridge made of noise, for the mountains (paesaggi.js) and for the side of the volcano
+export const crinale = (x, y, o = 5) => { let v = 0, a = 0.5, w = 1; for (let i = 0; i < o; i++) { const n = 1 - Math.abs(vnoise(x + i * 13.7, y + i * 7.1)); const q = n * n * w; v += q * a; w = clamp(q * 1.6, 0, 1); x *= 2.07; y *= 2.07; a *= 0.5; } return v; };
+export const largoCono = () => TB && TB.porta ? 1.4 : 1.2, GIRO_CONO = 2.6; // how much wider than its drawing the great cone stands on the map, and how it is turned
+// the height of its side at a point of the map: the same shape paesaggi.js draws, read backwards
+export function conoY(x, z) { const c = TB.cono, S = largoCono(), dx = x - c[0], dz = z - c[1], co = Math.cos(GIRO_CONO), si = Math.sin(GIRO_CONO), a = Math.atan2(co * dx - si * dz, -(si * dx + co * dz)), q = Math.hypot(dx, dz) / S / 620, ca = Math.cos(a), sa = Math.sin(a), gl = crinale(ca * 3.2 + 9, sa * 3.2, 4) - 0.5, A = 0.12 * vnoise(ca * 1.4, sa * 1.4); let r = q;
+  for (let i = 0; i < 4; i++) r = (q / (1 + A * r + gl * 0.08) - 0.045) / 0.96; const rr = r * 0.96 + 0.045; return rr >= 1 ? -6 : 430 * (Math.pow(Math.max(0, 1 - rr), 2.15) * 1.09 + gl * 0.13 * sstep(0, 0.25, r) * (1 - r) * (1 - r)) - 6; }
+// black ground with pools: the lava lies level at lavaY and shows wherever the ground dips under it
+function neraY(s, a, ry, n) { const bed = ry - 0.7 + 1.5 * vnoise(s * 0.045, a * 0.06 + 4) + 0.7 * vnoise(s * 0.13, a * 0.16), hill = sstep(66, 96, a) * (9 + 9 * vnoise(s * 0.012 + 80, a * 0.02) + 7 * Math.pow(1 - Math.abs(vnoise(s * 0.03, a * 0.04)), 3)); return lerp(lerp(ry - 0.12, bed, sstep(17, 23, a)) + hill, -2, sstep(122, 140, a)); }
+function vulcanoY(s, u, ry, n) { const K = u < 0 ? lavaK(s) : 0; if (Math.abs(u) < 15.6) return ry - 0.1; return K <= 0 ? beachY(s, u, ry, n) : lerp(beachY(s, u, ry, n), neraY(s, -u, ry, n), K); }
+// the last stretch: the ridge runs into the mountain between two walls that grow, with a river of lava along each of them, up to the gate.
+// Inside: the gallery, then a causeway over the lake of lava and the island of the nest
+export const GOLA = 3560, CUORE = { is: 4398, iu: 7, ir: 52, giu: 13, asfalto: 4428, rampa: 4143, da: 4157, a: 4262 }, _cv = new THREE.Vector3();
+export const golaK = s => sstep(3700, 3840, s), lagoLava = () => leggi(TB.Y, CUORE.is) - CUORE.giu;
+function golaY(s, u, ry, n) { const a = Math.abs(u); if (s >= TB.porta) return dentroY(s, u, a, ry); if (a < 15.6) return ry - 0.1;
+  const k = golaK(s), nera = neraY(s, u < 0 ? a : a + 50, ry, n); let y = u < 0 ? nera : k >= 1 ? nera : lerp(beachY(s, u, ry, n), nera, k); y = lerp(y, ry - 2 + 0.7 * vnoise(s * 0.06, u * 0.1), sstep(3820, 3890, s) * sstep(16.4, 19.5, a));
+  worldAt(s, u, _cv); const m = conoY(_cv.x, _cv.z), v = sstep(3790, 3975, s), g = lerp(56, 30, v) + 3.5 * vnoise(s * 0.045, u > 0 ? 3 : 9); return Math.max(y, lerp(Math.min(y, m), m, sstep(g, g + lerp(30, 9, v), a + 1.6 * vnoise(s * 0.2, u * 0.12)))); }
+// between the gallery and the landing the road is missing: the kart flies over the lake
+export const vuoto = s => THEME === 'vulcano' && !GIRO && !!TB && !!TB.porta && s > CUORE.da && s < CUORE.a;
+function dentroY(s, u, a, ry) { if (s > CUORE.da && s < CUORE.a) return lagoLava(); if (s < TB.sala) return ry - 0.1 + 1.6 * Math.max(0, a - 15.6); const d = Math.hypot(s - CUORE.is, u - CUORE.iu); if (a < 15.6 && s < CUORE.is || d < CUORE.ir - 3) return ry - 0.1; return lerp(ry - 0.1, lagoLava(), sstep(CUORE.ir - 3, CUORE.ir + 1, d)); }
 function heightAt1(s, u) {
   const ry = roadY(s), n = fbm(s * 0.012, u * 0.03);
   if (THEME === 'vita') return vitaY(s, u, ry);
@@ -253,11 +274,9 @@ function heightAt1(s, u) {
   if (THEME === 'neve') { const a = Math.abs(u); if (a < 15.6) return ry - 0.1; const pk = u > 0 ? padD(s) : 0, far = u > 0 ? sstep(112, 96, a) : sstep(140, 122, a), bank = ry - 0.05 + 0.75 * sstep(15.6, 18.5, a) + n * 0.7 * sstep(17, 26, a), hill = (1 - pk) * far * sstep(26, 84, a) * (11 + 17 * vnoise(s * 0.008 + (u > 0 ? 7 : 60), a * 0.014) + 4 * n); // soft snow banks, then hills
     if (!MB) return lerp(bank, 2, sstep(80, 112, a)) + hill;
     worldAt(s, u, wM); const b = monteY(wM.x, wM.z); return lerp(bank, b, sstep(pk ? 74 : 22, pk ? 112 : 96, a)) + hill * sstep(-15, 1, b - ry) - 11 * (1 - far); } // downhill the view opens onto the valley and the road below
-  if (THEME === 'vulcano' && u < 0) { const a = -u, K = lavaK(s); if (a < 15.6) return ry - 0.1; if (K <= 0) return beachY(s, u, ry, n); // black ground with pools: the lava lies level at lavaY and shows wherever the ground dips under it
-    const bed = ry - 0.7 + 1.5 * vnoise(s * 0.045, a * 0.06 + 4) + 0.7 * vnoise(s * 0.13, a * 0.16), hill = sstep(66, 96, a) * (9 + 9 * vnoise(s * 0.012 + 80, a * 0.02) + 7 * Math.pow(1 - Math.abs(vnoise(s * 0.03, a * 0.04)), 3));
-    return lerp(beachY(s, u, ry, n), lerp(lerp(ry - 0.12, bed, sstep(17, 23, a)) + hill, -2, sstep(122, 140, a)), K); }
+  if (THEME === 'vulcano') return !GIRO && s > GOLA && TB && TB.porta ? golaY(s, u, ry, n) : vulcanoY(s, u, ry, n);
   if (THEME === 'costa') return costaY(s, u, ry, n);
-  if (THEME === 'vulcano' || THEME === 'isola') return beachY(s, u, ry, n);
+  if (THEME === 'isola') return beachY(s, u, ry, n);
   if (THEME === 'faro') { const a = Math.abs(u); if (a < 15.6) return ry - 0.1;
     if (u > 0) { const sh = shoreU(s, 1), c0 = lerp(sh - 17 - 0.34 * alto(s), 50, nestK(s)) + 1.5 * vnoise(s * 0.05, 8), k = sstep(c0, c0 + 8 + 0.4 * alto(s), a), y = lerp(ry - 0.12 + 0.5 * sstep(16, 20, a) * (1 - nestK(s)) + n * 0.25, 0.9 + 0.8 * vnoise(s * 0.11, a * 0.14), k); return a > sh - 4 ? lerp(y, -3.4, sstep(sh - 4, sh + 14, a)) : y; } // a green edge, then the cliff and the rocks
     return lerp(ry - 0.1 + sstep(17, 62, a) * (4.5 + 6.5 * vnoise(s * 0.009, a * 0.013 + 3)) + sstep(60, 105, a) * (7 + 6 * vnoise(s * 0.007 + 9, 2)) + n * 0.5 * sstep(17, 24, a), -2, sstep(120, 140, a)); }

@@ -52,7 +52,10 @@ for F in FILES:
     col = next(c for c in bpy.data.collections if c.name.startswith('personaggio')); objs = [o for o in col.objects if o.type == 'MESH']; dg = bpy.context.evaluated_depsgraph_get()
     src = []
     for o in objs:
-        me = bpy.data.meshes.new_from_object(o.evaluated_get(dg)); me.transform(o.matrix_world); src.append((o.name.split('.')[0], me, sum(len(p.vertices) - 2 for p in me.polygons)))
+        me = bpy.data.meshes.new_from_object(o.evaluated_get(dg)); me.transform(o.matrix_world)
+        # bocca aperta e denti sono foglietti senza spessore: se guardano indietro il gioco non li disegna (davanti e' -y)
+        if o.name.startswith(('bocca', 'denti', 'lingua', 'narice')) and sum(p.normal.y * p.area for p in me.polygons) > 0.3 * sum(p.area for p in me.polygons): me.flip_normals()
+        src.append((o.name.split('.')[0], me, sum(len(p.vertices) - 2 for p in me.polygons)))
     want = []
     for n, me, t in src:
         a = t ** .62 * (2.6 if n.startswith('capelli') else 1.6 if n.startswith('testa') else .8 if n.startswith(EYES + MOUTH) else .45 if n.startswith(('suola', 'riga_suola', 'scarpa', 'laccio')) else 1); want.append(a)

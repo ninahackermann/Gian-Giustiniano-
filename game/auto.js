@@ -80,10 +80,13 @@ export function makeAuto(id) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); g.computeVertexNormals();
     { const q = g.attributes.normal; for (let i = 0; i < zs.length; i++) { const v = i * NC; N.set(0, q.getY(v), q.getZ(v)).normalize(); q.setXYZ(v, N.x, N.y, N.z); } } // no seam along the middle
     put(g, 'paint', D.paint);
-    // wheel arches: a dark liner and a thin black lip
-    for (const wz of [WZ, -WZ]) { const l = new THREE.CylinderGeometry(AR + 0.005, AR + 0.005, 0.42, 28, 1, true, -Math.PI / 2 - 0.45, Math.PI + 0.9).rotateZ(Math.PI / 2); const q = l.attributes.position, nn = l.attributes.normal; for (let i = 0; i < q.count; i++) nn.setXYZ(i, -nn.getX(i), -nn.getY(i), -nn.getZ(i)); const ar = l.index.array; for (let i = 0; i < ar.length; i += 3) { const t = ar[i]; ar[i] = ar[i + 1]; ar[i + 1] = t; }
-      const full = new THREE.CylinderGeometry(AR, AR, 0.4, 28, 1, true).rotateZ(Math.PI / 2); { const a2 = full.index.array, n2 = full.attributes.normal; for (let i = 0; i < a2.length; i += 3) { const t = a2[i]; a2[i] = a2[i + 1]; a2[i + 1] = t; } for (let i = 0; i < n2.count; i++) n2.setXYZ(i, -n2.getX(i), -n2.getY(i), -n2.getZ(i)); }
-      put(full, 'soft', 0x0b0b0d, '', at(sd * 0.66, WR, wz)); put(new THREE.CircleGeometry(AR, 28), 'soft', 0x0b0b0d, '', at(sd * 0.47, WR, wz, 0, sd * Math.PI / 2, 0)); }
+    // wheel arches: a dark liner that ends where the belly of the body does, so nothing hangs beside the wheels
+    const belly = (x, z) => { let lo = -1, hi = 0; for (let i = 0; i < 18; i++) { const m = (lo + hi) / 2; if (S(z, m, 1)[0] > x) hi = m; else lo = m; } return S(z, lo, 1)[1]; };
+    for (const wz of [WZ, -WZ]) { const q = [], tri = (a, b, c) => { for (const v of sd > 0 ? [a, b, c] : [a, c, b]) q.push(sd * v[0], v[1], v[2]); };
+      const down = (x, v) => { let a = 0; while (a < 1.3 && WR - AR * Math.sin(a) > belly(x, wz + v * AR * Math.cos(a))) a += 0.02; return a; };
+      const X = [0.46, 0.56, 0.66, 0.76, 0.86], F = X.map(x => [-down(x, 1), Math.PI + down(x, -1)]), n = 28, A = (j, i, x = X[j]) => { const a = mix(F[j][0], F[j][1], i / n); return [x, WR + AR * Math.sin(a), wz + AR * Math.cos(a)]; }, O = [0.47, WR, wz], W0 = i => A(0, i, 0.47);
+      for (let i = 0; i < n; i++) { tri(O, W0(i + 1), W0(i)); for (let j = 0; j < 4; j++) { tri(A(j, i), A(j, i + 1), A(j + 1, i)); tri(A(j + 1, i), A(j, i + 1), A(j + 1, i + 1)); } } tri(O, W0(0), W0(n));
+      const l = new THREE.BufferGeometry(); l.setAttribute('position', new THREE.Float32BufferAttribute(q, 3)); l.computeVertexNormals(); put(l, 'soft', 0x0b0b0d); }
   }
   // a piece of the skin lifted a little: lamps, grilles, stripes and panel lines follow the body exactly
   const patch = (z0, z1, a0, a1, side, off, surf, color, nz = 10, na = 6) => { const p = [], ix = []; for (let i = 0; i <= nz; i++) for (let j = 0; j <= na; j++) p.push(...S(mix(z0, z1, i / nz), mix(a0, a1, j / na), side, off)); for (let i = 0; i < nz; i++) for (let j = 0; j < na; j++) { const a = i * (na + 1) + j, b = a + 1, c = a + na + 1, d = c + 1; const w = (side > 0) === (a0 > a1); ix.push(...(w ? [a, c, b, b, c, d] : [a, b, c, b, d, c])); }
@@ -113,7 +116,7 @@ export function makeAuto(id) {
     for (let i = 0; i < 5; i++) put(pill(1.05, 0.025, 0.09, 0.4), 'black', 0x14171d, '', at(0, D.T(-1.45 - i * 0.14) + 0.015, -1.45 - i * 0.14, -0.35));
   } else if (id === 'acciaio') {
     for (const sd of [1, -1]) {
-      patch(-L + 0.1, L - 0.1, 0.06, -0.05, sd, 0.006, 'black', 0x111215, 40, 1); // the groove all along the flank, then the stripes
+      for (const [z0, z1, n] of [[-L + 0.1, -WZ - AR, 6], [-WZ + AR, WZ - AR, 28], [WZ + AR, L - 0.1, 6]]) patch(z0, z1, 0.06, -0.05, sd, 0.006, 'black', 0x111215, n, 1); // the groove along the flank, not across the wheels, then the stripes
       [[-0.1, -0.17, 0xff4f86], [-0.19, -0.26, 0xff9a34], [-0.28, -0.35, 0x36c2dc]].forEach(([a, b, c]) => patch(-0.9, 0.92, a, b, sd, 0.006, 'gloss', c, 20, 1));
       put(new THREE.BoxGeometry(0.86, 0.17, 0.04), 'black', 0x0c0d10, '', at(sd * 0.44, 0.42, L - 0.01)); for (const x of [0.36, 0.63]) { put(pill(0.25, 0.125, 0.05, 0.15), 'chrome', 0xd9dde2, '', at(sd * x, 0.42, L + 0.005)); put(pill(0.215, 0.09, 0.05, 0.12), 'light', 0xfff6e0, '', at(sd * x, 0.42, L + 0.016)); } // two square lamps
       put(pill(0.12, 0.05, 0.03, 0.2), 'light', 0xffa030, '', at(sd * 0.82, 0.42, L + 0.012));

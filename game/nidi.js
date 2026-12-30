@@ -1,11 +1,19 @@
 // The nest of each course: what it is made of, what the mother puts in the middle, who is in the last egg. A theme is a module of its own, that comes together with its
 // course (with a bad connection nothing of the others is downloaded). What a theme can give:
 //   carica()  a promise: pictures and models it needs · casa() the nest itself (its rim 3.5 from the middle and 2.46 high, its bed like letto() of famiglia.js)
+//   posti, guscio(m, pieces), caldo(i, egg, dt) (optional): where the eggs lie, what their shells are made of, how warm each one is
 //   storia(C) (optional) the story of the chicks at the finish: see nido_costa.js and famiglia.js
 import * as THREE from 'three';
 import { nido } from './calopsite.js';
 
-const TEMI = { costa: () => import('./nido_costa.js'), jazz: () => import('./nido_jazz.js'), faro: () => import('./nido_faro.js'), citta: () => import('./nido_citta.js') }, arrivati = {}, viaggio = {};
+// (one line each, so that the two sessions do not write on the same one)
+const TEMI = {
+  costa: () => import('./nido_costa.js'),
+  jazz: () => import('./nido_jazz.js'),
+  faro: () => import('./nido_faro.js'),
+  citta: () => import('./nido_citta.js'),
+  vulcano: () => import('./nido_vulcano.js'),
+}, arrivati = {}, viaggio = {};
 export const temaDi = t => TEMI[t] ? t : '';
 export const temaCarica = t => viaggio[t] ||= TEMI[t]().then(async m => { await m.carica(); return arrivati[t] = m; }).catch(e => { delete viaggio[t]; throw e; });
 export const tema = t => arrivati[t] || null;

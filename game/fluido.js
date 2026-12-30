@@ -24,8 +24,8 @@ export class Passo {
   vuota() { this.n = this.tardi = this.presto = this.visti = 0; }
   // how fast this screen beats: the short times that come back again and again
   schermo() { const c = this.corti.sort((a, b) => a - b)[18]; this.corti = []; this.svelto = c < this.tempo * 0.75 || this.tempo < 25; let b = SCHERMI[0]; if (c < 15.3) for (const q of SCHERMI) if (Math.abs(q - c) < Math.abs(b - c)) b = q; if (b === this.base) return; const v = this.tempo; this.base = b; this.tempo = v > 25 ? this.lento() : this.primo(); this.vuota(); }
-  // they are off: what was sharper than usual keeps a margin
-  parte() { if (this.prova) { [this.tempo, this.grado] = this.prova; this.prova = null; } const g = this.grado < PIENO ? this.grado + 1 : this.grado; this.metti(this.tempo, g); this.applica(GRADI[g][0], this.nit(g)); this.bene = this.comodo = this.salito = 0; this.attesa = 20000; return this.nit(g); }
+  // they are off: what was sharper than usual keeps a margin. ric: what the last race held: a menu that was slow because it was still loading does not count
+  parte(ric = null) { if (this.prova) { [this.tempo, this.grado] = this.prova; this.prova = null; } if (ric && ric[0] < this.tempo - 0.1) [this.tempo, this.grado] = ric; const g = this.grado < PIENO ? this.grado + 1 : this.grado; this.metti(this.tempo, g); this.applica(GRADI[g][0], this.nit(g)); this.bene = this.comodo = this.salito = 0; this.attesa = 20000; return this.nit(g); }
   metti(tempo, grado) { this.tempo = tempo; if (grado !== this.grado) { this.grado = grado; this.applica(GRADI[grado][0], this.nit(grado)); this.salta = 5; } this.vuota(); }
   vale(g) { return GRADI[g][0] + ' ' + this.nit(g).toFixed(2); } // (on some screens two steps are the same thing)
   giudica(now) { const r = this.tardi / this.n; this.comodo = this.visti > 12 && this.presto >= this.visti * 0.97 && r <= 0.03 ? this.comodo + 1 : 0; this.vuota();
@@ -56,8 +56,9 @@ const passo = new Passo({ rapido: RISP ? 29 : 10.5, nit: nitido, applica: (l, pr
 // is the last picture ready? (a mark in the queue of the graphics card, asked for a beat before the next picture is due); and how long the processor works on one
 const gl = renderer.getContext(); let segnale = null, cpu = 0; passo.pronta = () => segnale ? gl.getSyncParameter(segnale, gl.SYNC_STATUS) === gl.SIGNALED : null; passo.peso = () => cpu;
 // what this phone could hold last time is where it starts from
-const NOTA = 'pulli_passo'; try { const q = JSON.parse(localStorage.getItem(NOTA) || 'null'); if (q && q.g === GFX && Date.now() - q.t < 3 * 864e5) { if (q.lento) passo.tempo = passo.lento(); passo.grado = clamp(q.grado | 0, 0, FINE30); passo.applica(GRADI[passo.grado][0], nitido(passo.grado)); } } catch { /* it starts from the best */ }
-export function passoSalva() { try { const [t, g] = passo.prova || [passo.tempo, passo.grado]; localStorage.setItem(NOTA, JSON.stringify({ g: GFX, grado: g, lento: t > 25, t: Date.now() })); } catch { /* never mind */ } }
+const NOTA = 'pulli_passo', tenuti = new Map(); let ricordo = [0, PIENO]; try { const q = JSON.parse(localStorage.getItem(NOTA) || 'null'); if (q && q.g === GFX && Date.now() - q.t < 3 * 864e5) { if (q.lento) passo.tempo = passo.lento(); passo.grado = clamp(q.grado | 0, 0, FINE30); passo.applica(GRADI[passo.grado][0], nitido(passo.grado)); ricordo = [q.lento ? 1 : 0, passo.grado]; } } catch { /* it starts from the best */ }
+// (the step it held longest during the race, not the one of the last bend)
+export function passoSalva() { let m = 0; for (const [k, v] of tenuti) if (v > m) { m = v; ricordo = [k >= 10 ? 1 : 0, k % 10]; } tenuti.clear(); try { localStorage.setItem(NOTA, JSON.stringify({ g: GFX, grado: ricordo[1], lento: !!ricordo[0], t: Date.now() })); } catch { /* never mind */ } }
 
 // ---------- "Misura fluidità": while you race it writes down how long every picture took and where; at the end the numbers are there to be read (they stay on this phone) ----------
 export const misura = { on: localStorage.getItem('pulli_misura') === '1', L: [], cpu: 0, n: 0, menu: 0, via: 0 }; try { performance.setResourceTimingBufferSize(1500); } catch { /* the first 250 will do */ }
@@ -69,8 +70,8 @@ export function reteConti() { let mb = 0, ora = 0, gara = 0; const I = []; for (
 
 // at every beat of the screen: true = draw a picture. corre: they are racing; s: where
 let t0 = 0, corsa = false; const fatto = () => { const d = performance.now() - t0; cpu += (d - cpu) * 0.04; if (corsa) { misura.cpu += d; misura.n++; } if (segnale) { gl.deleteSync(segnale); segnale = null; } if (passo.tempo > passo.primo() + 0.1) segnale = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); };
-export function battuta(now, corre, s, menu = !corre) { if (menu !== libero) { if (libero) { libero = false; passo.fermo = true; const pr = passo.parte(); nitida(Math.max(pr, nitido(PIENO)), true); nitida(pr); } else { libero = true; nitida(nitido(passo.grado)); } } /* the canvas for this race: as sharp as it may have to be */
-  passo.fermo = menu; if (!passo.batte(now)) return false; corsa = corre; if (misura.on && corre) { if (misura.da && passo.dt < 1000) misura.L.push([s, passo.dt]); misura.da = 1; } t0 = performance.now(); Promise.resolve().then(fatto); return true; }
+export function battuta(now, corre, s, menu = !corre) { if (menu !== libero) { if (libero) { libero = false; passo.fermo = true; tenuti.clear(); const pr = passo.parte([ricordo[0] ? passo.lento() : passo.primo(), ricordo[1]]); nitida(Math.max(pr, nitido(PIENO)), true); nitida(pr); } else { libero = true; nitida(nitido(passo.grado)); } } /* the canvas for this race: as sharp as it may have to be */
+  passo.fermo = menu; if (!passo.batte(now)) return false; corsa = corre; if (corre && passo.dt < 1000) { const k = (passo.tempo > 25 ? 10 : 0) + passo.grado; tenuti.set(k, (tenuti.get(k) || 0) + passo.dt); } if (misura.on && corre) { if (misura.da && passo.dt < 1000) misura.L.push([s, passo.dt]); misura.da = 1; } t0 = performance.now(); Promise.resolve().then(fatto); return true; }
 export const passoOra = () => ({ tempo: +passo.tempo.toFixed(1), base: +passo.base.toFixed(1), grado: passo.grado, prova: !!passo.prova, pr: +renderer.getPixelRatio().toFixed(2), parte: +parte.toFixed(2), comodo: passo.comodo, attesa: Math.round(passo.attesa / 1000), lontano: cura.lontano });
 
 // the numbers of a race: pictures a second on the whole, in the worst second, and the places where it slowed down

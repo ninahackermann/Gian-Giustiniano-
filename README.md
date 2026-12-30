@@ -264,7 +264,7 @@ Le spighe di miglio brillano e suonano come monete quando le prendi. I cubi **?*
 - 🪶 **Piuma d'oro**: per qualche secondo niente ti ferma. 🐦 **Stormo**: le calopsite volano a stendere chi ti sta davanti. Escono più spesso a chi è indietro.
 - Anche i rivali usano uova e semi.
 - **Segni delle ruote**: solchi su sabbia, neve e terra, scia e schizzi in acqua; sull'asfalto solo un riflesso leggero e un'ombra di gomma quando si derapa.
-- **File**: `game/oggetti.js`; modelli e icone in `art/blender/oggetti.py` e `art/blender/cubo_vetro.py`.
+- **File**: `game/oggetti.js`; modelli e icone in `art/blender/oggetti.py` e `art/blender/cubo_calopsita.py` (il cubo di cristallo con la calopsita; `cubo_vetro.py` è il disegno di prima).
 
 ## Aggiornamento: due percorsi nuovi
 ### 🎷 Jazz (codice 91)

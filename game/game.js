@@ -97,7 +97,7 @@ function unlockAudio() {
   if (!silentEl) { try { silentEl = new Audio(silentWav()); silentEl.loop = true; silentEl.setAttribute('playsinline', ''); silentEl.volume = 0.01; } catch (e) {} }
   if (silentEl && silentEl.paused) silentEl.play().catch(() => {});
   initAudio(); if (AC && AC.state !== 'running') AC.resume().catch(() => {});
-  if (music && !music.name) music.play(phase === 'menu' ? 'menu' : 'race', songOf());
+  if (music && !music.name && ['menu', 'count', 'race', 'gioco'].includes(phase)) music.play(phase === 'menu' ? 'menu' : 'race', songOf()); // (at the nest it stays silent: there the mother whistles)
 }
 for (const ev of ['pointerdown', 'touchend', 'keydown', 'click']) addEventListener(ev, unlockAudio, { capture: true });
 // the buttons of the menus answer with a small knock
@@ -1513,7 +1513,7 @@ const nidoPresto = () => { const U = nest.userData; if (U.fam || U.pronto || !fa
 function nidoVia() { const F = nidoVivo(), n = fin.stars, su = soundOn && sfxOn && AC && eng?.wb; if (su) carillon ||= suoniNido(AC, eng.fx, eng.wb); const stella = i => { const q = $('verdict').children[i]; if (q) q.className = 'si'; }; if (!F) { for (let i = 0; i < n; i++) setTimeout(() => stella(i), 300 * i); return; }
   const brano = (id, r, tra) => { if (music) setTimeout(() => { if (phase === 'finish') { music.play(id); music.setRate(r); } }, tra * 1000); };
   F.via(n, { beat: BATT, stella, suono: (id, i) => { if (su && phase === 'finish') carillon.suona(id, i); }, canta: () => { const d = sing('auguri', BATT); if (su) carillon.accompagna(BATT); brano('joy', 1, d + 1.2); return SONGS.auguri.n.reduce((a, x) => a + x[1], 0) * BATT; } });
-  if (n === 4 || n === 3) { brano('joy', n === 4 ? 0.85 : 0.75, F.nati); if (n === 4) setTimeout(() => { if (phase === 'finish') { F.M.canta = sing('barba') - 0.5; } }, F.nati * 1000 + 3200); } else if (n === 2) setTimeout(() => { if (su && phase === 'finish') carillon.ninna(); }, F.nati * 1000 + 400); else if (n === 1) brano('sad', 1, F.nati + 0.4); }
+  if (n === 4) setTimeout(() => { if (phase === 'finish') { const d = sing('barba'); F.M.canta = d - 0.5; brano('joy', 0.85, d + 0.4); } }, F.nati * 1000 + 600); else if (n === 3) brano('joy', 0.75, F.nati); else if (n === 2) setTimeout(() => { if (su && phase === 'finish') carillon.ninna(); }, F.nati * 1000 + 400); else if (n === 1) brano('sad', 1, F.nati + 0.4); }
 addEventListener('pointerdown', () => { if (phase === 'finish' && fin && fin.verdict && !fin.shown && !VOLO() && finishT - fin.vT > 2.5) fin.salta = true; }); // whoever has already seen it goes on with a touch
 function updateFinish(dt) {
   const t = finishT, ud = nest.userData, mom = ud.pivot, nTop = nest.position.clone().add(new THREE.Vector3(0, 8.4, 0));
@@ -1782,7 +1782,7 @@ function updateVolFinish(dt) {
     cheerT = Math.max(cheerT, 0.6); }
   // give the ending its time: the nest, the mother and all the chicks are the stars of it
   const showAt = h0 + (R.inNest ? 8 : 5.5);
-  if (t > showAt && !fin.shown) { fin.shown = true; $('result').classList.remove('hide'); $('hud').classList.remove('racing'); if (music) { music.play('joy'); music.setRate(R.inNest ? 1 : 0.85); } }
+  if (t > showAt && !fin.shown) { fin.shown = true; $('result').classList.remove('hide'); $('hud').classList.remove('racing'); if (music) setTimeout(() => { if (phase === 'finish') { music.play('joy'); music.setRate(R.inNest ? 1 : 0.85); } }, Math.max(0, h0 + 1.3 + (fin.whT || 0) + 0.5 - t) * 1000); }
 }
 // landed outside the nest: Gabri and McNugget climb out of the car, walk to the nest, hop over the rim and the eggs hatch around them
 let vf = null;

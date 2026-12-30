@@ -29,7 +29,7 @@ const tp = {}, geo = id => D[id].groups[0].geo, posa = (g, s, u, y = 0, ry = 0) 
 const inst = (g, m, n, ombra = true) => { const q = new THREE.InstancedMesh(g, m, n); q.instanceMatrix.setUsage(THREE.DynamicDrawUsage); q.castShadow = ombra; q.receiveShadow = true; q.frustumCulled = false; q.userData.keep = true; const z = new THREE.Matrix4().makeScale(0, 0, 0); for (let i = 0; i < n; i++) q.setMatrixAt(i, z); return q; };
 
 // the nest of the finish: tagliatelle instead of twigs, same measures (paler: the evening light of the finish is already golden)
-const crudaM = materia('cruda', { roughness: 0.55 }, semola + ' diffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.34))),diffuseColor.rgb,.52)*1.32;', 0.05, 0.12);
+const crudaM = materia('cruda', { roughness: 0.55 }, semola + ' diffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.34))),diffuseColor.rgb,.62)*1.5;', 0.30, 0.25);
 export function nidoPasta() { const g = new THREE.Group(); quando(() => g.add(build(D.nido, { mats: { ...MP, pasta: crudaM } }))); return g; }
 // what works by itself over the giant carbonara: the pepper mill that turns and the grater. Coordinates of the model: the dish is centred at x = 16
 export const sopraCarbonara = () => { const g = new THREE.Group(); quando(() => { const m = build(D.macinapepe, { mats: MP }), r = build(D.grattugia, { mats: MP }); m.position.set(9.5, 26.5, 8.5); m.rotation.set(-0.5, 0.4, -2.45); m.scale.setScalar(1.15); r.position.set(9.5, 24.0, -9.8); r.rotation.set(0.35, 0.9, -0.35); r.scale.setScalar(1.7); g.add(m, r);

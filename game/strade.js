@@ -1,7 +1,7 @@
 // The highways: 'citta' (an elevated road over a neon city, from the night to the dawn) and 'deserto' (red mesas at sunset).
 // Everything is drawn in code: façades, streets and wet asphalt are small shaders, so a whole city costs a handful of draw calls.
 import * as THREE from 'three';
-import { rng, clamp, lerp, sstep, fbm, vnoise, worldAt, pathAt, squashU, roadY, heightAt, padK, GIRO, quota, forma, ensure, PX, PZ, PH, DS, isMobile, GFX, normalFrom, renderer, RUMORE } from './core.js';
+import { rng, clamp, lerp, sstep, fbm, vnoise, worldAt, pathAt, squashU, roadY, heightAt, padK, GIRO, quota, forma, chasmK, ensure, PX, PZ, PH, DS, isMobile, GFX, normalFrom, renderer, RUMORE } from './core.js';
 
 export const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), C = h => new THREE.Color(h);
 const ANISO = Math.min(isMobile && GFX !== 'hd' ? 6 : 16, renderer.capabilities.getMaxAnisotropy()), LOW = GFX === 'risparmio';
@@ -165,11 +165,12 @@ export function* cittaChunk(ci, grp, trees0) {
   const r = rng(ci * 5281 + 99), i0 = ci * 40, i1 = i0 + 40, S0 = ci * 160, B = new Boxes(), halos = [], sg = { p: [], uv: [], ix: [] };
   // deck, side walls, metal rails
   const wall = [[WALL - 0.1, -0.05], [WALL + 0.02, 0.32], [WALL + 0.2, 0.95], [WALL + 0.5, 0.95], [WALL + 0.62, -1.5], [WALL - 2.4, -2.3], [WALL - 5, -2.6], [0, -2.6]];
-  for (const sd of [1, -1]) { const a = sweep(wall, i0, i1, sd, wallMat); a.receiveShadow = true; grp.add(a); for (const y of [1.28, 1.66]) grp.add(sweep([[WALL + 0.29, y], [WALL + 0.35, y + 0.09], [WALL + 0.41, y], [WALL + 0.35, y - 0.05], [WALL + 0.29, y]], i0, i1, sd, metalMat)); }
-  const posts = [], lamps = []; for (let s = S0; s < S0 + 160; s += 4) for (const sd of [1, -1]) { const p = worldAt(s, sd * (WALL + 0.35)); posts.push(new THREE.Matrix4().compose(V3(p.x, roadY(s) + 0.9, p.z), new THREE.Quaternion(), V3(1, 1, 1))); }
-  for (let s = S0; s < S0 + 160; s += LAMP) if (!incrocio(s)) for (const sd of [1, -1]) { pathAt(s, TP); const p = worldAt(s, sd * (WALL + 0.35)); lamps.push(new THREE.Matrix4().compose(V3(p.x, roadY(s) + 0.4, p.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, TP.h + (sd > 0 ? 0 : Math.PI), 0)), V3(1, 1, 1))); const q = worldAt(s, sd * 11.7); halos.push([V3(q.x, roadY(s) + 10.0, q.z), sd > 0 ? [1, 0.72, 0.52] : [1, 0.62, 0.58]]); }
+  const tratti = []; for (let i = i0, a = -1; i <= i1; i++) { const c = i < i1 && !chasmK(i * DS + DS / 2); if (c && a < 0) a = i; if (!c && a >= 0) { tratti.push([a, i]); a = -1; } } // where the viaduct is broken (droni.js) there is no wall either
+  for (const [ia, ib] of tratti) for (const sd of [1, -1]) { const a = sweep(wall, ia, ib, sd, wallMat); a.receiveShadow = true; grp.add(a); for (const y of [1.28, 1.66]) grp.add(sweep([[WALL + 0.29, y], [WALL + 0.35, y + 0.09], [WALL + 0.41, y], [WALL + 0.35, y - 0.05], [WALL + 0.29, y]], ia, ib, sd, metalMat)); }
+  const posts = [], lamps = []; for (let s = S0; s < S0 + 160; s += 4) if (!chasmK(s + 0.1)) for (const sd of [1, -1]) { const p = worldAt(s, sd * (WALL + 0.35)); posts.push(new THREE.Matrix4().compose(V3(p.x, roadY(s) + 0.9, p.z), new THREE.Quaternion(), V3(1, 1, 1))); }
+  for (let s = S0; s < S0 + 160; s += LAMP) if (!incrocio(s) && !chasmK(s, 3)) for (const sd of [1, -1]) { pathAt(s, TP); const p = worldAt(s, sd * (WALL + 0.35)); lamps.push(new THREE.Matrix4().compose(V3(p.x, roadY(s) + 0.4, p.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, TP.h + (sd > 0 ? 0 : Math.PI), 0)), V3(1, 1, 1))); const q = worldAt(s, sd * 11.7); halos.push([V3(q.x, roadY(s) + 10.0, q.z), sd > 0 ? [1, 0.72, 0.52] : [1, 0.62, 0.58]]); }
   grp.add(inst(postGeo, metalMat, posts), inst(lampGeo, metalMat, lamps), inst(headGeo, metalMat, lamps), inst(bulbGeo, bulbMat, lamps));
-  for (let s = S0 + 20; s < S0 + 160; s += 40) { if (!GIRO && altrove(worldAt(s, 0), s).d < 26) continue; const y = roadY(s) - 2.5; for (const u of [-8, 8]) B.add(s, u, 0, 2, y, 2.6, 0.3, 3, 0.9); B.add(s, 0, y - 1.4, 22, 1.5, 2.8, 0.3, 3, 1.0); }
+  for (let s = S0 + 20; s < S0 + 160; s += 40) { if (!GIRO && altrove(worldAt(s, 0), s).d < 26 || chasmK(s, 4)) continue; const y = roadY(s) - 2.5; for (const u of [-8, 8]) B.add(s, u, 0, 2, y, 2.6, 0.3, 3, 0.9); B.add(s, 0, y - 1.4, 22, 1.5, 2.8, 0.3, 3, 1.0); }
   yield;
   // streets
   { const U = [-190, -140, -105, -83, -73, -50, -30, -15, 0, 15, 30, 50, 73, 83, 105, 140, 190], p = [], uv = [], ix = [], n = U.length; for (let i = i0; i <= i1; i += 2) { const s = i * DS; for (const u of U) { const q = worldAt(s, u); p.push(q.x, 0, q.z); uv.push(s, u); } }
@@ -195,7 +196,7 @@ export function* cittaChunk(ci, grp, trees0) {
     if (r() < 0.85 * (GIRO ? quota(mid) : 1)) { const s = mid + (r() - 0.5) * 30, w = 24 + r() * 10, h = 70 + r() * 110, u = sd * (126 + w / 2), sdv = r(); if (!mio(s, u, 40, h)) continue; B.add(s, u, 0, w, h * 0.8, w, sdv, 2); B.add(s, u, h * 0.8, w * 0.66, h * 0.2, w * 0.66, sdv, 2); roofs(s, u, h, w * 0.5, w * 0.5, true); } }
   yield;
   // a sign bridge over the road every now and then
-  if (ci % 4 === 2) { const s = S0 + 60, y = roadY(s); for (const u of [-WALL - 0.35, WALL + 0.35]) B.add(s, u, y + 0.8, 0.35, 9.2, 0.35, 0, 3, 0.9); for (const q of [8.8, 9.8]) B.add(s, 0, y + q, 31, 0.2, 0.25, 0, 3, 0.9); for (const u of [-6.6, 6.6]) boards.push([s, u, y + 6.9]); const bm = boardMesh(boards.splice(0)); grp.add(bm); }
+  if (ci % 4 === 2 && !chasmK(S0 + 60, 60)) { const s = S0 + 60, y = roadY(s); for (const u of [-WALL - 0.35, WALL + 0.35]) B.add(s, u, y + 0.8, 0.35, 9.2, 0.35, 0, 3, 0.9); for (const q of [8.8, 9.8]) B.add(s, 0, y + q, 31, 0.2, 0.25, 0, 3, 0.9); for (const u of [-6.6, 6.6]) boards.push([s, u, y + 6.9]); const bm = boardMesh(boards.splice(0)); grp.add(bm); }
   // the terrace of the nest, level with the road
   if (padK(S0 + 80, 160)) { const g = new THREE.BufferGeometry(), p = [], uv = [], ix = []; let n = 0; for (let i = i0; i <= i1; i++) { const s = i * DS; if (!padK(s)) continue; const y = roadY(s); for (const u of [WALL + 0.3, 27, 38, 48]) { const q = worldAt(s, u); p.push(q.x, y - 0.04, q.z); uv.push(s, 0.3); } const e = worldAt(s, 48); p.push(e.x, y - 2.4, e.z); uv.push(s, -1); n++; }
     for (let i = 0; i < n - 1; i++) for (let j = 0; j < 4; j++) { const a = i * 5 + j, b = a + 1, c = a + 5, d = c + 1; ix.push(a, c, b, b, c, d); } if (n > 1) { g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix); g.computeVertexNormals(); if (g.attributes.normal.getY(0) < 0) { for (let i = 0; i < ix.length; i += 3) { const t = ix[i]; ix[i] = ix[i + 1]; ix[i + 1] = t; } g.setIndex(ix); g.computeVertexNormals(); } const m = new THREE.Mesh(g, wallMat); m.receiveShadow = true; grp.add(m); } }

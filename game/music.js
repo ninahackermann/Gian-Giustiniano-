@@ -70,7 +70,12 @@ function makeMelody(song) {
   return [...A, ...A, ...B, ...A];
 }
 
-const DISCHI = { jazz: () => import('./suoni/jazz.js') };
+// the pieces recorded by our own band. l = length of the loop in seconds, v = volume. The file is asked for again when the network fails; as a last resort the copy written inside suoni/jazz.js is used
+const aspetta = ms => new Promise(k => setTimeout(k, ms));
+async function scarica(url, prove) { for (let i = 0; ; i++) { try { const r = await fetch(new URL(url, import.meta.url)); if (!r.ok) throw new Error(r.status); return await r.arrayBuffer(); } catch (e) { if (i >= prove) throw e; await aspetta(500 * (i + 1)); } } }
+const DISCHI = { jazz: { l: 101.0526304, bpm: 152, v: 0.86, dati: () => scarica('./suoni/jazz.mp3', 2).catch(() => import('./suoni/jazz.js').then(({ default: d }) => { const s = atob(d.b), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u.buffer; })) } };
+// opened at 32 kHz it takes a third less memory (26 MB instead of 39) and on a phone nothing is lost
+const leggero = matchMedia?.('(pointer: coarse)').matches;
 import { accordoDi } from './strumenti.js';
 export function createMusic(AC, out) {
   const bus = AC.createGain(); bus.gain.value = 0.0; bus.connect(out);
@@ -168,7 +173,7 @@ export function createMusic(AC, out) {
     if (energy > 1.2 && i % 2 === 1) lead('vibes', mtof(root + 24 + ch[(i >> 1) % ch.length]), t, spb);
   }
   function tick() {
-    if (!song || !song.bpm) return;
+    if (!song || !song.prog) return;
     const spb = 60 / (song.bpm * rate) / 4;
     while (next < AC.currentTime + 0.15) {
       const sw = song.swing8 ? (step % 4 === 2 ? song.swing8 * spb : step % 4 === 3 ? song.swing8 * spb * 0.5 : 0) : (step % 2) ? song.swing * spb : 0;
@@ -177,10 +182,16 @@ export function createMusic(AC, out) {
   }
   // pieces recorded by our own band: one file for the whole song, which goes round without a seam. Loaded only by the course that plays it
   const dischi = {}; let nastro = null;
-  const apri = k => dischi[k] ||= DISCHI[k]().then(({ default: d }) => { const s = atob(d.b), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return new Promise((si, no) => AC.decodeAudioData(u.buffer, si, no)).then(buf => ({ ...d, b: null, buf })); }).catch(e => { delete dischi[k]; throw e; });
+  const apri = k => dischi[k] ||= (async () => { const D = DISCHI[k], b = await D.dati(); let buf = null;
+    if (leggero) try { const off = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(2, 128, 32000); buf = await new Promise((si, no) => { const p = off.decodeAudioData(b.slice(0), si, no); p?.catch?.(no); }); } catch (e) { buf = null; }
+    return { ...D, buf: buf || await new Promise((si, no) => { const p = AC.decodeAudioData(b, si, no); p?.catch?.(no); }) }; })().catch(e => { delete dischi[k]; throw e; });
   const togli = () => { if (!nastro) return; const n = nastro; nastro = null; n.g.gain.setTargetAtTime(0, AC.currentTime, 0.15); try { n.src.stop(AC.currentTime + 1); } catch (e) { } };
-  function suona(k) { const mio = song = DISCHI[k]; rate = 1; energy = 1; apri(k).then(d => { if (song !== mio) return; const src = AC.createBufferSource(), g = AC.createGain(); src.buffer = d.buf; src.loop = true; src.loopStart = 0.25; src.loopEnd = 0.25 + d.l; src.playbackRate.value = rate; g.gain.value = d.v; src.connect(g); g.connect(bus); src.start(0, 0.5); nastro = { src, g, t0: AC.currentTime, b0: 0, bpm: d.bpm };
-      bus.gain.cancelScheduledValues(AC.currentTime); bus.gain.setValueAtTime(0, AC.currentTime); bus.gain.linearRampToValueAtTime(on ? vol : 0, AC.currentTime + 0.25); }).catch(() => { if (song === mio) { song = null; io.play('jazz1'); } }); }
+  // the disc is waited for in silence, up to four seconds; then a small combo keeps us company, and as soon as the disc is ready it takes over
+  let disco = null, volta = 0;
+  async function suona(k) { let n = ++volta; const mio = song = disco = DISCHI[k]; rate = 1; energy = 1; const ripiego = setTimeout(() => { if (n === volta && !nastro) { io.play('jazz1'); disco = mio; n = volta; } }, 4000);
+    for (let i = 0; n === volta && i < 6; i++) { try { const d = await apri(k); clearTimeout(ripiego); if (n === volta && !nastro) { song = mio; metti(d); } return; } catch (e) { console.warn('Disco', e); await aspetta(1500 * (i + 1)); } } }
+  function metti(d) { const src = AC.createBufferSource(), g = AC.createGain(); src.buffer = d.buf; src.loop = true; src.loopStart = 0.25; src.loopEnd = 0.25 + d.l; src.playbackRate.value = rate; g.gain.value = d.v; src.connect(g); g.connect(bus); src.start(0, 0.5); nastro = { src, g, t0: AC.currentTime, b0: 0, bpm: d.bpm };
+      bus.gain.cancelScheduledValues(AC.currentTime); bus.gain.setValueAtTime(0, AC.currentTime); bus.gain.linearRampToValueAtTime(on ? vol : 0, AC.currentTime + 0.25); }
   const io = {
     prepara(theme) { if (DISCHI[theme]) apri(theme).catch(() => { }); },
     // where the band is, in beats: the dancers follow it
@@ -188,13 +199,13 @@ export function createMusic(AC, out) {
     // the notes of the chord that is being played now (0 = C ... 11 = B): whoever plays along is always in tune
     accordo() { const b = nastro && io.battito(); if (b != null && nastro) return accordoDi(b + 0.2); return song && song.prog ? song.prog[Math.floor(Math.max(0, step - 1) / 16) % 4].map(c => (((song.root + c) % 12) + 12) % 12) : null; },
     play(name, theme) {
-      if (name === 'race' && DISCHI[theme]) { if (song !== DISCHI[theme]) { togli(); suona(theme); } return; }
+      if (name === 'race' && DISCHI[theme]) { if (disco !== DISCHI[theme]) { togli(); suona(theme); } return; }
       if (name === 'race') { const L = THEMES[theme] || RACE; name = L[Math.random() * L.length | 0]; }
-      if (song === SONGS[name]) return; togli(); song = SONGS[name]; mel = makeMelody(song); step = 0; next = AC.currentTime + 0.12; rate = 1; energy = 1;
+      disco = null; volta++; if (song === SONGS[name]) return; togli(); song = SONGS[name]; mel = makeMelody(song); step = 0; next = AC.currentTime + 0.12; rate = 1; energy = 1;
       bus.gain.cancelScheduledValues(AC.currentTime); bus.gain.setValueAtTime(0, AC.currentTime); bus.gain.linearRampToValueAtTime(on ? vol : 0, AC.currentTime + 0.6);
       if (!timer) timer = setInterval(tick, 30); tick();
     },
-    stop() { song = null; togli(); bus.gain.setTargetAtTime(0, AC.currentTime, 0.2); },
+    stop() { song = disco = null; volta++; togli(); bus.gain.setTargetAtTime(0, AC.currentTime, 0.2); },
     setRate(r) { if (nastro) { nastro.b0 = io.battito(); nastro.t0 = AC.currentTime; nastro.src.playbackRate.setValueAtTime(r, AC.currentTime); } rate = r; }, setEnergy(e) { energy = e; },
     duck(k) { if (song && on) bus.gain.setTargetAtTime(vol * k, AC.currentTime, 0.25); },
     setOn(v) { on = v; bus.gain.setTargetAtTime(v && song ? vol : 0, AC.currentTime, 0.1); },

@@ -354,4 +354,10 @@ function heightAt0Land(s, a, ry, n) {
   const ridge = 1 - Math.abs(vnoise(s * 0.02, a * 0.025));
   return ry + 0.3 + Math.pow(k, 1.3) * H + n * (0.8 + 9 * k) + ridge * ridge * 7 * k;
 }
-export function groundAt(s, u) { if (sulPonte(s)) return roadY(s) + 0.03 + (s > BURR[0] && s < BURR[1] ? dorso(s, Math.min(9.4, Math.abs(u))) : 0); return Math.abs(u) < ROAD_HW && !chasmK(s) ? roadY(s) + 0.02 + stairExtra(s) : heightAt(s, u); }
+// the half-pipe of the city (acquario.js): from a to b the edges of the road curl up; between da and al it runs through a glass tank full of water, a hundred metres tall.
+// piano: how far from the middle it is level; R: how round the walls are; max: how high up a kart can go
+export const TUBO = { a: 3320, b: 3692, da: 3404, al: 3652, piano: 5.2, R: 9.6, max: 13.3, largo: 62 };
+export const concaK = s => THEME === 'citta' && !GIRO && s > TUBO.a && s < TUBO.b ? sstep(TUBO.a, TUBO.a + 48, s) * sstep(TUBO.b, TUBO.b - 38, s) : 0;
+export const concaY = (s, u) => { const k = concaK(s); if (!k) return 0; const x = Math.min(9.3, Math.max(0, Math.abs(u) - TUBO.piano)); return k * (TUBO.R - Math.sqrt(TUBO.R * TUBO.R - x * x)); };
+export const nellaVasca = (s, m = 0) => THEME === 'citta' && !GIRO && s > TUBO.da - m && s < TUBO.al + m;
+export function groundAt(s, u) { if (concaK(s) > 0 && Math.abs(u) < 14.6) return roadY(s) + 0.02 + concaY(s, u); if (sulPonte(s)) return roadY(s) + 0.03 + (s > BURR[0] && s < BURR[1] ? dorso(s, Math.min(9.4, Math.abs(u))) : 0); return Math.abs(u) < ROAD_HW && !chasmK(s) ? roadY(s) + 0.02 + stairExtra(s) : heightAt(s, u); }

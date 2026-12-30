@@ -8,6 +8,7 @@ import { Isola, isolaLoad, isolaBoat } from './isola.js';
 import { timeU } from './strade.js';
 import { suoliT, foglieT, chioma, cascataMat, spruzzi, NOI, bytes } from './planata.js';
 import { traccia, profilo, pedana, mucchio, tra, anelloA, palloneA, filoA, cubiA } from './volo.js';
+import { ricorda } from './core.js';
 
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), LOW = GFX === 'risparmio', YN = 6, UP = V3(0, 1, 0);
 let D = null, G = null, load = null, R = null, on = false, posato = false, MA, MB, isole = [], verde = [], letto = [], barche = [], nuvole = [], luce = null, ponteY = 0;
@@ -95,8 +96,8 @@ function posa() { if (posato) return; posato = true; const g = G, r = rng(12);
   { const L = {}; for (let i = 0; i < (isMobile ? 420 : 900); i++) { const s = 3935 + r() * 215, u = (r() < 0.5 ? -1 : 1) * (6 + Math.pow(r(), 1.3) * 40), w = worldAt(s, u); if (Math.hypot(s - R.nido, u) < 17) continue; (L[r() < 0.72 ? 'v_erba' : r() < 0.6 ? 'v_fiori' : 'v_felce'] ||= []).push([w.x, YN - 0.04, w.z, 0.7 + 0.7 * r(), r() * 6.28]); } const M4 = new THREE.Matrix4(), q = new THREE.Quaternion(); for (const [id, W] of Object.entries(L)) for (const [gg, mm] of PLANTS[id] || []) { const m = new THREE.InstancedMesh(gg, mm, W.length); W.forEach(([x, y, z, s, a], i) => m.setMatrixAt(i, M4.compose(V3(x, y, z), q.setFromAxisAngle(UP, a), V3(s, s, s)))); m.receiveShadow = true; m.computeBoundingSphere(); g.add(m); verde.push({ a: m, c: m.boundingSphere.center, r: m.boundingSphere.radius, n: W.length, via: 330 }); } }
   g.traverse(o => { if (o.geometry) o.userData.keep = true; }); }
 
-export function aereiEntra() { on = true; posa(); G.visible = true; mappaMare(720, isMobile ? 448 : 640); }
-export function aereiEsce() { if (!on) return; on = false; G.visible = false; mappaMare(); for (const q of letto) chunks.delete(q.id); }
+export function aereiEntra() { on = true; posa(); scene.add(G); G.visible = true; mappaMare(720, isMobile ? 448 : 640); }
+export function aereiEsce() { if (!on) return; on = false; G.visible = false; ricorda(G, true); scene.remove(G); mappaMare(); for (const q of letto) chunks.delete(q.id); }
 export function aereiTick(T, cam) { if (!on) return;
   for (const i of isole) { const d = Math.hypot(i.c.x - cam.x, i.c.z - cam.z) - i.r, l = d > (isMobile ? 190 : 420); i.m.geometry = l ? i.b : i.a; i.m.visible = d < 1700; }
   for (const v of verde) { const d = Math.hypot(v.c.x - cam.x, v.c.z - cam.z) - v.r; if (v.b) { const n = d < v.lim; v.a.visible = n; v.b.visible = !n && d < v.via; v.b.count = Math.ceil(v.n * (d < v.via * 0.5 ? 1 : 0.6)); } else v.a.visible = d < v.via; }

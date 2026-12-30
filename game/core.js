@@ -20,6 +20,11 @@ export const GFX = ['hd', 'normale', 'risparmio'].includes(localStorage.getItem(
 export const C = h => new THREE.Color(h);
 // a scene made during the race, at metre s: its surfaces and pictures are prepared in the background, and it is seen when they are ready (game.js)
 export const SCENE = { scopri: (s, g) => {} };
+// a scene made for one race gives back what it holds in the memory of the phone: its shapes, and the pictures marked userData.mia (whoever is still in use is simply sent again)
+// what the stretches and the scenes left behind were made of: the start of a race gives it back (sgombera, in game.js)
+export const RESTI = { M: new Set(), G: new Set() };
+export const ricorda = (g, tutte) => g.traverse(o => { if (o.geometry && !o.isSprite && (tutte || o.userData.keep && !o.userData.mia)) RESTI.G.add(o.geometry); for (const m of o.material ? [].concat(o.material) : []) RESTI.M.add(m); });
+export const libera = (...G) => { for (const g of G) { if (!g) continue; g.removeFromParent(); ricorda(g); g.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.geometry && !o.isSprite) o.geometry.dispose?.(); for (const m of o.material ? [].concat(o.material) : []) if (m.map?.userData.mia) m.map.dispose(); }); } };
 
 export const renderer = new THREE.WebGLRenderer({ antialias: GFX !== 'risparmio', powerPreference: GFX === 'risparmio' ? 'low-power' : 'high-performance' });
 renderer.setPixelRatio(Math.min(devicePixelRatio, GFX === 'hd' ? (isMobile ? 2.2 : 2.5) : GFX === 'risparmio' ? 1 : isMobile ? 1.5 : 2));
@@ -218,13 +223,20 @@ export function tunnelsIn(a, b) { if (THEME === 'roma') { const a2 = rw(a), b2 =
   return []; } // coast: no galleries any more, the road climbs OVER the headland
 export const inTunnel = (s, pad = 0) => !RO && tunnelsIn(s - pad, s + pad).length > 0;
 // turns a colour texture into a matching normal map (bright = high), so cobbles, bricks and rock catch the light
-export function normalFrom(tex, k = 2.5) {
+// A picture drawn by the game: it is drawn when somebody looks at it for the first time, not before (each course has its own). Once the graphics card has it, the sheet it was drawn on can be given back (an iPhone allows only a few hundred MB of them in a page); if it is ever asked for again, it is drawn again.
+const FOGLI = new Set(), DI = new WeakMap(), debole = window.WeakRef ? x => new WeakRef(x) : x => ({ deref: () => x });
+export function disegno(fa) { let c = null; const t = new THREE.CanvasTexture(c), q = { t: debole(t), via() { if (c) c.width = c.height = 0; c = null; } }; Object.defineProperty(t.source, 'data', { configurable: true, get: () => c ||= fa(), set: v => { c = v; } }); FOGLI.add(q); DI.set(t, q); return t; }
+export const tela = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); return c; };
+export const rendi = t => { DI.get(t)?.via(); t.dispose(); }; // this picture is not needed for now
+export function rendiFogli() { for (const q of FOGLI) { const t = q.t.deref(); if (!t) { q.via(); FOGLI.delete(q); } else if (renderer.properties.get(t).__version === t.version) q.via(); } }
+export function normalFrom(tex, k = 2.5) { const t = disegno(() => rilievo(tex, k)); t.wrapS = tex.wrapS; t.wrapT = tex.wrapT; t.anisotropy = tex.anisotropy; return t; }
+function rilievo(tex, k) {
   const src = tex.image, w = src.width, h = src.height, d = src.getContext('2d').getImageData(0, 0, w, h).data;
   const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'), o = g.createImageData(w, h);
   const L = (x, y) => { x = (x + w) % w; y = (y + h) % h; const i = (y * w + x) * 4; return (d[i] + d[i + 1] + d[i + 2]) / 765; };
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const dx = (L(x + 1, y) - L(x - 1, y)) * k, dy = (L(x, y + 1) - L(x, y - 1)) * k, l = Math.hypot(dx, dy, 1), i = (y * w + x) * 4;
     o.data[i] = (-dx / l * 0.5 + 0.5) * 255; o.data[i + 1] = (dy / l * 0.5 + 0.5) * 255; o.data[i + 2] = (1 / l * 0.5 + 0.5) * 255; o.data[i + 3] = 255; }
-  g.putImageData(o, 0, 0); const t = new THREE.CanvasTexture(c); t.wrapS = tex.wrapS; t.wrapT = tex.wrapT; t.anisotropy = tex.anisotropy; return t;
+  g.putImageData(o, 0, 0); return c;
 }
 export const tiberK = s => THEME === 'roma' ? (s = rw(s), sstep(TIBER[0] - 6, TIBER[0] + 8, s) * sstep(TIBER[1] + 6, TIBER[1] - 8, s)) : 0;
 export const roadY = s => RO ? RO.y(s) : THEME === 'roma' ? romaY(s) : isStrada() ? stradaY(s) : VB > VA ? lerp(coastY(s), VOID_TOP, voloLift(s)) : coastY(s);

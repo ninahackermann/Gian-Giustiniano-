@@ -641,7 +641,7 @@ export function makeGoal(vecchio) { // vecchio: the hand-painted planks of the O
     for (let x = 0; x < w; x += 32) for (let y = 0; y < h; y += 32) { c.fillStyle = ((x + y) / 32) % 2 ? '#111' : '#fff'; c.fillRect(x, y, 32, 32); }
     c.fillStyle = 'rgba(255,255,255,.92)'; c.beginPath(); c.roundRect(70, 26, w - 140, h - 52, 30); c.fill();
     c.font = '900 64px Nunito, Arial Black, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#e0352b'; c.fillText('NIDO DELLE CALOPSITE', w / 2, h / 2 + 4, w - 180);
-  });
+  }); if (!vecchio) banTex.userData.mia = 1;
   const ban = std(0xffffff, 0.6, { map: banTex, side: THREE.DoubleSide });
   const b1 = add(new THREE.PlaneGeometry(24.2, 2.3), ban, 0, 6.2, 0, 0, 0, 0, 1, 1, 1, g);
   const b2 = add(new THREE.PlaneGeometry(24.2, 2.3), ban, 0, 6.2, -0.02, 0, Math.PI, 0, 1, 1, 1, g);

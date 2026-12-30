@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { worldAt, pathAt, roadY, clamp, lerp, sstep, vnoise, rng, GFX, isMobile, scene, rumoreU, LUCC } from './core.js';
 import { timeU, NOISE, M4 } from './strade.js'; import { aggiungi } from './salti_pista.js'; import { griglia } from './cuore.js'; import { calopsita, calopsitaVolo } from './calopsite.js'; import { PI, V } from './mattoni.js';
 import { folla } from './metropolitana.js'; import { pietra, pietraLoad } from './roccia.js'; import { PIANTE } from './orto.js'; import { Set2 } from './paesaggi.js';
+import { libera } from './core.js';
 
 const LOW = GFX === 'risparmio', DS = THREE.DoubleSide, S0 = LUCC.a, L = LUCC.b - LUCC.a, MZ = L / 2, POZ = [6.5, 84], RA = 141, RL = 13, RH = 1.75, NX = 64, NZ = 320, PIPI = [[20, 3.2], [33, -1.8], [46, -5.6], [59, -2.2], [70, 3.4], [97, 1.2], [110, -4.4], [122, -5.2], [133, 0.6]]; // the well of light; the ramp at the end; the squares of the water; where the sleepers hang
 let G = null, E = null, X = null, passi = null; const O = V(0, 0, 0), Q = new THREE.Quaternion(), EU = new THREE.Euler(0, 0, 0, 'YXZ'), M = new THREE.Matrix4(), M2 = new THREE.Matrix4(), P = V(0, 0, 0), S1 = V(1, 1, 1), _w = V(0, 0, 0), tp = {};
@@ -103,7 +104,7 @@ function* crea() { { const w = worldAt(S0 + MZ, 0); O.set(w.x, roadY(S0 + MZ), w
       for (let i = 0; i < 26; i++) { const a = lerp(0.05, 0.45, q()), [u, y, z] = pelle(a, t0 + 0.012 * k * (q() - 0.2)), w = worldAt(S0 + z, u, _w), l = Math.min(y - 5.2, 2 + 5.5 * q()); if (l > 1) S2.add('liana', li, M4(w.x, O.y + y + 0.1, w.z, 0, q() * 6, 0, 1.5, l, 1.5), lianaM, false); } } S.flush(); S2.flush(); } yield;
   x.pesci = Array.from({ length: 11 }, (_, i) => ({ z: 14 + i * 11.5, u: (i % 2 ? 1 : -1) * (2 + 9 * r()), a: r() * 6.28, v: 1.1, f: 0 })); x.B = PIPI.map(([z, u], i) => ({ z, u, t: -1, f: i * 1.7, k: 5.0 })); X = x; inizio(); }
 function inizio() { const x = X; x.acqua.vuota(); x.awake = x.presi = 0; x.aO.array.fill(1); x.aO.needsUpdate = true; for (const [i, b] of x.B.entries()) { b.t = -1; b.j = 0; b.via = false; x.volo.via(i); } x.vecchi = new Map(); x.fuori = false; }
-export function luccioleVia() { if (!G) return; scene.remove(G, E); for (const q of [G, E]) q.traverse(o => { if (o.isInstancedMesh) o.dispose(); }); X?.acqua.t.dispose(); G = E = X = passi = null; }
+export function luccioleVia() { if (!G) return; libera(G, E); X?.acqua.t.dispose(); G = E = X = passi = null; }
 
 // f: what the game does for it (sounds, light, points); px: how many pixels the picture is high
 export function luccioleTick(dt, T, st, bots, camera, attivo, corre, f, px) {

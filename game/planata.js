@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { scene, renderer, rng, clamp, lerp, sstep, isMobile, GFX, worldAt, pathAt, setPlan } from './core.js';
 import { cut, PLANTS } from './alberi.js';
 import { timeU } from './strade.js';
+import { ricorda } from './core.js';
 
 const LOW = GFX === 'risparmio', V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), ANISO = Math.min(isMobile && GFX !== 'hd' ? 4 : 8, renderer.capabilities.getMaxAnisotropy());
 export const bytes = s => { const a = atob(s), u = new Uint8Array(a.length); for (let i = 0; i < a.length; i++) u[i] = a.charCodeAt(i); return u.buffer; };
@@ -180,8 +181,8 @@ let posato = false; function posa() { if (posato) return; posato = true; const g
   g.traverse(o => { if (o.geometry) o.userData.keep = true; }); }
 
 let on = false, fogD = 0, vis = []; const wq = V3(); export const planataOn = () => on;
-export function planataEntra(hide) { vis = hide.map(o => [o, o.visible]); on = true; posa(); G.visible = true; fogD = scene.fog.density; setPlan((s, u) => { const w = worldAt(s, u, wq); return quota(w.x, w.z); }); }
-export function planataEsce() { if (!on) return; on = false; G.visible = false; scene.fog.density = fogD; setPlan(null); for (const [o, v] of vis) o.visible = v; }
+export function planataEntra(hide) { vis = hide.map(o => [o, o.visible]); on = true; posa(); scene.add(G); G.visible = true; fogD = scene.fog.density; setPlan((s, u) => { const w = worldAt(s, u, wq); return quota(w.x, w.z); }); }
+export function planataEsce() { if (!on) return; on = false; G.visible = false; ricorda(G, true); scene.remove(G); scene.fog.density = fogD; setPlan(null); for (const [o, v] of vis) o.visible = v; }
 const mm = new THREE.Matrix4(), mq = new THREE.Quaternion(), me = new THREE.Euler(), mp = V3(), ms = V3();
 export function planataTick(T, cam, hide) { if (!on) return; for (const o of hide) o.visible = false; scene.fog.density = 0.00045;
   const lim = isMobile ? 5 : 210; for (const c of near) { const d = Math.hypot(c.c.x - cam.x, c.c.z - cam.z) - c.r, n = d < (c.lim || (LOW ? 40 : lim)); const l = c.c3 && d > (isMobile ? 210 : 480); c.a.visible = n; c.b.visible = !n && !l; if (c.c3) c.c3.visible = !n && l; }

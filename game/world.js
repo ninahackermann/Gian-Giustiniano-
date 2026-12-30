@@ -16,12 +16,12 @@ import { grana } from './vero.js';
 import { libroChunk } from './libro_fogli.js'; import { paginaM } from './carta.js';
 import { romaChunk, romaPark, romaNight } from './roma.js';
 import { Isola, VERDE, isolaReady, isolaBoat } from './isola.js';
+import { disegno, tela } from './core.js';
 const RD = ROAD_HW - 4.75;
 
 const ANISO = Math.min(isMobile && GFX !== 'hd' ? 4 : 16, renderer.capabilities.getMaxAnisotropy()); // on a phone more than this costs a lot and is not seen
 export function canvasTex(w, h, draw, rep = false, srgb = true) {
-  const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
-  const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = ANISO;
+  const t = disegno(() => tela(w, h, draw)); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = ANISO;
   if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping;
   return t;
 }

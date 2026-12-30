@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { rng, clamp, vnoise, GFX, isMobile } from './core.js';
 import { V3, C, tex, merge, M4, stone, timeU, plainMat } from './strade.js';
+import { rendi } from './core.js';
 
 const LOW = GFX === 'risparmio';
 // A picture of leaves painted on nothing has black under the part you see through, and every leaf gets a dark rim, as if cut out of paper. Here the colour of the leaves goes on underneath, and the smaller sizes used far away
@@ -9,7 +10,7 @@ const LOW = GFX === 'risparmio';
 // (it is long work: whoever has time does it a step at a time, with dipingi)
 const CHIARE = new WeakMap(), nitida = (t, soglia) => { const it = nitidaP(t, soglia); let r; do r = it.next(); while (!r.done); return r.value; };
 export function* dipingi(M) { for (const m of M) if (m.userData.foglie && m.map && !CHIARE.has(m.map)) { yield* nitidaP(m.map, m.alphaTest); yield; } }
-function* nitidaP(t, soglia) { if (CHIARE.has(t)) return CHIARE.get(t); if (t.userData.fa) { const c = t.userData.fa(); yield; const r = yield* nitidaP(c, soglia); t.userData.fa = null; CHIARE.set(t, r); return r; } const c = t.image, w = c?.width, h = c?.height; if (!c?.getContext || t.isDataTexture || w & w - 1 || h & h - 1) return t;
+function* nitidaP(t, soglia) { if (CHIARE.has(t)) return CHIARE.get(t); if (t.userData.fa) { const c = t.userData.fa(); yield; const r = yield* nitidaP(c, soglia); if (r !== c) rendi(c); t.userData.fa = null; CHIARE.set(t, r); return r; } const c = t.image, w = c?.width, h = c?.height; if (!c?.getContext || t.isDataTexture || w & w - 1 || h & h - 1) return t;
   const s = c.getContext('2d').getImageData(0, 0, w, h).data, L = [{ w, h, d: new Float32Array(w * h * 4) }], q = Math.round(soglia * 255); let pieni = 0; yield; for (let y = 0; y < h; y += 128) { pieni += leggi(s, L[0].d, w, h, q, y, Math.min(h, y + 128)); yield; } pieni /= w * h;
   while (L.at(-1).w > 1 || L.at(-1).h > 1) { L.push(mezza(L.at(-1))); if (L.at(-1).w > 100) yield; } yield;
   for (let l = L.length - 1; l >= 0; l--) { const { w: W, h: H, d } = L[l], n = new Uint32Array(256), fine = l >= L.length - 3; let sc = 1; if (l && !fine) { for (let i = 3; i < d.length; i += 4) n[Math.min(255, d[i] * 255 | 0)]++; let z = 255, som = 0; while (z > 8 && som + n[z] < pieni * W * H) som += n[z--]; sc = Math.max(1, Math.min(3, q / z)); }

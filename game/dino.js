@@ -6,6 +6,7 @@ import { vnoise, fossoK, worldAt, pathAt, roadY, heightAt, groundAt, sstep, clam
 import { build, materialOf } from './modelli.js';
 import { V3, tex, timeU, NOISE } from './strade.js';
 import { ruvido, vesti } from './tempo.js';
+import { semeDi } from './lesto.js';
 
 export const IDS3 = 'gigante ponte rex trice compi radici radici_b masso masso_b'.split(' ');
 const tp = {}, hAt = s => { pathAt(s, tp); return tp.h; }, SU = V3(0, 1, 0), QU = Math.PI / 2;
@@ -81,7 +82,7 @@ const VIE = [-7.8, -5.2, -2.6, 0, 2.6, 5.2, 7.8];
 export function schiva(s, u) { const L = OST.filter(o => o.s > s - 4 && o.s < s + 40); if (!L.length) return null; let b = null, bd = 1e9; for (const c of VIE) { let m = 9; for (const o of L) m = Math.min(m, Math.abs(c - o.u) - o.r); const q = Math.abs(c - u) + (m < 1.5 ? (1.5 - m) * 12 : 0); if (q < bd) { bd = q; b = c; } } return b; }
 
 // ---------- the ravine: the river at the bottom and the mist that rises from it ----------
-let parete = null; const fiumeM = new THREE.MeshStandardMaterial({ color: 0x4a5a3a, roughness: 0.12, metalness: 0 }); fiumeM.onBeforeCompile = sh => { sh.uniforms.uT = timeU; sh.vertexShader = 'varying vec3 vWp;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vWp=vec3(uv.x,uv.y,0.);'); sh.fragmentShader = 'uniform float uT; varying vec3 vWp;\n' + NOISE + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n vec2 q=vec2(vWp.x*.55,vWp.y*.16-uT*.9); float o1=vn(q), o2=vn(q*2.7+vec2(3.,-uT*.8)), sch=smoothstep(.60,.80,o1*.55+o2*.45)*smoothstep(.30,.60,vn(vWp.xy*.07+2.)); diffuseColor.rgb=mix(diffuseColor.rgb*(.7+.6*o1),vec3(.85,.88,.80),sch*.8);').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n normal=normalize(normal+vec3(o1-.5,0.,o2-.5)*.35);'); };
+let parete = null; const fiumeM = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, color: 0x4a5a3a, roughness: 0.12, metalness: 0 }); fiumeM.onBeforeCompile = sh => { sh.uniforms.uT = timeU; sh.vertexShader = 'varying vec3 vWp;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vWp=vec3(uv.x,uv.y,0.);'); sh.fragmentShader = 'uniform float uT; varying vec3 vWp;\n' + NOISE + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n vec2 q=vec2(vWp.x*.55,vWp.y*.16-uT*.9); float o1=vn(q), o2=vn(q*2.7+vec2(3.,-uT*.8)), sch=smoothstep(.60,.80,o1*.55+o2*.45)*smoothstep(.30,.60,vn(vWp.xy*.07+2.)); diffuseColor.rgb=mix(diffuseColor.rgb*(.7+.6*o1),vec3(.85,.88,.80),sch*.8);').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n normal=normalize(normal+vec3(o1-.5,0.,o2-.5)*.35);'); };
 const nebbiaT = tex(128, 128, g => { const q = g.createRadialGradient(64, 64, 0, 64, 64, 64); q.addColorStop(0, 'rgba(255,255,255,.55)'); q.addColorStop(0.5, 'rgba(255,255,255,.18)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(0, 0, 128, 128); }), nebbiaM = new THREE.PointsMaterial({ map: nebbiaT, size: 26, transparent: true, depthWrite: false, opacity: 0.30, color: 0xe6efe4 });
 export function burroneChunk(S0, grp) {
   const a = Math.max(S0, BURR[0] - 16), b = Math.min(S0 + 160, BURR[1] + 16); if (b <= a) return; const y = roadY((BURR[0] + BURR[1]) / 2) - FONDO + 1.1, p = [], uv = [], ix = [], U = [-140, -90, -50, -20, 0, 20, 50, 90, 140], n = U.length; let m = 0;
@@ -94,3 +95,4 @@ export function burroneChunk(S0, grp) {
     const c = new THREE.BufferGeometry(); c.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); c.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); c.setIndex(I); c.computeVertexNormals(); const M = parete ||= Object.assign(ruvido({ k: 'parete', r: 0.92, a: 1 }, 'roccia'), { side: THREE.DoubleSide }), z = new THREE.Mesh(c, M); grp.add(z); }
   const r = rng(S0 + 9), L = []; for (let i = 0; i < (isMobile ? 8 : 16); i++) { const q = worldAt(lerp(a, b, r()), (r() - 0.5) * 150); L.push(q.x, y + 2 + r() * 7, q.z); } const h = new THREE.BufferGeometry(); h.setAttribute('position', new THREE.Float32BufferAttribute(L, 3)); const v = new THREE.Points(h, nebbiaM); v.userData.keep = true; v.renderOrder = 4; grp.add(v);
 }
+semeDi(99, () => Object.assign(ruvido({ k: 'parete', r: 0.92, a: 1 }, 'roccia'), { side: THREE.DoubleSide }));

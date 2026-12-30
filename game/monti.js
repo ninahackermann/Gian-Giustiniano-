@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { crinale, vnoise, clamp, lerp, sstep, isMobile, GFX, rumoreU } from './core.js';
 import { NOISE, timeU } from './strade.js';
+import { semeDi } from './lesto.js';
 
 const LOW = GFX === 'risparmio';
 // a height field over [-X, X] x [-Z, Z]; om: how much sky each point sees (gullies are dark, crests light)
@@ -52,3 +53,4 @@ export const isolottoM = new THREE.MeshStandardMaterial({ roughness: 0.92 }); is
     vec3 pie=mix(vec3(.23,.205,.185),vec3(.60,.545,.475),b*.5+c*.5)*(.60+.62*riga); pie=mix(pie,vec3(.47,.29,.16)*(.7+.5*c),smoothstep(.58,.80,vn(vec2((P.x-P.z)*.17+4.,P.y*.030)))*.55); pie*=mix(.30,1.,smoothstep(.5,3.4,P.y+(c-.5)*1.4));
     vec3 bos=mix(vec3(.022,.060,.016),vec3(.120,.205,.045),d*.62+c*.38)*(.75+.6*a); diffuseColor.rgb=mix(pie,bos,ver); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.92,.94),smoothstep(.62,.18,P.y+.22*sin(uT*.9+P.x*.12+P.z*.09)+(d-.5)*.35)*.85);
     mn=normalize(mn+(vec3(vn(P.zy*.62+3.),d,vn(P.xy*.62+8.))-.5)*mix(.75,1.5,ver));`).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n normal=normalize((viewMatrix*vec4(mn,0.)).xyz);'); }; isolottoM.customProgramCacheKey = () => 'isolotto';
+semeDi(92, () => materia({}, 330, false));

@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { scene, THEME, GIRO, worldAt, roadY, heightAt, forma, isMobile, clamp, lerp, sstep, rng, rumoreU, lavaK, lavaY, golaK, balzoDi } from './core.js';
 import { peakAt } from './paesaggi.js';
 import { timeU, NOISE } from './strade.js';
+import { semeDi } from './lesto.js';
 
 const EVENTO = 3108, DAL = 2050, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), v = V(), uQ = { value: -1 };
 export const CALDO = 'vec3 caldo(float h){ vec3 c=mix(vec3(.055,.022,.020),vec3(.88,.10,.008),smoothstep(.06,.40,h)); c=mix(c,vec3(1.,.44,.06),smoothstep(.36,.68,h)); return mix(c,vec3(1.,.86,.46),smoothstep(.68,1.05,h)); }\n';
@@ -76,3 +77,4 @@ export function lavaTick(dt, st, sGoal, corre, { colpisci, tonfo, emit, parte })
   if (corre && (GIRO || s > DAL) && s < sGoal - 90) { attesa -= dt; if (attesa <= 0) { attesa = 2.0 + 1.6 * Math.random(); const o = massi.find(q => !q.on), l = Math.random() < 0.5 ? 1 : -1; if (o) { const S = s + Math.max(20, st.v) * 3.4 + 14 * Math.random(), u = l * (18.5 + 12 * Math.random()), p = worldAt(S, u), dx = peakAt.x - p.x, dz = peakAt.z - p.z, n = Math.hypot(dx, dz) || 1, y = Math.max(heightAt(S, u), l < 0 || !GIRO && golaK(S) > 0.9 ? lavaY(S) - 0.4 : -99); if (S < sGoal - 30 && !balzoDi(S, 12)) { o.on = true; o.t = 0; o.giu = false; o.s = S; o.u = u; o.road = false; o.k = 1.6 + 1.5 * Math.random(); o.p1.set(p.x, y + o.k * 0.35, p.z); o.p0.set(p.x + dx / n * 46, y + 62, p.z + dz / n * 46); o.m.scale.setScalar(o.k); o.m.visible = true; o.uC.value = 0.95; } } } }
   for (const o of massi) if (o.on) { o.t += dt; const k = o.t / 2.1; if (k < 1) { o.m.position.lerpVectors(o.p0, o.p1, k); o.m.position.y = lerp(o.p0.y, o.p1.y, k * k) + 14 * k * (1 - k); o.m.rotation.set(o.t * 3.1, o.t * 1.7, 0); if (Math.random() < dt * 9) emit(o.m.position.clone(), V((Math.random() - 0.5) * 1.5, 1, (Math.random() - 0.5) * 1.5), Math.random() < 0.5 ? 0xff7a1f : 0x5a4a46, 0.6, 0.9, true, 1.5); }
     else { if (!o.giu) { o.giu = true; o.m.position.copy(o.p1); tonfo(o); for (let i = 0; i < 6; i++) emit(o.p1.clone(), V((Math.random() - 0.5) * 7, 3 + Math.random() * 4, (Math.random() - 0.5) * 7), i % 3 ? 0xff7a1f : 0x6a5a54, 0.6, 0.8, i % 3 > 0, 9); } o.uC.value = Math.max(0.2, 0.95 - (o.t - 2.1) * 0.28); } if (s > o.s + 26 || s < o.s - 260) via(o); } }
+semeDi(98, fuocoM);

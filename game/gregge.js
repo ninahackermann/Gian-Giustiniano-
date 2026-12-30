@@ -7,6 +7,7 @@ import { NOISE, timeU } from './strade.js';
 import { aggiungi } from './salti_pista.js';
 import { calopsita } from './calopsite.js';
 import { SCENE } from './core.js';
+import { semeDi } from './lesto.js';
 
 const PI = Math.PI, LOW = GFX === 'risparmio', K = 2.05, HR = 1.30, LX = 2.3, LU = 2.25; // K: how big; HR: how high the kart sits in the wool; LX, LU: how near is touching
 const b64 = (s, T) => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new T(u.buffer); };
@@ -62,3 +63,4 @@ export function greggeTick(dt, T, st, bots, attivo, corre, fai) {
     X.cane.setMatrixAt(0, M.compose(W.set(w.x, gy + Math.max(0, Math.sin(f + 0.8)) * 0.22 * am, w.z), Q.setFromEuler(E.set(0.09 * Math.sin(f) * am, h, 0)), SC.setScalar(k))); X.cane.instanceMatrix.needsUpdate = true; X.ca.setXYZW(0, f, am, 0, 0); X.ca.needsUpdate = true; }
   if (corre && da < 150 && da > -70) { const k = clamp(1 - Math.abs(da + 24) / 150, 0.05, 1); if ((X.bau -= dt) < 0) { X.bau = 0.9 + Math.random() * 1.5; fai.bau(k); } if ((din -= dt) < 0) { din = 0.18 + Math.random() * 0.5; Math.random() < 0.28 ? fai.belato(k * 0.6, 280 + Math.random() * 130) : fai.campanaccio(k); } }
 }
+semeDi(93, cartello);

@@ -26,10 +26,11 @@ function geoOf(gr, vi) { if (!vi) return gr.geo; if (!gr.byVar[vi]) { const G = 
 export const sparkU = { value: 0 }; // time for the glitter
 const cache = {};
 export function cartoon(m, own = 0.12, rim = 0.4) {
-  m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `float rimK = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 2.8);
-  outgoingLight += diffuseColor.rgb * ${own.toFixed(2)} + (diffuseColor.rgb * 0.75 + 0.1) * ${rim.toFixed(2)} * rimK;
+  const u = { value: new THREE.Vector2(own, rim) }; // (numbers the program reads: one program for every model, however much light of its own it has)
+  m.onBeforeCompile = sh => { sh.uniforms.uVer = u; sh.fragmentShader = 'uniform vec2 uVer;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', `float rimK = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 2.8);
+  outgoingLight += diffuseColor.rgb * uVer.x + (diffuseColor.rgb * 0.75 + 0.1) * uVer.y * rimK;
 #include <opaque_fragment>`); };
-  m.customProgramCacheKey = () => 'cartoon' + own + rim; return m;
+  m.customProgramCacheKey = () => 'cartoon'; return m;
 }
 // glitter: every tiny cell of the surface is a flake with its own tilt; it flashes when it catches the light, and the flashes
 // travel over the body as the kart turns and as time passes

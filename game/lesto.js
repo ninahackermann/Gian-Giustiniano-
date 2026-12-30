@@ -3,7 +3,11 @@ import * as THREE from 'three';
 
 // 1) A see-through surface with two faces (a membrane, a drop, a glass) was drawn twice, first its back and then its front, and both times its program was looked for all over again.
 // If it hides nothing behind itself, once is enough
-{ const M = THREE.Material.prototype, metti = M.setValues; M.setValues = function (v) { metti.call(this, v); if (v && v.forceSinglePass === undefined && this.transparent && this.side === THREE.DoubleSide && this.depthWrite === false) this.forceSinglePass = true; }; }
+// (and every surface made while the page opens is written down: semi.js looks here for those a course will need)
+export const tutte = [], segnaposto = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); segnaposto.needsUpdate = true; // (a picture that will come later: the surface has this one until then, because with a picture and without it are two different programs)
+// (a surface that a scene makes only when it is built has its maker written down instead, with the course it belongs to; and whatever else is better done before the start)
+export const fatture = {}, prima = {}, semeDi = (k, f) => { (fatture[k] ||= []).push(f); }, primaDi = (k, f) => { (prima[k] ||= []).push(f); };
+{ const M = THREE.Material.prototype, metti = M.setValues; M.setValues = function (v) { metti.call(this, v); if (!tutte.chiusa) tutte.push(this); if (v && v.forceSinglePass === undefined && this.transparent && this.side === THREE.DoubleSide && this.depthWrite === false) this.forceSinglePass = true; }; }
 
 // 2) The same surface on a single thing, on a crowd and on a skin with bones is three programs: when they took turns, the right one was looked for again at every turn. Each kind has a double of the surface:
 // it is the same one, seen through a window, so whoever changes its colour or its light changes them all

@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { worldAt, pathAt, roadY, heightAt, clamp, lerp, sstep, vnoise, GFX, scene, rumoreU } from './core.js';
 import { timeU, NOISE } from './strade.js'; import { aggiungi } from './salti_pista.js'; import { griglia } from './cuore.js'; import { calopsitaVolo } from './calopsite.js'; import { PI, V } from './mattoni.js';
 import { libera } from './core.js'; import { pietraLoad } from './roccia.js';
+import { semeDi } from './lesto.js';
 
 const LOW = GFX === 'risparmio', DS = THREE.DoubleSide, S0 = 1850, VIALE = 1994, PASSO = 9.4, NP = 16, CADE = 30, UB = 16.15, GB = 2188, GH = 34, GW = 13, GD = 4.9, GA = 2116, GZ = 2184, PUNTA = GB - GH; // the first stone; the avenue: where, how far apart, how many pairs, how long they take to fall (metres of the front), the edge they turn on; the giant: its foot, its size, from where to where the front brings it down; where its tip lands
 const FILA = []; for (let s = S0, H = 3.2; s < VIALE - 12.5; s += 0.5 * H, H *= 1.0825) FILA.push({ s, H, p: 0.5 * H, W: clamp(0.44 * H, 1.6, 6.6), D: 0.17 * H });
@@ -83,3 +84,4 @@ export function dominoTick(dt, T, st, attivo, corre, f) {
 }
 // the rivals: past the greatest one while it still stands, over it once it is down
 export function dominoVerso(s, k, u) { if (!X || s < GB - 118 || s > GB + 4) return null; return X.giu && s < PUNTA + 4 || X.giu && Math.abs(u) < 6 ? clamp(u, -4, 4) : (k % 2 ? 9.6 : -9.6); }
+semeDi(93, () => [rocciaM(false), rocciaM(true)]);

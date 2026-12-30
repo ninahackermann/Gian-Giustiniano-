@@ -17,7 +17,7 @@ const DI = {
   faro: 'vento mare fuoco pecora1 pecora2 pecora3 cane campanello balena1 balena2 gabbiano1 gabbiano2 fischio sbuffo treno catena ferro pietra nave ingranaggi',
   citta: 'citta metro folla ingranaggi campana nave clacson vetro ferro catena',
   neve: 'vento bufera valanga valanga_parte ghiaccio neve_ruote pietra',
-  vulcano: 'lava fuoco sterrato tuono_lontano pietra',
+  vulcano: 'lava fuoco sterrato tuono_lontano pietra schianto sbuffo',
   deserto: 'vento sterrato pietra',
   roma: 'folla riva campana stoviglie',
   jazz: 'citta folla tom_a tom_b tom_c rullante1 rullante2 rullata cassa_grande piatto_grande badumtss bacchette',

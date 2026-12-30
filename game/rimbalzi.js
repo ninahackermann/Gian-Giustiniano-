@@ -6,6 +6,7 @@ import { balzoDi, balziFra, chasmK, roadY, worldAt, pathAt, heightAt, lerp, clam
 import { NOISE, timeU, inst, M4, V3 } from './strade.js';
 import { pietra, lagoM, cadeM, fuocoM, griglia, calaPietra } from './cuore.js';
 import { semeDi } from './lesto.js';
+import { rompi } from './colate.js';
 
 const PI = Math.PI, LOW = GFX === 'risparmio', LAVA_GIU = 8.5;
 // how one bounces on each kind of thing: k, max = how high a leap of d metres goes (k * d, never above max); cima = how long it lingers at the top (2 = a
@@ -30,7 +31,7 @@ export function balza(dt, st, { via, sopra, sotto, fine }) {
     if (q.giu) { q.giu = false; const i = q.i + 1; verso(Math.min(i, N.length - 1), q.h1); sotto(q.z); }
     else if (q.i === N.length - 1) { st.bz = null; st.hopY = 0; st.hopV = 0; fine(q); return true; }
     else { const n = N[q.i], p = n.p.find(p => Math.abs(st.u - p.u) < p.w / 2 + 0.9);
-      if (p) { const centro = Math.abs(st.u - p.u) < 1.9; p.k = 1; p.t = 0; q.bene++; sopra(p, q, centro); st.tricked = false; if (m.sosta) { q.posa = centro ? 2 : 1; q.s0 = st.s; q.h0 = n.h; return true; } verso(q.i + 1, n.h); }
+      if (p) { const centro = Math.abs(st.u - p.u) < 1.9; p.k = 1; p.t = 0; p.v = st.v; q.bene++; sopra(p, q, centro); st.tricked = false; if (m.sosta) { q.posa = centro ? 2 : 1; q.s0 = st.s; q.h0 = n.h; return true; } verso(q.i + 1, n.h); }
       else { q.male++; q.giu = true; q.s0 = st.s; q.h0 = n.h; q.s1 = st.s + m.cade; q.h1 = -m.tuffo; q.A = 0.9; } } }
   st.v = m.v[1] > 40 ? clamp(st.v, m.v[0], q.male && q.h1 > q.h0 ? 34 : m.v[1]) : Math.max(m.v[0], st.v > m.v[1] ? lerp(st.v, m.v[1], 1 - Math.exp(-dt * 3)) : st.v);
   // in the air one is drawn a little towards the nearest block: nobody falls in for the width of a wheel, whoever is really off does
@@ -87,6 +88,8 @@ export function* balzi(grp, items, S0, millet) {
   else for (let i = 1; i < N.length - 1; i += 2) { const a = N[i], b = N[i + 1]; metti(a, b, (a.s + b.s) / 2, b.p ? (a.p[0].u + b.p[0].u) / 2 : a.p[0].u); } }
 }
 export const ALTRI = {};
-// the blocks give way under the wheels and come up again, and they are never quite still
-export function balziTick(dt, T) { for (let i = vivi.length - 1; i >= 0; i--) { const q = vivi[i]; if (!q.grp.parent) { vivi.splice(i, 1); continue; } const p = q.p; if (p.k > 0) { p.t += dt; p.k = Math.max(0, p.k - dt * 0.9); } const g = p.k > 0 ? -1.05 * Math.exp(-p.t * 3.2) * Math.sin(Math.min(PI * 0.5, p.t * 16)) * Math.cos(p.t * 9) : 0; q.g.position.y = q.y + g + 0.16 * Math.sin(T * 1.1 + q.f); if (q.d) q.d.material.uniforms.uK.value = p.k; q.vola?.(T, p); } }
+// the blocks give way under the wheels, and they are never quite still. Those of the volcano flash and go to pieces: the kart takes some of them along; a new one comes up out of the lava when nobody looks
+const SP = new THREE.Vector3(), VE = new THREE.Vector3();
+function frantuma(q, p, dt) { if (!q.rotto) { if (p.k > 0 && p.t > 0.07 && !p.fatto) { p.fatto = 1; q.rotto = 0.001; q.g.visible = false; const h = q.g.rotation.y, v = Math.max(p.v || 34, 30); rompi(SP.set(q.g.position.x, q.y - 0.9, q.g.position.z), VE.set(Math.sin(h) * v, 0, Math.cos(h) * v), { n: 12, k: 1.6, r: p.w * 0.36, giu: q.y - LAVA_GIU, forza: 1.7, su: 0.6, avanti: 0.25, pietra: 1 }); } return 0; } q.rotto += dt; if (q.rotto < 1.5) return 0; q.g.visible = true; const k = clamp((q.rotto - 1.5) / 1.1, 0, 1); if (k >= 1) { q.rotto = 0; p.fatto = 0; } return -9 * (1 - k) * (1 - k); }
+export function balziTick(dt, T) { for (let i = vivi.length - 1; i >= 0; i--) { const q = vivi[i]; if (!q.grp.parent) { vivi.splice(i, 1); continue; } const p = q.p; if (p.k > 0) { p.t += dt; p.k = Math.max(0, p.k - dt * 0.9); } const g = p.k > 0 ? -1.05 * Math.exp(-p.t * 3.2) * Math.sin(Math.min(PI * 0.5, p.t * 16)) * Math.cos(p.t * 9) : 0; q.g.position.y = q.y + g + (q.d ? frantuma(q, p, dt) : 0) + 0.16 * Math.sin(T * 1.1 + q.f); if (q.d) q.d.material.uniforms.uK.value = p.k; q.vola?.(T, p); } }
 semeDi(98, segnoM);

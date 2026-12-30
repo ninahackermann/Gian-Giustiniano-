@@ -55,8 +55,10 @@ const MT = [
   // one that can be done only on that course (whoever plays the scene sends it: meta.ev('cinque'))
   { id: 'scimmie', k: 'cinque', txt: n => `Batti il cinque a ${n} scimmie`, n: (f, t) => Math.min(6, 4 + t), only: 's100' },
   { id: 'assolo', k: 'assolo', txt: n => n > 1 ? `Suona ${n} assoli perfetti` : 'Suona un assolo perfetto', n: (f, t) => Math.min(2, 1 + t), only: 'jazz' },
+  { id: 'masso', k: 'masso', txt: n => `Spacca ${n} massi`, n: (f, t) => Math.min(5, 2 + t), only: 'vulcano' },
+  { id: 'colata', k: 'colata', txt: n => n > 1 ? `Prendi tutte le bolle di ${n} colate` : 'Prendi tutte le bolle di una colata', n: (f, t) => Math.min(3, 1 + t), only: 'vulcano' },
 ];
-const MIE = ['cinque', 'assolo'];
+const MIE = ['cinque', 'assolo', 'masso', 'colata'];
 const VOLI = ['s30', 's89'], fOf = key => ({ s30: 0.4, s89: 0.6 })[key] || 0.85;
 function newMission(key, tier, avoid) {
   const VOK = ['score', 'rocket', 'vortex', 'nest', 'coins', 'magic', 'pos', 'millet', 'hits'];

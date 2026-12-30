@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { GIRO, worldAt, pathAt, roadY, heightAt, isMobile, clamp, lerp, sstep, rng, vnoise, rumoreU, forma, lavaK, lavaY } from './core.js';
 import { vulcanoChunk } from './paesaggi.js';
 import { carU, timeU, NOISE } from './strade.js'; import { griglia } from './cuore.js'; import { lavaChunk, CALDO } from './lava.js'; import { aggiungi } from './salti_pista.js';
+import { colateChunk } from './colate.js';
 
 export const ONDA = { L: 24, G: 8, H: 2.7, W: 14.5 }, CROSTA = [2078, 2222], ORGANO = [2728, 2962], MARE = 520, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), tp = {}, M = new THREE.Matrix4(), MR = new THREE.Matrix4(), MS = new THREE.Matrix4();
 const viva = (m, dove, r = 0) => { m.userData.keep = true; m.userData.vivo = 1; m.renderOrder = r; dove.add(m); return m; };
@@ -61,7 +62,7 @@ const FALLE = [[-30, 3.6], [-9, 5.0], [9, 2.6]], rocciaM = new THREE.MeshStandar
    { float cr=smoothstep(.055,.0,abs(vn(vec2(vPo.x+vPo.z,vPo.y)*.16+vn(vec2(vPo.x-vPo.z,vPo.y)*.4))-.5)); totalEmissiveRadiance+=vec3(1.,.24,.04)*vD.x*vD.x*.42+caldo(.55)*cr*vD.y*.9; }`); }; rocciaM.customProgramCacheKey = () => 'rupe';
 const colataM = new THREE.ShaderMaterial({ transparent: true, side: THREE.DoubleSide, uniforms: { uT: timeU, tNz: rumoreU }, vertexShader: 'varying vec2 vU; void main(){ vU=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'uniform float uT; varying vec2 vU;\n' + NOISE + CALDO + `void main(){ float x=vU.x,y=vU.y,b=.80+.34*(vn(vec2(y*.15-uT*.95,3.+x*.6))-.5),e=smoothstep(b,b-.09,abs(x)+(vn(vec2(x*5.,y*.45-uT*3.4))-.5)*.22); float w=vn(vec2(y*.07-uT*.45,1.))*1.6,st=vn(vec2(x*4.6+w,y*.085-uT*.95))*.6+vn(vec2(x*12.+w,y*.22-uT*2.3))*.4,cr=smoothstep(.56,.74,vn(vec2(x*2.6+w,y*.20-uT*1.05+7.))); float h=1.0-.42*x*x-.42*cr+(st-.5)*1.05; gl_FragColor=vec4(caldo(h)*1.05,e);\n#include <colorspace_fragment>\n}` });
 
-export function* vulcanoTutto(ci, grp, spuma) { yield* vulcanoChunk(ci, grp, spuma); yield* lavaChunk(ci, grp); if (GIRO || !forma()) return; yield* organo(ci, grp); yield* mare(ci, grp);
+export function* vulcanoTutto(ci, grp, spuma) { yield* vulcanoChunk(ci, grp, spuma); yield* lavaChunk(ci, grp); yield* colateChunk(ci, grp); if (GIRO || !forma()) return; yield* organo(ci, grp); yield* mare(ci, grp);
   const a = Math.max(CROSTA[0], ci * 160), b = Math.min(CROSTA[1], ci * 160 + 160); if (a < b) { const m = viva(new THREE.Mesh(tappeto(a, b, [-14.85, -10, -5, 0, 5, 10, 14.85], 0.04), crostaM), grp); m.receiveShadow = true; yield; } }
 
 // what changes while the race goes on. suoni: canna(i) a pipe plays, crepa() the crust cracks under the wheels

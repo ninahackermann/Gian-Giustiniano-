@@ -632,11 +632,11 @@ export const RAMP = { L: 8, H: 1.35, W: 20.6 };
 // ======================= GOAL: cockatiel nest + finish arch =======================
 export function makeGoal(vecchio) { // vecchio: the hand-painted planks of the Origini course
   const g = new THREE.Group();
-  const wood = std(vecchio ? 0xb08a56 : 0x8a5a32, 0.85), bamboo = vecchio ? std(0x5e3c20, 0.9) : std(0xc9a55a, 0.6);
+  const foglia = std(0x3f9a3a, 0.7, { side: THREE.DoubleSide }), wood = std(vecchio ? 0xb08a56 : 0x8a5a32, 0.85), bamboo = vecchio ? std(0x5e3c20, 0.9) : std(0xc9a55a, 0.6);
   for (const x of [-12.3, 12.3]) {
     add(new THREE.CylinderGeometry(0.28, 0.34, 9, 14), bamboo, x, 2.5, 0, 0, 0, 0, 1, 1, 1, g);
     for (let k = 0; k < 6; k++) add(new THREE.TorusGeometry(0.31, 0.05, 6, 16), wood, x, -1 + k * 1.4, 0, Math.PI / 2, 0, 0, 1, 1, 1, g);
-    for (let k = 0; k < 5; k++) { const a = k / 5 * 6.28; add(new THREE.ConeGeometry(0.5, 2.2, 4), std(0x3f9a3a, 0.7, { side: THREE.DoubleSide }), x + Math.cos(a) * 0.9, 7.2, Math.sin(a) * 0.9, Math.sin(a) * 1.2, 0, -Math.cos(a) * 1.2, 0.5, 1, 0.12, g); }
+    for (let k = 0; k < 5; k++) { const a = k / 5 * 6.28; add(new THREE.ConeGeometry(0.5, 2.2, 4), foglia, x + Math.cos(a) * 0.9, 7.2, Math.sin(a) * 0.9, Math.sin(a) * 1.2, 0, -Math.cos(a) * 1.2, 0.5, 1, 0.12, g); }
   }
   const banTex = vecchio || canvasTex(1024, 192, (c, w, h) => {
     for (let x = 0; x < w; x += 32) for (let y = 0; y < h; y += 32) { c.fillStyle = ((x + y) / 32) % 2 ? '#111' : '#fff'; c.fillRect(x, y, 32, 32); }

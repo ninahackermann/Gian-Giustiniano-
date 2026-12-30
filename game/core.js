@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { FORME, LUNGO, tavole, leggi } from './forme.js';
+import { lesto } from './lesto.js';
 
 export const $ = id => document.getElementById(id);
 export const lerp = (a, b, t) => a + (b - a) * t;
@@ -23,7 +24,7 @@ export const SCENE = { scopri: (s, g) => {} };
 // a scene made for one race gives back what it holds in the memory of the phone: its shapes, and the pictures marked userData.mia (whoever is still in use is simply sent again)
 // what the stretches and the scenes left behind were made of: the start of a race gives it back (sgombera, in game.js)
 export const RESTI = { M: new Set(), G: new Set() };
-export const ricorda = (g, tutte) => g.traverse(o => { if (o.geometry && !o.isSprite && (tutte || o.userData.keep && !o.userData.mia)) RESTI.G.add(o.geometry); for (const m of o.material ? [].concat(o.material) : []) RESTI.M.add(m); });
+export const ricorda = (g, tutte) => g.traverse(o => { if (o.geometry && !o.isSprite && (tutte || o.userData.keep && !o.userData.mia)) RESTI.G.add(o.geometry.madre || o.geometry); for (const m of o.material ? [].concat(o.material) : []) RESTI.M.add(m); });
 export const libera = (...G) => { for (const g of G) { if (!g) continue; g.removeFromParent(); ricorda(g); g.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.geometry && !o.isSprite) o.geometry.dispose?.(); for (const m of o.material ? [].concat(o.material) : []) if (m.map?.userData.mia) m.map.dispose(); }); } };
 
 export const renderer = new THREE.WebGLRenderer({ antialias: GFX !== 'risparmio', powerPreference: GFX === 'risparmio' ? 'low-power' : 'high-performance' });
@@ -44,7 +45,7 @@ export const RUMORE = 'uniform sampler2D tNz; float vn(vec2 p){ vec2 i=floor(p),
 export const rumore4U = { value: (() => { const r = rng(815), d = new Uint8Array(262144); for (let i = 0; i < 262144; i++) d[i] = r() * 256; const t = new THREE.DataTexture(d, 256, 256, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t; })() };
 export const RUMORE4 = 'uniform sampler2D tN4; vec4 vn4(vec2 p){ vec2 i=floor(p),f=p-i; f=f*f*(3.-2.*f); return textureLod(tN4,(i+f+.5)/256.,0.); } float vn(vec2 p){ return vn4(p).r; }\n';
 for (const k of ['basic', 'lambert', 'phong', 'standard', 'physical']) THREE.ShaderLib[k].uniforms.tNz = rumoreU;
-export const scene = new THREE.Scene();
+export const scene = new THREE.Scene(); lesto(renderer, scene);
 scene.fog = new THREE.FogExp2(0xc4e6f4, 0.0008);
 export const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.15, 20000);
 

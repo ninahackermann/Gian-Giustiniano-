@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { renderer, scene } from './core.js';
 
 const STRATO = 29, coda = [], note = new Set(), occhio = new THREE.PerspectiveCamera(), disegnabile = o => o.isMesh || o.isPoints || o.isLine || o.isSprite;
-const nuova = g => !g._listeners?.dispose?.length; // its points have never been sent to the card
+const nuova = g => !(g.madre || g)._listeners?.dispose?.length; // its points have never been sent to the card
 const forme = new WeakMap(), forma = g => { let k = forme.get(g); if (k === undefined) { const A = g.attributes; k = ''; for (const n in A) { const a = A[n]; k += n + a.itemSize + (a.array ? a.array.constructor.name[0] + a.array.BYTES_PER_ELEMENT : '') + (a.normalized ? 'n' : ''); } forme.set(g, k); } return k; };
 // how a thing is drawn: its program and the kind of its points; null: the program is not ready yet
 const modi = o => [].concat(o.material).map(m => { const p = m && renderer.properties.get(m).currentProgram; return p ? p.id + forma(o.geometry) + (o.isInstancedMesh ? 'i' : '') + (o.castShadow ? 'o' : '') : null; });

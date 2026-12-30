@@ -5,6 +5,44 @@ import bpy, numpy as np, sys, json, os, math, struct, time, subprocess, importli
 from kit import *
 TMP = os.environ.get('VILLA_TMP', '/tmp/villa'); os.makedirs(TMP, exist_ok=True); FOTO, MOD = RADICE + '/game/foto/villa_', RADICE + '/game/modelli/villa_'; t0 = time.time(); dico = lambda *a: print(f'[{time.time() - t0:.0f}s]', *a, flush=True)
 nome = sys.argv[1]; PROVA = 'prova' in sys.argv; SOLO = 'soloviste' in sys.argv; import stanze; R = getattr(stanze, nome)(); B2 = lambda v: np.stack([v[:, 0], -v[:, 2], v[:, 1]], 1)
+# ---- which side of every surface is seen from the road: rays from the driver's eyes. What is seen only from behind is turned round, what is seen from both sides gets a back of its own; what is never seen is counted
+def orienta(R):
+    from mathutils.bvhtree import BVHTree
+    chi, V, F, di, o = [], [], [], [], 0 # owners: every single patch, and every patch of the repeated things (all its copies together)
+    def metti(p, v, k):
+        nonlocal o
+        f = p.f; f = f if f.shape[1] == 3 else np.concatenate([f[:, [0, 1, 2]], f[:, [0, 2, 3]]]); V.append(v); F.append(f + o); o += len(v)
+    camp = [] # (owner, centre, normal)
+    def prove(p, v, k, n):
+        f = p.f; i = np.unique(np.linspace(0, len(f) - 1, min(n, len(f))).astype(int)); q = v[f[i]]; c = q.mean(1); m = np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0]) + (np.cross(q[:, 2] - q[:, 0], q[:, 3] - q[:, 0]) if q.shape[1] == 4 else 0); camp.extend((k, a, b) for a, b in zip(c, m) if np.dot(b, b) > 1e-12)
+    for p in R.pezzi: metti(p, p.v, 0); chi.append(p); prove(p, p.v, len(chi) - 1, 10)
+    for b, Ms in R.rip.values():
+        for p in b:
+            chi.append(p); k = len(chi) - 1; pochi = set(np.unique(np.linspace(0, len(Ms) - 1, min(16, len(Ms))).astype(int)))
+            for j, M in enumerate(Ms):
+                v = p.v @ M[:3, :3].T + M[:3, 3]; metti(p, v, k)
+                if j in pochi: prove(p, v, k, 4)
+    A = BVHTree.FromPolygons(np.concatenate(V).tolist(), np.concatenate(F).tolist(), all_triangles=True); E, D = [], []
+    for i in range(len(R.sonde)):
+        s = R.sa + i * R.sp; h = via(s)[3]
+        for u in (-6, 0, 6): E.append(su(s, u, 3.4)); D.append((math.sin(h), 0, math.cos(h)))
+    for e, d in getattr(R, 'occhi', []): E.append(e); D.append(np.array(d, float) / np.linalg.norm(d))
+    E, D = np.array(E, float), np.array(D, float); su_, giu_, tiri = np.zeros(len(chi)), np.zeros(len(chi)), np.zeros(len(chi))
+    for k, c, n in camp:
+        w = c - E; d = np.linalg.norm(w, axis=1); ok = np.where((np.einsum('ij,ij->i', w, D) > .25 * d) & (d < 300) & (d > .5))[0]
+        if not len(ok): continue
+        ok = ok[np.argsort(d[ok])]; ok = np.concatenate([ok[:4], ok[4:][np.unique(np.linspace(0, len(ok) - 5, 10).astype(int))]]) if len(ok) > 14 else ok; tiri[k] += len(ok)
+        for j in ok:
+            h = A.ray_cast(E[j].tolist(), (w[j] / d[j]).tolist(), float(d[j]) + 1)
+            if h[0] is None or h[3] > d[j] - max(.12, .004 * d[j]): (su_ if np.dot(n, w[j]) < 0 else giu_)[k] += 1
+    gi, do, mai, tm = 0, 0, 0, 0
+    for k, p in enumerate(chi):
+        a, b = su_[k], giu_[k]; p.visto = a + b
+        if b > a: p.f = p.f[:, ::-1]; gi += 1 # the light of a sheet is the light of the side that is seen most (the game draws both sides)
+        elif b >= 2 and b >= .1 * (a + b): do += 1
+        if a + b == 0 and tiri[k] > 8: mai += 1; tm += len(p.f) * (p.f.shape[1] - 2)
+    dico('verso delle superfici: girate', gi, 'doppie', do, 'mai viste', mai, 'con', tm, 'triangoli, raggi', int(tiri.sum()))
+if 'testa' not in sys.argv: orienta(R)
 # ---- normals, light sheet
 def normali(p):
     v, f = p.v, p.f; q = np.unique(np.round(v, 4), axis=0, return_inverse=True)[1].ravel(); a, b, c = v[f[:, 0]], v[f[:, 1]], v[f[:, 2]]; n = np.cross(b - a, c - a); 
@@ -118,7 +156,7 @@ if 'viste' in sys.argv or SOLO: # how the driver will see it: (metre, light) or 
     for v in R.viste:
         if len(v) == 2: s, g = v; guarda(su(s - 7.4, 0, 3.6), su(s + 12, 0, 1.6), 62)
         else: guarda(v[0], v[1], 62); g = v[2]
-        accendi(g); F.append(s8(tono(pulisci(scatta(W_, H_, 40)) * R.k)))
+        accendi(g); L_ = pulisci(scatta(W_, H_, 40)); F.append(s8(tono(L_ * 2.0 * R.k * (L_.max(2, keepdims=True) + 1e-4) ** -.26))) # with the eye of the game (villa_casa.js, occhio)
     from PIL import Image; o = Image.new('RGB', (W_ * len(F), H_)); [o.paste(Image.fromarray(f), (i * W_, 0)) for i, f in enumerate(F)]; o.save(os.environ.get('VISTE', TMP + '/viste.png')); dico('viste')
 if SOLO: sys.exit()
 def scegli(ob): bpy.ops.object.select_all(action='DESELECT'); ob.select_set(True); bpy.context.view_layer.objects.active = ob

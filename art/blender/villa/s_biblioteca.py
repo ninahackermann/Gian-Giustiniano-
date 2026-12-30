@@ -84,7 +84,8 @@ def biblioteca():
     for a, b in ((A, B), (C, D)):
         for z in np.arange(26, 556, 52): P = lungo(a, b, z, GY + 24, 2.7); R.ripeti('applique', ap_, P); R.luce('punto', (P @ np.array([0, 5, 4, 1]))[:3], FIAMMA, 3400, .9)
         for z in np.arange(52, 556, 52): P = lungo(a, b, z, Y + 32, 2.7); R.ripeti('applique', ap_, P); R.luce('punto', (P @ np.array([0, 5, 4, 1]))[:3], FIAMMA, 2600, .9)
-    lp = lampadario(14, 12, 2, ORO, 30)[0]; la = []
+    with grosso(.5): lp = lampadario(14, 10, 2, ORO, 30)[0]
+    la = []
     for x, z, y in ((352, 684, 182), (352, 596, 184), (352, 508, 190), (352, 420, 200), (326, 330, 214), (378, 330, 214), (326, 246, 224), (378, 246, 224)): R.ripeti('lampadario', lp, T(x, y + 30, z)); R.add(V_(tubo([(x, y + 30, z), (x, TOP - 2, z)], .22, 5, 'metallo', ORO, False))); R.luce('punto', (x, y + 4, z), CALDO, 62000, 7.5); R.luce('punto', (x, y + 24, z), CALDO, 14000, 3); la.append([x, y, z])
     R.luce('area', (352, TOP - 8, 458), CALDO, 60000, dir=(0, -1, 0), w=80, h=520)
     R.box = [X0, Y, Z0, X1, TOP, Z1]; R.sa, R.sp = 2632, 12; R.sonde = [su(s, 0, 1.8) for s in range(2632, 3228, 12)]; R.pano = [(352, 118, 470)]; R.dati = dict(lampadari=la, scala=[[X0 + 2.4, 560], [X1 - 2.4, 470]])

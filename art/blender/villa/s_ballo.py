@@ -4,8 +4,10 @@ from s_soffitta import gabbia
 X0, X1, Z0, Z1, Y, TOP, XC = -65, 63, 446, 1012, 80, 194, -1; CR, OR_, ROS = (.90, .85, .74), (.86, .68, .36), (.42, .06, .08)
 def arco_f(w, h, n=14): # the outline of an opening with a round top, from its left foot to its right foot (width w, height h in all)
     r = w / 2; return [(-r, 0)] + [(-math.cos(a) * r, h - r + math.sin(a) * r) for a in np.linspace(0, PI, n + 1)] + [(r, 0)]
+def lastra_f(w, h, z, mat, c=(1, 1, 1), n=14): # a pane that fills an opening with a round top
+    t = np.linspace(0, PI, n + 1); y = h - w / 2; return piano((-w / 2, 0, z), (w, 0, 0), (0, y, 0), mat, c) + pelle([[(math.cos(a) * w / 2, y + math.sin(a) * w / 2, z) for a in t], [(math.cos(a) * w * .02, y, z) for a in t]], mat, c)
 def finestrona(w, h, nx=3, ny=7, c=(.92, .88, .78)): # a great window with a round top: frame, bars, glass lit by the sky; in the plane z = 0, foot at y = 0
-    P = arco_f(w, h, 18); n = len(P); V = pelle([[(x * .985, y * .992, .1) for x, y in P], [(x * .2, h * .45, .1) for x, y in P]], 'liscio').luce(E_((.62, .70, .82), .34, 'm')) + piano((-w * .1, 0, .1), (w * .2, 0, 0), (0, h * .45, 0), 'liscio').luce(E_((.62, .70, .82), .34, 'm'))
+    P = arco_f(w, h, 18); n = len(P); V = lastra_f(w * .985, h * .992, .1, 'liscio').luce(E_((.62, .70, .82), .34, 'm'))
     R = tubo([(x, y, .8) for x, y in P], .9, 7, 'legno_c', c) + Pz(q for i in range(1, nx) for q in cubo(.8, h - w / 2 + math.sqrt(max(0, (w / 2) ** 2 - (w * (i / nx - .5)) ** 2)), .8, 'legno_c', c, 'XxZ').t(T(w * (i / nx - .5), 0, .5))) + Pz(q for j in range(1, ny) for q in cubo(w, .6, .7, 'legno_c', c, 'YyZ').t(T(0, (h - w / 2) * j / (ny - 1), .5)))
     return V + V_(R)
 def cornice_arco(w, h, pr, mat, c): # a moulding round an opening with a round top; profile [(from the edge outwards, height towards us)]
@@ -31,15 +33,17 @@ def ballo():
     R = Stanza('ballo', 2.4, 1024); A, B, C, D = (X0, Z0), (X0, Z1), (X1, Z1), (X1, Z0); LW = X1 - X0
     R.add(lastra(X0, X1, Z0, Z1, Y, 'scacchi', (.94, .92, .88))); R.add(cassettoni(X0, X1, Z0, Z1, TOP, 42, c=CR, alto=5, largo=4.4, fondo='intonaco', cf=(.86, .76, .56)))
     # ---- the two long walls: windows on one side, mirrors on the other, one by one; pilasters and lamps between them
+    with grosso(.6):
+        fi_ = finestrona(22, 72) + V_(cornice_arco(22, 72, PROF, 'metallo', OR_)) + tenda(9, 76, 1, c=ROS).t(T(-17, -6, 2.4)) + tenda(9, 76, -1, c=ROS).t(T(17, -6, 2.4)); Q = arco_f(20, 66, 18); q = lastra_f(20, 66, .3, 'specchio', (.92, .93, .92)); sp_ = V_(q + cornice_arco(20, 66, PROF, 'metallo', OR_)) + tavolino(6, 13, 'legno_c', (.92, .86, .74)).luce('v').t(T(0, -16, 6)) + fiori(3.2, ((.86, .80, .70), (.80, .50, .48), (.62, .08, .12)), 6.4, 5, ORO).t(T(0, -3, 6))
     BY = 47; n = int((Z1 - Z0) / BY); of = ((Z1 - Z0) - n * BY) / 2; ap_, _ = applique(ORO, 2)
     for a, b, k0 in ((A, B, 0), (C, D, 1)):
         wi = [(of + (i + .5) * BY - 11, of + (i + .5) * BY + 11, Y + 15, Y + 88) for i in range(n) if (i + k0) % 2 == 0]; R.add(muro(a, b, Y, TOP, [], 'intonaco', CR)); R.add(boiserie(a, b, Y, 13, 11.7, [], 'legno_c', (.90, .86, .76))); R.add(modanatura(a, b, TOP - 11.7, CIMASA, 'metallo', OR_, [], 6)); R.add(modanatura(a, b, TOP - 18, REGOLO, 'metallo', OR_))
         for i in range(n):
             x = of + (i + .5) * BY; P = lungo(a, b, x, Y + 16, .2)
             if (i + k0) % 2 == 0:
-                R.ripeti('finestrona', finestrona(22, 72) + V_(cornice_arco(22, 72, PROF, 'metallo', OR_)) + tenda(9, 76, 1, c=ROS).t(T(-17, -6, 2.4)) + tenda(9, 76, -1, c=ROS).t(T(17, -6, 2.4)), P); R.luce('area', (P @ np.array([0, 36, 3, 1]))[:3], (.8, .9, 1), 14000, g='m', dir=(1 if a is A else -1, -.2, 0), w=20, h=66)
+                R.ripeti('finestrona', fi_, P); R.luce('area', (P @ np.array([0, 36, 3, 1]))[:3], (.8, .9, 1), 14000, g='m', dir=(1 if a is A else -1, -.2, 0), w=20, h=66)
             else:
-                Q = arco_f(20, 66, 18); q = pelle([[(x_, y_, .3) for x_, y_ in Q], [(x_ * .2, 30, .3) for x_, y_ in Q]], 'specchio', (.92, .93, .92)) + piano((-2, 0, .3), (4, 0, 0), (0, 30, 0), 'specchio', (.92, .93, .92)); R.ripeti('specchio', V_(q + cornice_arco(20, 66, PROF, 'metallo', OR_)) + tavolino(6, 13, 'legno_c', (.92, .86, .74)).luce('v').t(T(0, -16, 6)) + fiori(3.2, ((.86, .80, .70), (.80, .50, .48), (.62, .08, .12)), 6.4, 5, ORO).t(T(0, -3, 6)), P)
+                R.ripeti('specchio', sp_, P)
         for i in range(n + 1):
             x = min(max(of + i * BY, 2.2), Z1 - Z0 - 2.2); P = lungo(a, b, x, Y); R.ripeti('lesena', V_(cubo(5.4, 3, 2.6, 'marmo', (.86, .82, .74), 'XxYZ', .3).t(T(0, 13, 1.3)) + cubo(4.2, TOP - 18 - Y - 24, 1.8, 'intonaco', (.94, .90, .82), 'XxZ', .3).t(T(0, 16, .9)) + cubo(6, 5, 3, 'metallo', OR_, 'XxyZ', .8).t(T(0, TOP - 18 - Y - 8, 1.5))), P)
             if 0 < i < n: Q = lungo(a, b, x, Y + 44, 1.8); R.ripeti('applique', ap_, Q @ S(1.5)); R.luce('punto', (Q @ np.array([0, 8, 6, 1]))[:3], FIAMMA, 7000, 1.4)
@@ -56,7 +60,7 @@ def ballo():
     for sd in (1, -1):
         for s in np.arange(4002, 4336, 12): R.ripeti('paletto', pa_, T(*su(s, sd * 15.8))); (R.ripeti('cordone', co_, T(*su(s + 6, sd * 15.8))) if s < 4322 else None)
     # ---- along it: candelabra as tall as the guests, orange trees, sofas
-    K, L = candelabro(6, 24, ORO, 4.6); pi_, di_ = pianta(3), divano()
+    with grosso(.7): K, L = candelabro(6, 24, ORO, 4.6); pi_, di_ = pianta(3), divano()
     for i, s in enumerate(np.arange(4020, 4330, 38)):
         for sd in (1, -1):
             p = su(s, sd * 20); R.ripeti('candelabro', K, T(*p)); R.luce('punto', (p[0], Y + 27, p[2]), FIAMMA, 6500, 1.8); p = su(s + 19, sd * 21); R.ripeti('pianta', pi_, T(*p) @ RY(i * 1.7 + sd))
@@ -67,7 +71,8 @@ def ballo():
     # ---- the cushion of the nest, on a round step of marble
     q = su(4412, 26); R.add(tornio([(19, 0), (19, 1.2), (18.4, 1.6), (.02, 1.6)], 44, 'marmo', (.92, .89, .82), 40).luce(1.6), T(q[0], Y, q[2])); R.add(V_(tornio([(13.6, 1.6), (15.4, 2.2), (15.8, 3.4), (14.8, 4.6), (11, 5.2), (.02, 4.6)], 36, 'velluto', ROS, 180) + cerchio(15.8, .42, 40, 'metallo', ORO, 6).t(T(0, 3.4, 0) @ RX(PI / 2)) + Pz(z for i in range(8) for z in tornio([(.02, 0), (.9, .3), (.5, 2.0), (.7, 2.6), (.02, 3.2)], 8, 'metallo', ORO).t(T(math.sin(i * PI / 4 + .4) * 16.4, 1.4, math.cos(i * PI / 4 + .4) * 16.4)))), T(q[0], Y, q[2]))
     # ---- the chandeliers
-    lp = lampadario(17, 12, 3, ORO, 30)[0]; la = []
+    with grosso(.5): lp = lampadario(17, 11, 2, ORO, 30)[0]
+    la = []
     for z in (512, 588, 664, 740, 816, 892, 960): R.ripeti('lampadario', lp, T(XC, TOP - 2, z)); R.luce('punto', (XC, TOP - 38, z), CALDO, 88000, 9); R.luce('punto', (XC, TOP - 14, z), CALDO, 16000, 4); la.append([XC, TOP - 38, z])
     R.luce('area', (XC, TOP - 7, 729), CALDO, 90000, dir=(0, -1, 0), w=110, h=540)
     R.box = [X0, Y, Z0, X1, TOP, Z1]; R.sa, R.sp = 3976, 12; R.sonde = [su(s, 0, 1.8) for s in range(3976, 4552, 12)]; R.pano = [(XC, Y + 14, 760)]; R.dati = dict(lampadari=la, archi=[round(float(v), 2) for v in su(4200, 0)], nido=[round(float(v), 2) for v in q])

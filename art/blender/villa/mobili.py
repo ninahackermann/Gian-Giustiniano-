@@ -74,7 +74,7 @@ def finestra(w, h, nx=2, ny=4, mat='legno', c=(.95, .9, .84), cielo=.16, arco=Fa
     for j in range(ny + 1): R += V_(cubo(w, .5 if 0 < j < ny else 1.0, .8, mat, c, 'YyZ')).t(T(0, j * h / ny - (.5 if j else 0), -2.0))
     return R
 def tenda(w, h, lato=1, mat='velluto', c=BORDO, n=7, raccolta=.35): # a curtain gathered at one side by a cord
-    N = n * 8; M = 14; P = []
+    N = n * (8 if DET[0] > .8 else 5); M = 14 if DET[0] > .8 else 9; P = []
     for j in range(M + 1):
         t = j / M; y = h * t; k = 1 - (1 - raccolta) * math.exp(-((t - .30) / .20) ** 2) if t < .30 else 1 - (1 - raccolta) * math.exp(-((t - .30) / .26) ** 2); r = []
         for i in range(N + 1): f = i / N; x = f * w * k; a = 2 * PI * f * n; r.append((lato * x, y, .9 + .8 * math.sin(a) * (.55 + .45 * k) + .25 * math.sin(a * .5 + 1)))
@@ -158,7 +158,7 @@ def fiori(r=2.4, c=((.72, .05, .08), (.85, .74, .62), (.60, .10, .22)), h=4.2, s
     for i in range(16): a = i * 2 * PI / 16 + g.random() * .3; R += foglia(1.7, .7, (.05, .16, .05)).t(T(0, h - 1.5, 0) @ RY(a) @ T(0, 0, r * .75) @ RX(.5 * g.random() - .1))
     return V_(R)
 def rosa(r, c): return tornio([(.05, -r * .7), (r * .8, -r * .4), (r, .05 * r), (r * .86, r * .42), (r * .70, r * .22)], 9, 'opaco', c, 60) + tornio([(r * .72, 0), (r * .62, r * .60), (r * .44, r * .30)], 8, 'opaco', tuple(np.array(c) * .82), 60) + tornio([(r * .42, .1), (r * .30, r * .72), (.02, r * .5)], 7, 'opaco', tuple(np.array(c) * .66), 60)
-def foglia(l, w, c, mat='opaco'): t = np.linspace(0, 1, 6); P = [[(x * w * math.sin(PI * min(1, q * .94 + .03)) ** .8, .35 * l * math.sin(q * 1.9) * .5 - .1 * l * q * q + abs(x) * .12 * w, q * l) for x in (-1, 0, 1)] for q in t]; return pelle(P, mat, c) + pelle(np.array(P)[:, ::-1], mat, c)
+def foglia(l, w, c, mat='opaco'): t = np.linspace(0, 1, 6 if DET[0] > .8 else 4); P = [[(x * w * math.sin(PI * min(1, q * .94 + .03)) ** .8, .35 * l * math.sin(q * 1.9) * .5 - .1 * l * q * q + abs(x) * .12 * w, q * l) for x in (-1, 0, 1)] for q in t]; return pelle(P, mat, c)
 # ---------- the great hall ----------
 def colonna(h, r=2.6, mat='marmo', c=(.86, .82, .76), n=20): return cubo(r * 3.0, 1.6, r * 3.0, mat, c, 'XxYZz', .15) + tornio([(r * 1.4, 1.6), (r * 1.45, 2.2), (r * 1.2, 2.7), (r * 1.15, 3.1), (r * 1.28, 3.5), (r * 1.05, 4.0), (r, 4.6), (r * .98, h * .4), (r * .84, h - 6.4), (r * .95, h - 6.1), (r * .84, h - 5.7), (r * .9, h - 5), (r * 1.35, h - 3.4), (r * 1.45, h - 2.2)], n, mat, c) + cubo(r * 3.0, 2.2, r * 3.0, mat, c, 'XxyZz', .15).t(T(0, h - 2.2, 0))
 def balaustro(h=16, c=(.80, .76, .70)): return V_(cubo(1.7, 1.0, 1.7, 'liscio', c, 'XxYZz') + tornio([(.62, 1.0), (.75, 1.4), (.45, 1.9), (.42, 2.4), (.95, h * .30), (1.0, h * .38), (.62, h * .58), (.36, h * .72), (.55, h * .76), (.36, h * .80), (.62, h - 1.0)], 9, 'liscio', c) + cubo(1.7, 1.0, 1.7, 'liscio', c, 'XxyZz').t(T(0, h - 1.0, 0)))

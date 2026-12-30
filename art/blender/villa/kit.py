@@ -12,7 +12,7 @@ def RZ(a): c, s = math.cos(a), math.sin(a); return np.array([[c, -s, 0, 0], [s, 
 def TR(x, y, z, a=0, k=1): return T(x, y, z) @ RY(a) @ S(k)
 
 class Patch:
-    __slots__ = ('v', 'f', 'uv', 'c', 'mat', 'lu', 'n', 'gira', 'luce', 'nodo')
+    __slots__ = ('v', 'f', 'uv', 'c', 'mat', 'lu', 'n', 'gira', 'luce', 'nodo', 'visto', 'doppio')
     def __init__(s, v, f, uv, mat, c, lu): s.v = np.asarray(v, float); s.f = np.asarray(f, int); s.uv = np.asarray(uv, float); s.mat = mat; s.c = np.broadcast_to(np.asarray(c, float), (len(s.v), 3)).copy(); s.lu = np.asarray(lu, float); s.n = None; s.gira = False; s.luce = None; s.nodo = None
     def copia(s, M=None, tinta=None):
         q = Patch(s.v if M is None else s.v @ M[:3, :3].T + M[:3, 3], s.f, s.uv, s.mat, s.c if tinta is None else s.c * tinta, s.lu); q.luce = s.luce; q.nodo = s.nodo
@@ -73,14 +73,19 @@ def spezza(pr, ang=33): # where a profile turns sharply it is cut: each part get
             a, b = pr[i] - pr[i - 1], pr[i + 1] - pr[i]; c = np.dot(a, b) / max(1e-9, np.linalg.norm(a) * np.linalg.norm(b))
             if math.degrees(math.acos(max(-1, min(1, c)))) > ang: o.append([pr[i]])
     return [np.array(q) for q in o if len(q) > 1]
+DET = [1.0]
+class grosso: # with grosso(.6): round things have fewer sides (for what is far, or repeated many times)
+    def __init__(s, k): s.k = k
+    def __enter__(s): s.o = DET[0]; DET[0] = s.o * s.k
+    def __exit__(s, *a): DET[0] = s.o
 def tornio(pr, n, mat, c=(1, 1, 1), ang=33, da=0, a=2 * PI): # turned on the lathe: profile [(radius, height)] from the bottom up, outside
-    R = Pz(); t = np.linspace(da, da + a, n + 1)
+    n = max(4, round(n * DET[0])); R = Pz(); t = np.linspace(da, da + a, n + 1)
     for q in spezza(pr, ang): r, y = q[:, 0], q[:, 1]; P = np.stack([r[:, None] * np.sin(t)[None], np.repeat(y[:, None], n + 1, 1), r[:, None] * np.cos(t)[None]], 2); R += pelle(P, mat, c)
     return R
 def disco(r, n, mat, c=(1, 1, 1), y=0, su=True): t = np.linspace(0, 2 * PI, n + 1); P = np.stack([np.stack([np.sin(t) * r * k, np.full(n + 1, y), np.cos(t) * r * k], 1) for k in ((1, 0.001) if su else (0.001, 1))]); return pelle(P, mat, c, uv=P[:, :, [0, 2]])
 def sfera(r, n, m, mat, c=(1, 1, 1), sy=1): t = np.linspace(-PI / 2, PI / 2, m + 1); return tornio([(max(1e-4, r * math.cos(k)), r * sy * math.sin(k)) for k in t], n, mat, c, 180)
 def tubo(pt, r, n, mat, c=(1, 1, 1), tappi=True): # a round bar along a line of points; r: one radius or one for each point
-    pt = np.asarray(pt, float); m = len(pt); r = np.broadcast_to(np.asarray(r, float), (m,)); d = np.gradient(pt, axis=0); d /= np.maximum(1e-9, np.linalg.norm(d, axis=1))[:, None]; up = np.array([0, 1, 0.0]) if abs(d[0][1]) < .9 else np.array([1.0, 0, 0]); N = np.cross(d[0], up); N /= np.linalg.norm(N); P = []; t = np.linspace(0, 2 * PI, n + 1)
+    n = max(3, round(n * DET[0])); pt = np.asarray(pt, float); r = np.broadcast_to(np.asarray(r, float), (len(pt),)); k_ = np.unique(np.round(np.linspace(0, len(pt) - 1, max(2, 1 + round((len(pt) - 1) * min(1, DET[0] * 1.15))))).astype(int)); pt, r = pt[k_], r[k_]; m = len(pt); d = np.gradient(pt, axis=0); d /= np.maximum(1e-9, np.linalg.norm(d, axis=1))[:, None]; up = np.array([0, 1, 0.0]) if abs(d[0][1]) < .9 else np.array([1.0, 0, 0]); N = np.cross(d[0], up); N /= np.linalg.norm(N); P = []; t = np.linspace(0, 2 * PI, n + 1)
     for i in range(m):
         N = N - d[i] * np.dot(N, d[i]); N /= max(1e-9, np.linalg.norm(N)); B = np.cross(d[i], N); P.append(pt[i] + r[i] * (np.cos(t)[:, None] * N + np.sin(t)[:, None] * B))
     R = pelle(np.array(P), mat, c)

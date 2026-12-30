@@ -30,8 +30,10 @@ import { castelloTick, castelloVerso } from './castello.js';
 import { stazioneTick, stazioneVerso } from './metropolitana.js';
 import { dominoTick, dominoVerso } from './domino.js';
 import { luccioleTick } from './lucciole.js';
+import { mulinoTick, mulinoVerso } from './mulino.js';
+import { setCaldo } from './world.js';
 import { setBuio } from './world.js';
-import { inLucc } from './core.js';
+import { inLucc, inMulino } from './core.js';
 import { inCastello, inStazione } from './core.js';
 import { aquiloniTick } from './aquiloni.js';
 import { vetrina, vetrinaVia } from './vetrina.js';
@@ -774,6 +776,10 @@ const STAPPO = { // the bottle of the Island: the ribbon comes undone, the lette
   pigola: (i, k = 1) => { const f = [2500, 2900, 2200][i % 3]; beep(f, f * 1.2, 0.06, 0.026 * k, 'sine'); setTimeout(() => beep(f * 1.1, f * 0.9, 0.08, 0.022 * k, 'sine'), 75); }, scricchia: k => beep(210 + 120 * Math.random(), 300 + 240 * k, 0.07, 0.025 + 0.03 * k, 'sawtooth'),
   botto: vicino => { const k = vicino ? 1 : 0.5; beep(120, 820, 0.07, 0.24 * k, 'sine'); beep(76, 34, 0.55, 0.24 * k, 'sine'); setTimeout(() => soffio(0.34 * k, 1.5, 700, 5200), 40); if (vicino) buzz([40, 20, 60]); }, spinta: () => { st.boost = Math.max(st.boost, 1.3); st.v = Math.max(st.v, 42); boostKick = 1; cheerT = 2; },
   tuffo: () => { soffio(0.20, 1.1, 400, 2200); beep(90, 40, 0.5, 0.12, 'sine'); } };
+const MULINO = { // the windmill of the Faro: its warm light, the wood that knocks, the sails that go by
+  luce: k => { setCaldo(k); applyTimeK(dayK); dayKShown = dayK; if (eng && eng.ecoW) eng.ecoW.gain.setTargetAtTime(0.16 * k, AC.currentTime, 0.25); }, pronta: g => scopri(Math.floor(2436 / 160), g),
+  pala: k => soffio(0.05 + 0.13 * k, 0.75, 240, 900), toc: su => { beep(su ? 210 : 165, 95, 0.05, 0.05, 'triangle'); beep(620, 300, 0.02, 0.012, 'square'); }, grano: () => { soffio(0.12, 0.35, 3200, 6800); spighe(3); segna('mucchio', 30); buzz(12); },
+  macina: (n, tutte) => { boostKick = Math.max(boostKick, 0.45); const q = [0, 4, 7][n - 1] || 0; beep(392 * 2 ** (q / 12), 588 * 2 ** (q / 12), 0.18, 0.07, 'triangle'); soffio(0.12, 0.5, 500, 1700); buzz([14, 14, 20]); segna(tutte ? 'macine' : 'macina', tutte ? 250 : 80); if (tutte) { cheerT = 2.2; st.boost = Math.max(st.boost, 0.9); } } };
 const GROTTA_BLU = { // the cave of the glow-worms: its night, its echo, the drops, the cockatiels that wake up one after the other
   luce: k => { setBuio(k); applyTimeK(dayK); dayKShown = dayK; }, eco: k => { if (eng && eng.ecoW) eng.ecoW.gain.setTargetAtTime(0.42 * k, AC.currentTime, 0.25); }, pronta: g => scopri(Math.floor(1692 / 160), g),
   goccia: k => { const q = 900 + 900 * Math.random(); beep(q, q * 1.7, 0.07, 0.045 * k, 'sine'); },
@@ -1072,6 +1078,7 @@ function updateBot(b, dt) {
   if (THEME === 'jazz') { const v = varco(b.s) ?? null, c = aggira(b.s, tu, b.k) ?? metroGira(b.s, tu, b.k); if (v != null) { tu = v + (b.k % 3 - 1) * 0.8; via = 3; } else if (c != null) { tu = c; via = 2.6; } } // in the traffic they follow the way through, and knock the dancers over too
   if (THEME === 'citta') { const v = stazioneVerso(b.s, b.k, tu) ?? trafficoVerso(b.s, tu) ?? acquarioVerso(b.s, b.k) ?? calonaVerso(b.s, b.k, tu); if (v != null) { tu = v; via = 2.8; } }
   if (THEME === 'faro') { const v = dominoVerso(b.s, b.k, tu); if (v != null) { tu = v; via = 3; } }
+  if (THEME === 'faro' && !GIRO) { const v = mulinoVerso(b.s, b.k, tu); if (v != null) { tu = v; via = 3; } }
   if (THEME === 'isola') { const v = granchioVerso(b.s, tu) ?? bottigliaVerso(b.s, b.k, tu) ?? castelloVerso(b.s, b.k, tu); if (v != null) { tu = v; via = 3; } }
   if (THEME === 'costa') { const v = camaleonteVerso(b.s, tu, b.k) ?? pavoneVerso(b.s, b.k, tu); if (v != null) { tu = v; via = 2.4; } }
   if (sabbiaOn) { const v = sabbiaVarco(b.s, tu, b.k); if (v != null) { tu = v; via = 2.6; } }
@@ -1094,7 +1101,7 @@ function updateBot(b, dt) {
   if (phase === 'finish' && Math.abs(gap) > 90) { m3.visible = false; b.on = false; }
   // overtaking: they get cross when you pass them and smug when they pass you
   const ahead = gap > 0;
-  if (racing && b.wasAhead && !ahead) { b.mad = 3; squawk(true); if (b.def.anc && scenaV < 0.3 && !inCastello(st.s, 50) && !inStazione(st.s, 50) && !inLucc(st.s, 60) && raceT > (b.urlo || 0)) { b.urlo = raceT + 50; flash('Calopsita Ancestrale furiosa!', '#ff6b5a'); } }
+  if (racing && b.wasAhead && !ahead) { b.mad = 3; squawk(true); if (b.def.anc && scenaV < 0.3 && !inCastello(st.s, 50) && !inStazione(st.s, 50) && !inLucc(st.s, 60) && !inMulino(st.s, 230) && raceT > (b.urlo || 0)) { b.urlo = raceT + 50; flash('Calopsita Ancestrale furiosa!', '#ff6b5a'); } }
   if (racing && !b.wasAhead && ahead) { b.taunt = 1.6; squawk(false); }
   b.wasAhead = ahead; b.gap = gap; if (R && b.s > R.nido && st.s < R.nido) b.arr = true; // already down: it stays ahead even if you land further on
   b.mad = Math.max(0, b.mad - dt); b.taunt = Math.max(0, b.taunt - dt);
@@ -2138,7 +2145,7 @@ function frame(now) {
     if (!underwater && Math.abs(dayK - dayKShown) > 0.003) { applyTimeK(dayK); dayKShown = dayK; } }
   for (const c of clouds) c.position.set(camera.position.x + c.userData.x, c.userData.y, camera.position.z + c.userData.z);
   sun.position.copy(carW).addScaledVector(sunDir, 150); sun.target.position.copy(carW).addScaledVector(fwd, 15); sun.target.updateMatrixWorld();
-  if (intorno && intorno.visible) intorno.userData.tick(T); waterU.uTime.value = T; waterU.uCam.value.copy(camera.position); swayU.uTime.value = T; timeU.value = T; luccicaT.value = T; luceNido.value = lerp(luceNido.value, phase === 'finish' ? LUCE_NIDO[THEME] || 0.5 : inStazione(st.s, 40) ? 0.42 : inLucc(st.s, -10) ? 0.52 : inCastello(st.s, 90) ? 0.24 : 0.03, 1 - Math.exp(-dt * 1.5)); aheadTick(camera.position, st.s, dayK, innerHeight * renderer.getPixelRatio()); waterU.uPk.value.x = peakAt.x; waterU.uPk.value.y = peakAt.z; /* the volcano mirrored in the sea */ flyFx(dt); trailTick(); airTick(camera.position, innerHeight * renderer.getPixelRatio()); carU.value.set(st.s, st.u, st.air ? 0 : 1);
+  if (intorno && intorno.visible) intorno.userData.tick(T); waterU.uTime.value = T; waterU.uCam.value.copy(camera.position); swayU.uTime.value = T; timeU.value = T; luccicaT.value = T; luceNido.value = lerp(luceNido.value, phase === 'finish' ? LUCE_NIDO[THEME] || 0.5 : inStazione(st.s, 40) ? 0.42 : inLucc(st.s, -10) ? 0.52 : inMulino(st.s, -4) ? 0.22 : inCastello(st.s, 90) ? 0.24 : 0.03, 1 - Math.exp(-dt * 1.5)); aheadTick(camera.position, st.s, dayK, innerHeight * renderer.getPixelRatio()); waterU.uPk.value.x = peakAt.x; waterU.uPk.value.y = peakAt.z; /* the volcano mirrored in the sea */ flyFx(dt); trailTick(); airTick(camera.position, innerHeight * renderer.getPixelRatio()); carU.value.set(st.s, st.u, st.air ? 0 : 1);
   if (eng && soundOn) { const f = 40 + Math.abs(st.v) * 2.6 + (st.boost > 0 ? 25 : 0) + (phase === 'count' && holdingStart() ? 55 + 15 * Math.sin(T * 30) : 0); eng.o1.frequency.value = f; eng.o2.frequency.value = f * 0.5; eng.lp.frequency.value = 300 + Math.abs(st.v) * 20; // the tyres are heard: a thin whine while they still hold, then a lower hiss that follows the angle
     const terra = !st.air && !st.glide && st.hopY < 0.3; eng.sg.gain.value = lerp(eng.sg.gain.value, terra && st.drift && !nuoto ? 0.035 + 0.02 * st.presa + 0.02 * Math.min(1, st.wigK || 0) : nuoto ? 0.05 * clamp(st.v / 30, 0, 1) : 0, 1 - Math.exp(-dt * 10));
     eng.bp.frequency.value = lerp(eng.bp.frequency.value, nuoto ? 700 + 500 * Math.abs(st.slip) + st.v * 12 : 1500 + 900 * Math.abs(st.slip) + 1000 * (1 - st.presa), 1 - Math.exp(-dt * 10)); }
@@ -2158,6 +2165,7 @@ function frame(now) {
   libroCura(dt);
   neveCura(dt);
   calonaTick(dt, T, st, bots, THEME === 'citta' && !GIRO && phase !== 'menu', phase === 'race', CALONA);
+  mulinoTick(dt, T, st, bots, camera, THEME === 'faro' && !GIRO && !VOLO() && phase !== 'menu', phase === 'race', MULINO);
   luccioleTick(dt, T, st, bots, camera, THEME === 'isola' && !GIRO && !VOLO() && phase !== 'menu', phase === 'race', GROTTA_BLU, innerHeight * renderer.getPixelRatio());
   dominoTick(dt, T, st, THEME === 'faro' && !GIRO && !VOLO() && phase !== 'menu', phase === 'race', MEGALITI);
   stazioneTick(dt, T, st, bots, THEME === 'citta' && !GIRO && !VOLO() && phase !== 'menu', phase === 'race', STAZIONE);

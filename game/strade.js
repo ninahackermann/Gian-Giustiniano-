@@ -4,8 +4,9 @@ import * as THREE from 'three';
 import { pienoSabbia } from './core.js'; import { stradaM as cartaM } from './carta.js';
 import { nellaVasca, TUBO } from './core.js'; import { dipinta, granelli } from './core.js';
 import { inStazione } from './core.js';
+import { inPonte, fiume, fiumeD, PONTE } from './core.js';
 import { facciate, seme, dado, scalaG, serbatoioG, torreG, schermi } from './grattacieli.js';
-const chiuso = (s, m = 0) => nellaVasca(s, m) || inStazione(s, m); // where a gallery takes the place of the motorway
+const chiuso = (s, m = 0) => nellaVasca(s, m) || inStazione(s, m) || inPonte(s, m + 16); // where a gallery takes the place of the motorway
 import { rng, clamp, lerp, sstep, fbm, vnoise, worldAt, pathAt, squashU, roadY, heightAt, padK, GIRO, quota, forma, chasmK, balzoDi, ensure, PX, PZ, PH, DS, isMobile, GFX, normalFrom, renderer, RUMORE } from './core.js';
 import { ricorda } from './core.js';
 
@@ -88,14 +89,16 @@ export const townMat = facciate(NOISE, nightU, timeU), torreM = facciate(NOISE, 
 const conStile = (st, da) => { for (let i = 0; i < 997; i++) { const sm = ((da + i) % 997 + 0.5) / 997, h = dado(sm, 8) * 4; if (h > st + 0.05 && h < st + 0.95 && (st !== 1 || dado(sm, 5) < 0.5)) return sm; } return 0.5; };
 // the towers one remembers: they stand where a long straight points, so that the road drives towards them
 let TORRI = null; const torriBelle = () => GIRO ? [] : TORRI ||= (() => { const C = [], via = [], L = 4300, T = []; for (let s = 0; s < L; s += 12) { pathAt(s, TP); via.push([TP.x, TP.z, Math.sin(TP.h), Math.cos(TP.h), s]); }
-  for (let s = 40; s < L; s += 26) for (const sd of [1, -1]) for (const a of [84, 118, 152, 186]) { const p = worldAt(s, sd * a), x = p.x, z = p.z; let v = 0, ok = true; for (const q of via) { const dx = x - q[0], dz = z - q[1], d = Math.hypot(dx, dz); if (d < 64) { ok = false; break; } if (q[4] > s - 40 || q[4] < s - 700 || d < 110 || d > 620) continue; const c = (dx * q[2] + dz * q[3]) / d; if (c > 0.975) v += (c - 0.975) / 0.025 * (1 - d / 900); } if (ok) C.push([v, x, z, s, sd]); }
+  for (let s = 40; s < L; s += 26) for (const sd of [1, -1]) for (const a of [84, 118, 152, 186]) { const p = worldAt(s, sd * a), x = p.x, z = p.z; let v = 0, ok = true; for (const q of via) { const dx = x - q[0], dz = z - q[1], d = Math.hypot(dx, dz); if (d < 64 || fiumeD(x, z) < 44) { ok = false; break; } if (q[4] > s - 40 || q[4] < s - 700 || d < 110 || d > 620) continue; const c = (dx * q[2] + dz * q[3]) / d; if (c > 0.975) v += (c - 0.975) / 0.025 * (1 - d / 900); } if (ok) C.push([v, x, z, s, sd]); }
   C.sort((a, b) => b[0] - a[0]); const tipi = ['deco', 'ritorta', 'tonda', 'vela']; for (const [v, x, z, s] of C) { if (T.length > 9) break; if (T.every(t => Math.hypot(t.x - x, t.z - z) > 175)) { const k = T.length, tipo = tipi[k % 4]; T.push({ x, z, s, tipo, R: 24, ci: Math.floor(s / 160), H: [150, 168, 128, 158][k % 4] + (k * 37 % 23), sm: conStile([1, 0, 2, 0][k % 4], k * 97 + 11), ry: k * 0.9 }); } } return T; })();
 
 // ---------- the streets below ----------
 const streetMat = new THREE.MeshStandardMaterial({ roughness: 0.75 });
-streetMat.onBeforeCompile = sh => { Object.assign(sh.uniforms, { uN: nightU, uT: timeU });
-  sh.vertexShader = 'varying vec2 vSU;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vSU = uv;');
-  sh.fragmentShader = 'uniform float uN, uT; varying vec2 vSU;\n' + NOISE + `float bandS(float x,float a,float b,float w){ return smoothstep(a-w,a+w,x)*smoothstep(b+w,b-w,x); }\n` + sh.fragmentShader.replace('#include <color_fragment>', `
+const fiuU = { value: new THREE.Vector4(0, 0, 1, 0) }, fiuL = { value: -1e4 }; // the river of the city (core.js): the middle of its bend, the way it bends to; half its width (less than nothing: no river)
+streetMat.onBeforeCompile = sh => { Object.assign(sh.uniforms, { uN: nightU, uT: timeU, uFi: fiuU, uFl: fiuL });
+  sh.vertexShader = 'varying vec2 vSU,vXZ;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vSU = uv; vXZ = position.xz;');
+  sh.fragmentShader = 'uniform float uN, uT, uFl; uniform vec4 uFi; varying vec2 vSU,vXZ;\n' + NOISE + `bool fiume(vec2 p){ vec2 q=p-uFi.xy; float R=${PONTE.R.toFixed(1)}, a=-dot(q,uFi.zw), b=-dot(q,vec2(-uFi.w,uFi.z)); return b<0.?abs(R-a)<uFl&&-b<${(PONTE.piega + PONTE.su).toFixed(1)}:a>0.?abs(R-length(vec2(a,b)))<uFl:abs(R-b)<uFl&&-a<${PONTE.l3.toFixed(1)}; }\n` + `float bandS(float x,float a,float b,float w){ return smoothstep(a-w,a+w,x)*smoothstep(b+w,b-w,x); }\n` + sh.fragmentShader.replace('#include <color_fragment>', `
+    if(uFl>0.&&fiume(vXZ)) discard;
     float s=vSU.x, u=abs(vSU.y), sg=sign(vSU.y), w=max(fwidth(vSU.x),fwidth(vSU.y)), c=mod(s,80.)-40.; float ww=max(.08,w);
     float along=max(step(u,27.),bandS(u,73.,83.,ww)), cross=smoothstep(6.+ww,6.-ww,abs(c)), rd=max(along,cross); vec3 g=vec3(.17,.165,.18)*(.8+.35*vn(vSU*.6)); vec3 as=vec3(.055,.056,.066)*(.8+.4*vn(vSU*vec2(.4,1.3)));
     float cu=u<50.?u-22.:u-78.; vec3 ln=vec3(.75);
@@ -150,8 +153,9 @@ const trNet = new THREE.CircleGeometry(1, 36).rotateX(-Math.PI / 2).scale(5.4, 1
 function trampoline() { const g = new THREE.Group(), net = new THREE.Mesh(trNet, trMat); net.position.y = 0.9; const rim = new THREE.Mesh(trTor, trRim); rim.position.y = 0.95; const col = new THREE.Mesh(trCol, trBeam); col.position.y = 1; g.add(net, rim, col, inst(trLeg, metalMat, [0, 1, 2, 3, 4, 5].map(i => new THREE.Matrix4().makeTranslation(Math.cos(i * 1.047) * 5.3, 0.45, Math.sin(i * 1.047) * 8.9)))); g.userData.net = net; for (const c of g.children) c.userData.keep = true; return g; }
 
 export function* cittaChunk(ci, grp, trees0) {
+  if (GIRO) fiuL.value = -1e4; else { const F = fiume(); fiuL.value = PONTE.mezzo + 0.4; fiuU.value.set(F.q[0], F.q[1], F.n[0], F.n[1]); }
   // the motorway climbs over itself: every stretch builds only on the ground that is nearer to it than to any other stretch
-  const belle = torriBelle(), mio = (s, u, w = 0, h = 1e3) => { if (GIRO) return true; if (belle.length) { const p = worldAt(s, u); if (belle.some(t => Math.hypot(t.x - p.x, t.z - p.z) < t.R + w / 2 + 4)) return false; } if (nellaVasca(s, 16 + w / 2) && Math.abs(u) < TUBO.largo + 12 + w / 2) return false; const q = altrove(worldAt(s, u), s); return q.d > Math.abs(u) - 4 && (q.d > 30 + w / 2 || h < q.y - 7 && Math.abs(u) > 26); }, trees = (s, u, k) => { if (mio(s, u, 10)) trees0(s, u, k); }, incrocio = s => !GIRO && altrove(worldAt(s, 0), s).d < 30;
+  const belle = torriBelle(), mio = (s, u, w = 0, h = 1e3) => { if (GIRO) return true; { const p = worldAt(s, u); if (fiumeD(p.x, p.z) < 15 + w * 0.6) return false; }  if (belle.length) { const p = worldAt(s, u); if (belle.some(t => Math.hypot(t.x - p.x, t.z - p.z) < t.R + w / 2 + 4)) return false; } if (nellaVasca(s, 16 + w / 2) && Math.abs(u) < TUBO.largo + 12 + w / 2) return false; const q = altrove(worldAt(s, u), s); return q.d > Math.abs(u) - 4 && (q.d > 30 + w / 2 || h < q.y - 7 && Math.abs(u) > 26); }, trees = (s, u, k) => { if (mio(s, u, 10)) trees0(s, u, k); }, incrocio = s => !GIRO && altrove(worldAt(s, 0), s).d < 30;
   const r = rng(ci * 5281 + 99), i0 = ci * 40, i1 = i0 + 40, S0 = ci * 160, B = new Boxes(), halos = [], sg = { p: [], uv: [], ix: [] };
   // deck, side walls, metal rails
   const wall = [[WALL - 0.1, -0.05], [WALL + 0.02, 0.32], [WALL + 0.2, 0.95], [WALL + 0.5, 0.95], [WALL + 0.62, -1.5], [WALL - 2.4, -2.3], [WALL - 5, -2.6], [0, -2.6]];
@@ -160,7 +164,7 @@ export function* cittaChunk(ci, grp, trees0) {
   const posts = [], lamps = []; for (let s = S0; s < S0 + 160; s += 4) if (!chasmK(s + 0.1) && !chiuso(s, 1)) for (const sd of [1, -1]) { const p = worldAt(s, sd * (WALL + 0.35)); posts.push(new THREE.Matrix4().compose(V3(p.x, roadY(s) + 0.9, p.z), new THREE.Quaternion(), V3(1, 1, 1))); }
   for (let s = S0; s < S0 + 160; s += LAMP) if (!incrocio(s) && !chasmK(s, 3) && !chiuso(s, 6)) for (const sd of [1, -1]) { pathAt(s, TP); const p = worldAt(s, sd * (WALL + 0.35)); lamps.push(new THREE.Matrix4().compose(V3(p.x, roadY(s) + 0.4, p.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, TP.h + (sd > 0 ? 0 : Math.PI), 0)), V3(1, 1, 1))); const q = worldAt(s, sd * 11.7); halos.push([V3(q.x, roadY(s) + 10.0, q.z), sd > 0 ? [1, 0.72, 0.52] : [1, 0.62, 0.58]]); }
   grp.add(inst(postGeo, metalMat, posts), inst(lampGeo, metalMat, lamps), inst(headGeo, metalMat, lamps), inst(bulbGeo, bulbMat, lamps));
-  for (let s = S0 + 20; s < S0 + 160; s += 40) { if (!GIRO && altrove(worldAt(s, 0), s).d < 26 || chasmK(s, 4) || chiuso(s, 2)) continue; const y = roadY(s) - 2.5; for (const u of [-8, 8]) B.add(s, u, 0, 2, y, 2.6, 0.3, 3, 0.9); B.add(s, 0, y - 1.4, 22, 1.5, 2.8, 0.3, 3, 1.0); }
+  for (let s = S0 + 20; s < S0 + 160; s += 40) { if (!GIRO && altrove(worldAt(s, 0), s).d < 26 || chasmK(s, 4) || chiuso(s, 2)) continue; const y = roadY(s) - 2.5; for (const u of [-8, 8]) { const w = worldAt(s, u), b = fiumeD(w.x, w.z) < 2 ? 3 : 0; /* its feet are in the river */ B.add(s, u, -b, 2, y + b, 2.6, 0.3, 3, 0.9); } B.add(s, 0, y - 1.4, 22, 1.5, 2.8, 0.3, 3, 1.0); }
   yield;
   // streets
   { const U = [-190, -140, -105, -83, -73, -50, -30, -15, 0, 15, 30, 50, 73, 83, 105, 140, 190], p = [], uv = [], ix = [], n = U.length; for (let i = i0; i <= i1; i += 2) { const s = i * DS; for (const u of U) { const q = worldAt(s, u); p.push(q.x, 0, q.z); uv.push(s, u); } }

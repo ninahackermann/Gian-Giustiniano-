@@ -11,6 +11,7 @@ Object.assign(NOMI, { sveglia: 'Sveglia!', stormo: 'Tutte sveglie!', lucciole: '
 Object.assign(NOMI, { domino: 'Effetto domino!', menhir: 'Salto del gigante!' }); // Faro: the standing stones
 Object.assign(NOMI, { biglietto: 'Biglietto valido!', scale: 'Scala mobile!' }); // Città: the underground
 Object.assign(NOMI, { stappo: 'Stappato!' }); // Isola: the bottle
+Object.assign(NOMI, { ponte: 'Salto del ponte!' }); // Città: the drawbridge
 Object.assign(NOMI, { biglia: 'Biglia!', biglie: 'Tutte le biglie!', paletta: 'Dalla paletta!' }); // Isola: the sandcastle
 Object.assign(NOMI, { parete: 'Su per il vetro!', mezzotubo: 'Re del mezzo tubo!', doccia: 'Che doccia!', tonfo: 'Che tonfo!', dito: 'Salto sul ditone!', zampe: 'Fra le zampe!' }); // Città: the aquarium, the giant cockatiel
 Object.assign(NOMI, { piega: 'Piega di carta!', sigillo: 'Sigillo d’oro!', claudy: 'Tutto CLAUDY!', cadente: 'Stella cadente!' }); // Claudy

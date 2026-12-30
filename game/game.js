@@ -38,6 +38,7 @@ import { stazioneTick, stazioneVerso } from './metropolitana.js';
 import { dipingi } from './alberi.js';
 import { lavoriTick, daDipingere, prepara as inCoda } from './core.js'; import { preparaStrade } from './world.js'; // long jobs, a few milliseconds a frame
 import { dominoTick, dominoVerso } from './domino.js';
+import { ponteTick, ponteVerso, ponteVolo, ponteQ } from './ponte.js';
 import { luccioleTick } from './lucciole.js';
 import { mulinoTick, mulinoVerso } from './mulino.js';
 import { setCaldo } from './world.js';
@@ -330,8 +331,15 @@ const PASTA = {
 const BISARCA = { parte: () => { beep(46, 78, 1.1, 0.10, 'sawtooth'); beep(92, 150, 1.0, 0.04, 'triangle'); }, sale: () => { soffio(0.16, 0.55, 3800, 900); beep(120, 240, 0.4, 0.05, 'triangle'); } };
 // the drones that draw in the sky of the city (spettacolo.js)
 const SPETTACOLO = { pronta: () => { [440, 554, 659, 880, 1109].forEach((f, i) => setTimeout(() => beep(f, f, 0.5, 0.035, 'sine'), i * 110)); cheerT = 2; }, cuore: () => { [880, 1109, 1319].forEach((f, i) => setTimeout(() => beep(f, f * 1.01, 0.6, 0.03, 'sine'), i * 130)); } };
+// the drawbridge of the city (ponte.js): the bell of the signals, the motors of the two halves, the horn of the ship, the landing on the other side
+const PONTILE = { pronta: (g, s) => scopri(Math.floor((s ?? 1984) / 160), g),
+  campana: k => { beep(1180, 1172, 0.34, 0.030 * k, 'sine'); beep(2790, 2770, 0.16, 0.012 * k, 'sine'); },
+  motore: () => { beep(44, 70, 1.9, 0.10, 'sawtooth'); beep(88, 128, 1.9, 0.035, 'triangle'); soffio(0.12, 1.8, 240, 620); for (let i = 0; i < 7; i++) setTimeout(() => beep(150, 90, 0.07, 0.05, 'square'), i * 230); },
+  sirena: () => { for (const [f, k] of [[116, 0.10], [174, 0.06], [233, 0.03]]) beep(f, f * 0.99, 1.5, k, 'sawtooth'); setTimeout(() => { for (const [f, k] of [[116, 0.08], [174, 0.05]]) beep(f, f * 0.98, 0.7, k, 'sawtooth'); }, 1750); },
+  atterra: () => { beep(120, 46, 0.32, 0.18, 'sine'); soffio(0.16, 0.4, 900, 240); buzz([25, 20, 25]); cheerT = 1.8; } };
 // what each kind of jump sounds like, and its points
 const LANCI = {
+  ponte: () => { st.hopV = 10; st.v = Math.max(st.v, 41); st.boost = Math.max(st.boost, 0.9); boostKick = 1; cheerT = 2.6; beep(170, 880, 0.42, 0.09, 'triangle'); soffio(0.26, 1.4, 600, 4200); buzz([30, 20, 45]); segna('ponte', 200); },
   lucciole: () => { st.hopV = 12.5; st.v = Math.max(st.v, 41); st.boost = Math.max(st.boost, 1.0); boostKick = 1; cheerT = 2.6; beep(330, 1320, 0.42, 0.07, 'triangle'); soffio(0.22, 1.0, 600, 4200); buzz([25, 20, 35]); segna('lucciole', 200); },
   domino: () => { st.hopV = 11; st.v = Math.max(st.v, 41); st.boost = Math.max(st.boost, 0.9); boostKick = 1; cheerT = 2.4; beep(150, 760, 0.34, 0.09, 'triangle'); soffio(0.22, 1.0, 500, 3400); buzz([30, 20, 40]); segna('menhir', 200); },
   metro: () => { st.hopV = 12.5; st.v = Math.max(st.v, 41); st.boost = Math.max(st.boost, 0.9); boostKick = 1; cheerT = 2.4; beep(170, 900, 0.36, 0.09, 'triangle'); soffio(0.24, 1.2, 600, 3800); buzz([30, 20, 40]); segna('scale', 150); },
@@ -549,7 +557,7 @@ const pronto = () => { for (let i = 0; i < 3; i++) if (slots[i] && !(roll > 0 &&
 const visti = (() => { try { return JSON.parse(localStorage.getItem('pulli_ogg') || '{}'); } catch (e) { return {}; } })(); let aiutoT = 0, aiutoIt = null;
 function renderHint() { const h = $('useHint'); if (!h) return; const i = phase === 'race' && frenzyT <= 0 ? pronto() : -1, it = i < 0 ? null : slots[i];
   if (it !== aiutoIt) { aiutoIt = it; aiutoT = 0; if (it && (visti[it.id] || 0) < 2) { visti[it.id] = (visti[it.id] || 0) + 1; try { localStorage.setItem('pulli_ogg', JSON.stringify(visti)); } catch (e) { } aiutoT = T + 4.5; h.textContent = it.aiuto; } }
-  const on = T < aiutoT; h.classList.toggle('prima', on); h.style.opacity = on ? 1 : 0; }
+  const on = T < aiutoT, altro = on && +$('drift').style.opacity > 0; /* one line of words at a time: this one waits for the other */ if (altro) aiutoT = Math.max(aiutoT, T + 1.2); h.classList.toggle('prima', on); h.style.opacity = on && !altro ? 1 : 0; }
 function renderSlots() { slots.forEach((it, i) => { const e = slotEls[i], giro = roll > 0 && rollEmpty.includes(i); if (giro) return; if (it) mostra(slotIc[i], it); e.classList.toggle('full', !!it); e.classList.toggle('dieci', !!it && it.id === 'dieci'); e.classList.toggle('primo', i === pronto()); }); $('slots').classList.toggle('empty', slots.every(x => !x) && roll <= 0 && frenzyT <= 0); } // the item slots only show while you hold something
 // the reels turn together and stop one at a time, like a slot machine: a second between one and the next. When the ones already still are
 // equal the last trembles, but it takes no longer than the others: three of a kind and the frenzy is on at once
@@ -1116,7 +1124,7 @@ function updateBot(b, dt) {
   let via = 1.2; for (const o of THEME === 'vulcano' ? pozze() : []) { const d = o.s - b.s; if (b.k % 3 !== 1 && d > -5 && d < 60 && Math.abs(o.u - tu) < 6.4) { tu = o.u + (Math.sign(b.u - o.u) || 1) * 6.6; via = 2.8; } if (o.giu && o.cal > 0.4 && !(b.stun > 0) && !(b.hit > 0) && b.bru !== o.n && !b.hy && Math.abs(d) < 5 && Math.abs(b.u - o.u) < o.l) { b.bru = o.n; b.slow = 1.6; b.v *= 0.75; fiammata(b.mesh, 0.72, 1.1); } } // the rivals steer around the lava, all but one in three, who catches fire for a second
   if (THEME === 'vita') { const m = edenVarco(b.s, tu), v = m ?? (b.k % 3 ? largo(b.s, tu) : null); if (v != null) { tu = v; via = m != null ? 3.2 : 2.2; } } // one rival in three cannot be bothered to steer round the bacteria
   if (THEME === 'jazz') { const v = varco(b.s) ?? null, c = aggira(b.s, tu, b.k) ?? metroGira(b.s, tu, b.k); if (v != null) { tu = v + (b.k % 3 - 1) * 0.8; via = 3; } else if (c != null) { tu = c; via = 2.6; } } // in the traffic they follow the way through, and knock the dancers over too
-  if (THEME === 'citta') { const v = stazioneVerso(b.s, b.k, tu) ?? trafficoVerso(b.s, tu) ?? acquarioVerso(b.s, b.k) ?? calonaVerso(b.s, b.k, tu); if (v != null) { tu = v; via = 2.8; } }
+  if (THEME === 'citta') { const v = ponteVerso(b.s, tu) ?? stazioneVerso(b.s, b.k, tu) ?? trafficoVerso(b.s, tu) ?? acquarioVerso(b.s, b.k) ?? calonaVerso(b.s, b.k, tu); if (v != null) { tu = v; via = 2.8; } }
   if (THEME === 'faro') { const v = dominoVerso(b.s, b.k, tu); if (v != null) { tu = v; via = 3; } }
   if (THEME === 'faro' && !GIRO) { const v = mulinoVerso(b.s, b.k, tu); if (v != null) { tu = v; via = 3; } }
   if (THEME === 'isola') { const v = granchioVerso(b.s, tu) ?? bottigliaVerso(b.s, b.k, tu) ?? castelloVerso(b.s, b.k, tu); if (v != null) { tu = v; via = 3; } }
@@ -1244,7 +1252,7 @@ function updateEggs(dt) {
     if (e.corsia) pende(e, dt); e.s += e.v * dt; e.u += e.uV * dt;
     const lim = ROAD_HW - 0.6; if (Math.abs(e.u) > lim) { e.u = Math.sign(e.u) * lim; e.uV = -e.uV * 0.9; beep(700, 500, 0.05, 0.03, 'square'); } // bounce off the barriers
     e.vy -= 24 * dt; e.y += e.vy * dt; if (e.y < 0.5) { e.y = 0.5; e.vy = Math.abs(e.vy) * 0.5 + 1.8; }
-    const p = worldAt(e.s, e.u); if (rotta()) quotaUovo(e, dt); e.m.position.set(p.x, rotta() ? e.h : (chasmK(e.s) ? roadY(e.s) : groundAt(e.s, e.u)) + e.y, p.z); if (e.red) { pathAt(e.s, e.tmp ||= {}); e.m.rotation.set(Math.sin(T * 22) * 0.12, e.tmp.h + Math.atan2(e.uV, e.v), Math.sin(T * 17) * 0.16, 'YXZ'); } else e.m.rotation.x += dt * 14;
+    const p = worldAt(e.s, e.u); if (rotta()) quotaUovo(e, dt); e.m.position.set(p.x, rotta() ? e.h : (chasmK(e.s) ? roadY(e.s) : groundAt(e.s, e.u) + ponteQ(e.s)) + e.y, p.z); if (e.red) { pathAt(e.s, e.tmp ||= {}); e.m.rotation.set(Math.sin(T * 22) * 0.12, e.tmp.h + Math.atan2(e.uV, e.v), Math.sin(T * 17) * 0.16, 'YXZ'); } else e.m.rotation.x += dt * 14;
     e.m.visible = e.m.position.distanceToSquared(camera.position) > 30; // one thrown back does not fill the whole screen
     for (let k = semi.length - 1; k >= 0; k--) { const q = semi[k]; if (q.t >= q.d && Math.abs(q.s - e.s) < 1.6 + Math.abs(e.v) * dt * 0.6 && Math.abs(q.u - e.u) < 1.6) { scoppio(q.m.position, 14, [0x2a2628, 0xffffff, 0xffd21f], 6, 0.45, 0.7); beep(320, 140, 0.12, 0.07, 'square'); scene.remove(q.m); semi.splice(k, 1); e.life = 0; break; } } // a seed stops an egg
     if (sabbiaOn && e.life > 0 && sabbiaUovo(e, dt, SABBIA)) e.life = 0;
@@ -1882,7 +1890,7 @@ function frame(now) {
     st.uv += clamp(uVel - st.uv, -5.6, 5.6) * (1 - Math.exp(-dt * (9 - 5.5 * geloN)));
     if (!manual && st.uv * st.u > 0) { const m = Math.sqrt(30 * Math.max(0, HW - Math.abs(st.u))); st.uv = clamp(st.uv, -m, m); } // smart steering: it straightens up in time along the edge
   } else st.uv = lerp(st.uv, uVel, 1 - Math.exp(-dt * (10 - 8.2 * geloN)));
-  if (st.fly) { st.u = clamp(st.u + st.uv * 1.45 * dt, -46, 46); vascaVolo(st); } else if (!manual || phase !== 'race') {
+  if (st.fly) { st.u = clamp(st.u + st.uv * 1.45 * dt, -46, 46); vascaVolo(st); ponteVolo(st); } else if (!manual || phase !== 'race') {
     if (st.uv * st.u > 0) st.uv *= 1 - sstep(HW - 0.9, HW, Math.abs(st.u)); // ease off before the edge, never hit it
     st.u = clamp(st.u + st.uv * dt, -HW, HW);
   } else {
@@ -2213,6 +2221,7 @@ function frame(now) {
   stazioneTick(dt, T, st, bots, THEME === 'citta' && !GIRO && !VOLO() && phase !== 'menu', phase === 'race', STAZIONE);
   castelloTick(dt, T, st, bots, THEME === 'isola' && !GIRO && !VOLO() && phase !== 'menu', phase === 'race', CASTELLO);
   bottigliaTick(dt, T, st, bots, THEME === 'isola' && !GIRO && !VOLO() && phase !== 'menu', phase === 'race', STAPPO, innerHeight * renderer.getPixelRatio());
+  ponteTick(dt, T, st, bots, THEME === 'citta' && !GIRO && !VOLO() && phase !== 'menu', phase === 'race', PONTILE);
   bisarcaTick(st, (THEME === 'citta' || GIRO) && phase !== 'menu', BISARCA); droniTick(dt); spettacoloTick(dt, T, st, THEME === 'citta' && !GIRO && phase !== 'menu', SPETTACOLO, innerHeight * renderer.getPixelRatio()); balziTick(dt, T); granchioTick(dt, T, st, bots, eggs, THEME === 'isola' && !GIRO && phase !== 'menu', phase === 'race', st.boost > 0 || speedT > 0 || ibiscoT > 0 || invincibile(), COCCHI); fascioTick(dt, T, scene, st, car, THEME === 'faro' && !GIRO && phase !== 'menu', phase === 'race', LANTERNA); aquiloniTick(dt, T, st, car, bots, THEME === 'faro' && !GIRO && phase !== 'menu', phase === 'race', VELE, sunDir, innerHeight * renderer.getPixelRatio()); trenoTick(dt, T, st, THEME === 'faro' && !GIRO && phase !== 'menu', phase === 'race', TRENO); acquarioTick(dt, T, st, bots, camera, THEME === 'citta' && !GIRO && phase !== 'menu', phase === 'race', ACQUA, innerHeight * renderer.getPixelRatio()); trafficoTick(dt, T, st, THEME === 'citta' && !GIRO && phase !== 'menu', phase === 'race', oroT > 0, TRAFFICO); ruotaTick(dt, T, st, car, bots, THEME === 'citta' && !GIRO && phase !== 'menu', phase === 'race', BOLLA); funeTick(dt, T, st, car, bots, THEME === 'faro' && !GIRO && phase !== 'menu', phase === 'race', TELE, innerHeight * renderer.getPixelRatio()); greggeTick(dt, T, st, bots, THEME === 'faro' || GIRO ? phase !== 'menu' : null, phase === 'race', GREGGE); baleneTick(dt, T, st, THEME === 'faro' && !GIRO && phase !== 'menu', BALENA); camaleonteTick(dt, T, st, car, bots, THEME === 'costa' && !GIRO && phase !== 'menu', phase === 'race', LINGUA); pavoneTick(dt, T, st, bots, THEME === 'costa' && !GIRO && phase !== 'menu', phase === 'race', luceNubi.uS.value, PAVONE); mongolfiereTick(dt, T, st, THEME === 'costa' && phase !== 'menu', sunDir, PALLONI); delfiniTick(dt, T, st, THEME === 'costa' && !GIRO && phase !== 'menu', DELFINI); ninfeeTick(THEME === 'costa' && phase !== 'menu', sunDir, waterU.uZn.value, waterU.uHz.value); giunglaTick(dt, T, st, THEME === 'isola' && phase !== 'menu', waterU, GIUNGLA); ondeTick(dt, T, st, (THEME === 'isola' || GIRO) && phase !== 'menu', waterU, ONDA); geyserTick(dt, T, st, THEME === 'isola' && !GIRO && phase !== 'menu', bots, GEYSER); if (THEME === 'isola' || THEME === 'faro' || THEME === 'costa') { luceNubi.uS.value.copy(sun.color).multiplyScalar(1 / Math.max(sun.color.r, sun.color.g, sun.color.b)); luceNubi.uO.value.copy(hemi.color).lerp(luceNubi.uS.value, 0.25).multiplyScalar(0.62); } cuoreCura(dt); lavaTick(dt, st, cuoreQui() ? forma().porta - 12 : sGoal, phase === 'race', LAVA); parataCura(dt); stelleCura(dt); mongoCura(dt); vitaCura(dt); nuoto = acquaTick(dt, carW, st, bots, innerHeight * renderer.getPixelRatio()); { const e = camera.matrixWorld.elements, n = Math.hypot(e[8], e[10]) || 1; depthTick(camera.position.x, camera.position.z, -e[8] / n, -e[10] / n); }
   if (gioco) giocoTick(gioco, dt, GIO);
   if (conosciuti) novita(Math.floor(st.s / 160)); // what was born in this very frame waits too

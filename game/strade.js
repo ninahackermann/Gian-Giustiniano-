@@ -1,7 +1,7 @@
 // The highways: 'citta' (an elevated road over a neon city, from the night to the dawn) and 'deserto' (red mesas at sunset).
 // Everything is drawn in code: façades, streets and wet asphalt are small shaders, so a whole city costs a handful of draw calls.
 import * as THREE from 'three';
-import { rng, clamp, lerp, sstep, fbm, vnoise, worldAt, pathAt, squashU, roadY, heightAt, padK, GIRO, quota, forma, chasmK, ensure, PX, PZ, PH, DS, isMobile, GFX, normalFrom, renderer, RUMORE } from './core.js';
+import { rng, clamp, lerp, sstep, fbm, vnoise, worldAt, pathAt, squashU, roadY, heightAt, padK, GIRO, quota, forma, chasmK, balzoDi, ensure, PX, PZ, PH, DS, isMobile, GFX, normalFrom, renderer, RUMORE } from './core.js';
 
 export const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), C = h => new THREE.Color(h);
 const ANISO = Math.min(isMobile && GFX !== 'hd' ? 6 : 16, renderer.capabilities.getMaxAnisotropy()), LOW = GFX === 'risparmio';
@@ -196,7 +196,7 @@ export function* cittaChunk(ci, grp, trees0) {
     if (r() < 0.85 * (GIRO ? quota(mid) : 1)) { const s = mid + (r() - 0.5) * 30, w = 24 + r() * 10, h = 70 + r() * 110, u = sd * (126 + w / 2), sdv = r(); if (!mio(s, u, 40, h)) continue; B.add(s, u, 0, w, h * 0.8, w, sdv, 2); B.add(s, u, h * 0.8, w * 0.66, h * 0.2, w * 0.66, sdv, 2); roofs(s, u, h, w * 0.5, w * 0.5, true); } }
   yield;
   // a sign bridge over the road every now and then
-  if (ci % 4 === 2 && !chasmK(S0 + 60, 60)) { const s = S0 + 60, y = roadY(s); for (const u of [-WALL - 0.35, WALL + 0.35]) B.add(s, u, y + 0.8, 0.35, 9.2, 0.35, 0, 3, 0.9); for (const q of [8.8, 9.8]) B.add(s, 0, y + q, 31, 0.2, 0.25, 0, 3, 0.9); for (const u of [-6.6, 6.6]) boards.push([s, u, y + 6.9]); const bm = boardMesh(boards.splice(0)); grp.add(bm); }
+  if (ci % 4 === 2 && !chasmK(S0 + 60, 60) && !balzoDi(S0 + 60, 10)) { const s = S0 + 60, y = roadY(s); for (const u of [-WALL - 0.35, WALL + 0.35]) B.add(s, u, y + 0.8, 0.35, 9.2, 0.35, 0, 3, 0.9); for (const q of [8.8, 9.8]) B.add(s, 0, y + q, 31, 0.2, 0.25, 0, 3, 0.9); for (const u of [-6.6, 6.6]) boards.push([s, u, y + 6.9]); const bm = boardMesh(boards.splice(0)); grp.add(bm); }
   // the terrace of the nest, level with the road
   if (padK(S0 + 80, 160)) { const g = new THREE.BufferGeometry(), p = [], uv = [], ix = []; let n = 0; for (let i = i0; i <= i1; i++) { const s = i * DS; if (!padK(s)) continue; const y = roadY(s); for (const u of [WALL + 0.3, 27, 38, 48]) { const q = worldAt(s, u); p.push(q.x, y - 0.04, q.z); uv.push(s, 0.3); } const e = worldAt(s, 48); p.push(e.x, y - 2.4, e.z); uv.push(s, -1); n++; }
     for (let i = 0; i < n - 1; i++) for (let j = 0; j < 4; j++) { const a = i * 5 + j, b = a + 1, c = a + 5, d = c + 1; ix.push(a, c, b, b, c, d); } if (n > 1) { g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix); g.computeVertexNormals(); if (g.attributes.normal.getY(0) < 0) { for (let i = 0; i < ix.length; i += 3) { const t = ix[i]; ix[i] = ix[i + 1]; ix[i + 1] = t; } g.setIndex(ix); g.computeVertexNormals(); } const m = new THREE.Mesh(g, wallMat); m.receiveShadow = true; grp.add(m); } }

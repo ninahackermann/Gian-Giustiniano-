@@ -2,7 +2,7 @@
 // the other side. Whoever lands beside a block goes down, touches the bottom and is thrown up again, slower: nobody ever gets stuck.
 // On the volcano they are blocks of basalt standing in the lava, among basalt columns, falls of lava and stone cockatiels. All drawn in code.
 import * as THREE from 'three';
-import { balzoDi, chasmK, roadY, worldAt, pathAt, heightAt, lerp, clamp, sstep, rng, vnoise, isMobile, GFX, rumoreU } from './core.js';
+import { balzoDi, balziFra, chasmK, roadY, worldAt, pathAt, heightAt, lerp, clamp, sstep, rng, vnoise, isMobile, GFX, rumoreU } from './core.js';
 import { NOISE, timeU, inst, M4, V3 } from './strade.js';
 import { pietra, lagoM, cadeM, fuocoM, griglia, calaPietra } from './cuore.js';
 
@@ -16,12 +16,12 @@ export const modo = z => MODO[z.tipo] ||= MODO.blocchi;
 const alto = (d, m) => Math.min(m.max, m.k * d), gobba = (x, n) => 1 - Math.pow(Math.abs(2 * x - 1), n), pende = (x, n) => -2 * n * Math.sign(2 * x - 1) * Math.pow(Math.abs(2 * x - 1), n - 1);
 const arco = (n0, n1, s, m) => { const a = n0.s + (n0.p ? m.sosta : 0); if (s < a) return n0.h - m.affonda * Math.sin(PI * clamp((s - n0.s) / m.sosta, 0, 1)); const x = clamp((s - a) / (n1.s - a), 0, 1); return lerp(n0.h, n1.h, x) + alto(n1.s - a, m) * gobba(x, m.cima); };
 // for the rivals: always on the blocks
-export function balzoAlto(s) { const z = balzoDi(s, 5); if (!z) return null; const N = z.nodi; for (let i = 1; i < N.length; i++) if (s < N[i].s) return s < N[0].s ? 0 : arco(N[i - 1], N[i], s, modo(z)); return 0; }
+export function balzoAlto(s) { const z = balzoDi(s, 5); if (!z) return null; const A = MODO[z.tipo]?.alto; if (A) return A(s, z); const N = z.nodi; for (let i = 1; i < N.length; i++) if (s < N[i].s) return s < N[0].s ? 0 : arco(N[i - 1], N[i], s, modo(z)); return 0; }
 export const balzoPasso = (s, v) => { const z = balzoDi(s, 4); return z ? clamp(v, 27, modo(z).v[1]) : v; };
-export function balzoVerso(s, u) { const z = balzoDi(s, 30); if (!z) return null; const f = z.file.find(f => f.s > s - 1); if (!f) return null; let m = f.p[0]; for (const p of f.p) if (Math.abs(p.u - u) < Math.abs(m.u - u)) m = p; const l = m.w / 2 - 1.4; return clamp(u, m.u - l, m.u + l); }
+export function balzoVerso(s, u) { const z = balzoDi(s, 30); if (!z) return null; const V = MODO[z.tipo]?.verso; if (V) return V(s, u); const f = z.file.find(f => f.s > s - 1); if (!f) return null; let m = f.p[0]; for (const p of f.p) if (Math.abs(p.u - u) < Math.abs(m.u - u)) m = p; const l = m.w / 2 - 1.4; return clamp(u, m.u - l, m.u + l); }
 // st: the player. true while it is leaping. sopra(p): it bounces on a block, sotto(z): it has touched the bottom, fine(q): on the road again
 export function balza(dt, st, { via, sopra, sotto, fine }) {
-  let q = st.bz; const z = balzoDi(st.s, 2);
+  let q = st.bz; const z = balzoDi(st.s, 2), C = z && MODO[z.tipo]?.corri; if (C) return C(dt, st, z); // one that is not crossed by bouncing (the cableway: fune.js)
   if (!q) { if (!z || st.s > z.b - 4) return false; const N = z.nodi, m = modo(z); let i = 1; while (i < N.length - 1 && N[i].s < st.s + 9) i++; q = st.bz = { z, m, i, s0: st.s, h0: st.hopY + st.rampY, s1: N[i].s, h1: N[i].h, A: alto(N[i].s - st.s, m), giu: false, posa: 0, bene: 0, male: 0 }; st.rampY = 0; st.air = true; st.tricked = false; via(q); }
   const N = q.z.nodi, m = q.m, verso = (i, h, k = 1) => { while (i < N.length - 1 && N[i].s < st.s + 13) i++; const n = N[i]; q.i = i; q.s0 = st.s; q.h0 = h; q.s1 = n.s; q.h1 = n.h; q.A = k * alto(n.s - st.s, m) + Math.max(0, n.h - h) * 0.42; };
   if (q.posa) { const x = (st.s - q.s0) / m.sosta; if (x >= 1) { const c = q.posa; q.posa = 0; verso(q.i + 1, q.h0, c > 1 ? 1.22 : 1); } else { st.v = Math.max(m.v[0], lerp(st.v, m.v[0], 1 - Math.exp(-dt * 5))); st.hopY = q.h0 - m.affonda * Math.sin(PI * x); st.hopV = -m.affonda * PI * Math.cos(PI * x) / m.sosta * st.v; return true; } } // soft things: it sinks in, then it is lifted
@@ -78,10 +78,10 @@ function* burrone(grp, z, S0) {
 }
 // what the road builder asks for: everything of the ravines that falls in this stretch of road, and the millet above the blocks
 export function* balzi(grp, items, S0, millet) {
-  const z = balzoDi(S0 + 0.01, 8) || balzoDi(S0 + 159, 8) || balzoDi(S0 + 80, 80); if (!z) return; if (z.tipo === 'blocchi') yield* burrone(grp, z, S0); else yield* ALTRI[z.tipo](grp, z, S0, vivi);
+  for (const z of balziFra(S0 - 8, S0 + 168)) { if (z.tipo === 'blocchi') yield* burrone(grp, z, S0); else yield* ALTRI[z.tipo](grp, z, S0, vivi, items);
   const N = z.nodi, m = modo(z), metti = (a, b, s, u) => { if (s < S0 || s >= S0 + 160) return; const h = arco(a, b, s, m) + 1.1, g = millet(), w = worldAt(s, u); g.position.set(w.x, roadY(s) + h, w.z); grp.add(g); items.push({ kind: 'millet', m: g, s, u, air: h }); }, scelto = n => n.p ? n.p.find(p => p.oro) || n.p[0] : { u: 0 };
   if (m.sosta) { for (let i = 1; i < N.length; i++) { const a = N[i - 1], b = N[i], d = b.p && b.p.some(p => p.oro); for (const x of d ? [0.34, 0.50, 0.66, 0.82] : [0.5]) metti(a, b, lerp(a.s, b.s, x), lerp(scelto(a).u, scelto(b).u, sstep(0.05, 0.8, x))); } } // the millet shows the way to the smaller one, which pays more
-  else for (let i = 1; i < N.length - 1; i += 2) { const a = N[i], b = N[i + 1]; metti(a, b, (a.s + b.s) / 2, b.p ? (a.p[0].u + b.p[0].u) / 2 : a.p[0].u); }
+  else for (let i = 1; i < N.length - 1; i += 2) { const a = N[i], b = N[i + 1]; metti(a, b, (a.s + b.s) / 2, b.p ? (a.p[0].u + b.p[0].u) / 2 : a.p[0].u); } }
 }
 export const ALTRI = {};
 // the blocks give way under the wheels and come up again, and they are never quite still

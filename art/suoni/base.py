@@ -2,7 +2,7 @@
 # no sample, nobody else's work. python tutti.py [name ...] -> game/suoni/<file>.mp3 and the list game/suoni/elenco.js
 import numpy as np, math, os, subprocess, sys
 from scipy import signal as sg
-SR = 44100; PI = math.pi; QUI = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(QUI, '..', '..', 'game', 'suoni') + '/'
+SR = 44100; PI = math.pi; QUI = os.path.dirname(os.path.abspath(__file__)); OUT = os.environ.get('AUD_OUT') or os.path.join(QUI, '..', '..', 'game', 'suoni') + '/' # (AUD_OUT: a trial folder, with its slash)
 N_ = lambda sec: int(round(sec * SR)); T_ = lambda sec: np.arange(N_(sec)) / SR; rng = np.random.default_rng
 def norma(x): return x / (np.sqrt(np.mean(x ** 2)) + 1e-12)
 def curva(n, P): # an equalizer drawn by points (frequency, dB)
@@ -73,8 +73,8 @@ CORSA = .25 # a loop is written with a quarter of a second more before and after
 ELENCO = {}
 def mp3(nome, x, kbps):
     x = np.atleast_2d(x); f = OUT + nome + '.mp3'; os.makedirs(OUT, exist_ok=True); p = subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', str(len(x)), '-i', '-', '-c:a', 'libmp3lame', '-b:a', f'{kbps}k', '-map_metadata', '-1', '-write_xing', '1', f], input=x.T.astype('<f4').tobytes(), capture_output=True); assert p.returncode == 0, p.stderr.decode(); return os.path.getsize(f)
-def giro(nome, x, db=-20, kbps=None): # a sound that goes round
-    x = livello(np.atleast_2d(x), db); n = x.shape[1]; k = N_(CORSA); y = np.concatenate([x[:, -k:], x, x[:, :k]], 1); b = mp3(nome, y, kbps or (96 if len(x) > 1 else 64)); ELENCO[nome] = dict(g=round(n / SR, 5)); print(f'{nome:14s} giro {n / SR:5.1f}s {len(x)}ch {b / 1024:5.0f} KB  picco {np.abs(x).max():.2f} forza {peso(x):.1f}'); prova(nome, x)
+def giro(nome, x, db=-20, kbps=None): # a sound that goes round (never above 64: it is enough for noise on a phone, and whoever has a weak connection waits a third less)
+    x = livello(np.atleast_2d(x), db); n = x.shape[1]; k = N_(CORSA); y = np.concatenate([x[:, -k:], x, x[:, :k]], 1); b = mp3(nome, y, min(kbps or 64, 64)); ELENCO[nome] = dict(g=round(n / SR, 5)); print(f'{nome:14s} giro {n / SR:5.1f}s {len(x)}ch {b / 1024:5.0f} KB  picco {np.abs(x).max():.2f} forza {peso(x):.1f}'); prova(nome, x)
 COLPI = {}
 def colpo(nome, x, db=-14, a=.002, b=.03): # a sound that happens once
     x = np.atleast_2d(livello(x, db)); f = np.flatnonzero(np.abs(x).max(0) > np.abs(x).max() * .0022); x = x[:, :min(x.shape[1], f[-1] + N_(.02))]; x = np.atleast_2d(orli(x, a, min(b, x.shape[1] / SR * .5))); COLPI[nome] = x; print(f'{nome:14s} colpo {x.shape[1] / SR:5.2f}s {len(x)}ch picco {np.abs(x).max():.2f} forza {peso(x):.1f}'); prova(nome, x)

@@ -24,9 +24,11 @@ void main(){ vec4 t=texture2D(tN,vU); float a=t.a*vV; if(vA>0.){ vec2 q=vU*vec2(
  float ff=(1.-exp(-fogDensity*fogDensity*vFogDepth*vFogDepth))*.75; gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,ff);
 }` });
 // one cloud: s, u and y (over the road) of its top, how wide, which picture, turned round or not, brightness, the block it belongs to
-function tela(L) { const p = [], qd = [], dt = [], uv = [], ix = [], w = new THREE.Vector3(); L.sort((a, b) => b.s - a.s); for (const { s, u, y, l, t, g = false, f = 1, k = -1 } of L) { const [x0, y0, W, H, top] = T[t], h = l * H / W, b = p.length / 3, yy = roadY(s) + y - top * h; worldAt(s, u, w);
+function tela(L) { const p = [], qd = [], dt = [], uv = [], ix = [], w = new THREE.Vector3(); L.sort((a, b) => b.s - a.s); for (const { s, u, y, Y, l, t, g = false, f = 1, k = -1 } of L) { const [x0, y0, W, H, top] = T[t], h = l * H / W, b = p.length / 3, yy = (Y ?? roadY(s) + y) - top * h; worldAt(s, u, w);
     for (const [i, j] of [[-0.5, 0], [0.5, 0], [0.5, 1], [-0.5, 1]]) { p.push(w.x, yy, w.z); qd.push(i * l, j * h, 0, 0); dt.push(k, f, 0, 0); const q = (g ? -i : i) + 0.5; uv.push((x0 + 1 + q * (W - 2)) / 1024, 1 - (y0 + 1 + (1 - j) * (H - 2)) / 820); } ix.push(b, b + 1, b + 2, b, b + 2, b + 3); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('qd', new THREE.Float32BufferAttribute(qd, 4)); g.setAttribute('dt', new THREE.Float32BufferAttribute(dt, 4)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix); return g; }
+// clouds anywhere in the sky (Y: how high the top is, in the world), all in one piece
+export function nuvoleIn(L) { nubiLoad().catch(() => {}); const m = new THREE.Mesh(tela(L), M); m.frustumCulled = false; m.renderOrder = 6; return m; }
 // the rainbow over the way
 const arcoM = new THREE.ShaderMaterial({ fog: false, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, vertexShader: 'varying vec2 vU; void main(){ vU=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
   fragmentShader: 'varying vec2 vU; void main(){ float x=vU.y; vec3 c=clamp(vec3(abs(x*5.-4.6)<1.5?1.-abs(x*5.-4.6)/1.6:max(0.,.42-abs(x*5.-.4)),1.-abs(x*5.-2.9)/1.5,1.-abs(x*5.-1.4)/1.4),0.,1.); float a=smoothstep(0.,.18,x)*smoothstep(1.,.82,x)*smoothstep(0.,.22,vU.x)*smoothstep(1.,.78,vU.x); gl_FragColor=vec4(c*a*.26,1.); }' });

@@ -92,7 +92,7 @@ export function build(data, { variant = '', mats = {}, shadow = true } = {}) {
 const loading = {}, dove = {}, aperti = {}; for (const k in PACCHI) for (const id of PACCHI[k].split(' ')) dove[id] = k;
 // Most models travel in packs (art/pacchi.py), one per line. A line is read when its model is built, and the pack is forgotten when all of them have been.
 const arriva = (k, prove = 2) => fetch(new URL('./modelli/pacco_' + k + '.json', import.meta.url)).then(r => { if (!r.ok) throw new Error('pacco ' + k + ' ' + r.status); return r.text(); }).catch(e => { if (!prove) throw e; return new Promise(r => setTimeout(r, 700)).then(() => arriva(k, prove - 1)); }); // on a weak line it tries again
-const pacco = k => aperti[k] ||= arriva(k).then(t => { const L = {}; for (const q of t.split('\n')) { const i = q.indexOf('":'); if (i > 0) L[q.slice(1, i)] = q; } return L; }).catch(e => { delete aperti[k]; throw e; });
+const pacco = k => aperti[k] ||= arriva(k).then(t => { const L = {}; for (const q of t.split(/\r?\n/)) { const i = q.indexOf('":'); if (i > 0) L[q.slice(1, i)] = q; } return L; }).catch(e => { delete aperti[k]; throw e; });
 const leggi = id => { const k = dove[id]; return k ? pacco(k).then(L => () => { const q = L[id]; delete L[id]; if (!Object.keys(L).length) delete aperti[k]; return JSON.parse(q.slice(id.length + 3, q.endsWith(',') ? -1 : undefined)); }) : import('./modelli/' + id + '.js').then(m => () => m.default); };
 // one model after the other, with a breath in between: forty of them that arrive together must not stop the picture
 const respiro = () => new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); r(); }; c.port2.postMessage(0); });

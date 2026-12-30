@@ -731,7 +731,7 @@ const skyMat = new THREE.ShaderMaterial({ uniforms: skyU, side: THREE.BackSide, 
    gl_FragColor = vec4(c, 1.);
    #include <colorspace_fragment>
   }` });
-export const sky = new THREE.Mesh(new THREE.SphereGeometry(8000, 32, 16), skyMat); sky.frustumCulled = false; scene.add(sky);
+export const sky = new THREE.Mesh(new THREE.SphereGeometry(8000, 32, 16), skyMat); sky.frustumCulled = false; sky.renderOrder = 5; scene.add(sky); // last of all: only where nothing covers it
 export const sunDir = V3();
 export const sun = new THREE.DirectionalLight(0xfff1dc, 3.2);
 sun.castShadow = true;

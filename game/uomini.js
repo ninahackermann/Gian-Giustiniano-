@@ -83,10 +83,10 @@ const carte = {}, carta = (k, f) => carte[k] ||= f();
 let G = null, M = null, T = 0;
 const a4 = (g, i, x, y, z, w) => { const a = g.array; a[i * 4] = x; a[i * 4 + 1] = y; a[i * 4 + 2] = z; a[i * 4 + 3] = w; };
 export function uominiPosa(radice, D) {
-  G = new THREE.Group(); M = { corsa: [], fuochi: [] }; radice.add(G);
+  G = new THREE.Group(); M = { corsa: [], fuochi: [], tratti: [] }; radice.add(G);
   const metti = (o, s, u, ry, k = 1, giu = 0) => { const p = worldAt(s, u); o.position.set(p.x, heightAt(s, u) - giu, p.z); o.rotation.y = hAt(s) + ry; o.scale.setScalar(k); o.userData.s = s; G.add(o); return o; };
-  const serie = (id, L, veste, cella) => { const d = D[id]; for (const gr of d.groups) { const g = isMobile && gr.g.r < 0.8 ? gr.legU ||= semplifica(gr.geo, cella, false, 0.9) : gr.geo, m = new THREE.InstancedMesh(g, veste(gr.g) || materialOf(gr.g), L.length); L.forEach(([s, u, ry, k], i) => { const p = worldAt(s, u); m.setMatrixAt(i, new THREE.Matrix4().compose(V3(p.x, heightAt(s, u) - 0.15, p.z), new THREE.Quaternion().setFromAxisAngle(SU, hAt(s) + ry), V3(k, k, k))); }); m.castShadow = !isMobile; m.receiveShadow = true; m.computeBoundingSphere(); G.add(m); } };
-  serie('capanna', CAPANNE.map(([s, u, k]) => [s, u, verso(Math.sign(u)), k]), g => g.r > 0.52 && !(g.e > 0) ? ruvido(g, 'cuoio') : null, 0.17);
+  const serie = (id, L, veste, cella) => { const d = D[id]; for (const gr of d.groups) { const g = isMobile && gr.g.r < 0.8 ? gr.legU ||= semplifica(gr.geo, cella, false, 0.9) : gr.geo, m = new THREE.InstancedMesh(g, veste(gr.g) || materialOf(gr.g), L.length); L.forEach(([s, u, ry, k], i) => { const p = worldAt(s, u); m.setMatrixAt(i, new THREE.Matrix4().compose(V3(p.x, heightAt(s, u) - 0.15, p.z), new THREE.Quaternion().setFromAxisAngle(SU, hAt(s) + ry), V3(k, k, k))); }); m.castShadow = !isMobile; m.receiveShadow = true; m.computeBoundingSphere(); G.add(m); M.tratti.push({ m, S: L.map(q => q[0]), tutte: m.instanceMatrix.array.slice(), k: '' }); } };
+  serie('capanna', [...CAPANNE].sort((a, b) => a[0] - b[0]).map(([s, u, k]) => [s, u, verso(Math.sign(u)), k]), g => g.r > 0.52 && !(g.e > 0) ? ruvido(g, 'cuoio') : null, 0.17);
   for (const [s, u, k] of FUOCHI) { const b = metti(build(D.falo), s, u, 0, k), f = fuoco(b, k); G.add(f.g); M.fuochi.push([b, f]); }
   M.spiedo = metti(build(D.cosciotto), ...SPIEDO, Math.PI, 1.0, 0.1); M.vania = metti(build(D.vania), ...VANIA, Math.PI - 0.20, 1.06, -1.5); M.vania.rotation.z = 0.035;
   M.vania.traverse(o => { if (o.isMesh && o.userData.g?.r === 0.9 || o.isMesh && o.userData.g?.r > 0.87 && o.userData.g?.r < 0.93) o.material = dipinta(o.material, carta('vania', cartaVania), 'vec2(vDis.x/8.4+.5,(vDis.y-3.)/7.)', '.42*step(0.,vDis.z)', 'v'); });
@@ -100,6 +100,7 @@ const Q = new THREE.Quaternion(), Mm = new THREE.Matrix4(), va = V3(), vb = V3()
 export function uominiTick(dt, st, corre, fai) {
   if (!M) return; T += dt; const s = st.s, qui = s > INIZIO; G.visible = qui; if (!qui) { for (const c of M.corsa) c.x = c.v = 0; M.partita = 0; return; }
   const vic = (q, d = 330) => q > s - 40 && q < s + d;
+  for (const q of M.tratti) { let a = 0, b = 0; for (const x of q.S) { if (x < s - 30) a++; if (x < s + 270) b++; } const k = a + '-' + b; if (k === q.k) continue; q.k = k; q.m.count = b - a; q.m.visible = b > a; if (b > a) { q.m.instanceMatrix.array.set(q.tutte.subarray(a * 16, b * 16)); q.m.instanceMatrix.needsUpdate = true; } } // of a row of equal things only those from here on
   for (const [b, f] of M.fuochi) { b.visible = f.g.visible = vic(b.userData.s, 260); if (f.g.visible) brucia(f); }
   M.vania.visible = vic(VANIA[0], 420); M.spiedo.visible = vic(SPIEDO[0], 300); M.spiedo.userData.parts.spiedo.rotation.x = -T * 1.5;
   // the herd: it starts as we come to the arch, gallops ahead of us to the finish and then turns away; it goes nearly as fast as we do, so it stays in sight

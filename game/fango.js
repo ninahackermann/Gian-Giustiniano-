@@ -2,53 +2,60 @@
 // the cell, sea sand, red mud with the footprints of the dinosaurs, forest soil, dry ochre earth. The tile of mud (clods, pebbles, hollows) and the
 // footprints are modelled in Blender: art/blender/fango.py. The puddles are the low parts of that same surface, filled with water.
 import * as THREE from 'three';
-import { DS, PH, ensure, worldAt, roadY, heightAt, sstep, passaggio, BURR, BORDO_T, renderer } from './core.js';
-import { NOISE, timeU } from './strade.js';
+import { DS, PH, ensure, worldAt, roadY, heightAt, sstep, passaggio, BURR, BORDO_T, renderer, rumore4U, RUMORE4 } from './core.js';
+import { timeU } from './strade.js';
 
-const vuota = (r, g, b) => { const t = new THREE.DataTexture(new Uint8Array([r, g, b, 255]), 1, 1); t.needsUpdate = true; return t; };
-const U = { tC: { value: vuota(128, 128, 128) }, tN: { value: vuota(128, 128, 150) }, tO: { value: vuota(255, 128, 128) }, tP: { value: vuota(128, 128, 128) }, uT: timeU };
+const vuota = (r, g, b, a = 255) => { const t = new THREE.DataTexture(new Uint8Array([r, g, b, a]), 1, 1); t.needsUpdate = true; return t; };
+// the road fills half of the screen: what it reads is put together once, by the graphics card itself, so that every point needs few readings.
+// tA: slope of the ground (rg), its height (b), its grey (a). tI: the three footprints side by side, each with its depth and its two slopes. tO: the cracks
+// the eight ages: ground, water in the puddles, how many puddles, how many cracks. Kept in a tiny picture, which blends one age into the next by itself
+const TERRA = [[.085, .070, .066], [.150, .175, .075], [.46, .17, .24], [.50, .41, .27], [.215, .130, .080], [.21, .13, .08], [.150, .098, .052], [.355, .245, .140]], ACQUA = [[.05, .03, .03], [.05, .13, .07], [.34, .08, .16], [.16, .20, .17], [.090, .048, .026], [.09, .05, .03], [.045, .032, .018], [.150, .095, .045]], POZZE = [-.30, .09, .05, -.02, .05, 0, .03, -.05], CREPE = [1, 0, 0, 0, .10, 0, 0, .85];
+const epoche = (() => { const d = new Uint16Array(64), h = THREE.DataUtils.toHalfFloat; for (let i = 0; i < 8; i++) { [...TERRA[i], POZZE[i]].forEach((v, j) => d[i * 4 + j] = h(v)); [...ACQUA[i], CREPE[i]].forEach((v, j) => d[32 + i * 4 + j] = h(v)); } const t = new THREE.DataTexture(d, 8, 2, THREE.RGBAFormat, THREE.HalfFloatType); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t; })();
+const U = { tE: { value: epoche }, tA: { value: vuota(128, 128, 150, 128) }, tI: { value: vuota(0, 0, 0) }, tO: { value: vuota(255, 128, 128) }, tN4: rumore4U, uT: timeU }, disegna = renderer.render;
+function insieme(w, h, tipo, giro, u, sh) { const t = new THREE.WebGLRenderTarget(w, h, { type: tipo, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS: giro, wrapT: giro, anisotropy: giro === THREE.RepeatWrapping ? Math.min(8, renderer.capabilities.getMaxAnisotropy()) : 1, depthBuffer: false });
+  const m = new THREE.ShaderMaterial({ uniforms: u, depthTest: false, depthWrite: false, toneMapped: false, vertexShader: 'varying vec2 vU; void main(){ vU=uv; gl_Position=vec4(position.xy,0.,1.); }', fragmentShader: 'varying vec2 vU;\n' + sh }), q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m), s = new THREE.Scene(), prima = renderer.getRenderTarget(); q.frustumCulled = false; s.add(q); renderer.setRenderTarget(t); disegna.call(renderer, s, new THREE.Camera()); renderer.setRenderTarget(prima); m.dispose(); q.geometry.dispose(); return t.texture; }
+const ORME = `uniform sampler2D tO,tP; float v(vec2 t,int q){ vec2 d=abs(t*2.-1.); return ((q==0?textureLod(tO,t,0.).g:q==1?textureLod(tO,t,0.).b:textureLod(tP,t,0.).g)-.5)*smoothstep(.97,.80,max(d.x,d.y)); }
+void main(){ int q=int(min(vU.x*3.,2.999)); vec2 t=vec2(fract(vU.x*3.),vU.y); float e=q==0?.0205:q==1?.0129:.0442; vec2 o=vec2(e*.5,0.); gl_FragColor=vec4(v(t,q),(v(t+o.xy,q)-v(t-o.xy,q))/e,(v(t+o.yx,q)-v(t-o.yx,q))/e,1.); }`;
 let chiesto = null;
-export const fangoLoad = () => chiesto ||= import('./modelli/fango.js').then(async m => { for (const [k, id] of [['c', 'tC'], ['n', 'tN'], ['o', 'tO'], ['p', 'tP']]) { const im = new Image(); im.src = m.default[k]; await im.decode(); const t = new THREE.Texture(im); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); t.needsUpdate = true; U[id].value = t; } }).catch(e => { chiesto = null; console.warn('Fango', e); });
+export const fangoLoad = () => chiesto ||= import('./modelli/fango.js').then(async m => { const T = {}; for (const k of 'cnop') { const im = new Image(); im.src = m.default[k]; await im.decode(); const t = T[k] = new THREE.Texture(im); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); t.needsUpdate = true; }
+  U.tA.value = insieme(1024, 1024, THREE.UnsignedByteType, THREE.RepeatWrapping, { tC: { value: T.c }, tN: { value: T.n } }, 'uniform sampler2D tC,tN; void main(){ gl_FragColor=vec4(textureLod(tN,vU,0.).rgb,textureLod(tC,vU,0.).g); }'); U.tI.value = insieme(1536, 512, THREE.HalfFloatType, THREE.ClampToEdgeWrapping, { tO: { value: T.o }, tP: { value: T.p } }, ORME); U.tO.value = T.o; for (const k of 'cnp') T[k].dispose(); }).catch(e => { chiesto = null; console.warn('Fango', e); });
 
 export const fangoMat = new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0 });
 fangoMat.onBeforeCompile = sh => { Object.assign(sh.uniforms, U);
   sh.vertexShader = 'attribute vec4 fg; varying vec4 vFg; varying vec2 vSU; varying vec3 vWp;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vFg=fg; vSU=uv; vWp=(modelMatrix*vec4(position,1.)).xyz;');
-  sh.fragmentShader = `uniform sampler2D tC,tN,tO,tP; uniform float uT; varying vec4 vFg; varying vec2 vSU; varying vec3 vWp;\n` + NOISE + `
-  const vec3 TERRA[8]=vec3[8](vec3(.085,.070,.066),vec3(.150,.175,.075),vec3(.46,.17,.24),vec3(.50,.41,.27),vec3(.215,.130,.080),vec3(.21,.13,.08),vec3(.150,.098,.052),vec3(.355,.245,.140));
-  const vec3 ACQUA[8]=vec3[8](vec3(.05,.03,.03),vec3(.05,.13,.07),vec3(.34,.08,.16),vec3(.16,.20,.17),vec3(.090,.048,.026),vec3(.09,.05,.03),vec3(.045,.032,.018),vec3(.150,.095,.045));
-  const float POZZE[8]=float[8](-.30,.09,.05,-.02,.05,.0,.03,-.05), CREPE[8]=float[8](1.,.0,.0,.0,.10,.0,.0,.85);
-  // one footprint: c = its centre (metres), k = half its size; x = depth in metres
-  float orma(vec2 p, vec2 c, float k, int q, float lod){ vec2 d=(p-c)/k*vec2(-1.,1.); if(max(abs(d.x),abs(d.y))>.97) return 0.; vec2 t=d*.5+.5; float v=q==0?textureLod(tO,t,lod).g:q==1?textureLod(tO,t,lod).b:textureLod(tP,t,lod-1.).g; return (v-.5)*smoothstep(.97,.80,max(abs(d.x),abs(d.y))); }
-  float orme(vec2 p, float e, float lod){ float h=0.; // p = (u, metres along the road)
-    if(e<5.){ float a=p.y/3.3, i=floor(a), m=mod(i,2.)*2.-1.; h+=.34*orma(p,vec2(-3.4+2.2*sin(i*3.3*.021)+m*.62,(i+.5)*3.3),1.15,0,lod);
-      a=p.y/3.9+.37; i=floor(a); m=mod(i,2.)*2.-1.; h+=.30*orma(p,vec2(5.2+1.6*sin(i*3.9*.017+2.)+m*.58,(i+.5-.37)*3.9),1.05,0,lod);
-      a=p.y/5.4; i=floor(a); m=mod(i,2.)*2.-1.; h+=.42*orma(p,vec2(1.2+3.2*sin(i*5.4*.011+4.)+m*1.35,(i+.5)*5.4),1.75,1,lod); }
-    else { float a=p.y/1.25, i=floor(a), m=mod(i,2.)*2.-1.; h+=.16*orma(p*vec2(m,1.),vec2((-4.6+1.2*sin(i*.05)+m*.30)*m,(i+.5)*1.25),.52,2,lod);
-      a=p.y/1.32+.4; i=floor(a); m=mod(i,2.)*2.-1.; h+=.16*orma(p*vec2(m,1.),vec2((4.0+1.4*sin(i*.043+1.)+m*.30)*m,(i+.5-.4)*1.32),.50,2,lod); }
+  sh.fragmentShader = `uniform sampler2D tA,tI,tO,tE; uniform float uT; varying vec4 vFg; varying vec2 vSU; varying vec3 vWp;\n` + RUMORE4 + `
+  // one footprint: c = its centre (metres), k = half its size; x = depth in metres, yz = how it slopes
+  vec3 orma(vec2 p, vec2 c, float k, float q, float lod){ vec2 d=(p-c)/k*vec2(-1.,1.); if(max(abs(d.x),abs(d.y))>.97) return vec3(0.); vec3 o=textureLod(tI,vec2((d.x*.5+.5+q)/3.,d.y*.5+.5),lod).rgb; return vec3(o.x,o.yz*vec2(-.5,.5)/k); }
+  vec3 orme(vec2 p, float e, float lod){ vec3 h=vec3(0.); // p = (u, metres along the road)
+    if(e<5.){ float a=p.y/3.3, i=floor(a), m=mod(i,2.)*2.-1.; h+=.34*orma(p,vec2(-3.4+2.2*sin(i*3.3*.021)+m*.62,(i+.5)*3.3),1.15,0.,lod);
+      a=p.y/3.9+.37; i=floor(a); m=mod(i,2.)*2.-1.; h+=.30*orma(p,vec2(5.2+1.6*sin(i*3.9*.017+2.)+m*.58,(i+.5-.37)*3.9),1.05,0.,lod);
+      a=p.y/5.4; i=floor(a); m=mod(i,2.)*2.-1.; h+=.42*orma(p,vec2(1.2+3.2*sin(i*5.4*.011+4.)+m*1.35,(i+.5)*5.4),1.75,1.,lod); }
+    else { float a=p.y/1.25, i=floor(a), m=mod(i,2.)*2.-1.; h+=.16*vec3(1.,m,1.)*orma(p*vec2(m,1.),vec2((-4.6+1.2*sin(i*.05)+m*.30)*m,(i+.5)*1.25),.52,2.,lod);
+      a=p.y/1.32+.4; i=floor(a); m=mod(i,2.)*2.-1.; h+=.16*vec3(1.,m,1.)*orma(p*vec2(m,1.),vec2((4.0+1.4*sin(i*.043+1.)+m*.30)*m,(i+.5-.4)*1.32),.50,2.,lod); }
     return h; }
   vec3 fN; float fR, fG; vec3 fE;\n` + sh.fragmentShader.replace('#include <map_fragment>', `
-  { vec2 p=vec2(vSU.y,vSU.x); float e=vFg.x, dh=vFg.y, su=vFg.z, a=abs(p.x), D=length(cameraPosition-vWp), near=smoothstep(75.,18.,D); int i0=int(clamp(floor(e),0.,7.)), i1=min(i0+1,7); float f=smoothstep(.0,1.,fract(e)+ (vn(p*.35)-.5)*.5*step(.001,fract(e)));
-    vec3 terra=mix(TERRA[i0],TERRA[i1],f), acqua=mix(ACQUA[i0],ACQUA[i1],f); float pz=mix(POZZE[i0],POZZE[i1],f), cp=mix(CREPE[i0],CREPE[i1],f);
-    vec2 q1=p/10.24, q2=mat2(.8,.6,-.6,.8)*p/6.7+vec2(.31,.77); float mx=smoothstep(.35,.65,vn(p*.16+3.)); // the same tile twice, turned and of another size: it never repeats
-    vec3 c1=texture2D(tC,q1).rgb, c2=texture2D(tC,q2).rgb, n1=texture2D(tN,q1).rgb, n2=texture2D(tN,q2).rgb; vec3 cc=mix(c1,c2,mx); vec2 g1=n1.rg*2.-1., g2=(n2.rg*2.-1.)*mat2(.8,.6,-.6,.8); vec2 t=mix(g1,g2,mx)*1.25; float H=mix(n1.b,n2.b,mx);
-    float L=vn(p*vec2(.21,.055)+7.)*.62+vn(p*vec2(.55,.23)+1.7)*.38; // the large hollows, long as the road
-    float solco=0.; for(int k=0;k<3;k++){ float x=abs(p.x-(float(k)-1.)*5.8-.7*sin(p.y*.019+float(k)*2.)-.35*(vn(vec2(p.y*.12,float(k)*9.))-.5)); solco=max(solco,exp(-pow((x-.92)*2.6,2.))); } solco*=smoothstep(10.6,9.,a);
-    float imp=0.; vec2 dimp=vec2(0.); if((e>3.5&&e<5.)||e>6.4){ if(near>0.&&a<10.4){ float w=max(fwidth(p.x),fwidth(p.y)), lod=clamp(log2(w*230.),0.,6.); imp=orme(p,e,lod); if(abs(imp)>.0004){ vec2 o=vec2(.045,0.); dimp=vec2(orme(p+o.xy,e,lod)-imp,orme(p+o.yx,e,lod)-imp)/.045*near; } { float vi=e<5.?smoothstep(3.5,4.,e):smoothstep(6.4,6.9,e); imp*=vi; dimp*=vi; } } }
+  { vec2 p=vec2(vSU.y,vSU.x); float e=vFg.x, dh=vFg.y, su=vFg.z, a=abs(p.x), D=length(cameraPosition-vWp), near=smoothstep(75.,18.,D); vec4 r1=vn4(p*vec2(.55,.23)+1.7), r2=vn4(p*vec2(.21,.055)+7.); /* all the noises of the road, at two sizes */ float f=smoothstep(.0,1.,fract(e)+ (r1.g-.5)*.5*step(.001,fract(e)));
+    float et=(floor(e)+f+.5)/8.; vec4 e1=textureLod(tE,vec2(et,.25),0.), e2=textureLod(tE,vec2(et,.75),0.); vec3 terra=e1.rgb, acqua=e2.rgb; float pz=e1.a, cp=e2.a;
+    vec2 q1=p/10.24, q2=mat2(.8,.6,-.6,.8)*p/6.7+vec2(.31,.77); float mx=smoothstep(.35,.65,r2.b); // the same tile twice, turned and of another size: it never repeats
+    vec4 n1=texture2D(tA,q1), n2=texture2D(tA,q2); float gr=mix(n1.a,n2.a,mx); vec3 cc=gr*mix(vec3(1.),vec3(1.10,1.,.88),smoothstep(.62,.74,gr)); /* the pebbles are warmer */ vec2 g1=n1.rg*2.-1., g2=(n2.rg*2.-1.)*mat2(.8,.6,-.6,.8); vec2 t=mix(g1,g2,mx)*1.25; float H=mix(n1.b,n2.b,mx);
+    float L=r2.r*.62+r1.r*.38; // the large hollows, long as the road
+    vec3 xs=(abs(p.x-vec3(-5.8,0.,5.8)-.7*sin(p.y*.019+vec3(0.,2.,4.))-.35*(vn4(vec2(p.y*.12,9.)).rgb-.5))-.92)*2.6; xs=exp(-xs*xs); float solco=max(xs.x,max(xs.y,xs.z))*smoothstep(10.6,9.,a);
+    float imp=0.; vec2 dimp=vec2(0.); if((e>3.5&&e<5.)||e>6.4){ if(near>0.&&a<10.4){ float w=max(fwidth(p.x),fwidth(p.y)), lod=clamp(log2(w*230.),0.,6.); vec3 o=orme(p,e,lod)*(e<5.?smoothstep(3.5,4.,e):smoothstep(6.4,6.9,e)); imp=o.x; dimp=o.yz*near; } }
     float alt=(H-.5)*.55+(L-.5)*1.25-solco*.13+imp*2.4; float W=-.36+pz*1.35; float fa=min(.25,fwidth(alt)*1.2); float pud=smoothstep(W+.05+fa,W-.04-fa,alt)*(1.-smoothstep(10.2,11.3,a));
     float bagna=smoothstep(W+.42,W,alt); // the mud around the water is darker and shines
     // cracks: of the dry earth, or of the crust over the lava
     float cr=0.; if(cp>.02){ float k1=texture2D(tO,p/5.6).r, k2=texture2D(tO,p.yx/2.3+.3).r; cr=(1.-smoothstep(.06,.42,k1))*.95+(1.-smoothstep(.05,.45,k2))*.35*near; cr=clamp(cr,0.,1.)*cp*mix(1.,smoothstep(.75,.35,bagna),step(3.,e)); }
-    vec3 c=terra*(.42+1.20*cc)*(.80+.42*vn(p*.085+2.))*mix(1.,.52,bagna*smoothstep(.3,.9,e)); c=mix(c,c*vec3(1.28,1.17,1.02),smoothstep(.55,.9,H)*.6*(1.-bagna)); c*=1.-.28*solco; c*=1.+clamp(imp*3.2,-.55,.4); c*=1.-.72*cr;
+    vec3 c=terra*(.42+1.20*cc)*(.80+.42*r2.g)*mix(1.,.52,bagna*smoothstep(.3,.9,e)); c=mix(c,c*vec3(1.28,1.17,1.02),smoothstep(.55,.9,H)*.6*(1.-bagna)); c*=1.-.28*solco; c*=1.+clamp(imp*3.2,-.55,.4); c*=1.-.72*cr;
     fE=vec3(0.); if(e<1.){ float br=.55+.45*sin(uT*1.3+vn(p*.22)*9.); fE=vec3(1.9,.42,.05)*pow(cr,1.6)*br*(1.-f)*1.5; }
     if(e>.5&&e<2.){ float b=smoothstep(.80,.96,vn(p*2.1+vec2(0.,uT*.05))); c=mix(c,c*vec3(1.1,1.9,1.4),b*.5*smoothstep(.5,1.,e)*smoothstep(2.,1.4,e)); }
     if(e>1.&&e<3.){ float v=abs(vn(p*.55+vn(p*.3)*2.)-.5); c=mix(c,c*vec3(1.5,1.1,1.2),smoothstep(.06,.0,v)*(1.-abs(e-2.))); }
     // the ditch and the bank: bare earth in layers where it is steep, grass on the edge, muddy water at the bottom
-    float riva=smoothstep(10.9,12.2,a); if(riva>0.){ float ny=clamp(vFg.w,0.,1.), rip=smoothstep(.93,.62,ny)*riva, st=vn(vec2(dh*4.6+vn(p*.3)*1.8,p.y*.045)), st2=vn(vec2(dh*13.+vn(p*.9)*1.3,p.y*.16));
+    float riva=smoothstep(10.9,12.2,a); if(riva>0.){ vec4 r3=vn4(p*.9); float ny=clamp(vFg.w,0.,1.), rip=smoothstep(.93,.62,ny)*riva, st=vn(vec2(dh*4.6+r1.a*1.8,p.y*.045)), st2=vn(vec2(dh*13.+r3.r*1.3,p.y*.16));
       vec3 lato=mix(terra*.85,terra*vec3(1.75,1.60,1.45)+.02,smoothstep(.35,.75,st))*(.62+.55*st2)*(.55+.9*cc); lato*=.50+.50*smoothstep(-1.2,.9,dh); float sas=smoothstep(.80,.88,vn(p.yx*vec2(1.3,1.)+vec2(0.,dh*2.6))); lato=mix(lato,vec3(.30,.27,.23)*(.6+.8*cc),sas*.75*smoothstep(3.2,3.9,e)); c=mix(c,lato,rip);
-      float er=smoothstep(.75,1.55,dh+(vn(p*.9)-.5)*1.3)*smoothstep(.45,.8,ny+(cc.g-.5)*.4); vec3 verde=e<4.9?vec3(.115,.150,.042):e<5.1?terra:mix(vec3(.070,.125,.030),vec3(.30,.215,.085),smoothstep(6.1,6.95,e)); if(e>3.05) c=mix(c,verde*(.45+1.1*cc),er*.9*smoothstep(3.05,3.95,e));
-      float fondo=smoothstep(.12,-.12,dh+.74+(vn(p*.7)-.5)*.34+(H-.5)*.12*near)*smoothstep(.5,1.,e); pud=max(pud,fondo*riva); c*=mix(1.,.62,riva*smoothstep(.45,-.7,dh)*(1.-er)); }
-    pud*=smoothstep(.55,1.,e); c=mix(c,acqua*(.8+.4*vn(p*.4)),pud*.93);
-    vec2 on=vec2(vn(p*1.3+uT*.35)-.5,vn(p.yx*1.3-uT*.3)-.5)*.05; vec2 inc=t*mix(1.,.55,smoothstep(20.,90.,D))-dimp*2.2; vec2 fin=mix(inc,on,pud); fN=vec3(fin,pud);
+      float er=smoothstep(.75,1.55,dh+(r3.g-.5)*1.3)*smoothstep(.45,.8,ny+(cc.g-.5)*.4); vec3 verde=e<4.9?vec3(.115,.150,.042):e<5.1?terra:mix(vec3(.070,.125,.030),vec3(.30,.215,.085),smoothstep(6.1,6.95,e)); if(e>3.05) c=mix(c,verde*(.45+1.1*cc),er*.9*smoothstep(3.05,3.95,e));
+      float fondo=smoothstep(.12,-.12,dh+.74+(r3.b-.5)*.34+(H-.5)*.12*near)*smoothstep(.5,1.,e); pud=max(pud,fondo*riva); c*=mix(1.,.62,riva*smoothstep(.45,-.7,dh)*(1.-er)); }
+    pud*=smoothstep(.55,1.,e); c=mix(c,acqua*(.8+.4*r1.b),pud*.93);
+    vec2 on=vec2(0.); if(pud>.004) on=vec2(vn(p*1.3+uT*.35)-.5,vn(p.yx*1.3-uT*.3)-.5)*.05; vec2 inc=t*mix(1.,.55,smoothstep(20.,90.,D))-dimp*2.2; vec2 fin=mix(inc,on,pud); fN=vec3(fin,pud);
     fR=mix(mix(.93,.42,bagna*smoothstep(.3,.9,e)*(1.-.5*smoothstep(2.4,2.9,e)*smoothstep(3.7,3.2,e))),.045,pud); diffuseColor.rgb=c*mix(1.,.55,su); }`)
     .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=fR;')
     .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
@@ -56,7 +63,7 @@ fangoMat.onBeforeCompile = sh => { Object.assign(sh.uniforms, U);
     .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
  totalEmissiveRadiance+=fE;`)
     .replace('#include <opaque_fragment>', `#ifdef USE_FOG
- { vec3 vv=normalize(cameraPosition-vWp); float fr=.05+.80*pow(1.-clamp(vv.y+(fN.x+fN.y)*.5,0.,1.),3.6), nu=.72+.42*vn(vWp.xz*.045+vv.xz*3.); float om=mix(.34,.60,smoothstep(.02,.25,dot(reflectedLight.directDiffuse,vec3(1.))*20.)); outgoingLight+=fogColor*nu*fr*fN.z*om*mix(1.,.55,smoothstep(11.,13.,abs(vSU.y))); } // the water gives back the sky
+ if(fN.z>.004){ vec3 vv=normalize(cameraPosition-vWp); float fr=.05+.80*pow(1.-clamp(vv.y+(fN.x+fN.y)*.5,0.,1.),3.6), nu=.72+.42*vn(vWp.xz*.045+vv.xz*3.); float om=mix(.34,.60,smoothstep(.02,.25,dot(reflectedLight.directDiffuse,vec3(1.))*20.)); outgoingLight+=fogColor*nu*fr*fN.z*om*mix(1.,.55,smoothstep(11.,13.,abs(vSU.y))); } // the water gives back the sky
 #endif
 #include <opaque_fragment>`);
   sh.vertexShader = 'attribute float rh; varying float vFgH;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vFgH=rh;'); sh.fragmentShader = 'varying float vFgH;\n' + sh.fragmentShader; };

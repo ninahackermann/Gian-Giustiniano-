@@ -206,6 +206,7 @@ body.film #count{font-family:Georgia,'Times New Roman',serif;font-size:min(27vw,
 #rMeta{display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap;padding:10px 14px;border-radius:17px;background:var(--velo)}
 #rScore{flex:1;font:900 31px/1 Nunito,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}#rScore small{margin-left:6px;font-size:14px;font-weight:800;opacity:.8}
 #rRec{font-weight:800;font-size:14px;opacity:.85}#rRec.new{color:var(--oro);opacity:1;font-weight:900}#rPiu{display:inline-flex;align-items:center;gap:5px;font-weight:900;font-size:16px}#rPiu svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2.200;stroke-linecap:round;stroke-linejoin:round}#rLiv{color:var(--oro);font-weight:900}
+#rFlu{padding:9px 14px;border-radius:17px;background:var(--velo);font-size:14px;font-weight:700;line-height:1.35}#rFlu[hidden]{display:none}#rFlu b{font-weight:900;font-variant-numeric:tabular-nums}#rFlu small{display:block;margin-top:3px;font-size:12.5px;font-weight:700;opacity:.85}
 #rBtns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}#result #rBtns button{min-height:48px;padding:0 4px;background:var(--velo);border-radius:16px}#rMoreB i{display:inline-block;min-width:19px;margin-left:6px;border-radius:10px;background:var(--oro);color:var(--ink);font:900 12.5px/19px Nunito,sans-serif}
 #result #rFoto{grid-column:1/-1;order:-1;margin:0}
 #rMore{position:fixed;inset:0;display:grid;place-items:center;background:rgba(24,13,44,.5);z-index:8;transition:opacity .3s}#rMore.hide{opacity:0;pointer-events:none}
@@ -291,6 +292,7 @@ body.film #count{font-family:Georgia,'Times New Roman',serif;font-size:min(27vw,
  <div class="rg"><span>Musica</span><button id="setMus" class="inte" role="switch" aria-label="Musica"></button></div>
  <div class="rg"><span>Effetti sonori</span><button id="setSfx" class="inte" role="switch" aria-label="Effetti sonori"></button></div>
  <div class="rg"><span>Fantasma del tuo record<small>La tua gara migliore, trasparente, accanto a te</small></span><button id="setFan" class="inte" role="switch" aria-label="Fantasma del tuo record"></button></div>
+ <div class="rg"><span>Misura fluidità<small>Alla fine della gara vedi quante immagini al secondo fa questo telefono e dove rallenta</small></span><button id="setMis" class="inte" role="switch" aria-label="Misura fluidità"></button></div>
  <button id="bAiuto" class="tenue">Come si gioca</button>
 </div></section>
 <section id="s8"><div class="pan">
@@ -330,6 +332,7 @@ body.film #count{font-family:Georgia,'Times New Roman',serif;font-size:min(27vw,
 <div id="result" class="hide"><div id="rCard">
  <div id="rTop"><div id="rPos"></div><div><h2 id="rTitle">Sei arrivato al nido!</h2><div id="rStars">★★★</div></div></div>
  <div id="rMeta"></div>
+ <div id="rFlu" hidden></div>
  <button id="again" class="oro">Gioca ancora</button>
  <div id="rBtns"><button id="rMoreB">Dettagli</button><button id="rGarage">Officina</button><button id="home">Home</button></div>
 </div>

@@ -40,6 +40,9 @@ document.body.prepend(renderer.domElement);
 // a small picture of random values: the noise of the surfaces is read from here instead of being worked out again for every point of the screen
 export const rumoreU = { value: (() => { const r = rng(4711), d = new Uint8Array(65536); for (let i = 0; i < 65536; i++) d[i] = r() * 256; const t = new THREE.DataTexture(d, 256, 256, THREE.RedFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t; })() };
 export const RUMORE = 'uniform sampler2D tNz; float vn(vec2 p){ vec2 i=floor(p),f=p-i; f=f*f*(3.-2.*f); return textureLod(tNz,(i+f+.5)/256.,0.).r; }\n';
+// four of them in one picture: a surface that needs several at the same size reads them all at once
+export const rumore4U = { value: (() => { const r = rng(815), d = new Uint8Array(262144); for (let i = 0; i < 262144; i++) d[i] = r() * 256; const t = new THREE.DataTexture(d, 256, 256, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t; })() };
+export const RUMORE4 = 'uniform sampler2D tN4; vec4 vn4(vec2 p){ vec2 i=floor(p),f=p-i; f=f*f*(3.-2.*f); return textureLod(tN4,(i+f+.5)/256.,0.); } float vn(vec2 p){ return vn4(p).r; }\n';
 for (const k of ['basic', 'lambert', 'phong', 'standard', 'physical']) THREE.ShaderLib[k].uniforms.tNz = rumoreU;
 export const scene = new THREE.Scene();
 scene.fog = new THREE.FogExp2(0xc4e6f4, 0.0008);

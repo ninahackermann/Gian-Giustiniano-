@@ -8,6 +8,7 @@ import { aggiungi } from './salti_pista.js';
 import { calopsita } from './calopsite.js';
 import { SCENE } from './core.js';
 import { semeDi } from './lesto.js';
+import { anticipa } from './rete.js';
 
 const PI = Math.PI, LOW = GFX === 'risparmio', K = 2.05, HR = 1.30, LX = 2.3, LU = 2.25; // K: how big; HR: how high the kart sits in the wool; LX, LU: how near is touching
 const b64 = (s, T) => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new T(u.buffer); };
@@ -64,3 +65,4 @@ export function greggeTick(dt, T, st, bots, attivo, corre, fai) {
   if (corre && da < 150 && da > -70) { const k = clamp(1 - Math.abs(da + 24) / 150, 0.05, 1); if ((X.bau -= dt) < 0) { X.bau = 0.9 + Math.random() * 1.5; fai.bau(k); } if ((din -= dt) < 0) { din = 0.18 + Math.random() * 0.5; Math.random() < 0.28 ? fai.belato(k * 0.6, 280 + Math.random() * 130) : fai.campanaccio(k); } }
 }
 semeDi(93, cartello); semeDi(92, cartello);
+anticipa(93, greggeLoad); anticipa(92, greggeLoad); // asked for as soon as the course is chosen: nothing is left to download while one drives

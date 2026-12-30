@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { scene, worldAt, pathAt, roadY, shoreU, wadeK, clamp, lerp, sstep, isMobile, GFX, PROFONDO } from './core.js';
 import { timeU } from './strade.js'; import { sbuffo } from './balene.js'; import { splash } from './acqua.js'; import { bagnaSchermo } from './gocce.js'; import { semplifica } from './leggero.js';
+import { anticipa } from './rete.js';
 
 const PI = Math.PI, V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), LOW = GFX === 'risparmio';
 const DA = 1588, A = 1804; // the metres where they play: inside the deep of the lagoon (PROFONDO), well away from its shallows
@@ -46,3 +47,4 @@ export function delfiniTick(dt, T, st, attivo, suoni) {
   for (let p = 0; p < NL / 4; p++) { const B = D[NC + NS + p * 4]; if (!B.on || B.s < s0 - 40 || B.s > s0 + 520) { const s = s0 + 190 + 110 * p + Math.random() * 120; if (!B.on || B.s < s0 - 40) { const ok = roadY(s) < 24 && !(s > DA - 160 && s < A + 60) && ![-30, 0, 30, 60].some(q => wadeK(s + q) > 0) && !(s > 2700 && s < 3330); /* out at sea, where it is deep: never over the banks of sand of a lagoon */ for (let k = 0; k < 4; k++) { const d = D[NC + NS + p * 4 + k]; if (!ok) { via(d); d.s = s; d.on = k === 0; d.muto = true; continue; } d.on = true; d.muto = false; d.s = s + k * 4.5; d.u = shoreU(s, 1) + 20 + p * 16 + (k % 2) * 5 + Math.random() * 3; d.t = -k * 0.42 - Math.random() * 0.2; d.P = 2.5; d.aria = false; } } }
     for (let k = 0; k < 4; k++) { const d = D[NC + NS + p * 4 + k]; if (!d.on || d.muto) continue; d.s += 10 * dt; d.t += dt; const ph = d.t - Math.floor(d.t / d.P) * d.P, x = ph / 1.3, w = worldAt(d.s, d.u); pathAt(d.s, tp); if (d.t > 0 && x < 1) { if (!d.aria) { d.aria = true; sbuffo(w.x, 0, w.z, 2.4, 0.8, 1.6); } posa(d, w.x, 4 * 3.0 * x * (1 - x) - 0.6, w.z, tp.h, Math.atan2(12 * (1 - 2 * x) / 1.3, 10), 0, 2.1, 0.10, 9, 0.09); } else { if (d.aria) { d.aria = false; sbuffo(w.x, 0, w.z, 2.8, 0.9, 1.8); } posa(d, w.x, -0.75, w.z, tp.h, 0, 0, 2.1, 0, 9, 0.12); } } }
   for (const m of [M, W]) { m.visible = m.count > 0; if (m.visible) { m.instanceMatrix.needsUpdate = true; m.geometry.attributes.aB.needsUpdate = true; } } }
+anticipa(100, delfiniLoad); // asked for as soon as the course is chosen: nothing is left to download while one drives

@@ -109,5 +109,6 @@ def piuma():  # la piuma di pavone: barbe sottili, e l'occhio ad anelli
     for R0, c0, c1 in ((.90, '#c4b43c', '#5e8a22'), (.775, '#e08a30', '#8c4712'), (.565, '#2fe0cb', '#0f93a4'), (.43, '#1bbbe0', '#1457b8')): k = ss(R0 + .035, R0 - .035, r); C1 = mesc(np.broadcast_to(hexc(c0), (H, W, 3)).copy(), hexc(c1), ss(R0 * .55, R0, r)) * (.86 + .22 * peli * .8 + .1 * gr)[..., None]; T.C = T.C * (1 - k[..., None]) + C1 * k[..., None]; T.A = np.maximum(T.A, k)
     h = np.hypot(dx * 1.05, dy + .03); cu = ss(.315, .275, h * (1 + .30 * np.exp(-(a / .30) ** 2) * ss(0, .3, h))); T.C = T.C * (1 - cu[..., None]) + (hexc('#160f58') * (.9 + .5 * peli)[..., None]) * cu[..., None]; T.C = np.clip(T.C + (.16 * ss(.20, .0, np.hypot(dx + .16, dy + .18)))[..., None] * np.array([.5, .8, 1]), 0, 1); T.fine()
 salice(); ramo(); felce(); muschio(); ciuffo(); piuma()
+F[952:, 952:] = 1  # una pezza bianca e piena: pistilli e stami, tinti dal colore dei vertici
 im = Image.fromarray((np.clip(F, 0, 1) * 255 + .5).astype(np.uint8), 'RGBA'); im.save(OUT, quality=int(os.environ.get('Q', 72)), method=6, alpha_quality=70, exact=True); print(OUT, os.path.getsize(OUT) // 1024, 'KB')
 if len(sys.argv) > 2: b = Image.new('RGBA', (1024, 1024), (150, 176, 190, 255)); b.alpha_composite(im); b.convert('RGB').save(sys.argv[2])

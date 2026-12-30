@@ -13,6 +13,7 @@ import { luceNubi, arcobaleno } from './nubi.js';
 import { bagnaSchermo } from './gocce.js';
 import { allaScheda } from './mattoni.js';
 import { primaDi } from './lesto.js';
+import { anticipa } from './rete.js';
 
 const TP = {}, LOW = GFX === 'risparmio', PI = Math.PI, W0 = 16.6, H0 = 11.6;
 // ---------- water that falls ----------
@@ -172,3 +173,4 @@ export function giunglaTick(dt, T, st, attivo, acqua, { tocca, tuffo, suono, sal
 }
 const VERDE = new THREE.Color(0x1d5f42), FONDO = new THREE.Color(0x0a3526);
 primaDi(94, function* () { cocLoad(); cadutaLoad(); return yield* muroP(); });
+anticipa(94, cocLoad); anticipa(94, cadutaLoad); // asked for as soon as the course is chosen: nothing is left to download while one drives

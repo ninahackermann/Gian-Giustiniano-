@@ -7,6 +7,7 @@ import { NOISE, timeU } from './strade.js'; import { aggiungi } from './salti_pi
 import { PI, V, palla } from './mattoni.js'; import { luci } from './spettacolo.js';
 import { SCENE } from './core.js';
 import { semeDi } from './lesto.js';
+import { anticipa } from './rete.js';
 
 const LOW = GFX === 'risparmio', K = 28, HB = 17.4, PX = 7.3, PZ = 0.8, PIEDE = 8.8, DAVANTI = 26; // its size; height of the middle of the body when it stands; where the feet are; metres from the beginning of the scene to the feet
 const UY = 0.788, UZ = 0.616, ASSE = -0.908; // the axis of the body, from the tail to the head, and the turn that takes z on it
@@ -153,3 +154,4 @@ export function calonaTick(dt, T, st, bots, attivo, corre, f) { const S = posto;
   // its shadow on the road
   x.om.visible = ombra > 0.01 && x.fase !== 1; if (x.om.visible) { ombraM.uniforms.uK.value = ombra; ombraM.uniforms.uAp.value = 1; const P = ombraG.attributes.position, s1 = x.fase === 0 ? S.s0 - 60 * (1 - x.q) : x.qs, v = x.fase === 0 ? -1 : 1; for (let i = 0; i <= OM; i++) for (let j = 0; j <= OM; j++) { const a = (i / OM * 2 - 1) * 26 * v, l = clamp((j / OM * 2 - 1) * 34, -14.6, 14.6), w = worldAt(s1 + a, l); P.setXYZ(i * (OM + 1) + j, w.x, roadY(s1 + a) + 0.06, w.z); } P.needsUpdate = true; } }
 semeDi(95, () => { const a = pennaM(uAla), b = manicaM(uAla); return [a.m, a.dep, b.m, b.dep]; });
+anticipa(95, calonaLoad); // asked for as soon as the course is chosen: nothing is left to download while one drives

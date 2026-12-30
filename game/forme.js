@@ -28,7 +28,7 @@ export const FORME = {
     quote: [[0, 4], [1020, 4], [1400, 50], [1540, 50], [1960, 4], [2790, 4], [2930, 4], [3084, 62], [3180, 64], [3300, 67], [3440, 62], [3476, 60], [3634, 4], [3990, 4], [4140, 7], [5400, 6]], volo: [8], salti: [[180, 'carrelli'], [890, 'doppio'], [2630, 'pontile'], [4070, 'onde']], cubi: [560, 1160, 2344, 2900, 3620], guado: [[330, 850], [1990, 2300], [3690, 3980]], giungla: { da: 1790, pool: [1990, 2300], fronte: 2440, fine: 2496 }, balzi: [[3170, 'nuvole', 'ABEA', 54]] },
   // a great S along the cliffs: first round the bay, then round the garden
   costa: { alza: 1.12, via: [[840, 1180], [770, 1510, 130], [430, 1590, 130], [290, 1790, 130], [-80, 1640, 130], [-200, 1260, 130], [-20, 940, 130], [330, 960, 130], [560, 690, 130], [880, 560, 130], [890, 170, 130], [650, -110, 130], [270, -60, 130], [30, -330, 130], [-330, -240]],
-    quote: [[0, 8], [330, 8], [560, 38], [620, 39], [820, 70], [1040, 70], [1490, 4], [2150, 4], [2580, 76], [2764, 76], [3060, 9], [3190, 4], [3540, 4], [3840, 34], [5400, 32]], dirupo: [2728, 3040], salti: [[190, 'pontile'], [1970, 'onde'], [3940, 'doppio']], cubi: [560, 1420, 2300, 3700], guado: [[1500, 1900], [3200, 3530]] },
+    quote: [[0, 8], [330, 8], [560, 38], [620, 39], [800, 70], [1140, 70], [1490, 4], [2150, 4], [2580, 76], [2764, 76], [3060, 9], [3190, 4], [3540, 4], [3840, 34], [5400, 32]], dirupo: [2728, 3040], balzi: [[876, 'ninfee', 'LXBDA', 34]], salti: [[190, 'pontile'], [1970, 'onde'], [3940, 'doppio']], cubi: [560, 1420, 2300, 3700], guado: [[1500, 1900], [3200, 3530]] },
   // the history of jazz: from the old town by the river up to the ballrooms, down to the cellar clubs, over the bridge of the parade
   // and up again to the terrace above the lights of the city. parata: where the street parade is stuck in the traffic (parata.js)
   jazz: { alza: 1.15, via: [[0, 0], [0, 420, 140], [-330, 560, 140], [-380, 960, 140], [-40, 1180, 140], [330, 1080, 140], [620, 1300, 140], [960, 1120, 140], [900, 740, 140], [560, 620, 130], [600, 260, 130], [960, 120, 130], [1300, 200]],
@@ -44,7 +44,7 @@ export const FORME = {
 // between two rows]. The rows: L = one wide in the middle, C = one in the middle, S = one on the left, D = one on the right, X = two side by side;
 // for the clouds, larger: A = a very wide one, B and E = a wide one and a smaller one with the prize, on the left or on the right
 const FILE = { L: [[0, 13.5]], C: [[0, 9.5]], S: [[4.7, 9]], D: [[-4.7, 9]], X: [[5.6, 7.8], [-5.6, 7.8]], A: [[0, 17]], B: [[5.6, 9.5, 1], [-5.4, 12]], E: [[-5.6, 9.5, 1], [5.4, 12]] };
-const ALTEZZA = { balene: i => 0.25 + 0.7 * ((i * 0.618 + 0.35) % 1) }; // how high over the road, for the kinds that lie lower than the blocks
+const ALTEZZA = { ninfee: () => -1.2, balene: i => 0.25 + 0.7 * ((i * 0.618 + 0.35) % 1) }; // how high over the road, for the kinds that lie lower than the blocks
 const balzo = ([a, tipo, righe, passo]) => { const via = Math.round(passo * 0.75 / 4) * 4, file = [...righe].map((c, i) => ({ s: a + via + i * passo, h: ALTEZZA[tipo] ? ALTEZZA[tipo](i) : 0.2 + 1.5 * ((i * 0.618 + 0.35) % 1), p: FILE[c].map(([u, w, oro = 0]) => ({ u, w, oro, k: 0 })) })), b = a + 2 * via + (righe.length - 1) * passo; return { a, b, tipo, file, nodi: [{ s: a - 2, h: 0 }, ...file, { s: b + 5, h: 0 }] }; };
 export const PASSO = 4, LUNGO = 5400; const N = LUNGO / PASSO + 1;
 // from the corners to straights and arcs: [metres, curvature] one after the other, for a drawing k times as big

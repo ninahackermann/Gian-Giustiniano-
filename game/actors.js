@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { scene, camera, C, rng, sstep, lerp, isMobile, GFX, THEME, GIRO } from './core.js';
 import { nidoPasta } from './pasta.js';
+import { nidoAntico } from './nido_antico.js';
 import { canvasTex, Builder, mat4 } from './world.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { wearModel, hairTones, tintHair, SHOULDER } from './personaggi.js';
@@ -676,7 +677,7 @@ export function makeBot(kartCol, variety) {
   return g;
 }
 export function makeNest() {
-  const g = new THREE.Group(); g.add(THEME === 'roma' && !GIRO ? nidoPasta() : nido()); // woven twigs, straw, feathers and flowers
+  const g = new THREE.Group(), casa = THEME === 'roma' && !GIRO ? nidoPasta() : THEME === 'vita' && !GIRO ? nidoAntico() : nido(); g.add(casa); // woven twigs, straw, feathers and flowers
   // eggs (each with two shell halves and a chick waiting inside)
   const eggs = [];
   for (let k = 0; k < 4; k++) {
@@ -693,7 +694,7 @@ export function makeNest() {
   const mom = plumpCockatiel({ lod: 'alta' }); mom.scale.setScalar(10); mom.position.set(0, 1.25, 0); mom.rotation.y = -Math.PI / 2; pivot.add(mom);
   for (const w of mom.userData.wings) w.piv.rotation.z = w.sx * 0.08;
   g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-  g.userData = { pivot, mom, eggs };
+  g.userData = { pivot, mom, eggs, pronto: casa.userData.pronto }; casa.userData.pronto?.then(() => { g.userData.pronto = null; }); // (pronto: something of the nest is still on its way)
   return g;
 }
 export const extraBirds = [];

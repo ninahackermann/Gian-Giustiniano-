@@ -18,7 +18,7 @@ const atlas = (() => { // contour feather, flight feather, down, plain plumage; 
   return t; })();
 const manto = n => { const mk = (src, srgb) => { const t = new THREE.Texture(); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); if (srgb) t.colorSpace = THREE.SRGBColorSpace; carica(src, im => { t.image = im; t.needsUpdate = true; }); return t; }; return { map: mk(PENNE[n], true), normalMap: mk(PENNE[n + '_n']) }; }, pettoT = manto('petto'), vellutoT = manto('capo'); // breast and head: overlapping feathers with their relief
 export const luceNido = { value: 0 }; // a gentle light on the birds and the nest for the finish, when the sun is low (0 = none)
-const conLuce = sh => { sh.uniforms.uLu = luceNido; sh.fragmentShader = 'uniform float uLu;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight += diffuseColor.rgb * vec3(1.0, 0.93, 0.84) * uLu * (0.45 + 0.55 * max(0.0, dot(normal, normalize(vViewPosition))));\n#include <opaque_fragment>'); };
+export const conLuce = sh => { sh.uniforms.uLu = luceNido; sh.fragmentShader = 'uniform float uLu;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight += diffuseColor.rgb * vec3(1.0, 0.93, 0.84) * uLu * (0.45 + 0.55 * max(0.0, dot(normal, normalize(vViewPosition))));\n#include <opaque_fragment>'); };
 const morbido = m => { m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `{ float rk = 1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0); outgoingLight += diffuseColor.rgb * (0.06 + 0.42 * rk * rk * rk); }\n#include <opaque_fragment>`); conLuce(sh); }; m.customProgramCacheKey = () => 'morbido'; return m; }; // a soft halo of light in the down at the edge of the body
 
 // ---------- materials ----------
@@ -28,7 +28,7 @@ piumaM.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader
   .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n normal = normalize(vNormal);') // plumage is lit as one soft volume, also where a feather shows its back
   .replace('#include <opaque_fragment>', `{ float rk = 1.0 - clamp(abs(dot(normal, normalize(vViewPosition))), 0.0, 1.0); outgoingLight += diffuseColor.rgb * (0.05 + 0.26 * rk * rk * rk); }\n#include <opaque_fragment>`); conLuce(sh); };
 piumaM.customProgramCacheKey = () => 'piuma';
-const pelleM = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.42, clearcoat: 0.35, clearcoatRoughness: 0.35 }); // beak, cere, feet, claws
+export const pelleM = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.42, clearcoat: 0.35, clearcoatRoughness: 0.35 }); // beak, cere, feet, claws
 pelleM.onBeforeCompile = conLuce; pelleM.customProgramCacheKey = () => 'pelle';
 const occhioM = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.02 });
 const luceM = new THREE.MeshBasicMaterial({ color: 0xffffff });
@@ -68,7 +68,7 @@ const NO = [0, 0, 0];
 
 // ---------- eyes, shared by all: a wet dark ball, a brown iris just visible, a thin ring of bare skin ----------
 const eyeCache = {};
-function eye(r, ring, iris = '#3a2015') {
+export function eye(r, ring, iris = '#3a2015') {
   const key = [r, ring, iris].join(); const G = eyeCache[key] ||= (() => { const b = new Geo(), k = col(iris), dk = col('#070505'), rg = col(ring); b.ball(NO, [r, r, r], d => mix(dk, k, sstep(0.60, 0.74, Math.hypot(d[0], d[1])) * sstep(0.98, 0.80, Math.hypot(d[0], d[1])) * (d[2] > 0 ? 1 : 0)), 20, 14);
     const s = new Geo(); const n = 22, m = 6, f = 0; for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) { const a = i / n * 6.28318, t = j / m * 6.28318, R = r * (1.0 + 0.13 * Math.cos(t)); s.v([Math.cos(a) * R, Math.sin(a) * R * 0.97, r * 0.30 + r * 0.17 * Math.sin(t)], nor([Math.cos(a) * Math.cos(t), Math.sin(a) * Math.cos(t), Math.sin(t)]), rg); } s.grid(f, n, m); return { ball: b.build(), ring: s.build(), dot: new THREE.SphereGeometry(r * 0.17, 8, 6) }; })();
   const g = new THREE.Group(), a = new THREE.Mesh(G.ball, occhioM), c = new THREE.Mesh(G.ring, pelleM), d = new THREE.Mesh(G.dot, luceM), d2 = new THREE.Mesh(G.dot, luceM); d.position.set(-r * 0.30, r * 0.42, r * 0.82); d2.position.set(r * 0.34, -r * 0.30, r * 0.86); d2.scale.setScalar(0.45); g.add(a, c, d, d2); return g;

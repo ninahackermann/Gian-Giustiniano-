@@ -746,7 +746,9 @@ const skyScene = new THREE.Scene(); skyScene.add(new THREE.Mesh(new THREE.Sphere
 // a few bright soft clouds and the sun
 const envGround = new THREE.Mesh(new THREE.SphereGeometry(98, 32, 12, 0, Math.PI * 2, Math.PI / 2 + 0.02, Math.PI / 2 - 0.02), new THREE.MeshBasicMaterial({ color: 0x2d7d86, side: THREE.BackSide })); skyScene.add(envGround);
 const envSun = new THREE.Mesh(new THREE.SphereGeometry(4, 12, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(9, 8, 7) })); skyScene.add(envSun);
-for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2 + 0.4, e = 0.12 + 0.2 * ((i * 37) % 10) / 10, m = new THREE.Mesh(new THREE.PlaneGeometry(38, 9), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.7, 1.7, 1.75), side: THREE.DoubleSide }));
+// (round and soft: with straight edges they showed as pale rectangles on a wet road)
+const nuvolaT = (() => { const w = 64, h = 32, d = new Uint8Array(w * h * 4); for (let i = 0; i < w * h; i++) d.set([255, 255, 255, 255 * (1 - sstep(0.25, 1, Math.hypot((i % w + 0.5) / w * 2 - 1, ((i / w | 0) + 0.5) / h * 2 - 1)))], i * 4); const t = new THREE.DataTexture(d, w, h); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t; })();
+for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2 + 0.4, e = 0.12 + 0.2 * ((i * 37) % 10) / 10, m = new THREE.Mesh(new THREE.PlaneGeometry(50, 14), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.7, 1.7, 1.75), side: THREE.DoubleSide, map: nuvolaT, transparent: true, depthWrite: false }));
   m.position.set(Math.cos(a) * Math.cos(e) * 92, Math.sin(e) * 92, Math.sin(a) * Math.cos(e) * 92); m.lookAt(0, 0, 0); skyScene.add(m); }
 function envUpdate(roma) { envSun.position.copy(sunDir).multiplyScalar(90); envGround.material.color.set(roma ? 0xb08a62 : 0x2a7680); }
 let envRT = null;

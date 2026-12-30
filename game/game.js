@@ -298,7 +298,7 @@ const TN = isMobile ? 90 : 150, trP = new Float32Array(TN * 4 * 3), trA = new Fl
 const trM = new THREE.Mesh(trG, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, vertexShader: 'attribute float al; attribute vec3 col; varying float vA; varying vec3 vC; void main(){ vA=al; vC=col; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying float vA; varying vec3 vC; void main(){ gl_FragColor=vec4(vC,vA); }' })); trM.frustumCulled = false; trM.renderOrder = 1; scene.add(trM);
 const TRC = Object.fromEntries(Object.entries({ costa: 0x5a5046, neve: 0x59647e, isola: 0x8a7350, vulcano: 0x7c6748, deserto: 0x7a4a32, faro: 0x4a4a2c, coast: 0x7d6a48, vita: 0x3a2618 }).map(([k, v]) => [k, new THREE.Color(v)])), GOMMA = new THREE.Color(0x17171a), LUCE = new THREE.Color(0xdfe6ee), trK = new THREE.Color(); let trS = -1e9;
 // how soft the ground is under a wheel, from 0 (clean asphalt) to 1
-const morbido = (s, u) => { if (!TRC[THEME]) return 0; const e = Math.abs(u), bordo = sstep(9.4, 11.4, e); return Math.max(bordo, THEME === 'neve' ? 0.42 : THEME === 'vita' && fossoK(s) > 0.5 && !sulPonte(s) && s > 620 ? 0.22 : 0); };
+const morbido = (s, u) => { if (!TRC[THEME]) return 0; const e = Math.abs(u), bordo = sstep(9.4, 11.4, e); return Math.max(bordo, THEME === 'neve' ? 0.15 : THEME === 'vita' && fossoK(s) > 0.5 && !sulPonte(s) && s > 620 ? 0.22 : 0); };
 function trailTick() { trM.visible = phase !== 'menu' && !rotta(); if (!trM.visible) { trL.length = 0; trS = -1e9; return; } if (st.s < trS || st.s - trS > 8) { trL.length = 0; } else if (st.s - trS < 0.7) return; trS = st.s;
   const w = [], a = [], c = [], via = st.air || st.hopY > 0.25 || nuoto, stride = st.drift ? 0.025 + 0.045 * st.presa : st.spin > 0 ? 0.08 : 0;
   for (const x of [-0.98, -0.7, 0.7, 0.98]) { const p = new THREE.Vector3(x, 0, -1.4).applyMatrix4(car.matrixWorld), q = project(p.x, p.z, st.s), k = morbido(q.s, q.u); w.push(p.x, groundAt(q.s, q.u) + 0.035, p.z); const duro = Math.max(0.025, stride);
@@ -1420,7 +1420,7 @@ meta.renderProfile();
 // ---------- loop ----------
 let greet = null; let chat = null, chatT = 6, last = performance.now(), T = 0, turnTimer = 6, turnState = null, pTurnTimer = 11, pTurn = null, chirpT = 2, cheerT = 0;
 const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), camTarget = new THREE.Vector3(), lookTarget = new THREE.Vector3();
-let camYaw = st.h, firstCam = true, tourI = 0, tag = null;
+let camYaw = st.h, camPiega = 0, camAlta = 0, camLato = 0, firstCam = true, tourI = 0, tag = null;
 applyTimeK(0); dayKShown = 0;
 { const t = trackOf(goalSec); if (t !== 'coast') { setTheme(t); applyTheme(THEME); lavaR.value.set(...(GIRO ? [2200, 2500] : [800, 1250])); applyTimeK(0); } fetchRoma(); }
 updateChunks(true);
@@ -1457,7 +1457,7 @@ function frame(now) {
   if (held) tpSteer(dt); else mano.colpo = 0;
   const steerIn = racing ? clamp((lf ? 1 : 0) - (rt ? 1 : 0) + tp.steer, -1, 1) : 0;
   tp.pr = lerp(tp.pr, tp.id === null ? 1 : tp.pq, 1 - Math.exp(-dt * 8));
-  st.steer = lerp(st.steer, st.drift ? st.dDir * Math.max(st.giro, -0.25) : steerIn, 1 - Math.exp(-dt * (st.drift ? 14 : steerIn * st.steer < 0 || !steerIn ? 16 : 10))); // even faster when re-centring or switching side
+  st.steer = lerp(st.steer, st.drift ? st.dDir * Math.max(st.giro, -0.25) : steerIn, 1 - Math.exp(-dt * (st.drift ? 14 : steerIn * st.steer < 0 || !steerIn ? 16 : 13))); // even faster when re-centring or switching side
   // manual mode: off the asphalt the car slows down (grass a little, deep sand and rocks a lot)
   const offD = manual && !st.air && !st.fly ? Math.abs(st.u) - ROAD_HW : -1, offroad = offD > 0.1;
   // ---- drift ----
@@ -1506,8 +1506,8 @@ function frame(now) {
     st.charge += (dt + colpo) * (meta.mod('drift') ? 2 : 1);
     const lv1 = driftLevel(st.charge);
     if (lv1 > lv0) { buzz(30); beep([0, 1200, 1500, 1800][lv1], [0, 1500, 1900, 2300][lv1], 0.12, 0.05, 'triangle'); sparkBurst = 0.25; }
-  } else { uVel = st.steer * (RT && st.air ? RT.aereo ? 16 : 14 : st.air || st.glide || st.fly ? 11.5 : 11) * clamp(st.v / 15, 0, 1); st.presa = 0; }
-  { const w = st.drift ? 7.5 : 8, n = Math.max(1, Math.ceil(dt / 0.012)), h = dt / n; for (let i = 0; i < n; i++) { st.slipV += ((slipTo - st.slip) * w * w - 2 * 0.95 * w * st.slipV) * h; st.slip += st.slipV * h; } } // the tail swings out and back like a weight, without jerks
+  } else { uVel = st.steer * (RT && st.air ? RT.aereo ? 16 : 14 : st.air || st.glide || st.fly ? 11.5 : 11) * clamp(st.v / 15, 0, 1); st.presa = 0; if (racing && !st.air && !st.glide && !st.fly) slipTo = st.steer * 0.17 * clamp(st.v / 12, 0, 1); } // the nose turns first, the path follows with its weight: the kart steers, it never slides across sideways
+  { const w = st.drift ? 7.8 : st.freddo > 0.45 ? 13 : 8, n = Math.max(1, Math.ceil(dt / 0.012)), h = dt / n; for (let i = 0; i < n; i++) { st.slipV += ((slipTo - st.slip) * w * w - 2 * 0.95 * w * st.slipV) * h; st.slip += st.slipV * h; } } // the tail swings out and back like a weight, without jerks
   if (racing && !st.air) {
     // curves push the car outwards (gently in auto mode, fully in manual); drifting into the curve cancels most of it
     pathAt(st.s + 4, tmpA); pathAt(st.s - 4, tmpB); const curv = (tmpA.h - tmpB.h) / 8;
@@ -1717,7 +1717,7 @@ function frame(now) {
     p.head.rotation.x = -0.05 + (p === driver ? 0.035 * Math.sin(T * 7.4) : 0.025 * Math.sin(T * 2.1)) - p.cheer * 0.15 - p.laugh * 0.12 * Math.abs(Math.sin(T * 9)) + p.talk * 0.03 * Math.sin(T * 11);
     p.head.rotation.z = (p === passenger ? 0.06 * Math.sin(T * 0.7) : 0.03 * Math.sin(T * 3.7)) - st.steer * 0.08 * Math.min(1, st.v / 15);
     if (!p.out) p.P.rotation.x = lerp(p.P.rotation.x, st.boost > 0 ? -0.12 : 0, dt * 5);
-    if (!p.out) p.P.rotation.z = lerp(p.P.rotation.z, st.steer * 0.12 * Math.min(1, st.v / 15) + st.slip * 0.25 + p.hug * (p === driver ? 0.22 : -0.22) + p.hug * 0.04 * Math.sin(T * 7), dt * 6);
+    if (!p.out) p.P.rotation.z = lerp(p.P.rotation.z, st.steer * 0.12 * Math.min(1, st.v / 15) + st.slip * 0.36 + p.hug * (p === driver ? 0.22 : -0.22) + p.hug * 0.04 * Math.sin(T * 7), dt * 6);
     if (!p.out) p.P.position.y = 0.68 + Math.sin(T * 11 + p.o.x) * 0.004 * st.v / 20 + (offroad ? (Math.random() - 0.5) * 0.02 : 0);
     for (const e of p.eyes) e.rotation.y = lerp(e.rotation.y, st.steer * 0.25, dt * 5);
     poseArms(p, T, p === driver ? st.wheelA : 0);
@@ -1759,7 +1759,9 @@ function frame(now) {
   // ---- camera ----
   const loc = (x, y, z, out) => out.copy(carW).addScaledVector(left, x).addScaledVector(fwd, z).add(tv.set(0, y, 0));
   let stiff = 6;
-  camYaw = lerp(camYaw, st.h + st.slip * 0.24, 1 - Math.exp(-dt * 3.2)); // the view turns with the kart, calmly
+  // the view turns with the kart, calmly, and looks into the bend before the kart gets there: what comes next is always on the screen
+  { let piega = 0; if (phase === 'race' && !rotta() && !st.fly) { pathAt(st.s + 8 + st.v * 0.5, tmpA); pathAt(st.s, tmpB); piega = clamp(tmpA.h - tmpB.h, -0.5, 0.5); } camPiega = lerp(camPiega, piega, 1 - Math.exp(-dt * 5)); }
+  camYaw = lerp(camYaw, st.h + st.slip * 0.24 + camPiega * 0.8, 1 - Math.exp(-dt * 3.2));
   if (phase === 'finish' && VOLO() && volNest) { const c = volNest.position; let fx = c.x, fz = c.z, R0 = 19; if (vf) { const m = vf.people[0].p.P.position; const dd = Math.hypot(m.x - c.x, m.z - c.z); fx = lerp(c.x, m.x, 0.3); fz = lerp(c.z, m.z, 0.3); R0 = Math.max(19, dd * 0.9 + 10); if (vf.hatch0 !== undefined) R0 = lerp(R0, 16, sstep(vf.hatch0, vf.hatch0 + 2, finishT)); } const a = (Math.hypot(carW.x - c.x, carW.z - c.z) > 3 ? Math.atan2(carW.x - c.x, carW.z - c.z) : st.h + Math.PI) + 0.55 + 0.35 * Math.sin(finishT * 0.3); camTarget.set(fx + Math.sin(a) * R0, c.y + 7 + R0 * 0.2, fz + Math.cos(a) * R0); lookTarget.set(fx, c.y + 2.8, fz); stiff = 1.6; }
   else if (phase === 'finish') { const c = worldAt(sGoal + 40, -13); camTarget.set(c.x, roadY(sGoal + 40) + 6.5, c.z); if (finishT < 2.5) { loc(-5, 3.5, -8, camTarget); } const andata = fin && fin.stars === 1 && fin.verdict && nest?.userData.fam && finishT - fin.vT > nest.userData.fam.parte + 3; if (andata) { const c2 = worldAt(st.s + 5, st.u - 4); camTarget.set(c2.x, st.y + 2.6, c2.z); } lookTarget.copy(carW).add(tv.set(0, 1.5, 0)); if (nestW) { const nb = nest.userData.base.clone().add(tv.set(0, 7, 0)); lookTarget.lerp(nb, sstep(0.5, 3, finishT) * 0.7 * (andata ? 0 : 1)); }
     if (fin && fin.verdict && nest.userData.fam && !(finishT - fin.vT > nest.userData.fam.parte + 3)) { const cw = new THREE.Vector3(), lk = new THREE.Vector3(), kk = nest.userData.fam.cam(cw, lk); nest.localToWorld(cw); nest.localToWorld(lk); const cp2 = project(cw.x, cw.z, sGoal); cw.y = Math.max(cw.y, heightAt(cp2.s, cp2.u) + 2, roadY(cp2.s) + 2.5); camTarget.lerp(cw, kk); lookTarget.lerp(lk, kk); } // diagonally from the road side: the eggs face this way
@@ -1781,6 +1783,9 @@ function frame(now) {
     const sale = salita * (1 - glideCam); // on a climb the view leans back with the road, on the way down it leans forward and the valley opens below
     camTarget.copy(carW).addScaledVector(cf, -dist).addScaledVector(cl, -look * 1.4).add(tv.set(0, 2.35 + glideCam * ((voloOn ? 1.5 : 3.2) - 2.5 * notteV) - sale * dist * 0.62, 0));
     lookTarget.copy(carW).addScaledVector(cf, 3).add(tv.set(0, 1.15 + sale * 2.7 + (voloOn ? glideCam * 1.15 : 0), 0)); stiff = 9;
+    // on the road the eye is higher: between the kart and the horizon there is the road with everything that is coming. And it does not run after the kart sideways: one sees it cross the lanes
+    camAlta = lerp(camAlta, rotta() || st.fly || st.glide ? 0 : innerWidth < innerHeight * 0.8 ? 1 : 0.55, 1 - Math.exp(-dt * 2.2)); camTarget.addScaledVector(cf, -0.3 * camAlta).add(tv.set(0, 1.05 * camAlta, 0)); lookTarget.add(tv.set(0, -0.12 * camAlta, 0));
+    camLato = lerp(camLato, phase === 'race' && !rotta() && !st.fly ? -st.u * (st.u < 0 && sidecar.visible ? 0.045 : 0.09) : 0, 1 - Math.exp(-dt * 5)); camTarget.addScaledVector(cl, camLato); lookTarget.addScaledVector(cl, camLato);
     { const z = !GIRO && balzoDi(st.s, 30); nubeCam = lerp(nubeCam, z && phase === 'race' ? z.tipo === 'nuvole' ? 1 : z.tipo === 'balene' ? 0.7 : z.tipo === 'ninfee' ? 0.6 : 0 : 0, 1 - Math.exp(-dt * 1.6)); if (nubeCam > 0.01) { camTarget.addScaledVector(cf, -2.4 * nubeCam).add(tv.set(0, 1.4 * nubeCam, 0)); lookTarget.addScaledVector(cf, 5 * nubeCam).add(tv.set(0, -0.5 * nubeCam, 0)); stiff = lerp(9, 4.5, nubeCam); } } // among the clouds the view draws back and follows calmly, to let one look round
     if (THEME === 'jazz' && !GIRO && !voloOn) { const c = st.s - CHITARRA.s, k = glideCam * sstep(-105, -62, c) * sstep(52, 12, c); if (k > 0) { camTarget.addScaledVector(cf, -3 * k).add(tv.set(0, 5.6 * k, 0)); lookTarget.addScaledVector(cf, 13 * k).add(tv.set(0, -3.4 * k, 0)); } } // gliding towards the giant guitar the view rises and looks down, to show the whole of it
   } else if (camMode === 1) { loc(-0.3 + Math.sin(T * 0.3) * 0.6, 1.65, 4.4, camTarget); loc(0, 1.35, -0.4, lookTarget); }

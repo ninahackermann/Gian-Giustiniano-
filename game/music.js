@@ -35,9 +35,11 @@ const SONGS = {
   // the Origini course: a curious, ticking tune for the history of life, and a brighter one for the second half (original)
   vita1: { bpm: 124, root: 50, prog: [[0, 7, 10, 14], [-2, 5, 9, 12], [-5, 2, 7, 10], [3, 7, 10, 14]], seed: 311, lead: 'marimba', groove: 'house', swing: 0, scale: [0, 2, 3, 5, 7, 9, 10] },
   vita2: { bpm: 124, root: 55, prog: [[0, 4, 7, 11], [9, 12, 16, 19], [5, 9, 12, 16], [7, 11, 14, 17]], seed: 409, lead: 'celesta', groove: 'house', swing: 0, scale: [0, 2, 4, 6, 7, 9, 11] },
+  libro1: { bpm: 118, root: 60, prog: [[0, 4, 7, 11], [9, 12, 16, 19], [2, 5, 9, 12], [7, 11, 14, 17]], seed: 1212, lead: 'celesta', groove: 'house', swing: 0.10, scale: [0, 2, 4, 5, 7, 9, 11] },
+  libro2: { bpm: 118, root: 65, prog: [[0, 4, 7, 11], [4, 7, 11, 14], [5, 9, 12, 16], [7, 11, 14, 17]], seed: 733, lead: 'marimba', groove: 'chill', swing: 0.10, scale: [0, 2, 4, 5, 7, 9, 11] },
   sad: { bpm: 72, root: 50, prog: [[0, 3, 7], [-4, 0, 3], [-7, -3, 0], [-5, -1, 2]], seed: 3, lead: 'marimba', groove: 'none', swing: 0 },
 };
-const RACE = ['race1', 'race2', 'race3'], THEMES = { spy: ['spy1', 'spy2', 'spy3'], pirate: ['pirate'], magic: ['magic'], kimono: ['kimono'], tango: ['tango'], space: ['space'], hero: ['hero'], mystic: ['mystic'], celtic: ['celtic'], cute: ['cute'], funky: ['funky'], lounge: ['lounge', 'spy1'], jazz: ['jazz1', 'jazz2'], cine: ['cine1', 'cine2'], vita: ['vita1', 'vita2'] };
+const RACE = ['race1', 'race2', 'race3'], THEMES = { spy: ['spy1', 'spy2', 'spy3'], pirate: ['pirate'], magic: ['magic'], kimono: ['kimono'], tango: ['tango'], space: ['space'], hero: ['hero'], mystic: ['mystic'], celtic: ['celtic'], cute: ['cute'], funky: ['funky'], lounge: ['lounge', 'spy1'], jazz: ['jazz1', 'jazz2'], cine: ['cine1', 'cine2'], vita: ['vita1', 'vita2'], libro: ['libro1', 'libro2'] };
 const PENTA_MAJ = [0, 2, 4, 7, 9], PENTA_MIN = [0, 3, 5, 7, 10];
 const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
 

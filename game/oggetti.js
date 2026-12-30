@@ -10,16 +10,16 @@ import mUovo from './modelli/ogg_uovo.js'; import mRosso from './modelli/ogg_ros
 // peso: how often an object comes out for whoever leads; piu: how much is added (or taken) for whoever is last.
 // In front: things to defend yourself with. Behind: things to catch up with.
 export const ITEMS = [
-  { id: 'uovo', icon: '🥚', name: 'Uovo di calopsita!', aiuto: 'Tocca: corre lungo la strada, davanti o dietro', peso: 20, piu: -4 },
-  { id: 'rosso', icon: '🔴', name: 'Uovo rosso cercatore!', aiuto: 'Tocca: insegue chi hai davanti, o chi ti segue se sei in testa', peso: 5, piu: 17 },
-  { id: 'speedfly', icon: '🪽', name: 'Speedfly!', aiuto: 'Tocca: 4 secondi in picchiata, nessun colpo ti prende', peso: 12, piu: 6 },
-  { id: 'semi', icon: '🌻', name: 'Semi di girasole!', aiuto: 'Tocca: semi dietro di te · scorri in su: davanti', peso: 18, piu: -11 },
-  { id: 'cocco', icon: '🥥', name: 'Cocco turbo!', aiuto: 'Tocca: turbo, e cocchi in testa agli altri', peso: 5, piu: 11 },
-  { id: 'calamita', icon: '🧲', name: 'Calamita!', aiuto: 'Tocca: tira a te il miglio, anche quello degli altri', peso: 13, piu: -5 },
-  { id: 'ibisco', icon: '🌺', name: 'Scudo di petali!', aiuto: 'Tocca: per 9 secondi i colpi rimbalzano', peso: 14, piu: -5 },
-  { id: 'spiga', icon: '🌟', name: "Piuma d'oro!", aiuto: 'Tocca: 6 secondi invincibile, travolgi chi tocchi', peso: 2, piu: 10 },
-  { id: 'stormo', icon: '🐦', name: 'Stormo!', aiuto: 'Tocca: le calopsite piombano su chi hai davanti', peso: 0, piu: 10 },
-  { id: 'dieci', icon: '🌾', name: '+10 spighe di miglio!', aiuto: 'Tocca: dieci spighe tutte tue', peso: 13, piu: -8 },
+  { id: 'uovo', name: 'Uovo di calopsita!', aiuto: 'Tocca: corre lungo la strada, davanti o dietro', peso: 20, piu: -4 },
+  { id: 'rosso', name: 'Uovo rosso cercatore!', aiuto: 'Tocca: insegue chi hai davanti, o chi ti segue se sei in testa', peso: 5, piu: 17 },
+  { id: 'speedfly', name: 'Speedfly!', aiuto: 'Tocca: 4 secondi in picchiata, nessun colpo ti prende', peso: 12, piu: 6 },
+  { id: 'semi', name: 'Semi di girasole!', aiuto: 'Tocca: semi dietro di te · scorri in su: davanti', peso: 18, piu: -11 },
+  { id: 'cocco', name: 'Cocco turbo!', aiuto: 'Tocca: turbo, e cocchi in testa agli altri', peso: 5, piu: 11 },
+  { id: 'calamita', name: 'Calamita!', aiuto: 'Tocca: tira a te il miglio, anche quello degli altri', peso: 13, piu: -5 },
+  { id: 'ibisco', name: 'Scudo di petali!', aiuto: 'Tocca: per 9 secondi i colpi rimbalzano', peso: 14, piu: -5 },
+  { id: 'spiga', name: "Piuma d'oro!", aiuto: 'Tocca: 6 secondi invincibile, travolgi chi tocchi', peso: 2, piu: 10 },
+  { id: 'stormo', name: 'Stormo!', aiuto: 'Tocca: le calopsite piombano su chi hai davanti', peso: 0, piu: 10 },
+  { id: 'dieci', name: '+10 spighe di miglio!', aiuto: 'Tocca: dieci spighe tutte tue', peso: 13, piu: -8 },
 ];
 const PER = Object.fromEntries(ITEMS.map((x, i) => [x.id, i]));
 export const oggetto = id => ITEMS[PER[id]];

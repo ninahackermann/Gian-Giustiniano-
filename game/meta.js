@@ -1,12 +1,15 @@
 // Meta game: what brings a player back.
 //  - score with combo during each race (kart-tour style: every action scores, chaining actions raises the multiplier)
-//  - three challenges per route that stay until done, then get harder (rewards: feathers 🪶)
+//  - three challenges per route that stay until done, then get harder (rewards: feathers)
 //  - driver level (XP = race score), feathers to spend in the garage (paints and trails)
 //  - daily challenge with a streak, achievements, golden feathers hidden on each route, best score per route
 import * as THREE from 'three';
 import { paint, driver, passenger, wearCostume, toonAll, setBuddy, setPilot, setKart, setGlider, setHair } from './actors.js';
 import { HAIR } from './personaggi.js';
-import { tileBg, plateIcon } from './garage_art.js';
+import { fotoDi } from './tessere.js';
+import { sfoglia, PIUMA, MEDAGLIA } from './menu.js';
+import { abilita } from './abilita.js';
+import ICONE from './modelli/oggetti.js';
 const C3 = c => new THREE.Color(c);
 const $ = id => document.getElementById(id);
 const KEY = 'pulli_profile';
@@ -81,27 +84,27 @@ export function dailyInfo() {
 
 // ---------- achievements ----------
 const ACH = [
-  { id: 'first', icon: '🏁', name: 'Primo viaggio', txt: 'Arriva al nido per la prima volta', ok: (s) => s.races >= 1, r: 50 },
-  { id: 'win', icon: '🏆', name: 'Campione', txt: 'Arriva primo in una gara', ok: s => s.wins >= 1, r: 80 },
-  { id: 'win10', icon: '👑', name: 'Re della costa', txt: 'Vinci 10 gare', ok: s => s.wins >= 10, r: 250 },
-  { id: 'five', icon: '⭐', name: 'Mamma felice', txt: 'Fai nascere i pulli con 5 stelle', ok: s => s.five >= 1, r: 80 },
-  { id: 'perfect', icon: '🚀', name: 'Razzo perfetto', txt: 'Fai una partenza a razzo perfetta', ok: s => s.perfect >= 1, r: 60 },
-  { id: 'ultra', icon: '💜', name: 'Scintille viola', txt: 'Fai un ultra turbo viola', ok: s => s.ultra >= 1, r: 60 },
-  { id: 'combo20', icon: '🔥', name: 'In serie', txt: 'Fai una combo da 20', ok: (s, r) => r && r.maxCombo >= 20, r: 100 },
-  { id: 'combo40', icon: '🌋', name: 'Inarrestabile', txt: 'Fai una combo da 40', ok: (s, r) => r && r.maxCombo >= 40, r: 200 },
-  { id: 'pts10', icon: '💯', name: 'Diecimila', txt: 'Fai 10.000 punti in una gara', ok: (s, r) => r && r.total >= 10000, r: 80 },
-  { id: 'pts30', icon: '💎', name: 'Trentamila', txt: 'Fai 30.000 punti in una gara', ok: (s, r) => r && r.total >= 30000, r: 250 },
-  { id: 'millet1k', icon: '🌾', name: 'Granaio', txt: 'Raccogli 1.000 spighe in tutto', ok: s => s.millet >= 1000, r: 150 },
-  { id: 'hits50', icon: '🥚', name: 'Lanciatore', txt: 'Colpisci 50 avversarie in tutto', ok: s => s.hits >= 50, r: 150 },
-  { id: 'gold3', icon: '🪶', name: 'Cercatore', txt: "Trova le 3 piume d'oro di un percorso", ok: () => Object.values(P.gold).some(m => m === 7), r: 150 },
-  { id: 'goldAll', icon: '🌟', name: 'Collezionista', txt: "Trova le piume d'oro di Costa, Roma e Gran Tour", ok: () => ['s100', 'roma', 'giro'].every(k => P.gold[k] === 7), r: 500 },
-  { id: 'roma', icon: '🏛️', name: 'Turista a Roma', txt: 'Completa la Visita Roma', ok: s => s.roma >= 1, r: 60 },
-  { id: 'clean', icon: '🛡️', name: 'Senza un graffio', txt: 'Vinci senza farti colpire', ok: s => s.clean >= 1, r: 120 },
-  { id: 'lvl5', icon: '🎖️', name: 'Pilota esperto', txt: 'Raggiungi il livello 5', ok: () => P.lvl >= 5, r: 150 },
-  { id: 'lvl10', icon: '🥇', name: 'Pilota leggendario', txt: 'Raggiungi il livello 10', ok: () => P.lvl >= 10, r: 400 },
-  { id: 'streak3', icon: '📅', name: 'Tre giorni di fila', txt: 'Completa la sfida del giorno 3 giorni di fila', ok: () => P.streak >= 3, r: 150 },
-  { id: 'streak7', icon: '🗓️', name: 'Una settimana', txt: 'Completa la sfida del giorno 7 giorni di fila', ok: () => P.streak >= 7, r: 400 },
-  { id: 'buy', icon: '🎨', name: 'Nuovo look', txt: "Compra qualcosa in officina", ok: s => s.buys >= 1, r: 40 },
+  { id: 'first', name: 'Primo viaggio', txt: 'Arriva al nido per la prima volta', ok: (s) => s.races >= 1, r: 50 },
+  { id: 'win', name: 'Campione', txt: 'Arriva primo in una gara', ok: s => s.wins >= 1, r: 80 },
+  { id: 'win10', name: 'Re della costa', txt: 'Vinci 10 gare', ok: s => s.wins >= 10, r: 250 },
+  { id: 'five', name: 'Mamma felice', txt: 'Fai nascere i pulli con 5 stelle', ok: s => s.five >= 1, r: 80 },
+  { id: 'perfect', name: 'Razzo perfetto', txt: 'Fai una partenza a razzo perfetta', ok: s => s.perfect >= 1, r: 60 },
+  { id: 'ultra', name: 'Scintille viola', txt: 'Fai un ultra turbo viola', ok: s => s.ultra >= 1, r: 60 },
+  { id: 'combo20', name: 'In serie', txt: 'Fai una combo da 20', ok: (s, r) => r && r.maxCombo >= 20, r: 100 },
+  { id: 'combo40', name: 'Inarrestabile', txt: 'Fai una combo da 40', ok: (s, r) => r && r.maxCombo >= 40, r: 200 },
+  { id: 'pts10', name: 'Diecimila', txt: 'Fai 10.000 punti in una gara', ok: (s, r) => r && r.total >= 10000, r: 80 },
+  { id: 'pts30', name: 'Trentamila', txt: 'Fai 30.000 punti in una gara', ok: (s, r) => r && r.total >= 30000, r: 250 },
+  { id: 'millet1k', name: 'Granaio', txt: 'Raccogli 1.000 spighe in tutto', ok: s => s.millet >= 1000, r: 150 },
+  { id: 'hits50', name: 'Lanciatore', txt: 'Colpisci 50 avversarie in tutto', ok: s => s.hits >= 50, r: 150 },
+  { id: 'gold3', name: 'Cercatore', txt: "Trova le 3 piume d'oro di un percorso", ok: () => Object.values(P.gold).some(m => m === 7), r: 150 },
+  { id: 'goldAll', name: 'Collezionista', txt: "Trova le piume d'oro di Costa, Roma e Gran Tour", ok: () => ['s100', 'roma', 'giro'].every(k => P.gold[k] === 7), r: 500 },
+  { id: 'roma', name: 'Turista a Roma', txt: 'Completa la Visita Roma', ok: s => s.roma >= 1, r: 60 },
+  { id: 'clean', name: 'Senza un graffio', txt: 'Vinci senza farti colpire', ok: s => s.clean >= 1, r: 120 },
+  { id: 'lvl5', name: 'Pilota esperto', txt: 'Raggiungi il livello 5', ok: () => P.lvl >= 5, r: 150 },
+  { id: 'lvl10', name: 'Pilota leggendario', txt: 'Raggiungi il livello 10', ok: () => P.lvl >= 10, r: 400 },
+  { id: 'streak3', name: 'Tre giorni di fila', txt: 'Completa la sfida del giorno 3 giorni di fila', ok: () => P.streak >= 3, r: 150 },
+  { id: 'streak7', name: 'Una settimana', txt: 'Completa la sfida del giorno 7 giorni di fila', ok: () => P.streak >= 7, r: 400 },
+  { id: 'buy', name: 'Nuovo look', txt: "Compra qualcosa in officina", ok: s => s.buys >= 1, r: 40 },
 ];
 function checkAch(run) { const out = []; for (const a of ACH) if (!P.ach[a.id] && a.ok(P.stats, run)) { P.ach[a.id] = 1; P.piume += a.r; out.push(a); } return out; }
 
@@ -120,22 +123,22 @@ export const PAINTS = [
   { id: 'arcobaleno', name: 'Arcobaleno', col: 0xff4d4d, m: 0.5, r: 0.2, cost: 1500, lvl: 8, rainbow: true },
 ];
 export const TRAILS = [
-  { id: 'nessuna', name: 'Nessuna scia', icon: '➖', cost: 0, lvl: 1 },
-  { id: 'petali', name: 'Petali di ibisco', icon: '🌺', cost: 200, lvl: 1, cols: [0xff5a7a, 0xff8fb0, 0xfff0f5] },
-  { id: 'stelle', name: 'Stelline', icon: '✨', cost: 300, lvl: 2, cols: [0xfff3a0, 0xffffff, 0xffd23f], star: true },
-  { id: 'bolle', name: 'Bolle di mare', icon: '🫧', cost: 300, lvl: 3, cols: [0xbff4ff, 0x8fe3ff, 0xffffff] },
-  { id: 'piume', name: 'Piume di calopsita', icon: '🪶', cost: 400, lvl: 4, cols: [0xffe680, 0xf4f1ea, 0xff9a5a] },
-  { id: 'fuoco', name: 'Fiamme', icon: '🔥', cost: 500, lvl: 5, cols: [0xff4d1a, 0xffa31a, 0xffe14d] },
-  { id: 'arcobaleno', name: 'Arcobaleno', icon: '🌈', cost: 900, lvl: 7, cols: [0xff4d4d, 0xffa31a, 0xffe14d, 0x4dd36b, 0x4da6ff, 0x9b5bff], star: true },
+  { id: 'nessuna', name: 'Nessuna scia', cost: 0, lvl: 1 },
+  { id: 'petali', name: 'Petali di ibisco', cost: 200, lvl: 1, cols: [0xff5a7a, 0xff8fb0, 0xfff0f5] },
+  { id: 'stelle', name: 'Stelline', cost: 300, lvl: 2, cols: [0xfff3a0, 0xffffff, 0xffd23f], star: true },
+  { id: 'bolle', name: 'Bolle di mare', cost: 300, lvl: 3, cols: [0xbff4ff, 0x8fe3ff, 0xffffff] },
+  { id: 'piume', name: 'Piume di calopsita', cost: 400, lvl: 4, cols: [0xffe680, 0xf4f1ea, 0xff9a5a] },
+  { id: 'fuoco', name: 'Fiamme', cost: 500, lvl: 5, cols: [0xff4d1a, 0xffa31a, 0xffe14d] },
+  { id: 'arcobaleno', name: 'Arcobaleno', cost: 900, lvl: 7, cols: [0xff4d4d, 0xffa31a, 0xffe14d, 0x4dd36b, 0x4da6ff, 0x9b5bff], star: true },
 ];
 // hats and accessories for both travellers (built from simple rounded shapes, sitting on top of the head)
 export const HATS = [
-  { id: 'nessuno', name: 'Nessuno', icon: '➖', cost: 0, lvl: 1 },
-  { id: 'fiori', name: 'Corona di fiori', icon: '🌼', cost: 250, lvl: 2 },
-  { id: 'lei', name: 'Collana hawaiana', icon: '🌺', cost: 250, lvl: 2 },
-  { id: 'paglia', name: 'Cappello di paglia', icon: '👒', cost: 350, lvl: 3 },
-  { id: 'elmetto', name: 'Casco da corsa', icon: '⛑️', cost: 450, lvl: 4 },
-  { id: 'corona', name: 'Corona d\'oro', icon: '👑', cost: 1000, lvl: 6 },
+  { id: 'nessuno', name: 'Nessuno', cost: 0, lvl: 1 },
+  { id: 'fiori', name: 'Corona di fiori', cost: 250, lvl: 2 },
+  { id: 'lei', name: 'Collana hawaiana', cost: 250, lvl: 2 },
+  { id: 'paglia', name: 'Cappello di paglia', cost: 350, lvl: 3 },
+  { id: 'elmetto', name: 'Casco da corsa', cost: 450, lvl: 4 },
+  { id: 'corona', name: 'Corona d\'oro', cost: 1000, lvl: 6 },
 ];
 const hatMat = c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.6 });
 function buildHat(id, R) {
@@ -158,46 +161,46 @@ function buildHat(id, R) {
 // cosplay costumes for her (the 3D pieces live in actors.js)
 // costumes are free for now (to try them out)
 export const COS = [
-  { id: 'calopsita', name: 'Calopsita (il suo)', icon: '🐦', cost: 0, lvl: 1 },
-  { id: 'maga', name: 'Maghetta delle stelle', icon: '🔮', cost: 0, lvl: 1 },
-  { id: 'gattina', name: 'Gattina arancione', icon: '🐱', cost: 0, lvl: 1 },
-  { id: 'piratessa', name: 'Piratessa', icon: '🏴‍☠️', cost: 0, lvl: 1 },
-  { id: 'kimono', name: 'Kimono dei fiori', icon: '🌸', cost: 0, lvl: 1 },
-  { id: 'fata', name: 'Fata del bosco', icon: '🧚', cost: 0, lvl: 1 },
-  { id: 'astronauta', name: 'Astronauta', icon: '🚀', cost: 0, lvl: 1 },
-  { id: 'guerriera', name: 'Guerriera con sciarpa rossa', icon: '🧣', cost: 0, lvl: 1 },
-  { id: 'monaca', name: 'Monaca stregona', icon: '📿', cost: 0, lvl: 1 },
-  { id: 'felina', name: 'Ladra felina', icon: '🐈‍⬛', cost: 0, lvl: 1 },
-  { id: 'diavoletta', name: 'Diavoletta in vernice', icon: '😈', cost: 0, lvl: 1 },
-  { id: 'dama', name: 'Dama in nero', icon: '🌹', cost: 0, lvl: 1 },
+  { id: 'calopsita', name: 'Calopsita', cost: 0, lvl: 1 },
+  { id: 'maga', name: 'Maghetta delle stelle', cost: 0, lvl: 1 },
+  { id: 'gattina', name: 'Gattina arancione', cost: 0, lvl: 1 },
+  { id: 'piratessa', name: 'Piratessa', cost: 0, lvl: 1 },
+  { id: 'kimono', name: 'Kimono dei fiori', cost: 0, lvl: 1 },
+  { id: 'fata', name: 'Fata del bosco', cost: 0, lvl: 1 },
+  { id: 'astronauta', name: 'Astronauta', cost: 0, lvl: 1 },
+  { id: 'guerriera', name: 'Guerriera con sciarpa rossa', cost: 0, lvl: 1 },
+  { id: 'monaca', name: 'Monaca stregona', cost: 0, lvl: 1 },
+  { id: 'felina', name: 'Ladra felina', cost: 0, lvl: 1 },
+  { id: 'diavoletta', name: 'Diavoletta in vernice', cost: 0, lvl: 1 },
+  { id: 'dama', name: 'Dama in nero', cost: 0, lvl: 1 },
   { id: 'abito_nero', name: 'Rosa di Mezzanotte', cost: 0, lvl: 1 },
   { id: 'mirtilla', name: 'Mirtilla', cost: 0, lvl: 1 }, // she sits beside Gabri; Biscotto in the wagon can come along or not (no effect on points)
 ];
 // cosplay for him (Gabri)
 export const COSM = [
-  { id: 'base', name: 'Maglietta (il suo)', icon: '👕', cost: 0, lvl: 1 },
-  { id: 'comandante', name: 'Comandante col mantello', icon: '🪽', cost: 0, lvl: 1 },
-  { id: 'impiegato', name: 'Capitan Brina', icon: '👔', cost: 0, lvl: 1 },
-  { id: 'stregone', name: 'Stregone bendato', icon: '🕶️', cost: 0, lvl: 1 },
-  { id: 'elfo', name: 'Arciere elfico', icon: '🏹', cost: 0, lvl: 1 },
+  { id: 'base', name: 'Gabri', cost: 0, lvl: 1 },
+  { id: 'comandante', name: 'Comandante col mantello', cost: 0, lvl: 1 },
+  { id: 'impiegato', name: 'Capitan Brina', cost: 0, lvl: 1 },
+  { id: 'stregone', name: 'Stregone bendato', cost: 0, lvl: 1 },
+  { id: 'elfo', name: 'Arciere elfico', cost: 0, lvl: 1 },
   { id: 'laguna', name: 'Agente Laguna', cost: 0, lvl: 1 },
 ];
 // karts: original designs modelled in Blender (free for now, to try them out)
 export const KARTS = [
-  { id: 'spider', name: 'PULLI Spider', icon: '🚗', cost: 0, lvl: 1 },
+  { id: 'spider', name: 'PULLI Spider', cost: 0, lvl: 1 },
   { id: 'cometa', name: 'Cometa Volante', cost: 0, lvl: 1 },
   { id: 'acciaio', name: "Saetta d'Acciaio", cost: 0, lvl: 1 },
   { id: 'panzer', name: 'Carro Armato', cost: 0, lvl: 1 },
   { id: 'aereo', name: 'Finto Aereo', cost: 0, lvl: 1 },
   { id: 'notturna', name: 'Roadster Notturna', cost: 0, lvl: 1 },
   { id: 'aurora', name: 'Cabrio Aurora', cost: 0, lvl: 1 },
-  { id: 'freccia', name: 'Freccia Laguna', icon: '🏎️', cost: 0, lvl: 1 },
-  { id: 'cocco', name: 'Cocco Buggy', icon: '🥥', cost: 0, lvl: 1 },
-  { id: 'gelato', name: 'Gelato Retrò', icon: '🍦', cost: 0, lvl: 1 },
-  { id: 'banana', name: 'Banana Sbucciata', icon: '🍌', cost: 0, lvl: 1 },
-  { id: 'torta', name: 'Torta di Compleanno', icon: '🎂', cost: 0, lvl: 1 },
-  { id: 'luna', name: 'Luna e Pianeti', icon: '🌙', cost: 0, lvl: 1 },
-  { id: 'glitter', name: 'Glitterato', icon: '✨', cost: 0, lvl: 1 },
+  { id: 'freccia', name: 'Freccia Laguna', cost: 0, lvl: 1 },
+  { id: 'cocco', name: 'Cocco Buggy', cost: 0, lvl: 1 },
+  { id: 'gelato', name: 'Gelato Retrò', cost: 0, lvl: 1 },
+  { id: 'banana', name: 'Banana Sbucciata', cost: 0, lvl: 1 },
+  { id: 'torta', name: 'Torta di Compleanno', cost: 0, lvl: 1 },
+  { id: 'luna', name: 'Luna e Pianeti', cost: 0, lvl: 1 },
+  { id: 'glitter', name: 'Glitterato', cost: 0, lvl: 1 },
   { id: 'ombra', name: 'Ombra Laguna', cost: 0, lvl: 1 },
   { id: 'ufficio', name: 'Ufficio Volante', cost: 0, lvl: 1 },
   { id: 'nocciolina', name: 'Nocciolina Turbo', cost: 0, lvl: 1 },
@@ -218,10 +221,8 @@ function applyPilot() { applyCostume(); applyHair(); applyBuddy(); pairKart(); }
 function pairKart() { const k = LOOK_KART[P.cosM] || (herKid() ? LOOK_KART.mirtilla : null), old = P.kart;
   if (k && P.kart !== k) { if (!Object.values(LOOK_KART).includes(P.kart)) P.kart0 = P.kart; P.kart = k; } else if (!k && P.kart0) { P.kart = P.kart0; P.kart0 = ''; }
   if (P.kart !== old) applyKart(ok => toast(ok ? 'Kart: ' + KARTS.find(x => x.id === P.kart).name : 'Kart non caricato, riprova', ok ? undefined : '#c8443a')); }
-// name plate of the look being worn (tabs Lei and Lui)
+// the motto under the name
 const PLATE = { impiegato: 'Gli Straordinari li Faccio Dopo il Turno' };
-function renderPlate() { const el = $('namePlate'), her = gTab === 'cos', L = her ? COS : gTab === 'cosm' ? COSM : gTab === 'pilota' ? PILOTS : null; el.hidden = !L; if (!L) return;
-  const c = L.find(x => x.id === (her ? P.cos : gTab === 'pilota' ? P.pilota : P.cosM)) || L[0]; el.innerHTML = `<div class="pl"><i>${plateIcon(gTab, c.id)}</i><b>${PLATE[c.id] || c.name}</b><u></u></div><div class="st">${'<svg viewBox="0 0 24 24"><path d="M12 2l3 6.600 7 .8-5.200 4.800 1.400 7L12 17.700 5.800 21.200l1.400-7L2 9.400l7-.8z"/></svg>'.repeat(3)}</div>`; }
 export const kartId = () => P.kart;
 export function applyKart(done) { setKart(KARTS.some(k => k.id === P.kart) ? P.kart : 'spider', done); }
 // hang gliders for the big jumps and the flying challenge: only the look changes
@@ -355,167 +356,103 @@ const css = document.createElement('style'); css.textContent = `
 #ptPop{position:absolute;top:calc(176px + env(safe-area-inset-top));left:14px;font:900 15px Nunito,sans-serif;text-shadow:0 2px 6px rgba(0,0,0,.6);opacity:0;white-space:nowrap}
 #ptPop.go{animation:ptUp .9s ease-out}@keyframes ptUp{0%{opacity:0;transform:translateY(8px) scale(.8)}15%{opacity:1;transform:none}75%{opacity:1}100%{opacity:0;transform:translateY(-14px)}}
 #mChips{position:absolute;left:14px;top:calc(206px + env(safe-area-inset-top));display:none;flex-direction:column;gap:4px;max-width:46vw}
-#objCard{position:fixed;left:50%;bottom:calc(120px + env(safe-area-inset-bottom));transform:translate(-50%,30px) skewX(-10deg);display:flex;align-items:center;gap:10px;padding:8px 20px;background:linear-gradient(90deg,#ff7a4a,#ffc93c);border:3px solid #3b1f4f;border-radius:12px;box-shadow:0 5px 0 #3b1f4f;opacity:0;transition:all .45s cubic-bezier(.2,1.4,.4,1);z-index:5;pointer-events:none;white-space:nowrap}
-#objCard.show{opacity:1;transform:translate(-50%,0) skewX(-10deg)}#objCard b{font:italic 900 24px Nunito,sans-serif;color:#fff;-webkit-text-stroke:1.5px #3b1f4f;paint-order:stroke fill;text-transform:uppercase;letter-spacing:.04em}#objCard small{font:900 12px Nunito,sans-serif;color:#3b1f4f;background:#fff4de;border-radius:8px;padding:2px 8px;text-transform:uppercase}
 #mChips div{font:800 11px Nunito,sans-serif;background:rgba(0,0,0,.32);color:#fff;border-radius:10px;padding:3px 8px;transition:all .4s}
 #mChips div.ok{background:rgba(46,170,80,.85)}#mChips div b{color:#ffc93c}
 #hud.racing.fade #mChips{opacity:.45}
 #toast{position:fixed;left:50%;top:calc(30% + env(safe-area-inset-top));transform:translate(-50%,-10px);font:900 15px Nunito,sans-serif;color:#fff;background:rgba(30,140,70,.92);border-radius:16px;padding:8px 16px;opacity:0;transition:all .35s;z-index:4;pointer-events:none;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
 #toast.show{opacity:1;transform:translate(-50%,0)}
-#profBar{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:0 auto 14px}
-#profBar>span{background:rgba(59,31,79,.55);border:2px solid rgba(255,244,222,.55);border-radius:12px;padding:5px 12px;font:italic 900 13px Nunito,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#fff4de;display:inline-flex;align-items:center;gap:8px;transform:skewX(-8deg)}
-#profBar>span b{color:#ffc93c;font-size:15px}
-#lvlBar{width:70px;height:8px;background:rgba(255,255,255,.25);border-radius:4px;overflow:hidden;display:inline-block;border:1px solid rgba(255,255,255,.4)}#lvlBar i{display:block;height:100%;background:linear-gradient(90deg,#ff9f43,#ffc93c)}
-/* home menu: chunky slanted racing plates with a 3D edge, gently bobbing like boats on the water */
-#homeBtns{display:flex;justify-content:center;gap:10px;margin-top:18px;padding:0 6px}#homeBtns button{flex:0 1 auto;white-space:nowrap}
-#homeBtns button,#toModes{position:relative;isolation:isolate;background:none!important;border:0!important;box-shadow:none!important;font:italic 900 clamp(9.5px,2.75vw,12px)/1 Nunito,sans-serif!important;letter-spacing:.03em;text-transform:uppercase;color:#3b1f4f!important;padding:0 clamp(9px,3vw,15px);min-height:44px;border-radius:0;animation:mbob 3.4s ease-in-out infinite}
-#homeBtns button::before,#toModes::before{content:'';position:absolute;inset:0;z-index:-1;border:2px solid #3b1f4f;border-radius:12px;transform:skewX(-11deg);background:var(--bg);box-shadow:0 3px 0 #3b1f4f,0 8px 14px rgba(30,12,50,.25),inset 0 -4px 0 rgba(0,0,0,.12),inset 0 3px 0 rgba(255,255,255,.6);transition:transform .12s,box-shadow .12s}
-#homeBtns button:active::before,#toModes:active::before{transform:skewX(-11deg) translateY(5px);box-shadow:0 1px 0 #3b1f4f,0 4px 10px rgba(30,12,50,.3),inset 0 -7px 0 rgba(0,0,0,.13),inset 0 5px 0 rgba(255,255,255,.6)}
-#homeBtns button:active,#toModes:active{transform:translateY(5px)!important;animation-play-state:paused}
-#bDaily{--bg:linear-gradient(180deg,#f0fffc 0%,#8fe3d7 45%,#2ec4b6 100%);animation-delay:-1.1s!important}
-#bGarage{--bg:linear-gradient(180deg,#fff7fa 0%,#ffc2d1 45%,#ff7f9f 100%);animation-delay:-2.2s!important}
-#bAch{--bg:linear-gradient(180deg,#f5f9ff 0%,#bcd6ff 45%,#7ea8f7 100%);animation-delay:-0.4s!important}
-#toModes{--bg:linear-gradient(180deg,#fff7e2 0%,#ffd35a 38%,#ff9f43 72%,#f2734f 100%);font-size:21px!important;letter-spacing:.1em;min-height:50px;padding:0 30px;width:min(50vw,180px);color:#fff!important;-webkit-text-stroke:2px #3b1f4f;paint-order:stroke fill;text-shadow:0 3px 0 #3b1f4f;animation:mbobBig 2.6s ease-in-out infinite;margin-top:4px}
-#toModes::before{border-width:3px;border-radius:15px;box-shadow:0 5px 0 #3b1f4f,0 11px 18px rgba(30,12,50,.3),inset 0 -6px 0 rgba(200,60,40,.35),inset 0 4px 0 rgba(255,255,255,.7)}
-#toModes::after{content:'';position:absolute;z-index:-1;inset:7px 16px auto 16px;height:8px;border-radius:10px;transform:skewX(-11deg);background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.75),rgba(255,255,255,0));background-size:200% 100%;animation:mshine 2.8s ease-in-out infinite}
-@keyframes mbob{0%,100%{transform:translateY(0) rotate(-1.2deg)}50%{transform:translateY(-7px) rotate(1.2deg)}}
-@keyframes mbobBig{0%,100%{transform:translateY(0) scale(1) rotate(-1deg)}50%{transform:translateY(-8px) scale(1.04) rotate(1deg)}}
-@keyframes mshine{0%{background-position:150% 0}60%,100%{background-position:-50% 0}}
-@media (prefers-reduced-motion:reduce){#homeBtns button,#toModes,#toModes::after{animation:none}}
-#bDaily.done::after{content:'';position:absolute;top:-9px;right:-6px;width:24px;height:24px;border-radius:50%;border:3px solid #3b1f4f;background:#2eaa50 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='%23fff' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/16px no-repeat}
-#start:not([data-screen=garage]) #s4,#start:not([data-screen=ach]) #s5,#start:not([data-screen=daily]) #s6{display:none}
-#start[data-screen=garage]{background:transparent}#start[data-screen=garage] #homeBg{display:none}#start[data-screen=garage] #card{align-self:end;padding:0;max-width:none}
-/* garage: a low strip at the bottom, so the top of the screen shows who or what is being changed */
-#start[data-screen=garage] #s4 .glass{padding:8px 0 calc(8px + env(safe-area-inset-bottom));border-radius:22px 22px 0 0;border-width:1px 0 0;background:rgba(40,22,58,.55);backdrop-filter:none;-webkit-backdrop-filter:none}
-#start[data-screen=garage] #s4 .glass{position:relative}
-#namePlate{position:absolute;left:18px;bottom:calc(100% + 24px);z-index:2;pointer-events:none;max-width:min(70vw,330px)}#namePlate[hidden]{display:none}
-#namePlate .pl{display:flex;align-items:stretch;min-height:44px;background:linear-gradient(#fffaf0,#ffe9c2);border:3px solid #e0a52a;border-radius:12px;box-shadow:0 0 0 2px #3b1f4f,0 6px 0 2px #3b1f4f;overflow:hidden;transform:skewX(-9deg)}
-#namePlate i{flex:none;width:46px;display:grid;place-items:center;background:#3b1f4f}#namePlate i svg{width:34px;height:34px;transform:skewX(9deg)}
-#namePlate b{flex:1;align-self:center;padding:5px 12px;font:italic 900 16px/1.150 Nunito,sans-serif;color:#3b1f4f;text-align:left}#namePlate u{flex:none;width:20px;background:conic-gradient(#3b1f4f 25%,transparent 0 50%,#3b1f4f 0 75%,transparent 0) 0 0/20px 20px}
-#namePlate .st{position:absolute;left:0;right:0;bottom:-17px;display:flex;justify-content:center;gap:2px}#namePlate .st svg{width:22px;height:22px;fill:#ffc93c;stroke:#3b1f4f;stroke-width:2.200;stroke-linejoin:round;paint-order:stroke}
-#start[data-screen=garage] #s4 h2{display:none}#start[data-screen=garage] #s4{animation:none}
-#start[data-screen=garage] #gPiume{position:fixed;top:calc(14px + env(safe-area-inset-top));left:0;right:0;margin:0 auto;width:fit-content;font:900 14px Nunito,sans-serif;background:rgba(40,22,58,.55);padding:5px 14px;border-radius:999px;color:#fff}
-#start[data-screen=garage] #s4 .toTitle{position:fixed;top:calc(10px + env(safe-area-inset-top));left:12px;margin:0;min-height:38px;padding:4px 14px;font-size:14px}
-#start[data-screen=garage] .tabs{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;padding:4px 14px 8px;margin:0;scrollbar-width:none}#start[data-screen=garage] .tabs::-webkit-scrollbar,#start[data-screen=garage] .grid::-webkit-scrollbar{display:none}
-#start[data-screen=garage] .tabs button{flex:none}
-#start[data-screen=garage] .grid{display:flex;gap:8px;overflow-x:auto;overflow-y:hidden;max-height:none;max-width:none;margin:0;padding:4px 14px 6px;scroll-snap-type:x proximity;scrollbar-width:none}
-#start[data-screen=garage] .grid button{flex:none;width:108px;min-height:92px;scroll-snap-align:start}
-#start[data-screen=garage] .grid button.tile span{font-size:12px}#s4 .foot{display:none}body:has(#start[data-screen=garage]) #hud{visibility:hidden}
-#s4,#s5,#s6{animation:fadeUp .45s ease-out both}#s4 h2,#s5 h2,#s6 h2{font:900 26px Nunito,sans-serif;margin:0 0 4px;text-shadow:0 2px 8px rgba(0,0,0,.35)}
-.tabs{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;margin:8px 0 12px}.tabs button{min-height:34px;font:italic 900 12.5px Nunito,sans-serif;text-transform:uppercase;letter-spacing:.05em;padding:4px 12px;white-space:nowrap;color:#3b1f4f;background:#fff4de;border:2px solid #3b1f4f;border-radius:10px;transform:skewX(-8deg);box-shadow:0 3px 0 #3b1f4f}.tabs button.sel{background:linear-gradient(180deg,#ffe08a,#ffb43c);transform:skewX(-8deg) translateY(-1px)}
-.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:460px;margin:0 auto 14px;max-height:52vh;overflow-y:auto;padding:4px}
-.grid button{min-width:0;overflow:hidden;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 6px;min-height:96px;border-radius:16px;background:#fff4de;color:#4a3010;border:2px solid #ebd3a6;font-size:13px;line-height:1.15}
-.grid button.sel{border-color:#e8553f;background:#fff1b8}.grid button.lock{opacity:.6}
-.grid button.tile{justify-content:flex-end;padding:10px 8px 9px;min-height:104px;border:3px solid rgba(59,31,79,.18);border-radius:18px;box-shadow:0 4px 0 rgba(59,31,79,.18),inset 0 2px 0 rgba(255,255,255,.7);color:#3b1f4f;transition:transform .15s,box-shadow .15s}
-.grid button.tile span{font:italic 900 13.5px/1.12 Nunito,sans-serif;text-transform:uppercase;letter-spacing:.03em;background:rgba(255,250,240,.86);border-radius:9px;padding:4px 7px;box-shadow:0 2px 0 rgba(59,31,79,.12)}
-.grid button.tile small{font-weight:900;opacity:.85;margin-top:3px;text-shadow:0 1px 0 rgba(255,255,255,.8)}
-.grid button.tile.dark small{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6)}
-.grid button.tile.sel{border-color:#3b1f4f;box-shadow:0 5px 0 #3b1f4f,inset 0 2px 0 rgba(255,255,255,.7);transform:translateY(-2px)}
-.grid button.tile.sel small{color:#c8443a}.grid button.tile.lock{filter:grayscale(.85);opacity:.7}
-.grid button.tile:active{transform:translateY(2px)}
-.grid button i{font-style:normal;font-size:30px;line-height:1}.grid button small{font-size:11px;font-weight:800;opacity:.8}
-.sw{width:42px;height:26px;border-radius:9px;border:2px solid rgba(0,0,0,.25);box-shadow:inset 0 6px 8px rgba(255,255,255,.55),inset 0 -6px 8px rgba(0,0,0,.25)}
-.sw.hr{width:44px;height:30px;border-radius:15px 15px 8px 8px}#hairPick{width:46px;height:32px;padding:0;border:2px solid rgba(0,0,0,.25);border-radius:9px;background:none;cursor:pointer}
-.achL{max-width:460px;margin:0 auto 14px;max-height:56vh;overflow-y:auto;display:grid;gap:6px;text-align:left}
-.achL div{background:#fff4de;color:#4a3010;border-radius:14px;padding:8px 10px;display:flex;gap:10px;align-items:center;font-size:13px;font-weight:700}
-.achL div.no{opacity:.55;filter:grayscale(1)}.achL div i{font-style:normal;font-size:26px}.achL b{display:block;font-size:14px}.achL em{margin-left:auto;font-style:normal;font-weight:900;color:#b06a00;white-space:nowrap}
-#routeInfo{max-width:420px;margin:-6px auto 14px;background:rgba(0,0,0,.22);border-radius:16px;padding:8px 12px;text-align:left;font-size:13px;font-weight:800;color:#fff}
-#routeInfo .row{display:flex;justify-content:space-between;gap:8px;margin-bottom:4px}#routeInfo ul{margin:0;padding:0;list-style:none}#routeInfo li{margin:2px 0}#routeInfo li em{font-style:normal;color:#ffc93c}
-#dailyCard{max-width:420px;margin:0 auto 14px;background:#fff4de;color:#4a2b1a;border-radius:20px;padding:14px;font-weight:700}
-#dailyCard h3{margin:0 0 6px;font:900 20px Nunito,sans-serif;color:#1a7fb5}#dailyCard p{margin:4px 0;font-size:14px;color:#4a2b1a;text-shadow:none}
-#rCard{max-height:92vh;overflow-y:auto}
-#rMeta{text-align:left;margin:10px 0 4px;font-size:14px}
-#rScore{text-align:center;font:italic 900 56px/1 Nunito,sans-serif;color:#fff;-webkit-text-stroke:3px #3b1f4f;paint-order:stroke fill;text-shadow:0 5px 0 #3b1f4f;font-variant-numeric:tabular-nums;margin-top:6px}#rScore small{display:block;font:900 13px Nunito,sans-serif;-webkit-text-stroke:0;text-shadow:none;color:#7a5a20;text-transform:uppercase;letter-spacing:.2em;margin-top:6px}
-#rPos{font:italic 900 84px/0.95 Nunito,sans-serif;color:#ffc93c;-webkit-text-stroke:4px #3b1f4f;paint-order:stroke fill;text-shadow:0 6px 0 #3b1f4f;animation:posPop .7s cubic-bezier(.2,1.6,.4,1) both}#rPos.p1{color:#ffd23f}#rPos.p2{color:#dfe6f2}#rPos.p3{color:#f0a46a}#rPos.p4,#rPos.p5{color:#b8c4d8;font-size:64px}
-@keyframes posPop{from{transform:scale(.3) rotate(-12deg);opacity:0}}
-#rRec{display:table;margin:8px auto 2px;padding:4px 14px;border-radius:10px;font:italic 900 14px Nunito,sans-serif;text-transform:uppercase;letter-spacing:.06em;background:#efe4cc;color:#5a4220;transform:skewX(-8deg);opacity:0;transition:opacity .3s,transform .3s}#rRec.in{opacity:1}
-#rRec.new{background:linear-gradient(90deg,#ff7a4a,#ffc93c);color:#fff;box-shadow:0 3px 0 #3b1f4f;animation:recPulse 1s ease-in-out infinite alternate}@keyframes recPulse{to{transform:skewX(-8deg) scale(1.07)}}
-.rPills{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:8px 0 0}.rPills span{background:#fff;border:2px solid #3b1f4f;border-radius:999px;padding:3px 12px;font:900 13px Nunito,sans-serif;color:#3b1f4f}.rPills span.up{background:#ffe08a}
-#rMoreB{margin-top:10px;background:none;border:0;box-shadow:none;font:800 13px Nunito,sans-serif;color:#7a5a20;text-decoration:underline;min-height:30px}
-#rMore{position:fixed;inset:0;display:grid;place-items:center;background:rgba(6,40,60,.5);z-index:8;transition:opacity .3s}#rMore.hide{opacity:0;pointer-events:none}
-#rMore .glass{background:#fff7ea;color:#4a2b1a;border-radius:22px;padding:18px 20px;width:min(90vw,400px);max-height:86vh;overflow-y:auto;text-align:left}#rMore h2{margin:0 0 6px;text-align:center;font:900 22px Nunito,sans-serif;color:#e8553f}#rMore h3{margin:10px 0 4px;font:900 14px Nunito,sans-serif;color:#5a4220;text-transform:uppercase;letter-spacing:.06em}#rMore p{margin:3px 0;font-weight:700;font-size:14px;text-align:center}#rMoreX{display:block;margin:12px auto 0}
-.rLine{margin:5px 0;padding:6px 9px;border-radius:10px;background:#f3ead6;font-weight:800;font-size:13px;color:#5a4220}.rLine.up{background:#ffefb8}.rLine small{display:block;font-weight:700;opacity:.8}
-.rRows{display:grid;grid-template-columns:1fr auto;gap:1px 10px;font-size:13px;font-weight:700;margin:6px 0;color:#5a4220}.rRows b{text-align:right}
-.rMiss{margin:8px 0;display:grid;gap:4px}.rMiss div{background:#f3ead6;border-radius:10px;padding:5px 8px;font-size:13px;font-weight:800;color:#5a4220;opacity:0;transform:translateX(-10px);transition:all .4s}
-.rMiss div.in{opacity:1;transform:none}.rMiss div.ok{background:#d9f5df;color:#1c6b30}.rMiss small{display:block;font-weight:700;opacity:.75}
-.rXp{margin:8px 0 2px;font-size:13px;font-weight:900;color:#5a4220}.rXp .bar{height:10px;background:#eadfc4;border-radius:6px;overflow:hidden;margin-top:3px}.rXp .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff9f43,#ffc93c);transition:width 1.2s ease-out}
-.rUp{margin:6px 0;padding:8px;border-radius:12px;background:linear-gradient(90deg,#ffe9a0,#ffc93c);font-weight:900;text-align:center;color:#4a2b1a;animation:fadeUp .5s both}
-.rGain{text-align:center;font:900 18px Nunito,sans-serif;color:#b06a00;margin:6px 0}
-#rBtns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px}
 `; document.head.appendChild(css);
 const hud = $('hud');
 hud.insertAdjacentHTML('beforeend', '<div id="scoreBox"><span id="scoreN">0</span><small>punti</small><div id="comboBox"><span id="comboN">Combo ×0</span><i id="comboT"></i></div></div><div id="ptPop"></div><div id="mChips"></div>');
 document.body.insertAdjacentHTML('beforeend', '<div id="toast"></div><div id="objCard"></div>');
-// start of a race: only the name of the route on a slanted banner (the challenges are listed on the route screen)
-export function showObjectives(on) { const c = $('objCard'); if (on && run) c.innerHTML = `<b>${ROUTE_NAME[run.key] || ''}</b><small>${run.missions.length} sfide</small>`; c.classList.toggle('show', !!on); }
+// start of a race: the name of the course and what one is about to see
+export function showObjectives(on) { const c = $('objCard'); if (on && run) c.innerHTML = `<b>${document.querySelector('#dist button.sel b')?.textContent || ROUTE_NAME[run.key] || ''}</b><span>${DETTO[+(document.querySelector('#dist button.sel')?.dataset.sec)] || ''}</span>`; c.classList.toggle('show', !!on); }
 let shownScore = 0;
 function renderScore(reset) { if (!run) return; if (reset) shownScore = 0; $('scoreN').textContent = fmtN(run.score); renderCombo(); }
 function renderCombo() { if (!run) return; const b = $('comboBox'), on = run.combo >= 2; b.classList.toggle('on', on); b.classList.toggle('big', run.combo >= 20); if (on) { $('comboN').textContent = 'Combo ' + run.combo + ' · ×' + comboMult().toFixed(2).replace(/\.?0+$/, '').replace('.', ','); $('comboT').style.width = (100 * run.comboT / comboWin()) + '%'; } }
 function pop(t, c) { const e = $('ptPop'); e.textContent = t; e.style.color = c; e.classList.remove('go'); void e.offsetWidth; e.classList.add('go'); }
-let toastT = 0; export function toast(t, col) { if (document.getElementById('hud').classList.contains('racing') && !/nido|rara|Piuma/.test(t)) return; const e = $('toast'); e.textContent = t; e.style.background = col || 'rgba(30,140,70,.92)'; e.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('show'), 2200); }
-function renderMissionChips() { if (!run) return; $('mChips').innerHTML = run.missions.map(m => { const d = mDef(m.id), v = d.pos || m.id === 'clean' ? null : Math.min(mVal(m), m.n); return `<div class="${m.done ? 'ok' : ''}">${m.done ? '✅' : '🎯'} ${mTxt(m)}${v !== null && m.n > 1 && !m.done ? ` <b>${d.k === 'score' ? Math.floor(100 * v / m.n) + '%' : v + '/' + m.n}</b>` : ''}</div>`; }).join(''); }
+let toastT = 0; export function toast(t, col) { if (document.getElementById('hud').classList.contains('racing') && !/nido|rara|Piuma/.test(t)) return; const e = $('toast'); e.textContent = t; e.style.background = col || 'rgba(29,17,48,.86)'; e.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('show'), 2200); }
+function renderMissionChips() { if (!run) return; $('mChips').innerHTML = run.missions.map(m => { const d = mDef(m.id), v = d.pos || m.id === 'clean' ? null : Math.min(mVal(m), m.n); return `<div class="${m.done ? 'ok' : ''}">${mTxt(m)}${v !== null && m.n > 1 && !m.done ? ` <b>${d.k === 'score' ? Math.floor(100 * v / m.n) + '%' : v + '/' + m.n}</b>` : ''}</div>`; }).join(''); }
 
-// ---------- menus: profile bar, route info, garage, achievements, daily ----------
+// ---------- menus: level and feathers, the chosen course, the workshop, the goals ----------
 export function renderProfile() {
   const pb = $('profBar'); if (!pb) return;
-  pb.innerHTML = `<span>Livello <b>${P.lvl}</b> <span id="lvlBar"><i style="width:${Math.round(100 * P.xp / xpNeed(P.lvl))}%"></i></span></span><span>Piume <b>${fmtN(P.piume)}</b></span>`;
-
+  pb.innerHTML = `<span>Livello ${P.lvl}<i><u style="width:${Math.round(100 * P.xp / xpNeed(P.lvl))}%"></u></i></span><b aria-label="Piume">${PIUMA}${fmtN(P.piume)}</b>`;
   for (const id of ['streak3', 'streak7']) { const i = ACH.findIndex(a => a.id === id); if (i >= 0 && !P.ach[id]) ACH.splice(i, 1); } // the daily challenge is gone: its goals stay only for those who reached them
-  const na = ACH.filter(a => P.ach[a.id]).length; $('bAch').textContent = `Traguardi ${na}/${ACH.length}`;
 }
+const DETTO = { 92: 'Tutti i mondi in una gara sola', 100: 'Palme, delfini e un cielo di mongolfiere', 90: 'Dal Colosseo alla Carbonara gigante', 95: 'Grattacieli, metropolitana e un acquario da attraversare', 91: 'Di notte, a tempo di musica, fino alle stelle', 99: 'Dal Big Bang agli uomini, passando per i dinosauri', 96: 'Sabbie mobili e una montagna che parla', 101: 'Un libro di carta: la storia la scegli tu', 97: 'Lago ghiacciato, pista da bob e caverna di ghiaccio', 98: 'Lava viva e colonne di basalto che si alzano', 93: 'In groppa alle balene, sotto gli aquiloni', 94: 'Coccodrilli, cascate e nuvole di zucchero filato', 30: 'Col deltaplano giù per la valle', 89: 'Tra le isole, come in un vecchio film' };
 export function renderRouteInfo(sec, track) {
-  if (GIOCHI[sec]) { $('routeInfo').innerHTML = `<p class="gioco">${GIOCHI[sec].cosa}</p>`; return; }
-  const el = $('routeInfo'); if (!el) return; const key = routeKey(sec, track), L = missionsFor(key), g = goldMask(key);
-  const gs = [0, 1, 2].map(i => g >> i & 1 ? '🪶' : '▫️').join('');
-  el.innerHTML = `<div class="row"><span>${ROUTE_NAME[key]} · record punti: ${P.best[key] ? fmtN(P.best[key]) : '—'}</span><span>${VOLI.includes(key) ? '🥚 Calopsite rare ' + Object.keys(P.rare).length + '/6' : "Piume d'oro " + gs}</span></div><ul>${L.map(m => `<li>🎯 ${mTxt(m)} <em>+${mReward(m)}🪶</em></li>`).join('')}</ul>`;
+  const el = $('routeInfo'), gi = GIOCHI[sec]; if (!el) return; const nome = document.querySelector(`#dist button[data-sec="${sec}"] b`)?.textContent; if (gi) { el.innerHTML = `<b>${nome || gi.nome}</b><span>${gi.cosa}</span>`; return; }
+  const key = routeKey(sec, track), n = [0, 1, 2].filter(i => goldMask(key) >> i & 1).length, R = [];
+  if (P.best[key]) R.push('Record ' + fmtN(P.best[key]) + ' punti'); if (n) R.push("Piume d'oro " + n + ' su 3');
+  el.innerHTML = `<b>${nome || ROUTE_NAME[key]}</b><span>${DETTO[sec] || ''}</span>${R.length ? `<em>${R.join(' · ')}</em>` : ''}`;
 }
-let gTab = 'cos'; export const garageTab = () => gTab;
-const HAIR0 = { hair: '#120f1a', hairm: '#ffb92e' }, cssTones = h => h.c ? 'linear-gradient(180deg,' + [h.c[2], h.c[1], h.c[0]].join(',') + ')' : '';
-function renderHair() {
-  const key = gTab === 'hair' ? 'hair' : 'hairM', cur = P[key], own = /^#/.test(cur), set = v => { P[key] = v; applyHair(); };
-  $('gGrid').innerHTML = HAIR.map(h => `<button data-id="${h.id}" class="${h.id === cur ? 'sel' : ''}"><span class="sw hr" style="background:${h.c ? cssTones(h.fade ? { c: [h.c[2], h.c[1], h.c[0]] } : h) : HAIR0[gTab]}"></span><span>${h.name}</span><small>${h.id === cur ? 'In uso' : 'Tocca per usare'}</small></button>`).join('') +
-    `<button data-id="mio" class="${own ? 'sel' : ''}"><input type="color" id="hairPick" aria-label="Scegli il colore dei capelli" value="${own ? cur : HAIR0[gTab]}"><span>Colore a scelta</span><small>${own ? 'In uso' : 'Tocca per scegliere'}</small></button>`;
-  const pick = $('hairPick'); pick.oninput = () => set(pick.value); pick.onchange = () => { set(pick.value); save(); renderGarage(); }; pick.onclick = e => e.stopPropagation();
-  for (const b of $('gGrid').querySelectorAll('button')) b.onclick = () => { if (b.dataset.id === 'mio') { pick.click(); return; } set(b.dataset.id); save(); const y = $('gGrid').scrollTop; renderGarage(); $('gGrid').scrollTop = y; };
+
+// the workshop: four groups, each with two or three kinds of things, ten tiles a page
+const CAT = { lei: ['cos', 'hair'], lui: ['cosm', 'hairm'], kart: ['kart', 'paint', 'buddy'], extra: ['glider', 'trail', 'hat'] };
+const TIPO = { cos: 'Costumi', hair: 'Capelli', cosm: 'Costumi', hairm: 'Capelli', kart: 'Modelli', paint: 'Vernici', buddy: 'Vagoncino', glider: 'Deltaplani', trail: 'Scie', hat: 'Cappelli' };
+const MIO = { id: 'mio', name: 'Colore a scelta' }, LISTE = { cos: COS, cosm: COSM, kart: KARTS, paint: PAINTS, buddy: BUDDIES, glider: GLIDERS, trail: TRAILS, hat: HATS, hair: [...HAIR, MIO], hairm: [...HAIR, MIO] };
+const HAIR0 = { hair: '#120f1a', hairm: '#ffb92e' }, hex6 = n => '#' + n.toString(16).padStart(6, '0'), chiaro = v => /^#/.test(v);
+let gTab = 'cos', prova = null; export const garageTab = () => gTab; // prova: something not yet unlocked that is only being tried on
+const lista = t => t === 'buddy' && herKid() ? BUDDIES.slice(1) : LISTE[t], mia = (t, it) => !it.cost || P.owned.includes(t + ':' + it.id);
+const scelto = t => t === 'buddy' ? buddyNow() : t === 'hair' || t === 'hairm' ? (v => chiaro(v) ? 'mio' : v)(t === 'hair' ? P.hair : P.hairM) : { cos: P.cos, cosm: P.cosM, kart: P.kart, paint: P.paint, glider: P.glider, trail: P.trail, hat: P.hat || 'nessuno' }[t];
+const NIENTE = '<svg class="no" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.500"/><path d="M6 18 18 6"/></svg>';
+function figura(t, it) { // the photo of the thing, or its colour
+  const f = fotoDi(t, it.id); if (f) return `<i class="fo" style="${f}"></i>`;
+  if (t === 'paint') return `<i class="tinta" style="background:${it.rainbow ? 'conic-gradient(#ff5a5a,#ffa83a,#ffe14a,#5ad66a,#4aa8ff,#9a6aff,#ff5a5a)' : it.own ? 'conic-gradient(#d8231c 0 33%,#fffaf1 0 66%,#ffc23d 0)' : `radial-gradient(circle at 34% 26%,rgba(255,255,255,.9),rgba(255,255,255,0) 44%),${hex6(it.col)}`}"></i>`;
+  if (t === 'trail' && it.cols) return `<i class="scia">${[13, 11, 9, 7, 5, 4].map((d, k) => `<u style="left:${88 - k * 16}%;width:${d}px;height:${d}px;opacity:${1 - k * 0.12};background:${hex6(it.cols[k % it.cols.length])}"></u>`).join('')}</i>`;
+  if (it === MIO) { const v = P[t === 'hair' ? 'hair' : 'hairM']; return `<i class="tinta" style="background:${chiaro(v) ? v : 'conic-gradient(#ff5a5a,#ffe14a,#5ad66a,#4aa8ff,#c86aff,#ff5a5a)'}"></i><input type="color" id="hairPick" aria-label="Scegli il colore dei capelli" value="${chiaro(v) ? v : HAIR0[t]}">`; }
+  if (t === 'hair' || t === 'hairm') return `<i class="tinta" style="background:${it.c ? `linear-gradient(150deg,${it.c[2]},${it.c[1]} 45%,${it.c[0]})` : HAIR0[t]}"></i>`;
+  return NIENTE;
 }
+function vesti(t, id) { // puts it on
+  const no = cosa => ok => { if (!ok) toast(cosa + ' non caricato, riprova', '#c8443a'); };
+  if (t === 'cos') { P.cos = id; applyCostume(); applyHair(); applyBuddy(); pairKart(); } else if (t === 'cosm') { P.cosM = id; applyCostume(); pairKart(); }
+  else if (t === 'kart') { P.kart = id; P.kart0 = ''; applyKart(no('Kart')); } else if (t === 'buddy') { P.buddy = id; applyBuddy(no('Vagoncino')); } else if (t === 'glider') { P.glider = id; applyGlider(no('Deltaplano')); }
+  else if (t === 'paint') { P.paint = id; applyPaint(); } else if (t === 'hat') { P.hat = id; applyHat(); } else if (t === 'hair') { P.hair = id; applyHair(); } else if (t === 'hairm') { P.hairM = id; applyHair(); } else P.trail = id;
+}
+function smetti() { if (!prova) return; const t = prova.tab; prova = null; if (t === 'paint') applyPaint(); if (t === 'hat') applyHat(); } // what was only tried on goes back
+export const garageVia = smetti;
+function tocca(id) {
+  const it = lista(gTab).find(x => x.id === id); if (!it || it === MIO) return; smetti();
+  if (mia(gTab, it)) { vesti(gTab, id); save(); } else { prova = { tab: gTab, id }; const k = gTab === 'paint' ? 'paint' : gTab === 'hat' ? 'hat' : ''; if (k) { const v = P[k]; vesti(gTab, id); P[k] = v; } }
+  renderGarage();
+}
+function sblocca() {
+  if (!prova) return; const { tab, id } = prova, it = lista(tab).find(x => x.id === id); if (P.lvl < it.lvl || P.piume < it.cost) return;
+  P.piume -= it.cost; P.owned.push(tab + ':' + id); P.stats.buys++; checkAch(); prova = null; vesti(tab, id); save(); toast('Sbloccato: ' + it.name + '!'); renderGarage();
+}
+function renderNome() { // the name of what one is looking at, and what it does or costs
+  const id = prova ? prova.id : scelto(gTab), it = lista(gTab).find(x => x.id === id) || lista(gTab)[0], A = gTab === 'glider' && abilita(id);
+  $('gNome').innerHTML = `<b>${it.name}</b>` + (gTab === 'cosm' && PLATE[id] ? `<span>${PLATE[id]}</span>` : '') + (A ? `<div class="ab"><img src="${ICONE[A.oggetto]}" alt=""><p><b>${A.nome}</b>${A.testo}</p></div>` : '') +
+    (gTab === 'cos' && herKid() ? `<button id="gDog" class="tenue">Biscotto nel vagoncino: ${buddyNow() === 'nessuno' ? 'no' : 'sì'}</button>` : '') +
+    (!prova ? '' : P.lvl < it.lvl ? `<em>Si sblocca al livello ${it.lvl}</em>` : P.piume < it.cost ? `<em>Costa ${fmtN(it.cost)} piume, te ne mancano ${fmtN(it.cost - P.piume)}</em>` : `<div><button id="gOk" class="oro">Sblocca ${PIUMA}${fmtN(it.cost)}</button></div>`);
+}
+const foglio = sfoglia($('gGrid'), $('gPag'), () => 10, tocca);
 export function renderGarage() {
-  { const b = document.querySelector('#s4 .tabs button[data-tab="hair"]'); if (b) b.hidden = herKid(); if (herKid() && gTab === 'hair') gTab = 'cos'; } // looks of the couple: only when they drive
-  const items = gTab === 'pilota' ? PILOTS : gTab === 'buddy' ? (herKid() ? BUDDIES.slice(1) : BUDDIES) : gTab === 'glider' ? GLIDERS : gTab === 'kart' ? KARTS : gTab === 'paint' ? PAINTS : gTab === 'hat' ? HATS : gTab === 'cos' ? COS : gTab === 'cosm' ? COSM : TRAILS, sel = gTab === 'pilota' ? P.pilota : gTab === 'buddy' ? buddyNow() : gTab === 'glider' ? P.glider : gTab === 'kart' ? P.kart : gTab === 'paint' ? P.paint : gTab === 'hat' ? P.hat : gTab === 'cos' ? P.cos : gTab === 'cosm' ? P.cosM : P.trail;
-  $('gPiume').textContent = 'Piume ' + fmtN(P.piume) + ' · Livello ' + P.lvl;
-  for (const b of document.querySelectorAll('#s4 .tabs button')) b.classList.toggle('sel', b.dataset.tab === gTab);
-  renderPlate();
-  if (gTab === 'hair' || gTab === 'hairm') { renderHair(); return; }
-  const dog = gTab === 'cos' && herKid() ? `<button data-dog="biscotto" class="tile dogT ${buddyNow() !== 'nessuno' ? 'sel' : ''}" style="background:${tileBg('buddy', 'biscotto')}"><span>Con Biscotto</span><small>${buddyNow() !== 'nessuno' ? 'In uso' : 'Tocca per usare'}</small></button>` +
-    `<button data-dog="nessuno" class="tile dogT ${buddyNow() === 'nessuno' ? 'sel' : ''}" style="background:${tileBg('buddy', 'nessuno')}"><span>Senza Biscotto</span><small>${buddyNow() === 'nessuno' ? 'In uso' : 'Tocca per usare'}</small></button>` : '';
-  $('gGrid').innerHTML = dog + items.map(it => { const own = P.owned.includes(gTab + ':' + it.id) || it.cost === 0, lock = P.lvl < it.lvl;
-    // no emoji: the name over a themed pattern; paints show the glossy colour itself
-    const hex = gTab === 'paint' && !it.rainbow && !it.own ? '#' + it.col.toString(16).padStart(6, '0') : '', dark = hex && C3(hex).getHSL({}).l < 0.42;
-    const bg = gTab === 'paint' && !it.own ? (it.rainbow ? 'linear-gradient(135deg,#ff5a5a,#ffa83a,#ffe14a,#5ad66a,#4aa8ff,#9a6aff)' : `radial-gradient(120% 80% at 30% 10%, rgba(255,255,255,.75), rgba(255,255,255,0) 45%), linear-gradient(160deg, ${hex}, ${hex})`) : tileBg(gTab, it.id);
-    return `<button data-id="${it.id}" class="tile ${it.id === sel ? 'sel' : ''} ${!own ? 'lock' : ''} ${dark ? 'dark' : ''}" style="background:${bg}"><span>${it.name}</span><small>${own ? (it.id === sel ? 'In uso' : 'Tocca per usare') : lock ? 'Livello ' + it.lvl : it.cost + ' piume'}</small></button>`; }).join('');
-  for (const b of $('gGrid').querySelectorAll('button[data-dog]')) b.onclick = () => { P.buddy = b.dataset.dog; applyBuddy(); save(); renderGarage(); garageHook && garageHook('buddy'); };
-  for (const b of $('gGrid').querySelectorAll('button[data-id]')) b.onclick = () => {
-    const it = items.find(x => x.id === b.dataset.id), tag = gTab + ':' + it.id, own = P.owned.includes(tag) || it.cost === 0;
-    if (!own) { if (P.lvl < it.lvl) { toast('Si sblocca al livello ' + it.lvl, '#c8443a'); return; } if (P.piume < it.cost) { toast('Servono ancora ' + (it.cost - P.piume) + ' 🪶', '#c8443a'); return; }
-      P.piume -= it.cost; P.owned.push(tag); P.stats.buys++; checkAch(); toast('Sbloccato: ' + it.name + '!'); }
-    if (gTab === 'pilota') { P.pilota = it.id; applyPilot(); } else if (gTab === 'buddy') { P.buddy = it.id; applyBuddy(ok => { if (!ok) toast('Vagoncino non caricato, riprova', '#c8443a'); }); } else if (gTab === 'glider') { P.glider = it.id; applyGlider(ok => { if (!ok) toast('Deltaplano non caricato, riprova', '#c8443a'); }); } else if (gTab === 'kart') { P.kart = it.id; P.kart0 = ''; applyKart(ok => { if (!ok) toast('Kart non caricato, riprova', '#c8443a'); }); } else if (gTab === 'paint') { P.paint = it.id; applyPaint(); } else if (gTab === 'hat') { P.hat = it.id; applyHat(); } else if (gTab === 'cos') { P.cos = it.id; applyCostume(); applyHair(); applyBuddy(); pairKart(); } else if (gTab === 'cosm') { P.cosM = it.id; applyCostume(); pairKart(); } else P.trail = it.id;
-    save(); renderGarage(); garageHook && garageHook(gTab);
-  };
+  if (herKid() && gTab === 'hair') gTab = 'cos'; // Mirtilla keeps her own hair
+  const cat = Object.keys(CAT).find(k => CAT[k].includes(gTab)), L = lista(gTab), sel = scelto(gTab);
+  for (const b of $('gCat').children) b.classList.toggle('sel', b.dataset.cat === cat);
+  $('gSub').innerHTML = CAT[cat].filter(t => t !== 'hair' || !herKid()).map(t => `<button data-tab="${t}" class="${t === gTab ? 'sel' : ''}">${TIPO[t]}</button>`).join('');
+  foglio.mostra(L.map(it => { const m = mia(gTab, it), v = prova && prova.id === it.id; return `<button data-id="${it.id}" class="tes ${it.id === sel ? 'sel' : ''} ${v ? 'vista' : ''}" aria-label="${it.name}" aria-pressed="${it.id === sel}">${figura(gTab, it)}${m ? '' : `<small>${P.lvl < it.lvl ? 'Livello ' + it.lvl : PIUMA + it.cost}</small>`}</button>`; }), L.findIndex(it => it.id === (prova ? prova.id : sel)));
+  renderNome(); renderProfile();
 }
-let garageHook = null; export const onGarage = f => { garageHook = f; };
+const vaiTab = t => { smetti(); gTab = t; renderGarage(); };
+$('gCat').onclick = e => { const b = e.target.closest('button'); if (b) vaiTab(CAT[b.dataset.cat][0]); };
+$('gSub').onclick = e => { const b = e.target.closest('button'); if (b) vaiTab(b.dataset.tab); };
+$('gNome').onclick = e => { if (e.target.closest('#gOk')) sblocca(); else if (e.target.closest('#gDog')) { P.buddy = buddyNow() === 'nessuno' ? 'biscotto' : 'nessuno'; applyBuddy(); save(); renderGarage(); } };
+$('gGrid').addEventListener('input', e => { if (e.target.id !== 'hairPick') return; P[gTab === 'hair' ? 'hair' : 'hairM'] = e.target.value; applyHair(); });
+$('gGrid').addEventListener('change', e => { if (e.target.id === 'hairPick') { save(); renderGarage(); } });
+
+const medagliere = sfoglia($('achL'), $('achP'), () => innerWidth > innerHeight && innerHeight < 480 ? 4 : Math.max(6, 2 * Math.floor((innerHeight - 330) / 94)), null);
 export function renderAch() {
-  $('achL').innerHTML = ACH.map(a => `<div class="${P.ach[a.id] ? '' : 'no'}"><i>${a.icon}</i><span><b>${a.name}</b>${a.txt}</span><em>${P.ach[a.id] ? '✓' : '+' + a.r + '🪶'}</em></div>`).join('');
+  $('achN').textContent = ACH.filter(a => P.ach[a.id]).length + ' raggiunti su ' + ACH.length;
+  medagliere.mostra([...ACH].sort((a, b) => !!P.ach[a.id] - !!P.ach[b.id]).map(a => `<div class="${P.ach[a.id] ? 'si' : ''}">${MEDAGLIA}<b>${a.name}</b><span>${a.txt}</span><em>${P.ach[a.id] ? 'Fatto' : PIUMA + a.r}</em></div>`));
 }
-export function renderDaily() {
-  const d = dailyInfo(), names = ROUTE_NAME;
-  $('dailyCard').innerHTML = `<h3>${d.mod.name}</h3><p>${d.mod.txt}.</p><p>Percorso di oggi: <b>${names[routeKey(d.sec, d.track)]}</b></p><p>Obiettivo: <b>${fmtN(d.target)} punti</b></p>` +
-    (d.done ? `<p>✅ Completata oggi! Torna domani per allungare la serie 🔥</p>` : d.best ? `<p>Il tuo migliore oggi: ${fmtN(d.best)} punti</p>` : '') +
-    `<p>Premio: <b>${120 + 20 * Math.min(P.streak + 1, 7)} 🪶</b> e serie di giorni: <b>🔥 ${P.streak}</b></p>`;
-}
-for (const b of document.querySelectorAll('#s4 .tabs button')) b.onclick = () => { gTab = b.dataset.tab; renderGarage(); };
 
 // ---------- results ----------
-// end of race, in the style of kart racers on phones: big position, stars, the score counting up and the record; everything
-// else (score breakdown, challenges, levels, achievements) waits in "Dettagli della gara"
+// end of race: place, stars, the score counting up, the feathers and the record; everything else (where the points came from,
+// challenges, levels, goals) waits in "Dettagli"
 let xpFill = 0;
 export function fillXp() { const i = $('rXpI'); if (i) { i.style.width = '0%'; requestAnimationFrame(() => requestAnimationFrame(() => { i.style.width = xpFill + '%'; })); } }
 export function renderResults(R) {
@@ -527,11 +464,9 @@ export function renderResults(R) {
   rows.push(['Combo massima', R.run.maxCombo]);
   const need = xpNeed(R.lvl0), gain = R.gain + R.ach.reduce((a, x) => a + x.r, 0), lvl = R.ups.length ? R.ups[R.ups.length - 1].lvl : 0, doneM = R.miss.filter(m => m.done).length;
   xpFill = R.ups.length ? 100 : Math.min(100, 100 * (R.xp0 + R.total) / need);
-  el.innerHTML = `<div id="rScore"><span id="rScoreN">0</span><small>punti</small></div>
-    <div id="rRec" class="${R.newBest ? 'new' : ''}">${R.newBest ? 'Nuovo record!' : 'Record ' + fmtN(R.bestPrev)}</div>
-    <div class="rPills"><span>+${fmtN(gain)} piume</span>${lvl ? `<span class="up">Livello ${lvl}!</span>` : ''}${R.daily && R.daily.got && R.daily.first ? '<span class="up">Sfida del giorno fatta</span>' : ''}</div>`;
-  $('rMoreB').textContent = 'Dettagli della gara' + (doneM || R.ach.length || R.ups.length ? ' · novità ' + (doneM + R.ach.length + R.ups.length) : '');
-  dt.innerHTML = `<div class="rRows">${rows.map(([a, b]) => `<span>${a}</span><b>${fmtN(b)}</b>`).join('')}<span><b>Totale</b></span><b>${fmtN(R.total)}</b></div>
+  el.innerHTML = `<div id="rScore"><span id="rScoreN">0</span><small>punti</small></div><span id="rPiu">+${fmtN(gain)}${PIUMA}</span>${lvl ? `<span id="rLiv">Livello ${lvl}!</span>` : ''}<span id="rRec" class="${R.newBest ? 'new' : ''}">${R.newBest ? 'Nuovo record!' : 'Record ' + fmtN(R.bestPrev)}</span>`;
+  const novita = doneM + R.ach.length + R.ups.length; $('rMoreB').innerHTML = 'Dettagli' + (novita ? `<i>${novita}</i>` : '');
+  dt.innerHTML = `<div class="rRows">${rows.map(([a, b]) => `<span>${a}</span><b>${fmtN(b)}</b>`).join('')}<span class="tot">Totale</span><b class="tot">${fmtN(R.total)}</b></div>
     ${R.daily ? `<div class="rLine">${R.daily.got ? (R.daily.first ? 'Sfida del giorno completata · serie ' + R.daily.streak : 'Sfida del giorno già completata') : 'Sfida del giorno: servono ' + fmtN(R.daily.target) + ' punti'}</div>` : ''}
     <h3>Sfide</h3><div class="rMiss">${R.miss.map(m => `<div class="in ${m.done ? 'ok' : ''}">${m.done ? m.txt + ' <b>+' + m.r + '</b><small>Nuova sfida: ' + m.next + '</small>' : m.txt + (m.n > 1 ? ' (' + m.have + '/' + m.n + ')' : '')}</div>`).join('')}</div>
     <div class="rXp">Livello ${R.lvl0}<div class="bar"><i id="rXpI"></i></div></div>
@@ -540,6 +475,6 @@ export function renderResults(R) {
     <div class="rGain">+${fmtN(gain)} piume · totale ${fmtN(P.piume)}</div>`;
   $('rMore').classList.add('hide');
   const t0 = performance.now(), D = 1400;
-  const step = now => { const k = Math.min(1, (now - t0) / D); $('rScoreN').textContent = fmtN(R.total * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(step); else $('rRec').classList.add('in'); }; requestAnimationFrame(step);
+  const step = now => { const k = Math.min(1, (now - t0) / D); $('rScoreN').textContent = fmtN(R.total * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(step); }; requestAnimationFrame(step);
 }
 applyPaint(); applyHat(); applyCostume(); applyHair(); applyKart();

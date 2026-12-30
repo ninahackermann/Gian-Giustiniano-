@@ -37,7 +37,6 @@ canvas{display:block}
 #hud.racing #stats{position:fixed;left:14px;bottom:calc(16px + env(safe-area-inset-bottom));right:auto;top:auto;text-align:left}#hud.racing #spd{font-size:19px;opacity:.9}#hud.racing #spd span{font-size:11px}
 #hud.racing #tools{top:calc(12px + env(safe-area-inset-top))}#hud.racing #time{margin-top:2px;font-size:18px}
 #hud.racing #slots{top:calc(52px + env(safe-area-inset-top));background:none;padding:0}
-#pauseO .due{display:flex;gap:10px;justify-content:center}#pauseO .due button{flex:1}
 #hud.racing #slots.empty{display:none}
 #hud.racing #slots:not(.rolling){transition:left .5s,top .5s,transform .5s}#hud.racing.scena #slots:not(.rolling){left:calc(100% - 12px);top:calc(100% - 80px - env(safe-area-inset-bottom));transform:translateX(-100%) scale(.8);transform-origin:100% 100%;pointer-events:none}
 #mmap{position:absolute;right:calc(8px + env(safe-area-inset-right));top:50%;transform:translateY(-50%);width:112px;height:150px;display:none;pointer-events:none;filter:drop-shadow(0 2px 4px rgba(0,0,0,.25))}#hud.racing #mmap{display:block}#hud.racing #mmap.off{display:none}
@@ -72,17 +71,6 @@ canvas{display:block}
 #slots.frenzy{animation:rainbow 0.6s linear infinite}
 #slots.frenzy #frzBar{display:block}
 @keyframes rainbow{0%{background:rgba(255,77,109,.55)}33%{background:rgba(94,224,122,.55)}66%{background:rgba(77,184,255,.55)}100%{background:rgba(255,77,109,.55)}}
-#dist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-width:420px;margin:0 auto 16px}
-#dist button{min-height:58px;border-radius:16px;background:#fff4de;color:#4a2b1a;border:2px solid #ebd3a6;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;padding:6px}
-#dist button small{font-size:12px;font-weight:700;opacity:.75}#dist button[data-track=roma]{background:linear-gradient(90deg,#fff3dc,#ffe2c2);border-color:#d9895a}#dist button[data-track=roma].sel{background:#ffc93c}
-#dist button[data-mode=volo]{grid-column:1/-1;background:linear-gradient(90deg,#e3f7f3,#c4ede6);border-color:#5cc8b8}
-#dist button.sel{background:#ffc93c;border-color:#e8553f;color:#3b1f4f}
-#result{position:fixed;inset:0;display:grid;place-items:center;background:rgba(6,40,60,.45);z-index:6;transition:opacity .5s}
-#result.hide{opacity:0;pointer-events:none}
-#rCard{transition:transform .6s cubic-bezier(.2,1.35,.4,1)}#result.hide #rCard{transform:scale(.86) translateY(24px)}
-#rCard{background:#fff7ea;color:#4a2b1a;border-radius:24px;padding:24px 28px;text-align:center;min-width:min(86vw,320px);box-shadow:0 20px 60px rgba(0,0,0,.35)}
-#rCard h2{margin:0 0 6px;font:900 26px Nunito,sans-serif;color:#e8553f}
-#rStars{font-size:40px;color:#ffb400;letter-spacing:3px}
 #rTime{font-variant-numeric:tabular-nums}
 #pos{display:none;align-items:baseline;gap:4px;margin-top:6px;font:900 28px Nunito,sans-serif;color:#fff;text-shadow:0 3px 0 #b8432f,0 4px 10px rgba(0,0,0,.4)}#pos small{font-size:14px}#posTip{font-size:12px;font-weight:800;text-shadow:0 1px 4px rgba(0,0,0,.6);margin-left:6px}#hud.racing #pos{display:flex}
 #speedFx{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .25s;background:repeating-conic-gradient(from 0deg at 50% 55%,rgba(255,255,255,.55) 0 .6deg,transparent .6deg 7deg);-webkit-mask:radial-gradient(ellipse at 50% 55%,transparent 38%,#000 75%);mask:radial-gradient(ellipse at 50% 55%,transparent 38%,#000 75%)}
@@ -91,12 +79,6 @@ canvas{display:block}
 #verdict i{font-style:normal;color:#5b6270;text-shadow:0 5px 0 #2d3138,0 10px 30px rgba(0,0,0,.4);opacity:.65}
 #verdict.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
 #verdict i{display:inline-block;transition:color .15s,opacity .15s}#verdict i.si{color:#ffc93c;opacity:1;text-shadow:0 5px 0 #b86a00,0 10px 30px rgba(0,0,0,.4);animation:accesa .5s cubic-bezier(.2,1.8,.4,1)}@keyframes accesa{0%{transform:scale(2.1) rotate(-24deg)}100%{transform:none}}
-#rCard p{margin:4px 0;font-weight:700}
-#rBtns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:14px}
-#again{background:#e8553f;color:#fff;font-size:18px;padding:0 26px;min-height:52px}
-#home{background:#fff4de;color:#4a2b1a;font-size:16px;padding:0 20px;min-height:52px;box-shadow:inset 0 0 0 2px #ebd3a6}
-#sndHome .x{display:none}#sndHome.off .x{display:inline}#sndHome.off .w{display:none}#sndHome svg{display:block;margin:auto}
-#sndHome{border:3px solid #3b1f4f!important;position:absolute;top:calc(12px + env(safe-area-inset-top));right:12px;z-index:3;width:48px;height:48px;border-radius:50%;background:rgba(255,247,234,.9);font-size:22px;padding:0;min-height:0;box-shadow:0 3px 10px rgba(0,0,0,.2)}
 button{font:800 14px Nunito,sans-serif;color:#3b1f4f;background:rgba(255,247,234,.94);border:0;border-radius:22px;min-height:44px;padding:0 16px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.18)}
 button:focus-visible{outline:3px solid #ffc93c;outline-offset:2px}
 #countWrap{position:absolute;inset:0;display:none;place-items:center;pointer-events:none}
@@ -127,160 +109,205 @@ body.film #count{font-family:Georgia,'Times New Roman',serif;font-size:min(27vw,
 #countTip{position:absolute;bottom:22%;left:0;right:0;text-align:center;font:900 17px Nunito,sans-serif;text-shadow:0 2px 6px rgba(0,0,0,.6);padding:0 20px}
 #hint{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);font-size:13px;font-weight:800;opacity:.9;text-shadow:0 1px 6px rgba(0,0,0,.6);white-space:nowrap}
 @media (hover:none){#hint{display:none}}
-#start{position:fixed;inset:0;display:grid;place-items:center;background:#1689cf;z-index:5;transition:opacity .8s}
-#homeBg{position:fixed;inset:0;width:100%;height:100%;display:block}
-#start.hide{opacity:0;pointer-events:none}
-#start{overflow-y:auto}
 @media (max-width:700px){#hud.racing #brand{display:none}#prog{width:44vw}}
-#card{position:relative;text-align:center;padding:24px;max-width:600px;width:100%}
-#start:not([data-screen=settings]) #s7,#start:not([data-screen=title]) #s1,#start:not([data-screen=modes]) #s2,#start:not([data-screen=drive]) #s3{display:none}
-#s1{animation:fadeUp .6s ease-out both}#s7{animation:fadeUp .45s ease-out both}#s7 h2{font:900 26px Nunito,sans-serif;margin:0 0 6px;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.35)}
-.setH{margin:14px 0 8px;font:italic 900 14px Nunito,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#fff;text-shadow:0 2px 0 rgba(59,31,79,.6)}
-.setRow{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-bottom:6px}
-.setRow button{position:relative;isolation:isolate;background:none!important;border:0!important;box-shadow:none!important;color:#3b1f4f!important;font:italic 900 15px/1 Nunito,sans-serif!important;letter-spacing:.06em;text-transform:uppercase;min-height:50px;padding:0 18px}
-.setRow button::before{content:'';position:absolute;inset:0;z-index:-1;border:3px solid #3b1f4f;border-radius:14px;transform:skewX(-11deg);background:#fff4de;box-shadow:0 5px 0 #3b1f4f}
-.setRow button.sel::before{background:linear-gradient(180deg,#ffe890,#ffb43c)}
-#bSet{--bg:linear-gradient(180deg,#ffffff 0%,#e4ddf2 45%,#b8a8dc 100%);animation-delay:-1.2s!important}#s2,#s3{animation:fadeUp .45s ease-out both}
-#s3 h2{font:900 26px Nunito,sans-serif;margin:0 0 4px;text-shadow:0 2px 8px rgba(0,0,0,.35)}#s3 .sub{margin:0 auto 14px;font-size:15px}
-/* route and drive choice: slanted plates like the home menu, only the names */
-#dist button,#drive button{position:relative;isolation:isolate;background:none!important;border:0!important;box-shadow:none!important;color:#3b1f4f!important;font:italic 900 17px/1 Nunito,sans-serif!important;letter-spacing:.06em;text-transform:uppercase;min-height:60px;padding:6px 18px;justify-content:center;text-align:center;animation:mbob 3.4s ease-in-out infinite}
-#dist button:nth-child(2),#drive button:nth-child(2){animation-delay:-.8s}#dist button:nth-child(3){animation-delay:-1.6s}#dist button:nth-child(4){animation-delay:-2.4s}
-#dist button::before,#drive button::before{content:'';position:absolute;inset:0;z-index:-1;border:3px solid #3b1f4f;border-radius:16px;transform:skewX(-11deg);background:var(--bg,#fff4de);box-shadow:0 6px 0 #3b1f4f,0 12px 20px rgba(30,12,50,.28),inset 0 -6px 0 rgba(0,0,0,.12),inset 0 5px 0 rgba(255,255,255,.6)}
-#dist button{--bg:linear-gradient(180deg,#fff7e6,#ffe0a8)}#dist button[data-mode=volo]{--bg:linear-gradient(180deg,#e6fbf6,#9fe3d6)}#dist button[data-track=roma]{--bg:linear-gradient(180deg,#ffe9cf,#f7b27a)}#dist button[data-track=citta]{--bg:linear-gradient(180deg,#e4d6ff,#a98be0)}#dist button[data-track=deserto]{--bg:linear-gradient(180deg,#ffdcc2,#ee9a68)}#dist button[data-track=giro]{grid-column:1/-1;--bg:linear-gradient(90deg,#a98be0,#ee9a68 22%,#d9705a 40%,#cfe2f6 60%,#93bcc9 78%,#6fd6cf)}#dist button[data-track=faro]{--bg:linear-gradient(180deg,#e8f3f6,#93bcc9)}#dist button[data-track=isola]{--bg:linear-gradient(180deg,#d8fff6,#6fd6cf)}#dist button[data-track=neve]{--bg:linear-gradient(180deg,#ffffff,#bcd6f2)}#dist button[data-track=vulcano]{--bg:linear-gradient(180deg,#ffb39a,#c8503a)}
-#drive button[data-drive=auto]{--bg:linear-gradient(180deg,#e9f6ff,#9fd0ff)}#drive button[data-drive=manual]{--bg:linear-gradient(180deg,#fff0e6,#ffb48a)}
-#dist button.sel::before{background:linear-gradient(180deg,#ffe890,#ffb43c);border-color:#e8553f;box-shadow:0 6px 0 #e8553f,0 0 0 4px rgba(255,255,255,.55),inset 0 5px 0 rgba(255,255,255,.6)}
-#dist button small{font:900 12px Nunito,sans-serif;letter-spacing:.12em;color:#c8443a;opacity:1;margin-top:4px;text-transform:none}
-#cc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-width:420px;margin:0 auto 18px}#cc button{position:relative;isolation:isolate;background:none;border:0;box-shadow:none;color:#3b1f4f;font:italic 900 19px/1 Nunito,sans-serif;letter-spacing:.04em;min-height:52px;padding:6px 8px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer}#cc button::before{content:'';position:absolute;inset:0;z-index:-1;border:3px solid #3b1f4f;border-radius:14px;transform:skewX(-11deg);background:linear-gradient(180deg,#fff7e6,#ffe0a8);box-shadow:0 5px 0 #3b1f4f}#cc button.sel::before{background:linear-gradient(180deg,#ffe890,#ffb43c);border-color:#e8553f;box-shadow:0 5px 0 #e8553f,0 0 0 4px rgba(255,255,255,.55)}#cc button small{font:900 12px Nunito,sans-serif;letter-spacing:.04em;margin-top:4px}
-#dist{gap:14px 12px!important}#drive{gap:18px!important;max-width:300px!important}
-#routeInfo,#how,#how2,#keys{display:none!important}#driveLbl{display:none}
-#drive{display:grid;gap:12px;max-width:440px;margin:0 auto 14px}
-#drive button{border-radius:20px;background:#fff4de;color:#4a2b1a;border:2px solid #ebd3a6;padding:14px 16px;text-align:left;display:flex;gap:14px;align-items:center;font:900 20px Nunito,sans-serif}
-#drive button i{font-style:normal;font-size:38px}#drive button small{display:block;font-size:13px;font-weight:700;opacity:.8;margin-top:2px}
-#drive button:active{transform:scale(.98)}#manTip{position:fixed;left:50%;top:44%;transform:translate(-50%,-50%);font:900 26px Nunito,sans-serif;color:#fff;text-shadow:0 3px 10px rgba(0,0,0,.6);background:rgba(224,53,43,.85);padding:12px 22px;border-radius:20px;display:none;z-index:5;pointer-events:none;text-align:center}
-@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-#card .tag{font-size:18px;margin:8px auto 4px}#card .tag2{font-size:14px;opacity:.85;margin:0 auto 22px}
-#toModes{font-size:20px;min-height:62px;padding:0 30px;border-radius:32px;background:linear-gradient(180deg,#ffd35a,#ff9f43);color:#4a2b1a;box-shadow:0 6px 0 #c8743a,0 12px 30px rgba(0,0,0,.25);animation:breathe 2.2s ease-in-out infinite}
-@keyframes breathe{50%{transform:scale(1.05)}}
-#toModes:active{transform:translateY(4px);box-shadow:0 2px 0 #c8743a}
-#s2 h2{font:900 26px Nunito,sans-serif;margin:0 0 4px;text-shadow:0 2px 8px rgba(0,0,0,.35)}
-#s2 .sub{margin:0 auto 14px;font-size:15px}
-.glass{background:rgba(255,244,222,.16);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.35);border-radius:24px;padding:18px 16px}
-#back{background:rgba(255,247,234,.9);margin-right:8px}
-#how,#how2{font-size:14px;font-weight:700;line-height:1.5;margin:14px auto 0;max-width:34em;text-shadow:0 1px 6px rgba(0,0,0,.45)}
-#card h1{font-family:Pacifico,cursive;font-weight:400;font-size:clamp(44px,9vw,84px);margin:0;line-height:1.05;text-shadow:0 4px 0 #e8553f,0 10px 30px rgba(0,0,0,.25)}
-/* kart-game logo: chunky italic letters, golden gradient, thick outline, 3D red edge and a chequered ribbon */
-#card h1#logo{font:900 clamp(46px,11vw,92px)/0.9 Nunito,'Arial Black',sans-serif;text-shadow:none;display:flex;flex-direction:column;align-items:center;width:fit-content;transform:rotate(-3deg);margin:2px auto 6px;position:relative;animation:lgPop .7s cubic-bezier(.2,1.6,.4,1) both}
-#logo span{display:block;letter-spacing:.02em;background:linear-gradient(180deg,#fff4de 0%,#ffc93c 38%,#ff9f43 70%,#f2734f 100%);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-stroke:3px #3b1f4f;paint-order:stroke fill;filter:drop-shadow(0 5px 0 #c8443a) drop-shadow(0 8px 0 #6e2430) drop-shadow(0 14px 18px rgba(0,0,0,.35))}
-#logo .lg2{font-size:1.28em;margin-top:-.04em;background:linear-gradient(180deg,#ffffff 0%,#c4f1ea 35%,#2ec4b6 70%,#148f8a 100%);-webkit-background-clip:text;background-clip:text}
-#logo .lgFlag{display:block;width:100%;height:.26em;margin-top:.12em;border:3px solid #3b1f4f;border-radius:7px;background:repeating-conic-gradient(#111 0 25%,#fff 0 50%) 0 0/.26em .26em;box-shadow:0 5px 0 #c8443a,0 8px 0 #6e2430}
-@keyframes lgPop{0%{transform:rotate(-3deg) scale(.4);opacity:0}100%{transform:rotate(-3deg) scale(1);opacity:1}}
-#card p{font-size:17px;font-weight:700;margin:14px auto 22px;max-width:30em;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.3)}
-#go,#goDaily{font-size:20px;padding:0 34px;min-height:56px;background:#e8553f;color:#fff;border-radius:30px}
-#keys{margin-top:12px;font-size:13px;font-weight:800;color:#fff;line-height:1.8;text-shadow:0 1px 6px rgba(0,0,0,.5)}
-@media (hover:none){#keys{display:none}}
-#keys b{background:#fff4de;color:#4a2b1a;text-shadow:none;border-radius:6px;padding:1px 7px;border:1px solid #ebd3a6}
-#plate{display:flex;width:fit-content;margin-left:auto;margin-right:auto;align-items:stretch;border:2px solid #222;border-radius:6px;background:#fff;color:#111;font:800 26px 'Arial Black',Nunito,sans-serif;letter-spacing:.12em;overflow:hidden;margin-bottom:10px}
-#plate i{background:#3b1f4f;width:22px}
-#plate b{padding:2px 12px}
+#manTip{position:fixed;left:50%;top:44%;transform:translate(-50%,-50%);font:900 26px Nunito,sans-serif;color:#fff;text-shadow:0 3px 10px rgba(0,0,0,.6);background:rgba(224,53,43,.85);padding:12px 22px;border-radius:20px;display:none;z-index:5;pointer-events:none;text-align:center}
 #err{display:none;position:fixed;inset:auto 12px 12px 12px;background:#c8443a;padding:12px;border-radius:10px;z-index:9}
 #posN.pop{animation:posPop .45s ease-out}@keyframes posPop{0%{transform:scale(1.6)}100%{transform:scale(1)}}
-#pauseO{position:fixed;inset:0;display:none;place-items:center;background:rgba(6,30,50,.55);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);z-index:7}
-#pauseO.show{display:grid}#pauseO>div{background:#fff7ea;border-radius:24px;padding:20px 26px;display:grid;gap:10px;min-width:220px;text-align:center}
-@media(max-width:430px){.setRow{gap:7px;flex-wrap:nowrap}.setRow button{padding:0 12px;font-size:13px!important}#pauseO>div{max-width:calc(100vw - 70px);padding:18px 18px}}
-#pauseO .setH{color:#3b1f4f;text-shadow:none;margin:6px 0 -2px}#pauseO .setRow{margin:0 0 4px}
-@media(max-height:430px){#pauseO>div{gap:7px;padding:12px 24px;grid-template-columns:repeat(3,auto)}#pauseO h2,#pauseO .setH,#pauseO .setRow,#pauseO .due{grid-column:1/-1}#s7 h2{margin:0 0 2px}#s7 .setH{margin:6px 0 4px}#s7 .setRow{margin-bottom:2px}#s7 .setRow button{min-height:40px}#s7 .toTitle{margin-top:8px}}
-#pauseO h2{margin:0 0 4px;font:900 28px Nunito,sans-serif;color:#e8553f}#pauseO button{font-size:17px;min-height:50px}
 #tools{pointer-events:auto}#tools button{background:rgba(24,16,40,.42);border:1.5px solid rgba(255,255,255,.55);box-shadow:none;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}#tools svg{width:24px;height:24px;display:block;margin:auto;fill:none;stroke:#fff;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}#tools .off,#tools .mute .on{display:none}#tools .mute .off{display:inline}
-#s2 h2,#s3 h2,#start .sub,#card p,#card .tag,#card .tag2,#how,#how2{text-shadow:0 2px 0 rgba(59,31,79,.5),0 2px 12px rgba(59,31,79,.55)!important}
 #bFly{position:absolute;right:14px;bottom:calc(112px + env(safe-area-inset-bottom));min-width:124px;min-height:58px;border-radius:30px;border:2px solid rgba(150,200,255,.8);background:rgba(52,104,180,.62);color:#fff;font:800 17px Nunito,sans-serif;letter-spacing:.1em;text-shadow:0 1px 3px rgba(0,0,0,.35);box-shadow:none;overflow:hidden;pointer-events:auto;touch-action:none;display:none}
 #bFly.show{display:block}#bFly.on{background:rgba(222,140,84,.66);border-color:rgba(255,206,160,.85)}#bFly i{position:absolute;left:0;bottom:0;height:5px;width:100%;background:#fff;opacity:.85;transform-origin:0 50%}#bFly span{position:relative}
-@media(max-height:760px){#dist{gap:11px 12px!important;margin-bottom:12px}#dist button{min-height:48px!important}}
 
+/* ---------- the menus: the game itself behind, one dark glass, one gold, everything straight ---------- */
+#start,#pauseO,#result{--ink:#2b1a3d;--oro:#ffc23d;--panna:#fffaf1;--vetro:rgba(29,17,48,.62);--riga:rgba(255,250,241,.17);--velo:rgba(255,250,241,.12);color:var(--panna);font:700 14px/1.35 Nunito,sans-serif}
+#start{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;overflow:hidden;transition:opacity .5s}
+#start.hide{opacity:0;pointer-events:none}#start:not(.hide)~#hud{visibility:hidden}
+#start::before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(rgba(24,13,44,.52),rgba(24,13,44,0) 27%,rgba(24,13,44,0) 64%,rgba(24,13,44,.42))}
+#start:not(.pronto){background:linear-gradient(#3f7fcf,#8fcdf0 58%,#ffe3b8)}
+#start svg{width:22px;height:22px;display:block;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#start button,#pauseO button,#result button{font:800 15px/1.15 Nunito,sans-serif;color:inherit;background:none;border:0;border-radius:14px;box-shadow:none;min-height:44px;padding:0 14px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:background .18s,color .18s,transform .12s,box-shadow .18s}
+#start button:active,#pauseO button:active,#result button:active{transform:scale(.97)}#start button:focus-visible,#pauseO button:focus-visible,#result button:focus-visible{outline:3px solid var(--oro);outline-offset:2px}
+#start .oro,#pauseO .oro,#result .oro{background:var(--oro);color:var(--ink);font-size:20px;font-weight:900;min-height:58px;border-radius:18px;width:100%}#start .oro:disabled{opacity:.72}
+#start .tenue{background:var(--velo)}
+#start .tondo{width:44px;height:44px;padding:0;border-radius:50%;background:var(--vetro);display:grid;place-items:center;flex:none}
+#sndHome .x{display:none}#sndHome.off .x{display:inline}#sndHome.off .w{display:none}
+#mTop{display:flex;align-items:center;gap:11px;flex:none;box-sizing:border-box;padding:calc(10px + env(safe-area-inset-top)) 14px 8px}
+#mTit{flex:1;min-width:0;margin:0;font:900 22px/1.1 Nunito,sans-serif;text-shadow:0 1px 12px rgba(24,13,44,.55)}
+#start[data-screen=garage] #mTit::before{content:'Officina'}#start[data-screen=modes] #mTit::before{content:'Percorso'}#start[data-screen=ach] #mTit::before{content:'Traguardi'}#start[data-screen=settings] #mTit::before{content:'Impostazioni'}#start[data-screen=help] #mTit::before{content:'Come si gioca'}
+#start[data-screen=title] #mBack,#start:not([data-screen=title]) #sndHome{display:none}#start[data-screen=title] #profBar{order:-1}
+#start[data-screen=settings] #profBar,#start[data-screen=help] #profBar{display:none}
+#profBar{display:flex;align-items:center;gap:12px;height:44px;box-sizing:border-box;padding:0 15px;border-radius:22px;background:var(--vetro);font:800 13.5px/1 Nunito,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+#profBar i{display:block;height:3px;margin-top:5px;border-radius:2px;background:rgba(255,250,241,.24);overflow:hidden}#profBar u{display:block;height:100%;border-radius:2px;background:var(--oro)}
+#profBar b{display:inline-flex;align-items:center;gap:5px;font-weight:900}.piu{color:var(--oro)}#start .piu{width:16px;height:16px;stroke-width:2.200}
+#card{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}
+#card>section{display:none;flex:1;min-height:0;flex-direction:column;justify-content:flex-end}
+#start[data-screen=title] #s1,#start[data-screen=garage] #s4,#start[data-screen=modes] #s2,#start[data-screen=ach] #s5,#start[data-screen=settings] #s7,#start[data-screen=help] #s8{display:flex;animation:fadeUp .35s ease-out backwards}
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+/* home */
+#s1{padding:0 16px calc(18px + env(safe-area-inset-bottom))}
+#logo{margin:8px 0 auto;text-align:center;font:900 clamp(60px,20vw,96px)/.84 Nunito,'Arial Black',sans-serif;letter-spacing:-.02em;text-shadow:0 2px 0 rgba(43,26,61,.28),0 10px 36px rgba(24,13,44,.5)}
+#logo b,#logo span{display:block;font-weight:900}#logo span{margin:.62em -.34em 0 0;font-size:.25em;line-height:1;letter-spacing:.34em;text-transform:uppercase;color:var(--oro);text-shadow:0 1px 10px rgba(24,13,44,.7)}
+#homeBtns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;width:100%;max-width:430px;margin:0 auto}
+#toModes{grid-column:1/-1}#start #homeBtns button:not(#toModes){display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:68px;padding:0 4px;border-radius:18px;background:var(--vetro);font-size:13.5px;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+/* panels, choices in a row, pages of tiles */
+.pan{position:relative;flex:none;box-sizing:border-box;display:flex;flex-direction:column;gap:11px;padding:13px 14px calc(14px + env(safe-area-inset-bottom));border-radius:24px 24px 0 0;background:var(--vetro);box-shadow:0 -1px 0 var(--riga);-webkit-backdrop-filter:blur(18px) saturate(1.2);backdrop-filter:blur(18px) saturate(1.2)}
+.seg{display:flex;gap:2px;padding:3px;border-radius:15px;background:var(--velo)}
+#start .seg button,#pauseO .seg button{flex:1 1 auto;min-width:0;min-height:38px;padding:0 7px;border-radius:12px;font-size:14px;white-space:nowrap;color:rgba(255,250,241,.82)}
+#start .seg button.sel,#pauseO .seg button.sel{background:var(--panna);color:var(--ink)}
+.sotto{display:flex;justify-content:center;gap:22px;margin:-3px 0 -1px}#start .sotto button{position:relative;min-height:34px;padding:0 1px;border-radius:0;font-size:14px;color:rgba(255,250,241,.72)}
+#start .sotto button.sel{color:var(--panna)}#start .sotto button.sel::after{content:'';position:absolute;left:0;right:0;bottom:2px;height:3px;border-radius:2px;background:var(--oro)}
+.grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:repeat(2,auto);gap:8px;touch-action:pan-y;align-content:start}
+#start .tes{position:relative;aspect-ratio:1;min-width:0;min-height:0;padding:0;overflow:hidden;border-radius:15px;background:var(--velo);display:grid;place-items:center}
+#start .tes.sel{background:rgba(255,250,241,.9);box-shadow:0 0 0 3px var(--oro)}#start .tes.vista{box-shadow:0 0 0 3px var(--panna)}
+.tes .fo{position:absolute;inset:0}.tes .tinta{width:62%;aspect-ratio:1;border-radius:50%;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.35),0 2px 7px rgba(24,13,44,.35)}
+.tes .scia{position:relative;width:78%;height:34%}.tes .scia u{position:absolute;top:50%;border-radius:50%;transform:translate(-50%,-50%)}
+.tes small{position:absolute;left:4px;right:4px;bottom:4px;display:flex;align-items:center;justify-content:center;gap:2px;padding:2px 0;border-radius:9px;background:rgba(29,17,48,.82);color:var(--panna);font:800 11.5px/1.25 Nunito,sans-serif}#start .tes small svg{width:12px;height:12px}
+#start .tes .no{width:44%;height:44%;opacity:.7;stroke-width:1.700}#start .tes.sel .no{color:var(--ink)}.tes input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;padding:0}
+.pag{display:flex;align-items:center;justify-content:center;gap:10px;margin:-3px 0 -4px}.pag.una{visibility:hidden}.pag i{display:flex;gap:7px}.pag u{width:7px;height:7px;border-radius:50%;background:rgba(255,250,241,.32);transition:background .2s,width .2s}.pag u.sel{width:20px;border-radius:4px;background:var(--oro)}
+#start .pag button{width:44px;min-height:36px;padding:0;display:grid;place-items:center}#start .pag button:disabled{opacity:.25}
+/* workshop: name and what it does, between the model and the panel */
+#gNome{padding:26px 16px 13px;text-align:center;background:linear-gradient(rgba(29,17,48,0),rgba(29,17,48,.5));text-shadow:0 1px 12px rgba(24,13,44,.75)}#gNome>b{display:block;font:900 25px/1.1 Nunito,sans-serif}#gNome>span{display:block;margin-top:3px;font-weight:800;color:var(--oro)}#gNome>em{display:block;margin-top:4px;font-style:normal;font-weight:800;opacity:.92}
+#start #gNome button{margin-top:8px;text-shadow:none}#start #gNome .oro{width:auto;min-height:48px;padding:0 22px;font-size:17px;display:inline-flex;align-items:center;gap:6px}#start #gNome .oro .piu{color:var(--ink);width:17px;height:17px}#start #gNome .tenue{background:var(--vetro);font-size:14px}
+#gNome .ab{display:flex;align-items:center;gap:11px;max-width:400px;margin:8px auto 0;padding:9px 14px 9px 9px;border-radius:17px;background:var(--vetro);text-align:left;text-shadow:none;box-sizing:border-box}#gNome .ab img{width:46px;height:46px;flex:none;object-fit:contain}#gNome .ab p{margin:0;font-size:13.5px;line-height:1.3}#gNome .ab p b{display:block;font-size:14.5px;font-weight:900;color:var(--oro)}
+/* courses */
+#routeInfo{padding:40px 16px 12px;background:linear-gradient(rgba(29,17,48,0),rgba(29,17,48,.62));text-shadow:0 1px 12px rgba(24,13,44,.85)}#routeInfo b{display:block;font:900 30px/1.05 Nunito,sans-serif;letter-spacing:-.01em}#routeInfo span{display:block;margin-top:2px;font-size:14.5px;font-weight:800}#routeInfo em{display:block;margin-top:2px;font-style:normal;font-size:13px;font-weight:800;color:var(--oro)}
+#dist{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:8px;height:clamp(214px,calc(100dvh - 452px),348px)}
+#dist[data-g=piste] button[data-mode],#dist[data-g=giochi] button:not([data-mode]){display:none}#dist[data-g=giochi]{grid-template-columns:repeat(2,minmax(0,1fr))}
+#start #dist button{position:relative;min-width:0;min-height:0;padding:0;overflow:hidden;border-radius:15px;text-align:left}
+#start #dist button::before{content:'';position:absolute;inset:0;background:linear-gradient(rgba(24,13,44,0) 38%,rgba(24,13,44,.84))}
+#dist button b{position:absolute;left:9px;right:6px;bottom:7px;font:900 14.5px/1.1 Nunito,sans-serif;color:var(--panna);text-shadow:0 1px 4px rgba(24,13,44,.8)}#dist button small{position:absolute;left:9px;top:6px;font:900 10.5px/1 Nunito,sans-serif;letter-spacing:.04em;color:var(--oro);text-shadow:0 0 4px rgba(24,13,44,.95),0 1px 2px rgba(24,13,44,.95)}
+#start #dist button.sel{box-shadow:0 0 0 3px var(--oro)}#dist[data-g=giochi] button b{font-size:16.5px;left:11px;bottom:10px}
+.scelte{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.28fr);gap:10px}.scelte span{display:block;margin:0 0 4px 4px;font-size:12.5px;font-weight:800;color:rgba(255,250,241,.8)}.scelte .oro,.scelte.solo>div:first-child{grid-column:1/-1}.scelte.solo>div:nth-child(2){display:none}
+/* goals */
+#achN{margin:0 2px -2px;font-weight:800;color:rgba(255,250,241,.85)}#achL{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;touch-action:pan-y;align-content:start}
+#achL div{display:grid;grid-template-columns:26px minmax(0,1fr);gap:2px 9px;align-content:center;min-height:86px;box-sizing:border-box;padding:9px 11px;border-radius:15px;background:var(--velo);font-size:12.5px;line-height:1.25}#achL div>svg{grid-row:1/4;width:26px;height:26px;stroke-width:1.700;opacity:.6}
+#achL b{font-size:14px;font-weight:900}#achL em{display:flex;align-items:center;gap:3px;font-style:normal;font-weight:800;color:var(--oro)}#achL em svg{width:13px;height:13px}#achL .si{background:rgba(255,194,61,.2)}#achL .si>svg{opacity:1;color:var(--oro);fill:rgba(255,194,61,.3)}
+/* settings and help */
+.rg{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;font-size:15.5px;font-weight:800}.rg small{display:block;font-size:12.5px;font-weight:700;opacity:.8}.rg .seg{flex:none;width:min(66%,270px)}
+#start .inte{position:relative;flex:none;width:56px;min-height:32px;padding:0;border-radius:16px;background:rgba(255,250,241,.24)}#start .inte::after{content:'';position:absolute;left:4px;top:4px;width:24px;height:24px;border-radius:50%;background:var(--panna);transition:transform .2s}#start .inte.sel{background:var(--oro)}#start .inte.sel::after{transform:translateX(24px);background:var(--ink)}#start .inte::before{content:'';position:absolute;inset:-8px}
+#s8 p{margin:0;font-size:14.5px;font-weight:700;line-height:1.35}#s8 p b{display:block;font-size:15.5px;font-weight:900;color:var(--oro)}@media (hover:none){#s8 .tasti{display:none}}
+/* a wide screen: the panel on the right (home: on the left), the model beside it */
+@media (min-aspect-ratio:1/1){
+ #card>section{justify-content:flex-start}.pan{position:absolute;right:0;bottom:0;top:0;width:min(440px,50vw);justify-content:safe center;border-radius:24px 0 0 24px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--riga) transparent}
+ #s1{align-items:flex-start;padding-left:max(28px,4vw)}#start[data-screen=title] #s1{justify-content:center;gap:clamp(18px,6vh,46px)}#logo{margin:0;text-align:left;font-size:clamp(56px,16vh,104px)}#homeBtns{width:min(380px,44vw);margin:0}
+ #gNome,#routeInfo{position:absolute;left:0;right:min(440px,50vw);bottom:0;padding-bottom:18px}#routeInfo{padding-left:max(20px,3vw)}.grid{grid-template-columns:repeat(5,minmax(0,1fr))}
+ #dist{height:clamp(116px,calc(100dvh - 330px),400px)}}
+@media (min-aspect-ratio:1/1) and (max-height:480px){
+ .pan{gap:8px;padding:8px 14px}#s2 .pan{width:min(520px,60vw)}#routeInfo{right:min(520px,60vw)}#dist{grid-template-columns:repeat(6,minmax(0,1fr));height:auto;flex:1;min-height:104px}#dist[data-g=giochi]{grid-template-columns:repeat(4,minmax(0,1fr))}#dist button b{font-size:12.5px;left:7px;bottom:5px}#dist[data-g=giochi] button b{font-size:13.5px}
+ .scelte{grid-template-columns:1fr 1.300fr .8fr;align-items:end}.scelte .oro{grid-column:auto;min-height:44px;font-size:17px;border-radius:15px}.scelte span{margin-bottom:2px}
+ .grid{width:min(100%,calc((100dvh - 232px)*2.500 + 24px));margin:0 auto}#homeBtns button:not(#toModes){min-height:58px!important}#start .oro{min-height:50px}#achL div{min-height:64px}.rg{min-height:40px}#routeInfo b{font-size:25px}
+ #s8 .pan{display:block;columns:2;column-gap:20px;width:min(600px,68vw);padding-top:14px}#s8 p{break-inside:avoid;margin-bottom:9px;font-size:13px}#s8 p b{font-size:14px}}
+/* the end of a race: a low panel, so that the nest and its family stay in sight */
+#result{position:fixed;inset:0;z-index:6;display:flex;align-items:flex-end;justify-content:center;background:linear-gradient(rgba(24,13,44,0) 46%,rgba(24,13,44,.5));transition:opacity .4s}#result.hide{opacity:0;pointer-events:none}body:has(#result:not(.hide)) #hud{visibility:hidden}
+#rCard{box-sizing:border-box;width:min(100%,460px);max-height:86dvh;overflow-y:auto;display:flex;flex-direction:column;gap:11px;padding:16px 16px calc(16px + env(safe-area-inset-bottom));border-radius:26px 26px 0 0;background:rgba(29,17,48,.74);box-shadow:0 -1px 0 var(--riga);-webkit-backdrop-filter:blur(18px) saturate(1.2);backdrop-filter:blur(18px) saturate(1.2);transition:transform .5s cubic-bezier(.2,1,.3,1)}#result.hide #rCard{transform:translateY(60px)}
+#rTop{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:16px}#rPos{font:900 62px/.9 Nunito,sans-serif;letter-spacing:-.04em}#rPos.p1{color:var(--oro)}
+#rCard h2{margin:0 0 3px;font:900 20px/1.15 Nunito,sans-serif}#rStars{font-size:25px;line-height:1;letter-spacing:3px;color:var(--oro)}
+#rMeta{display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap;padding:10px 14px;border-radius:17px;background:var(--velo)}
+#rScore{flex:1;font:900 31px/1 Nunito,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}#rScore small{margin-left:6px;font-size:14px;font-weight:800;opacity:.8}
+#rRec{font-weight:800;font-size:14px;opacity:.85}#rRec.new{color:var(--oro);opacity:1;font-weight:900}#rPiu{display:inline-flex;align-items:center;gap:5px;font-weight:900;font-size:16px}#rPiu svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2.200;stroke-linecap:round;stroke-linejoin:round}#rLiv{color:var(--oro);font-weight:900}
+#rBtns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}#result #rBtns button{min-height:48px;padding:0 4px;background:var(--velo);border-radius:16px}#rMoreB i{display:inline-block;min-width:19px;margin-left:6px;border-radius:10px;background:var(--oro);color:var(--ink);font:900 12.5px/19px Nunito,sans-serif}
+#result #rFoto{grid-column:1/-1;order:-1;margin:0}
+#rMore{position:fixed;inset:0;display:grid;place-items:center;background:rgba(24,13,44,.5);z-index:8;transition:opacity .3s}#rMore.hide{opacity:0;pointer-events:none}
+.foglio{box-sizing:border-box;width:min(92vw,410px);max-height:88dvh;overflow-y:auto;padding:18px 18px 16px;border-radius:26px;background:rgba(29,17,48,.93);box-shadow:0 0 0 1px var(--riga),0 24px 60px rgba(10,4,24,.4);scrollbar-width:thin;scrollbar-color:var(--riga) transparent}
+.foglio h2{margin:0 0 6px;text-align:center;font:900 21px/1.2 Nunito,sans-serif}.foglio h3{margin:13px 0 5px;font:900 14.5px/1.2 Nunito,sans-serif;color:var(--oro)}.foglio p{margin:2px 0;text-align:center}#result .foglio .oro{margin-top:14px;min-height:50px;font-size:17px}
+.rRows{display:grid;grid-template-columns:1fr auto;gap:3px 10px;margin:10px 0 0;font-variant-numeric:tabular-nums}.rRows b{text-align:right;font-weight:900}.rRows .tot{padding-top:5px;border-top:1px solid var(--riga);font-weight:900}
+.rMiss{display:grid;gap:5px}.rMiss div,.rLine{padding:7px 11px;border-radius:12px;background:var(--velo);font-size:13.5px}.rMiss .ok,.rLine.up{background:rgba(255,194,61,.22)}.rLine{margin-top:5px}.rMiss small,.rLine small{display:block;opacity:.8}
+.rXp{margin-top:12px;font-weight:900}.rXp .bar{height:7px;margin-top:5px;border-radius:4px;background:rgba(255,250,241,.2);overflow:hidden}.rXp .bar i{display:block;height:100%;width:0;border-radius:4px;background:var(--oro);transition:width 1.2s ease-out}.rGain{margin-top:12px;text-align:center;font-weight:900;color:var(--oro)}
+@media (min-aspect-ratio:1/1){#result{align-items:center;justify-content:flex-end;background:linear-gradient(90deg,rgba(24,13,44,0) 45%,rgba(24,13,44,.45))}#rCard{width:min(400px,46vw);max-height:94dvh;margin-right:max(14px,env(safe-area-inset-right));border-radius:26px}#result.hide #rCard{transform:translateX(60px)}}
+@media (max-height:430px){#rCard{gap:8px;padding:12px 14px}#rPos{font-size:46px}#result .oro{min-height:46px;font-size:18px}#result #rBtns button{min-height:42px}#rMeta{padding:7px 12px}#rScore{font-size:25px}}
+/* the name of the course before the start: nothing else on the screen until the race is on */
+#hud:not(.racing) :is(#top,#tools){visibility:hidden}
+#objCard{position:fixed;left:16px;right:16px;bottom:calc(112px + env(safe-area-inset-bottom));z-index:5;pointer-events:none;text-align:center;color:#fffaf1;text-shadow:0 2px 14px rgba(24,13,44,.7);opacity:0;transform:translateY(12px);transition:opacity .45s,transform .45s}#objCard.show{opacity:1;transform:none}
+#objCard b{display:block;font:900 clamp(38px,11vw,60px)/1 Nunito,sans-serif;letter-spacing:-.02em}#objCard span{display:block;margin-top:6px;font:800 16px/1.25 Nunito,sans-serif;color:#ffc23d}
+/* pause: the same glass */
+#pauseO{position:fixed;inset:0;display:none;place-items:center;background:rgba(24,13,44,.45);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);z-index:7}
+#pauseO.show{display:grid}#pauseO>div{display:grid;gap:9px;width:min(320px,calc(100vw - 40px));box-sizing:border-box;padding:20px;border-radius:26px;background:rgba(29,17,48,.8);box-shadow:0 0 0 1px var(--riga),0 24px 60px rgba(10,4,24,.4);text-align:center}
+#pauseO h2{margin:0 0 5px;font:900 24px/1.1 Nunito,sans-serif}#pauseO button{min-height:50px;background:var(--velo);font-size:16px;border-radius:16px}#pauseO .due{display:grid;grid-template-columns:1fr 1fr;gap:9px}#pauseO .due:has(#pAlb[style*=none]){grid-template-columns:1fr}#pauseO h3{margin:6px 0 -3px 4px;text-align:left;font:800 12.5px/1.2 Nunito,sans-serif;opacity:.8}#pauseO .seg button{background:none}
+@media (max-height:430px){#pauseO>div{width:min(560px,92vw);gap:7px;padding:12px 18px;grid-template-columns:repeat(3,1fr)}#pauseO h2,#pauseO h3,#pauseO .seg,#pauseO .due{grid-column:1/-1}#pauseO button{min-height:44px}}
+@media (prefers-reduced-motion:reduce){#card>section{animation:none!important}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head>
 <body>
-<div id="start" data-screen="title"><canvas id="homeBg"></canvas><button id="sndHome" aria-label="Audio"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="#3b1f4f"/><path class="w" d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="#3b1f4f" stroke-width="2.2" stroke-linecap="round"/><path class="x" d="M15.5 9.5l5 5M20.5 9.5l-5 5" fill="none" stroke="#c8443a" stroke-width="2.4" stroke-linecap="round"/></svg></button><div id="card">
-<div id="s1">
- <div id="plate"><i></i><b>PULLI</b><i></i></div>
- <h1 id="logo" aria-label="Grand Tour"><span class="lg1">GRAND</span><span class="lg2">TOUR</span><i class="lgFlag"></i></h1>
- <p class="tag">Little birds. Big adventures.</p>
- <p class="tag2">Race along the tropical coast to the cockatiels' nest!</p>
- <div id="profBar"></div>
- <button id="toModes">Gioca</button>
- <div id="homeBtns"><button id="bGarage">Officina</button><button id="bAch">Traguardi</button><button id="bSet">Impostazioni</button></div>
-</div>
-<div id="s4"><div class="glass">
- <h2>Officina</h2>
- <p class="sub" id="gPiume"></p>
- <div id="namePlate" hidden></div>
-  <div class="tabs"><button data-tab="cos">Lei</button><button data-tab="cosm">Lui</button><button data-tab="kart">Kart</button><button data-tab="buddy">Vagoncino</button><button data-tab="glider">Deltaplani</button><button data-tab="paint">Vernici</button><button data-tab="trail">Scie</button><button data-tab="hat">Cappelli</button><button data-tab="hair">Capelli lei</button><button data-tab="hairm">Capelli lui</button></div>
- <div class="grid" id="gGrid"></div>
- <p class="sub foot">Guadagni piume con le sfide, i livelli, i traguardi e le piume d'oro nascoste.</p>
- <button class="toTitle">← Indietro</button>
-</div></div>
-<div id="s7"><div class="glass">
- <h2>Impostazioni</h2>
- <h3 class="setH">Grafica</h3>
- <div id="setGfx" class="setRow"><button data-v="hd">HD</button><button data-v="normale">Normale</button><button data-v="risparmio">Risparmio</button></div>
- <h3 class="setH">Tocco</h3>
- <div class="setRow setSens"><button data-v="dolce">Dolce</button><button data-v="normale">Normale</button><button data-v="pronta">Pronta</button></div>
- <h3 class="setH">Audio</h3>
- <div class="setRow"><button id="setMus">Musica</button><button id="setSfx">Effetti</button></div>
- <h3 class="setH">Gara</h3>
- <div class="setRow"><button id="setFan" title="La tua gara migliore, trasparente, corre accanto a te">Fantasma del tuo record</button></div>
- <button class="toTitle">← Indietro</button>
-</div></div>
-<div id="s5"><div class="glass">
- <h2>Traguardi</h2>
- <div class="achL" id="achL"></div>
- <button class="toTitle">← Indietro</button>
-</div></div>
-<div id="s3"><div class="glass">
- <h2>Guida</h2>
- <div id="drive">
-  <button data-drive="auto"><span>Automatica</span></button>
-  <button data-drive="manual"><span>Manuale</span></button>
+<div id="start" data-screen="title">
+<header id="mTop"><button id="mBack" class="toTitle tondo" aria-label="Indietro"><svg viewBox="0 0 24 24"><path d="M14.500 5.500 8 12l6.500 6.500"/></svg></button><h2 id="mTit"></h2><div id="profBar"></div><button id="sndHome" class="tondo" aria-label="Audio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500h3.500L12 5.500v13l-4.500-4H4z"/><path class="w" d="M15.500 8.500a5 5 0 0 1 0 7M18 6a8.500 8.500 0 0 1 0 12"/><path class="x" d="M15.500 9.500l5 5M20.500 9.500l-5 5"/></svg></button></header>
+<main id="card">
+<section id="s1">
+ <h1 id="logo"><b>PULLI</b><span>Grand Tour</span></h1>
+ <div id="homeBtns">
+  <button id="toModes" class="oro" disabled>Carico…</button>
+  <button id="bGarage"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.600 6.400a4 4 0 0 1 5.100-1.200l-2.600 2.600 1.700 1.700 2.600-2.600a4 4 0 0 1-5.500 4.700L8.600 19a2.100 2.100 0 0 1-3-3l7.400-7.300a4 4 0 0 1 1.600-2.300z"/></svg><span>Officina</span></button>
+  <button id="bAch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.500 4h9v5.500a4.500 4.500 0 0 1-9 0zM7.500 5.500H4.300c0 3 1.200 5 3.500 5.300M16.500 5.500h3.200c0 3-1.200 5-3.500 5.300M12 14v3.500M8.500 20h7M9.500 20c0-1.500 1-2.500 2.500-2.500s2.500 1 2.500 2.500"/></svg><span>Traguardi</span></button>
+  <button id="bSet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.500h8.500M17.500 7.500H20M4 16.500h2.500M11.500 16.500H20"/><circle cx="15" cy="7.500" r="2.500"/><circle cx="9" cy="16.500" r="2.500"/></svg><span>Impostazioni</span></button>
  </div>
- <button id="back2">← Indietro</button>
-</div></div>
-<div id="s2"><div class="glass">
- <h2>Percorso</h2>
- <p class="sub" id="driveLbl">Quanto è lontano il nido delle calopsite?</p>
- <div id="dist">
-  <button data-sec="92" data-track="giro">Gran Tour<small></small></button>
-  <button data-sec="100" data-track="coast">Costa<small></small></button>
-  <button data-sec="90" data-track="roma">Roma<small></small></button>
-  <button data-sec="95" data-track="citta">Città<small></small></button>
-  <button data-sec="91" data-track="jazz">Jazz<small></small></button>
-  <button data-sec="99" data-track="vita">Origini<small></small></button>
-  <button data-sec="96" data-track="deserto">Deserto<small></small></button>
-  <button data-sec="101" data-track="libro">Claudy<small></small></button>
-  <button data-sec="97" data-track="neve">Neve<small></small></button>
-  <button data-sec="98" data-track="vulcano">Vulcano<small></small></button>
-  <button data-sec="93" data-track="faro">Faro<small></small></button>
-  <button data-sec="94" data-track="isola">Isola<small></small></button>
-  <button data-sec="202" data-mode="gioco">Battaglia delle uova<small></small></button>
-  <button data-sec="201" data-mode="gioco">Pallavolo in deltaplano<small></small></button>
-  <button data-sec="30" data-mode="volo">Sfida in volo<small></small></button>
-  <button data-sec="89" data-mode="volo">In aereo<small></small></button>
+</section>
+<section id="s4">
+ <div id="gNome"></div>
+ <div class="pan">
+  <div class="seg" id="gCat"><button data-cat="lei">Lei</button><button data-cat="lui">Lui</button><button data-cat="kart">Kart</button><button data-cat="extra">Extra</button></div>
+  <div class="sotto" id="gSub"></div>
+  <div class="grid" id="gGrid"></div>
+  <div class="pag" id="gPag"><button aria-label="Pagina prima"><svg viewBox="0 0 24 24"><path d="M14.500 5.500 8 12l6.500 6.500"/></svg></button><i></i><button aria-label="Pagina dopo"><svg viewBox="0 0 24 24"><path d="M9.500 5.500 16 12l-6.500 6.500"/></svg></button></div>
  </div>
- <div id="cc" role="group" aria-label="Velocità della gara"><button data-cc="100">100<small>tranquilla</small></button><button data-cc="150">150<small>classica</small></button><button data-cc="200">200<small>veloce</small></button></div>
+</section>
+<section id="s2">
  <div id="routeInfo"></div>
- <button id="back">← Indietro</button><button id="go">Parti!</button>
- <p id="how"><b>Partenza a razzo:</b> premi sul <b>2</b> e lascia entro l’<b>1</b> (premuto già sul 3 parti più piano; se tieni oltre l’1 il motore si ingolfa). L'auto va avanti da sola e resta sempre in strada. <b>Derapata:</b> sposta il dito di lato e tieni. Dito fermo: tiene la curva. Più dentro, o premendo di più: stringe. Più indietro: allarga. Dopo 3 secondi di derapata compaiono le scintille <b style="color:#4fb2ff">blu</b> (poi <b style="color:#ff9f43">arancioni</b> a 6 s e <b style="color:#d45bff">viola</b> a 9 s): alza il dito per il mini-turbo. Sui <b>trampolini</b> tocca lo schermo in volo per l'acrobazia e il salto turbo; sulle <b>rampe azzurre</b> si apre il deltaplano: plana e sposta il dito per prendere il miglio in aria. Supera la <b>Calopsita Ancestrale</b> (si arrabbia!). Oggetti: 🥥 tempesta di cocchi: colpisce in testa le avversarie vicine, che restano ferme e stordite per 2 secondi; 🌺 scudo di petali: per 9 secondi ti protegge dalle uova delle avversarie e raccoglie il miglio, 🧲 calamita, 🌾 pioggia d'oro. <b>Oggetti:</b> tocca lo schermo (anche con un secondo dito mentre derapi) per usare l'oggetto; scorri in giù per lanciare un uovo dietro. 🌾10 aggiunge subito 10 spighe. Porta tanto miglio a mamma calopsita: più ne porti, più stelle!</p>
- <p id="how2"><b>Avversarie:</b> Calopsita Ancestrale, Lutina, Perla e Faccia Bianca corrono con te (in alto vedi la tua posizione su 5). <b>Uova:</b> 🥚 bianco va dritto e rimbalza sulle barriere; 🥚 rosso insegue chi ti sta davanti. Attenzione: anche le avversarie dietro di te ti lanciano uova rosse (se ti colpiscono l'auto gira su sé stessa e rallenta), a meno che non hai lo scudo di petali. In <b>Frenesia</b> sei invincibile e se tocchi un'avversaria la travolgi e si ferma. Ogni percorso ha una <b>rampa PLANATA</b> e una grande <b>collina</b>; il giorno passa da solo: si parte di mattina e si arriva al nido al tramonto. Mentre un dito guida, <b>tocca con un secondo dito</b> per lanciare: scorrendo a destra o sinistra mira, scorrendo in giù lancia dietro. <b>Planata:</b> dito giù = sali (cabri), dito su = scendi (picchi); vicino al suolo tieni il dito giù per planare ancora un po’. Salta i <b>burroni</b> e attraversa i tratti <b>sott'acqua</b> su strada di sabbia. <b>Visita Roma</b> (circuito chiuso, 1:30): sampietrini, scalinate in salita e in discesa, colli e parchi; la telecamera si gira verso ogni monumento e compare una cartolina. Due planate: sopra i pini di Villa Borghese e sopra la Fontana di Trevi. Si parte al tramonto e si arriva di sera, tra lampioni accesi e stelle (e c'è anche la Carbonara Gigante 🍝).</p>
- <div id="keys"><b>← →</b> sterza · <b>Spazio</b> derapata (tieni in curva, rilascia per il turbo) · <b>E</b> lancia avanti · <b>Q</b> lancia dietro<br>Al via: premi <b>Spazio</b> o <b>↑</b> sul 2, lascia entro l’1 · In planata <b>↓</b> sali, <b>↑</b> scendi · <b>C</b> visuale · <b>T</b> ora del giorno · <b>M</b> audio</div>
-</div></div>
-</div></div>
+ <div class="pan">
+  <div class="seg" id="mGen"><button data-g="piste">Piste</button><button data-g="giochi">Giochi e voli</button></div>
+  <div id="dist" data-g="piste">
+   <button data-sec="92" data-track="giro"><b>Gran Tour</b><small></small></button>
+   <button data-sec="100" data-track="coast"><b>Costa</b><small></small></button>
+   <button data-sec="90" data-track="roma"><b>Roma</b><small></small></button>
+   <button data-sec="95" data-track="citta"><b>Città</b><small></small></button>
+   <button data-sec="91" data-track="jazz"><b>Jazz</b><small></small></button>
+   <button data-sec="99" data-track="vita"><b>Origini</b><small></small></button>
+   <button data-sec="96" data-track="deserto"><b>Deserto</b><small></small></button>
+   <button data-sec="101" data-track="libro"><b>Claudy</b><small></small></button>
+   <button data-sec="97" data-track="neve"><b>Neve</b><small></small></button>
+   <button data-sec="98" data-track="vulcano"><b>Vulcano</b><small></small></button>
+   <button data-sec="93" data-track="faro"><b>Faro</b><small></small></button>
+   <button data-sec="94" data-track="isola"><b>Isola</b><small></small></button>
+   <button data-sec="202" data-mode="gioco"><b>Battaglia delle uova</b><small></small></button>
+   <button data-sec="201" data-mode="gioco"><b>Pallavolo in deltaplano</b><small></small></button>
+   <button data-sec="30" data-mode="volo"><b>Sfida in volo</b><small></small></button>
+   <button data-sec="89" data-mode="volo"><b>In aereo</b><small></small></button>
+  </div>
+  <div class="scelte">
+   <div><span>Velocità</span><div class="seg" id="cc" role="group" aria-label="Velocità della gara"><button data-cc="100">100</button><button data-cc="150">150</button><button data-cc="200">200</button></div></div>
+   <div><span>Guida</span><div class="seg" id="drive" role="group" aria-label="Guida"><button data-drive="auto">Automatica</button><button data-drive="manual">Manuale</button></div></div>
+   <button id="go" class="oro">Parti!</button>
+  </div>
+ </div>
+</section>
+<section id="s5"><div class="pan">
+ <p id="achN"></p>
+ <div id="achL"></div>
+ <div class="pag" id="achP"><button aria-label="Pagina prima"><svg viewBox="0 0 24 24"><path d="M14.500 5.500 8 12l6.500 6.500"/></svg></button><i></i><button aria-label="Pagina dopo"><svg viewBox="0 0 24 24"><path d="M9.500 5.500 16 12l-6.500 6.500"/></svg></button></div>
+</div></section>
+<section id="s7"><div class="pan">
+ <div class="rg"><span>Grafica</span><div id="setGfx" class="seg"><button data-v="hd">HD</button><button data-v="normale">Normale</button><button data-v="risparmio">Risparmio</button></div></div>
+ <div class="rg"><span>Tocco</span><div class="seg setSens"><button data-v="dolce">Dolce</button><button data-v="normale">Normale</button><button data-v="pronta">Pronta</button></div></div>
+ <div class="rg"><span>Musica</span><button id="setMus" class="inte" role="switch" aria-label="Musica"></button></div>
+ <div class="rg"><span>Effetti sonori</span><button id="setSfx" class="inte" role="switch" aria-label="Effetti sonori"></button></div>
+ <div class="rg"><span>Fantasma del tuo record<small>La tua gara migliore, trasparente, accanto a te</small></span><button id="setFan" class="inte" role="switch" aria-label="Fantasma del tuo record"></button></div>
+ <button id="bAiuto" class="tenue">Come si gioca</button>
+</div></section>
+<section id="s8"><div class="pan">
+ <p><b>Partenza a razzo</b>Premi quando compare il 2 e lascia sull'1.</p>
+ <p><b>Curve e derapate</b>Il kart va avanti da solo. Sposta il dito di lato per curvare e tienilo giù per derapare: quando lo alzi parte il turbo.</p>
+ <p><b>Oggetti</b>Tocca lo schermo per usarli. Scorri in giù per lanciare un uovo all'indietro.</p>
+ <p><b>Salti e planate</b>Tocca in volo per fare un'acrobazia. In planata, dito giù per salire e dito su per scendere.</p>
+ <p><b>Il nido</b>Porta il miglio a mamma calopsita: più ne porti, più uova si schiudono.</p>
+ <p class="tasti"><b>Con la tastiera</b>← → sterza · Spazio derapa · E lancia avanti · Q lancia dietro · C cambia visuale</p>
+</div></section>
+</main></div>
 <div id="speedFx"></div><div id="manTip">Tieni premuto per ripartire!</div>
 <div id="film" aria-hidden="true"><i id="filmG"></i><i id="filmA"></i><i id="filmB"></i><i id="filmP"></i><i id="filmV"></i></div>
 <div id="hud">
  <div id="top">
-  <div><div id="brand">PULLI Grand Tour</div><div id="seed"><i></i><span id="seedN">0</span><em id="seedStars">☆☆☆☆☆</em></div><div id="pos"><b id="posN">5°</b><small>/5</small><span id="posTip">🦤 Calopsita Ancestrale davanti</span></div></div>
+  <div><div id="brand">PULLI Grand Tour</div><div id="seed"><i></i><span id="seedN">0</span><em id="seedStars">☆☆☆☆☆</em></div><div id="pos"><b id="posN">5°</b><small>/5</small><span id="posTip"></span></div></div>
   <div id="stats"><div id="spd">0<span>km/h</span></div><div id="km">0,0 km</div></div>
  </div>
- <div id="prog"><div id="bar"><div id="fill"></div><i id="pcar">🚗</i><i id="pnest">🏁</i></div><div id="time">0:00.0</div><div id="ghostD"></div></div>
+ <div id="prog"><div id="bar"><div id="fill"></div><i id="pcar"></i><i id="pnest"></i></div><div id="time">0:00.0</div><div id="ghostD"></div></div>
  <canvas id="mmap" aria-hidden="true"></canvas>
  <div id="slots" aria-label="Oggetti: tocca per usare"><div class="row"><div class="sl"></div><div class="sl"></div><div class="sl"></div></div><div id="frzBar"><div id="frz"></div></div><div id="useHint"></div></div>
  <div id="postcard"></div>
@@ -291,31 +318,28 @@ body.film #count{font-family:Georgia,'Times New Roman',serif;font-size:min(27vw,
  <div id="tools">
   <button id="bPause" aria-label="Pausa" title="Pausa (P)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg></button>
   <button id="bCam" aria-label="Cambia visuale" title="Visuale (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.500h3.500L9 6.500h6l1.500 2H20v9.500H4z"/><circle cx="12" cy="13" r="3"/></svg></button>
-  <button id="bTime" aria-label="Ora del giorno" title="Ora del giorno (T)">🌅</button>
+  <button id="bTime" aria-label="Ora del giorno" title="Ora del giorno (T)"></button>
   <button id="bSnd" aria-label="Audio" title="Audio (M)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9.500v5h3l4.500 3.500V6L8 9.500z"/><path class="on" d="M15.500 9.500a4 4 0 010 5M17.800 7.500a7 7 0 010 9"/><path class="off" d="M16 9.500l4.500 5M20.500 9.500L16 14.500"/></svg></button>
  </div>
  <div id="countWrap"><div id="count"></div><div id="countTip">Tocca e tieni premuto quando compare il 2, poi lascia al VIA!</div></div>
  <div id="hint">← → sterza · Spazio derapata · E oggetto · C visuale</div>
 </div>
 <div id="result" class="hide"><div id="rCard">
- <div id="rPos"></div>
- <h2 id="rTitle">Sei arrivato al nido!</h2>
- <div id="rStars">★★★</div>
+ <div id="rTop"><div id="rPos"></div><div><h2 id="rTitle">Sei arrivato al nido!</h2><div id="rStars">★★★</div></div></div>
  <div id="rMeta"></div>
- <div id="rBtns"><button id="again">Gioca ancora</button><button id="rGarage">Officina</button><button id="home">Home</button></div>
- <button id="rMoreB">Dettagli della gara</button>
+ <button id="again" class="oro">Gioca ancora</button>
+ <div id="rBtns"><button id="rMoreB">Dettagli</button><button id="rGarage">Officina</button><button id="home">Home</button></div>
 </div>
-<div id="rMore" class="hide"><div class="glass">
+<div id="rMore" class="hide"><div class="foglio">
  <h2>Dettagli della gara</h2>
  <p id="rTarget"></p>
- <p>Spighe: <b id="rSeeds">0</b> · Tempo: <b id="rTime">0:00.0</b></p>
+ <p>Spighe <b id="rSeeds">0</b> · Tempo <b id="rTime">0:00.0</b></p>
  <p id="rBest"></p>
  <div id="rDetail"></div>
- <button id="rMoreX">Chiudi</button>
+ <button id="rMoreX" class="oro">Chiudi</button>
 </div></div></div>
-<div id="pauseO"><div><h2>Pausa</h2><button id="pResume">Riprendi</button><button id="pRestart">Ricomincia</button><button id="pHome">Home</button><div class="due"><button id="pCam">Visuale</button><button id="pSnd">Audio</button></div><h3 class="setH">Tocco</h3><div class="setRow setSens"><button data-v="dolce">Dolce</button><button data-v="normale">Normale</button><button data-v="pronta">Pronta</button></div></div></div>
+<div id="pauseO"><div><h2>Pausa</h2><button id="pResume" class="oro">Riprendi</button><button id="pRestart">Ricomincia</button><button id="pHome">Home</button><div class="due"><button id="pCam">Visuale</button><button id="pSnd">Audio</button></div><h3>Tocco</h3><div class="seg setSens"><button data-v="dolce">Dolce</button><button data-v="normale">Normale</button><button data-v="pronta">Pronta</button></div></div></div>
 <div id="err"></div>
-<script type="module" src="./home.js"></script>
 <script type="module" src="./game.js"></script>
 </body>
 </html>

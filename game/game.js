@@ -30,6 +30,8 @@ import { castelloTick, castelloVerso } from './castello.js';
 import { stazioneTick, stazioneVerso } from './metropolitana.js';
 import { inCastello, inStazione } from './core.js';
 import { aquiloniTick } from './aquiloni.js';
+import { vetrina, vetrinaVia } from './vetrina.js';
+import { gruppo, gruppoDi } from './menu.js';
 import { acquarioTick, acquarioVerso, concaLargo, concaPiega, concaTira, vascaVolo } from './acquario.js'; import { concaK, concaY } from './core.js'; import { setVasca } from './world.js';
 import { camaleonteTick, camaleonteVerso } from './camaleonte.js';
 import { pavoneTick, pavoneVerso } from './pavone.js';
@@ -120,14 +122,13 @@ const segnaSens = () => { for (const b of document.querySelectorAll('.setSens bu
 for (const b of document.querySelectorAll('.setSens button')) b.onclick = () => { SENS = b.dataset.v; localStorage.setItem('pulli_sens', SENS); segnaSens(); };
 function renderSettings() {
   for (const b of document.querySelectorAll('#setGfx button')) b.classList.toggle('sel', b.dataset.v === GFX);
-  $('setMus').classList.toggle('sel', musicOn); $('setMus').textContent = 'Musica · ' + (musicOn ? 'sì' : 'no');
-  $('setSfx').classList.toggle('sel', sfxOn); $('setSfx').textContent = 'Effetti · ' + (sfxOn ? 'sì' : 'no'); $('setFan').classList.toggle('sel', fantasmaOn); $('setFan').textContent = 'Fantasma del tuo record · ' + (fantasmaOn ? 'sì' : 'no'); }
+  for (const [id, k] of [['setMus', musicOn], ['setSfx', sfxOn], ['setFan', fantasmaOn]]) { $(id).classList.toggle('sel', k); $(id).setAttribute('aria-checked', k); } }
 for (const b of document.querySelectorAll('#setGfx button')) b.onclick = () => { if (b.dataset.v === GFX) return; localStorage.setItem('pulli_gfx', b.dataset.v); localStorage.setItem('pulli_back', 'settings'); location.reload(); }; // the new graphics need a restart
 $('setMus').onclick = () => { musicOn = !musicOn; localStorage.setItem('pulli_mus', musicOn ? '1' : '0'); if (eng) { eng.mus.gain.cancelScheduledValues(AC.currentTime); eng.mus.gain.value = musicOn ? musV : 0; } renderSettings(); };
 $('setSfx').onclick = () => { sfxOn = !sfxOn; localStorage.setItem('pulli_sfx', sfxOn ? '1' : '0'); if (eng) eng.fx.gain.value = sfxOn ? 1 : 0; renderSettings(); };
 addEventListener('keydown', e => {
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
-  if (!keys[e.code]) { if (e.code === 'KeyC') cycleCam(); if (e.code === 'KeyT') cycleTime(); if (e.code === 'KeyM') toggleSound(); if (phase === 'menu' && e.code === 'Enter') { const sc = $('start').dataset.screen; if (sc === 'title') $('toModes').click(); else if (sc === 'drive') document.querySelector('#drive button').click(); else $('go').click(); } if (phase === 'race' && (e.code === 'KeyE' || e.code === 'KeyX')) useItem(0); if (phase === 'race' && e.code === 'KeyQ') useItem(2); if (st.air && ['Space', 'ArrowUp', 'KeyW'].includes(e.code)) doTrick(); }
+  if (!keys[e.code]) { if (e.code === 'KeyC') cycleCam(); if (e.code === 'KeyT') cycleTime(); if (e.code === 'KeyM') toggleSound(); if (phase === 'menu' && e.code === 'Enter') { const sc = $('start').dataset.screen; if (sc === 'title') $('toModes').click(); else if (sc === 'modes') $('go').click(); } if (phase === 'race' && (e.code === 'KeyE' || e.code === 'KeyX')) useItem(0); if (phase === 'race' && e.code === 'KeyQ') useItem(2); if (st.air && ['Space', 'ArrowUp', 'KeyW'].includes(e.code)) doTrick(); }
   keys[e.code] = true;
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
@@ -574,7 +575,7 @@ function updateRubate(dt) { for (const f of rubate) { if (!f.visible) continue; 
 // ---- sunflower seeds: three on the road, whoever runs over them slips; they also stop the eggs ----
 const semi = [];
 function spargiSemi(bot, dir) { const s = bot ? bot.s : st.s, u = bot ? bot.u : st.u; for (const k of [-1, 0, 1]) { const m = pezzo('seme'); scene.add(m); m.rotation.y = Math.random() * 6; semi.push({ m, bot, s0: s + dir * 2, s1: s + (dir > 0 ? 34 + Math.random() * 6 : -4 - Math.random() * 2), u0: u, u1: clamp(u + k * 2.3, 1 - ROAD_HW, ROAD_HW - 1), t: 0, d: dir > 0 ? 0.75 : 0.3, h: dir > 0 ? 5 : 1.5, vita: 24, giro: m.rotation.y, y: rotta() && (bot ? bot.mesh.position.y : carW.y) + 0.6 }); }
-  while (semi.length > 24) { scene.remove(semi[0].m); semi.shift(); } if (bot) { squawk(false); flash('⚠️ ' + bot.def.name + ' lascia dei semi!', '#ff6b5a'); } else beep(700, 350, 0.16, 0.06, 'triangle'); }
+  while (semi.length > 24) { scene.remove(semi[0].m); semi.shift(); } if (bot) { squawk(false); flash(bot.def.name + ' lascia dei semi!', '#ff6b5a'); } else beep(700, 350, 0.16, 0.06, 'triangle'); }
 function updateSemi(dt) { for (let i = semi.length - 1; i >= 0; i--) { const q = semi[i]; q.t += dt; q.vita -= dt; const k = Math.min(1, q.t / q.d); q.s = lerp(q.s0, q.s1, k); q.u = lerp(q.u0, q.u1, k); const p = worldAt(q.s, q.u), z = Math.min(1, q.vita * 2); q.m.position.set(p.x, q.y ? q.y + 0.25 * Math.sin(T * 1.7 + i * 2) : groundAt(q.s, q.u) + q.h * 4 * k * (1 - k), p.z); q.m.rotation.set(k < 1 ? q.t * 9 : 0, q.giro + T * 0.8, 0); q.m.scale.setScalar(z * (1 + 0.05 * Math.sin(T * 5 + i)));
     let via = q.vita <= 0 || q.s < st.s - 220; const terra = k >= 1;
     if (!via && terra) for (const b of bots) if (b !== q.bot && b.on && !(b.hit > 0) && !(b.hy > 1) && (!q.y || Math.abs(b.mesh.position.y - q.y) < 3) && Math.abs(b.s - q.s) < 1.7 + b.v * dt * 0.6 && Math.abs(b.u - q.u) < 1.6) { if (q.bot) { b.stun = 1; b.slow = 2; b.mad = 2; } else stendi(b, q.m.position); via = true; break; }
@@ -604,7 +605,7 @@ function updateOggetti(dt) {
 }
 let allT = 0;
 const davanti = () => bots.filter(b => b.on && b.gap > 0).sort((a, c) => a.gap - c.gap)[0] || null; // who the red egg goes for
-function showPostcard(m) { const el = $('postcard'); el.innerHTML = '<b>🏛️ ' + m.name + '</b>'; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); clearTimeout(showPostcard.t); showPostcard.t = setTimeout(() => el.classList.remove('show'), 4200); }
+function showPostcard(m) { const el = $('postcard'); el.innerHTML = '<b>' + m.name + '</b>'; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); clearTimeout(showPostcard.t); showPostcard.t = setTimeout(() => el.classList.remove('show'), 4200); }
 // speech: a comic bubble that follows the head, plus a spoken line where the device has an Italian voice
 const _hp = new THREE.Vector3();
 function bubble(el, pp, on) { el.style.opacity = on ? 1 : 0; if (!on) return; pp.head.getWorldPosition(_hp); _hp.y += 0.55; _hp.project(camera); const hw = el.offsetWidth / 2 + 8; el.style.left = clamp((_hp.x * 0.5 + 0.5) * innerWidth, hw, innerWidth - hw) + 'px'; el.style.top = ((-_hp.y * 0.5 + 0.5) * innerHeight) + 'px'; }
@@ -657,7 +658,7 @@ function updateEffects(dt) {
   for (const c of cocos) { if (!c.visible) continue; const u = c.userData; u.vy -= 24 * dt; c.position.y += u.vy * dt; c.rotation.x += u.spin.x * dt * 8; c.rotation.z += u.spin.z * dt * 8;
     if (u.bot) { // aimed at a rival: follows her and bonks her on the head
       const b = u.bot, bp = b.mesh.position; c.position.x = bp.x; c.position.z = bp.z; const top = bp.y + 1.9;
-      if (c.position.y <= top) { c.visible = false; if (b.on && !(b.stun > 0)) { b.stun = 2.2; hitPop(b); meta.ev('coco'); b.mad = 3; squawk(true); beep(260, 120, 0.18, 0.1, 'square'); if (Math.abs(b.gap) < 60) flash('Cocco in testa! 🥥 ' + b.def.name, '#ffe680'); cheerT = 1.5; }
+      if (c.position.y <= top) { c.visible = false; if (b.on && !(b.stun > 0)) { b.stun = 2.2; hitPop(b); meta.ev('coco'); b.mad = 3; squawk(true); beep(260, 120, 0.18, 0.1, 'square'); if (Math.abs(b.gap) < 60) flash('Cocco in testa! ' + b.def.name, '#ffe680'); cheerT = 1.5; }
         for (let k = 0; k < 14; k++) emit(c.position, new THREE.Vector3((Math.random() - .5) * 6, 2 + Math.random() * 3, (Math.random() - .5) * 6), k % 2 ? 0xffffff : 0x8a5a2b, 0.5, 0.7, false, 12); }
       continue; }
     if (c.position.y <= u.ground) { c.visible = false; beep(180 + Math.random() * 60, 90, 0.12, 0.06, 'triangle');
@@ -679,10 +680,10 @@ function updateEffects(dt) {
 // ---------- rivals: the Ancestral Cockatiel and three cockatiel racers. They never touch you, but they race hard:
 // each one keeps a preferred spot around you (slowly shuffling), so the positions change all race long ----------
 const BOT_DEFS = [
-  { name: 'Calopsita Ancestrale', icon: '🦤', anc: true, pref: 10, lane: 5 },
-  { name: 'Lutina', icon: '💛', kart: 0xffc21f, bird: 'lutino', pref: 20, lane: -6 },
-  { name: 'Perla', icon: '🤎', kart: 0x2f8cff, bird: 'pearl', pref: -16, lane: 2 },
-  { name: 'Faccia Bianca', icon: '🤍', kart: 0x2fbf62, bird: 'white', pref: -34, lane: -2 },
+  { name: 'Calopsita Ancestrale', anc: true, pref: 10, lane: 5 },
+  { name: 'Lutina', kart: 0xffc21f, bird: 'lutino', pref: 20, lane: -6 },
+  { name: 'Perla', kart: 0x2f8cff, bird: 'pearl', pref: -16, lane: 2 },
+  { name: 'Faccia Bianca', kart: 0x2fbf62, bird: 'white', pref: -34, lane: -2 },
 ];
 loadCharacterModels(); // sculpted hair, hands, sleeves, shorts and shoes from Blender (falls back to the built-in shapes)
 const bots = BOT_DEFS.map((d, k) => { const mesh = d.anc ? makeRival() : makeBot(d.kart, d.bird); mesh.scale.setScalar(0.7); /* smaller than the player's car */ mesh.visible = false; scene.add(mesh); return { def: d, k, mesh, on: false, s: 0, u: d.lane, v: 0, mad: 0, taunt: 0, hit: 0, wasAhead: true, tmp: {}, gap: 0 }; });
@@ -1119,13 +1120,13 @@ function updateRival(dt) {
   if (phase !== 'race' || st.volRoll) return;
   const ahead = bots.filter(b => b.on && (b.gap > 0 || b.arr)).sort((a, c) => a.gap - c.gap);
   const pos = 1 + ahead.length; if (pos < posNow && phase === 'race' && raceT > 3) meta.ev('overtake', posNow - pos); if (pos !== posNow) { posNow = pos; $('posN').classList.remove('pop'); void $('posN').offsetWidth; $('posN').classList.add('pop'); }
-  $('posN').textContent = pos + '°'; $('posTip').textContent = ahead.length ? ahead[0].def.icon + ' ' + ahead[0].def.name + ' davanti' : '🏆 In testa!';
+  $('posN').textContent = pos + '°'; $('posTip').textContent = ahead.length ? ahead[0].def.name + ' davanti' : 'In testa!';
 }
 
 // ---------- cockatiel eggs, kart-shell rules ----------
-// 🥚 white egg: runs along the road in its lane and bounces off the barriers. It leans a little towards a racer it finds on its way, so a decent
+// white egg: runs along the road in its lane and bounces off the barriers. It leans a little towards a racer it finds on its way, so a decent
 // throw hits; it is not sure, whoever is on the other side of the road is safe.
-// 🔴 red egg: locks on the racer just in front of you and never misses. If nobody is ahead it goes back, for whoever is following you.
+// red egg: locks on the racer just in front of you and never misses. If nobody is ahead it goes back, for whoever is following you.
 // dir: 1 ahead, -1 behind, 0 where there is somebody to hit
 const eggs = [];
 const dietro = () => bots.filter(b => b.on && b.gap < 0 && b.gap > -110).sort((a, c) => c.gap - a.gap)[0] || null;
@@ -1151,7 +1152,7 @@ function bumpBot(b, gap) {
   const side = b.u >= st.u ? 1 : -1;
   if (invincibile() || st.boost > 0.6 && st.v > b.v + 8) { // Frenzy (or a strong turbo): you run them over like a shell would
     meta.ev('bump'); b.hit = 1.6; b.stun = 1.8; b.slow = 3; b.mad = 3; b.push = side * 5; squawk(true); beep(220, 90, 0.25, 0.12, 'square'); st.shake = 0.25; cheerT = 1.5;
-    flash((invincibile() ? 'Travolta! ' : 'Sportellata! ') + b.def.icon + ' ' + b.def.name, '#ffd23f'); hitPop(b);
+    flash((invincibile() ? 'Travolta! ' : 'Sportellata! ') + b.def.name, '#ffd23f'); hitPop(b);
     for (let k = 0; k < 22; k++) emit(b.mesh.position.clone().add(new THREE.Vector3(0, 1.2, 0)), new THREE.Vector3((Math.random() - .5) * 8, 1 + Math.random() * 4, (Math.random() - .5) * 8), k % 3 ? 0xffd21f : 0xffffff, 0.55, 0.8, false, 8, k % 4 === 0);
   } else { // a normal touch: you both bounce apart, nobody passes through anybody
     b.push = side * 3.2; b.u += side * 0.5; st.u -= side * 0.35; if (gap > 0) b.v = Math.max(b.v, st.v + 1); else st.v = Math.min(st.v, b.v + 1); if (T - (b.bumpT || 0) > 0.4) { b.bumpT = T; beep(160, 110, 0.08, 0.08, 'square'); st.shake = Math.max(st.shake || 0, 0.12); }
@@ -1221,7 +1222,7 @@ function updateSea(dt) {
   uwK = lerp(uwK, dip > 0.5 && !st.glide && !(VOLO() && phase !== 'menu') ? 1 : 0, 1 - Math.exp(-dt * 2));
   dome.visible = false; for (const h of helmets) { h.visible = uwK > 0.02; h.scale.setScalar(Math.max(0.01, uwK)); } dome.material.opacity = 0.16 * uwK; dome.scale.setScalar(Math.max(0.01, uwK)); dome.scale.y *= 0.62; dome.scale.z *= 1.25;
   const wet = carW.y + 0.8 < 0;
-  if (wet !== carWet) { carWet = wet; for (let k = 0; k < 30; k++) emit(tv.copy(carW).setY(0.2), new THREE.Vector3((Math.random() - .5) * 6, 3 + Math.random() * 5, (Math.random() - .5) * 6).addScaledVector(fwd, st.v * 0.2), 0xffffff, 0.9, 1, false, 9); beep(wet ? 600 : 200, wet ? 150 : 900, 0.4, 0.07, 'sine'); if (wet) { flash('Sott\'acqua! 🐠', '#5fe1ff'); cheerT = 1.5; } }
+  if (wet !== carWet) { carWet = wet; for (let k = 0; k < 30; k++) emit(tv.copy(carW).setY(0.2), new THREE.Vector3((Math.random() - .5) * 6, 3 + Math.random() * 5, (Math.random() - .5) * 6).addScaledVector(fwd, st.v * 0.2), 0xffffff, 0.9, 1, false, 9); beep(wet ? 600 : 200, wet ? 150 : 900, 0.4, 0.07, 'sine'); if (wet) { flash('Sott\'acqua!', '#5fe1ff'); cheerT = 1.5; } }
   if (wet && Math.random() < 0.6) emit(tv.copy(carW).add(new THREE.Vector3((Math.random() - .5) * 3, 0.5 + Math.random() * 1.5, (Math.random() - .5) * 3)), new THREE.Vector3((Math.random() - .5) * 0.6, 2 + Math.random() * 2, (Math.random() - .5) * 0.6), 0xdff8ff, 0.22, 1.6, true, -1.5);
   const showFish = dip > 0.15;
   for (const sc of schools) {
@@ -1268,7 +1269,7 @@ const starsFor = n => { const r = n / expMillet; return r >= 0.6 ? 5 : r >= 0.45
 const starStr = k => '★'.repeat(k) + '☆'.repeat(5 - k);
 function renderStars() { $('seedStars').textContent = starStr(starsFor(st.seeds)); }
 const trackOf = sec => ({ 89: 'isola', 90: 'roma', 91: 'jazz', 99: 'vita', 95: 'citta', 96: 'deserto', 97: 'neve', 98: 'vulcano', 93: 'faro', 94: 'isola', 92: 'giro', 100: 'costa', 101: 'libro', 201: 'costa', 202: 'costa' })[sec] || 'coast'; // every route has its own landscape
-function renderDist() { renderClasse(); meta.renderRouteInfo(goalSec, trackOf(goalSec)); for (const b of document.querySelectorAll('#dist button')) { const sec = +b.dataset.sec, best = bestOf(sec); b.classList.toggle('sel', sec === goalSec); const bs = +localStorage.getItem('pulli_stars_' + sec) || 0; b.querySelector('small').textContent = best ? '★'.repeat(bs) + '☆'.repeat(5 - bs) : ''; } }
+function renderDist() { renderClasse(); gruppo(gruppoDi(goalSec)); $('go').parentNode.classList.toggle('solo', !!meta.GIOCHI[goalSec]); meta.renderRouteInfo(goalSec, trackOf(goalSec)); for (const b of document.querySelectorAll('#dist button')) { const sec = +b.dataset.sec, best = bestOf(sec); b.classList.toggle('sel', sec === goalSec); const bs = +localStorage.getItem('pulli_stars_' + sec) || 0; b.querySelector('small').textContent = best ? '★'.repeat(bs) + '☆'.repeat(5 - bs) : ''; } }
 for (const b of document.querySelectorAll('#cc button')) b.onclick = () => { classe = +b.dataset.cc; localStorage.setItem('pulli_cc', classe); renderDist(); };
 for (const b of document.querySelectorAll('#dist button')) b.onclick = () => { goalSec = +b.dataset.sec; if (VOLO()) (AEREI() ? aereiLoad() : planataLoad()).catch(e => console.warn('Planata', e)); localStorage.setItem('pulli_sec', goalSec); renderDist(); switchTrack(trackOf(goalSec)); };
 // the island coast or Visita Roma: swap the world and rebuild the road around the car
@@ -1459,7 +1460,7 @@ function updateGhost(dt) {
     ghost.visible = true; ghost.position.set(lerp(d[a], d[b], k), lerp(d[a + 1], d[b + 1], k), lerp(d[a + 2], d[b + 2], k)); ghost.rotation.set(0, d[a + 3] + da * k, 0, 'YXZ'); if (ghost.position.distanceToSquared(car.position) < 30) ghost.visible = false; } // on top of us it would only be a glass box around the kart
   // time gap: when did the record run pass the point where the car is now?
   while (gJ < n - 1 && d[gJ * G5 + 4] < st.s) gJ++; gShown -= dt;
-  if (gShown <= 0 && raceT > 2) { gShown = 0.5; const diff = (gT - gJ / 10) / CLASSI[classe], el = $('ghostD'); el.textContent = '👻 ' + (diff > 0 ? '+' : '−') + Math.abs(diff).toFixed(1).replace('.', ',') + ' s'; el.style.color = diff > 0 ? '#ffb0a0' : '#a8ffb8'; }
+  if (gShown <= 0 && raceT > 2) { gShown = 0.5; const diff = (gT - gJ / 10) / CLASSI[classe], el = $('ghostD'); el.textContent = 'Record ' + (diff > 0 ? '+' : '−') + Math.abs(diff).toFixed(1).replace('.', ',') + ' s'; el.style.color = diff > 0 ? '#ffb0a0' : '#a8ffb8'; }
 }
 // ---------- golden feathers: three hidden on each route, at the very edge of the road ----------
 const featherGeo = (() => { const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.quadraticCurveTo(0.55, 0.6, 0.18, 1.9); sh.quadraticCurveTo(0.05, 2.15, 0, 2.3); sh.quadraticCurveTo(-0.05, 2.15, -0.18, 1.9); sh.quadraticCurveTo(-0.5, 0.6, 0, 0);
@@ -1494,7 +1495,7 @@ function updateTrail(dt) {
 const nidoP = new THREE.Vector3(), nidoMagro = n => { const U = n.userData; if (!U.minimo) { U.minimo = snella(n, [], 0.24); U.lontano = 0; } if (!U.magro && GFX !== 'hd') U.magro = snella(n, [], isMobile ? 0.055 : 0.03); return U; }; // made before the start, or the race would stop for a blink when the nest comes into sight
 const nidiPronti = () => { for (const n of [nest, volNest]) if (n && (n === volNest || n.userData.si)) nidoMagro(n); };
 function nidoTick() { if (phase === 'menu') return; for (const n of [nest, volNest]) { if (!n || !n.visible) continue; const U = nidoMagro(n), d = phase === 'race' ? camera.position.distanceToSquared(n.getWorldPosition(nidoP)) : 0, v = d > 14400 ? 2 : U.magro && GFX !== 'hd' && d > (isMobile ? 700 : 1600) ? 1 : 0, w = U.lontano; if (v === w) continue; U.lontano = v; if (w) (w > 1 ? U.minimo : U.magro)(false); if (v) (v > 1 ? U.minimo : U.magro)(true); else if (n === nest) nidoVivo(); if (U.fam) U.fam.g.visible = !v; } } // 0 whole, 1 light, 2 a few triangles beyond a hundred and twenty metres
-function metaFrame(dt) { updateSky(dt); nidoTick(); if (phase === 'race') { meta.tick(dt); if (!finalCall && !VOLO() && sGoal - st.s < 450 && raceT > 5) { finalCall = true; if (!cuoreQui()) meta.toast('🏁 Rettilineo finale: dai tutto!', 'rgba(224,53,43,.92)'); } } else if (phase === 'menu') finalCall = false; updateGhost(dt); updateGold(dt); updateTrail(dt); $('hud').classList.toggle('fade', raceT > 12); $('scoreBox').style.visibility = phase === 'finish' ? 'hidden' : ''; $('slots').style.visibility = phase === 'finish' ? 'hidden' : ''; }
+function metaFrame(dt) { updateSky(dt); nidoTick(); if (phase === 'race') { meta.tick(dt); if (!finalCall && !VOLO() && sGoal - st.s < 450 && raceT > 5) { finalCall = true; if (!cuoreQui()) meta.toast('Rettilineo finale: dai tutto!', 'rgba(224,53,43,.92)'); } } else if (phase === 'menu') finalCall = false; updateGhost(dt); updateGold(dt); updateTrail(dt); $('hud').classList.toggle('fade', raceT > 12); $('scoreBox').style.visibility = phase === 'finish' ? 'hidden' : ''; $('slots').style.visibility = phase === 'finish' ? 'hidden' : ''; }
 // ---------- Sfida in volo: the hang gliders in the valley (volo.js, planata.js) ----------
 // Off a wooden ramp, down over the river, up along the cliff, a wide turn and down into the giant nest. The air carries everybody along the line
 // of the course: the finger rises above it or dives below it. Nobody falls: a gust lifts whoever comes too low.
@@ -1694,8 +1695,8 @@ addEventListener('keydown', e => { if ((e.code === 'Escape' || e.code === 'KeyP'
 meta.onCombo(c => { beep(520 + Math.min(c, 40) * 18, 780 + Math.min(c, 40) * 22, 0.12, 0.045, 'triangle'); if (c % 10 === 0) { flash('Combo ' + c + '!', c >= 20 ? '#e08bff' : '#ffb347'); cheerT = Math.max(cheerT, 1); } });
 // ---------- menus of the meta game ----------
 let dailyRun = false;
-function showScreen(sc) { $('start').dataset.screen = sc; if (sc === 'settings') renderSettings(); if (sc === 'garage') meta.renderGarage(); if (sc === 'ach') meta.renderAch(); if (sc === 'title') meta.renderProfile(); }
-$('bGarage').onclick = () => showScreen('garage'); $('bSet').onclick = () => showScreen('settings'); if (localStorage.getItem('pulli_back') === 'settings') { localStorage.removeItem('pulli_back'); setTimeout(() => showScreen('settings'), 0); } $('bAch').onclick = () => showScreen('ach');
+function showScreen(sc) { if (sc !== 'garage') meta.garageVia(); $('start').dataset.screen = sc; if (sc === 'modes') renderDist(); if (sc === 'settings') renderSettings(); if (sc === 'garage') meta.renderGarage(); if (sc === 'ach') meta.renderAch(); if (sc === 'title') meta.renderProfile(); }
+$('toModes').onclick = () => showScreen('modes'); $('bAiuto').onclick = () => showScreen('help'); $('bGarage').onclick = () => showScreen('garage'); $('bSet').onclick = () => showScreen('settings'); if (localStorage.getItem('pulli_back') === 'settings') { localStorage.removeItem('pulli_back'); setTimeout(() => showScreen('settings'), 0); } $('bAch').onclick = () => showScreen('ach');
 for (const b of document.querySelectorAll('.toTitle')) b.onclick = () => showScreen('title');
 
 meta.renderProfile();
@@ -1822,7 +1823,7 @@ function frame(now) {
     const WALL = Math.min(ROAD_HW + 3.9, bordo(st.s)); st.u += st.uv * dt; { const c = concaLargo(st.s); if (c && concaK(st.s) > 0.5) st.u = clamp(st.u, -c, c); }
     if (WALL < 14 && Math.abs(st.u) > WALL) { const sg = Math.sign(st.u); if (Math.abs(st.uv) > 3) { beep(110, 70, 0.14, 0.07, 'sine'); if (THEME === 'vita') VITA.zolle(car.position, 5); } st.u = sg * Math.max(WALL, Math.abs(st.u) - 14 * dt); st.uv = -sg * 2.2; } // Origini: the bank of the ditch pushes back gently
     if (WALL > 14 && Math.abs(st.u) > WALL) { const sg = Math.sign(st.u); st.u = sg * WALL; st.uv = -sg * 3;
-      if (st.v > 6 && !st.stalled) { if (st.drift) endDrift(); st.v *= 0.15; st.shake = 0.5; beep(120, 60, 0.3, 0.12, 'sawtooth'); flash('Bum! 💥', '#ff6b5a'); for (let k = 0; k < 14; k++) emit(carW.clone().add(new THREE.Vector3(0, 0.6, 0)), new THREE.Vector3((Math.random() - .5) * 6, 1 + Math.random() * 3, (Math.random() - .5) * 6), 0xd9c9a0, 0.8, 0.6, false, 4); } }
+      if (st.v > 6 && !st.stalled) { if (st.drift) endDrift(); st.v *= 0.15; st.shake = 0.5; beep(120, 60, 0.3, 0.12, 'sawtooth'); flash('Bum!', '#ff6b5a'); for (let k = 0; k < 14; k++) emit(carW.clone().add(new THREE.Vector3(0, 0.6, 0)), new THREE.Vector3((Math.random() - .5) * 6, 1 + Math.random() * 3, (Math.random() - .5) * 6), 0xd9c9a0, 0.8, 0.6, false, 4); } }
     if (!st.stalled && st.v < 6 && (offroad || Math.abs(st.u) >= WALL - 0.01) && raceT > 3) { st.stalled = true; st.rehold = 0; if (st.drift) endDrift(); $('manTip').style.display = 'block'; }
     if (st.stalled) {
       if (tp.id !== null || keys.Space || keys.ArrowUp || keys.KeyW) st.rehold += dt; else st.rehold = 0;
@@ -2084,14 +2085,7 @@ function frame(now) {
   else { camTarget.copy(birds[0].position).addScaledVector(fwd, -1.6).add(tv.set(0, 0.5, 0)); loc(0, 1.0, 0, lookTarget); stiff = 3; }
   if (firstCam) { camPos.copy(camTarget); camLook.copy(lookTarget); firstCam = false; }
   camPos.lerp(camTarget, 1 - Math.exp(-dt * stiff)); camLook.lerp(lookTarget, 1 - Math.exp(-dt * 10));
-  if (phase === 'menu' && $('start').dataset.screen === 'garage') { const gt = meta.garageTab(), who = gt === 'cos' || gt === 'hair' ? passenger : gt === 'cosm' || gt === 'hairm' || (gt === 'pilota' && !passenger.P.visible) ? driver : null, a = T * 0.35;
-    if (who) { const hp = who.head.getWorldPosition(new THREE.Vector3()), b = st.h + (who === driver ? 0.35 : -0.35) + Math.sin(T * 0.4) * 0.75; camPos.set(hp.x + Math.sin(b) * 3.3, hp.y + 0.15, hp.z + Math.cos(b) * 3.3); camLook.set(hp.x, hp.y - 0.55, hp.z); } // a close look at who is trying on a costume or a hair colour
-    else if (gt === 'buddy' && sidecar.visible) { const hp = sidecar.getWorldPosition(new THREE.Vector3()), b = st.h - 0.55 + Math.sin(T * 0.4) * 0.7; camPos.set(hp.x + Math.sin(b) * 4.3, hp.y + 1.7, hp.z + Math.cos(b) * 4.3); camLook.set(hp.x, hp.y + 0.62, hp.z); }
-    else if (gt === 'glider') { camPos.set(carW.x + Math.sin(a) * 11.5, carW.y + 5.4, carW.z + Math.cos(a) * 11.5); camLook.set(carW.x, carW.y + 1.5, carW.z); }
-    else { camPos.set(carW.x + Math.sin(a) * 6.5, carW.y + 2.4, carW.z + Math.cos(a) * 6.5); camLook.set(carW.x, carW.y + 0.1, carW.z); } firstCam = true; } // garage showroom: the camera circles the car
-  { const gar = phase === 'menu' && $('start').dataset.screen === 'garage', v = camera.view; // garage: frame the subject in the upper part
-    if (gar && (!v || !v.enabled || v.offsetY !== Math.round(innerHeight * 0.2))) camera.setViewOffset(innerWidth, innerHeight, 0, Math.round(innerHeight * 0.2), innerWidth, innerHeight);
-    else if (!gar && v && v.enabled) camera.clearViewOffset(); }
+  if (phase === 'menu') { vetrina(camera, camPos, camLook, $('start').dataset.screen, meta.garageTab(), { carW, h: st.h, driver, passenger, sidecar, T, dt }); firstCam = true; } else vetrinaVia(camera); // the camera of the menus frames what one is choosing
   const cp = project(camPos.x, camPos.z, st.s); camPos.y = Math.max(camPos.y, heightAt(cp.s, cp.u) + 0.9, seaDip(cp.s) > 0.02 || seaDip(st.s) > 0.02 ? -99 : 0.8);
   if (Math.abs(camPos.y) < 0.35) camPos.y = camPos.y < 0 ? -0.35 : 0.35; // never cut the camera through the water surface
   if (inTunnel(cp.s, 3)) camPos.y = Math.min(camPos.y, roadY(cp.s) + 7); // stay under the vault
@@ -2099,7 +2093,7 @@ function frame(now) {
   camera.position.copy(camPos); if (st.shake > 0) { st.shake -= dt; if (!inStairs(st.s, 14)) { camera.position.x += (Math.random() - .5) * st.shake; camera.position.y += (Math.random() - .5) * st.shake; } /* on the Roman stairs the view stays still */ } camera.lookAt(camLook);
   concaCam = lerp(concaCam, phase === 'race' && !st.fly && camMode === 0 ? concaPiega(st.s, st.u) * (st.air ? 0.5 : 1) : 0, 1 - Math.exp(-dt * 4)); if (Math.abs(concaCam) > 0.002) camera.rotateZ(-0.36 * concaCam); // on the curved walls the view leans with the kart
   { const m = phase !== 'menu' && phase !== 'finish' && innerWidth < innerHeight * 0.8 ? st.glide || st.fly || rotta() ? 0.03 : 0.10 + (vitaOn ? 0.09 * campoTempo(st.s) : 0) : 0; alzaVista = lerp(alzaVista, m, 1 - Math.exp(-dt * 2.5)); if (alzaVista > 0.001) camera.rotateX(alzaVista); } // on an upright phone the kart sits lower: less asphalt under it, more of the world above
-  camera.fov = lerp(camera.fov, 60 + Math.abs(st.v) * 0.2 + (st.boost > 0 ? 8 + 6 * boostKick : speedT > 0 ? 7 + 5 * boostKick : 0), dt * 3); camera.updateProjectionMatrix();
+  if (phase !== 'menu') camera.fov = lerp(camera.fov, 60 + Math.abs(st.v) * 0.2 + (st.boost > 0 ? 8 + 6 * boostKick : speedT > 0 ? 7 + 5 * boostKick : 0), dt * 3); camera.updateProjectionMatrix();
   posaVista(camera, carW, st.h, (x, z) => { const q = project(x, z, st.s); return Math.max(groundAt(q.s, q.u), roadY(q.s) - 60); }); // the photographer walks round the kart
   { const o = (st.boost > 0 && phase === 'race' ? Math.min(1, st.boost * 1.5) * 0.75 : 0).toFixed(2); if (o !== speedO) { speedO = o; $('speedFx').style.opacity = o; } }
   // ---- world followers ----
@@ -2150,9 +2144,9 @@ function frame(now) {
   bottigliaTick(dt, T, st, bots, THEME === 'isola' && !GIRO && !VOLO() && phase !== 'menu', phase === 'race', STAPPO, innerHeight * renderer.getPixelRatio());
   bisarcaTick(st, THEME === 'citta' && !GIRO && phase !== 'menu', BISARCA); droniTick(dt); spettacoloTick(dt, T, st, THEME === 'citta' && !GIRO && phase !== 'menu', SPETTACOLO, innerHeight * renderer.getPixelRatio()); balziTick(dt, T); granchioTick(dt, T, st, bots, eggs, THEME === 'isola' && !GIRO && phase !== 'menu', phase === 'race', st.boost > 0 || speedT > 0 || ibiscoT > 0 || invincibile(), COCCHI); fascioTick(dt, T, scene, st, car, THEME === 'faro' && !GIRO && phase !== 'menu', phase === 'race', LANTERNA); aquiloniTick(dt, T, st, car, bots, THEME === 'faro' && !GIRO && phase !== 'menu', phase === 'race', VELE, sunDir, innerHeight * renderer.getPixelRatio()); trenoTick(dt, T, st, THEME === 'faro' && !GIRO && phase !== 'menu', phase === 'race', TRENO); acquarioTick(dt, T, st, bots, camera, THEME === 'citta' && !GIRO && phase !== 'menu', phase === 'race', ACQUA, innerHeight * renderer.getPixelRatio()); trafficoTick(dt, T, st, THEME === 'citta' && !GIRO && phase !== 'menu', phase === 'race', oroT > 0, TRAFFICO); ruotaTick(dt, T, st, car, bots, THEME === 'citta' && !GIRO && phase !== 'menu', phase === 'race', BOLLA); funeTick(dt, T, st, car, bots, THEME === 'faro' && !GIRO && phase !== 'menu', phase === 'race', TELE, innerHeight * renderer.getPixelRatio()); greggeTick(dt, T, st, bots, THEME === 'faro' && !GIRO && phase !== 'menu', phase === 'race', GREGGE); baleneTick(dt, T, st, THEME === 'faro' && !GIRO && phase !== 'menu', BALENA); camaleonteTick(dt, T, st, car, bots, THEME === 'costa' && !GIRO && phase !== 'menu', phase === 'race', LINGUA); pavoneTick(dt, T, st, bots, THEME === 'costa' && !GIRO && phase !== 'menu', phase === 'race', luceNubi.uS.value, PAVONE); mongolfiereTick(dt, T, st, THEME === 'costa' && phase !== 'menu', sunDir, PALLONI); delfiniTick(dt, T, st, THEME === 'costa' && !GIRO && phase !== 'menu', DELFINI); ninfeeTick(THEME === 'costa' && phase !== 'menu', sunDir, waterU.uZn.value, waterU.uHz.value); giunglaTick(dt, T, st, THEME === 'isola' && phase !== 'menu', waterU, GIUNGLA); ondeTick(dt, T, st, THEME === 'isola' && !GIRO && phase !== 'menu', waterU, ONDA); geyserTick(dt, T, st, THEME === 'isola' && !GIRO && phase !== 'menu', bots, GEYSER); if (THEME === 'isola' || THEME === 'faro' || THEME === 'costa') { luceNubi.uS.value.copy(sun.color).multiplyScalar(1 / Math.max(sun.color.r, sun.color.g, sun.color.b)); luceNubi.uO.value.copy(hemi.color).lerp(luceNubi.uS.value, 0.25).multiplyScalar(0.62); } cuoreCura(dt); lavaTick(dt, st, cuoreQui() ? forma().porta - 12 : sGoal, phase === 'race', LAVA); parataCura(dt); stelleCura(dt); mongoCura(dt); vitaCura(dt); nuoto = acquaTick(dt, carW, st, bots, innerHeight * renderer.getPixelRatio()); { const e = camera.matrixWorld.elements, n = Math.hypot(e[8], e[10]) || 1; depthTick(camera.position.x, camera.position.z, -e[8] / n, -e[10] / n); }
   if (gioco) giocoTick(gioco, dt, GIO);
-  riflessiTick(); const disegna = () => { renderer.render(scene, camera); gocceDisegna(renderer, T); }; disegna(); scattiDopo(disegna);
+  riflessiTick(); const disegna = () => { renderer.render(scene, camera); gocceDisegna(renderer, T); }; disegna(); scattiDopo(disegna); if (!acceso && (performance.now() > 14000 || driver.model && passenger.model)) { acceso = true; $('start').classList.add('pronto'); $('toModes').disabled = false; $('toModes').textContent = 'Gioca'; }
 }
-let concaCam = 0; let nubeCam = 0; let nuoto = 0; // the player is driving through the water
+let acceso = false; let concaCam = 0; let nubeCam = 0; let nuoto = 0; // the player is driving through the water
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 requestAnimationFrame(frame);
 window.__game = { gioco: () => gioco, stelle: stellineProva, dai: (...ids) => { slots = [0, 1, 2].map(i => ids[i] ? oggetto(ids[i]) : null); renderSlots(); }, usa: useItem, gira: startRoll, frenesia: id => { slots = [oggetto(id), oggetto(id), oggetto(id)]; startFrenzy(); }, stato: () => ({ slots: slots.map(x => x && x.id), roll, quasi, frenzyT, speedT, oroT, eggs, semi, bots, posNow }), renderer, camera, tp, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geo: renderer.info.memory.geometries, tex: renderer.info.memory.textures, prog: renderer.info.programs.length }), scene, THREE, groundAt, worldAt, roadY, car, chunksMap: chunks, updateChunks: () => updateChunks(true), sky: () => vortices.map(v => [v.s, v.u, v.top]), rotta, terra: quota, volRes: () => volRes, tour: () => romaLayout(), rv, bots, throwEggAt: b => throwEggAt(b), setIbisco: x => { ibiscoT = x; }, bench: () => { const t0 = performance.now(); for (let c = 40; c < 48; c++) buildChunk(c, extras); return ((performance.now() - t0) / 8).toFixed(1); }, give: id => { slots = [ITEMS.find(x => x.id === id), null, null]; renderSlots(); }, step: d => { if (phase === 'count') updateCount(d); else updateRocket(d); }, countT: () => countT, chunks, audio: () => ({ ac: AC && AC.state, song: music && music.name }), bump: d => { if (phase === 'finish') finishT += d; }, finT: () => finishT, st, keys, tp, useItem, startRoll, startFrenzy: () => { rollRes = [ITEMS[0], ITEMS[0], ITEMS[0]]; startFrenzy(); }, finishNow: () => finish(), arrivo: n => { st.s = sGoal - 2; st.seeds = Math.ceil(expMillet * [0.02, 0.16, 0.31, 0.46, 0.62][n - 1]); }, fin: () => fin, nido: () => nest, tele: s => { st.dSave = null; st.s = s; st.glide = false; st.air = false; st.crest = false; st.hopY = 0; st.hopV = 0; st.vrPrev = undefined; firstCam = true; updateChunks(true); }, rvSet: o => Object.assign(rv, o), setTs: x => { window.__ts = x; }, frenzy: () => frenzyT, slots: () => slots, sGoal: () => sGoal, setGoal: s => { goalSec = s; }, setCam: m => { camMode = m; }, start: () => $('go').click(), phase: () => phase, track: t => switchTrack(t), introT: () => introT, skip: () => { introT = Math.max(introT, 8.1); }, touches, turn: () => { turnTimer = 0; }, driver, passenger };

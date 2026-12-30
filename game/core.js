@@ -301,10 +301,11 @@ export const CAST = { da: 2594, lama: 92, lancio: 106, perno: 114, muro: 151, fi
 export const castB = z => lerp(lerp(lerp(15, 12.2, sstep(4, 20, z)), 7.8, sstep(62, 88, z) * sstep(126, 112, z)), 15, sstep(150, 162, z));
 // the station of the underground (metropolitana.js): where the front is, where the hall ends, where the tube of the stairs ends
 // the cave of the glow-worms (lucciole.js): the rock [a, b] the road goes through, how far from its middle the rock reaches
+export const MUL = { campo: 2234, da: 2436, a: 2540 }, inMulino = (s, m = 0) => THEME === 'faro' && !GIRO && s > MUL.da - m && s < MUL.a + m, nelCampo = (s, u, m = 0) => THEME === 'faro' && !GIRO && s > MUL.campo - m && s < MUL.da + 16 + m && u > -75 - m && u < 28 + m && Math.abs(u) > 15.9; // Faro: the windmill the road goes through and its fields of millet (mulino.js)
 export const LUCC = { a: 1692, b: 1850, largo: 40 }, inLucc = (s, m = 0) => THEME === 'isola' && !GIRO && s > LUCC.a - m && s < LUCC.b + m, nellaRoccia = (s, u, m = 0) => inLucc(s, 7 + m) && Math.abs(u) < LUCC.largo + m;
 export const STAZ = { da: 392, sala: 500, fine: 608 }, inStazione = (s, m = 0) => THEME === 'citta' && !GIRO && s > STAZ.da - m && s < STAZ.fine + m;
 // how far from the middle a kart can go: up to the ditch, and between the plates on the back of the dinosaur
-export const bordo = s => inBottiglia(s) ? lerp(13.6, 5.2, sstep(BOTT.da + BOTT.spalla, BOTT.da + BOTT.collo, s)) : inCastello(s) ? castB(s - CAST.da) : inStazione(s) ? lerp(11, 8.9, sstep(STAZ.sala - 34, STAZ.sala - 4, s)) : inLucc(s, -8) ? 12.4 : THEME === 'jazz' && !GIRO ? 11.9 : THEME !== 'vita' ? 99 : lerp(lerp(99, 13.4, fossoK(s)), 8.2, sstep(BURR[0] - 46, BURR[0] - 6, s) * sstep(BURR[1] + 26, BURR[1] + 2, s));
+export const bordo = s => inBottiglia(s) ? lerp(13.6, 5.2, sstep(BOTT.da + BOTT.spalla, BOTT.da + BOTT.collo, s)) : inCastello(s) ? castB(s - CAST.da) : inStazione(s) ? lerp(11, 8.9, sstep(STAZ.sala - 34, STAZ.sala - 4, s)) : inLucc(s, -8) ? 12.4 : inMulino(s, -1) ? 13.1 : THEME === 'jazz' && !GIRO ? 11.9 : THEME !== 'vita' ? 99 : lerp(lerp(99, 13.4, fossoK(s)), 8.2, sstep(BURR[0] - 46, BURR[0] - 6, s) * sstep(BURR[1] + 26, BURR[1] + 2, s));
 // ---- the volcano ----
 // a sharp ridge made of noise, for the mountains (paesaggi.js) and for the side of the volcano
 export const crinale = (x, y, o = 5) => { let v = 0, a = 0.5, w = 1; for (let i = 0; i < o; i++) { const n = 1 - Math.abs(vnoise(x + i * 13.7, y + i * 7.1)); const q = n * n * w; v += q * a; w = clamp(q * 1.6, 0, 1); x *= 2.07; y *= 2.07; a *= 0.5; } return v; };
@@ -339,7 +340,7 @@ function heightAt1(s, u) {
   if (THEME === 'costa') return costaY(s, u, ry, n);
   if (nellaRoccia(s, u, -5)) return Math.min(ry - 0.1 - (1.2 + 2.2 * sstep(12, 17, Math.abs(u))) * sstep(LUCC.a + 3, LUCC.a + 9, s) * sstep(LUCC.b - 1, LUCC.b - 7, s), beachY(s, u, ry, n));
   if (THEME === 'isola') { const k = giunglaK(s), tk = termeK(s); if (tk) return lerp(beachY(s, u, ry, n), termeY(s, u, ry, beachY(s, u, ry, n)), tk); return k <= 0 ? beachY(s, u, ry, n) : k >= 1 ? giuY(s, u, ry, n) : lerp(beachY(s, u, ry, n), giuY(s, u, ry, n), k); }
-  if (THEME === 'faro') { const a = Math.abs(u); if (a < 15.6) return ry - 0.1;
+  if (THEME === 'faro') { const a = Math.abs(u); if (a < 15.6 || a < 23 && inMulino(s, 3)) return ry - 0.1 - (a < 15.6 ? 0 : 0.5);
     if (u > 0) { const sh = shoreU(s, 1), c0 = lerp(sh - 17 - 0.34 * alto(s), 50, nestK(s)) + 1.5 * vnoise(s * 0.05, 8), k = sstep(c0, c0 + 8 + 0.4 * alto(s), a), y = lerp(ry - 0.12 + 0.5 * sstep(16, 20, a) * (1 - nestK(s)) + n * 0.25, 0.9 + 0.8 * vnoise(s * 0.11, a * 0.14), k); return a > sh - 4 ? lerp(y, -3.4, sstep(sh - 4, sh + 14, a)) : y; } // a green edge, then the cliff and the rocks
     return lerp(ry - 0.1 + sstep(17, 62, a) * (4.5 + 6.5 * vnoise(s * 0.009, a * 0.013 + 3)) + sstep(60, 105, a) * (7 + 6 * vnoise(s * 0.007 + 9, 2)) + n * 0.5 * sstep(17, 24, a), -2, sstep(120, 140, a)); }
   if (THEME === 'deserto') { const a = Math.abs(u); if (a < 15.6) return ry - 0.1; if (GIRO) return desertoY(s, u, a, ry, n); const [k, y] = pianaD(s, u, a, ry); return k >= 1 ? y : k > 0 ? lerp(desertoY(s, u, a, ry, n), y, k) : desertoY(s, u, a, ry, n); }

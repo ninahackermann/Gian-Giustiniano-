@@ -2,6 +2,7 @@
 // through a great horseshoe waterfall and the cave behind it. Terrain: core.js (giuY). Crocodile: art/blender/isola/coccodrillo.py.
 import * as THREE from 'three';
 import { renderer, rumoreU, scene, worldAt, pathAt, roadY, heightAt, wadeK, giunglaK, riva, forma, vnoise, lerp, clamp, sstep, rng, isMobile, GFX, DS } from './core.js';
+import { inLucc, nellaRoccia } from './core.js';
 import { NOISE, timeU, inst, M4, V3, merge, plainMat } from './strade.js';
 import { Set2, side, QN } from './paesaggi.js';
 import { PIANTE, ninfea, ninfM, loto, ROCCE } from './orto.js';
@@ -101,7 +102,7 @@ function muro() { if (muroM) return muroM; const LW = 30, LH = 20, sc = new THRE
   return muroM; }
 export function* giunglaChunk(ci, grp) {
   const G = forma()?.giungla, S0 = ci * 160; if (!G || S0 + 160 < G.da - 10 || S0 > G.fine) return; pietraLoad().catch(() => {}); cocLoad(); cadutaLoad();
-  const S = new Set2(grp, ci * 4517 + 3), r = S.r, pick = L => L[(r() * L.length) | 0], bac = s => sstep(G.fronte - 86, G.fronte - 62, s), orlo = (s, sd) => Math.max(17.6, lerp(17.6, riva(s, sd) + 2.5, wadeK(s) > 0.02 ? 1 : 0), bac(s) > 0.02 ? 66 : 0), ok = s => giunglaK(s) > 0.3 && s < G.fronte - 4, put = (id, s, u, sc, sy = sc * (0.9 + r() * 0.25)) => ok(s) && heightAt(s, u) > 0.35 && S.put(PIANTE[id], s, u, sc, sy, -0.15);
+  const S = new Set2(grp, ci * 4517 + 3), r = S.r, pick = L => L[(r() * L.length) | 0], bac = s => sstep(G.fronte - 86, G.fronte - 62, s), orlo = (s, sd) => Math.max(17.6, lerp(17.6, riva(s, sd) + 2.5, wadeK(s) > 0.02 ? 1 : 0), bac(s) > 0.02 ? 66 : 0), ok = s => giunglaK(s) > 0.3 && s < G.fronte - 4 && !inLucc(s, 14), put = (id, s, u, sc, sy = sc * (0.9 + r() * 0.25)) => (ok(s) || giunglaK(s) > 0.3 && s < 1880 && !nellaRoccia(s, u, 6)) && heightAt(s, u) > 0.35 && S.put(PIANTE[id], s, u, sc, sy, -0.15);
   for (let i = 0; i < 120 * QN; i++) { const s = S0 + r() * 160, sd = side(r); put(pick(['eli', 'mon0', 'mon1', 'felce', 'eli', 'mon1', 'hib', 'banana', 'cespo']), s, sd * (orlo(s, sd) + Math.pow(r(), 1.5) * 15), 1 + r() * 0.8); }
   for (let i = 0; i < 16; i++) { const s = S0 + i * 10 + r() * 5, sd = i & 1 ? 1 : -1, o = orlo(s, sd); put(pick(['giu0', 'giu1']), s, sd * (o + 3.5 + r() * 3), 1.65 + r() * 0.45); } yield; // the trees that close over the road
   for (let i = 0; i < 30 * QN; i++) { const s = S0 + r() * 160, sd = side(r); put(pick(['giu0', 'giu1', 'giu0', 'giu1', 'rav', 'palma0', 'palma2', 'banana']), s, sd * (orlo(s, sd) + 9 + r() * 24), 1.35 + r() * 0.8); }

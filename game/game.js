@@ -29,6 +29,9 @@ import { bottigliaTick, bottigliaVerso } from './bottiglia.js';
 import { castelloTick, castelloVerso } from './castello.js';
 import { stazioneTick, stazioneVerso } from './metropolitana.js';
 import { dominoTick, dominoVerso } from './domino.js';
+import { luccioleTick } from './lucciole.js';
+import { setBuio } from './world.js';
+import { inLucc } from './core.js';
 import { inCastello, inStazione } from './core.js';
 import { aquiloniTick } from './aquiloni.js';
 import { acquarioTick, acquarioVerso, concaLargo, concaPiega, concaTira, vascaVolo } from './acquario.js'; import { concaK, concaY } from './core.js'; import { setVasca } from './world.js';
@@ -90,7 +93,8 @@ function initAudio() {
     const wb = AC.createBuffer(1, AC.sampleRate, AC.sampleRate), wd = wb.getChannelData(0); for (let i = 0; i < wd.length; i++) wd[i] = Math.random() * 2 - 1;
     const ws = AC.createBufferSource(); ws.buffer = wb; ws.loop = true; const bp = AC.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2400; bp.Q.value = 8; const sg = AC.createGain(); sg.gain.value = 0; ws.connect(bp); bp.connect(sg); sg.connect(fx); ws.start();
     const cf = AC.createBiquadFilter(), cg = AC.createGain(); cf.type = 'lowpass'; cf.frequency.value = 900; cg.gain.value = 0; ws.connect(cf); cf.connect(cg); cg.connect(fx); // the roar of the waterfall
-    eng = { bp, o1, o2, lp, master, sg, uwLP, fx, mus, wb, cg }; master.gain.value = soundOn ? 0.5 : 0;
+    const eco = AC.createDelay(0.6), ecoF = AC.createGain(), ecoL = AC.createBiquadFilter(), ecoW = AC.createGain(); eco.delayTime.value = 0.21; ecoF.gain.value = 0.42; ecoL.type = 'lowpass'; ecoL.frequency.value = 2600; ecoW.gain.value = 0; uwLP.connect(eco); eco.connect(ecoL); ecoL.connect(ecoF); ecoF.connect(eco); ecoL.connect(ecoW); ecoW.connect(AC.destination); // the echo of a cave
+    eng = { bp, o1, o2, lp, master, sg, uwLP, fx, mus, wb, cg, ecoW }; master.gain.value = soundOn ? 0.5 : 0;
     const sfx = AC.createGain(); sfx.gain.value = 1; sfx.connect(master); eng.sfx = sfx;
     music = createMusic(AC, mus); strum = createStrumenti(AC, fx);
   } catch (e) { AC = null; }
@@ -309,6 +313,7 @@ const BISARCA = { parte: () => { beep(46, 78, 1.1, 0.10, 'sawtooth'); beep(92, 1
 const SPETTACOLO = { pronta: () => { [440, 554, 659, 880, 1109].forEach((f, i) => setTimeout(() => beep(f, f, 0.5, 0.035, 'sine'), i * 110)); cheerT = 2; }, cuore: () => { [880, 1109, 1319].forEach((f, i) => setTimeout(() => beep(f, f * 1.01, 0.6, 0.03, 'sine'), i * 130)); } };
 // what each kind of jump sounds like, and its points
 const LANCI = {
+  lucciole: () => { st.hopV = 12.5; st.v = Math.max(st.v, 41); st.boost = Math.max(st.boost, 1.0); boostKick = 1; cheerT = 2.6; beep(330, 1320, 0.42, 0.07, 'triangle'); soffio(0.22, 1.0, 600, 4200); buzz([25, 20, 35]); segna('lucciole', 200); },
   domino: () => { st.hopV = 11; st.v = Math.max(st.v, 41); st.boost = Math.max(st.boost, 0.9); boostKick = 1; cheerT = 2.4; beep(150, 760, 0.34, 0.09, 'triangle'); soffio(0.22, 1.0, 500, 3400); buzz([30, 20, 40]); segna('menhir', 200); },
   metro: () => { st.hopV = 12.5; st.v = Math.max(st.v, 41); st.boost = Math.max(st.boost, 0.9); boostKick = 1; cheerT = 2.4; beep(170, 900, 0.36, 0.09, 'triangle'); soffio(0.24, 1.2, 600, 3800); buzz([30, 20, 40]); segna('scale', 150); },
   castello: () => { st.hopV = 17; st.v = Math.max(st.v, 42); st.boost = Math.max(st.boost, 0.8); boostKick = 1; cheerT = 2.6; beep(130, 760, 0.42, 0.10, 'triangle'); soffio(0.26, 1.3, 700, 4200); buzz([35, 20, 45]); segna('paletta', 200); },
@@ -768,6 +773,10 @@ const STAPPO = { // the bottle of the Island: the ribbon comes undone, the lette
   pigola: (i, k = 1) => { const f = [2500, 2900, 2200][i % 3]; beep(f, f * 1.2, 0.06, 0.026 * k, 'sine'); setTimeout(() => beep(f * 1.1, f * 0.9, 0.08, 0.022 * k, 'sine'), 75); }, scricchia: k => beep(210 + 120 * Math.random(), 300 + 240 * k, 0.07, 0.025 + 0.03 * k, 'sawtooth'),
   botto: vicino => { const k = vicino ? 1 : 0.5; beep(120, 820, 0.07, 0.24 * k, 'sine'); beep(76, 34, 0.55, 0.24 * k, 'sine'); setTimeout(() => soffio(0.34 * k, 1.5, 700, 5200), 40); if (vicino) buzz([40, 20, 60]); }, spinta: () => { st.boost = Math.max(st.boost, 1.3); st.v = Math.max(st.v, 42); boostKick = 1; cheerT = 2; },
   tuffo: () => { soffio(0.20, 1.1, 400, 2200); beep(90, 40, 0.5, 0.12, 'sine'); } };
+const GROTTA_BLU = { // the cave of the glow-worms: its night, its echo, the drops, the cockatiels that wake up one after the other
+  luce: k => { setBuio(k); applyTimeK(dayK); dayKShown = dayK; }, eco: k => { if (eng && eng.ecoW) eng.ecoW.gain.setTargetAtTime(0.42 * k, AC.currentTime, 0.25); }, pronta: g => scopri(Math.floor(1692 / 160), g),
+  goccia: k => { const q = 900 + 900 * Math.random(); beep(q, q * 1.7, 0.07, 0.045 * k, 'sine'); },
+  sveglia: (j, tutte) => { const q = [0, 2, 4, 7, 9, 12, 14, 16, 19][j % 9]; CALONA.fischio([[1150 * 2 ** (q / 24), 1500 * 2 ** (q / 24), 0.10], [1500 * 2 ** (q / 24), 1320 * 2 ** (q / 24), 0.12]], 0.55); soffio(0.10, 0.22, 900, 300); buzz(8); segna(tutte ? 'stormo' : 'sveglia', tutte ? 300 : 40); spighe(1); if (tutte) cheerT = 2.4; } };
 const MEGALITI = { // the standing stones of the Faro: dry knocks that get lower as they grow, then a melody of large stones, the creak and the thud of the greatest
   pronta: g => scopri(Math.floor(1850 / 160), g), sole: () => sunDir, domino: () => { segna('domino', 150); cheerT = Math.max(cheerT, 1.6); },
   tocco: (a, k) => { const f = 1650 * Math.pow(0.115, a); beep(f, f * 0.72, 0.05 + 0.09 * a, (0.05 + 0.08 * a) * k, 'triangle'); if (a > 0.35) { beep(110, 55, 0.16, 0.10 * a * k, 'sine'); soffio(0.07 * a * k, 0.14, 900, 200); } },
@@ -1084,7 +1093,7 @@ function updateBot(b, dt) {
   if (phase === 'finish' && Math.abs(gap) > 90) { m3.visible = false; b.on = false; }
   // overtaking: they get cross when you pass them and smug when they pass you
   const ahead = gap > 0;
-  if (racing && b.wasAhead && !ahead) { b.mad = 3; squawk(true); if (b.def.anc && scenaV < 0.3 && !inCastello(st.s, 50) && !inStazione(st.s, 50) && raceT > (b.urlo || 0)) { b.urlo = raceT + 50; flash('Calopsita Ancestrale furiosa!', '#ff6b5a'); } }
+  if (racing && b.wasAhead && !ahead) { b.mad = 3; squawk(true); if (b.def.anc && scenaV < 0.3 && !inCastello(st.s, 50) && !inStazione(st.s, 50) && !inLucc(st.s, 60) && raceT > (b.urlo || 0)) { b.urlo = raceT + 50; flash('Calopsita Ancestrale furiosa!', '#ff6b5a'); } }
   if (racing && !b.wasAhead && ahead) { b.taunt = 1.6; squawk(false); }
   b.wasAhead = ahead; b.gap = gap; if (R && b.s > R.nido && st.s < R.nido) b.arr = true; // already down: it stays ahead even if you land further on
   b.mad = Math.max(0, b.mad - dt); b.taunt = Math.max(0, b.taunt - dt);
@@ -2135,7 +2144,7 @@ function frame(now) {
     if (!underwater && Math.abs(dayK - dayKShown) > 0.003) { applyTimeK(dayK); dayKShown = dayK; } }
   for (const c of clouds) c.position.set(camera.position.x + c.userData.x, c.userData.y, camera.position.z + c.userData.z);
   sun.position.copy(carW).addScaledVector(sunDir, 150); sun.target.position.copy(carW).addScaledVector(fwd, 15); sun.target.updateMatrixWorld();
-  if (intorno && intorno.visible) intorno.userData.tick(T); waterU.uTime.value = T; waterU.uCam.value.copy(camera.position); swayU.uTime.value = T; timeU.value = T; luccicaT.value = T; luceNido.value = lerp(luceNido.value, phase === 'finish' ? LUCE_NIDO[THEME] || 0.5 : inStazione(st.s, 40) ? 0.42 : inCastello(st.s, 90) ? 0.24 : 0.03, 1 - Math.exp(-dt * 1.5)); aheadTick(camera.position, st.s, dayK, innerHeight * renderer.getPixelRatio()); waterU.uPk.value.x = peakAt.x; waterU.uPk.value.y = peakAt.z; /* the volcano mirrored in the sea */ flyFx(dt); trailTick(); airTick(camera.position, innerHeight * renderer.getPixelRatio()); carU.value.set(st.s, st.u, st.air ? 0 : 1);
+  if (intorno && intorno.visible) intorno.userData.tick(T); waterU.uTime.value = T; waterU.uCam.value.copy(camera.position); swayU.uTime.value = T; timeU.value = T; luccicaT.value = T; luceNido.value = lerp(luceNido.value, phase === 'finish' ? LUCE_NIDO[THEME] || 0.5 : inStazione(st.s, 40) ? 0.42 : inLucc(st.s, -10) ? 0.52 : inCastello(st.s, 90) ? 0.24 : 0.03, 1 - Math.exp(-dt * 1.5)); aheadTick(camera.position, st.s, dayK, innerHeight * renderer.getPixelRatio()); waterU.uPk.value.x = peakAt.x; waterU.uPk.value.y = peakAt.z; /* the volcano mirrored in the sea */ flyFx(dt); trailTick(); airTick(camera.position, innerHeight * renderer.getPixelRatio()); carU.value.set(st.s, st.u, st.air ? 0 : 1);
   if (eng && soundOn) { const f = 40 + Math.abs(st.v) * 2.6 + (st.boost > 0 ? 25 : 0) + (phase === 'count' && holdingStart() ? 55 + 15 * Math.sin(T * 30) : 0); eng.o1.frequency.value = f; eng.o2.frequency.value = f * 0.5; eng.lp.frequency.value = 300 + Math.abs(st.v) * 20; // the tyres are heard: a thin whine while they still hold, then a lower hiss that follows the angle
     const terra = !st.air && !st.glide && st.hopY < 0.3; eng.sg.gain.value = lerp(eng.sg.gain.value, terra && st.drift && !nuoto ? 0.035 + 0.02 * st.presa + 0.02 * Math.min(1, st.wigK || 0) : nuoto ? 0.05 * clamp(st.v / 30, 0, 1) : 0, 1 - Math.exp(-dt * 10));
     eng.bp.frequency.value = lerp(eng.bp.frequency.value, nuoto ? 700 + 500 * Math.abs(st.slip) + st.v * 12 : 1500 + 900 * Math.abs(st.slip) + 1000 * (1 - st.presa), 1 - Math.exp(-dt * 10)); }
@@ -2155,6 +2164,7 @@ function frame(now) {
   libroCura(dt);
   neveCura(dt);
   calonaTick(dt, T, st, bots, THEME === 'citta' && !GIRO && phase !== 'menu', phase === 'race', CALONA);
+  luccioleTick(dt, T, st, bots, camera, THEME === 'isola' && !GIRO && !VOLO() && phase !== 'menu', phase === 'race', GROTTA_BLU, innerHeight * renderer.getPixelRatio());
   dominoTick(dt, T, st, THEME === 'faro' && !GIRO && !VOLO() && phase !== 'menu', phase === 'race', MEGALITI);
   stazioneTick(dt, T, st, bots, THEME === 'citta' && !GIRO && !VOLO() && phase !== 'menu', phase === 'race', STAZIONE);
   castelloTick(dt, T, st, bots, THEME === 'isola' && !GIRO && !VOLO() && phase !== 'menu', phase === 'race', CASTELLO);

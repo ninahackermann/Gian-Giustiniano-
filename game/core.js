@@ -250,7 +250,7 @@ function vitaY(s, u, ry) {
   const k = burroneK(s, u); return k ? lerp(y, ry - FONDO + 1.6 * vnoise(s * 0.09, u * 0.05) + 5 * sstep(70, 130, a), k) : y;
 }
 // how far from the middle a kart can go: up to the ditch, and between the plates on the back of the dinosaur
-export const bordo = s => THEME !== 'vita' ? 99 : lerp(lerp(99, 13.4, fossoK(s)), 8.2, sstep(BURR[0] - 46, BURR[0] - 6, s) * sstep(BURR[1] + 26, BURR[1] + 2, s));
+export const bordo = s => THEME === 'jazz' && !GIRO ? 11.9 : THEME !== 'vita' ? 99 : lerp(lerp(99, 13.4, fossoK(s)), 8.2, sstep(BURR[0] - 46, BURR[0] - 6, s) * sstep(BURR[1] + 26, BURR[1] + 2, s));
 // ---- the volcano ----
 // a sharp ridge made of noise, for the mountains (paesaggi.js) and for the side of the volcano
 export const crinale = (x, y, o = 5) => { let v = 0, a = 0.5, w = 1; for (let i = 0; i < o; i++) { const n = 1 - Math.abs(vnoise(x + i * 13.7, y + i * 7.1)); const q = n * n * w; v += q * a; w = clamp(q * 1.6, 0, 1); x *= 2.07; y *= 2.07; a *= 0.5; } return v; };

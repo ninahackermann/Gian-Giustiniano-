@@ -537,7 +537,7 @@ export function* buildChunkSteps(ci, extras) {
     { const s0 = S0 + 20 + r() * 70; if (ci % 5 % 2 === 0 && !isChasm && !glideHere && !vuoto(s0) && !vuoto(s0 + 32) && libero(s0 - 4, s0 + 32)) {
       const kind = pick(['line', 'curve', 'ring']);
       if (kind === 'line') { const u = pick([-5, 0, 5]); for (let j = 0; j < 5; j++) mil(s0 + j * 6, u); }
-      else if (kind === 'curve') { const u0 = pick([-1, 1]) * 5.6; for (let j = 0; j < 5; j++) mil(s0 + j * 7, u0 * Math.cos(j / 4 * Math.PI)); }
+      else if (kind === 'curve') { const q = Math.min(18, (S0 + 156 - s0) / 4), largo = q > 13 && libero(s0 - 4, s0 + 4 * q + 4) && !vuoto(s0 + 2 * q) && !vuoto(s0 + 4 * q), u0 = pick([-1, 1]) * (largo ? 5.6 : 2.6); for (let j = 0; j < 5; j++) mil(s0 + j * (largo ? q : 8), u0 * Math.cos(j / 4 * Math.PI)); } // from one side of the road to the other, as gently as the kart can go over
       else { const cu = pick([-4.6, 0, 4.6]), cs = s0 + 10; for (let j = 0; j < 4; j++) mil(cs, cu, { ring: { cs, cu, a0: j / 4 * Math.PI * 2, R: 1.6 } }); }
     } }
     if (THEME === 'isola') yield* giunglaChunk(ci, grp); if (THEME === 'isola' && !GIRO) yield* termeChunk(ci, grp); yield* balzi(grp, grp.userData.items, S0, extras.makeMillet); // a ravine to cross by bouncing

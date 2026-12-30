@@ -282,7 +282,7 @@ Le spighe di miglio brillano e suonano come monete quando le prendi. I cubi **?*
 - **File**: `game/jazz.js`, `game/palazzi.js`, `game/parata.js`, `game/ballo.js`, `game/vita.js`, `game/tempo.js`, `game/fango.js`, `game/dino.js`; modelli da `parigi_jazz.py` (le facciate dei palazzi), `palazzi_jazz.py` (tetti, balconi, cupole), `panorama_jazz.py` (la città sullo sfondo), `insegne_jazz.py`, `locandine_jazz.py`, `scena_jazz.py`, `terrazza_jazz.py`, `origini.py`, `laboratorio.py`, `fango.py`, `dinosauri.py` in `art/blender/`.
 ## Aggiornamento: spettacolo, tenuta e leggerezza
 ### Guida
-- **Derapata col dito** (`game/derapata.js`): il dito sposta la linea che il kart tiene, con attrito e peso. Un dito che trema non fa più oscillare la macchina; al rilascio il kart si assesta senza rimbalzi. Codice nostro, scritto studiando il comportamento dei kart game per telefono.
+- **Guida col dito** (`game/derapata.js`): il kart va dove va il dito, sempre nella stessa misura (circa 3 metri di strada per ogni centimetro) e si ferma dove si ferma il dito, così si può mirare a una spiga, a una piuma, a un cubo. Sotto ci sono gomme che tengono: un dito fermo che trema non sposta nulla, e un dito che strofina a destra e a sinistra carica le scintille mentre il kart resta sulla sua linea. Chi ti tocca si scosta: gli avversari non spostano più il tuo kart. Codice nostro, provato con giocatori simulati che vedono tardi, tremano e correggono a scatti.
 - **Rampe** (`game/salto.js`): fatte della stessa materia e dello stesso colore della strada di ogni percorso.
 - Tolti gli striscioni a triangolini da tutti i percorsi, comprese le bandierine sul Colosseo.
 ### 🎷 Jazz

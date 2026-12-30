@@ -356,7 +356,7 @@ const millets = []; export const pads = [], S00 = ci => ci * 160;
 const valleSuolo = (s, u, n) => { const a = Math.abs(u), j = sstep(-0.05, 0.42, vnoise(s * 0.047, u * 0.06) + 0.25 * sstep(24, 58, a)), g = sstep(54, 78, a + 9 * n) * 0.8, t = 0.75 * sstep(0.05, 0.5, vnoise(s * 0.085 + 7, u * 0.09 + 3)) * (1 - j), v = (1 - g) * (1 - t); return [v * (1 - 0.8 * j) * 0.85, v * (1 - 0.8 * j) * 0.15 + (1 - g) * t, g, v * 0.8 * j, ...[[0.86, 0.90, 0.54], [0.70, 0.86, 0.47], [0.80, 0.62, 0.42], [0.78, 0.68, 0.56]].reduce((c, k, i) => c.map((x, q) => x + k[q] * [v * (1 - j), v * j, (1 - g) * t, g][i]), [0, 0, 0])]; };
 // chunks are built in small steps spread over several frames, so streaming the road never causes a hitch
 export function buildChunk(ci, extras) { const it = buildChunkSteps(ci, extras); let r; while (!(r = it.next()).done); return r.value; }
-const SALTI_ROMA = [[354, 'onde'], [950, 'scala'], [1690, 'carrelli'], [2110, 'pontile'], [3020, 'doppio']]; // in Rome
+import { TRATTI as PASTA } from './pasta.js'; // in Rome the jumps are made of pasta
 export function* buildChunkSteps(ci, extras) {
   if (THEME === 'roma') { const n = ROMA_L / (CH * DS); ci = ((ci % n) + n) % n; } // the Rome circuit repeats: chunk 21 is chunk 0 again
   const r = rng(ci * 7919 + 13), grp = new THREE.Group();
@@ -424,7 +424,7 @@ export function* buildChunkSteps(ci, extras) {
   const terr = new THREE.Mesh(tg, terrainMat); terr.receiveShadow = true; const cuore = !GIRO && THEME === 'vulcano' && forma().porta || 1e9; /* inside the mountain the ground is made by cuore.js */ if ((THEME !== 'citta' || mix) && i0 * DS < cuore) { grp.add(terr); grp.userData.terr = tg; }
   const road = VT ? fangoStrip(i0, i1) : new THREE.Mesh(rg, strada ? stradaRoad(THEME) : roadMat); road.receiveShadow = true; grp.add(road);
   if (mix) { const tk = [], at = tourMix(S00(ci) + 80), A = at.a, B = at.b; for (let i = i0; i <= i1; i++) { const m = tourMix(i * DS), w = m.w || (THEME === B ? 1 : 0); tk.push(w, w); } rg.setAttribute('tk', new THREE.Float32BufferAttribute(tk, 1)); road.material = stradaRoad(A, 1); const r2 = new THREE.Mesh(rg, stradaRoad(B, 2)); r2.receiveShadow = true; grp.add(r2); } // the new asphalt shows through in patches, then takes over
-  if (THEME !== 'vulcano') for (const [ta, tb] of tunnelsIn(i0 * DS, i1 * DS)) grp.add(tunnelMesh(ta, tb, Math.max(ta, i0 * DS), Math.min(tb, i1 * DS)));
+  if (THEME !== 'vulcano' && !(THEME === 'roma' && !GIRO)) for (const [ta, tb] of tunnelsIn(i0 * DS, i1 * DS)) grp.add(tunnelMesh(ta, tb, Math.max(ta, i0 * DS), Math.min(tb, i1 * DS)));
   // track-side barrier: bamboo posts with red and white rails, like a kart circuit (not across chasms or under the sea)
   if (!strada) { const FB = new Builder(), m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), FU = ROAD_HW + 4.6;
     const postC = C(THEME === 'roma' ? 0xeadfc8 : 0xc9a55a), railC = THEME === 'roma' ? [C(0x3f8a6a), C(0x3f8a6a)] : [C(0xe0352b), C(0xf6f4ee)]; // Rome: travertine posts and green iron rails
@@ -511,12 +511,12 @@ export function* buildChunkSteps(ci, extras) {
     // millet in neat figures, as coins on a kart track: a straight row, a lane-changing curve, or a spinning ring
     const mil = (sm, u, extra) => { const m = extras.makeMillet(); const p = worldAt(sm, u); m.position.set(p.x, roadY(sm) + 1.0, p.z); grp.add(m); grp.userData.items.push({ kind: 'millet', m, s: sm, u, ...extra }); };
     const isChasm = chasmChunk(ci) || chasmK(S0, 40) > 0 || chasmK(S0 + 160, 40) > 0 || chasmK(S0 + 80, 40) > 0;
-    const gliding = c => THEME === 'roma' ? c === 14 || c === 23 : forma() ? forma().volo.includes(c) : c % 12 === 5, glideHere = gliding(ci), afterGlide = gliding(ci - 1);
+    const gliding = c => THEME === 'roma' ? c === 14 : forma() ? forma().volo.includes(c) : c % 12 === 5, glideHere = gliding(ci), afterGlide = gliding(ci - 1);
     const inVoid = chasmK(S0, 40) > 0 || chasmK(S0 + 160, 40) > 0 || chasmK(S0 + 80, 40) > 0;
     // the stretches of jumps (salto.js), chosen one by one: on level ground, clear of stairs and tunnels
-    const SALTI = forma() ? forma().salti : THEME === 'roma' ? SALTI_ROMA : [], sito = SALTI.find(([s]) => s >= S0 && s < S0 + 160) || null;
+    const SALTI = forma() ? forma().salti : [], sito = SALTI.find(([s]) => s >= S0 && s < S0 + 160) || null;
     const cubi = forma() ? forma().cubi.find(s => s >= S0 && s < S0 + 160) : voidOn() ? [2, 6, 11, 14].includes(ci % 15) && S0 + 30 : (ci % 7 === 3 || ci % 7 === 6 && !glideHere && !afterGlide) && S0 + (sito ? 14 : 30);
-    const Q = forma() && forma().quieto; const libero = (a, b) => !balzoDi(a, 45) && !balzoDi(b, 45) && !(sito && b > sito[0] - 25 && a < sito[0] + extras.LUNGHI[sito[1]] + 20) && !SALTI.some(([s, k]) => b > s - 25 && a < s + extras.LUNGHI[k] + 20) && !(cubi && b > cubi - 12 && a < cubi + 12) && !(Q && b > Q[0] && a < Q[1]);
+    const Q = forma() && forma().quieto; const libero = (a, b) => !(THEME === 'roma' && !GIRO && PASTA.some(([p, q]) => b > p && a < q)) && !balzoDi(a, 45) && !balzoDi(b, 45) && !(sito && b > sito[0] - 25 && a < sito[0] + extras.LUNGHI[sito[1]] + 20) && !SALTI.some(([s, k]) => b > s - 25 && a < s + extras.LUNGHI[k] + 20) && !(cubi && b > cubi - 12 && a < cubi + 12) && !(Q && b > Q[0] && a < Q[1]);
     // few and tidy: one figure every couple of stretches, so that the road stays clear
     { const s0 = S0 + 20 + r() * 70; if (ci % 5 % 2 === 0 && !isChasm && !glideHere && !vuoto(s0) && !vuoto(s0 + 32) && libero(s0 - 4, s0 + 32)) {
       const kind = pick(['line', 'curve', 'ring']);

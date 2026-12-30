@@ -2,7 +2,7 @@
 // (same picture, same light, same lines), its sides are made of the ground around it, its arrows are painted like the lines of the road.
 // The glide ramp has a gate made of two cockatiel wings; beyond it moving rings, a column of rising air and balloons.
 import * as THREE from 'three';
-import { THEME, isMobile, isStrada, ROAD_HW, worldAt, pathAt, roadY } from './core.js';
+import { THEME, GIRO, isMobile, isStrada, ROAD_HW, worldAt, pathAt, roadY } from './core.js';
 import { timeU, NOISE, RWS, stradaRoad } from './strade.js'; import { roadMat } from './world.js'; import { fangoMat, eta } from './fango.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), P2 = Math.PI * 2, UP = V(0, 1, 0), q0 = new THREE.Quaternion(), e0 = new THREE.Euler(), cc = new THREE.Color();
@@ -86,11 +86,12 @@ function corrente() { const g = new THREE.Group(); for (const q of ariaG) { cons
 const PAL = [[0xe0473a, 0xfff0d0], [0x2f9fd8, 0xfff6e0], [0xffb52e, 0xd8402e], [0x5ab46a, 0xfff0c8]], pallG = {};
 export function pallone(i) { const g0 = pallG[i] ||= (() => { const S = new B(), [a, b] = PAL[i], n = 16; for (let k = 0; k < n; k++) for (let j = 0; j < 10; j++) { const P = (u, v) => { const t = v * Math.PI, y = Math.cos(t), R = Math.sin(t) * (y < 0 ? 1 - 0.42 * y * y : 1); return V(Math.cos(u) * R * 3.4, y < 0 ? y * 4.3 : y * 3.4, Math.sin(u) * R * 3.4); }, u0 = k / n * P2, u1 = (k + 1) / n * P2, v0 = j / 10 * 0.93, v1 = (j + 1) / 10 * 0.93, c = k & 1 ? a : b; S.tri(P(u0, v0), P(u1, v1), P(u0, v1), c); S.tri(P(u0, v0), P(u1, v0), P(u1, v1), c); } S.add(BOX, mx(0, -6.7, 0, 0, 1.2, 1.0, 1.2), 0xa06a38); S.add(BOX, mx(0, -6.15, 0, 0, 1.34, 0.14, 1.34), 0x6e4524); for (const x of [-0.5, 0.5]) for (const z of [-0.5, 0.5]) S.tubo(V(x, -6.2, z), V(x * 1.3, -3.9, z * 1.3), 0.03, 0x5a3a20); return S.geo(); })(); const m = new THREE.Mesh(g0, smalto); m.userData.keep = true; m.castShadow = true; return m; }
 // what a flight after the ramp at s (length L) finds: called while the chunk is built
+// every flight has a scene of its own, made by its course (butterflies of pasta in Rome, dancers in the sky of the jazz, ...): the rings to fly through
+// belong to the Gran Tour only, the column of rising air is the whirl of sand of the desert
 export function inVolo(grp, items, s, L) {
   const metti = (o, ss, u, h) => { const p = worldAt(ss, u); o.position.set(p.x, roadY(ss) + h, p.z); }, t = {};
-  [[40, 6.4, 0], [84, 5.6, 2.1], [150, 8.2, 4.2]].forEach(([d, h, ph], i) => { const m = anello(), ss = s + L + d; pathAt(ss, t); m.rotation.y = t.h; grp.add(m); const it = { kind: 'anello', m, s: ss, u: 0, air: h, i, vola: T => { it.u = Math.sin(T * 0.85 + ph) * 4.4; it.h = h + Math.sin(T * 1.25 + ph * 1.7) * 1.1; metti(m, ss, it.u, it.h); m.userData.r.rotation.z = Math.sin(T * 0.9 + ph) * 0.22; if (it.preso) { it.preso += 0.05; const k = Math.max(0.001, 1 + it.preso * 0.8 - it.preso * it.preso * 1.6); m.scale.setScalar(k); m.userData.r.rotation.z = it.preso * 6; if (k < 0.01) m.visible = false; } } }; it.vola(0); items.push(it); });
-  { const m = corrente(), ss = s + L + 112, it = { kind: 'corrente', m, s: ss, u: 0, vola: T => { it.u = Math.sin(T * 0.4 + 1) * 5; metti(m, ss, it.u, 0); } }; it.vola(0); grp.add(m); items.push(it); }
-  [[60, 17, 11], [105, -18, 14], [165, 16, 15]].forEach(([d, u, h], i) => { const m = pallone((i + Math.round(s / 160)) % 4), ss = s + L + d; grp.add(m); const it = { kind: 'pallone', taken: true, m, s: ss, u, vola: T => { metti(m, ss + Math.sin(T * 0.23 + i * 2) * 5, u + Math.sin(T * 0.31 + i) * 3, h + Math.sin(T * 0.6 + i * 1.4) * 1.6); m.rotation.y = T * 0.12 + i; m.rotation.z = Math.sin(T * 0.8 + i) * 0.05; } }; it.vola(0); items.push(it); });
+  if (GIRO) [[40, 6.4, 0], [84, 5.6, 2.1], [150, 8.2, 4.2]].forEach(([d, h, ph], i) => { const m = anello(), ss = s + L + d; pathAt(ss, t); m.rotation.y = t.h; grp.add(m); const it = { kind: 'anello', m, s: ss, u: 0, air: h, i, vola: T => { it.u = Math.sin(T * 0.85 + ph) * 4.4; it.h = h + Math.sin(T * 1.25 + ph * 1.7) * 1.1; metti(m, ss, it.u, it.h); m.userData.r.rotation.z = Math.sin(T * 0.9 + ph) * 0.22; if (it.preso) { it.preso += 0.05; const k = Math.max(0.001, 1 + it.preso * 0.8 - it.preso * it.preso * 1.6); m.scale.setScalar(k); m.userData.r.rotation.z = it.preso * 6; if (k < 0.01) m.visible = false; } } }; it.vola(0); items.push(it); });
+  if (!GIRO && THEME === 'deserto') { const m = corrente(), ss = s + L + 112, it = { kind: 'corrente', m, s: ss, u: 0, vola: T => { it.u = Math.sin(T * 0.4 + 1) * 5; metti(m, ss, it.u, 0); } }; it.vola(0); grp.add(m); items.push(it); }
 }
 
 // ---------- the jumping courses ----------

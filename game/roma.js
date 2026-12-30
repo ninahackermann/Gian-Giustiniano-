@@ -8,6 +8,7 @@ import { vero, grana } from './vero.js';
 import { timeU } from './strade.js';
 import { PLANTS } from './alberi.js';
 import { Botteghe, insegneNotte } from './botteghe.js';
+import { MP, sopraCarbonara } from './pasta.js';
 import { monumento, campata, busto, panchina, mongolfiera, orizzonte, luceAcqua, altare, luceBandiere } from './monumenti.js';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z), C = h => new THREE.Color(h);
@@ -145,8 +146,8 @@ let show = null; const carbShow = () => { if (!show) { show = new THREE.Group();
   return show.clone(); };
 function placeMon(m) {
   if (m.id === 'vittoriano') { const g = new THREE.Group(), v = vittoriano(); v.scale.setScalar(VIT); v.position.y = VIT_H; g.add(v, altare(MATS, VIT_H)); g.position.copy(m.pos); g.rotation.y = m.rot; return g; }
-  const g = m.mio ? monumento(m.id, MATS) : build(K[m.id], { mats: m.id === 'carbonara' ? CIBO : MATS }); if (m.lontano) g.traverse(o => { o.castShadow = false; }); g.position.copy(m.pos); g.rotation.y = m.rot; if (m.sc) g.scale.setScalar(m.sc);
-  if (m.id === 'carbonara') { plaque ||= new THREE.Mesh(new THREE.PlaneGeometry(8.6, 2.3), new THREE.MeshStandardMaterial({ map: plaqueTex(), roughness: 0.6 })); const p = plaque.clone(); p.userData.keep = true; p.position.set(16 - 9.98, 3.4, 0); p.rotation.y = -Math.PI / 2; g.add(p); g.add(carbShow()); }
+  const g = m.mio ? monumento(m.id, MATS) : build(K[m.id], { mats: m.id === 'carbonara' ? { ...CIBO, ...MP } : MATS }); if (m.lontano) g.traverse(o => { o.castShadow = false; }); g.position.copy(m.pos); g.rotation.y = m.rot; if (m.sc) g.scale.setScalar(m.sc);
+  if (m.id === 'carbonara') { plaque ||= new THREE.Mesh(new THREE.PlaneGeometry(8.6, 2.3), new THREE.MeshStandardMaterial({ map: plaqueTex(), roughness: 0.6 })); const p = plaque.clone(); p.userData.keep = true; p.position.set(16 - 9.98, 3.4, 0); p.rotation.y = -Math.PI / 2; g.add(p); g.add(carbShow(), sopraCarbonara()); }
   return g;
 }
 
@@ -242,7 +243,7 @@ export function* romaChunk(ci, grp, extras) {
     const pp = makePerson(r), q = worldAt(s, u); pathAt(s, B.tmp); pp.position.set(q.x, heightAt(s, u) - 0.05, q.z); pp.rotation.y = facingRoad(B.tmp.h, side) + (r() - 0.5) * 0.6; pp.userData.s = s; grp.add(pp); grp.userData.people.push(pp); }
   // washing lines strung across the street
   for (let s = Math.max(S0, rs(1010 * RQ)) + 4; s < Math.min(S1, rs(1130 * RQ)); s += 27) {
-    if (cleared(s, 1) || cleared(s, -1)) continue;
+    if (cleared(s, 1) || cleared(s, -1) || s < 1410) continue; // not in front of the two rigatoni
     pathAt(s, B.tmp); const y = roadY(s) + 11 + r() * 1.5, pm = worldAt(s, 0); B.st.add(BOX, mtx(pm.x, y, pm.z, B.tmp.h, 40, 0.06, 0.06), C(0x8a6a5a));
     for (let u = -16; u < 15; u += 2.6 + r() * 2) { const w = 1.2 + r() * 0.8, hh = 1.3 + r() * 1.0, q = worldAt(s, u + w / 2); B.lf.add(BOX, mtx(q.x, y - hh, q.z, B.tmp.h + (r() - 0.5) * 0.2, w, hh, 0.08), C([0xffffff, 0xff6a5a, 0x5a9af0, 0xffcf3a, 0xff9ac0, 0x6fd3b0][(r() * 6) | 0])); }
   }

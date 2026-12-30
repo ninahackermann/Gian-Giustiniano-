@@ -28,6 +28,7 @@ import { granchioTick, granchioVerso } from './granchio.js';
 import { bottigliaTick, bottigliaVerso } from './bottiglia.js';
 import { castelloTick, castelloVerso } from './castello.js';
 import { stazioneTick, stazioneVerso } from './metropolitana.js';
+import { dominoTick, dominoVerso } from './domino.js';
 import { inCastello, inStazione } from './core.js';
 import { aquiloniTick } from './aquiloni.js';
 import { vetrina, vetrinaVia } from './vetrina.js';
@@ -309,6 +310,7 @@ const BISARCA = { parte: () => { beep(46, 78, 1.1, 0.10, 'sawtooth'); beep(92, 1
 const SPETTACOLO = { pronta: () => { [440, 554, 659, 880, 1109].forEach((f, i) => setTimeout(() => beep(f, f, 0.5, 0.035, 'sine'), i * 110)); cheerT = 2; }, cuore: () => { [880, 1109, 1319].forEach((f, i) => setTimeout(() => beep(f, f * 1.01, 0.6, 0.03, 'sine'), i * 130)); } };
 // what each kind of jump sounds like, and its points
 const LANCI = {
+  domino: () => { st.hopV = 11; st.v = Math.max(st.v, 41); st.boost = Math.max(st.boost, 0.9); boostKick = 1; cheerT = 2.4; beep(150, 760, 0.34, 0.09, 'triangle'); soffio(0.22, 1.0, 500, 3400); buzz([30, 20, 40]); segna('menhir', 200); },
   metro: () => { st.hopV = 12.5; st.v = Math.max(st.v, 41); st.boost = Math.max(st.boost, 0.9); boostKick = 1; cheerT = 2.4; beep(170, 900, 0.36, 0.09, 'triangle'); soffio(0.24, 1.2, 600, 3800); buzz([30, 20, 40]); segna('scale', 150); },
   castello: () => { st.hopV = 17; st.v = Math.max(st.v, 42); st.boost = Math.max(st.boost, 0.8); boostKick = 1; cheerT = 2.6; beep(130, 760, 0.42, 0.10, 'triangle'); soffio(0.26, 1.3, 700, 4200); buzz([35, 20, 45]); segna('paletta', 200); },
   bottiglia: () => { st.hopV = 12; st.v = Math.max(st.v, 46); st.boost = Math.max(st.boost, 1); boostKick = 1; cheerT = 2.4; soffio(0.30, 1.2, 800, 5000); beep(260, 900, 0.35, 0.07, 'triangle'); buzz([25, 20, 40]); segna('stappo', 200); bagnaSchermo(0.4); },
@@ -766,6 +768,12 @@ const STAPPO = { // the bottle of the Island: the ribbon comes undone, the lette
   pigola: (i, k = 1) => { const f = [2500, 2900, 2200][i % 3]; beep(f, f * 1.2, 0.06, 0.026 * k, 'sine'); setTimeout(() => beep(f * 1.1, f * 0.9, 0.08, 0.022 * k, 'sine'), 75); }, scricchia: k => beep(210 + 120 * Math.random(), 300 + 240 * k, 0.07, 0.025 + 0.03 * k, 'sawtooth'),
   botto: vicino => { const k = vicino ? 1 : 0.5; beep(120, 820, 0.07, 0.24 * k, 'sine'); beep(76, 34, 0.55, 0.24 * k, 'sine'); setTimeout(() => soffio(0.34 * k, 1.5, 700, 5200), 40); if (vicino) buzz([40, 20, 60]); }, spinta: () => { st.boost = Math.max(st.boost, 1.3); st.v = Math.max(st.v, 42); boostKick = 1; cheerT = 2; },
   tuffo: () => { soffio(0.20, 1.1, 400, 2200); beep(90, 40, 0.5, 0.12, 'sine'); } };
+const MEGALITI = { // the standing stones of the Faro: dry knocks that get lower as they grow, then a melody of large stones, the creak and the thud of the greatest
+  pronta: g => scopri(Math.floor(1850 / 160), g), sole: () => sunDir, domino: () => { segna('domino', 150); cheerT = Math.max(cheerT, 1.6); },
+  tocco: (a, k) => { const f = 1650 * Math.pow(0.115, a); beep(f, f * 0.72, 0.05 + 0.09 * a, (0.05 + 0.08 * a) * k, 'triangle'); if (a > 0.35) { beep(110, 55, 0.16, 0.10 * a * k, 'sine'); soffio(0.07 * a * k, 0.14, 900, 200); } },
+  batte: (j, k) => { const f = 196 * Math.pow(2, [0, 4, 7, 12, 7, 9, 12, 16, 14, 12, 16, 19, 16, 19, 21, 24][j % 16] / 12); beep(f, f * 0.995, 0.34, 0.10 * k, 'sine'); beep(f * 3.93, f * 3.9, 0.07, 0.035 * k, 'sine'); beep(96, 42, 0.26, 0.15 * k, 'sine'); soffio(0.11 * k, 0.20, 700, 140); buzz(6); },
+  trema: k => { for (let i = 0; i < 5; i++) setTimeout(() => { beep(70 + 9 * i, 52, 0.10, 0.10 * k, 'sawtooth'); soffio(0.05 * k, 0.10, 420, 200); }, i * 95); [0, 210, 420].forEach((t, i) => setTimeout(() => CALONA.fischio([[1500 + 160 * i, 1980 + 160 * i, 0.13]], 0.42), t)); }, cade: k => soffio(0.24 * k, 0.75, 260, 1300),
+  tonfo: k => { beep(78, 30, 0.75, 0.26 * k, 'sine'); beep(140, 44, 0.30, 0.16 * k, 'triangle'); soffio(0.34 * k, 0.55, 900, 90); setTimeout(() => { beep(62, 34, 0.35, 0.13 * k, 'sine'); soffio(0.12 * k, 0.9, 500, 120); }, 170); buzz([45, 30, 20]); cheerT = Math.max(cheerT, 1.8); setTimeout(() => CALONA.fischio([[1240, 1660, 0.16], [1660, 2080, 0.28]], 0.5), 480); } };
 const STAZIONE = { // the underground of the City: its three notes, the gates, the steps, the train that leaves and then flies
   pronta: g => scopri(Math.floor(392 / 160), g), scelta: k => { if (k > 0.05) [880, 1175].forEach((f, i) => setTimeout(() => beep(f, f, 0.07, 0.05 * k, 'square'), i * 90)); },
   varco: ok => { if (ok) { [1319, 1760].forEach((f, i) => setTimeout(() => beep(f, f, 0.09, 0.09, 'sine'), i * 85)); segna('biglietto', 100); st.boost = Math.max(st.boost, 0.55); boostKick = 0.6; cheerT = Math.max(cheerT, 0.9); buzz(14); } else { [0, 170].forEach(t => setTimeout(() => beep(165, 150, 0.13, 0.13, 'sawtooth'), t)); beep(300, 90, 0.16, 0.16, 'triangle'); st.v *= 0.74; st.shake = Math.max(st.shake || 0, 0.12); buzz([25, 30, 25]); setTimeout(() => CALONA.fischio([[2100, 2300, 0.12], [2300, 2050, 0.26]], 0.5), 260); } },
@@ -1053,6 +1061,7 @@ function updateBot(b, dt) {
   if (THEME === 'vita') { const m = edenVarco(b.s, tu), v = m ?? (b.k % 3 ? largo(b.s, tu) : null); if (v != null) { tu = v; via = m != null ? 3.2 : 2.2; } } // one rival in three cannot be bothered to steer round the bacteria
   if (THEME === 'jazz') { const v = varco(b.s) ?? null, c = aggira(b.s, tu, b.k) ?? metroGira(b.s, tu, b.k); if (v != null) { tu = v + (b.k % 3 - 1) * 0.8; via = 3; } else if (c != null) { tu = c; via = 2.6; } } // in the traffic they follow the way through, and knock the dancers over too
   if (THEME === 'citta') { const v = stazioneVerso(b.s, b.k, tu) ?? trafficoVerso(b.s, tu) ?? acquarioVerso(b.s, b.k) ?? calonaVerso(b.s, b.k, tu); if (v != null) { tu = v; via = 2.8; } }
+  if (THEME === 'faro') { const v = dominoVerso(b.s, b.k, tu); if (v != null) { tu = v; via = 3; } }
   if (THEME === 'isola') { const v = granchioVerso(b.s, tu) ?? bottigliaVerso(b.s, b.k, tu) ?? castelloVerso(b.s, b.k, tu); if (v != null) { tu = v; via = 3; } }
   if (THEME === 'costa') { const v = camaleonteVerso(b.s, tu, b.k) ?? pavoneVerso(b.s, b.k, tu); if (v != null) { tu = v; via = 2.4; } }
   if (sabbiaOn) { const v = sabbiaVarco(b.s, tu, b.k); if (v != null) { tu = v; via = 2.6; } }
@@ -2139,6 +2148,7 @@ function frame(now) {
   libroCura(dt);
   neveCura(dt);
   calonaTick(dt, T, st, bots, THEME === 'citta' && !GIRO && phase !== 'menu', phase === 'race', CALONA);
+  dominoTick(dt, T, st, THEME === 'faro' && !GIRO && !VOLO() && phase !== 'menu', phase === 'race', MEGALITI);
   stazioneTick(dt, T, st, bots, THEME === 'citta' && !GIRO && !VOLO() && phase !== 'menu', phase === 'race', STAZIONE);
   castelloTick(dt, T, st, bots, THEME === 'isola' && !GIRO && !VOLO() && phase !== 'menu', phase === 'race', CASTELLO);
   bottigliaTick(dt, T, st, bots, THEME === 'isola' && !GIRO && !VOLO() && phase !== 'menu', phase === 'race', STAPPO, innerHeight * renderer.getPixelRatio());

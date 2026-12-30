@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { rng, clamp, lerp, sstep, vnoise, worldAt, pathAt, roadY, heightAt, padK, shoreU, wadeK, nestK, ORTO, LAGO, lagoCi, lagoY, DS, isMobile, GFX } from './core.js';
 import { V3, C, NOISE, tex, WALL, timeU, sweep, inst, points, merge, M4, plainMat, farFrom, TP } from './strade.js';
-import { saliciChunk, salK } from './salici.js';
+import { saliciChunk, salK } from './salici.js'; import { inDune, duneChunk } from './mongolfiere_costa.js';
 import { Set2, side, foam, shoreStone, greenRock, islets, QN } from './paesaggi.js';
 import { cut, flat, palms, frondMat, tuftG, PLANTS, spray, fronds, strip, limb, wood, tree, crown, bark } from './alberi.js';
 import { buoy, buoyMat } from './boe.js';
@@ -83,6 +83,7 @@ const velaM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.
 // ---------- one stretch of 160 m ----------
 export { V as PIANTE, ninfea, ninfM, loto, roccia as ROCCE };
 export function* costaChunk(ci, grp, foamMat) {
+  if (inDune(ci)) { yield* duneChunk(ci, grp, foamMat); return; } // below the cliff there is no garden: dunes and old lava
   const S = new Set2(grp, ci * 6841 + 5), r = S.r, i0 = ci * 40, i1 = i0 + 40, S0 = ci * 160, tipo = ORTO[ci] || '', uccelli = [], pick = L => L[(r() * L.length) | 0], par = (s, u, sc, ry, y, id = pick(TIPI)) => { const p = worldAt(s, u); uccelli.push([id, M4(p.x, y, p.z, 0, ry, 0, sc, sc, sc)]); }, el = (o, m) => { o.applyMatrix4(m); o.userData.keep = true; grp.add(o); return o; };
   const lx = s => { pathAt(s, TP); return TP.h; }, dry = (s, u) => heightAt(s, u) > 0.4, far = (s, u, m = 1) => !lagoCi(ci) || u > 0 || Math.hypot((s - S0 - 80) / LAGO.rs, (-u - LAGO.u) / LAGO.ru) > 1.12 * m, inSerra = (s, u) => tipo === 'serra' && u < 0 && Math.abs(s - S0 - 80) < 20 && -u > 24 && -u < 46, put = (id, s, u, sc, sy = sc * (0.9 + r() * 0.2)) => { if (!dry(s, u) || !far(s, u) || inSerra(s, u)) return false; return S.put(V[id], s, u, sc, sy, -0.12); };
   // the terrace on the sea: a balustrade with vases; on the garden side a kerb and a ribbon of flowers

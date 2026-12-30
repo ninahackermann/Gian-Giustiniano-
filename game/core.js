@@ -97,9 +97,22 @@ export const lavaY = s => roadY(s) - 0.95 - 12 * (1 - lavaK(s)) - 7.6 * chasmK(s
 // the ravines crossed by bouncing (rimbalzi.js): the one at this metre, and how deep it is
 export const balzoDi = (s, m = 0) => { if (RO || !TB) return null; for (const z of TB.balzi) if (s > z.a - m && s < z.b + m) return z; return null; };
 const GIU = { blocchi: 15, nuvole: 34 }, SULMARE = { nuvole: 1, balene: 1 }; // over the sea: no ravine, the land just ends
+// the great cliff of the coast (forme.js: dirupo): from its first metre to the second there is no road, the kart flies down over another country, pale
+// dunes blown by the wind and tongues of old lava between two seas (mongolfiere_costa.js). One height for all of it, in the coordinates of the world
+export const dirupo = () => THEME === 'costa' && !GIRO && TB ? TB.dirupo : null;
+export const colata = (x, z) => sstep(0.16, 0.34, vnoise(x * 0.0105 + 31, z * 0.0105 + 4) + 0.22 * vnoise(x * 0.05, z * 0.05 + 9));
+export function dune(x, z) { const w = 14 * vnoise(x * 0.012 + 5, z * 0.012), a = (x * 0.55 + z * 0.84 + w) * 0.098, f = a / 6.2832 - Math.floor(a / 6.2832), g = vnoise(x * 0.009 + 60, z * 0.009 + 2), l = colata(x, z);
+  const cresta = f < 0.72 ? sstep(0, 0.72, f) : 1 - sstep(0.72, 1, f), h = 3.0 + 4.0 * sstep(-0.5, 0.5, g) + (2.2 + 3.6 * sstep(-0.35, 0.45, g)) * cresta + 0.35 * vnoise(x * 0.06, z * 0.06); // a long side to the wind, a short steep one
+  return l ? lerp(h, 4.2 + 2.6 * vnoise(x * 0.03 + 8, z * 0.03) + 1.5 * vnoise(x * 0.16, z * 0.16) + 0.8 * vnoise(x * 0.41, z * 0.41), l) : h; }
+export const dunaK = s => { const D = dirupo(); return D && s > D[0] ? sstep(D[0] + 1, D[0] + 10, s) * sstep(D[1] + 255, D[1] + 165, s) : 0; };
+const wD = new THREE.Vector3(), RIVA = 88;
+function dunaY(s, u, ry) { const D = TB.dirupo, a = Math.abs(u); if (s >= D[1] - 1 && a < 15.6) return ry - 0.1; worldAt(s, u, wD); let y = dune(wD.x, wD.z);
+  if (u > 0) y = lerp(y, -3.4, sstep(RIVA - 26, RIVA + 15, a)); else y = lerp(y, -2, sstep(108, 140, a));
+  if (s >= D[1] - 1) return lerp(ry - 0.1 + 0.3 * sstep(16, 19, a), y, sstep(17, 46, a)); // here the road goes on, in the sand
+  const k = sstep(D[1] - 95, D[1] - 5, s) * sstep(58, 17, a); return lerp(Math.min(y, Math.max(ry - 5, 2.5)), ry - 0.1, k); } // the last dune climbs up to it
 const alto = s => Math.max(0, roadY(s) - 9); // how much higher than a road by the beach: the slopes and the cliffs grow wider with it
-export const shoreU = (s, sd) => { const T = THEME, q = T === 'costa' ? 44 + 9 * vnoise(s * 0.008, 6) : T === 'isola' ? 37 + 13 * vnoise(s * 0.009, sd > 0 ? 5 : 17) : T === 'faro' ? 42 + 6 * vnoise(s * 0.012, 3) : 45 + 8 * vnoise(s * 0.01, 3);
-  return Math.min(97, (sd > 0 ? lerp(q, T === 'vulcano' ? 97 : 64, nestK(s)) : q) + alto(s) * (T === 'costa' || T === 'faro' ? 0.34 : 0.72)); }; // where the sand meets the water
+export const shoreU = (s, sd) => { const T = THEME, dn = T === 'costa' ? dunaK(s) : 0; if (dn >= 1) return RIVA; const q = T === 'costa' ? 44 + 9 * vnoise(s * 0.008, 6) : T === 'isola' ? 37 + 13 * vnoise(s * 0.009, sd > 0 ? 5 : 17) : T === 'faro' ? 42 + 6 * vnoise(s * 0.012, 3) : 45 + 8 * vnoise(s * 0.01, 3);
+  return Math.min(97, (sd > 0 ? lerp(q, T === 'vulcano' ? 97 : 64, nestK(s)) : q) + alto(s) * (T === 'costa' || T === 'faro' ? 0.34 : 0.72)) * (1 - dn) + RIVA * dn; }; // where the sand meets the water
 function beachY(s, u, ry, n) { const k = wadeK(s); if (!k) return beachY0(s, u, ry, n); const a = Math.abs(u); if (a < 15.6) return ry - 0.1; const l = wadeY(s, u, a); return k >= 1 ? l : lerp(beachY0(s, u, ry, n), l, k); }
 // the bed of the lagoon slopes gently away from the lane; long banks of white sand come up here and there
 function wadeY(s, u, a) { const sd = u > 0 ? 1 : 7, b = vnoise(s * 0.0098 + sd * 31, a * 0.021 + sd * 9) + 0.3 * vnoise(s * 0.041 + sd, a * 0.06), bank = sstep(-0.04, 0.24, b) * sstep(17, 25, a) * sstep(118, 88, a);
@@ -107,9 +120,10 @@ function wadeY(s, u, a) { const sd = u > 0 ? 1 : 7, b = vnoise(s * 0.0098 + sd *
 function beachY0(s, u, ry, n) { const a = Math.abs(u); if (a < 15.6) return ry - 0.1; const sd = Math.sign(u), sh = shoreU(s, sd), a0 = lerp(16, 49, sd > 0 ? nestK(s) : 0);
   if (a < sh - 5) return lerp(ry - 0.12, 0.6, sstep(a0, sh - 5, a)) + n * 0.22 * sstep(17, 22, a); return a < sh ? 0.6 * (sh - a) / 5 + n * 0.22 * (sh - a) / 5 : -Math.min(3.4, (a - sh) * 0.07); }
 // the botanical garden by the sea: what there is in each 160 m stretch, on the land side
-export const ORTO = { 1: 'pergola', 2: 'voliera', 3: 'serra', 4: 'voliera', 5: 'cascata', 6: 'pergola', 7: 'serra', 8: 'voliera', 12: 'pergola', 13: 'voliera', 14: 'serra', 15: 'stagno', 16: 'voliera', 17: 'pergola', 18: 'serra', 19: 'voliera', 22: 'pergola', 23: 'voliera', 24: 'serra', 25: 'cascata', 26: 'voliera' };
+export const ORTO = { 1: 'pergola', 2: 'voliera', 3: 'serra', 4: 'voliera', 5: 'cascata', 6: 'pergola', 7: 'serra', 8: 'voliera', 12: 'pergola', 13: 'voliera', 14: 'serra', 15: 'stagno', 16: 'voliera', 22: 'pergola', 23: 'voliera', 24: 'serra', 25: 'cascata', 26: 'voliera' };
 export const LAGO = { u: 37, rs: 24, ru: 12 }, lagoCi = ci => ORTO[ci] === 'stagno' || ORTO[ci] === 'cascata', lagoY = ci => roadY(ci * 160 + 80) - 0.45;
-function costaY(s, u, ry, n) { const a = Math.abs(u), k = wadeK(s); if (a < 15.6) return ry - 0.1; let y;
+function costaY(s, u, ry, n) { const q = dunaK(s); return q <= 0 ? ortoY(s, u, ry, n) : q >= 1 ? dunaY(s, u, ry) : lerp(ortoY(s, u, ry, n), dunaY(s, u, ry), q); }
+function ortoY(s, u, ry, n) { const a = Math.abs(u), k = wadeK(s); if (a < 15.6) return ry - 0.1; let y;
   if (u > 0) { const sh = shoreU(s, 1), nk = nestK(s), c0 = lerp(sh - 18 - 0.34 * alto(s), 50, nk) + 1.5 * vnoise(s * 0.05, 8), q = Math.max(sstep(0, 0.25, vnoise(s * 0.0052 + 11, 3)), sstep(0, 0.6, k)) * sstep(9, 3, alto(s)); y = lerp(ry - 0.12 + 0.3 * sstep(16, 20, a) * (1 - nk) + n * 0.2, 0.9 + 0.8 * vnoise(s * 0.11, a * 0.14), sstep(c0, c0 + 8 + 0.4 * alto(s), a)); if (a > sh - 4) y = lerp(y, -3.4, sstep(sh - 4, sh + 14, a)); // terraces over the rocks, then little beaches
     y = lerp(y, beachY0(s, u, ry, n), q); return k ? lerp(y, wadeY(s, u, a), k) : y; }
   const hill = sstep(44, 96, a) * (13 + 11 * vnoise(s * 0.009, a * 0.013 + 3) + 3 * n), ci = Math.floor(s / 160); y = ry - 0.1 + 0.4 * sstep(17, 22, a) + n * 0.35 * sstep(18, 28, a) + hill;
@@ -280,7 +294,7 @@ function golaY(s, u, ry, n) { const a = Math.abs(u); if (s >= TB.porta) return d
   const k = golaK(s), nera = neraY(s, u < 0 ? a : a + 50, ry, n); let y = u < 0 ? nera : k >= 1 ? nera : lerp(beachY(s, u, ry, n), nera, k); y = lerp(y, ry - 2 + 0.7 * vnoise(s * 0.06, u * 0.1), sstep(3820, 3890, s) * sstep(16.4, 19.5, a));
   worldAt(s, u, _cv); const m = conoY(_cv.x, _cv.z), v = sstep(3790, 3975, s), g = lerp(56, 30, v) + 3.5 * vnoise(s * 0.045, u > 0 ? 3 : 9); return Math.max(y, lerp(Math.min(y, m), m, sstep(g, g + lerp(30, 9, v), a + 1.6 * vnoise(s * 0.2, u * 0.12)))); }
 // between the gallery and the landing the road is missing: the kart flies over the lake
-export const vuoto = s => THEME === 'vulcano' && !GIRO && !!TB && !!TB.porta && s > CUORE.da && s < CUORE.a;
+export const vuoto = s => THEME === 'vulcano' ? !GIRO && !!TB && !!TB.porta && s > CUORE.da && s < CUORE.a : THEME === 'costa' && !GIRO && !!TB && !!TB.dirupo && s > TB.dirupo[0] && s < TB.dirupo[1]; // and off the cliff of the coast
 function dentroY(s, u, a, ry) { if (s > CUORE.da && s < CUORE.a) return lagoLava(); if (s < TB.sala) return ry - 0.1 + 1.6 * Math.max(0, a - 15.6); const d = Math.hypot(s - CUORE.is, u - CUORE.iu); if (a < 15.6 && s < CUORE.is || d < CUORE.ir - 3) return ry - 0.1; return lerp(ry - 0.1, lagoLava(), sstep(CUORE.ir - 3, CUORE.ir + 1, d)); }
 function heightAt1(s, u) {
   const ry = roadY(s), n = fbm(s * 0.012, u * 0.03);

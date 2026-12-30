@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { worldAt, pathAt, roadY, heightAt, clamp, lerp, sstep, vnoise, GFX, scene, rumoreU } from './core.js';
 import { timeU, NOISE } from './strade.js'; import { aggiungi } from './salti_pista.js'; import { griglia } from './cuore.js'; import { calopsitaVolo } from './calopsite.js'; import { PI, V } from './mattoni.js';
+import { libera } from './core.js';
 
 const LOW = GFX === 'risparmio', DS = THREE.DoubleSide, S0 = 1850, VIALE = 1994, PASSO = 9.4, NP = 16, CADE = 30, UB = 16.15, GB = 2188, GH = 34, GW = 13, GD = 4.9, GA = 2116, GZ = 2184, PUNTA = GB - GH; // the first stone; the avenue: where, how far apart, how many pairs, how long they take to fall (metres of the front), the edge they turn on; the giant: its foot, its size, from where to where the front brings it down; where its tip lands
 const FILA = []; for (let s = S0, H = 3.2; s < VIALE - 12.5; s += 0.5 * H, H *= 1.0825) FILA.push({ s, H, p: 0.5 * H, W: clamp(0.44 * H, 1.6, 6.6), D: 0.17 * H });
@@ -62,7 +63,7 @@ const polvere = (s, u, y, r, vita, giro = 1.5) => { const x = X, i = x.np++ % NP
 function posa(tutto) { const x = X, F = x.F; for (const q of x.st) { let a; if (q.fila) { const k = (F - q.da) / q.pp; if (!tutto && (k < -0.2 || k > 8) && q.fatto === (k > 8)) continue; q.fatto = k > 8; a = k <= 0 ? 0 : k < 1 ? q.c * k * k : q.e - (q.e - q.c) * Math.exp(-(k - 1) * 0.95); } else { const k = (F - q.da) / CADE; if (!tutto && (k < -0.2 || k > 2.4) && q.fatto === (k > 2.4)) continue; q.fatto = k > 2.4; a = k <= 0 ? q.t : k < 1 ? lerp(q.t, q.e, Math.pow(k, 2.5)) : q.e - 0.045 * Math.abs(Math.sin((k - 1) * 8.5)) * Math.exp(-(k - 1) * 4.2); }
     M.makeRotationX(a).premultiply(M2.makeRotationY(q.a)).setPosition(q.p[0], q.p[1], q.p[2]).scale(S1.set(q.W, q.H, q.D)); const im = x.im[q.v]; im.setMatrixAt(q.k, M); im.instanceMatrix.needsUpdate = true; } S1.set(1, 1, 1);
   const k = (F - GA) / (GZ - GA), tr = sstep(0, 0.10, k) * sstep(0.42, 0.30, k) * 0.012 * Math.sin(x.T * 31), a = k <= 0 ? 0 : k < 1 ? tr + x.ge * Math.pow(k, 3.1) : x.ge - 0.035 * Math.abs(Math.sin((k - 1) * 11)) * Math.exp(-(k - 1) * 7); x.gig.matrix.makeRotationX(a).premultiply(M2.makeRotationY(x.ga)).setPosition(x.gp); x.giu = k >= 0.985; x.kg = k; }
-export function dominoVia() { if (!G) return; scene.remove(G); G.traverse(o => { if (o.isInstancedMesh) o.dispose(); }); G = X = passi = null; }
+export function dominoVia() { if (!G) return; libera(G); G = X = passi = null; }
 
 // dt, seconds, the kart; is it this course; is the race on; f: the noises, the sun (game.js)
 export function dominoTick(dt, T, st, attivo, corre, f) {

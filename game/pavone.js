@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { worldAt, pathAt, roadY, clamp, lerp, sstep, isMobile, GFX, rumoreU } from './core.js';
 import { NOISE, timeU } from './strade.js'; import { aggiungi } from './salti_pista.js'; import { maglia } from './fune.js';
 import { PI, V, mx, palla, unisci, barra } from './mattoni.js'; import { bisM } from './bisarca.js';
+import { SCENE } from './core.js';
 
 const LOW = GFX === 'risparmio', K = 9, HB = 6.6, ZB = -0.6, AN = 5.2, PRIMA = 126; // its size; height of the middle of the body; where that is from the legs; height of the hips; from the beginning of the scene to the legs
 const RF = 32, SC = 19, BR = [0.055, -0.50]; // length of the longest feather; where the train, lying, touches the road; where it is planted on the body
@@ -78,7 +79,7 @@ aggiungi('pavone', 176, function* (grp, items, s) { pavoLoad(); const s0 = s + P
   const zg = zampaG(); x.za = [-1, 1].map(e => { const m = tieni(new THREE.Mesh(zg, bisM), B); m.position.x = e * 0.172 * K; m.castShadow = true; return m; });
   const it = x.it = { kind: 'ramp', tipo: 'pavone', s: x.sR - TAP, u: 0, L: TAP - 0.6, H: x.rh, W: 8.6, salto: 1.9, prof: z => altoT(x, TAP - z), sopra: () => { x.tocco = 1; } }; items.push(it);
   const monta = () => { if (X !== x) return; const Q = x.Q = tieni(new THREE.Group(), C), ms = (g, m, d) => { const q = tieni(new THREE.Mesh(g, m), d); q.castShadow = q.receiveShadow = true; return q; }; Q.position.set(0, HB - AN, ZB); Q.scale.setScalar(K); ms(D.corpo, corpoM, Q); x.co = ms(colloG(), corpoM, Q); x.co.frustumCulled = false; const T = x.T = tieni(new THREE.Group(), Q); T.scale.setScalar(1.3); ms(D.testa, testaM, T); const cr = ms(coronaG(), bisM, T); cr.receiveShadow = false;
-    for (const e of [-1, 1]) { const o = tieni(new THREE.Mesh(palla, occhioM), T); o.position.set(e * 0.053, 0.012, 0.074); o.scale.setScalar(0.0165); const b = tieni(new THREE.Mesh(palla, biancoM), T); b.position.set(e * 0.0675, 0.019, 0.079); b.scale.setScalar(0.0042); } }; if (D) monta(); else attesa.push(monta); });
+    for (const e of [-1, 1]) { const o = tieni(new THREE.Mesh(palla, occhioM), T); o.position.set(e * 0.053, 0.012, 0.074); o.scale.setScalar(0.0165); const b = tieni(new THREE.Mesh(palla, biancoM), T); b.position.set(e * 0.0675, 0.019, 0.079); b.scale.setScalar(0.0042); } SCENE.scopri(s0, Q); }; if (D) monta(); else attesa.push(monta); });
 // the rivals: half of them take the carpet, when it is there; the others go round
 export const pavoneVerso = (s, k, u) => { const x = X; if (!x) return null; const d = x.sR - s; if (d < -18 || d > TAP + 45) return null; return x.it.W > 1 && k % 2 === 0 ? (k % 4 ? 1.7 : -1.7) : (u >= 0 ? 1 : -1) * 8.1; };
 

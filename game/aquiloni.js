@@ -8,6 +8,7 @@ import { worldAt, pathAt, roadY, heightAt, clamp, lerp, sstep, isMobile, GFX, sc
 import { timeU } from './strade.js'; import { MODO, ALTRI } from './rimbalzi.js'; import { makeMillet } from './actors.js';
 import { luceNubi } from './nubi.js'; import { cavoM } from './fune.js'; import { calopsita } from './calopsite.js'; import { bisM } from './bisarca.js';
 import { tele, BIANCO } from './aquiloni_tele.js'; import { PI, V, mx, cubo, tubo, filo, palla, unisci, barra } from './mattoni.js';
+import { libera } from './core.js';
 
 const LOW = GFX === 'risparmio', VEL = -0.42, VENTO = V(Math.sin(VEL), 0, Math.cos(VEL)), SU = V(0, 1, 0); // where the wind blows to, in the world
 const RAF = [[62, 84, 3.4], [186, 106, 5.4], [330, 150, 8.6]]; // the gusts: metres from the start of the stretch, how long and how high the leap is
@@ -98,7 +99,7 @@ function crea(z) { G = new THREE.Group(); G.userData.keep = true; const mat = st
   for (const j of VOLANTI) { const k = gi[j], b = calopsita({ lod: 'media', v: ['', 'cannella', 'lutino'][X.vo.length] }), g = new THREE.Group(), r = new THREE.Mesh(rocchetto, bisM); b.scale.setScalar(9); g.add(b); r.position.set(0, 0.92, 1.42); r.scale.setScalar(0.85); g.add(r); g.rotation.y = VEL; G.add(g); X.vo.push({ g, b, k, r, y: k.A.y - 0.3 }); } scene.add(G); }
 
 export function aquiloniTick(dt, T, st, car, bots, attivo, corre, f, sole, H) { fai = f; const z = attivo && balzoDi(st.s, 700); if (!z || z.tipo !== 'aquilone' || st.s > z.b + 330) { if (G) G.visible = false; if (!attivo) K.su = false; return; }
-  if (!G || X.z !== z) { if (G) scene.remove(G); crea(z); } G.visible = true; soleU.value.copy(sole); cavoM.uniforms.uH.value = H; const I = (k, i, a, b, c, d) => X.aI[k].setXYZW(i, a, b, c, d);
+  if (!G || X.z !== z) { libera(G); crea(z); } G.visible = true; soleU.value.copy(sole); cavoM.uniforms.uH.value = H; const I = (k, i, a, b, c, d) => X.aI[k].setXYZW(i, a, b, c, d);
   if (st.s < z.a - 30) { K.su = false; K.d = null; if (FILE.some(d => d.preso)) for (const d of FILE) Object.assign(d, { chi: null, via: 0, preso: false }); } // a new race
   const io = K.su && corre; if (K.q) { K.q += dt / 0.95; if (K.q >= 1) K.q = 0; }
   // the giants: tied upwind, they sway on their line. The blown-up ones lie along the wind, the flat ones show their painted side to whoever holds them

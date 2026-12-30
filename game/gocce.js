@@ -27,6 +27,7 @@ export function bagnaSchermo(k = 1) { if (!sc) prepara(); const { a, b } = gocce
   for (let i = 0; i < n; i++) { let x, y, r, ok = 0; const big = i < n * 0.22; for (let t = 0; t < 14 && !ok; t++) { x = Math.random(); y = 0.02 + Math.random() * 0.98; r = big ? 0.015 + Math.pow(Math.random(), 1.6) * 0.026 : 0.0022 + Math.pow(Math.random(), 2.6) * 0.013; ok = posti.every(q => Math.hypot((q[0] - x) * 0.5, q[1] - y) > (q[2] + r) * 1.08); if (big && Math.abs(x - 0.5) < 0.2 && y < 0.55 && y > 0.18) ok = 0; } posti.push([x, y, r]);
     a.setXYZW(i, x, y, r, big ? 1.35 + Math.random() * 0.65 : 0.7 + Math.random() * 1.1); b.setXYZW(i, Math.random(), big && Math.random() < 0.6 ? 0.03 + Math.random() * 0.09 : 0, 0.86 + Math.random() * 0.2, k > 0.7 ? 0.10 + Math.random() * 0.30 : Math.random() * 0.10); }
   a.needsUpdate = b.needsUpdate = true; t0 = -2; forza = k; }
+export const gocceScena = () => { if (!sc) prepara(); return sc; };
 export const asciuga = () => { t0 = -1; };
 // to be called right after the picture has been drawn
 export function gocceDisegna(renderer, T) { if (t0 === -1) return; if (t0 === -2) t0 = T; const t = T - t0; if (t > 2.45 || t < 0) { t0 = -1; if (fb) { fb.dispose(); fb = null; } return; }

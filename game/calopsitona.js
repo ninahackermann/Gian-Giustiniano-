@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { scene, worldAt, pathAt, roadY, clamp, lerp, sstep, GFX, rumoreU } from './core.js';
 import { NOISE, timeU } from './strade.js'; import { aggiungi } from './salti_pista.js'; import { maglia } from './fune.js';
 import { PI, V, palla } from './mattoni.js'; import { luci } from './spettacolo.js';
+import { SCENE } from './core.js';
 
 const LOW = GFX === 'risparmio', K = 28, HB = 17.4, PX = 7.3, PZ = 0.8, PIEDE = 8.8, DAVANTI = 26; // its size; height of the middle of the body when it stands; where the feet are; metres from the beginning of the scene to the feet
 const UY = 0.788, UZ = 0.616, ASSE = -0.908; // the axis of the body, from the tail to the head, and the turn that takes z on it
@@ -118,7 +119,7 @@ const cadi = dt => { for (const c of cadute) if (c.m.visible) { c.t += dt; const
 const cam = { a: V(0, 0, 0), b: V(0, 0, 0), c: V(0, 0, 0), e: V(0, 0, 0) }, tp = {}, vic = (a, b, t) => { let d = (b - a) % (2 * PI); if (d > PI) d -= 2 * PI; if (d < -PI) d += 2 * PI; return a + d * t; };
 const strada = (s, u, y, o) => { const w = worldAt(s, u); return o.set(w.x, roadY(s) + y, w.z); };
 export function calonaTick(dt, T, st, bots, attivo, corre, f) { const S = posto; if (!attivo || !S || st.s < S.s0 - 470 || st.s > S.s0 + 760) { if (X) { X.G.visible = X.om.visible = false; X.fase = 0; X.t = -1; X.q = 0; for (const c of cadute) c.m.visible = false; } if (!attivo) posto = null; return; }
-  const x = X || monta(); if (!x) { attesa[0] = () => monta(); return; } if (x.G.parent !== scene) { scene.add(x.G); scene.add(x.om); } const d = S.s0 - st.s, k = q => 1 - Math.exp(-dt * q); x.G.visible = d < 430; cadi(dt);
+  const x = X || monta(); if (!x) { attesa[0] = () => monta(); return; } if (x.G.parent !== scene) { scene.add(x.G); scene.add(x.om); SCENE.scopri(S.s0, x.G); SCENE.scopri(S.s0, x.om); } const d = S.s0 - st.s, k = q => 1 - Math.exp(-dt * q); x.G.visible = d < 430; cadi(dt);
   if (d > 60 && x.fase > 1) { x.fase = 0; x.t = -1; x.q = 0; } // a new race
   let pit = 0, fold = 1, posa = POSE.ferma, cr = 0.45, bat = 0, amp = 0, alza = 0, ombra = 0, su = 0, tie = 0, ro = 0.10 * Math.sin(T * 1.4), gx = 0.22 * Math.sin(T * 0.9), gy = -0.05, gz = 1; const O = cam.e;
   if (x.fase === 0) { // it comes flying towards the karts, then brakes with its wings wide open

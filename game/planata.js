@@ -1,9 +1,10 @@
 // Sfida in volo: a wild mountain valley. Terrain sculpted with water erosion in Blender (blend/script/planata), a decimated mesh
 // plus a picture of its fine normals and one of its materials; rock, meadow and soil are photographs of surfaces modelled in Blender.
 import * as THREE from 'three';
-import { scene, renderer, rng, clamp, lerp, sstep, isMobile, GFX, worldAt, pathAt, setPlan } from './core.js';
+import { scene, renderer, rng, clamp, lerp, sstep, isMobile, GFX, worldAt, pathAt, setPlan } from './core.js'; import { dipinta } from './core.js';
 import { cut, PLANTS } from './alberi.js';
 import { timeU } from './strade.js';
+import { ricorda } from './core.js';
 
 const LOW = GFX === 'risparmio', V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), ANISO = Math.min(isMobile && GFX !== 'hd' ? 4 : 8, renderer.capabilities.getMaxAnisotropy());
 export const bytes = s => { const a = atob(s), u = new Uint8Array(a.length); for (let i = 0; i < a.length; i++) u[i] = a.charCodeAt(i); return u.buffer; };
@@ -91,7 +92,9 @@ export function chioma(kind, lod) {
 }
 
 // ---------- the river and the falls ----------
-const acquaT = (() => { const n = 256, c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d'), o = g.createImageData(n, n), r = rng(5), W = Array.from({ length: 26 }, () => [Math.round((r() - 0.5) * 18), Math.round((r() - 0.5) * 18), r() * 6.28, 0.4 + r()]); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { let a = 0, b = 0, h = 0; for (const [i, j, f, k] of W) { const t = (i * x + j * y) / n * 6.283 + f; h += Math.sin(t) * k; a += Math.cos(t) * k * i; b += Math.cos(t) * k * j; } const q = (y * n + x) * 4; o.data[q] = 128 + a * 0.8; o.data[q + 1] = 128 + b * 0.8; o.data[q + 2] = 128 + h * 9; o.data[q + 3] = 255; } g.putImageData(o, 0, 0); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; })();
+const acquaT = dipinta(256, 256, (g, n) => { const o = g.createImageData(n, n), r = rng(5), N = n * n, A = new Float32Array(N), B = new Float32Array(N), H = new Float32Array(N), S = Array.from({ length: n }, (_, q) => Math.sin(q / n * Math.PI * 2)), K = Array.from({ length: n }, (_, q) => Math.cos(q / n * Math.PI * 2));
+  for (let m = 0; m < 26; m++) { const i = Math.round((r() - 0.5) * 18), j = Math.round((r() - 0.5) * 18), f = r() * 6.28, k = 0.4 + r(), sf = Math.sin(f) * k, cf = Math.cos(f) * k; for (let y = 0, q = 0; y < n; y++) for (let x = 0; x < n; x++, q++) { const w = i * x + j * y & 255, s = S[w] * cf + K[w] * sf, c = K[w] * cf - S[w] * sf; H[q] += s; A[q] += c * i; B[q] += c * j; } }
+  for (let q = 0; q < N; q++) { const e = q * 4; o.data[e] = 128 + A[q] * 0.8; o.data[e + 1] = 128 + B[q] * 0.8; o.data[e + 2] = 128 + H[q] * 9; o.data[e + 3] = 255; } g.putImageData(o, 0, 0); }); acquaT.wrapS = acquaT.wrapT = THREE.RepeatWrapping;
 function nastro(P, wide, fall, E = [-1, -0.5, 0, 0.5, 1], alto = 0.35) { // P: [x, y, z, steepness 0..1]
   const p = [], u = [], k = [], ix = []; let run = 0; P.forEach((q, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], dx = b[0] - a[0], dz = b[2] - a[2], l = Math.hypot(dx, dz) || 1, w = wide(i / (P.length - 1)); if (i) run += Math.hypot(q[0] - a[0], q[1] - a[1], q[2] - a[2]) * (i > 1 ? 0.5 : 1); for (const e of E) { const x = q[0] + dz / l * w * e, z = q[2] - dx / l * w * e; p.push(x, fall ? Math.max(q[1], quota(x, z)) + alto : q[1], z); u.push(e, run); k.push(q[3]); } if (i) for (let j = 0, m = E.length; j < m - 1; j++) { const o = (i - 1) * m + j; ix.push(o, o + 1, o + m, o + 1, o + m + 1, o + m); } });
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setAttribute('kk', new THREE.Float32BufferAttribute(k, 1)); g.setIndex(ix); g.computeVertexNormals(); return g; }
@@ -180,8 +183,8 @@ let posato = false; function posa() { if (posato) return; posato = true; const g
   g.traverse(o => { if (o.geometry) o.userData.keep = true; }); }
 
 let on = false, fogD = 0, vis = []; const wq = V3(); export const planataOn = () => on;
-export function planataEntra(hide) { vis = hide.map(o => [o, o.visible]); on = true; posa(); G.visible = true; fogD = scene.fog.density; setPlan((s, u) => { const w = worldAt(s, u, wq); return quota(w.x, w.z); }); }
-export function planataEsce() { if (!on) return; on = false; G.visible = false; scene.fog.density = fogD; setPlan(null); for (const [o, v] of vis) o.visible = v; }
+export function planataEntra(hide) { vis = hide.map(o => [o, o.visible]); on = true; posa(); scene.add(G); G.visible = true; fogD = scene.fog.density; setPlan((s, u) => { const w = worldAt(s, u, wq); return quota(w.x, w.z); }); }
+export function planataEsce() { if (!on) return; on = false; G.visible = false; ricorda(G, true); scene.remove(G); scene.fog.density = fogD; setPlan(null); for (const [o, v] of vis) o.visible = v; }
 const mm = new THREE.Matrix4(), mq = new THREE.Quaternion(), me = new THREE.Euler(), mp = V3(), ms = V3();
 export function planataTick(T, cam, hide) { if (!on) return; for (const o of hide) o.visible = false; scene.fog.density = 0.00045;
   const lim = isMobile ? 5 : 210; for (const c of near) { const d = Math.hypot(c.c.x - cam.x, c.c.z - cam.z) - c.r, n = d < (c.lim || (LOW ? 40 : lim)); const l = c.c3 && d > (isMobile ? 210 : 480); c.a.visible = n; c.b.visible = !n && !l; if (c.c3) c.c3.visible = !n && l; }

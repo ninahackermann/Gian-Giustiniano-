@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { worldAt, roadY, clamp, lerp, sstep, GFX, rumoreU } from './core.js';
 import { NOISE, timeU } from './strade.js'; import { aggiungi } from './salti_pista.js'; import { faroGrande } from './paesaggi.js';
+import { SCENE } from './core.js';
 
 const LOW = GFX === 'risparmio', DA = 3604, A = 4238, FINE = 4350, W = 4.7, L = 13, AVANTI = 7.5; // where it begins and ends; half width and half length of the pool, how far ahead of the kart its middle is
 // where the light goes: two slow waves, never quicker than a finger can follow
@@ -30,7 +31,7 @@ function crea(scene) { const g = F.g = new THREE.Group(), tieni = (geo, m, ord) 
 
 const Z = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0);
 export const spinta = () => F.on ? 5.5 * F.d : 0; // metres a second more, in the light
-export function fascioTick(dt, T, scene, st, car, attivo, corre, fai) { const G = faroGrande(), s = st.s, qui = attivo && s > DA - 260 && s < FINE + 60 && G; if (!qui) { if (F.on) { F.on = false; F.g.visible = false; if (G) G.children[2].visible = true; } return; }
+export function fascioTick(dt, T, scene, st, car, attivo, corre, fai) { const G = faroGrande(), s = st.s, qui = attivo && s > DA - 260 && s < FINE + 60 && G; if (attivo && !F.g && s > DA - 800) { crea(scene); F.g.visible = false; SCENE.scopri(DA, F.g); } if (!qui) { if (F.on) { F.on = false; F.g.visible = false; if (G) G.children[2].visible = true; } return; }
   if (!F.g) crea(scene); if (!F.on) { F.on = true; F.g.visible = true; F.k = 0; F.d = 0; F.t = F.tot = F.passo = F.n = F.via = 0; F.sc = DA + AVANTI; F.fatto = F.detto = false; }
   // the pool waits at its place, runs with the kart, and at the end it flies ahead to the nest
   if (s > A) F.via = Math.min(1, F.via + dt / 1.5); const accesa = corre && s > DA - 235 && s < FINE - 4; F.k = lerp(F.k, accesa ? 1 : 0, 1 - Math.exp(-dt * (accesa ? 2.2 : 5))); F.g.visible = F.k > 0.01; G.children[2].visible = F.k < 0.5;

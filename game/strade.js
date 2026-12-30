@@ -2,30 +2,32 @@
 // Everything is drawn in code: façades, streets and wet asphalt are small shaders, so a whole city costs a handful of draw calls.
 import * as THREE from 'three';
 import { pienoSabbia } from './core.js'; import { stradaM as cartaM } from './carta.js';
-import { nellaVasca, TUBO } from './core.js';
+import { nellaVasca, TUBO } from './core.js'; import { dipinta, granelli } from './core.js';
 import { inStazione } from './core.js';
 import { facciate, seme, dado, scalaG, serbatoioG, torreG, schermi } from './grattacieli.js';
 const chiuso = (s, m = 0) => nellaVasca(s, m) || inStazione(s, m); // where a gallery takes the place of the motorway
 import { rng, clamp, lerp, sstep, fbm, vnoise, worldAt, pathAt, squashU, roadY, heightAt, padK, GIRO, quota, forma, chasmK, balzoDi, ensure, PX, PZ, PH, DS, isMobile, GFX, normalFrom, renderer, RUMORE } from './core.js';
+import { ricorda } from './core.js';
 
 export const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), C = h => new THREE.Color(h);
 const ANISO = Math.min(isMobile && GFX !== 'hd' ? 6 : 16, renderer.capabilities.getMaxAnisotropy()), LOW = GFX === 'risparmio';
 export const NOISE = 'float h21(vec2 p){ p=fract(p*vec2(.1031,.1030)); p+=dot(p,p.yx+33.33); return fract((p.x+p.y)*p.x*7.31+p.y*3.17); }\n' + RUMORE;
-export function tex(w, h, draw, rep = false, srgb = true) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = ANISO; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; }
+export function tex(w, h, draw, rep = false, srgb = true) { const t = dipinta(w, h, draw); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = ANISO; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; }
 export const RWS = 14.9, WALL = 15.0, LAMP = 40, ground = { citta: 0, deserto: 0 };
 // shared by every night shader: how dark it is, the time, and where the player's car is (s, u, lights on)
 export const nightU = { value: 1 }, timeU = { value: 0 }, carU = { value: V3() };
 
 // ---------- asphalt ----------
 const asphalt = (base, spread, yellow) => tex(1024, 1024, (g, w, h) => { const r = rng(77), X = u => (0.5 - u / (2 * RWS)) * w; g.fillStyle = base; g.fillRect(0, 0, w, h);
-  for (let i = 0; i < 60; i++) { const x = r() * w, y = r() * h, q = 40 + r() * 120; for (const oy of [-h, 0, h]) { const gr = g.createRadialGradient(x, y + oy, 0, x, y + oy, q); gr.addColorStop(0, r() < 0.5 ? 'rgba(0,0,0,.10)' : 'rgba(255,255,255,.045)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - q, y + oy - q, q * 2, q * 2); } }
-  for (let i = 0; i < 90000; i++) { const v = (spread[0] + r() * (spread[1] - spread[0])) | 0; g.fillStyle = `rgba(${v},${v},${v + 3},${0.25 + r() * 0.55})`; const q = 0.7 + r() * 1.5; g.fillRect(r() * w, r() * h, q, q); }
+  { const c = document.createElement('canvas'), p = c.getContext('2d', { willReadFrequently: true }); c.width = c.height = 256; p.scale(256 / w, 256 / h); /* soft patches: painted small, then enlarged */
+    for (let i = 0; i < 60; i++) { const x = r() * w, y = r() * h, q = 40 + r() * 120; for (const oy of [-h, 0, h]) { const gr = p.createRadialGradient(x, y + oy, 0, x, y + oy, q); gr.addColorStop(0, r() < 0.5 ? 'rgba(0,0,0,.10)' : 'rgba(255,255,255,.045)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); if (y + oy + q < 0 || y + oy - q > h) continue; p.fillStyle = gr; p.fillRect(x - q, y + oy - q, q * 2, q * 2); } } g.drawImage(c, 0, 0, w, h); }
+  granelli(g, w, h, 90000, o => { o[4] = o[5] = (spread[0] + r() * (spread[1] - spread[0])) | 0; o[6] = o[4] + 3; o[7] = 0.25 + r() * 0.55; o[2] = o[3] = 0.7 + r() * 1.5; o[0] = r() * w; o[1] = r() * h; });
   for (const lane of [-7, 0, 7]) for (const e of [-1.3, 1.3]) { const x = X(lane + e), q = 26, gr = g.createLinearGradient(x - q, 0, x + q, 0); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(0.5, 'rgba(0,0,0,.16)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - q, 0, q * 2, h); }
   g.strokeStyle = 'rgba(8,8,10,.34)'; for (let i = 0; i < 4; i++) { let x = r() * w, y = 60 + r() * (h - 300); g.lineWidth = 0.8 + r() * 0.8; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 26; k++) { x += (r() - 0.5) * 9; y += r() * 9; g.lineTo(x, y); } g.stroke(); }
   g.fillStyle = 'rgba(12,12,14,.3)'; g.fillRect(0, h * 0.5, w, 2); // expansion joint
   const line = (u, wd, c, y0 = 0, y1 = h) => { g.fillStyle = c; g.fillRect(X(u) - wd / 2, y0, wd, y1 - y0); };
   const W = '#e9e7df'; line(10.5, 7, W); line(-10.5, 7, W); for (const u of [-3.5, 3.5]) line(u, 5.5, W, 0, h * 0.42); if (yellow) { line(0.18, 4.5, yellow); line(-0.18, 4.5, yellow); }
-  for (let i = 0; i < 9000; i++) { const u = [10.5, -10.5, 3.5, -3.5, 0][(r() * 5) | 0]; g.fillStyle = `rgba(40,40,44,${r() * 0.5})`; g.fillRect(X(u) + (r() - 0.5) * 14, r() * h, 1 + r() * 2, 1 + r() * 2); } // worn paint
+  granelli(g, w, h, 9000, o => { const u = [10.5, -10.5, 3.5, -3.5, 0][(r() * 5) | 0]; o[4] = o[5] = 40; o[6] = 44; o[7] = r() * 0.5; o[0] = X(u) + (r() - 0.5) * 14; o[1] = r() * h; o[2] = 1 + r() * 2; o[3] = 1 + r() * 2; }); // worn paint
 }, true);
 const cityTex = asphalt('#33343a', [26, 92]), sunTex = asphalt('#6b6460', [70, 150], '#e0a92e');
 export const wetMat = new THREE.MeshStandardMaterial({ map: cityTex, normalMap: normalFrom(cityTex, 2.2), roughness: 0.62, metalness: 0 });
@@ -131,7 +133,7 @@ export function sweep(prof, i0, i1, sd, mat, lod = 1) { const p = [], uv = [], i
 
 const Q = new THREE.Quaternion(), E = new THREE.Euler(); export const TP = {};
 class Boxes { constructor() { this.m = []; this.c = []; }
-  add(s, u, y, w, h, d, seed, kind, tint = 0.5, ds = 0, du = 0, ry = 0) { pathAt(s, TP); const k = Math.max(0.35, Math.abs(squashU(s, u + 0.5) - squashU(s, u - 0.5))), p = worldAt(s, u); const H = TP.h, x = p.x + Math.sin(H) * ds + Math.cos(H) * du, z = p.z + Math.cos(H) * ds - Math.sin(H) * du; this.m.push(new THREE.Matrix4().compose(V3(x, y, z), Q.setFromEuler(E.set(0, H + ry, 0)).clone(), V3(kind > 2.5 && kind < 5.5 ? w : w * k, h, d))); this.c.push(new THREE.Color().setRGB(seed, kind, tint, THREE.LinearSRGBColorSpace)); return V3(x, y, z); }
+  add(s, u, y, w, h, d, seed, kind, tint = 0.5, ds = 0, du = 0, ry = 0) { pathAt(s, TP); const k = Math.max(0.35, Math.abs(squashU(s, u + 0.5) - squashU(s, u - 0.5))), p = worldAt(s, u); const H = TP.h, x = p.x + Math.sin(H) * ds + Math.cos(H) * du, z = p.z + Math.cos(H) * ds - Math.sin(H) * du; this.m.push(new THREE.Matrix4().compose(V3(x, y, z), Q.setFromEuler(E.set(0, H + ry, 0)).clone(), V3(kind > 2.5 && kind < 5.5 ? w : w * k, h, d))); this.c.push(new THREE.Color().setRGB((Math.floor(seed * 997) + 0.5) / 997, kind, tint, THREE.LinearSRGBColorSpace)); return V3(x, y, z); }
   mesh() { const me = new THREE.InstancedMesh(BOX, townMat, this.m.length); this.m.forEach((m, i) => { me.setMatrixAt(i, m); me.setColorAt(i, this.c[i]); }); me.userData.keep = true; me.computeBoundingSphere(); return me; } }
 export function points(list, mat) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(list.flatMap(q => [q[0].x, q[0].y, q[0].z]), 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(list.flatMap(q => q[1]), 3)); const m = new THREE.Points(g, mat); m.renderOrder = 4; return m; }
 
@@ -275,10 +277,13 @@ const mesaRing = (R, h0, h1, col, seed) => { const N = 420, p = [], ix = []; for
 const mesas = new THREE.Group(); mesas.add(mesaRing(900, 14, 120, 0xa5553a, 4), mesaRing(1500, 30, 230, 0xb0705c, 11)); 
 const ridge = (R, h0, h1, lo, hi, seed) => { const N = 700, p = [], c = [], ix = [], A = C(lo), B = C(hi); for (let i = 0; i <= N; i++) { const a = i / N * Math.PI * 2, x = Math.cos(a), z = Math.sin(a), n = 1 - Math.abs(vnoise(x * 5 + seed, z * 5 + seed)), h = h0 + (h1 - h0) * Math.pow(n, 1.6) * (0.65 + 0.5 * vnoise(x * 2 + seed, z * 2)) + 14 * vnoise(x * 34, z * 34) + 6 * vnoise(x * 90, z * 90), sn = h * (0.55 + 0.12 * vnoise(x * 60, z * 60)); p.push(x * R, -30, z * R, x * R, sn, z * R, x * R, h, z * R); c.push(A.r, A.g, A.b, A.r, A.g, A.b, B.r, B.g, B.b); if (i < N) { const k = i * 3; ix.push(k, k + 3, k + 1, k + 1, k + 3, k + 4, k + 1, k + 4, k + 2, k + 2, k + 4, k + 5); } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.setIndex(ix); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })); m.frustumCulled = false; m.renderOrder = -2; return m; };
 const alps = new THREE.Group(); alps.add(ridge(950, 30, 230, 0x7d8bb0, 0xf4f7ff, 3), ridge(1500, 80, 420, 0x93a0c4, 0xffffff, 9));
-horizon.add(skyline, tetti, mesas, alps);
+horizon.add(skyline, tetti, mesas, alps); const LONTANI = [skyline, tetti, mesas, alps];
+// the horizons of the landscapes L stay ready, the others leave the scene until they are needed
+export const horizonSolo = L => LONTANI.forEach((m, i) => { if (L.includes(['citta', 'jazz', 'deserto', ''][i])) horizon.add(m); else if (m.parent) { ricorda(m, true); horizon.remove(m); } });
 for (const m of mesas.children) m.material.transparent = true;
 // b and w: the landscape that is coming in and how far it has come
 export function horizonFor(t, b = t, w = 0) { const q = x => (t === x ? 1 - w : 0) + (b === x ? w : 0), c = q('citta'), jz = q('jazz'), d = q('deserto'), nv = q('neve'), vu = q('vulcano'); skyline.visible = c > 0.01; skylineMat.opacity = c; tetti.visible = jz > 0.01; tettiM.opacity = jz; mesas.visible = d > 0.01; for (const m of mesas.children) m.material.opacity = d; alps.visible = false;
+  for (const m of LONTANI) if (m.visible && !m.parent) horizon.add(m);
   air.visible = nv > 0.05 || vu > 0.05; airU.uMode.value = vu > nv ? 1 : 0; airU.uQ.value = Math.max(nv, vu); }
 // k: 0 = full night, 1 = dawn
 export function nightLevel(n, dawn) { nightU.value = n; haloMat.opacity = n; haloMat.visible = n > 0.03; signMat.color.setScalar(0.35 + 0.9 * n); bulbMat.color.setRGB(0.6 + 2.4 * n, 0.55 + 1.55 * n, 0.5 + 0.9 * n); skylineMat.color.setRGB(lerp(0.95, 1.15, dawn), lerp(0.95, 0.9, dawn), lerp(1, 0.95, dawn)); }

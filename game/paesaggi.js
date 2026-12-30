@@ -12,6 +12,8 @@ import { V3, C, NOISE, tex, WALL, timeU, sweep, inst, points, merge, M4, stone, 
 
 import { buoy, buoyMat } from './boe.js';
 import { cut, flat, palms, frondMat, tuftMat, tuftG, PLANTS, fustoM } from './alberi.js';
+import { monteIsola, monteCosta, isolotti, isolottoM } from './monti.js';
+import { ricorda } from './core.js';
 
 const LOW = GFX === 'risparmio', QN = LOW ? 0.5 : isMobile ? 0.75 : 1;
 export const lightU = { uSd: { value: V3(0, 1, 0) }, uSc: { value: C(0xffffff) }, uAm: { value: C(0x8899aa) }, uHz2: { value: C(0xffffff) }, uNt: { value: 0 } };
@@ -52,8 +54,8 @@ const A = {}; const far = (geo, kind, H) => { { const n = geo.attributes.normal;
     const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloMat.map, color: 0xff6a28, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false, opacity: 0.75 })); gl.scale.setScalar(330); gl.position.set(0, H - 8, 40); g.add(gl); } }
 { const H = 400, g = A.neve = new THREE.Group(); // the massif: a wall of rock and snow with three summits
   g.add(far(field(150, 46, (x, z) => { const sm = Math.max(Math.exp(-(((x + 0.12) / 0.26) ** 2)), 0.72 * Math.exp(-(((x - 0.36) / 0.2) ** 2)), 0.62 * Math.exp(-(((x + 0.6) / 0.24) ** 2)), 0.3), f = Math.pow(sstep(-1, 0.15, z), 0.85) * sstep(1.05, 0.9, Math.abs(x)); const rd = ridged(x * 3.1 + 4, z * 1.5 + 2, 6); return [-x * 1150, H * f * (sm * (0.52 + 0.5 * rd) + 0.16 * (rd - 0.4)) * 1.22 - 8, z * 300]; }), 0, H)); }
-{ const H = 330, g = A.isola = new THREE.Group(); // green towers of rock behind the lagoon
-  g.add(far(field(130, 46, (x, z) => { const sm = Math.max(Math.exp(-(((x - 0.1) / 0.13) ** 2)), 0.7 * Math.exp(-(((x + 0.22) / 0.12) ** 2)), 0.42 * Math.exp(-(((x - 0.42) / 0.2) ** 2)), 0.3 * Math.exp(-(((x + 0.55) / 0.22) ** 2))), f = Math.pow(sstep(-1, 0.1, z), 0.7), rd = ridged(x * 4.2 + 1, z * 1.3 + 5, 6); return [-x * 900, H * f * sm * (0.62 + 0.55 * rd) - 3, z * 240]; }), 2, H)); }
+A.isola = new THREE.Group(); A.costa = new THREE.Group(); // the green volcano of the island and the granite domes of the coast: monti.js, made when they are first seen
+const CREA = { isola: () => A.isola.add(monteIsola(lightU)), costa: () => A.costa.add(monteCosta(lightU)) };
 // the lighthouse, used far ahead on its headland and close to the road
 const lathe = (P, n = 28) => new THREE.LatheGeometry(P.map(p => new THREE.Vector2(...p)), n);
 const roofG = (w, h, d) => { const s = new THREE.Shape(); s.moveTo(-w / 2, 0); s.lineTo(w / 2, 0); s.lineTo(0, h); s.lineTo(-w / 2, 0); return new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false }).translate(0, 0, -d / 2); };
@@ -70,13 +72,18 @@ let grande = null; export const faroGrande = () => grande; // the great lighthou
 { const H = 120, g = A.faro = new THREE.Group(); // a long headland with the great lighthouse on its tip
   g.add(far(field(120, 40, (x, z) => { const e = sstep(-0.42, -0.34, x) * sstep(1.02, 0.7, x), f = Math.pow(sstep(-1, -0.45, z), 0.45), rd = ridged(x * 5 + 2, z * 2 + 1, 5); return [-x * 560 - 190, H * f * e * (0.42 + 0.5 * sstep(0, 0.8, x) + 0.22 * (rd - 0.5)) - 4, z * 170]; }), 2, H));
   const hm = new THREE.MeshLambertMaterial({ vertexColors: true, fog: false }), L = faro(hm); L.scale.setScalar(5.2); L.position.set(-10, 42, -20); L.traverse(m => { m.frustumCulled = false; }); g.add(L); grande = L; }
-for (const k of ['vulcano', 'neve', 'isola', 'faro']) { A[k].visible = false; ahead.add(A[k]); }
-const DIST = { vulcano: [2100, 1350], neve: [1250, 900], isola: [1350, 950], faro: [980, 640] };
+for (const k of ['vulcano', 'neve', 'isola', 'costa', 'faro']) { A[k].visible = false; ahead.add(A[k]); }
+const DIST = { vulcano: [2100, 1350], neve: [1250, 900], isola: [1350, 950], costa: [1420, 980], faro: [980, 640] };
 const FADE = {}; for (const k in DIST) { FADE[k] = []; A[k].traverse(o => { if (o.material && !FADE[k].includes(o.material)) FADE[k].push(o.material); }); }
 // t: the landscape we are in; b, w: the one that is coming in and how far it has come. The great shapes fade into each other
-export function aheadFor(t, b = t, w = 0) { if (t === 'costa') t = b = 'isola'; let any = false; for (const k in DIST) { const f = (t === k ? 1 - w : 0) + (b === k ? w : 0), v = f > 0.01; A[k].visible = v; any ||= v; A[k].userData.f = f; if (v) { A[k].position.y = -(1 - f) * 60; for (const m of FADE[k]) { if (m.uniforms && m.uniforms.uFa) m.uniforms.uFa.value = f; else if (m.isMeshLambertMaterial) { m.transparent = f < 1; m.opacity = f; } } for (const c of A[k].children) if (c.isPoints || c.isSprite || c.isGroup) c.visible = c.isGroup ? f > 0.05 : f > 0.6; } } ahead.visible = any; }
+const aheadCrea = k => { if (CREA[k]) { CREA[k](); delete CREA[k]; A[k].traverse(o => { if (o.material) FADE[k].push(o.material); }); } };
+// the mountains of the landscapes L stay ready, the others leave the scene until they are needed
+export function aheadSolo(L) { for (const k in DIST) if (L.includes(k)) ahead.add(A[k]); else if (A[k].parent) { ricorda(A[k], true); ahead.remove(A[k]); } }
+// before the start: the mountains of the landscapes L, and the plain ones also in the see-through dress they wear while they fade
+export function aheadPronti(L, prepara) { const V = []; for (const k in DIST) if (L.includes(k)) { aheadCrea(k); if (L.length > 1) for (const m of FADE[k]) if (m.isMeshLambertMaterial && !m.transparent) { m.transparent = true; V.push(m); } } if (V.length) { prepara(ahead); for (const m of V) m.transparent = false; } }
+export function aheadFor(t, b = t, w = 0) { let any = false; for (const k in DIST) { const f = (t === k ? 1 - w : 0) + (b === k ? w : 0), v = f > 0.01; if (v) { aheadCrea(k); if (!A[k].parent) ahead.add(A[k]); } A[k].visible = v; any ||= v; A[k].userData.f = f; if (v) { A[k].position.y = -(1 - f) * 60; for (const m of FADE[k]) { if (m.uniforms && m.uniforms.uFa) m.uniforms.uFa.value = f; else if (m.isMeshLambertMaterial) { m.transparent = f < 1; m.opacity = f; } } for (const c of A[k].children) if (c.isPoints || c.isSprite || c.isGroup) c.visible = c.isGroup ? f > 0.05 : f > 0.6; } } ahead.visible = any; }
 // k: how much of the race is done; s: where the finish is
-export function aheadTick(cam, sNow, k, h) { const TH = THEME === 'costa' ? 'isola' : THEME; if (!ahead.visible) return; const co = !GIRO && forma() && forma().cono;
+export function aheadTick(cam, sNow, k, h) { const TH = THEME; if (!ahead.visible) return; const co = !GIRO && forma() && forma().cono;
   if (co && THEME === 'vulcano') { // here the volcano is a real place: the road winds up to it, and it grows at every bend
     ahead.position.set(0, 0, 0); ahead.rotation.y = 0; const d = Math.hypot(co[0] - cam.x, co[1] - cam.z); A.vulcano.position.set(co[0], 0, co[1]); A.vulcano.rotation.y = GIRO_CONO; const S = largoCono(), F = forma(), U = A.cono.material.uniforms; A.cono.scale.set(S, 1, S); if (F.porta) { const w = worldAt(F.porta, 0); pathAt(F.porta, TP); U.uTa.value.set(w.x, w.z, Math.sin(TP.h), Math.cos(TP.h)); U.uTb.value = sNow > F.porta - 545 ? 104 : 0; } /* where the road runs into it, the side of the mountain is made of the near ground */ A.cono.material.uniforms.uVi.value = sstep(2300, 800, d); peakAt.x = co[0]; peakAt.z = co[1]; A.plume.material.uniforms.uPx.value = h * 0.87; return; }
   A.vulcano.position.x = 0; A.vulcano.rotation.y = 0; A.cono.scale.set(1, 1, 1); A.cono.material.uniforms.uVi.value = 0; A.cono.material.uniforms.uTb.value = 0; pathAt(sNow + 420, TP); const dx = TP.x - cam.x, dz = TP.z - cam.z, n = Math.hypot(dx, dz) || 1, y = Math.atan2(dx, dz); ahead.position.set(cam.x, TH === 'neve' ? Math.max(0, cam.y - 14) * 0.7 : 0, cam.z); ahead.rotation.y = y; // its near side looks at the player
@@ -163,7 +170,7 @@ export function* isolaChunk(ci, grp, foamMat) {
   for (let i = 0; i < 14 * QN; i++) { const s = S0 + r() * 160, sd = side(r), k = (r() * 2) | 0; if (giunglaK(s) > 0.05) continue; S.put([['ss' + k, shoreStone[k]]], s, sd * (shoreU(s, sd) - 5 + r() * 12), 0.4 + Math.pow(r(), 2) * 1.8, 0.4 + r(), -0.2); }
   yield; if (ci % 2 === 1 && !padK(S0 + 80, 200) && !giunglaK(S0 + 80) && !giunglaK(S0 + 20)) { const sd = ci % 4 === 1 ? 1 : -1, s1 = S0 + 50; for (let i = 0; i < 4; i++) { const s = s1 + i * 14, u = sd * (shoreU(s1 + 21, sd) + 24 + (i % 2) * 9), p = worldAt(s, u), m = M4(p.x, 0, p.z, 0, r() * 6, 0); S.add('bun', bungalow, m); S.add('reed', reedG, m, reedMat); }
     const s = s1 + 21, sh = shoreU(s, sd); pathAt(s, TP); for (let u = sh - 3; u < sh + 30; u += 2) { const p = worldAt(s, sd * u); S.add('plank', plank, M4(p.x, 1.3, p.z, 0, TP.h, 0)); } } // houses on stilts and their pier
-  for (let i = 0; i < 2; i++) { const s = S0 + r() * 160, u = side(r) * (200 + r() * 420), R = 40 + r() * 70, p = worldAt(s, u); if (farFrom(p, s, R + 90)) S.add('isl' + i, islets[i], M4(p.x, -2, p.z, 0, r() * 6.28, 0, R, 34 + r() * 60, R), greenRock, false); }
+  for (let i = 0; i < 2; i++) { const s = S0 + r() * 160, u = side(r) * (200 + r() * 420), R = 40 + r() * 70, p = worldAt(s, u); if (farFrom(p, s, R + 90)) { const q = (r() * 3) | 0, k = R * (0.55 + 0.3 * r()); S.add('isl' + q, isolotti[q], M4(p.x, 0, p.z, 0, r() * 6.28, 0, k, 36 + r() * 58, k), isolottoM, false); } }
   S.flush();
 }
 const bollard = merge([[new THREE.CylinderGeometry(0.13, 0.16, 0.95, 8), M4(0, 0.45, 0), 0xf4efe2], [new THREE.CylinderGeometry(0.137, 0.137, 0.16, 8), M4(0, 0.74, 0), 0xd8553a]]), plank = merge([[new THREE.BoxGeometry(2.2, 0.12, 1.9), M4(0, 0, 0), 0x9a7650], ...[-0.9, 0.9].map(x => [new THREE.CylinderGeometry(0.08, 0.08, 3.6, 6), M4(x, -1.4, 0), 0x5a3f28])]);

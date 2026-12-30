@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { worldAt, pathAt, roadY, TUBO, concaK, concaY, nellaVasca, clamp, lerp, sstep, rng, isMobile, GFX, scene, rumoreU } from './core.js';
 import { timeU, NOISE, stradaRoad, wetMat, RWS } from './strade.js'; import { chunks } from './world.js'; import { aggiungi } from './salti_pista.js'; import { calopsita } from './calopsite.js';
 import { PI, V, mx, cubo, tubo, filo, palla, unisci, barra } from './mattoni.js'; import { bisM } from './bisarca.js';
+import { SCENE } from './core.js';
 
 const LOW = GFX === 'risparmio', LUNGA = TUBO.al - TUBO.da, ALTA = 101, LATO = TUBO.largo, PCY = 8.6, PR = 16.3; // the tank: how long, how tall, half its width; its round doors: how high their centre is, their radius
 const DS = THREE.DoubleSide, ADD = THREE.AdditiveBlending;
@@ -210,7 +211,7 @@ aggiungi('acquario2', 166, function* () { });
 // f: what the game does for it (sounds, points, light); rit: how the frame of the game is used by the camera
 export function acquarioTick(dt, T, st, bots, camera, attivo, corre, f, H) {
   if (!attivo) { if (G) { const era = dentroK; acquarioVia(); if (era) f.luce(0); f.sotto(0); sordo = false; } return; } const s = st.s;
-  if (!G) { if (s < TUBO.a - 560 || s > TUBO.b + 60) return; passi = crea(); } if (passi) { const tutto = s > TUBO.a - 150; do { if (passi.next().done) passi = null; } while (passi && tutto); if (passi) { G.visible = W.visible = false; return; } }
+  if (!G) { if (s < TUBO.a - 560 || s > TUBO.b + 60) return; passi = crea(); } if (passi) { const tutto = s > TUBO.a - 150; do { if (passi.next().done) { passi = null; SCENE.scopri(TUBO.da, G); SCENE.scopri(TUBO.da, W); } } while (passi && tutto); if (passi) { G.visible = W.visible = false; return; } }
   const z = s - TUBO.da, cz = P.copy(camera.position).applyMatrix4(inv).z; G.visible = z > -470 && z < LUNGA + 190; W.visible = z > -300 && z < LUNGA + 90; if (z < -120) { X.tocchi = X.bat = 0; X.n = 0; for (const q of FALLE) q.on = q.k = q.colpo = 0; for (const v of vetroM.uniforms.uF.value) v.set(-9, 0, 0); }
   zU.value = z; bolleM.uniforms.uH.value = spruzziM.uniforms.uH.value = H;
   // the doors open when somebody comes, with a hiss

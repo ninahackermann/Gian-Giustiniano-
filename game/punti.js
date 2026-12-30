@@ -19,6 +19,7 @@ Object.assign(NOMI, { gobba: 'Sulla gobba!', mostrino: 'Mostriciattolo!', pupazz
 Object.assign(NOMI, { tempo: 'A tempo!', cinema: 'Cinema all’aperto' }); // Jazz
 Object.assign(NOMI, { basalto: 'Onda di basalto!', organo: 'Organo di basalto' }); // Vulcano
 Object.assign(NOMI, { duna: 'Volo dalla duna!' }); // Gran Tour
+Object.assign(NOMI, { passata: 'Passata!', sugo: 'Sugo pronto!' }); // Roma: the market
 Object.assign(NOMI, { trottola: 'Trottola!', palla: 'Palla di neve!', lastre: 'Tutte le lastre!', gobbe: 'Sulle gobbe', trampolino: 'Salto dal trampolino', parabolica: 'Parabolica!', bob: 'Pista da bob', mammut: 'Il mammut è sveglio!' }); // Neve
 const FINESTRA = 3.5, num = n => Math.round(n).toLocaleString('it-IT');
 const css = document.createElement('style'); css.textContent = `
@@ -56,7 +57,7 @@ function riga(testo, p, grande) {
   const e = document.createElement('div'); e.innerHTML = `${testo}<em>+${num(p)}</em>`; if (grande) e.className = 'gr'; az.append(e); righe.push({ testo, e, t: grande ? 2.8 : 1.5, n: 1, p }); }
 // every frame. frenesia: seconds left (0 = off)
 export function puntiTick(dt, frenesia) {
-  if (!run) return; if (run !== di) { di = run; prima = {}; mostrati = run.score; combo = -1; fr = false; for (const r of righe) r.e.remove(); righe = []; el.classList.remove('fr'); att.classList.remove('on'); arr.classList.remove('on'); }
+  if (!run) return; if (run !== di) { di = run; prima = {}; mostrati = run.score; nTot.textContent = scritto = num(mostrati); combo = -1; fr = false; for (const r of righe) r.e.remove(); righe = []; el.classList.remove('fr'); att.classList.remove('on'); arr.classList.remove('on'); }
   const ora = frenesia > 0 && !run.over; if (ora && !fr) { frP = run.score; } if (ora !== fr) el.classList.toggle('fr', ora);
   for (const k in run.log) { if (k === 'frenesia') continue; const d = run.log[k] - (prima[k] || 0); if (d <= 0) continue; prima[k] = run.log[k]; let p = d; if (ora || fr) { run.score += d; run.log.frenesia = (run.log.frenesia || 0) + d; p = 2 * d; } if (NOMI[k] && !run.over) riga(NOMI[k], p); }
   if (fr && !ora) riga('Frenesia', run.score - frP, true); fr = ora;

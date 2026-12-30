@@ -6,6 +6,7 @@ import { worldAt, pathAt, roadY, heightAt, clamp, lerp, sstep, isMobile, GFX, sc
 import { NOISE, timeU } from './strade.js';
 import { aggiungi } from './salti_pista.js';
 import { calopsita } from './calopsite.js';
+import { SCENE } from './core.js';
 
 const PI = Math.PI, LOW = GFX === 'risparmio', K = 2.05, HR = 1.30, LX = 2.3, LU = 2.25; // K: how big; HR: how high the kart sits in the wool; LX, LU: how near is touching
 const b64 = (s, T) => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new T(u.buffer); };
@@ -45,7 +46,7 @@ aggiungi('gregge', 84, function* (grp, items, s0) { greggeLoad(); S0 = s0;
 
 // st: the player; bots: the rivals; corre: the race is on; fai: sounds, points and speed (game.js)
 export function greggeTick(dt, T, st, bots, attivo, corre, fai) {
-  const qui = attivo && S0 != null && pecG && st.s > S0 - 460 && st.s < S0 + 190; if (!qui) { if (G) G.visible = false; if (attivo === null) S0 = null; if (X) { X.tocca = X.fatto = false; X.n = 0; } return; } if (!G) crea(); G.visible = true; X.T += dt;
+  const qui = attivo && S0 != null && pecG && st.s > S0 - 460 && st.s < S0 + 190; if (!qui) { if (G) G.visible = false; if (attivo === null) S0 = null; if (X) { X.tocca = X.fatto = false; X.n = 0; } return; } if (!G) { crea(); SCENE.scopri(S0, G); } G.visible = true; X.T += dt;
   const s = st.s, alto = (st.hopY || 0) + (st.rampY || 0), da = S0 - s, av = clamp((165 - da) * 0.068, 0, 15.5), v = (av - X.mosso) / Math.max(dt, 1e-3); X.mosso = av; X.passo = lerp(X.passo || 0, clamp(v / 1.6, 0, 1), 1 - Math.exp(-dt * 6));
   X.P.forEach((o, i) => { o.sq += dt; o.s = S0 + o.ds; o.u = o.u0 + 165 * 0.068 - av - (o.agn ? sstep(60, 0, da) * 1.5 : 0); const a = Math.abs(o.u), salto = a > 13.2 && a < 17.8 ? 1.75 * (1 - ((a - 15.5) / 2.3) ** 2) : 0, q = Math.exp(-4.4 * o.sq), c = Math.cos(17 * o.sq), y = 1 - 0.46 * q * c, l = 1 + 0.13 * q * c, k = K * o.k, w = worldAt(o.s, o.u), dir = tp;
     pathAt(o.s, dir); const h = dir.h - PI / 2 + 0.13 * Math.sin(i * 2.3), gy = a < 15.6 ? roadY(o.s) : heightAt(o.s, o.u), f = o.f + av * 2 * PI / (1.25 * k); X.m.setMatrixAt(i, M.compose(W.set(w.x, gy + salto, w.z), Q.setFromEuler(E.set(salto ? -0.28 * Math.sign(o.u) * ((a - 15.5) / 2.3) * 1 : 0, h, 0.025 * Math.sin(f) * X.passo)), SC.set(k * l, k * y, k * l)));

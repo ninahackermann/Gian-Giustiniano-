@@ -27,7 +27,7 @@ vec4 calopsita(vec2 p, float gi){ p.x*=gi; vec3 c=vec3(.30,.30,.32); float a=dis
 `;
 // kind: 0 brick, 1 plaster and stone, 2 tower, 3 small things on the roofs, 4 metal of the lamps, 5 red light, 6 cornice (tint = the kind of its house)
 const FACCIATA = `
- float sd=floor(vId.x*997.)*.371, kd=vId.y, ro=.86, me=0.; vec3 glow=vec3(0.), wall; float hs=h21(vec2(sd,3.)), hb=h21(vec2(sd,8.)), hc=h21(vec2(sd,5.)), kk=kd>5.5?vId.z:kd; altH=0.;
+ float sd=floor(vId.x*997.)*.371, kd=floor(vId.y+.5), ro=.86, me=0.; vec3 glow=vec3(0.), wall; float hs=h21(vec2(sd,3.)), hb=h21(vec2(sd,8.)), hc=h21(vec2(sd,5.)), kk=kd>5.5?vId.z:kd; altH=0.;
  vec3 matt=hs<.34?vec3(.235,.085,.058):hs<.58?vec3(.205,.120,.085):hs<.80?vec3(.360,.255,.155):vec3(.335,.315,.300), into=hs<.4?vec3(.420,.375,.310):hs<.7?vec3(.300,.285,.300):vec3(.420,.315,.255), sto=hc<.5?vec3(.440,.405,.350):vec3(.330,.300,.275);
  float stile=kd>1.5?floor(hb*4.):0.; vec3 tor=stile<.5?mix(vec3(.050,.062,.085),vec3(.085,.070,.060),step(.6,hc)):stile<1.5?(hc<.55?vec3(.420,.370,.300):vec3(.150,.105,.075)):stile<2.5?mix(vec3(.46,.45,.46),vec3(.20,.21,.24),step(.5,hc)):hc<.5?vec3(.360,.340,.330):hs<.5?vec3(.250,.130,.095):vec3(.400,.360,.300);
  vec3 luceS=vec3(1.,.56,.32); // the street lamps from below
@@ -37,7 +37,7 @@ const FACCIATA = `
    vec2 e=vSc.xz*.5-abs(vB.xz); float ed=min(e.x,e.y), n=vn(vB.xz*.5+sd), n1=vn(vB.xz*2.3+sd); vec3 ta=vec3(.090,.088,.095)*(.65+.6*n+.3*n1); ta*=1.-.35*smoothstep(.06,.02,abs(fract(vB.x/2.4+hs)-.5)*2.4); ta*=.55+.45*smoothstep(.4,2.2,ed); float po=smoothstep(.60,.70,vn(vB.xz*.33+sd*3.)*.7+n1*.3); ro=mix(.92,.30,po); wall=mix(ta*(1.-.5*po),wall*1.15,smoothstep(.52,.44,ed));
    vec2 lu=vB.xz-vec2(hs-.5,hc-.5)*vSc.xz*.35; if(kd<1.5&&hb>.45){ float la=rett(lu,vec4(-1.7,-2.6,1.7,2.6),.05); vec2 g=abs(fract(lu/vec2(.85,1.3))-.5); la*=smoothstep(.47,.44,max(g.x,g.y)); glow+=vec3(1.,.70,.38)*la*(.8+.5*vn(lu*2.)); }
    if(kd>1.5) glow+=(hc<.5?vec3(1.,.70,.40):vec3(.55,.72,1.))*smoothstep(.5,.1,ed)*.9; }
-  else { float fx=vFx.x, wd=vFx.y, side=vSi; vec3 rv=vRv/max(vRv.z,.12*length(vRv)); rv.z=1.;
+  else { float fx=vFx.x, wd=vFx.y, side=floor(vSi+.5); vec3 rv=vRv/max(vRv.z,.12*length(vRv)); rv.z=1.;
    // the measures of this house: cell, storey, window (left, bottom, right, top), how deep it sits, panes, frame
    float cw=3.1, fh=3.4, rec=.24, rn=1., fr=.07, casa=1., pf=4.6, y0=4.4; vec4 W=vec4(.80,.92,.80,.50); vec2 pn=vec2(1.,2.); vec3 fc=hc<.45?vec3(.50,.48,.44):hc<.7?vec3(.055,.095,.075):vec3(.05);
    if(kd<.5){ if(hb>.62){ cw=4.7; fh=4.2; W=vec4(.55,.95,.55,.45); pn=vec2(5.,4.); fr=.045; fc=vec3(.045,.05,.055); pf=7.; } }
@@ -94,13 +94,14 @@ const FACCIATA = `
  else if(kd<3.5&&abs(vBn.y)<.5&&vSc.y>1.&&vSc.y<4.2&&min(vSc.x,vSc.z)>1.){ if(hs<.55) wall*=.72+.40*step(.4,fract(vB.y/.16)); else { float x=vFx.x-vFx.y*.5; wall=mix(matt,into,step(.8,hs))*(.8+.4*vn(vec2(vFx.x*2.+sd,vB.y*2.))); if(vSi>15.||vSi<7.){ float po=rett(vec2(x,vB.y),vec4(-.45,0.,.45,2.0),.02); wall=mix(wall,vec3(.10,.13,.14),po); glow+=vec3(1.,.66,.34)*(1.6*disco(vec2(x,vB.y-2.25),vec2(.13,.09))+wall*3.2*exp(-dot(vec2(x,vB.y-2.2),vec2(x,vB.y-2.2))*.9)); } } }
  diffuseColor.rgb=wall;`;
 
+// (no flat varyings: on phones with Metal they cost a rewriting of the indices at every draw; seeds and sides are rounded in the shader instead)
 // TORRE: towers with a shape of their own, whose points carry (metres along the wall, width, height, side) and (seed, kind, tint)
 export function facciate(NOISE, uN, uT, TORRE = false) { const m = new THREE.MeshStandardMaterial({ roughness: 0.8 }); m.onBeforeCompile = sh => { sh.uniforms.uN = uN; sh.uniforms.uT = uT;
-  sh.vertexShader = (TORRE ? 'attribute vec4 fac; attribute vec3 tin;\n' : '') + 'flat varying vec3 vBn, vSc, vId; flat varying float vSi; varying vec3 vB, vRv; varying vec2 vFx;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (TORRE ? `
+  sh.vertexShader = (TORRE ? 'attribute vec4 fac; attribute vec3 tin;\n' : '') + 'varying vec3 vBn, vSc, vId; varying float vSi; varying vec3 vB, vRv; varying vec2 vFx;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (TORRE ? `
     vec3 dv=(modelMatrix*vec4(position,1.)).xyz-cameraPosition, nn=normalize(mat3(modelMatrix)*(vec3(normal.x,0.,normal.z)+vec3(1e-5,0.,0.))), tt=vec3(nn.z,0.,-nn.x); vB=position; vBn=abs(normal.y)>.8?normal:nn; vId=tin; vSc=vec3(fac.y,fac.z,fac.y); vSi=fac.w; vFx=fac.xy; vRv=vec3(dot(dv,tt),dv.y,-dot(dv,nn));` : `
     vSc=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz)); vB=position*vSc; vBn=normal; vId=instanceColor; vSi=normal.x*2.+normal.z*5.+11.; bool fia=abs(normal.x)>.5; vFx=fia?vec2(vB.z+vSc.z*.5,vSc.z):vec2(vB.x+vSc.x*.5,vSc.x);
     vec3 dv=(modelMatrix*instanceMatrix*vec4(position,1.)).xyz-cameraPosition, dl=vec3(dot(dv,instanceMatrix[0].xyz)/vSc.x,dv.y,dot(dv,instanceMatrix[2].xyz)/vSc.z); vRv=fia?vec3(dl.z,dl.y,-dl.x*normal.x):vec3(dl.x,dl.y,-dl.z*normal.z);`));
-  sh.fragmentShader = (LOW ? '#define LEGGERO\n' : '') + 'uniform float uN,uT; flat varying vec3 vBn, vSc, vId; flat varying float vSi; varying vec3 vB, vRv; varying vec2 vFx; float altH;\n' + NOISE + STANZE + sh.fragmentShader.replace('#include <color_fragment>', FACCIATA).replace('#include <roughnessmap_fragment>', 'float roughnessFactor = ro;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = me;')
+  sh.fragmentShader = (LOW ? '#define LEGGERO\n' : '') + 'uniform float uN,uT; varying vec3 vBn, vSc, vId; varying float vSi; varying vec3 vB, vRv; varying vec2 vFx; float altH;\n' + NOISE + STANZE + sh.fragmentShader.replace('#include <color_fragment>', FACCIATA).replace('#include <roughnessmap_fragment>', 'float roughnessFactor = ro;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = me;')
     .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n { float D=length(vViewPosition); if(D<70.){ vec3 dx=dFdx(-vViewPosition), dy=dFdy(-vViewPosition), r1=cross(dy,normal), r2=cross(normal,dx); float de=dot(dx,r1); normal=normalize(abs(de)*normal-sign(de)*(dFdx(altH)*r1+dFdy(altH)*r2)*smoothstep(70.,20.,D)); } }')
     .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += glow*uN;'); }; m.customProgramCacheKey = () => 'facciate' + TORRE + LOW; return m; }
 

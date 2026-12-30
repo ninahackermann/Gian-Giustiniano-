@@ -7,6 +7,7 @@ import { costaChunk } from './orto.js'; import { strisceVolo } from './mongolfie
 import { termeChunk } from './geyser.js';
 import { sabbieK, sabbiaSu } from './core.js';
 import { concaK } from './core.js';
+import { inStazione } from './core.js';
 import { vulcanoTutto } from './basalto.js';
 import { neveTutto, saltoSci, sciY } from './ghiaccio.js'; import { SCI, balziFra } from './core.js';
 import { ospiti, faroChunk, isolaChunk, ahead, aheadFor, aheadLight } from './paesaggi.js';
@@ -424,7 +425,7 @@ export function* buildChunkSteps(ci, extras) {
   // road
   const rp = [], ruv = [], ri = [], rsd = [], rhd = [], RW = strada ? RWS : ROAD_HW;
   for (let i = i0; i <= i1; i++) { const s = i * DS, h = PH[i], lx = Math.cos(h), lz = -Math.sin(h), y = roadY(s) + 0.02, sk = Math.max(sstep(0.12, 0.45, seaDip(s)), duneK(s) * 0.8, sstep(0.05, 0.6, wadeK(s)), !GIRO && THEME === 'vulcano' && forma().porta ? sstep(CUORE.asfalto - 34, CUORE.asfalto - 4, s) : 0, dirupo() ? sstep(dirupo()[1] + 40, dirupo()[1] + 4, s) + 0.10 * dunaK(s) : 0, sabbiaSu(s)); rp.push(PX[i] + lx * RW, y, PZ[i] + lz * RW, PX[i] - lx * RW, y, PZ[i] - lz * RW); ruv.push(0, s / 16, 1, s / 16); rsd.push(sk, sk); rhd.push(h, h); }
-  const fondo = !GIRO && THEME === 'vulcano' && forma().porta ? CUORE.asfalto : 1e9; for (let i = 0; i < CH; i++) { if ((i0 + i) * DS >= fondo || vuoto((i0 + i) * DS + DS / 2) || suChitarra((i0 + i) * DS + DS / 2, -4) || sabbieK((i0 + i) * DS + DS / 2) >= 1 || concaK((i0 + i) * DS + DS / 2) > 0 || chasmK((i0 + i) * DS + DS / 2) || inStairs((i0 + i) * DS + DS / 2, 2) || wadeK((i0 + i) * DS) >= 1 && wadeK((i0 + i + 1) * DS) >= 1) continue; const a = i * 2; ri.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+  const fondo = !GIRO && THEME === 'vulcano' && forma().porta ? CUORE.asfalto : 1e9; for (let i = 0; i < CH; i++) { if ((i0 + i) * DS >= fondo || vuoto((i0 + i) * DS + DS / 2) || suChitarra((i0 + i) * DS + DS / 2, -4) || sabbieK((i0 + i) * DS + DS / 2) >= 1 || concaK((i0 + i) * DS + DS / 2) > 0 || inStazione((i0 + i) * DS + DS / 2) || chasmK((i0 + i) * DS + DS / 2) || inStairs((i0 + i) * DS + DS / 2, 2) || wadeK((i0 + i) * DS) >= 1 && wadeK((i0 + i + 1) * DS) >= 1) continue; const a = i * 2; ri.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
   const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(rp, 3)); rg.setAttribute('uv', new THREE.Float32BufferAttribute(ruv, 2)); rg.setAttribute('sandK', new THREE.Float32BufferAttribute(rsd, 1)); if (strada) rg.setAttribute('rh', new THREE.Float32BufferAttribute(rhd, 1)); rg.setIndex(ri);
   for (const g of [tg, rg]) { g.computeVertexNormals(); const n = g.attributes.normal; let sum = 0; for (let i = 0; i < n.count; i++) sum += n.getY(i); if (sum < 0) { const ix = g.index.array; for (let i = 0; i < ix.length; i += 3) { const t = ix[i + 1]; ix[i + 1] = ix[i + 2]; ix[i + 2] = t; } g.computeVertexNormals(); } }
   const terr = new THREE.Mesh(tg, THEME === 'libro' ? paginaM : terrainMat); terr.receiveShadow = true; const cuore = !GIRO && THEME === 'vulcano' && forma().porta || 1e9; /* inside the mountain the ground is made by cuore.js */ if ((THEME !== 'citta' || mix) && i0 * DS < cuore) { grp.add(terr); grp.userData.terr = tg; }

@@ -2,6 +2,7 @@
 // A model is a handful of merged meshes, one per material, plus the parts that move (wheels, wings, planets) with their pivot.
 import * as THREE from 'three';
 import { isMobile } from './core.js';
+import PACCHI from './modelli/pacchi.js';
 
 const lin = new Float32Array(256); for (let i = 0; i < 256; i++) { const c = i / 255; lin[i] = c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
 // unpacks the module into { groups: [{ part, k, geo, mat }], piv, variants }
@@ -90,4 +91,6 @@ export function build(data, { variant = '', mats = {}, shadow = true } = {}) {
 }
 const loading = {};
 // loads modelli/<id>.js once; answers the decoded data (throws when the file is missing)
-export const loadModel = id => loading[id] ||= import('./modelli/' + id + '.js').then(m => { const d = decode(m.default); return /^(roma|isola|kart)_|^gio_(?:fritto|padella)|^pasta_(?!nonna|sgabello|stendino|ortolano|fioraia)/.test(id) ? d : compatta(d, id.startsWith('ori_')); }).catch(e => { delete loading[id]; throw e; });
+const PACCO = {}; for (const g in PACCHI) for (const n of PACCHI[g]) PACCO[g + '_' + n] = g; // the small models of a group travel in one file (art/pacchi.py): the page online holds 512 files at most
+const prendi = id => PACCO[id] ? import('./modelli/pacco_' + PACCO[id] + '.js').then(m => m.default[id]) : import('./modelli/' + id + '.js').then(m => m.default);
+export const loadModel = id => loading[id] ||= prendi(id).then(dato => { const d = decode(dato); return /^(roma|isola|kart)_|^gio_(?:fritto|padella)|^pasta_(?!nonna|sgabello|stendino|ortolano|fioraia)/.test(id) ? d : compatta(d, id.startsWith('ori_')); }).catch(e => { delete loading[id]; throw e; });

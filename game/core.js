@@ -107,6 +107,14 @@ function lagoNin(s, u, h, z) { const y = ninLivello(z), e = ninE(s, u, z), k = s
 const GIU = { blocchi: 15, nuvole: 34 }, SULMARE = { nuvole: 1, balene: 1, fune: 1 }, PIENI = { bolla: 1, aquilone: 1 }; // over the sea: no ravine, the land just ends
 // the great cliff of the coast (forme.js: dirupo): from its first metre to the second there is no road, the kart flies down over another country, pale
 // dunes blown by the wind and tongues of old lava between two seas (mongolfiere_costa.js). One height for all of it, in the coordinates of the world
+// the Desert course (sabbia.js): where its creatures are; the quicksand [from, to], its old boards [metre, sideways, length] and its whirls [metres from its start, sideways, radius]
+export const DUNE = { cammello: 164, gola: [612, 936], arco: 716, oasi: [1742, -45], monte: 3246, mano: 3862 }, SABBIE = { a: 1846, b: 1976, assi: [[1868, -5, 13], [1896, 3.4, 13], [1924, -2.4, 13], [1950, 5.8, 13]], gorghi: [[20, 6.5, 6], [46, -7, 6.5], [73, 8, 6], [99, -8, 7], [118, 0.5, 5]] };
+export const sabbieK = s => THEME === 'deserto' && !GIRO ? sstep(SABBIE.a, SABBIE.a + 7, s) * sstep(SABBIE.b, SABBIE.b - 7, s) : 0;
+const tra = (s, a, b, f) => sstep(a - f, a, s) * sstep(b + f, b, s);
+export const sabbiaSu = s => THEME !== 'deserto' || GIRO ? 0 : Math.max(0.75 * tra(s, 160, 262, 26), tra(s, SABBIE.a, SABBIE.b, 48), 0.9 * tra(s, 3196, 3290, 50), 0.85 * tra(s, 3850, 3898, 34), 0.5 * tra(s, 2620, 2900, 60), 0.34 * tra(s, 590, 690, 20)); // the sand that the wind leaves on the asphalt
+export const pienoSabbia = (s, u) => { if (THEME !== 'deserto' || GIRO) return false; const a = Math.abs(u); return s > 148 && s < 280 && a < 34 || s > 170 && s < 450 && u > 14 && u < 128 || s > DUNE.gola[0] - 6 && s < DUNE.gola[1] + 6 && a < 64 || Math.abs(s - DUNE.oasi[0]) < 62 && Math.abs(u - DUNE.oasi[1]) < 34 || s > SABBIE.a - 8 && s < SABBIE.b + 8 && a < 32 || s > DUNE.monte - 66 && s < DUNE.monte + 54 && a < 66 || s > DUNE.mano - 18 && s < DUNE.mano + 44 && a < 30; };
+// where the ground is level for them: [how much, how high]
+function pianaD(s, u, a, ry) { const t = u > 0 ? tra(s, 190, 430, 40) * sstep(15, 22, u) * sstep(150, 124, u) : 0; if (t > 0) return [t, lerp(ry - 0.15, 7.4, sstep(20, 46, u))]; return [Math.max(tra(s, 154, 272, 20) * sstep(50, 34, a), u < 0 ? tra(s, 1690, 1800, 26) * sstep(94, 76, a) : 0, tra(s, SABBIE.a - 6, SABBIE.b + 6, 14) * sstep(46, 32, a), tra(s, DUNE.monte - 52, DUNE.monte + 46, 26) * sstep(96, 66, a), tra(s, DUNE.mano - 10, DUNE.mano + 36, 14) * sstep(44, 30, a)), ry - 0.15]; }
 export const dirupo = () => THEME === 'costa' && !GIRO && TB ? TB.dirupo : null;
 export const colata = (x, z) => sstep(0.16, 0.34, vnoise(x * 0.0105 + 31, z * 0.0105 + 4) + 0.22 * vnoise(x * 0.05, z * 0.05 + 9));
 export function dune(x, z) { const w = 14 * vnoise(x * 0.012 + 5, z * 0.012), a = (x * 0.55 + z * 0.84 + w) * 0.098, f = a / 6.2832 - Math.floor(a / 6.2832), g = vnoise(x * 0.009 + 60, z * 0.009 + 2), l = colata(x, z);
@@ -247,6 +255,10 @@ export const ROAD_HW = 10.5; // half width of the road (wide, kart-track style)
 const RD = ROAD_HW - 4.75;
 let PLAN = null; export const setPlan = f => { PLAN = f; }; // Sfida in volo: the ground of the valley made in Blender (planata.js)
 export const beachW = s => 40 + 12 * vnoise(s * 0.004, 7.3);
+function desertoY(s, u, a, ry, n) { // terraces of red rock on both sides, over the slopes of the mountain the road climbs
+  const flat = u > 0 ? 1 - sstep(60, 90, a) * 1 : 1, pk = u > 0 ? padD(s) : 0, m = vnoise(s * 0.0065 + (u > 0 ? 40 : 90), a * 0.011), edge = sstep(38, 60, a) * (u > 0 ? sstep(112, 104, a) : sstep(140, 126, a)) * (1 - pk), t1 = sstep(0.14, 0.24, m + 0.05 * n), t2 = sstep(0.36, 0.44, m + 0.05 * n);
+  if (MB) { worldAt(s, u, wM); const b = monteY(wM.x, wM.z), giu = sstep(-14, 0, b - ry); return lerp(ry - 0.15 + n * 0.5 * sstep(16, 24, a) + 2.2 * Math.max(0, n) * sstep(28, 60, a) * (1 - pk), b, sstep(pk ? 72 : 25, pk ? 110 : 60, a)) + edge * giu * (t1 * (15 + 6 * n) + t2 * 13) * (0.4 + 0.6 * flat) - 11 * (u > 0 ? sstep(98, 112, a) : sstep(124, 140, a)); }
+  return lerp(ry - 0.15 + n * 0.5 * sstep(16, 24, a) + 2.2 * Math.max(0, n) * sstep(28, 60, a) * (1 - pk), 2 + 5 * Math.max(0, n), sstep(70, 110, a)) + edge * (t1 * (15 + 6 * n) + t2 * 13) * (0.4 + 0.6 * flat); }
 export function heightAt(s, u) {
   if (PLAN) return PLAN(s, u);
   if (voidK(s, 60)) { // a deep canyon between rock walls; the plateau keeps the sea far away on both sides
@@ -318,10 +330,7 @@ function heightAt1(s, u) {
   if (THEME === 'faro') { const a = Math.abs(u); if (a < 15.6) return ry - 0.1;
     if (u > 0) { const sh = shoreU(s, 1), c0 = lerp(sh - 17 - 0.34 * alto(s), 50, nestK(s)) + 1.5 * vnoise(s * 0.05, 8), k = sstep(c0, c0 + 8 + 0.4 * alto(s), a), y = lerp(ry - 0.12 + 0.5 * sstep(16, 20, a) * (1 - nestK(s)) + n * 0.25, 0.9 + 0.8 * vnoise(s * 0.11, a * 0.14), k); return a > sh - 4 ? lerp(y, -3.4, sstep(sh - 4, sh + 14, a)) : y; } // a green edge, then the cliff and the rocks
     return lerp(ry - 0.1 + sstep(17, 62, a) * (4.5 + 6.5 * vnoise(s * 0.009, a * 0.013 + 3)) + sstep(60, 105, a) * (7 + 6 * vnoise(s * 0.007 + 9, 2)) + n * 0.5 * sstep(17, 24, a), -2, sstep(120, 140, a)); }
-  if (THEME === 'deserto') { const a = Math.abs(u); if (a < 15.6) return ry - 0.1; const flat = u > 0 ? 1 - sstep(60, 90, a) * 1 : 1, pk = u > 0 ? padD(s) : 0;
-    const m = vnoise(s * 0.0065 + (u > 0 ? 40 : 90), a * 0.011), edge = sstep(38, 60, a) * (u > 0 ? sstep(112, 104, a) : sstep(140, 126, a)) * (1 - pk), t1 = sstep(0.14, 0.24, m + 0.05 * n), t2 = sstep(0.36, 0.44, m + 0.05 * n);
-    if (MB) { worldAt(s, u, wM); const b = monteY(wM.x, wM.z), giu = sstep(-14, 0, b - ry); return lerp(ry - 0.15 + n * 0.5 * sstep(16, 24, a) + 2.2 * Math.max(0, n) * sstep(28, 60, a) * (1 - pk), b, sstep(pk ? 72 : 25, pk ? 110 : 60, a)) + edge * giu * (t1 * (15 + 6 * n) + t2 * 13) * (0.4 + 0.6 * flat) - 11 * (u > 0 ? sstep(98, 112, a) : sstep(124, 140, a)); }
-    return lerp(ry - 0.15 + n * 0.5 * sstep(16, 24, a) + 2.2 * Math.max(0, n) * sstep(28, 60, a) * (1 - pk), 2 + 5 * Math.max(0, n), sstep(70, 110, a)) + edge * (t1 * (15 + 6 * n) + t2 * 13) * (0.4 + 0.6 * flat); }
+  if (THEME === 'deserto') { const a = Math.abs(u); if (a < 15.6) return ry - 0.1; if (GIRO) return desertoY(s, u, a, ry, n); const [k, y] = pianaD(s, u, a, ry); return k >= 1 ? y : k > 0 ? lerp(desertoY(s, u, a, ry, n), y, k) : desertoY(s, u, a, ry, n); }
   if (THEME === 'roma') { s = rw(s); const a = Math.abs(u), tk = tiberK(s); if (a <= ROAD_HW + 0.5 && !tk) return ry - 0.1; const k = sstep(110, 210, a);
     const sb = sstep(ROMA_L - 200, ROMA_L, s), s2 = s - ROMA_L; // the noise blends into the start of the lap, so the loop has no seam
     const nr = lerp(fbm(s * 0.012, u * 0.03), fbm(s2 * 0.012, u * 0.03), sb), far = lerp(fbm(s * 0.004, u * 0.006 + 5), fbm(s2 * 0.004, u * 0.006 + 5), sb);

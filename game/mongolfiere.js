@@ -1,4 +1,4 @@
-// The Desert course: hot-air balloons, many of them, in three places. A field where they wait on the sand and take off as the kart arrives; the first
+// The Desert course: hot-air balloons, many of them, in three places. A field round the quicksand where they wait and take off as the kart arrives; the
 // glide, flown right in the middle of them; the last straight, where they cross above the road and frame the finish.
 // Models: art/blender/laboratorio_due.py (mongolfiera_a..d). One draw for each kind, near and far: a hundred balloons cost as much as nine objects.
 import * as THREE from 'three';
@@ -12,7 +12,7 @@ export const mongoPronta = () => pronta;
 export function mongoVia(sc) { if (!G) return; sc.remove(G); G.traverse(o => { if (o.isInstancedMesh) o.dispose(); }); G = X = null; }
 
 const telaM = cartoon(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, side: THREE.DoubleSide }), 0.16, 0.42), fuocoM = new THREE.MeshBasicMaterial({ color: 0xffb45a, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
-let forme = null; const formeDi = () => forme ||= TIPI.map(k => { const g = build(D[k], { shadow: false }), f = g.userData.parts.fiamma; f.visible = false; return [sagoma(g, isMobile ? 0.17 : 0.06), sagoma(g, 1.15)]; });
+let forme = null; const formeDi = () => forme ||= TIPI.map(k => { const g = build(D[k], { shadow: false }), f = g.userData.parts.fiamma; f.visible = false; return [sagoma(g, isMobile ? 0.26 : 0.09), sagoma(g, 1.15)]; });
 
 // where they are: [metre, sideways, height, what it does: 0 floats, 1 takes off, 2 crosses the road], size, kind
 function dove() { const r = rng(4041), L = [], metti = (s, u, y, fa = 0, k = 0.85 + r() * 0.4, t = r() * 4 | 0) => L.push({ s, u, y, fa, k, t, f: r() * 6.28, p: 3.2 + r() * 3, giro: r() * 6.28 });
@@ -21,8 +21,6 @@ function dove() { const r = rng(4041), L = [], metti = (s, u, y, fa = 0, k = 0.8
   // the glide: a cloud of balloons around the flight, near ones at the height of the eyes, others up and down in the valley
   for (let i = 0; i < 15; i++) { const s = 1172 + i * 21, sd = i & 1 ? 1 : -1; metti(s, sd * (21 + r() * 7), -9 + r() * 14, 0, 0.9 + r() * 0.25, i % 4); metti(s + 10, -sd * (44 + r() * 26), -14 + r() * 38); if (i % 3 === 0) metti(s + 5, sd * (100 + r() * 90), -20 + r() * 60, 0, 1.1 + r() * 0.5); }
   metti(1262, 1.5, 19, 0, 1.1, 3); metti(1385, -3, 17, 0, 1.05, 0);
-  // the second glide, fewer and farther
-  for (let i = 0; i < 9; i++) metti(2790 + i * 34, (i & 1 ? 1 : -1) * (24 + r() * 46), -10 + r() * 30);
   // the last straight: they cross above the road, the cockatiel one brings a present
   for (let i = 0; i < 7; i++) metti(3985 + i * 52, 0, 11.5 + (i % 3) * 2.2, 2, 0.95 + r() * 0.15, i % 3 === 1 ? 3 : i % 4 === 3 ? 0 : i % 4); for (let i = 0; i < 16; i++) metti(3890 + i * 46, (i & 1 ? 1 : -1) * (34 + r() * 60), 12 + r() * 34); metti(4440, -16, 30, 0, 1.5, 3); metti(4470, 20, 26, 0, 1.4, 0);
   return L; }
@@ -42,7 +40,7 @@ export function mongoTick(dt, st, corre, fai) {
     else y += 1.1 * Math.sin(T * 0.55 + b.f);
     if (b.fa === 2) { const l = b.t & 1 ? 1 : -1, u = l * lerp(-9, 64, clamp(d / 210, 0, 1)) + (d < 0 ? l * d * 0.35 : 0), p = worldAt(b.s, u); x = p.x; z = p.z; if (corre && b.t === 3 && !b.dono && d < 9 && d > -8) { b.dono = 1; fai.dono(); } }
     else { x += 1.3 * Math.sin(T * 0.31 + b.f); z += 1.3 * Math.cos(T * 0.27 + b.f * 1.7); }
-    E.set(px, ry, pz); Q.setFromEuler(E); M.compose(P.set(x, y, z), Q, S.setScalar(b.k)); const vic = d < (isMobile ? 120 : 260) && Math.abs(b.u) < 80, m = vic ? X.v[b.t] : X.l[b.t], i = vic ? nv[b.t]++ : nl[b.t]++, c = 1 + 0.32 * Math.min(1.2, fuoco); m.setMatrixAt(i, M); m.instanceColor.setXYZ(i, c, c * 0.97, c * 0.90);
+    E.set(px, ry, pz); Q.setFromEuler(E); M.compose(P.set(x, y, z), Q, S.setScalar(b.k)); const vic = d < (isMobile ? 84 : 220) && Math.abs(b.u) < 70, m = vic ? X.v[b.t] : X.l[b.t], i = vic ? nv[b.t]++ : nl[b.t]++, c = 1 + 0.32 * Math.min(1.2, fuoco); m.setMatrixAt(i, M); m.instanceColor.setXYZ(i, c, c * 0.97, c * 0.90);
     if (fuoco > 0.08 && d < 420) { S.set(b.k * (0.9 + 0.4 * fuoco), b.k * (0.5 + 0.9 * fuoco), b.k * (0.9 + 0.4 * fuoco)); P.set(X.pf[0], X.pf[1], X.pf[2]).multiplyScalar(b.k).applyQuaternion(Q); P.x += x; P.y += y; P.z += z; M.compose(P, Q, S); X.f.setMatrixAt(nf++, M); } }
   const chiudi = (m, n) => { m.count = n; m.visible = n > 0; if (n) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; } }; X.v.forEach((m, i) => chiudi(m, nv[i])); X.l.forEach((m, i) => chiudi(m, nl[i])); chiudi(X.f, nf);
 }

@@ -217,14 +217,27 @@ export function tunnelsIn(a, b) { if (THEME === 'roma') { const a2 = rw(a), b2 =
   if (THEME === 'vulcano' && !GIRO && TB && TB.porta && b > TB.porta + 2 && a < TB.sala - 4) return [[TB.porta + 2, TB.sala - 4]]; // into the mountain (cuore.js)
   return []; } // coast: no galleries any more, the road climbs OVER the headland
 export const inTunnel = (s, pad = 0) => !RO && tunnelsIn(s - pad, s + pad).length > 0;
+// Long jobs cut into steps (generators): a few milliseconds of them in every frame, and all of them before a start. The pictures painted in code and the leaves of the plants are made here.
+const lavori = []; export const ATTESA = 'attesa', lavora = g => { lavori.push(g); }; // a job that yields ATTESA waits for something: the others go on meanwhile
+export function lavoriTick(ms) { const t0 = performance.now(); let fermi = 0; while (lavori.length > fermi) { const g = lavori.shift(); let r; try { r = g.next(); } catch (e) { console.error('Lavoro', e); r = { done: true }; } if (!r.done) { if (r.value === ATTESA) { lavori.push(g); fermi++; } else lavori.unshift(g); } if (performance.now() - t0 > ms) break; } return lavori.length; }
+// A picture painted in code is painted the first time somebody needs it, the graphics card or a line that reads it: the page opens at once and a course pays only for its own pictures. A painter that is a generator can also work a step at a time.
+const misure = new WeakMap(), passi = new WeakMap(); export const daDipingere = new WeakSet();
+export function dipinta(w, h, disegna) { const c = document.createElement('canvas'), t = new THREE.CanvasTexture(c); c.width = w; c.height = h; let f = disegna, it = null, altra = null; misure.set(t.source, [w, h]);
+  const passo = () => { if (!f) return true; if (!it) { it = f(c.getContext('2d', { willReadFrequently: true }), w, h); if (it?.next) return false; } else if (!it.next().done) return false; f = it = null; daDipingere.delete(t); return true; }; // true when the picture is finished
+  passi.set(t.source, passo); daDipingere.add(t); Object.defineProperty(t.source, 'data', { configurable: true, get: () => { if (altra) return altra; while (!passo()); return c; }, set: v => { f = it = null; daDipingere.delete(t); altra = v; } }); return t; }
+export function* pittura(t) { const p = passi.get(t.source); while (p && !p()) yield; }
+export const prepara = t => { if (t && daDipingere.has(t)) lavora(pittura(t)); };
+// thousands of specks laid straight into the pixels, far quicker than as many fillRect: f fills o with x, y, width, height, red, green, blue, opacity
+export function granelli(g, w, h, n, f) { const I = g.getImageData(0, 0, w, h), d = I.data, o = new Float64Array(8);
+  for (let i = 0; i < n; i++) { f(o, i); const x0 = Math.max(0, o[0]), y0 = Math.max(0, o[1]), x1 = Math.min(w, o[0] + o[2]), y1 = Math.min(h, o[1] + o[3]);
+    for (let y = y0 | 0; y < y1; y++) { const cy = o[7] * (Math.min(y + 1, y1) - Math.max(y, y0)); for (let x = x0 | 0; x < x1; x++) { const k = cy * (Math.min(x + 1, x1) - Math.max(x, x0)), j = (y * w + x) * 4; d[j] += (o[4] - d[j]) * k; d[j + 1] += (o[5] - d[j + 1]) * k; d[j + 2] += (o[6] - d[j + 2]) * k; } } }
+  g.putImageData(I, 0, 0); }
 // turns a colour texture into a matching normal map (bright = high), so cobbles, bricks and rock catch the light
-export function normalFrom(tex, k = 2.5) {
-  const src = tex.image, w = src.width, h = src.height, d = src.getContext('2d').getImageData(0, 0, w, h).data;
-  const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'), o = g.createImageData(w, h);
-  const L = (x, y) => { x = (x + w) % w; y = (y + h) % h; const i = (y * w + x) * 4; return (d[i] + d[i + 1] + d[i + 2]) / 765; };
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const dx = (L(x + 1, y) - L(x - 1, y)) * k, dy = (L(x, y + 1) - L(x, y - 1)) * k, l = Math.hypot(dx, dy, 1), i = (y * w + x) * 4;
-    o.data[i] = (-dx / l * 0.5 + 0.5) * 255; o.data[i + 1] = (dy / l * 0.5 + 0.5) * 255; o.data[i + 2] = (1 / l * 0.5 + 0.5) * 255; o.data[i + 3] = 255; }
-  g.putImageData(o, 0, 0); const t = new THREE.CanvasTexture(c); t.wrapS = tex.wrapS; t.wrapT = tex.wrapT; t.anisotropy = tex.anisotropy; return t;
+export function normalFrom(tex, k = 2.5) { const [w, h] = misure.get(tex.source) || [tex.image.width, tex.image.height];
+  const t = dipinta(w, h, g => { const d = tex.image.getContext('2d').getImageData(0, 0, w, h).data, n = w * h, L = new Float32Array(n), I = g.createImageData(w, h), o = I.data; for (let i = 0, j = 0; i < n; i++, j += 4) L[i] = (d[j] + d[j + 1] + d[j + 2]) * k / 765;
+    for (let y = 0; y < h; y++) { const a = y * w, su = (y + 1) % h * w, giu = (y + h - 1) % h * w; for (let x = 0; x < w; x++) { const dx = L[a + (x + 1 === w ? 0 : x + 1)] - L[a + (x ? x - 1 : w - 1)], dy = L[su + x] - L[giu + x], l = 127.5 / Math.sqrt(dx * dx + dy * dy + 1), i = (a + x) * 4; o[i] = 127.5 - dx * l; o[i + 1] = 127.5 + dy * l; o[i + 2] = 127.5 + l; o[i + 3] = 255; } }
+    g.putImageData(I, 0, 0); });
+  t.wrapS = tex.wrapS; t.wrapT = tex.wrapT; t.anisotropy = tex.anisotropy; return t;
 }
 export const tiberK = s => THEME === 'roma' ? (s = rw(s), sstep(TIBER[0] - 6, TIBER[0] + 8, s) * sstep(TIBER[1] + 6, TIBER[1] - 8, s)) : 0;
 export const roadY = s => RO ? RO.y(s) : THEME === 'roma' ? romaY(s) : isStrada() ? stradaY(s) : VB > VA ? lerp(coastY(s), VOID_TOP, voloLift(s)) : coastY(s);
@@ -307,8 +320,8 @@ export const castB = z => lerp(lerp(lerp(15, 12.2, sstep(4, 20, z)), 7.8, sstep(
 export const MUL = { campo: 2234, da: 2436, a: 2540 }, inMulino = (s, m = 0) => THEME === 'faro' && !GIRO && s > MUL.da - m && s < MUL.a + m, nelCampo = (s, u, m = 0) => THEME === 'faro' && !GIRO && s > MUL.campo - m && s < MUL.da + 16 + m && u > -75 - m && u < 28 + m && Math.abs(u) > 15.9; // Faro: the windmill the road goes through and its fields of millet (mulino.js)
 export const LUCC = { a: 1692, b: 1850, largo: 40 }, inLucc = (s, m = 0) => THEME === 'isola' && !GIRO && s > LUCC.a - m && s < LUCC.b + m, nellaRoccia = (s, u, m = 0) => inLucc(s, 7 + m) && Math.abs(u) < LUCC.largo + m;
 export const STAZ = { da: 392, sala: 500, fine: 608 }, inStazione = (s, m = 0) => THEME === 'citta' && !GIRO && s > STAZ.da - m && s < STAZ.fine + m;
-// how far from the middle a kart can go: up to the ditch, and between the plates on the back of the dinosaur
-export const bordo = s => inBottiglia(s) ? lerp(13.6, 5.2, sstep(BOTT.da + BOTT.spalla, BOTT.da + BOTT.collo, s)) : inCastello(s) ? castB(s - CAST.da) : inStazione(s) ? lerp(11, 8.9, sstep(STAZ.sala - 34, STAZ.sala - 4, s)) : inLucc(s, -8) ? 12.4 : inMulino(s, -1) ? 13.1 : THEME === 'jazz' && !GIRO ? 11.9 : THEME !== 'vita' ? 99 : lerp(lerp(99, 13.4, fossoK(s)), 8.2, sstep(BURR[0] - 46, BURR[0] - 6, s) * sstep(BURR[1] + 26, BURR[1] + 2, s));
+// how far from the middle a kart can go: up to the ditch, up to the stalls of the market of Rome, and between the plates on the back of the dinosaur
+export const bordo = s => inBottiglia(s) ? lerp(13.6, 5.2, sstep(BOTT.da + BOTT.spalla, BOTT.da + BOTT.collo, s)) : inCastello(s) ? castB(s - CAST.da) : inStazione(s) ? lerp(11, 8.9, sstep(STAZ.sala - 34, STAZ.sala - 4, s)) : inLucc(s, -8) ? 12.4 : inMulino(s, -1) ? 13.1 : THEME === 'jazz' && !GIRO ? 11.9 : THEME === 'roma' && !GIRO && s > 1930 && s < 2264 ? lerp(14.4, 11.2, sstep(1930, 1958, s) * sstep(2264, 2246, s)) : THEME !== 'vita' ? 99 : lerp(lerp(99, 13.4, fossoK(s)), 8.2, sstep(BURR[0] - 46, BURR[0] - 6, s) * sstep(BURR[1] + 26, BURR[1] + 2, s));
 // ---- the volcano ----
 // a sharp ridge made of noise, for the mountains (paesaggi.js) and for the side of the volcano
 export const crinale = (x, y, o = 5) => { let v = 0, a = 0.5, w = 1; for (let i = 0; i < o; i++) { const n = 1 - Math.abs(vnoise(x + i * 13.7, y + i * 7.1)); const q = n * n * w; v += q * a; w = clamp(q * 1.6, 0, 1); x *= 2.07; y *= 2.07; a *= 0.5; } return v; };

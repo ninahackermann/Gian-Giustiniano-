@@ -23,6 +23,7 @@ import { funeTick } from './fune.js';
 import { trenoTick } from './treno.js';
 import { fascioTick, spinta } from './fascio.js';
 import { granchioTick, granchioVerso } from './granchio.js';
+import { bottigliaTick, bottigliaVerso } from './bottiglia.js';
 import { aquiloniTick } from './aquiloni.js';
 import { acquarioTick, acquarioVerso, concaLargo, concaPiega, concaTira, vascaVolo } from './acquario.js'; import { concaK, concaY } from './core.js'; import { setVasca } from './world.js';
 import { camaleonteTick, camaleonteVerso } from './camaleonte.js';
@@ -293,6 +294,7 @@ const BISARCA = { parte: () => { beep(46, 78, 1.1, 0.10, 'sawtooth'); beep(92, 1
 const SPETTACOLO = { pronta: () => { [440, 554, 659, 880, 1109].forEach((f, i) => setTimeout(() => beep(f, f, 0.5, 0.035, 'sine'), i * 110)); cheerT = 2; }, cuore: () => { [880, 1109, 1319].forEach((f, i) => setTimeout(() => beep(f, f * 1.01, 0.6, 0.03, 'sine'), i * 130)); } };
 // what each kind of jump sounds like, and its points
 const LANCI = {
+  bottiglia: () => { st.hopV = 12; st.v = Math.max(st.v, 46); st.boost = Math.max(st.boost, 1); boostKick = 1; cheerT = 2.4; soffio(0.30, 1.2, 800, 5000); beep(260, 900, 0.35, 0.07, 'triangle'); buzz([25, 20, 40]); segna('stappo', 200); bagnaSchermo(0.4); },
   onda: it => { const c = Math.abs(st.u - it.o.pk) < 2.6; soffio(0.24, 0.8, 1200, 4200); beep(180, 520, 0.32, 0.07, 'sine'); buzz(22); segna('onda', c ? 200 : 100); if (c) { segna('centro', 100); st.boost = Math.max(st.boost, 0.6); boostKick = 0.6; } bagnaSchermo(0.25); for (let k = 0; k < 14; k++) emit(carW.clone().addScaledVector(left, (Math.random() - .5) * 4), new THREE.Vector3((Math.random() - .5) * 5, 3 + Math.random() * 4, (Math.random() - .5) * 5).addScaledVector(fwd, st.v * 0.6), 0xffffff, 0.8, 0.7, false, 12); },
   surf: () => { soffio(0.30, 1.3, 1000, 4600); beep(200, 700, 0.4, 0.07, 'sine'); buzz(30); segna('onda', 150); bagnaSchermo(0.35); },
   bisarca: () => { for (const f of [311, 392]) { beep(f, f, 0.16, 0.05, 'sawtooth'); setTimeout(() => beep(f, f * 0.985, 0.42, 0.05, 'sawtooth'), 210); } soffio(0.14, 0.7, 700, 2600); buzz(26); boostKick = 0.8; st.boost = Math.max(st.boost, 0.5); segna('bisarca', 150); },
@@ -741,6 +743,11 @@ const CALONA = { ali: (n, k, passo = 0.34) => { for (let i = 0; i < n; i++) setT
   decolla: () => { CALONA.ali(10, 1, 0.36); soffio(0.24, 0.9, 900, 180); st.shake = Math.max(st.shake || 0, 0.14); },
   felice: () => { CALONA.fischio([[1320, 1760, 0.12], [1760, 2090, 0.12], [1980, 2640, 0.22], [2350, 2090, 0.12], [2090, 2790, 0.34]], 0.8); cheerT = 2; } };
 // the giant crab that bowls coconuts (granchio.js)
+const STAPPO = { // the bottle of the Island: the ribbon comes undone, the letter rustles, the chicks peep, the cork creaks and flies away
+  luce: () => { applyTimeK(dayK); dayKShown = dayK; }, pronta: g => scopri(Math.floor(4086 / 160), g), nastro: () => { soffio(0.12, 0.4, 2600, 6500); beep(700, 1500, 0.18, 0.03, 'sine'); }, carta: k => soffio(0.05 + 0.05 * k, 0.15, 1500 + Math.random() * 900, 3600),
+  pigola: (i, k = 1) => { const f = [2500, 2900, 2200][i % 3]; beep(f, f * 1.2, 0.06, 0.026 * k, 'sine'); setTimeout(() => beep(f * 1.1, f * 0.9, 0.08, 0.022 * k, 'sine'), 75); }, scricchia: k => beep(210 + 120 * Math.random(), 300 + 240 * k, 0.07, 0.025 + 0.03 * k, 'sawtooth'),
+  botto: vicino => { const k = vicino ? 1 : 0.5; beep(120, 820, 0.07, 0.24 * k, 'sine'); beep(76, 34, 0.55, 0.24 * k, 'sine'); setTimeout(() => soffio(0.34 * k, 1.5, 700, 5200), 40); if (vicino) buzz([40, 20, 60]); }, spinta: () => { st.boost = Math.max(st.boost, 1.3); st.v = Math.max(st.v, 42); boostKick = 1; cheerT = 2; },
+  tuffo: () => { soffio(0.20, 1.1, 400, 2200); beep(90, 40, 0.5, 0.12, 'sine'); } };
 const COCCHI = { rompi: (p, k) => { beep(210, 70, 0.14, 0.13 * k, 'square'); beep(900, 380, 0.09, 0.05 * k, 'triangle'); soffio(0.16 * k, 0.32, 2600, 900); scoppio(p, isMobile ? 12 : 20, [0xffffff, 0xf4f8ff, 0xfffaf0, 0x7a4a24], 11, 0.6, 0.7); },
   spacca: p => { COCCHI.rompi(p, 1); segna('spaccacocco', 100); spighe(2); buzz(25); st.shake = Math.max(st.shake || 0, 0.14); cheerT = 1; },
   botta: p => { colpito('Che coccata!', 0.6, 0.5); COCCHI.rompi(p, 1); bagnaSchermo(0.4); buzz(50); },
@@ -979,7 +986,7 @@ function updateBot(b, dt) {
   if (THEME === 'vita') { const m = edenVarco(b.s, tu), v = m ?? (b.k % 3 ? largo(b.s, tu) : null); if (v != null) { tu = v; via = m != null ? 3.2 : 2.2; } } // one rival in three cannot be bothered to steer round the bacteria
   if (THEME === 'jazz') { const v = varco(b.s) ?? null, c = aggira(b.s, tu, b.k); if (v != null) { tu = v + (b.k % 3 - 1) * 0.8; via = 3; } else if (c != null) { tu = c; via = 2.6; } } // in the traffic they follow the way through, and knock the dancers over too
   if (THEME === 'citta') { const v = trafficoVerso(b.s, tu) ?? acquarioVerso(b.s, b.k) ?? calonaVerso(b.s, b.k, tu); if (v != null) { tu = v; via = 2.8; } }
-  if (THEME === 'isola') { const v = granchioVerso(b.s, tu); if (v != null) { tu = v; via = 3; } }
+  if (THEME === 'isola') { const v = granchioVerso(b.s, tu) ?? bottigliaVerso(b.s, b.k, tu); if (v != null) { tu = v; via = 3; } }
   if (THEME === 'costa') { const v = camaleonteVerso(b.s, tu, b.k) ?? pavoneVerso(b.s, b.k, tu); if (v != null) { tu = v; via = 2.4; } }
   if (sabbiaOn) { const v = sabbiaVarco(b.s, tu, b.k); if (v != null) { tu = v; via = 2.6; } }
   if (libroOn) { const v = libroVarco(b.s, tu, b.k); if (v != null) { tu = v; via = 3.6; } }
@@ -1804,7 +1811,7 @@ function frame(now) {
   const gF = groundAt(st.s + 2, st.u), gB = groundAt(st.s - 2, st.u), gL = groundAt(st.s, st.u + 0.9), gR = groundAt(st.s, st.u - 0.9);
   const pitch = -Math.atan2(gF - gB, 4) * Math.cos(st.h - roadH), conca = concaPiega(st.s, st.u), roll = conca || concaK(st.s) > 0 ? 0 : Math.atan2(gL - gR, 1.8) * 0.6;
   if (st.spin > 0) { st.spin -= dt; if (Math.random() < 0.5) emit(carW.clone().add(new THREE.Vector3(0, 0.4, 0)), new THREE.Vector3((Math.random() - .5) * 2, 1, (Math.random() - .5) * 2), 0x666666, 1, 0.8, false, -0.3); }
-  const spin = st.trick > 0 ? (1 - st.trick / 0.6) * Math.PI * 2 : st.spin > 0 ? (1 - st.spin / 1.3) * Math.PI * 2 : 0, rampP = st.rampY > 0 ? -(st.rampA || 0.17) : 0;
+  const spin = st.trick > 0 ? (1 - st.trick / 0.6) * Math.PI * 2 : st.spin > 0 ? (1 - st.spin / 1.3) * Math.PI * 2 : 0, rampP = st.rampY > 0 ? -(st.rampA ?? 0.17) : 0;
   car.rotation.set(st.glide ? -0.06 - (st.glidePitch || 0) * 0.22 + Math.sin(T * 1.7) * 0.03 - (RT ? Math.atan2(st.hopV, Math.max(st.v, 20)) * 0.45 : 0) : st.air ? clamp(-st.hopV * 0.025, -0.3, 0.3) : pitch + rampP - (st.giu || 0) * (0.27 + 0.13 * Math.sin(T * 8.3)), st.h + st.slip + spin, st.glide ? -st.steer * (RT ? RT.aereo ? 0.62 : 0.42 : 0.28) + Math.sin(T * 1.3) * 0.04 : (st.giu || 0) * 0.17 * Math.sin(T * 6.1) + conca * Math.exp(-st.hopY * 0.22), 'YXZ');
   { const gk = glider.userData.k = lerp(glider.userData.k || 0, (st.glide && !st.fly && !st.bolla && !(RT && RT.aereo)) || gliderShow() ? 1 : 0, 1 - Math.exp(-dt * (st.glide ? 5 : 9))); glider.visible = gk > 0.02; glider.scale.set(gk, gk, gk); glider.userData.wing.rotation.z = Math.sin(T * 2.1) * 0.04; if (st.glide && !st.fly && !st.bolla && Math.random() < 0.3) for (const sx of [-1, 1]) emit(glider.localToWorld(new THREE.Vector3(sx * 3.7, 0, -0.4)), fwd.clone().multiplyScalar(st.v * 0.9), 0xffffff, 0.35, 0.5, true, 0); }
   body.rotation.z = lerp(body.rotation.z, clamp(roll - (st.drift ? 0 : st.steer * 0.03 * Math.min(1, st.v / 20)) - st.slip * 0.12, -LEAN_MAX, LEAN_MAX), Math.min(1, dt * 4)); // never enough to touch the wheels
@@ -1831,7 +1838,7 @@ function frame(now) {
   for (const [, g] of chunks) for (const it of g.userData.items || []) {
     if (it.vola && Math.abs(it.s - st.s) < 420) it.vola(T);
     if (it.taken) continue;
-    if (Math.abs(it.s - st.s) > 90) continue;
+    if (Math.abs(it.s - st.s) > 90 && !(it.L > 90 && st.s > it.s && st.s < it.s + it.L + 14)) continue; // (the floor of the bottle is longer than that)
     if (it.kind === 'ramp') {
       const d = st.s - it.s, H = (z, x = st.u - it.u) => it.prof ? it.prof(z, T, x) : it.H * z / it.L, su = d >= 0 && d < it.L; // x: how far from its middle (a shell is lower at the sides)
       const inW = Math.abs(st.u - it.u) < it.W / 2 + 0.9;
@@ -2066,6 +2073,7 @@ function frame(now) {
   basaltoTick(dt, st, THEME === 'vulcano' && !GIRO && phase !== 'menu', phase === 'race', LAVA);
   libroCura(dt);
   calonaTick(dt, T, st, bots, THEME === 'citta' && !GIRO && phase !== 'menu', phase === 'race', CALONA);
+  bottigliaTick(dt, T, st, bots, THEME === 'isola' && !GIRO && !VOLO() && phase !== 'menu', phase === 'race', STAPPO, innerHeight * renderer.getPixelRatio());
   bisarcaTick(st, THEME === 'citta' && !GIRO && phase !== 'menu', BISARCA); droniTick(dt); spettacoloTick(dt, T, st, THEME === 'citta' && !GIRO && phase !== 'menu', SPETTACOLO, innerHeight * renderer.getPixelRatio()); balziTick(dt, T); granchioTick(dt, T, st, bots, eggs, THEME === 'isola' && !GIRO && phase !== 'menu', phase === 'race', st.boost > 0 || speedT > 0 || ibiscoT > 0 || invincibile(), COCCHI); fascioTick(dt, T, scene, st, car, THEME === 'faro' && !GIRO && phase !== 'menu', phase === 'race', LANTERNA); aquiloniTick(dt, T, st, car, bots, THEME === 'faro' && !GIRO && phase !== 'menu', phase === 'race', VELE, sunDir, innerHeight * renderer.getPixelRatio()); trenoTick(dt, T, st, THEME === 'faro' && !GIRO && phase !== 'menu', phase === 'race', TRENO); acquarioTick(dt, T, st, bots, camera, THEME === 'citta' && !GIRO && phase !== 'menu', phase === 'race', ACQUA, innerHeight * renderer.getPixelRatio()); trafficoTick(dt, T, st, THEME === 'citta' && !GIRO && phase !== 'menu', phase === 'race', oroT > 0, TRAFFICO); ruotaTick(dt, T, st, car, bots, THEME === 'citta' && !GIRO && phase !== 'menu', phase === 'race', BOLLA); funeTick(dt, T, st, car, bots, THEME === 'faro' && !GIRO && phase !== 'menu', phase === 'race', TELE, innerHeight * renderer.getPixelRatio()); greggeTick(dt, T, st, bots, THEME === 'faro' && !GIRO && phase !== 'menu', phase === 'race', GREGGE); baleneTick(dt, T, st, THEME === 'faro' && !GIRO && phase !== 'menu', BALENA); camaleonteTick(dt, T, st, car, bots, THEME === 'costa' && !GIRO && phase !== 'menu', phase === 'race', LINGUA); pavoneTick(dt, T, st, bots, THEME === 'costa' && !GIRO && phase !== 'menu', phase === 'race', luceNubi.uS.value, PAVONE); mongolfiereTick(dt, T, st, THEME === 'costa' && phase !== 'menu', sunDir, PALLONI); delfiniTick(dt, T, st, THEME === 'costa' && !GIRO && phase !== 'menu', DELFINI); ninfeeTick(THEME === 'costa' && phase !== 'menu', sunDir, waterU.uZn.value, waterU.uHz.value); giunglaTick(dt, T, st, THEME === 'isola' && phase !== 'menu', waterU, GIUNGLA); ondeTick(dt, T, st, THEME === 'isola' && !GIRO && phase !== 'menu', waterU, ONDA); geyserTick(dt, T, st, THEME === 'isola' && !GIRO && phase !== 'menu', bots, GEYSER); if (THEME === 'isola' || THEME === 'faro' || THEME === 'costa') { luceNubi.uS.value.copy(sun.color).multiplyScalar(1 / Math.max(sun.color.r, sun.color.g, sun.color.b)); luceNubi.uO.value.copy(hemi.color).lerp(luceNubi.uS.value, 0.25).multiplyScalar(0.62); } cuoreCura(dt); lavaTick(dt, st, cuoreQui() ? forma().porta - 12 : sGoal, phase === 'race', LAVA); parataCura(dt); stelleCura(dt); mongoCura(dt); vitaCura(dt); nuoto = acquaTick(dt, carW, st, bots, innerHeight * renderer.getPixelRatio()); { const e = camera.matrixWorld.elements, n = Math.hypot(e[8], e[10]) || 1; depthTick(camera.position.x, camera.position.z, -e[8] / n, -e[10] / n); }
   riflessiTick(); const disegna = () => { renderer.render(scene, camera); gocceDisegna(renderer, T); }; disegna(); scattiDopo(disegna);
 }

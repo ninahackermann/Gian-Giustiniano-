@@ -8,7 +8,8 @@ import { termeChunk } from './geyser.js';
 import { sabbieK, sabbiaSu } from './core.js';
 import { concaK } from './core.js';
 import { vulcanoTutto } from './basalto.js';
-import { ospiti, neveChunk, faroChunk, isolaChunk, ahead, aheadFor, aheadLight } from './paesaggi.js';
+import { neveTutto, saltoSci, sciY } from './ghiaccio.js'; import { SCI, balziFra } from './core.js';
+import { ospiti, faroChunk, isolaChunk, ahead, aheadFor, aheadLight } from './paesaggi.js';
 import { grana } from './vero.js';
 import { libroChunk } from './libro_fogli.js'; import { paginaM } from './carta.js';
 import { romaChunk, romaPark, romaNight } from './roma.js';
@@ -444,7 +445,7 @@ export function* buildChunkSteps(ci, extras) {
   yield;
   if (THEME === 'roma') { yield* romaChunk(ci, grp, extras); }
   else if (strada) { const cityT = new Isola(), S = new Builder(), L = new Builder(), put = (tpl, s, u, sc) => { const p = worldAt(s, u), m = mat4(p.x, heightAt(s, u) - 0.06, p.z, r() * 6.28, sc); S.append(tpl.S, m); L.append(tpl.L, m); };
-    if (THEME === 'citta') yield* cittaChunk(ci, grp, (s, u, sc) => cityT.add(pick(['v_quercia0', 'v_quercia1', 'v_quercia2']), worldAt(s, u).x, heightAt(s, u) - 0.06, worldAt(s, u).z, r() * 6.28, sc)); else yield* ({ deserto: desertoChunk, neve: neveChunk, vulcano: vulcanoTutto, faro: faroChunk, isola: isolaChunk, costa: costaChunk, jazz: jazzChunk, vita: vitaChunk, libro: libroChunk })[THEME](ci, grp, THEME === 'deserto' ? (s, u, sc) => put(pick(T.dry), s, u, sc) : foamMat, (s, u, sc) => put(pick(T.tree), s, u, sc));
+    if (THEME === 'citta') yield* cittaChunk(ci, grp, (s, u, sc) => cityT.add(pick(['v_quercia0', 'v_quercia1', 'v_quercia2']), worldAt(s, u).x, heightAt(s, u) - 0.06, worldAt(s, u).z, r() * 6.28, sc)); else yield* ({ deserto: desertoChunk, neve: neveTutto, vulcano: vulcanoTutto, faro: faroChunk, isola: isolaChunk, costa: costaChunk, jazz: jazzChunk, vita: vitaChunk, libro: libroChunk })[THEME](ci, grp, THEME === 'deserto' ? (s, u, sc) => put(pick(T.dry), s, u, sc) : foamMat, (s, u, sc) => put(pick(T.tree), s, u, sc));
     for (const [B, m] of [[S, solidMat], [L, leafMat]]) if (B.p.length) { const q = new THREE.Mesh(B.build(), m); q.castShadow = q.receiveShadow = THEME !== 'citta'; grp.add(q); } cityT.flush(grp); yield; if (mix) { const m = tourMix(S00(ci) + 80); ospiti(ci, grp, THEME === m.a ? m.b : m.a); yield; } }
   else {
   // foam line
@@ -557,9 +558,10 @@ export function* buildChunkSteps(ci, extras) {
     { const D = dirupo(), s = D ? D[0] - 13 : -1; if (D && s >= S0 && s < S0 + 160) { const L = 11, H = 2; pathAt(s, extras.tmp); const p = worldAt(s, 0), m = extras.makeRamp(extras.RAMP.W, L, H, true, s, 0); m.position.set(p.x, roadY(s) - 0.02, p.z); m.rotation.y = extras.tmp.h; grp.add(m); grp.userData.items.push({ kind: 'ramp', m, s, u: 0, L, H, W: extras.RAMP.W, glide: true }); }
       if (D) for (const [s, u, h] of strisceVolo()) if (s >= S0 && s < S0 + 160) { const m = extras.makeMillet(), q = worldAt(s, u); m.position.set(q.x, roadY(s) + h, q.z); grp.add(m); grp.userData.items.push({ kind: 'millet', m, s, u, air: h }); } } // off the cliff of the coast, among the balloons: the millet leads from one crown to the next
     if (!inVoid && glideHere && (strada || flatAt(S0 + 110))) {
-      const glide = glideHere, s = S0 + 100 + r() * 30, L = glide ? 11 : extras.RAMP.L, H = glide ? 2.0 : extras.RAMP.H; pathAt(s, extras.tmp); const p = worldAt(s, 0);
+      const glide = glideHere, sci = THEME === 'neve' && !GIRO, s = S0 + 100 + (sci ? 0 : r() * 30), L = sci ? SCI.L : glide ? 11 : extras.RAMP.L, H = sci ? SCI.H : glide ? 2.0 : extras.RAMP.H; pathAt(s, extras.tmp); const p = worldAt(s, 0);
+      if (sci) { saltoSci(grp, s); grp.userData.items.push({ kind: 'ramp', tipo: 'trampolino', s, u: 0, L, H, W: 26.8, glide: true, viva: 1, prof: sciY }); } else { // the ski jump of the Snow course (ghiaccio.js)
       const m = extras.makeRamp(extras.RAMP.W, L, H, glide, s, 0); m.position.set(p.x, roadY(s) - 0.02, p.z); m.rotation.y = extras.tmp.h; grp.add(m);
-      grp.userData.items.push({ kind: 'ramp', m, s, u: 0, L, H, W: extras.RAMP.W, glide });
+      grp.userData.items.push({ kind: 'ramp', m, s, u: 0, L, H, W: extras.RAMP.W, glide }); }
       if (glide) {
         extras.inVolo(grp, grp.userData.items, s, L);
         // a weaving line of millet along the glide (same physics as the game: up at 20 m/s², then a slow 1.6 m/s sink)
@@ -788,7 +790,8 @@ const ST = { vita: VITA, libro: [CARTA_, CARTA_], jazz: [{ sH: 0xffd2a0, sZ: 0x4
   deserto: [{ sH: 0xf4e4c8, sZ: 0x1c74cc, fog: 0xecc6a0, sg: 0xffd9a0, cA: 0xf4d8c4, cB: 0xffffff, exp: 0.62, sun: 0xffdca8, si: 3.3, el: 30, az: -58, h: 0xcfdcf0, g: 0xc07a4c, hi: 0.55, n: 0, d: 0.0011, env: 0.9 },
   { sH: 0xff8450, sZ: 0x3a3272, fog: 0xc07a72, sg: 0xffa050, cA: 0x8a4a78, cB: 0xff9a78, exp: 0.7, sun: 0xff9a5c, si: 2.7, el: 8, az: -38, h: 0xa890c8, g: 0xa8583c, hi: 0.6, n: 0.35, d: 0.0013, env: 0.95 }],
   neve: [{ sH: 0xf4d6da, sZ: 0x6f8fe0, fog: 0xd3d2ea, sg: 0xffe6d0, cA: 0xb8b4d4, cB: 0xfff4f2, cv: 0.5, exp: 0.6, sun: 0xffe2cc, si: 2.8, el: 22, az: -52, h: 0xc4d0ff, g: 0xb0b8dc, hi: 0.65, n: 0, d: 0.0015, env: 0.9 },
-  { sH: 0x3c4a80, sZ: 0x0a1030, fog: 0x3a4474, sg: 0x5a5a90, cA: 0x222a50, cB: 0x4a5588, cv: 0.56, exp: 0.95, sun: 0xb4c4ff, si: 1.25, el: 38, az: -30, h: 0x7f92d8, g: 0x5a6aa8, hi: 0.75, n: 1, d: 0.0017, env: 1, au: 1 }],
+  { sH: 0x3c4a80, sZ: 0x0a1030, fog: 0x3a4474, sg: 0x5a5a90, cA: 0x222a50, cB: 0x4a5588, cv: 0.56, exp: 0.95, sun: 0xb4c4ff, si: 1.25, el: 38, az: -30, h: 0x7f92d8, g: 0x5a6aa8, hi: 0.75, n: 1, d: 0.0017, env: 1, au: 1 },
+  { sH: 0xd6e9fa, sZ: 0x2470dc, fog: 0xcfe0f4, sg: 0xfff2dc, cA: 0xb2c4e0, cB: 0xffffff, cv: 0.42, exp: 0.6, sun: 0xfff0d6, si: 3.2, el: 28, az: -52, h: 0xc4daff, g: 0xb0c2e6, hi: 0.60, n: 0, d: 0.0012, env: 0.92 }],
   vulcano: [{ sH: 0xcfe2f0, sZ: 0x2f72cf, fog: 0xc9d8e4, sg: 0xfff0d8, cA: 0xaab4c4, cB: 0xffffff, cv: 0.38, exp: 0.6, sun: 0xfff0d8, si: 3.3, el: 32, az: 38, h: 0xcfe2f6, g: 0xb89a70, hi: 0.6, n: 0, d: 0.0011, env: 0.95 },
   { sH: 0xe89a9c, sZ: 0x5c569c, fog: 0x9a7894, sg: 0xffa080, cA: 0x7a6290, cB: 0xf4b8bc, cv: 0.42, exp: 0.74, sun: 0xffb49a, si: 2.2, el: 12, az: 44, h: 0xb09ad0, g: 0x8a4a40, hi: 0.8, n: 0.8, d: 0.0014, env: 0.9 }],
   faro: [{ sH: 0xf3dcc0, sZ: 0x4a83c4, fog: 0xd4d6d8, sg: 0xffe4b8, cA: 0xa8b0c0, cB: 0xfffaf0, cv: 0.38, exp: 0.6, sun: 0xffe4bc, si: 3.2, el: 26, az: 48, h: 0xc8dcf0, g: 0x7a8050, hi: 0.6, n: 0, d: 0.0013, env: 0.9 },
@@ -803,9 +806,9 @@ const _sd = V3(), _hz = new THREE.Color();
 // everything the light of a landscape is made of, at a moment of its day (k: 0 start, 1 end)
 const PC = ['sH', 'sZ', 'fog', 'sg', 'cA', 'cB', 'sun', 'h', 'g'], PN = ['exp', 'si', 'el', 'az', 'hi', 'n', 'd', 'env', 'cv'], EG = { citta: 0x241a30, neve: 0xa4b0d0, vulcano: 0x6a5a50, isola: 0x4a9a98, costa: 0x5a7a48, faro: 0x4a5a48, libro: 0xb8a68a };
 const SEAS = ['vulcano', 'faro', 'isola', 'costa'];
-function pal(th, k) { if (th === 'isola' || th === 'costa') k = Math.max(0, (k - 0.42) / 0.58); /* the lagoon stays in full daylight for a good while */ let [A, B] = ST[th], t = k * k * (3 - 2 * k); const O = {}; if (th === 'vita') { let i = 7; const m = tS, w = j => j === 5 || j === 6 ? 1 : 45; while (i && m < ERE_S[i] - w(i)) i--; A = VITA[Math.max(0, i - 1)]; B = VITA[i]; t = i ? sstep(ERE_S[i] - w(i), ERE_S[i] + w(i), m) : 1; } const ci = th === 'citta', sea = SEAS.includes(th);
+function pal(th, k) { if (th === 'isola' || th === 'costa') k = Math.max(0, (k - 0.42) / 0.58); /* the lagoon stays in full daylight for a good while */ let [A, B] = ST[th], t = k * k * (3 - 2 * k); const O = {}, alpi = th === 'neve' && !GIRO; if (alpi) { const q = k < 0.46 ? (A = ST.neve[2], B = ST.neve[0], k / 0.46) : Math.min(1, (k - 0.46) / 0.19); t = q * q * (3 - 2 * q); } /* the Snow course has three: the morning, the pink of the sunset on the peaks, the night */ if (th === 'vita') { let i = 7; const m = tS, w = j => j === 5 || j === 6 ? 1 : 45; while (i && m < ERE_S[i] - w(i)) i--; A = VITA[Math.max(0, i - 1)]; B = VITA[i]; t = i ? sstep(ERE_S[i] - w(i), ERE_S[i] + w(i), m) : 1; } const ci = th === 'citta', sea = SEAS.includes(th);
   for (const c of PC) O[c] = new THREE.Color(A[c]).lerp(_cb.set(B[c]), t); for (const c of PN) O[c] = lerp(A[c] ?? 0.4, B[c] ?? 0.4, t);
-  O.ds = ci ? 1 : 0; O.nc = ci || th === 'jazz' || th === 'vita' ? O.n : 0; O.t = t; O.elS = ci ? lerp(-5, 4, t) : O.el; O.st = ci ? 0.5 * (1 - t) : B.au ? 0.8 * sstep(0.5, 0.9, t) : 0.4 * sstep(0.6, 1, t); O.au = (B.au || 0) * sstep(0.45, 0.9, t); if (th === 'vita') O.st = lerp(A.st, B.st, t);
+  O.ds = ci ? 1 : 0; O.nc = ci || th === 'jazz' || th === 'vita' ? O.n : 0; O.t = t; O.elS = ci ? lerp(-5, 4, t) : O.el; O.st = ci ? 0.5 * (1 - t) : B.au ? 0.8 * sstep(0.5, 0.9, t) : 0.4 * sstep(0.6, 1, t); O.au = (B.au || 0) * sstep(0.45, 0.9, t); if (th === 'vita') O.st = lerp(A.st, B.st, t); if (alpi) { O.st = 0.8 * sstep(0.55, 0.68, k); O.au = sstep(0.56, 0.70, k); }
   const dim = lerp(1, 0.62, t), S = SEA[th] || SEA.faro; O.sea = sea ? 1 : 0; O.te = new THREE.Color(S[0]).multiplyScalar(dim); O.de = new THREE.Color(S[1]).multiplyScalar(dim); O.sl = new THREE.Color(SHAL[th] || SHAL.faro); O.amp = th === 'isola' ? 0.34 : th === 'costa' ? 0.6 : 1; O.cau = th === 'isola' || th === 'costa' ? 1 : 0; O.pk = th === 'vulcano' ? 430 : 0;
   O.fl = sea ? new THREE.Color(S[1]).multiplyScalar(0.5) : th === 'jazz' ? O.fog.clone().multiply(PRATO) : O.fog.clone().multiplyScalar(ci ? 0.35 : 0.8); O.eg = new THREE.Color(EG[th] || 0x9a5a38); O.fy = sea ? -5 : ci ? -3 : 1.2; return O; }
 const mixP = (X, Y, w) => { if (!X.sea && Y.sea) for (const c of ['te', 'de', 'sl', 'amp', 'cau']) X[c] = Y[c]; else if (X.sea && !Y.sea) for (const c of ['te', 'de', 'sl', 'amp', 'cau']) Y[c] = X[c];
@@ -899,7 +902,7 @@ export let floorY = -5; horizon.visible = false; farHills.add(horizon); scene.ad
 // the mountain between the legs of the course (snow, desert): one mesh under the detailed ground of the chunks, always there
 let monteM = null, monteDi = null;
 function montagna() { const M = monte(); if (M === monteDi) return; monteDi = M; if (monteM) { scene.remove(monteM); monteM.geometry.dispose(); monteM = null; } if (!M) return;
-  const cell = THEME === 'deserto' ? 26 : 40, nx = Math.floor((M.nx - 1) * CM / cell), nz = Math.floor((M.nz - 1) * CM / cell), p = [], c = [], w = [], ix = [], D = (x, z) => M.D[Math.round((z - M.z0) / CM) * M.nx + Math.round((x - M.x0) / CM)] ?? 1e3, Y = (x, z) => monteY(x, z) - 9 * sstep(190, 110, D(x, z)) - 0.6;
+  const cell = THEME === 'deserto' ? 26 : 40, nx = Math.floor((M.nx - 1) * CM / cell), nz = Math.floor((M.nz - 1) * CM / cell), p = [], c = [], w = [], ix = [], D = (x, z) => M.D[Math.round((z - M.z0) / CM) * M.nx + Math.round((x - M.x0) / CM)] ?? 1e3, K = balziFra(0, 5400).filter(z => z.tipo === 'ghiaccio').flatMap(z => Array.from({ length: Math.ceil((z.b - z.a) / 16) + 1 }, (_, i) => { const p = worldAt(Math.min(z.b, z.a + i * 16), 0); return [p.x, p.z]; })), buca = (x, z) => { let m = 1e9; for (const [a, b] of K) m = Math.min(m, (a - x) ** 2 + (b - z) ** 2); return 30 * sstep(105, 55, Math.sqrt(m)); }, Y = (x, z) => monteY(x, z) - 9 * sstep(190, 110, D(x, z)) - 0.6 - buca(x, z); // it stays below the floor of the crevasse
   for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const x = M.x0 + i * cell, z = M.z0 + j * cell, y = Y(x, z), n = vnoise(x * 0.02, z * 0.02), e = cell * 0.5, sl = Math.hypot(Y(x + e, z) - Y(x - e, z), Y(x, z + e) - Y(x, z - e)) / (2 * e); p.push(x, y, z);
     if (THEME === 'neve') { const k = sstep(0.42, 0.8, sl + n * 0.25); w.push(0, 1 - k, k, 0); c.push(lerp(0.98, 0.62, k), lerp(1.08, 0.66, k), lerp(1.36, 0.78, k)); }
     else { const k = sstep(0.22, 0.5, sl + n * 0.1), b = k * (0.5 + 0.5 * Math.sin(y * 1.1 + n)), q = 0.8 + n * 0.1; w.push(0, 1 - k, k, 0); c.push(q * lerp(0.95, 1.15 + 0.2 * b, k), q * lerp(0.56, 0.56 + 0.16 * b, k), q * lerp(0.36, 0.36 + 0.1 * b, k)); } }

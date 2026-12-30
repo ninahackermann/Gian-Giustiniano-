@@ -14,9 +14,9 @@ const DS = THREE.DoubleSide, ADD = THREE.AdditiveBlending;
 export const concaLargo = s => { const k = concaK(s); return k > 0 ? lerp(9.3, TUBO.max, k) : 0; };
 export const concaPiega = (s, u) => { const k = concaK(s); if (!k) return 0; const x = clamp((Math.abs(u) - TUBO.piano) / TUBO.R, 0, 0.93); return k * Math.asin(x) * Math.sign(u); }; // how much the wall leans under the wheels
 export const concaTira = (s, u) => { const k = concaK(s); if (!k) return 0; const x = clamp((Math.abs(u) - TUBO.piano) / TUBO.R, 0, 0.93); return -Math.sign(u) * k * x * 6.2; }; // its weight brings the kart back down
-export const acquarioVerso = (s, k) => concaK(s) > 0.4 ? 10.6 * Math.sin(s * 0.0285 + k * 1.75) : null; // the rivals swing from one wall to the other
+export const acquarioVerso = (s, k) => nellaVasca(s, 90) && concaK(s) > 0.4 ? 10.6 * Math.sin(s * 0.0285 + k * 1.75) : null; // the rivals swing from one wall to the other
 // the flying car goes in by the door like everybody else: in front of the tank the room narrows down to the tube
-export const vascaVolo = st => { if (st.s < TUBO.da - 150 || st.s > TUBO.al + 6 || !concaK(TUBO.da + 60)) return; const k = sstep(TUBO.da - 150, TUBO.da - 14, st.s), l = lerp(46, 11, k), h = lerp(70, 11.5, k); st.u = clamp(st.u, -l, l); if (st.hopY > h) { st.hopY = h; st.hopV = Math.min(st.hopV, 0); } };
+export const vascaVolo = st => { if (!nellaVasca(TUBO.da + 60) || st.s < TUBO.da - 150 || st.s > TUBO.al + 6 || !concaK(TUBO.da + 60)) return; const k = sstep(TUBO.da - 150, TUBO.da - 14, st.s), l = lerp(46, 11, k), h = lerp(70, 11.5, k); st.u = clamp(st.u, -l, l); if (st.hopY > h) { st.hopY = h; st.hopV = Math.min(st.hopV, 0); } };
 const PEDANE = [46, 128, 206].flatMap(z => [[z, 1], [z, -1]]); // the arrows on the glass: metres from the first door, side
 
 // ---------- water ----------

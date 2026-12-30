@@ -12,6 +12,7 @@ Object.assign(NOMI, { piega: 'Piega di carta!', sigillo: 'Sigillo d’oro!', cla
 Object.assign(NOMI, { lingua: 'Acchiappato!', fionda: 'Fionda del camaleonte!', piume: 'Tappeto di piume', pavone: 'Inchino del pavone!' }); // Costa: the chameleon, the peacock
 Object.assign(NOMI, { gobba: 'Sulla gobba!', mostrino: 'Mostriciattolo!', pupazzo: 'Via la testa!', starnuto: 'Etciù!', mano: 'Lancio gigante!' }); // Deserto
 Object.assign(NOMI, { basalto: 'Onda di basalto!', organo: 'Organo di basalto' }); // Vulcano
+Object.assign(NOMI, { trottola: 'Trottola!', palla: 'Palla di neve!', lastre: 'Tutte le lastre!', gobbe: 'Sulle gobbe', trampolino: 'Salto dal trampolino', parabolica: 'Parabolica!', bob: 'Pista da bob', mammut: 'Il mammut è sveglio!' }); // Neve
 const FINESTRA = 3.5, num = n => Math.round(n).toLocaleString('it-IT');
 const css = document.createElement('style'); css.textContent = `
 #punti{display:none;position:absolute;left:14px;top:calc(96px + env(safe-area-inset-top));font:italic 900 22px/1 Nunito,sans-serif;color:#fff;pointer-events:none;-webkit-text-stroke:3.5px rgba(48,24,66,.82);paint-order:stroke fill;font-variant-numeric:tabular-nums}

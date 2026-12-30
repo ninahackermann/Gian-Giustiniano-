@@ -32,6 +32,8 @@ export function balza(dt, st, { via, sopra, sotto, fine }) {
       if (p) { const centro = Math.abs(st.u - p.u) < 1.9; p.k = 1; p.t = 0; q.bene++; sopra(p, q, centro); st.tricked = false; if (m.sosta) { q.posa = centro ? 2 : 1; q.s0 = st.s; q.h0 = n.h; return true; } verso(q.i + 1, n.h); }
       else { q.male++; q.giu = true; q.s0 = st.s; q.h0 = n.h; q.s1 = st.s + m.cade; q.h1 = -m.tuffo; q.A = 0.9; } } }
   st.v = m.v[1] > 40 ? clamp(st.v, m.v[0], q.male && q.h1 > q.h0 ? 34 : m.v[1]) : Math.max(m.v[0], st.v > m.v[1] ? lerp(st.v, m.v[1], 1 - Math.exp(-dt * 3)) : st.v);
+  // in the air one is drawn a little towards the nearest block: nobody falls in for the width of a wheel, whoever is really off does
+  if (!q.giu && N[q.i].p?.length) { let e = 1e9, d = 0; for (const p of N[q.i].p) { const k = Math.abs(st.u - p.u) - (p.w / 2 - 0.3); if (k < e) { e = k; d = Math.sign(p.u - st.u); } } if (e > 0 && e < 3.4) st.u += d * Math.min(e, 5.5 * dt); }
   const L = Math.max(0.5, q.s1 - q.s0), x = clamp((st.s - q.s0) / L, 0, 1); st.hopY = Math.max(-m.tuffo, lerp(q.h0, q.h1, x) + q.A * gobba(x, m.cima)); st.hopV = ((q.h1 - q.h0) / L + q.A * pende(x, m.cima) / L) * st.v; return true;
 }
 

@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { worldAt, pathAt, roadY, heightAt, rng, lerp, clamp, sstep, isMobile, GFX, scene, dirupo, dune, colata, shoreU, vnoise, PX, PZ, DS, ensure, THEME, GIRO } from './core.js';
 import { timeU, M4, inst, basalt, ashStone, plainMat, merge } from './strade.js'; import { Set2, foam, QN } from './paesaggi.js'; import { tuftG, tuftMat } from './alberi.js';
 import { luceNubi } from './nubi.js';
+import { SCENE } from './core.js';
 
 const PI = Math.PI, V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), LOW = GFX === 'risparmio', K = h => new THREE.Color(h);
 // ---------- one balloon, one metre wide: the envelope, the basket on its ropes, two people, the flame; and a crest, only for the cockatiels ----------
@@ -72,7 +73,7 @@ function branco(L, SG, r, mia) { const base = palla(SG), g = new THREE.Instanced
 // ---------- every frame. The glider against the balloons on its way: it lands on the crown, the cloth gives and throws it up again ----------
 export function mongolfiereTick(dt, T, st, attivo, sole, suoni) {
   const D = attivo && dirupo(), qui = D && st.s > D[0] - 760 && st.s < D[1] + 480; if (!qui) { if (camp) { camp.visible = false; if (!D) { scene.remove(camp); for (const m of camp.children) { m.geometry.dispose(); m.dispose(); } camp = null; bersagli.length = 0; } } return; }
-  camp ||= crea(); camp.visible = true; soleU.value.copy(sole);
+  if (!camp) { camp = crea(); SCENE.scopri(D[0], camp); } camp.visible = true; soleU.value.copy(sole);
   for (const b of bersagli) { const e = T - b.t, q = camp.L[b.i]; if (e < 3 || b.mosso) { const k = e < 3 ? Math.exp(-e * 2.1) * Math.sin(e * 8.5 + 0.0) : 0, y = 1 - 0.17 * k; MZ.compose(dove.set(q.x, q.y - 2.2 * k, q.z), new THREE.Quaternion().setFromAxisAngle(V3(0, 1, 0), q.ry + PI), V3(q.R * (1 + 0.075 * k), q.R * y, q.R * (1 + 0.075 * k))); camp.vicine.setMatrixAt(b.i, MZ); camp.vicine.instanceMatrix.needsUpdate = true; b.mosso = e < 3; }
     if (!st.glide || e < 1.4 || st.hopV > 3) continue; const ds = st.s - b.s, du = st.u - b.u, d = Math.hypot(ds, du), r = b.R * 0.49; if (d > r * 0.86) continue; const cima = b.h - r * 0.9 * (1 - Math.sqrt(1 - (d / r) ** 2)); // the crown is almost a ball
     if (st.hopY < cima + 0.35) { b.t = T; const centro = d < 2.6; st.hopY = Math.max(st.hopY, cima); st.hopV = centro ? 14.5 : 12.5; st.glideUp = false; st.flare = 0; { const F = camp.vicine.geometry.attributes.aF; F.setX(b.i, T); F.needsUpdate = true; } suoni.rimbalzo(centro); } } }

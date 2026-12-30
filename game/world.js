@@ -748,7 +748,9 @@ function envUpdate(roma) { envSun.position.copy(sunDir).multiplyScalar(90); envG
 let envRT = null;
 // the reflections of the sky follow the light of the course. On a phone they are redone one side of the cube for each frame and then blurred into the same picture: all at once they stopped the race for a moment every ten seconds
 let cuboRT = null, cuboC = null, lato = -1, latoZn = null;
-function rifletti(zn = null, nuovo = false) { if (isMobile && envRT && !nuovo) { lato = 0; latoZn = zn; return; } lato = -1; const z0 = skyU.uZn.value.clone(); if (zn) skyU.uZn.value.lerp(zn, 0.8); if (envRT) envRT.dispose(); envRT = pmrem.fromScene(skyScene); skyU.uZn.value.copy(z0); scene.environment = envRT.texture; }
+let ultimoZn = null; function rifletti(zn = null, nuovo = false) { ultimoZn = zn; if (isMobile && envRT && !nuovo) { lato = 0; latoZn = zn; return; } lato = -1; const z0 = skyU.uZn.value.clone(); if (zn) skyU.uZn.value.lerp(zn, 0.8); if (envRT) envRT.dispose(); envRT = pmrem.fromScene(skyScene); skyU.uZn.value.copy(z0); scene.environment = envRT.texture; }
+// the first time costs a little more: done before the start
+export function riflessiPronti() { if (!isMobile || !envRT || cuboRT) return; lato = 0; latoZn = ultimoZn; while (lato >= 0) riflessiTick(); }
 export function riflessiTick() { if (lato < 0) return; const T0 = renderer.getRenderTarget();
   if (!cuboRT) { cuboRT = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType, generateMipmaps: false, minFilter: THREE.LinearFilter }); cuboC = new THREE.CubeCamera(0.1, 200, cuboRT); cuboC.coordinateSystem = renderer.coordinateSystem; cuboC.updateCoordinateSystem(); cuboC.updateMatrixWorld(true); pmrem.compileCubemapShader(); }
   if (lato < 6) { const z0 = skyU.uZn.value.clone(); if (latoZn) skyU.uZn.value.lerp(latoZn, 0.8); renderer.setRenderTarget(cuboRT, lato); renderer.render(skyScene, cuboC.children[lato]); skyU.uZn.value.copy(z0); lato++; } else { lato = -1; pmrem.fromCubemap(cuboRT.texture, envRT); }

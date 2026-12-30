@@ -96,6 +96,10 @@ export const lavaK = s => GIRO ? sstep(2230, 2500, s) : sstep(900, 1250, s); // 
 export const lavaY = s => roadY(s) - 0.95 - 12 * (1 - lavaK(s)) - 7.6 * chasmK(s);
 // the ravines crossed by bouncing (rimbalzi.js): the one at this metre, and how deep it is
 export const balzoDi = (s, m = 0) => { if (RO || !TB) return null; for (const z of TB.balzi) if (s > z.a - m && s < z.b + m) return z; return null; };
+// the lake on the headland of the coast (ninfee.js): how far its water lies under the road, and its two banks, the garden's and the lip over the sea
+export const NIN = { giu: 1.55, dx: -38, sx: 25 }, ninLivello = z => roadY((z.a + z.b) / 2) - NIN.giu;
+export const ninE = (s, u, z) => Math.pow(Math.pow(Math.abs(s - (z.a + z.b) / 2) / ((z.b - z.a) / 2 + 1.5), 5) + Math.pow(Math.abs(u - (NIN.sx + NIN.dx) / 2) / ((NIN.sx - NIN.dx) / 2), 5), 0.2); // under 1: in the water
+function lagoNin(s, u, h, z) { const y = ninLivello(z), e = ninE(s, u, z), k = sstep(z.a - 2, z.a + 9, s) * sstep(z.b + 2, z.b - 9, s); if (u > NIN.sx - 3) h = Math.min(h, lerp(h, y - 0.5, k)); return lerp(h, y - 3.2, sstep(1.02, 0.93, e)); }
 const GIU = { blocchi: 15, nuvole: 34 }, SULMARE = { nuvole: 1, balene: 1 }; // over the sea: no ravine, the land just ends
 // the great cliff of the coast (forme.js: dirupo): from its first metre to the second there is no road, the kart flies down over another country, pale
 // dunes blown by the wind and tongues of old lava between two seas (mongolfiere_costa.js). One height for all of it, in the coordinates of the world
@@ -120,7 +124,7 @@ function wadeY(s, u, a) { const sd = u > 0 ? 1 : 7, b = vnoise(s * 0.0098 + sd *
 function beachY0(s, u, ry, n) { const a = Math.abs(u); if (a < 15.6) return ry - 0.1; const sd = Math.sign(u), sh = shoreU(s, sd), a0 = lerp(16, 49, sd > 0 ? nestK(s) : 0);
   if (a < sh - 5) return lerp(ry - 0.12, 0.6, sstep(a0, sh - 5, a)) + n * 0.22 * sstep(17, 22, a); return a < sh ? 0.6 * (sh - a) / 5 + n * 0.22 * (sh - a) / 5 : -Math.min(3.4, (a - sh) * 0.07); }
 // the botanical garden by the sea: what there is in each 160 m stretch, on the land side
-export const ORTO = { 1: 'pergola', 2: 'voliera', 3: 'serra', 4: 'voliera', 5: 'cascata', 6: 'pergola', 7: 'serra', 8: 'voliera', 12: 'pergola', 13: 'voliera', 14: 'serra', 15: 'stagno', 16: 'voliera', 22: 'pergola', 23: 'voliera', 24: 'serra', 25: 'cascata', 26: 'voliera' };
+export const ORTO = { 1: 'pergola', 2: 'voliera', 3: 'serra', 4: 'voliera', 7: 'serra', 8: 'voliera', 12: 'pergola', 13: 'voliera', 14: 'serra', 15: 'stagno', 16: 'voliera', 22: 'pergola', 23: 'voliera', 24: 'serra', 25: 'cascata', 26: 'voliera' };
 export const LAGO = { u: 37, rs: 24, ru: 12 }, lagoCi = ci => ORTO[ci] === 'stagno' || ORTO[ci] === 'cascata', lagoY = ci => roadY(ci * 160 + 80) - 0.45;
 function costaY(s, u, ry, n) { const q = dunaK(s); return q <= 0 ? ortoY(s, u, ry, n) : q >= 1 ? dunaY(s, u, ry) : lerp(ortoY(s, u, ry, n), dunaY(s, u, ry), q); }
 function ortoY(s, u, ry, n) { const a = Math.abs(u), k = wadeK(s); if (a < 15.6) return ry - 0.1; let y;
@@ -245,7 +249,7 @@ export function heightAt(s, u) {
     const h0 = heightAt0(s, u), a = Math.abs(u), e = sstep(VA - 30, VA + 4, s) * sstep(VB + 30, VB - 4, s), w = sstep(VA - 60, VA - 10, s) * sstep(VB + 60, VB + 10, s), n = fbm(s * 0.02, u * 0.05);
     const top = VOID_TOP + 2 + 10 * n * sstep(60, 90, a), wall = lerp(4 + 6 * n, top, sstep(38, 58, a) + 0.08 * Math.sin(s * 0.05 + u));
     return lerp(lerp(h0, top, w * (1 - sstep(140, 210, a)) * sstep(14, 30, a)), wall, e * (1 - sstep(56, 60, a))); }
-  const ck = chasmK(s, 4), h0 = heightAt0(s, u); const z = balzoDi(s, 13); if (!ck && !(z && SULMARE[z.tipo])) return h0;
+  const ck = chasmK(s, 4), h0 = heightAt0(s, u); const z = balzoDi(s, 13); if (z && z.tipo === 'ninfee') return lagoNin(s, u, h0, z); if (!ck && !(z && SULMARE[z.tipo])) return h0;
   if (z && SULMARE[z.tipo]) { const a = sstep(11, 24, Math.abs(u)), q = 7 * a * vnoise(u * 0.06, z.a), q2 = 7 * a * vnoise(u * 0.06, z.b); return lerp(h0, -3.4, sstep(z.a - 5 + Math.min(0, q), z.a - 1 + Math.min(0, q), s) * sstep(z.b + 5 + Math.max(0, q2), z.b + 1 + Math.max(0, q2), s)); } // among the clouds there is only the sea, far below
   return lerp(h0, roadY(s) - (z ? GIU[z.tipo] || 15 : 26), ck * sstep(46, 30, Math.abs(u)));
 }

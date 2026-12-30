@@ -128,8 +128,8 @@ def cucina():
         for i in range(n): xx = -w / 2 + 7.5 + i * 11; k = (i * 5 + x) % 3; R.ripeti('padella%d' % (k % 2), padella(4.6 if k % 2 else 3.7, 2.2, RAME if k % 2 else (.90, .52, .30), 8), P @ T(xx, -2.4, 5.2)); R.ripeti('brocca%d' % (i % 2), barattolo(2.6, 7.5, ((.24, .34, .46), (.80, .74, .60))[i % 2]), P @ T(xx, 1.4, 4.6))
     for x, n in ((60, 4), (150, 5), (250, 5)): R.add(mobile(n * 16, 18, 16, n, (.62, .70, .62)), lungo(D, A, x, Y)); R.add(sacco(4.4, 9), lungo(D, A, x + n * 8 + 6, Y, 7))
     # ---- the worktop the karts drive on: it winds from the doors to the pantry
-    s0, s1 = 1048, 1474; T0, T1 = 1212, 1318; bo = (.86, .74, .60)
-    for a, b, m, c in ((s0, 1186, 'tagliere', bo), (1186, T0, 'marmo', (.94, .92, .88)), (T0, T1, 'liscio', (.085, .088, .095)), (T1, 1342, 'marmo', (.94, .92, .88)), (1342, s1, 'tagliere', bo)): R.add(nastro(a, b, [(LB, 0), (-LB, 0)], m, c).luce(1.35))
+    s0, s1 = 1048, 1474; T0, T1 = 1212, 1318; bo = (.70, .62, .54)
+    for a, b, m, c in ((s0, 1186, 'tagliere', bo), (1186, T0, 'marmo', (.44, .50, .46)), (T0, T1, 'liscio', (.085, .088, .095)), (T1, 1342, 'marmo', (.44, .50, .46)), (1342, s1, 'tagliere', bo)): R.add(nastro(a, b, [(LB, 0), (-LB, 0)], m, c).luce(1.35))
     for sd in (1, -1):
         R.add(nastro(s0, s1, [(sd * LB + .9, -2.2), (sd * LB + .9, -.2), (sd * LB + .55, .16), (sd * LB - .5, .16), (sd * LB - .6, 0)][::1 if sd > 0 else 1], 'legno', (.66, .52, .42)) if sd > 0 else nastro(s0, s1, [(sd * LB + .6, 0), (sd * LB + .5, .16), (sd * LB - .55, .16), (sd * LB - .9, -.2), (sd * LB - .9, -2.2)], 'legno', (.66, .52, .42))); R.add(fianco(s0, s1, sd * (LB + .1), Y, 'legno_c', (.58, .66, .58)))
         for s in np.arange(s0 + 6, s1 - 2, 10.4): h = via(s); p = su(s, sd * (LB + .15)); R.add(pannello(8.4, 11.5, 'legno_c', (.58, .66, .58)), T(p[0], Y + 9, p[2]) @ RY(h[3] + sd * PI / 2))
@@ -175,4 +175,4 @@ def cucina():
     for x, z in ((58, 1040), (92, 1076)): R.ripeti('lampada', la, T(x, PT - 3, z)); R.luce('punto', (x, PT - 33.5, z), CALDO, 13000, 3.0); R.luce('area', (x, PT - 33.8, z), CALDO, 4000, dir=(0, -1, 0), w=9, h=9)
     R.luce('area', (74, PT - 6, 1062), CALDO, 6000, dir=(0, -1, 0), w=90, h=90)
     R.dati = dict(fornelli=fo, stufa=[round(float(q), 2) for q in (Q @ np.array([0, 0, 0, 1]))[:3]]); R.box = [X0, Y, Z0, X1, TOP, Z1]; R.sa, R.sp = 1040, 12; R.sonde = [su(s, 0, 1.8) for s in range(1040, 1600, 12)]; R.pano = [(-110, YB + 8, 922)]
-    R.viste = [(1062, 'tutto'), (1120, 'tutto'), (1200, 'tutto'), (1300, 'tutto'), (1420, 'tutto'), (1500, 'tutto')]; R.k = .9; return R
+    R.viste = [(1062, 'tutto'), (1120, 'tutto'), (1200, 'tutto'), (1300, 'tutto'), (1420, 'tutto'), (1500, 'tutto')]; R.k = .9; R.forza = .45; return R

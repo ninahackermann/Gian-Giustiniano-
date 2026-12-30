@@ -4,14 +4,22 @@
 import * as THREE from 'three';
 import { renderer, isMobile, GFX, libera, SCENE } from './core.js';
 const LOW = GFX === 'risparmio', PI = Math.PI, C3 = (r = 0, g = 0, b = 0) => new THREE.Color(r, g, b);
-export const CU = { uW: { value: 1 }, uM: { value: C3(0.27, 0.38, 0.56) }, uT: { value: 0 }, uHz: { value: C3(0.02, 0.016, 0.014) }, uHd: { value: 0.0009 }, uWb: { value: C3(1, 1.86, 3.9) }, uG: { value: new THREE.Vector2(2.0, 0.74) } }; // how much the candles give, colour and strength of the night, time, dust in the air; the eye that gets used to candle light: its white, and how much it lifts the dark
-const OCCHIO = 'uniform vec3 uWb; uniform vec2 uG; vec3 occhio(vec3 W, vec3 M){ vec3 L=W*uWb+M; float l=max(L.r,max(L.g,L.b))+1e-4; return L*uG.x*pow(l,uG.y-1.); }\n';
+export const CU = { uAl: { value: 0 }, /* the dawn behind the panes, 0..1 */ uW: { value: 1 }, uM: { value: C3(0.27, 0.38, 0.56) }, uT: { value: 0 }, uHz: { value: C3(0.02, 0.016, 0.014) }, uHd: { value: 0.0009 }, uWb: { value: C3(1, 1.86, 3.9) }, uG: { value: new THREE.Vector2(1.55, 0.66) }, uS: { value: 0.72 } }; // how much the candles give, colour and strength of the night, time, dust in the air; the eye that gets used to candle light: its white, how much it lifts the dark, how much colour of the light it still sees (light that has bounced on red carpets and orange wood)
+const OCCHIO = 'uniform vec3 uWb; uniform vec2 uG; uniform float uS; vec3 occhio(vec3 W, vec3 M){ vec3 L=W*uWb+M; L=mix(vec3(dot(L,vec3(.3,.59,.11))),L,uS); float l=max(L.r,max(L.g,L.b))+1e-4; return L*uG.x*pow(l,uG.y-1.); }\n';
 // ---------- pictures ----------
 const foto = async (src, srgb, ripete) => { const im = new Image(); im.src = 'foto/villa_' + src + '.webp'; await im.decode(); const t = new THREE.Texture(im); if (srgb) t.colorSpace = THREE.SRGBColorSpace; if (ripete) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = LOW ? 2 : ripete ? 8 : 4; t.needsUpdate = true; return t; };
-const TRAME = 'legno legno_c parquet scacchi marmo tappeto damasco lino pietra lastre piastrelle maiolica tagliere assi intonaco velluto libri quadri bagnate'.split(' '), ALTRE = { bagnate: 'lastre' }, T = {}; /* ALTRE: the same picture with another shine */ const trama = n => T[ALTRE[n] || n] ||= foto(ALTRE[n] || n, true, true).catch(e => { T[ALTRE[n] || n] = null; throw e; });
+const TRAME = 'legno legno_c parquet scacchi marmo tappeto damasco lino pietra lastre piastrelle maiolica tagliere assi intonaco velluto libri quadri bagnate tappeto_b'.split(' '), ALTRE = { bagnate: 'lastre', tappeto_b: 'tappeto' }, T = {}; /* ALTRE: the same picture with another shine */ const trama = n => T[ALTRE[n] || n] ||= foto(ALTRE[n] || n, true, true).catch(e => { T[ALTRE[n] || n] = null; throw e; });
 // how much each surface shines: seen from above, how blurred. Metals take the colour of what is around them
-const RIF = { legno: [0.045, 0.42], legno_c: [0.04, 0.5], parquet: [0.05, 0.26], scacchi: [0.065, 0.06], marmo: [0.05, 0.16], lastre: [0.035, 0.5], piastrelle: [0.05, 0.16], maiolica: [0.05, 0.2], tagliere: [0.03, 0.55], liscio: [0.05, 0.22], vetro: [0.06, 0.02], metallo: [1, 0.2], bagnate: [0.30, 0.16], specchio: [1, 0.03] }, OMBRA = new Set(['tappeto', 'lino', 'parquet', 'scacchi', 'marmo', 'lastre', 'maiolica', 'tagliere', 'assi', 'legno', 'legno_c', 'opaco', 'pietra', 'intonaco', 'bagnate']);
-const CALMA = { parquet: 0.5, lastre: 0.35, bagnate: 0.35, assi: 0.3, tappeto: 0.25 }; // the pictures of the roads, quieter: how much they go back to their mean colour
+const RIF = { legno: [0.045, 0.42], legno_c: [0.04, 0.5], parquet: [0.05, 0.26], scacchi: [0.065, 0.06], marmo: [0.05, 0.16], lastre: [0.035, 0.5], piastrelle: [0.05, 0.16], maiolica: [0.05, 0.2], tagliere: [0.03, 0.55], liscio: [0.05, 0.22], vetro: [0.06, 0.02], metallo: [1, 0.2], acciaio: [1, 0.46], bagnate: [0.30, 0.16], specchio: [1, 0.03] }, OMBRA = new Set(['tappeto', 'tappeto_b', 'lino', 'parquet', 'scacchi', 'marmo', 'lastre', 'maiolica', 'tagliere', 'assi', 'legno', 'legno_c', 'opaco', 'pietra', 'intonaco', 'bagnate']);
+// the panes of the windows: the night all around the villa (foto/villa_notte.webp: above, the moon behind the clouds; below, the same clouds when lightning is in them), seen through the drops that run down
+const NOTTE = `uniform sampler2D tN;
+float ca(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
+vec3 gocce(vec2 p, float T){ vec3 o=vec3(0.);
+ for(int i=0;i<2;i++){ float f=float(i), w=1.9-.7*f; float x=p.x/w+f*.37, c=floor(x), r=ca(vec2(c,f+3.)), y=p.y+T*(1.6+4.*r)+.9*sin(T*(.7+r)+r*40.)+r*170., H=15.+9.*r, k=floor(y/H), e=ca(vec2(c+k*17.,f)); vec2 q=vec2((x-c-.5-(e-.5)*.5)*w-.10*sin(y*.9+e*9.),y-(k+.25+.4*e)*H); float R=.34+.20*e;
+  float a=1.-smoothstep(R*.55,R,length(q*vec2(1.,.78))), s=(1.-smoothstep(.05,.17,abs(q.x)))*step(0.,q.y)*(1.-smoothstep(0.,H*.62,q.y)); o.xy-=q/R*a*.55+vec2(q.x*2.2,0.)*s*(1.-a); o.z+=a*.5+s*.16; }
+ vec2 g=p*.85, c=floor(g); float r=ca(c); vec2 q=g-c-.5-(vec2(r,ca(c+9.))-.5)*.6; float a=(1.-smoothstep(.08,.10+.14*r,length(q)))*step(.35,r); o.xy-=q*3.*a; o.z+=a*.3; return o; }
+`;
+const CALMA = { parquet: 0.5, lastre: 0.35, bagnate: 0.35, assi: 0.3, tappeto: 0.25, tappeto_b: 0.25 }; // the pictures of the roads, quieter: how much they go back to their mean colour
 const VS = `attribute vec2 uvM; attribute vec2 uvL; attribute vec4 tin; attribute vec4 lu;
 #ifdef RIP
  attribute vec4 aL;
@@ -41,7 +49,7 @@ void main(){
   { float f=fract(sin(dot(floor(w.xz*.5),vec2(12.9,78.2)))*43758.5)*6.28, k=vU.y*.8; gl_Position.xy+=vec2(sin(uT*7.+f)*.5+sin(uT*13.+f*3.)*.3,sin(uT*9.+f*2.)*.6)*projectionMatrix[1][1]*.10*k*k; }
  #endif
 }`;
-const FS = OCCHIO + `uniform sampler2D tA, tW, tM, tR; uniform float uW, uLW, uLM, uLF, uLG, uT, uHd, uCa; uniform vec3 uM, uHz, uBa, uBb, uPa; uniform vec2 uRif;
+const FS = '#ifdef NOTTE\n' + NOTTE + '#endif\n' + OCCHIO + `uniform sampler2D tA, tW, tM, tR; uniform float uW, uLW, uLM, uLF, uLG, uT, uHd, uCa, uAl; uniform vec3 uM, uHz, uBa, uBb, uPa; uniform vec2 uRif;
 varying vec2 vU, vL; varying vec3 vC, vN, vW; varying vec4 vE; varying float vF;
 #include <common>
 #include <packing>
@@ -58,11 +66,24 @@ void main(){
   #ifdef FIAMMA
    c=mix(vec3(6.,2.6,.55),vec3(5.,4.,2.2),smoothstep(.2,1.2,vU.y))*uW*(.9+.1*sin(uT*11.+vW.x)); if(uW<.05) discard;
   #endif
+  #ifdef NOTTE
+   { vec3 V=normalize(vW-cameraPosition), n=normalize(vN); if(dot(n,V)>0.) n=-n; vec3 a=normalize(vec3(n.z,0.,-n.x)), g=gocce(vec2(dot(vW,a),vW.y),uT)*(1.-smoothstep(70.,190.,distance(cameraPosition,vW))), D=normalize(V+a*g.x*.5+vec3(0.,g.y*.5,0.)); vec2 u=vec2(.5+atan(D.x,-D.z)*.1591549,clamp((asin(clamp(D.y,-1.,1.))+.2443)*.6366,.004,.996)*.5); float q=textureLod(tN,vec2(u.x,u.y+.5),0.).r, l=textureLod(tN,u,0.).r, f=max(0.,uM.b/.56-1.)*.182;
+    c=(q*q*1.8*vec3(.27,.38,.56)*mix(1.5,.95,min(1.,uW))+l*l*1.8*f*vec3(.95,1.2,1.5))*(1.+g.z*.6);
+    if(uAl>0.){ float ci=smoothstep(.16,.42,q), al=clamp(D.y*1.7,0.,1.); vec3 z=mix(vec3(1.25,.62,.30),mix(vec3(1.05,.72,.62),vec3(.42,.58,.92),smoothstep(.25,.9,al)),smoothstep(0.,.32,al)); c=mix(c,z*(.10+1.15*ci*(.55+.8*q))*(1.+g.z*.6),uAl); }
+    #ifdef LUCIDO
+     float F=.045+.8*pow(1.-abs(dot(n,V)),5.); c=mix(c,stanza(reflect(V,n),.12),F);
+    #endif
+   }
+  #endif
   gl_FragColor=vec4(c,1.);
  #else
   vec3 a=vC; 
   #ifdef MAPPA
-   a*=mix(texture2D(tA,vU).rgb,textureLod(tA,vU,7.).rgb,uCa);
+   vec3 fi=mix(texture2D(tA,vU).rgb,textureLod(tA,vU,7.).rgb,uCa);
+   #ifdef BLU
+    fi=fi.bgr;
+   #endif
+   a*=fi;
   #endif
   vec3 w=texture2D(tW,vL).rgb; float m=texture2D(tM,vL).r; w=mix(vE.rgb*uLW,w*w*uLF,vF); m=mix(vE.a*uLM,m*m*uLG,vF);
   float o=1.;
@@ -89,18 +110,18 @@ void main(){
  #include <dithering_fragment>
 }`;
 function materia(X, m, rip) {
-  const D = {}, luce = m === 'luce' || m === 'fiamma', t = X.tr[m], U = Object.assign(THREE.UniformsUtils.clone(THREE.UniformsLib.lights), CU, X.u, { uRif: { value: new THREE.Vector2(...(RIF[m] || [0, 1])) }, uCa: { value: CALMA[m] || 0 } }); if (rip) D.RIP = 1; if (luce) { D.LUCE = 1; if (m === 'fiamma') D.FIAMMA = 1; } else { if (t) { D.MAPPA = 1; U.tA = { value: t }; } if (RIF[m] && (!LOW || m === 'metallo' || m === 'scacchi' || m === 'vetro' || m === 'specchio' || m === 'bagnate')) { D.LUCIDO = 1; if (m === 'metallo' || m === 'specchio') D.METALLO = 1; if (m === 'vetro') D.VETRO = 1; } if (OMBRA.has(m) && !rip) D.OMBRA = 1; }
+  const D = {}, luce = m === 'luce' || m === 'fiamma' || m === 'notte', t = X.tr[m], U = Object.assign(THREE.UniformsUtils.clone(THREE.UniformsLib.lights), CU, X.u, { uRif: { value: new THREE.Vector2(...(RIF[m] || [0, 1])) }, uCa: { value: CALMA[m] || 0 } }); if (rip) D.RIP = 1; if (luce) { D.LUCE = 1; if (m === 'fiamma') D.FIAMMA = 1; if (m === 'notte') { D.NOTTE = 1; if (!LOW) D.LUCIDO = 1; U.tN = { value: X.notte }; } } else { if (t) { D.MAPPA = 1; if (m === 'tappeto_b') D.BLU = 1; U.tA = { value: t }; } if (RIF[m] && (!LOW || m === 'metallo' || m === 'acciaio' || m === 'scacchi' || m === 'vetro' || m === 'specchio' || m === 'bagnate')) { D.LUCIDO = 1; if (m === 'metallo' || m === 'acciaio' || m === 'specchio') D.METALLO = 1; if (m === 'vetro') D.VETRO = 1; } if (OMBRA.has(m) && !rip) D.OMBRA = 1; }
   const q = new THREE.ShaderMaterial({ defines: D, uniforms: U, vertexShader: VS, fragmentShader: FS, lights: true, dithering: true, side: THREE.DoubleSide, transparent: m === 'vetro', depthWrite: m !== 'vetro' }); q.name = 'villa_' + m; return q; }
 // ---------- a room ----------
 const LATO = 128; let aloneT = null; const alone = () => { if (aloneT) return aloneT; const c = document.createElement('canvas'); c.width = c.height = LATO; const g = c.getContext('2d'), q = g.createRadialGradient(64, 64, 0, 64, 64, 64); for (const [a, b] of [[0, 1], [0.06, 0.62], [0.16, 0.30], [0.34, 0.11], [0.62, 0.03], [1, 0]]) q.addColorStop(a, `rgba(255,255,255,${b})`); g.fillStyle = q; g.fillRect(0, 0, LATO, LATO); aloneT = new THREE.CanvasTexture(c); return aloneT; };
 const aloneM = () => new THREE.ShaderMaterial({ uniforms: { tH: { value: alone() }, uW: CU.uW, uT: CU.uT, uH: { value: 800 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, vertexShader: `attribute float aS; uniform float uT, uH; varying float vK; void main(){ vec4 p=modelViewMatrix*vec4(position,1.); float d=-p.z, f=fract(sin(dot(position.xz,vec2(12.9,78.2)))*43758.5)*6.28; vK=(.86+.10*sin(uT*8.+f)+.05*sin(uT*17.+f*2.))*smoothstep(1.,7.,d)*smoothstep(420.,200.,d); gl_Position=projectionMatrix*p; gl_Position.z-=.0006*gl_Position.w; gl_PointSize=min(uH*.16,uH*aS*projectionMatrix[1][1]*.5/d); }`,
   fragmentShader: `uniform sampler2D tH; uniform float uW; varying float vK; void main(){ float a=texture2D(tH,gl_PointCoord).a*vK*min(1.2,uW); gl_FragColor=vec4(vec3(1.,.56,.22)*a*.62,1.);\n#include <colorspace_fragment>\n }` });
-const M4 = new THREE.Matrix4(), V = new THREE.Vector3();
+const M4 = new THREE.Matrix4(), V = new THREE.Vector3(); let nt = null; const fuori = () => nt ||= foto('notte').then(t => { t.format = THREE.RedFormat; t.wrapS = THREE.RepeatWrapping; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.anisotropy = 1; return t; }).catch(e => { nt = null; throw e; }); // one night for the whole house
 export async function stanza(id, s) {
   const b = await (await fetch('modelli/villa_' + id + '.bin')).arrayBuffer(), L = new DataView(b).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, L))), n = h.n; let o = 4 + L; const pezzo = (A, k, byte) => { const q = new A(b, o, n * k); o += n * k * byte; return q; };
   const A = { position: new THREE.BufferAttribute(pezzo(Int16Array, 4, 2), 4, true), normal: new THREE.BufferAttribute(pezzo(Int8Array, 4, 1), 4, true), uvM: new THREE.BufferAttribute(pezzo(Int16Array, 2, 2), 2), uvL: new THREE.BufferAttribute(pezzo(Uint16Array, 2, 2), 2, true), tin: new THREE.BufferAttribute(pezzo(Uint8Array, 4, 1), 4, true), lu: new THREE.BufferAttribute(pezzo(Uint8Array, 4, 1), 4, true) }, I = new Uint32Array(b, o, h.i);
   const nomi = [...new Set(h.gruppi.map(g => g.m))], X = { id, h, s, tr: {}, u: { tW: { value: null }, tM: { value: null }, tR: { value: null }, uLW: { value: h.lw }, uLM: { value: h.lm }, uLF: { value: h.lf || h.lw }, uLG: { value: h.lg || h.lm } }, nodi: {}, rip: {}, G: new THREE.Group(), mat: [] };
-  const [tw, tm, tr] = await Promise.all([foto(id + '_l'), foto(id + '_m'), foto(id + '_r'), ...nomi.filter(m => TRAME.includes(m)).map(async m => { try { X.tr[m] = await trama(m); } catch { X.tr[m] = null; } })]); for (const t of [tw, tm, tr]) t.userData.mia = true; tr.wrapS = THREE.RepeatWrapping; X.u.tW.value = tw; X.u.tM.value = tm; X.u.tR.value = tr; X.foto = [tw, tm, tr];
+  const [tw, tm, tr, tn] = await Promise.all([foto(id + '_l'), foto(id + '_m'), foto(id + '_r'), nomi.includes('notte') ? fuori() : null, ...nomi.filter(m => TRAME.includes(m)).map(async m => { try { X.tr[m] = await trama(m); } catch { X.tr[m] = null; } })]); for (const t of [tw, tm, tr]) t.userData.mia = true; tr.wrapS = THREE.RepeatWrapping; X.u.tW.value = tw; X.u.tM.value = tm; X.u.tR.value = tr; X.notte = tn; X.foto = [tw, tm, tr];
   const B = h.box; X.u.uBa = { value: new THREE.Vector3(B[0], B[1], B[2]) }; X.u.uBb = { value: new THREE.Vector3(B[3], B[4], B[5]) }; X.u.uPa = { value: new THREE.Vector3(...h.pano[0]) };
   const base = new THREE.Group(); base.position.set(...h.cen); base.scale.setScalar(h.scala); X.G.add(base); for (const k in h.nodi) { const g = new THREE.Group(); g.matrixAutoUpdate = false; g.matrix.fromArray(h.nodi[k]); const p = new THREE.Group(); p.add(g); /* p: what the game turns, in the frame of the hinge */ const q = new THREE.Group(); q.matrixAutoUpdate = false; q.matrix.fromArray(h.nodi[k]); const e = new THREE.Group(); q.add(e); X.G.add(q); X.nodi[k] = e; }
   const RI = {}; for (const r of h.rip) RI[r.nome] = { ...r, n: r.m.length }; const mats = {};
@@ -111,12 +132,12 @@ export async function stanza(id, s) {
   if (h.fuochi?.length) { const g = new THREE.BufferGeometry(), F = h.fuochi; g.setAttribute('position', new THREE.Float32BufferAttribute(F.flatMap(f => f.slice(0, 3)), 3)); g.setAttribute('aS', new THREE.Float32BufferAttribute(F.map(f => f[3] || 7), 1)); X.al = new THREE.Points(g, aloneM()); X.al.frustumCulled = false; X.al.renderOrder = 4; X.al.userData.mia = X.al.userData.keep = true; X.G.add(X.al); }
   X.G.name = 'villa_' + id; return X; }
 // what the shiny things of the karts see: the picture of the room, made into a light all around
-let pm = null; const cieloM = new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { tR: { value: null }, uLW: { value: 1 }, uLM: { value: 1 }, uWb: CU.uWb, uG: CU.uG }, vertexShader: 'varying vec3 vD; void main(){ vD=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: OCCHIO + 'uniform sampler2D tR; uniform float uLW, uLM; varying vec3 vD; void main(){ vec3 D=normalize(vD); vec2 u=vec2(.5+atan(D.x,-D.z)*.1591549,clamp(asin(clamp(D.y,-1.,1.))*.3183099+.5,.01,.99)*.5); vec3 w=textureLod(tR,vec2(u.x,.5+u.y),2.).rgb, m=textureLod(tR,u,2.).rgb; gl_FragColor=vec4(occhio(w*w*uLW,m*m*uLM*vec3(.5,.7,1.)),1.); }' });
+let pm = null; const cieloM = new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { tR: { value: null }, uLW: { value: 1 }, uLM: { value: 1 }, uWb: CU.uWb, uG: CU.uG, uS: CU.uS }, vertexShader: 'varying vec3 vD; void main(){ vD=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: OCCHIO + 'uniform sampler2D tR; uniform float uLW, uLM; varying vec3 vD; void main(){ vec3 D=normalize(vD); vec2 u=vec2(.5+atan(D.x,-D.z)*.1591549,clamp(asin(clamp(D.y,-1.,1.))*.3183099+.5,.01,.99)*.5); vec3 w=textureLod(tR,vec2(u.x,.5+u.y),2.).rgb, m=textureLod(tR,u,2.).rgb; gl_FragColor=vec4(occhio(w*w*uLW,m*m*uLM*vec3(.5,.7,1.)),1.); }' });
 export function riflessi(X) { if (X.env) return X.env.texture; pm ||= new THREE.PMREMGenerator(renderer); cieloM.uniforms.tR.value = X.u.tR.value; cieloM.uniforms.uLW.value = X.h.lw; cieloM.uniforms.uLM.value = X.h.lm; const sc = new THREE.Scene(), o = new THREE.Mesh(new THREE.SphereGeometry(10, 32, 20), cieloM); sc.add(o); X.env = pm.fromScene(sc, 0, 0.1, 40); o.geometry.dispose(); return X.env.texture; }
 export function via(X) { libera(X.G); for (const t of X.foto) t.dispose(); X.env?.dispose(); X.env = null; }
 // ---------- the light for the karts: six faces every few metres of road ----------
 const Q = Array.from({ length: 6 }, () => [0, 0, 0, 0]);
-export function luceQui(X, s, O) { const S = X.h.sonde, n = S.length; if (!n) return; const f = Math.max(0, Math.min(n - 1.001, (s - X.h.sa) / X.h.sp)), i = Math.floor(f), k = f - i, a = S[i], b = S[Math.min(n - 1, i + 1)], w = CU.uW.value, m = CU.uM.value; for (let q = 0; q < 6; q++) { const e = (a[q * 4 + 3] * (1 - k) + b[q * 4 + 3] * k); for (let c = 0; c < 3; c++) Q[q][c] = (a[q * 4 + c] * (1 - k) + b[q * 4 + c] * k) * w * (c ? c > 1 ? CU.uWb.value.b : CU.uWb.value.g : CU.uWb.value.r) + e * (c ? c > 1 ? m.b : m.g : m.r); Q[q][3] = Q[q][0] * 0.3 + Q[q][1] * 0.59 + Q[q][2] * 0.11; }
+export function luceQui(X, s, O) { const S = X.h.sonde, n = S.length; if (!n) return; const f = Math.max(0, Math.min(n - 1.001, (s - X.h.sa) / X.h.sp)), i = Math.floor(f), k = f - i, a = S[i], b = S[Math.min(n - 1, i + 1)], w = CU.uW.value, m = CU.uM.value; for (let q = 0; q < 6; q++) { const e = (a[q * 4 + 3] * (1 - k) + b[q * 4 + 3] * k); for (let c = 0; c < 3; c++) Q[q][c] = (a[q * 4 + c] * (1 - k) + b[q * 4 + c] * k) * w * (c ? c > 1 ? CU.uWb.value.b : CU.uWb.value.g : CU.uWb.value.r) + e * (c ? c > 1 ? m.b : m.g : m.r); Q[q][3] = Q[q][0] * 0.3 + Q[q][1] * 0.59 + Q[q][2] * 0.11; for (let c = 0; c < 3; c++) Q[q][c] = Q[q][3] + (Q[q][c] - Q[q][3]) * CU.uS.value; }
   { const g = CU.uG.value; let l = 0; for (let q = 0; q < 6; q++) l += Math.max(Q[q][0], Q[q][1], Q[q][2]) / 6; const e = g.x * Math.pow(l + 1e-4, g.y - 1); for (let q = 0; q < 6; q++) for (let c = 0; c < 4; c++) Q[q][c] *= e; }
   const l = c => (Q[0][c] + Q[1][c] + Q[4][c] + Q[5][c]) / 4, su = Q[2], giu = Q[3]; O.h.setRGB(su[0] * 0.5 + l(0) * 0.5, su[1] * 0.5 + l(1) * 0.5, su[2] * 0.5 + l(2) * 0.5); O.g.setRGB(giu[0] * 0.55 + l(0) * 0.35, giu[1] * 0.55 + l(1) * 0.35, giu[2] * 0.55 + l(2) * 0.35); O.sun.setRGB(su[0] * 0.5 + l(0) * 0.25, su[1] * 0.5 + l(1) * 0.25, su[2] * 0.5 + l(2) * 0.25);
   O.dir.set(Q[0][3] - Q[1][3], 0, Q[4][3] - Q[5][3]); const e = Math.max(1e-4, su[3] + l(3)); O.dir.multiplyScalar(1 / e); O.dir.y = 1.25; O.dir.normalize(); return O; }

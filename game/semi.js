@@ -23,7 +23,7 @@ export function nomiSemi(k) { for (const _ of nomina()); const N = new Map(nomi)
 const chiedi = k => { const L = []; for (const f of fatture[k] || []) try { L.push(...[].concat(f() || [])); } catch (e) { console.warn('Semi', k, e); } return L; };
 
 // one speck: a surface on the kind of thing it will be seen on (m one thing, f a crowd, fc a coloured crowd, p points, l lines; d in front: the material of its shadow)
-const nudaM = new THREE.MeshBasicMaterial(); function speck([, tipo, f], m) { const g = granello(FORME[+f]); if (!g) return null; const ombra = tipo[0] === 'd', q = ombra ? tipo.slice(1) : tipo, s = ombra ? nudaM : m;
+const nudaM = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }); function speck([, tipo, f], m) { const g = granello(FORME[+f]); if (!g) return null; const ombra = tipo[0] === 'd', q = ombra ? tipo.slice(1) : tipo, s = ombra ? nudaM : m;
   const o = q[0] === 'p' ? new THREE.Points(g, s) : q[0] === 'l' ? new THREE.LineSegments(g, s) : q[0] === 'f' ? new THREE.InstancedMesh(g, s, 1) : new THREE.Mesh(g, s); if (q[0] === 'f') { o.instanceMatrix.array.fill(0); o.boundingSphere = g.boundingSphere; if (q[1] === 'c') o.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(3), 3); }
   if (ombra) { o.customDepthMaterial = m; o.castShadow = true; } else o.receiveShadow = true; o.frustumCulled = false; o.layers.set(28); return o; }
 

@@ -1,5 +1,6 @@
 # The great hall: the marble floor and the carpet, the double staircase round the arch of the ball room, two storeys of galleries, the ring of candles the karts will fly through on their way back.
 from mobili import *
+from pezzi import *
 X0, X1, Z0, Z1, Y, TOP, GA = -165, 112, 180, 442, 80, 252, 133
 def salone():
     R = Stanza('salone', 3.0, 1024); le = (.58, .46, .40); pa = (.50, .20, .20); ma = (.90, .86, .80); A, B, C, D = (X0, Z0), (X0, Z1), (X1, Z1), (X1, Z0); PS = 381; or_ = (.74, .58, .32)
@@ -26,7 +27,8 @@ def salone():
         cx = lambda i: sd * (30 + run - i * w); PR = []
         for i in range(n):
             x0, x1 = sorted((cx(i), cx(i + 1))); y = Y + (i + 1) * h; R.add(piano((x0, y, dz1), (x1 - x0, 0, 0), (0, 0, dz0 - dz1), 'marmo', ma) + piano((x0, y - .05 + .1, dz1 - 7), (x1 - x0, 0, 0), (0, 0, -(dz1 - dz0 - 14)), 'velluto', (.36, .07, .09)))
-            xf = cx(i); R.add((piano((xf, y - h, dz0), (0, 0, dz1 - dz0), (0, h, 0), 'marmo', ma) + piano((xf - .06, y - h, dz0 + 7), (0, 0, dz1 - dz0 - 14), (0, h, 0), 'velluto', (.36, .07, .09))) if sd < 0 else (piano((xf, y - h, dz1), (0, 0, dz0 - dz1), (0, h, 0), 'marmo', ma) + piano((xf + .06, y - h, dz1 - 7), (0, 0, dz0 - dz1 + 14), (0, h, 0), 'velluto', (.36, .07, .09)))); R.add(piano((x1, Y, dz0), (x0 - x1, 0, 0), (0, y - Y, 0), 'marmo', ma))
+            xf = cx(i); R.add((piano((xf, y - h, dz0), (0, 0, dz1 - dz0), (0, h, 0), 'marmo', ma) + piano((xf - .06, y - h, dz0 + 7), (0, 0, dz1 - dz0 - 14), (0, h, 0), 'velluto', (.36, .07, .09))) if sd < 0 else (piano((xf, y - h, dz1), (0, 0, dz0 - dz1), (0, h, 0), 'marmo', ma) + piano((xf + .06, y - h, dz1 - 7), (0, 0, dz0 - dz1 + 14), (0, h, 0), 'velluto', (.36, .07, .09))))
+        R.add(fianco_scala(cx, n, Y, h, dz0, sd, ma, da=0))
         a, b = (cx(0), Y + h * .6, dz0 + 1.6), (cx(n), GA + h * .2, dz0 + 1.6); ringhiera([a, b] if sd < 0 else [b, a], 5.0)
         q = T(cx(0) + sd * 2, Y, dz0 + 1.8); R.add(cubo(6, 19, 6, 'marmo', ma, 'XxYZz', .3) + statua(15).t(T(0, 19, 0)), q @ RY(PI)); K, L = candelabro(5, 11, ORO); q2 = T(sd * 33, GA + 16.5, dz0 + 1.6); R.add(K, q2); R.luce('punto', (sd * 33, GA + 28, dz0 - 2), FIAMMA, 5000, 1.5)
     R.add(sl(-30, 30, 402, Z1)); R.add(cornice([(0, 0), (.6, .4), (.6, 1.6), (1.4, 2.4), (1.4, 3.6), (.8, 4.5), (0, 4.5)], [(-30, GA - 4.5, 409), (-30, GA - 4.5, 402), (30, GA - 4.5, 402), (30, GA - 4.5, 409)], 'intonaco', or_)); ringhiera([(-29, GA, 403.2), (29, GA, 403.2)])

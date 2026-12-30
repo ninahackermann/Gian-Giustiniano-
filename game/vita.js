@@ -149,4 +149,4 @@ export function vitaTick(dt, st, bots, corre, cam, fai) {
 }
 // for the rivals: the nearest free lane of the next row
 export function largo(s, u) { if (!G) return null; { const v = schiva(s, u); if (v !== null) return v; } for (const q of FILE) if (q > s + 2 && q - s < 46) { const L = CORSIE.filter(c => !batteri.some(b => Math.abs(b.s - q) < 8 && Math.abs(b.u - c) < 1.5 && !b.t)); return L.sort((a, b) => Math.abs(a - u) - Math.abs(b - u))[0] ?? null; } return null; }
-semeDi(99, () => [vivo({ u: 1 }, 0), vivo({ u: 1 }, 2)]);
+semeDi(99, () => { const L = [vivo({ u: 1 }, 0), vivo({ u: 1 }, 2)]; if (pronto) for (const sotto of [false, true]) insegna(D, 0, CARTELLI[0], 0, sotto).traverse(m => { if (m.isMesh) L.push(m.material); }); return L; });

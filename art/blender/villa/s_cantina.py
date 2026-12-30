@@ -1,12 +1,12 @@
 # The secret slide from the pantry, a trough of polished wood inside a stone tunnel, and the cellar at its foot: three vaulted aisles, great barrels (one is to be driven through), bottles, lanterns, cobwebs.
 from mobili import *
 from s_cucina import pane, formaggio, GHISA, COTTO
-MATT, PIE, ROV = (.62, .44, .34), (.60, .55, .48), (.62, .44, .30)
+MATT, PIE, ROV = (.62, .44, .34), (.60, .55, .48), (.60, .42, .25)
 CX0, CX1, CZ0, CZ1, CY, IMP, CIMA = 300, 488, 903, 1132, 8, 38, 60
 def botte(r=11, l=26, testa=True): # a barrel lying along z, its head towards +z
-    n = 9; pr = [(r * (.80 + .20 * (1 - (2 * i / n - 1) ** 2)), l * (i / n - .5)) for i in range(n + 1)]; R = tornio(pr, 26, 'legno', ROV, 180).t(RX(PI / 2))
+    n = 9; pr = [(r * (.80 + .20 * (1 - (2 * i / n - 1) ** 2)), l * (i / n - .5)) for i in range(n + 1)]; R = tornio(pr, 26, 'legno_c', ROV, 180).t(RX(PI / 2))
     for k in (-.47, -.36, -.17, .17, .36, .47): a = r * (.80 + .20 * (1 - (2 * k) ** 2)); R += tornio([(a + .10, l * k - .75), (a + .30, l * k - .6), (a + .30, l * k + .6), (a + .10, l * k + .75)], 26, 'metallo', (.16, .15, .15), 60).t(RX(PI / 2))
-    if testa: a = r * .80; q = tornio([(a, l * .5), (a * .955, l * .5), (a * .945, l * .5 - 1.3), (.02, l * .5 - 1.3)], 26, 'legno', (.70, .52, .36), 40); R += q.t(RX(PI / 2)) + cubo(a * 1.8, a * .30, .7, 'legno', (.60, .42, .29), 'XxYyZ', .12).t(T(0, -a * .15, l * .5 - 1.2)) + tornio([(.9, 0), (.7, 2.2), (.5, 2.3), (.02, 2.3)], 10, 'metallo', OTTONE).t(T(0, -a * .62, l * .5 - 1.3) @ RX(PI / 2)) + cubo(.5, 1.6, .5, 'metallo', OTTONE, 'XxYZz').t(T(0, -a * .62 + .3, l * .5 + .5))
+    if testa: a = r * .80; q = tornio([(a, l * .5), (a * .955, l * .5), (a * .945, l * .5 - 1.3), (.02, l * .5 - 1.3)], 26, 'legno_c', (.68, .50, .32), 40); R += q.t(RX(PI / 2)) + cubo(a * 1.8, a * .30, .7, 'legno_c', (.54, .38, .23), 'XxYyZ', .12).t(T(0, -a * .15, l * .5 - 1.2)) + tornio([(.9, 0), (.7, 2.2), (.5, 2.3), (.02, 2.3)], 10, 'metallo', OTTONE).t(T(0, -a * .62, l * .5 - 1.3) @ RX(PI / 2)) + cubo(.5, 1.6, .5, 'metallo', OTTONE, 'XxYZz').t(T(0, -a * .62 + .3, l * .5 + .5))
     return V_(R)
 def culla(r=11, l=22): return V_(Pz(q for z in (-l * .32, l * .32) for q in cubo(r * 1.7, r * .34, 2.2, 'legno', (.42, .30, .22), 'XxYZz', .2).t(T(0, 0, z)) + cubo(2.6, r * .62, 2.2, 'legno', (.42, .30, .22), 'XxYZz', .2).t(T(r * .72, 0, z)) + cubo(2.6, r * .62, 2.2, 'legno', (.42, .30, .22), 'XxYZz', .2).t(T(-r * .72, 0, z))))
 def fondo_bottiglia(c): return V_(tornio([(.95, -3), (.98, .3), (.90, .55), (.5, .5), (.02, .2)], 9, 'liscio', c, 50).t(RX(PI / 2)))
@@ -33,7 +33,7 @@ def cantina():
     R = Stanza('cantina', 3.4, 1024); le = (.52, .38, .28); g = np.random.default_rng(5)
     # ---- the slide: a trough of polished boards between two rails, in a tunnel that goes down with it
     pr = [(10.6, 6.2), (10.0, 6.4), (9.3, 5.4), (8.7, 3.2), (7.6, 1.3), (5.8, .35), (3.6, 0), (0, 0), (-3.6, 0), (-5.8, .35), (-7.6, 1.3), (-8.7, 3.2), (-9.3, 5.4), (-10.0, 6.4), (-10.6, 6.2)]
-    R.add(nastro(1577, 1778, pr, 'parquet', (.92, .78, .60)).luce(1.3)); ss_ = np.arange(1574, 1790, 6.0)
+    q = nastro(1577, 1778, pr, 'assi', (.96, .80, .62)); [setattr(p, 'uv', p.uv[:, ::-1]) for p in q]; R.add(q.luce(1.3)) # boards that run down with the road; ss_ = np.arange(1574, 1790, 6.0)
     arco = [(13.4, -3), (13.4, 13), (12.6, 18), (10.0, 22.4), (5.6, 25.4), (0, 26.6), (-5.6, 25.4), (-10.0, 22.4), (-12.6, 18), (-13.4, 13), (-13.4, -3)]
     def tunnel(s0, s1, pr, mat, c, passo=6): ss = np.linspace(s0, s1, max(2, int(round((s1 - s0) / passo)) + 1)); P = np.array([[su(s, u, y) for u, y in pr] for s in ss]); q = pelle(P[::-1], mat, c); return q
     R.add(tunnel(1574, 1758, arco, 'pietra', PIE).luce(.8))
@@ -60,8 +60,8 @@ def cantina():
     for sd in (1, -1): R.add(V_(nastro(1782, 2036, [(sd * 10.6 + .35, .0), (sd * 10.6 + .35, .5), (sd * 10.6 - .35, .5), (sd * 10.6 - .35, .0)], 'metallo', (.24, .22, .21))))
     # ---- the barrel to drive through
     s = 1966; r = 16.6; l = 44; q = su(s, 0); M = T(q[0], CY + 10.6, q[2]) @ RY(via(s)[3]); n = 10; pr2 = [(r * (.86 + .14 * (1 - (2 * i / n - 1) ** 2)), l * (i / n - .5)) for i in range(n + 1)]
-    R.add(V_(tornio(pr2, 34, 'legno', ROV, 180).t(RX(PI / 2))), M); w = tornio([(a - 1.1, y) for a, y in pr2], 34, 'legno', (.70, .50, .35), 180); [setattr(p, 'f', p.f[:, ::-1]) for p in w]; R.add(V_(w.t(RX(PI / 2))), M)
-    for sd in (1, -1): a = pr2[0][0]; k = pelle([[(math.sin(t) * (a - 1.1 * j), math.cos(t) * (a - 1.1 * j), sd * l / 2) for t in np.linspace(0, 2 * PI, 35)] for j in (0, 1)], 'legno', (.76, .56, .40)); [setattr(p, 'f', p.f[:, ::-1]) for p in (k if sd > 0 else [])]; R.add(V_(k), M)
+    R.add(V_(tornio(pr2, 34, 'legno_c', ROV, 180).t(RX(PI / 2))), M); w = tornio([(a - 1.1, y) for a, y in pr2], 34, 'legno_c', (.62, .45, .28), 180); [setattr(p, 'f', p.f[:, ::-1]) for p in w]; R.add(V_(w.t(RX(PI / 2))), M)
+    for sd in (1, -1): a = pr2[0][0]; k = pelle([[(math.sin(t) * (a - 1.1 * j), math.cos(t) * (a - 1.1 * j), sd * l / 2) for t in np.linspace(0, 2 * PI, 35)] for j in (0, 1)], 'legno_c', (.70, .52, .34)); [setattr(p, 'f', p.f[:, ::-1]) for p in (k if sd > 0 else [])]; R.add(V_(k), M)
     for k in (-.485, -.40, -.26, -.09, .09, .26, .40, .485): a = r * (.86 + .14 * (1 - (2 * k) ** 2)); R.add(V_(tornio([(a + .05, l * k - 1.1), (a + .42, l * k - .9), (a + .42, l * k + .9), (a + .05, l * k + 1.1)], 34, 'metallo', (.22, .20, .19), 60).t(RX(PI / 2))), M)
     for sd in (1, -1): R.add(cubo(3.2, 9, 4, 'legno', (.42, .30, .22), 'XxYZz', .3).t(T(sd * 15.4, -10.6, 14)) + cubo(3.2, 9, 4, 'legno', (.42, .30, .22), 'XxYZz', .3).t(T(sd * 15.4, -10.6, -14)), M)
     # ---- barrels along the outer walls, small ones upright, crates, a table for the tasting
@@ -96,4 +96,4 @@ def cantina():
     P = lungo(C, D, CZ1 - 1024, CY + 38); R.add(V_(finestra(22, 12, 5, 1, c=(.30, .28, .26))), P); R.luce('area', (CX1 + 3, CY + 45, 1024), (.8, .9, 1), 9000, g='m', dir=(-1, -.5, 0), w=11, h=22); R.luce('sole', (900, 500, 1024), (1, 1, 1), 5.0, r=.03, g='m', dir=(-1, -.62, .05))
     R.luce('area', (400, CIMA - 6, 1010), CALDO, 26000, dir=(0, -1, 0), w=130, h=150)
     R.box = [CX0, CY, CZ0, CX1, CIMA, CZ1]; R.sa, R.sp = 1568, 12; R.sonde = [su(s, 0, 1.8) for s in range(1568, 2050, 12)]; R.pano = [(418, CY + 14, 1030)]
-    R.viste = [(1590, 'tutto'), (1690, 'tutto'), (1790, 'tutto'), (1862, 'tutto'), (1915, 'tutto'), (1995, 'tutto')]; R.k = .9; return R
+    R.viste = [(1590, 'tutto'), (1690, 'tutto'), (1790, 'tutto'), (1862, 'tutto'), (1915, 'tutto'), (1995, 'tutto')]; R.k = .9; R.forza = 1.4; return R

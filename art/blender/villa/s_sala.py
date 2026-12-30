@@ -68,4 +68,4 @@ def sala():
     lamp = []
     for z in (392, 470, 556, 642, 728, 806): K, L = lampadario(12.5, 10, 2, ORO, 22); R.ripeti('lampadario', K, T(X, TOP - 22, z)); R.luce('punto', (X, TOP - 30, z), CALDO, 52000, 6.5); R.luce('punto', (X, TOP - 14, z), CALDO, 9000, 3); lamp.append([X, TOP - 34, z])
     R.dati.update(posti=posti, lampadari=lamp); R.box = [X - W, Y, Z0, X + W, TOP, Z1]; R.sa, R.sp = 500, 12; R.sonde = [su(s, 0, 1.8) for s in range(500, 1056, 12)]; R.pano = [(X, YT + 5, 640)]
-    R.viste = [(545, 'tutto'), (640, 'tutto'), (760, 'tutto'), (900, 'm'), (930, 'tutto')]; R.k = .9; return R
+    R.viste = [(545, 'tutto'), (640, 'tutto'), (760, 'tutto'), (900, 'm'), (930, 'tutto')]; R.k = .9; R.forza = .85; return R

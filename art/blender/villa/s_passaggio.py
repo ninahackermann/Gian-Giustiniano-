@@ -1,5 +1,6 @@
 # The secret passage: a narrow stone gallery that climbs behind the walls of the house (the backs of the portraits, with holes for the eyes), then a round tower with a ramp that winds round a well.
 from mobili import *
+from pezzi import *
 from s_cantina import torcia, ragnatela, lanterna, PIE, MATT
 CX, CZ, RT = 285, 708, 78
 def galleria(s0, s1, pr, mat, c, passo=6): ss = np.linspace(s0, s1, max(2, int(round((s1 - s0) / passo)) + 1)); return pelle(np.array([[su(s, u, y) for u, y in pr] for s in ss])[::-1], mat, c) # a tunnel along the road, seen from inside: profile from its left foot over the vault to its right foot
@@ -51,8 +52,8 @@ def passaggio():
     R.luce('sole', (-200, 400, 800), (1, 1, 1), 5.0, r=.03, g='m', dir=(1, -.55, -.15))
     # ---- a chest and two old armours by the way, cobwebs in the tower
     P = T(CX + math.sin(2.1) * 40, Y0, CZ + math.cos(2.1) * 40) @ RY(.4); R.add(forziere().t(S(1.5)), P); R.luce('punto', (P @ np.array([0, 16, 4, 1]))[:3], CALDO, 5200, 1.5)
-    for a in (3.3, 5.1): R.ripeti('armatura', armatura((.50, .49, .47)), T(CX + math.sin(a) * 44, Y0, CZ + math.cos(a) * 44) @ RY(a + PI) @ S(1.4))
+    for a in (3.3, 5.1): R.ripeti('armatura', armatura((.46, .42, .38)), T(CX + math.sin(a) * 44, Y0, CZ + math.cos(a) * 44) @ RY(a + PI) @ S(1.4))
     # ---- the back of the bookcase that turns: it closes the way until the first kart comes
     M = T(ap[1] - .4, 80, zw + 1.2) @ RY(PI) ; b = cubo(27, 30, 1.0, 'assi', (.62, .48, .36), 'XxYyZz').t(T(13.5, 0, 0)) + Pz(q for y in (4, 15, 26) for q in cubo(26, 2, 1, 'legno', le, 'XxYyZ', .15).t(T(13.5, y, .9))) + V_(cerchio(1.4, .3, 14, 'metallo', OTTONE, 6).t(T(23, 14, 1.8))); R.nodo('libreria', V_(b).t(RY(PI) @ T(-27, 0, 0)), T(ap[0] + .5, 80, zw + 1.2))
     R.box = [CX - RT, Y0, CZ - RT, CX + RT, YC, CZ + RT]; R.sa, R.sp = 2024, 12; R.sonde = [su(s, 0, 1.8) for s in range(2024, 2660, 12)]; R.pano = [(CX + 50, 62, CZ + 30)]; R.dati = dict(libreria=[ap[0] + .5, 80, zw + 1.2])
-    R.viste = [(2046, 'tutto'), (2140, 'tutto'), (2250, 'tutto'), (2330, 'tutto'), (2430, 'tutto'), (2540, 'tutto'), (2612, 'tutto')]; R.k = .9; return R
+    R.viste = [(2046, 'tutto'), (2140, 'tutto'), (2250, 'tutto'), (2330, 'tutto'), (2430, 'tutto'), (2540, 'tutto'), (2612, 'tutto')]; R.k = .9; R.forza = 1.15; return R

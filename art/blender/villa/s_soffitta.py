@@ -1,5 +1,6 @@
 # The attic: old beams, the moon through the skylights, furniture asleep under white sheets that look like ghosts, trunks, a gramophone, a rocking horse, a great round window; at its end two doors open on the void of the hall.
 from mobili import *
+from pezzi import *
 from s_cantina import ragnatela, MATT, PIE
 from s_biblioteca import pila, S_
 X0, X1, Z0, Z1, Y, GR, CO = -44, 402, 16, 178, 186, 222, 258; LE = (.46, .36, .28); BIANCO = (.86, .86, .88)
@@ -71,13 +72,13 @@ def soffitta():
         for x in xs:
             t = .46; z = ZM + sd * (ZM - Z0) * (1 - t); y = GR + (CO - GR) * t; an = math.atan2(CO - GR, ZM - Z0); M = T(x, y - .4, z) @ (RY(PI) if sd > 0 else np.eye(4)) @ RX(PI / 2 - an) ; w, h = 24, 30
             q = finestra(w, h, 3, 3, c=(.44, .36, .30), cielo=.30).t(T(0, -h / 2, 0)); R.ripeti('lucernario', q, M); c = (M @ np.array([0, 0, 4, 1]))[:3]; R.luce('area', c, (.8, .9, 1), 20000, g='m', dir=(0, -1, -sd * .5), w=w - 2, h=h - 2)
-    P = T(X0 + .4, 214, 72) @ RY(PI / 2); R.add(V_(cerchio(21, 1.9, 48, 'legno', LE, 8).t(T(0, 0, 1)) + cerchio(9.5, .8, 30, 'legno', LE, 6).t(T(0, 0, .8)) + Pz(q for i in range(8) for q in cubo(11.6, .9, .9, 'legno', LE, 'YyZ').t(RZ(i * PI / 4) @ T(15.2, -.45, .5)))) + disco(21, 44, 'liscio').t(T(0, 0, .3) @ RX(PI / 2)).luce(E_((.5, .58, .72), .34, 'm')), P); R.luce('area', (X0 + 4, 214, 72), (.8, .9, 1), 42000, g='m', dir=(1, -.22, 0), w=36, h=36)
+    P = T(X0 + .4, 214, 72) @ RY(PI / 2); R.add(V_(cerchio(21, 1.9, 48, 'legno', LE, 8).t(T(0, 0, 1)) + cerchio(9.5, .8, 30, 'legno', LE, 6).t(T(0, 0, .8)) + Pz(q for i in range(8) for q in cubo(11.6, .9, .9, 'legno', LE, 'YyZ').t(RZ(i * PI / 4) @ T(15.2, -.45, .5)))) + disco(21, 44, 'liscio').t(T(0, 0, .3) @ RX(PI / 2)).luce(NOTTE_(.34)), P); R.luce('area', (X0 + 4, 214, 72), (.8, .9, 1), 42000, g='m', dir=(1, -.22, 0), w=36, h=36)
     R.luce('sole', (-400, 500, 60), (1, 1, 1), 6.0, r=.02, g='m', dir=(1, -.50, .05)); R.luce('sole', (200, 600, -300), (1, 1, 1), 5.0, r=.02, g='m', dir=(-.12, -1, .62)); R.luce('area', (180, 246, ZM), (.8, .9, 1), 26000, g='m', dir=(0, -1, 0), w=380, h=60)
     # ---- the sleeping furniture: ghosts of cloth on both sides of the road
-    te = [telo(13, 12, 17, 1), telo(10, 10, 27, 2, .9), telo(26, 13, 14, 3), telo(15, 10, 34, 4), telo(9, 9, 20, 5, 1.0, 2.2)]
+    te = [telo_(k, BIANCO) for k in range(5)]
     for k, x, z, a in ((1, 372, 70, .3), (0, 372, 44, 1.0), (3, 340, 28, 0), (2, 306, 36, .1), (4, 286, 100, .6), (0, 270, 114, .4), (2, 236, 34, -.06), (1, 214, 98, 1.2), (4, 200, 36, .2), (3, 164, 30, .05), (0, 146, 98, .9), (2, 112, 32, .04), (4, 92, 40, 1.4), (1, 72, 30, .2), (0, 34, 38, .7), (3, 4, 30, .1), (4, -26, 104, .8), (2, -31, 140, PI / 2), (1, 32, 128, .5), (0, 36, 154, .2), (4, 392, 100, 2), (3, 250, 164, PI), (2, 190, 162, .1), (0, 130, 160, .3), (1, 90, 150, .3)): R.ripeti('telo%d' % k, te[k], T(x, Y, z) @ RY(a))
     # ---- things with a story
-    gr, ca_, ma, sp, ga, cp, bl, fp = grammofono(), cavallo(), manichino(), specchio(), gabbia(), cappelliere(), baule(), filo_panni()
+    gr, ca_, ma, sp, ga, cp, bl, fp = grammofono(), dondolo(), manichino(), specchio(), gabbia(), cappelliere(), baule(), filo_panni()
     R.add(tavolino(6.5, 13) + gr.t(T(0, 13, 0) @ S(1.15)), T(258, Y, 43) @ RY(.55)); R.add(ca_.t(S(1.15)), T(182, Y, 47) @ RY(1.0)); R.add(ma, T(222, Y, 40)); R.add(ma, T(112, Y, 106) @ RY(1)); R.add(sp, T(136, Y, 36) @ RY(.35)); R.add(telescopio().t(S(1.2)), T(-20, Y, 72) @ RY(-PI / 2 - .1))
     R.ripeti('gabbia', ga, T(300, 208, 54), T(96, 206, 98), T(18, 207, 44) @ S(1.2)); [R.add(V_(tubo([(x, y, z), (x, 232, z)], .12, 4, 'metallo', OTTONE, False))) for x, y, z in ((300, 225.6, 54), (96, 223.6, 98), (18, 228, 44))]
     for x, z, a in ((322, 46, .2), (246, 92, -.3), (172, 100, .5), (128, 44, 1.2), (54, 104, .3), (-28, 40, .8), (208, 118, 1), (30, 58, 1.1)): R.ripeti('baule', bl, T(x, Y, z) @ RY(a))

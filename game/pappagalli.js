@@ -54,7 +54,7 @@ const flyM = piume(1), sitM = piume(0), GEO = {};
 const geo = (id, k) => GEO[id + k] ||= (k ? vola : posa)(SPECIE[id]);
 
 // ---------- birds at rest: a list of [species, matrix] for a stretch ----------
-export function riposo(grp, list) { const by = {}; for (const [id, m] of list) (by[id] ||= []).push(m); for (const id in by) { const g = geo(id, 0), q = new THREE.InstancedMesh(g, sitMats(id), by[id].length); by[id].forEach((m, i) => q.setMatrixAt(i, m)); q.userData.keep = true; q.castShadow = !isMobile; grp.add(q); } }
+export function riposo(grp, list) { const by = {}; for (const [id, m] of list) (by[id] ||= []).push(m); for (const id in by) { const g = geo(id, 0), q = new THREE.InstancedMesh(g, sitMats(id), by[id].length); by[id].forEach((m, i) => q.setMatrixAt(i, m)); q.userData.keep = true; q.userData.fino = 1; q.castShadow = !isMobile; grp.add(q); } }
 const SM = {}, FM = {}, sitMats = id => SM[id] ||= sk(sitM, SPECIE[id].k), flyMats = id => FM[id] ||= sk(flyM, SPECIE[id].k);
 
 // ---------- flocks of many colours: some burst out of the trees and cross the road, some fly along with the karts, some pass high in the sky ----------

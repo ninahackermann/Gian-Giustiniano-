@@ -37,6 +37,8 @@ THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars
 renderer.toneMapping = THREE.CustomToneMapping;
 renderer.shadowMap.enabled = GFX !== 'risparmio';
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+// what is on this layer is not seen, but casts its shadow: a plainer shape in the place of one with thousands of leaves
+export const SOLO_OMBRA = 27; { const M = renderer.shadowMap, disegna = M.render; M.render = (l, s, c) => { if (c !== camera) return disegna.call(M, l, s, c); c.layers.enable(SOLO_OMBRA); disegna.call(M, l, s, c); c.layers.disable(SOLO_OMBRA); }; }
 // the canvas stands behind a window: during a race only a part of it is drawn, and the page enlarges that part (fluido.js)
 export const vetro = document.createElement('div'); vetro.id = 'vetro'; vetro.append(renderer.domElement); document.body.prepend(vetro);
 // a small picture of random values: the noise of the surfaces is read from here instead of being worked out again for every point of the screen

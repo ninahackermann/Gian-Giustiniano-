@@ -534,7 +534,7 @@ export function* buildChunkSteps(ci, extras) {
     // the stretches of jumps (salto.js), chosen one by one: on level ground, clear of stairs and tunnels
     const SALTI = forma() ? forma().salti : [], sito = SALTI.find(([s]) => s >= S0 && s < S0 + 160) || null;
     const cubi = forma() ? forma().cubi.find(s => s >= S0 && s < S0 + 160) : voidOn() ? [2, 6, 11, 14].includes(ci % 15) && S0 + 30 : (ci % 7 === 3 || ci % 7 === 6 && !glideHere && !afterGlide) && S0 + (sito ? 14 : 30);
-    const Q = forma() && forma().quieto; const libero = (a, b) => !(THEME === 'roma' && !GIRO && PASTA.some(([p, q]) => b > p && a < q)) && !balzoDi(a, 45) && !balzoDi(b, 45) && !(sito && b > sito[0] - 25 && a < sito[0] + extras.LUNGHI[sito[1]] + 20) && !SALTI.some(([s, k]) => b > s - 25 && a < s + extras.LUNGHI[k] + 20) && !(cubi && b > cubi - 12 && a < cubi + 12) && !(Q && b > Q[0] && a < Q[1]);
+    const Q = forma() && forma().quieto, GIU = dirupo(); const libero = (a, b) => !(GIU && b > GIU[1] - 4 && a < GIU[1] + 110) /* (whoever comes down there bounces on the great cloth and flies over them) */ && !(THEME === 'roma' && !GIRO && PASTA.some(([p, q]) => b > p && a < q)) && !balzoDi(a, 45) && !balzoDi(b, 45) && !(sito && b > sito[0] - 25 && a < sito[0] + extras.LUNGHI[sito[1]] + 20) && !SALTI.some(([s, k]) => b > s - 25 && a < s + extras.LUNGHI[k] + 20) && !(cubi && b > cubi - 12 && a < cubi + 12) && !(Q && b > Q[0] && a < Q[1]);
     // few and tidy: one figure every couple of stretches, so that the road stays clear
     { const s0 = S0 + 20 + r() * 70; if (ci % 5 % 2 === 0 && !isChasm && !glideHere && !vuoto(s0) && !vuoto(s0 + 32) && libero(s0 - 4, s0 + 32)) {
       const kind = pick(['line', 'curve', 'ring']);
@@ -626,7 +626,7 @@ function tunnelMesh(A, B, a, b) {
 
 // ---------- water ----------
 function polarGrid() {
-  const rings = [0], segs = isMobile ? 104 : 160; let rr = 1.5; while (rr < 9000) { rings.push(rr); rr *= rr < 300 ? (isMobile ? 1.055 : 1.035) : isMobile ? 1.14 : 1.09; }
+  const rings = [0], segs = isMobile ? 104 : 160; let rr = 1.5; while (rr < 9000) { rings.push(rr); if (isMobile && rr < 22) rr += 1.2; else rr *= rr < 300 ? (isMobile ? 1.055 : 1.035) : isMobile ? 1.14 : 1.09; }
   const pos = [], idx = [];
   for (let i = 0; i < rings.length; i++) for (let j = 0; j < segs; j++) { const a = j / segs * Math.PI * 2; pos.push(Math.cos(a) * rings[i], 0, Math.sin(a) * rings[i]); }
   for (let i = 0; i < rings.length - 1; i++) for (let j = 0; j < segs; j++) { const a = i * segs + j, b = i * segs + (j + 1) % segs, c = a + segs, d = b + segs; idx.push(a, c, b, b, c, d); }

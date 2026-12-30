@@ -578,7 +578,7 @@ export const luccicaT = { value: 0 }; const luccicaM = new THREE.ShaderMaterial(
   fragmentShader: 'uniform sampler2D tA,tB; varying vec2 vU; varying float vK; void main(){ vec4 a=vK<.5?texture2D(tA,vU)*vec4(1.,.74,.195,.55):texture2D(tB,vU)*vec4(1.,.905,.53,1.); if(a.a<.004) discard; gl_FragColor=a;\n#include <colorspace_fragment>\n}' });
 const luccicaG = (() => { const p = [], q = [], ix = []; for (let j = 0; j < 4; j++) { for (const [x, y] of [[-.5, -.5], [.5, -.5], [.5, .5], [-.5, .5]]) { p.push(...(j ? [Math.cos(j * 2.1 - 2.1) * 0.35, j * 0.25 - 0.4, Math.sin(j * 2.1 - 2.1) * 0.35] : [0, 0, 0])); q.push(x, y, j); } ix.push(j * 4, j * 4 + 1, j * 4 + 2, j * 4, j * 4 + 2, j * 4 + 3); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('aQ', new THREE.Float32BufferAttribute(q, 3)); g.setIndex(ix); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1.4); return g; })();
 export function makeMillet(noShadow) {
-  const g = new THREE.Group(); const m = new THREE.Mesh(milletGeo, milletMat); m.castShadow = !noShadow; m.userData.keep = true; m.scale.setScalar(1.5); g.add(m);
+  const g = new THREE.Group(); const m = new THREE.Mesh(milletGeo, milletMat); m.castShadow = !noShadow; m.userData.keep = true; m.userData.fino = 1; m.scale.setScalar(1.5); g.add(m);
   const s = new THREE.Mesh(luccicaG, luccicaM); s.userData.keep = true; s.renderOrder = 2; g.add(s); return g;
 }
 export const padTex = canvasTex(256, 320, (g, w, h) => {

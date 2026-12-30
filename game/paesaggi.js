@@ -14,6 +14,7 @@ import { buoy, buoyMat } from './boe.js';
 import { cut, flat, palms, frondMat, tuftMat, tuftG, PLANTS, fustoM } from './alberi.js';
 import { monteIsola, monteCosta, isolotti, isolottoM } from './monti.js';
 import { ricorda } from './core.js';
+import { SOLO_OMBRA } from './core.js';
 
 const LOW = GFX === 'risparmio', QN = LOW ? 0.5 : isMobile ? 0.75 : 1;
 export const lightU = { uSd: { value: V3(0, 1, 0) }, uSc: { value: C(0xffffff) }, uAm: { value: C(0x8899aa) }, uHz2: { value: C(0xffffff) }, uNt: { value: 0 } };
@@ -115,7 +116,7 @@ export class Set2 { constructor(grp, seed) { this.by = {}; this.grp = grp; this.
   add(key, geo, m, mat = plainMat, cast = true) { (this.by[key] ||= { geo, mat, cast, m: [] }).m.push(m); }
   put(parts, s, u, sc, sy = sc, dy = 0, ry = this.r() * 6.28) { if (u > 0 && u < 50 && padK(s, 34) || GIRO && !this.ospite && this.r() > quota(s) + 0.02) return false; const p = worldAt(s, u), m = M4(p.x, heightAt(s, u) + dy, p.z, 0, ry, 0, sc, sy, sc); for (const [k, g, mt, c] of parts) this.add(k, g, m, mt, c); return true; }
   plant(id, s, u, sc) { return this.put(PLANTS[id].map(([g, m, c], i) => [id + i, g, m, c]), s, u, sc, sc * (0.88 + this.r() * 0.24), -0.08); }
-  flush() { for (const k in this.by) { const { geo, mat, cast, m } = this.by[k], q = inst(geo, mat, m); q.castShadow = cast; q.receiveShadow = true; q.name = k; this.grp.add(q); } } }
+  flush() { for (const k in this.by) { const { geo, mat, cast, m } = this.by[k], q = inst(geo, mat, m); q.castShadow = !!cast; q.receiveShadow = true; q.name = k; if (cast === 2) q.layers.set(SOLO_OMBRA); if (k.startsWith('an_')) q.userData.fino = 1; /* an animal is a handful of points two stretches away */ this.grp.add(q); } } }
 export const side = r => r() < 0.5 ? -1 : 1;
 // white water along the shore
 export function foam(grp, i0, i1, sd, mat) { const p = [], uv = [], ix = [], riva = []; for (let i = i0; i <= i1; i++) { const s = i * DS, sh = shoreU(s, sd); let lo = sh - 9, hi = sh + 9; riva.push(heightAt(s, sd * lo) > 0.03); /* no shore there, inside a lagoon: no surf */ for (let k = 0; k < 9; k++) { const m = (lo + hi) / 2; if (heightAt(s, sd * m) > 0.03) lo = m; else hi = m; } for (const [d, x] of [[-2, 0], [4.5, 1]]) { const w = worldAt(s, sd * (lo + d)); p.push(w.x, 0.07, w.z); uv.push(x, s / 8); } } for (let i = 0; i < i1 - i0; i++) { if (!riva[i] || !riva[i + 1]) continue; const a = i * 2; ix.push(a, a + 2, a + 1, a + 1, a + 2, a + 3, a, a + 1, a + 2, a + 1, a + 3, a + 2); }

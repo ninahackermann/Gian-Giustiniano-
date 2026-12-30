@@ -125,12 +125,12 @@ roadMat.onBeforeCompile = sh => {
     '#include <map_fragment>\n vec3 sd = texture2D(tS, vRw * 0.09).rgb * (0.92 + 0.08 * sin(vRw.x * 1.7 + vRw.y * 1.3)); float deep = smoothstep(-0.2, -1.4, vRy); float eD = min(vRu, 1.0 - vRu), edge = smoothstep(0.12, 0.085, eD) * smoothstep(0.0, 0.02, eD) + smoothstep(0.03, 0.0, eD) * 0.6;\n vec3 wet = mix(sd * vec3(0.42, 0.37, 0.34), vec3(1.25, 1.2, 1.05), clamp(edge, 0.0, 1.0));\n diffuseColor.rgb = mix(diffuseColor.rgb, mix(sd * vec3(1.0, 0.96, 0.86), wet, deep), vSand);');
 };
 const uPav = { value: 0 }; // 1 in Rome: the ground beside the road is paved with stone slabs
-const uCau = { value: 0 };
+const uCau = { value: 0 }, uPra = { value: 0 }; // uPra: 1 on the moor of the Faro
 export const terrainMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 });
 terrainMat.onBeforeCompile = sh => {
-  Object.assign(sh.uniforms, { tG: { value: grassTex }, tS: { value: sandTex }, tR: { value: rockTex }, tJ: { value: jungleTex }, uPav, uGr: { value: grana }, uCau, uTw: timeU });
+  Object.assign(sh.uniforms, { tG: { value: grassTex }, tS: { value: sandTex }, tR: { value: rockTex }, tJ: { value: jungleTex }, uPav, uGr: { value: grana }, uCau, uPra, uTw: timeU });
   sh.vertexShader = 'attribute vec4 tw; varying vec4 vTw; varying vec3 vWp;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vTw = tw; vWp = (modelMatrix*vec4(transformed,1.)).xyz;');
-  sh.fragmentShader = 'uniform sampler2D tG,tS,tR,tJ,uGr; uniform float uPav,uCau,uTw; varying vec4 vTw; varying vec3 vWp;\n' + sh.fragmentShader.replace('#include <map_fragment>', `
+  sh.fragmentShader = 'uniform sampler2D tG,tS,tR,tJ,uGr; uniform float uPav,uCau,uPra,uTw; varying vec4 vTw; varying vec3 vWp;\n' + sh.fragmentShader.replace('#include <map_fragment>', `
     vec4 w0 = vTw; vec2 q = vWp.xz * 0.22, q2 = vWp.xz * 0.027 + vec2(.37,.11);
     vec4 w = vTw / max(0.001, vTw.x+vTw.y+vTw.z+vTw.w); bvec4 c_e = greaterThan(w, vec4(${isMobile ? '.02' : '.004'})); // a picture is read only where it can be seen
     vec3 cg = vec3(0.), cs = vec3(0.), cr = vec3(0.), cj = vec3(0.);
@@ -140,7 +140,11 @@ terrainMat.onBeforeCompile = sh => {
     // slopes: the same pictures laid from the side, so that nothing is pulled long where the ground is steep
     vec3 wN = normalize((vec4(vNormal, 0.) * viewMatrix).xyz); float sideK = smoothstep(.35, .65, abs(wN.x) / (abs(wN.x) + abs(wN.z) + 1e-4)), stp = smoothstep(.80, .55, abs(wN.y));
     if (stp > 0.) { vec2 sA = vWp.xy * .22 + .3, sB = vWp.zy * .22; if (c_e.x) cg = mix(cg, mix(texture2D(tG, sA).rgb, texture2D(tG, sB).rgb, sideK) * (0.75 + 0.8*texture2D(tG, q2).g), stp); if (c_e.y && uPav < .5) cs = mix(cs, mix(texture2D(tS, sA*.8).rgb, texture2D(tS, sB*.8).rgb, sideK) * (0.9 + 0.2*texture2D(tS, q2).r), stp); }
-    if (c_e.x) { cg*=vec3(1.12,.78,.66); cg=mix(vec3(dot(cg,vec3(.3,.59,.11))),cg,.86); cg=mix(cg,cg*vec3(1.35,1.12,.72),smoothstep(.42,.68,texture2D(uGr,vWp.xz*.013).r)*.75); }
+    if (c_e.x) { cg*=vec3(1.12,.78,.66); cg=mix(vec3(dot(cg,vec3(.3,.59,.11))),cg,.86); cg=mix(cg,cg*vec3(1.35,1.12,.72),smoothstep(.42,.68,texture2D(uGr,vWp.xz*.013).r)*.75);
+      if (uPra > .5) { // the moor: grass that the sheep keep short, straw, heather far off, and the wind that combs it in paler waves
+        vec2 P = vWp.xz; float a = texture2D(uGr, P*.0047).r, b = texture2D(uGr, P*.019+.3).g, c1 = texture2D(uGr, P*.083+.6).r, e = texture2D(uGr, P*.37).g, on = texture2D(uGr, P*.0085-vec2(uTw*.0100,uTw*.0035)).g, fi = dot(texture2D(tG, q*1.35).rgb, vec3(1.1));
+        vec3 g = mix(vec3(.112,.150,.034), vec3(.305,.340,.086), clamp(b*.55+c1*.40+e*.30-.12, 0., 1.)); g = mix(g, vec3(.41,.345,.140), smoothstep(.46,.66,a*.6+b*.4)*.62); g = mix(g, vec3(.225,.125,.165), smoothstep(.58,.70,texture2D(uGr, P*.0115+.77).r*.7+c1*.3)*.42*smoothstep(20.,70.,length(vViewPosition)));
+        g *= (.80+.40*smoothstep(.42,.66,on))*(.62+.62*fi); cg = g*vec3(.80,.77,1.20); } }
     if (c_e.z) { vec3 cR2; cr = mix(texture2D(tR, vWp.xy*.12).rgb, texture2D(tR, vWp.zy*.12+.4).rgb, sideK), cR2 = mix(texture2D(tR, vWp.xy*vec2(.031,.037)+.2).rgb, texture2D(tR, vWp.zy*vec2(.031,.037)).rgb, sideK);
     cr = mix(cr, cR2, .35 + .35*smoothstep(30., 160., length(vViewPosition))) * (0.72 + 0.56*texture2D(uGr, vWp.xz*.017 + vWp.y*.021).r); } // two sizes mixed: no wallpaper from afar
     if (c_e.w) cj = vec3(1.18,.86,.80) * texture2D(tJ, q).rgb * (0.8 + 0.4*texture2D(tJ, q2).g*1.5);
@@ -916,7 +920,7 @@ function montagna() { const M = monte(); if (M === monteDi) return; monteDi = M;
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.setAttribute('tw', new THREE.Float32BufferAttribute(w, 4)); g.setIndex(ix); g.computeVertexNormals(); monteM = new THREE.Mesh(g, terrainMat); monteM.receiveShadow = false; scene.add(monteM); }
 export function applyTheme(t) {
   montagna();
-  const roma = t === 'roma', st = t !== 'roma' && t !== 'coast'; waterU.uAl.value = 1; water.visible = !roma && (!st || hasSea()); aheadFor(t); waterU.uPkH.value = t === 'vulcano' ? 430 : 0; uCau.value = t === 'isola' || t === 'costa' ? 1 : 0; waterU.uAmp.value = t === 'isola' ? 0.34 : t === 'costa' ? 0.6 : 1; waterU.uSh.value.set(SHAL[t] || SHAL.coast); if (!st) { waterU.uTeal.value.set(SEA.coast[0]); waterU.uDeep.value.set(SEA.coast[1]); } envK = -1; uPav.value = roma ? 1 : 0; horizonFor(t); horizon.visible = st;
+  const roma = t === 'roma', st = t !== 'roma' && t !== 'coast'; waterU.uAl.value = 1; water.visible = !roma && (!st || hasSea()); aheadFor(t); waterU.uPkH.value = t === 'vulcano' ? 430 : 0; uCau.value = t === 'isola' || t === 'costa' ? 1 : 0; waterU.uAmp.value = t === 'isola' ? 0.34 : t === 'costa' ? 0.6 : 1; waterU.uSh.value.set(SHAL[t] || SHAL.coast); if (!st) { waterU.uTeal.value.set(SEA.coast[0]); waterU.uDeep.value.set(SEA.coast[1]); } envK = -1; uPav.value = roma ? 1 : 0; uPra.value = t === 'faro' && !GIRO ? 1 : 0; horizonFor(t); horizon.visible = st;
   floor.material.color.set(roma ? 0xb9c07c : 0x0b3352); floor.position.y = floorY = roma ? 19.4 : t === 'citta' ? -3 : st && !hasSea() ? 1.2 : -5;
   if (roma) chiediSelciato(); pavimenta(roma);
   for (const m of farHills.children) if (m !== horizon && m !== stars) m.visible = !st;

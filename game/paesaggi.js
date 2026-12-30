@@ -6,6 +6,7 @@ import { pienoNeve } from './core.js';
 import { inBottiglia, inCastello } from './core.js';
 import { inLucc, nellaRoccia } from './core.js';
 import { MUL, inMulino, nelCampo } from './core.js';
+import { brughiera, murettoStrada, seraU, scogli, scoglioM } from './brughiera.js';
 import { termeK, giunglaK, balzoDi, balziFra, forma, crinale, largoCono, GIRO_CONO, golaK, rng, clamp, lerp, sstep, fbm, vnoise, worldAt, pathAt, roadY, heightAt, padK, lavaY, lavaK, shoreU, wadeK, squashU, PX, PZ, PH, DS, isMobile, GFX, THEME, GIRO, quota, quotaDi, rumoreU } from './core.js';
 import { V3, C, NOISE, tex, WALL, timeU, sweep, inst, points, merge, M4, stone, guard, plainMat, haloMat, snowStone, ashStone, basalt, deadTree, cacti, metalMat, farFrom, TP } from './strade.js';
 
@@ -83,7 +84,7 @@ export function aheadTick(cam, sNow, k, h) { const TH = THEME === 'costa' ? 'iso
   { const R = A.vulcano.position.z; peakAt.x = cam.x + dx / n * R; peakAt.z = cam.z + dz / n * R; }
   if (A.vulcano.visible) A.plume.material.uniforms.uPx.value = h * 0.87; }
 export const peakAt = { x: 0, z: 0 };
-export function aheadLight(sun, col, amb, haze, n) { lightU.uSd.value.copy(sun); lightU.uSc.value.copy(col); lightU.uAm.value.copy(amb); lightU.uHz2.value.copy(haze); lightU.uNt.value = n; beamU.uB.value = 0.25 + 0.75 * n; }
+export function aheadLight(sun, col, amb, haze, n) { lightU.uSd.value.copy(sun); lightU.uSc.value.copy(col); lightU.uAm.value.copy(amb); lightU.uHz2.value.copy(haze); lightU.uNt.value = n; seraU.value = n; beamU.uB.value = 0.25 + 0.75 * n; }
 
 // ---------- lava ----------
 export const lavaMat = new THREE.ShaderMaterial({ uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uT: { value: 0 } }]), fog: true, vertexShader: 'varying vec2 vU;\n#include <fog_pars_vertex>\nvoid main(){ vU=uv; vec4 mvPosition=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*mvPosition;\n#include <fog_vertex>\n}',
@@ -138,19 +139,13 @@ export function* neveChunk(ci, grp) {
   S.flush();
 }
 // ---------- the lighthouse coast ----------
-const wallTex = tex(512, 256, (g, w, h) => { const r = rng(9); g.fillStyle = '#4c4a45'; g.fillRect(0, 0, w, h); for (let y = 0, j = 0; y < h; y += 32, j++) for (let x = -20; x < w; ) { const bw = 30 + r() * 44, v = 118 + r() * 62 | 0; if (x + bw > w) break; g.fillStyle = `rgb(${v},${v - 5},${v - 16})`; g.beginPath(); g.roundRect(x + 2, y + 2, bw - 4, 28, 8); g.fill(); g.fillStyle = 'rgba(255,255,255,.13)'; g.fillRect(x + 7, y + 5, bw - 14, 5); x += bw; } }, true); wallTex.repeat.set(0.25, 0.5);
-const wallStone = new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.95, side: THREE.DoubleSide });
-const cottage = [0xf2ede2, 0xe9dcc4, 0xd9e4ea].map((w, i) => merge([[new THREE.BoxGeometry(9, 3.4, 5.6), M4(0, 1.5, 0), w], [roofG(6.4, 2.9, 9.6).rotateY(Math.PI / 2), M4(0, 3.1, 0), [0x55606c, 0x8d4a36, 0x4a5058][i]], ...[-3.9, 3.9].map(x => [new THREE.BoxGeometry(0.9, 1.7, 0.9), M4(x, 5.9, 0), 0xb0a698]), ...[-2.9, 2.9].flatMap(x => [1, -1].map(z => [new THREE.BoxGeometry(1.1, 1.2, 0.1), M4(x, 1.8, z * 2.82), 0xffd48a])), ...[1, -1].map(z => [new THREE.BoxGeometry(1.1, 2.2, 0.12), M4(0, 1, z * 2.82), [0xb0382c, 0x2f6a72, 0x2f5a8a][i]])]));
 export function* faroChunk(ci, grp, foamMat, trees) {
-  const S = new Set2(grp, ci * 5557 + 3), r = S.r, i0 = ci * 40, i1 = i0 + 40, S0 = ci * 160, zb = balziFra(S0 - 2, S0 + 162).filter(z => z.tipo !== 'aquilone'), tratti = (!GIRO && MUL.a > S0 && MUL.da < S0 + 160 ? [...zb, { a: MUL.da + 3, b: MUL.a + 1 }] : zb).reduce((L, z) => L.flatMap(([a, b]) => [[a, Math.min(b, Math.floor(z.a / 4))], [Math.max(a, Math.ceil(z.b / 4)), b]]).filter(([a, b]) => b > a), [[i0, i1]]); const vd = (forma()?.salti || []).find(q => q[1] === 'treno')?.[0]; if (zb.length || vd > S0 - 12 && vd < S0 + 172) for (const k of ['put', 'plant']) { const f = S[k].bind(S); S[k] = (x, s, u, ...o) => { if ((!zb.length || heightAt(s, u) > 0.7) && !(Math.abs(s - vd) < (u < -92 ? 24 : 9) && u < 60)) f(x, s, u, ...o); }; } // nothing grows in the bay of the whales
-  if (!GIRO && MUL.a + 8 > S0 && MUL.campo - 4 < S0 + 160) for (const k of ['put', 'plant']) { const f = S[k].bind(S); S[k] = (x, s, u, ...o) => { if (!nelCampo(s, u, 3) && !(inMulino(s, 7) && Math.abs(u) < 27)) f(x, s, u, ...o); }; } // the millet and its mill
-  for (const [i0, i1] of tratti) for (const sd of [1, -1]) { const m = sweep([[WALL + 0.05, -0.4], [WALL + 0.1, 0.72], [WALL + 0.62, 0.72], [WALL + 0.7, -0.6]], i0, i1, sd, wallStone); m.castShadow = m.receiveShadow = true; grp.add(m); } for (const [a, b] of tratti) foam(grp, a, b, 1, foamMat); yield;
-  for (let i = 0; i < 150 * QN; i++) { const sd = side(r); S.put([['tuft', tuftG, tuftMat, false]], S0 + r() * 160, sd * (17.2 + Math.pow(r(), 1.5) * (sd > 0 ? 8 : 50)), 0.8 + r() * 0.9); }
-  for (let i = 0; i < 26 * QN; i++) S.plant(['v_mirto', 'v_cesp', 'v_mirto'][(r() * 3) | 0], S0 + r() * 160, -(19 + r() * 80), 1.3 + r() * 1.5);
-  for (let i = 0; i < 34 * QN; i++) { const s = S0 + r() * 160, k = (r() * 2) | 0; S.put([['ss' + k, shoreStone[k]]], s, shoreU(s, 1) - 9 + r() * 14, 0.6 + Math.pow(r(), 2) * 3.2, 0.6 + r() * 2, -0.3); }
-  for (let i = 0; i < 8; i++) { const k = (r() * 2) | 0; S.put([['ss' + k, shoreStone[k]]], S0 + r() * 160, -(20 + r() * 70), 0.4 + r() * 1.2); }
-  yield; for (let i = 0; i < 26 * QN; i++) S.plant(['v_pino0', 'v_pino1', 'v_quercia0', 'v_quercia1', 'v_olivo0'][(r() * 5) | 0], S0 + r() * 160, -(30 + r() * 72), 1 + r() * 0.8); for (let i = 0; i < 50 * QN; i++) S.plant('v_fiori', S0 + r() * 160, -(17.5 + r() * 26), 0.8 + r() * 0.6);
-  if (ci % 2 === 0 || r() < 0.4) { const s = S0 + 40 + r() * 80, n = 1 + (r() * 3 | 0); for (let i = 0; i < n; i++) { pathAt(s + i * 15, TP); const k = (r() * 3) | 0; S.put([['cot' + k, cottage[k]]], s + i * 15, -(28 + r() * 9), 1.1, 1.1, -0.7, TP.h + Math.PI / 2 + (r() - 0.5) * 0.3); } }
+  const S = new Set2(grp, ci * 5557 + 3), r = S.r, i0 = ci * 40, i1 = i0 + 40, S0 = ci * 160, zb = balziFra(S0 - 2, S0 + 162).filter(z => z.tipo !== 'aquilone'), tratti = (!GIRO && MUL.a > S0 && MUL.da < S0 + 160 ? [...zb, { a: MUL.da + 3, b: MUL.a + 1 }] : zb).reduce((L, z) => L.flatMap(([a, b]) => [[a, Math.min(b, Math.floor(z.a / 4))], [Math.max(a, Math.ceil(z.b / 4)), b]]).filter(([a, b]) => b > a), [[i0, i1]]); const vd = (forma()?.salti || []).find(q => q[1] === 'treno')?.[0]; const libero = (s, u) => (!zb.length || heightAt(s, u) > 0.7) && !(Math.abs(s - vd) < (u < -92 ? 24 : 9) && u < 60) && (GIRO || !nelCampo(s, u, 3) && !(inMulino(s, 7) && Math.abs(u) < 27)); for (const k of ['put', 'plant']) { const f = S[k].bind(S); S[k] = (x, s, u, ...o) => libero(s, u) && f(x, s, u, ...o); } // nothing grows in the bay of the whales, under the viaduct, in the fields of millet and in their mill
+  murettoStrada(grp, tratti, r); for (const [a, b] of tratti) foam(grp, a, b, 1, foamMat); yield;
+  yield* brughiera(ci, grp, S, libero);
+  for (let i = 0; i < 34 * QN; i++) { const s = S0 + r() * 160, k = (r() * 3) | 0; S.put([['sc' + k, scogli[k], scoglioM]], s, shoreU(s, 1) - 9 + r() * 14, 0.6 + Math.pow(r(), 2) * 3.2, 0.6 + r() * 2, -0.3); }
+  for (let i = 0; i < 9; i++) { const k = (r() * 3) | 0, q = 0.5 + Math.pow(r(), 2.2) * 2.6; S.put([['sc' + k, scogli[k], scoglioM]], S0 + r() * 160, -(20 + r() * 84), q, q * (0.7 + 0.5 * r()), -0.25 * q); }
+  yield; for (let i = 0; i < 50 * QN; i++) S.plant('v_fiori', S0 + r() * 160, -(17.5 + r() * 26), 0.8 + r() * 0.6);
   if (ci % 5 === 2 && !padK(S0 + 80, 160)) { const s = S0 + 90, sh = shoreU(s, 1), p = worldAt(s, sh + 26), L = faro(); L.scale.setScalar(1.35); L.position.set(p.x, 3.6, p.z); pathAt(s, TP); L.rotation.y = TP.h + 0.6; grp.add(L); S.add('rockI', islets[0], M4(p.x, -3, p.z, 0, 1, 0, 26, 9.5, 24), greenRock); } // a lighthouse on its own rock in the sea
   yield; S.flush();
 }

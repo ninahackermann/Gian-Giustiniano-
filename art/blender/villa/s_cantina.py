@@ -1,12 +1,12 @@
 # The secret slide from the pantry, a trough of polished wood inside a stone tunnel, and the cellar at its foot: three vaulted aisles, great barrels (one is to be driven through), bottles, lanterns, cobwebs.
 from mobili import *
 from s_cucina import pane, formaggio, GHISA, COTTO
-MATT, PIE, ROV = (.54, .46, .42), (.57, .55, .53), (.60, .42, .25)
+MATT, PIE, ROV = (.54, .46, .42), (.57, .55, .53), (.50, .42, .33)
 CX0, CX1, CZ0, CZ1, CY, IMP, CIMA = 300, 488, 903, 1132, 8, 38, 60
 def botte(r=11, l=26, testa=True): # a barrel lying along z, its head towards +z
     n = 9; pr = [(r * (.80 + .20 * (1 - (2 * i / n - 1) ** 2)), l * (i / n - .5)) for i in range(n + 1)]; R = tornio(pr, 26, 'legno_c', ROV, 180).t(RX(PI / 2))
     for k in (-.47, -.36, -.17, .17, .36, .47): a = r * (.80 + .20 * (1 - (2 * k) ** 2)); R += tornio([(a + .10, l * k - .75), (a + .30, l * k - .6), (a + .30, l * k + .6), (a + .10, l * k + .75)], 26, 'metallo', (.16, .15, .15), 60).t(RX(PI / 2))
-    if testa: a = r * .80; q = tornio([(a, l * .5), (a * .955, l * .5), (a * .945, l * .5 - 1.3), (.02, l * .5 - 1.3)], 26, 'legno_c', (.68, .50, .32), 40); R += q.t(RX(PI / 2)) + cubo(a * 1.8, a * .30, .7, 'legno_c', (.54, .38, .23), 'XxYyZ', .12).t(T(0, -a * .15, l * .5 - 1.2)) + tornio([(.9, 0), (.7, 2.2), (.5, 2.3), (.02, 2.3)], 10, 'metallo', OTTONE).t(T(0, -a * .62, l * .5 - 1.3) @ RX(PI / 2)) + cubo(.5, 1.6, .5, 'metallo', OTTONE, 'XxYZz').t(T(0, -a * .62 + .3, l * .5 + .5))
+    if testa: a = r * .80; q = tornio([(a, l * .5), (a * .955, l * .5), (a * .945, l * .5 - 1.3), (.02, l * .5 - 1.3)], 26, 'legno_c', (.58, .50, .41), 40); R += q.t(RX(PI / 2)) + cubo(a * 1.8, a * .30, .7, 'legno_c', (.45, .37, .29), 'XxYyZ', .12).t(T(0, -a * .15, l * .5 - 1.2)) + tornio([(.9, 0), (.7, 2.2), (.5, 2.3), (.02, 2.3)], 10, 'metallo', OTTONE).t(T(0, -a * .62, l * .5 - 1.3) @ RX(PI / 2)) + cubo(.5, 1.6, .5, 'metallo', OTTONE, 'XxYZz').t(T(0, -a * .62 + .3, l * .5 + .5))
     return V_(R)
 def culla(r=11, l=22): return V_(Pz(q for z in (-l * .32, l * .32) for q in cubo(r * 1.7, r * .34, 2.2, 'legno', (.42, .30, .22), 'XxYZz', .2).t(T(0, 0, z)) + cubo(2.6, r * .62, 2.2, 'legno', (.42, .30, .22), 'XxYZz', .2).t(T(r * .72, 0, z)) + cubo(2.6, r * .62, 2.2, 'legno', (.42, .30, .22), 'XxYZz', .2).t(T(-r * .72, 0, z))))
 def fondo_bottiglia(c): return V_(tornio([(.95, -3), (.98, .3), (.90, .55), (.5, .5), (.02, .2)], 9, 'liscio', c, 50).t(RX(PI / 2)))
@@ -60,8 +60,8 @@ def cantina():
     for sd in (1, -1): R.add(V_(nastro(1782, 2036, [(sd * 10.6 + .35, .0), (sd * 10.6 + .35, .5), (sd * 10.6 - .35, .5), (sd * 10.6 - .35, .0)], 'metallo', (.24, .22, .21))))
     # ---- the barrel to drive through
     s = 1966; r = 16.6; l = 44; q = su(s, 0); M = T(q[0], CY + 10.6, q[2]) @ RY(via(s)[3]); n = 10; pr2 = [(r * (.86 + .14 * (1 - (2 * i / n - 1) ** 2)), l * (i / n - .5)) for i in range(n + 1)]
-    R.add(V_(tornio(pr2, 34, 'legno_c', ROV, 180).t(RX(PI / 2))), M); w = tornio([(a - 1.1, y) for a, y in pr2], 34, 'legno_c', (.62, .45, .28), 180); [setattr(p, 'f', p.f[:, ::-1]) for p in w]; R.add(V_(w.t(RX(PI / 2))), M)
-    for sd in (1, -1): a = pr2[0][0]; k = pelle([[(math.sin(t) * (a - 1.1 * j), math.cos(t) * (a - 1.1 * j), sd * l / 2) for t in np.linspace(0, 2 * PI, 35)] for j in (0, 1)], 'legno_c', (.70, .52, .34)); [setattr(p, 'f', p.f[:, ::-1]) for p in (k if sd > 0 else [])]; R.add(V_(k), M)
+    R.add(V_(tornio(pr2, 34, 'legno_c', ROV, 180).t(RX(PI / 2))), M); w = tornio([(a - 1.1, y) for a, y in pr2], 34, 'legno_c', (.53, .45, .36), 180); [setattr(p, 'f', p.f[:, ::-1]) for p in w]; R.add(V_(w.t(RX(PI / 2))), M)
+    for sd in (1, -1): a = pr2[0][0]; k = pelle([[(math.sin(t) * (a - 1.1 * j), math.cos(t) * (a - 1.1 * j), sd * l / 2) for t in np.linspace(0, 2 * PI, 35)] for j in (0, 1)], 'legno_c', (.60, .52, .43)); [setattr(p, 'f', p.f[:, ::-1]) for p in (k if sd > 0 else [])]; R.add(V_(k), M)
     for k in (-.485, -.40, -.26, -.09, .09, .26, .40, .485): a = r * (.86 + .14 * (1 - (2 * k) ** 2)); R.add(V_(tornio([(a + .05, l * k - 1.1), (a + .42, l * k - .9), (a + .42, l * k + .9), (a + .05, l * k + 1.1)], 34, 'metallo', (.22, .20, .19), 60).t(RX(PI / 2))), M)
     for sd in (1, -1): R.add(cubo(3.2, 9, 4, 'legno', (.42, .30, .22), 'XxYZz', .3).t(T(sd * 15.4, -10.6, 14)) + cubo(3.2, 9, 4, 'legno', (.42, .30, .22), 'XxYZz', .3).t(T(sd * 15.4, -10.6, -14)), M)
     # ---- barrels along the outer walls, small ones upright, crates, a table for the tasting

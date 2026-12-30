@@ -57,5 +57,6 @@ def passaggio():
     b = cubo(27, 30, 1.0, 'assi', (.62, .52, .43), 'XxYyZz').t(T(13.5, 0, 0)) + Pz(q for y in (4, 15, 26) for q in cubo(26, 2, 1, 'legno', le, 'XxYyz', .15).t(T(13.5, y - 1, -.9))) + V_(cerchio(1.4, .3, 14, 'metallo', OTTONE, 6).t(T(23, 14, -1.8)))
     b += piano((1.2, 1.4, .7), (24.6, 0, 0), (0, 24, 0), 'libri', (1, 1, 1))
     b += Pz(q for x in (.8, 26.2) for q in cubo(1.6, 30, 3.8, 'legno', le, 'XxZ', .2).t(T(x, 0, 2.3))) + Pz(q for y in (.2, 6.5, 12.5, 18.5) for q in cubo(24, 1.0, 3.2, 'legno', le, 'YyZ', .15).t(T(13.5, y, 2.0))) + cubo(27, 4.4, 4.2, 'legno', le, 'yZ', .3).t(T(13.5, 25.6, 2.4)) + cubo(28, 1.2, 5, 'legno', le, 'XxYyZ', .3).t(T(13.5, 29, 2.6)); R.nodo('libreria', V_(b).t(RY(PI) @ T(-27, 0, 0)), T(ap[0] + .5, 80, zw + 1.2))
+    R.luce('punto', (ap[0] + 12, 106, zw - 24), CALDO, 9000, 4) # (a lamp of the library, for the side with the books)
     R.box = [CX - RT, Y0, CZ - RT, CX + RT, YC, CZ + RT]; R.sa, R.sp = 2024, 12; R.sonde = [su(s, 0, 1.8) for s in range(2024, 2660, 12)]; R.pano = [(CX + 50, 62, CZ + 30)]; R.dati = dict(libreria=[ap[0] + .5, 80, zw + 1.2])
     R.viste = [(2046, 'tutto'), (2140, 'tutto'), (2250, 'tutto'), (2330, 'tutto'), (2430, 'tutto'), (2540, 'tutto'), (2612, 'tutto')]; R.k = .9; R.forza = 1.15; return R

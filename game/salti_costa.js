@@ -42,4 +42,4 @@ const fogliaM = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3
 aggiungi('foglie', 60, function* (grp, items, s0) { const t = {};
   for (const [d, u, gi] of [[0, 5.4, -0.05], [17, -5.2, 0.06]]) { const s = s0 + d, w = worldAt(s, u), m = new THREE.Mesh(fogliaG, fogliaM), o = { t0: -9, T: 0 }; m.userData.keep = true; m.position.set(w.x, roadY(s) + 0.02, w.z); m.rotation.order = 'YXZ'; m.rotation.y = pathAt(s, t).h + gi; m.castShadow = m.receiveShadow = true; grp.add(m);
     items.push({ kind: 'ramp', tipo: 'foglia', s, u, L: 12.4, H: HF, W: 6.6, salto: 1.12, prof: z => profF(z), sopra: () => { o.t0 = o.T; }, vola: T => { o.T = T; const e = T - o.t0; m.rotation.x = e < 0.06 ? 0.10 * e / 0.06 : e < 3 ? 0.10 * Math.exp(-e * 1.9) * Math.cos((e - 0.06) * 11) : 0.008 * Math.sin(T * 1.1 + s); } }); yield; } });
-primaDi(100, function* () { tartaLoad(); }); semeDi(100, () => M || []);
+primaDi(100, function* () { tartaLoad(); for (let i = 0; !M && i < 500; i++) yield; return M; }); semeDi(100, () => M || []);

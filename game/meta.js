@@ -52,16 +52,22 @@ const MT = [
   { id: 'magic', k: 'magic', txt: () => "Trova l'uovo magico", n: () => 1, only: 's30' },
   { id: 'nest', k: 'nested', txt: () => 'Atterra dentro il nido delle calopsite', n: () => 1, only: 's30', end: true },
   { id: 'overtake', k: 'overtake', txt: n => `Fai ${n} sorpassi`, n: (f, t) => Math.round(4 * Math.sqrt(f) * (1 + 0.3 * t)) },
+  // one that can be done only on that course (whoever plays the scene sends it: meta.ev('cinque'))
+  { id: 'scimmie', k: 'cinque', txt: n => `Batti il cinque a ${n} scimmie`, n: (f, t) => Math.min(6, 4 + t), only: 's100' },
+  { id: 'assolo', k: 'assolo', txt: n => n > 1 ? `Suona ${n} assoli perfetti` : 'Suona un assolo perfetto', n: (f, t) => Math.min(2, 1 + t), only: 'jazz' },
 ];
+const MIE = ['cinque', 'assolo'];
 const VOLI = ['s30', 's89'], fOf = key => ({ s30: 0.4, s89: 0.6 })[key] || 0.85;
 function newMission(key, tier, avoid) {
   const VOK = ['score', 'rocket', 'vortex', 'nest', 'coins', 'magic', 'pos', 'millet', 'hits'];
-  const pool = MT.filter(m => !avoid.includes(m.id) && (VOLI.includes(key) ? VOK.includes(m.id) && !(key === 's89' && m.id === 'vortex') : !m.only)); const m = pool[Math.floor(Math.random() * pool.length)];
+  const pool = MT.filter(m => !avoid.includes(m.id) && (VOLI.includes(key) ? VOK.includes(m.id) && !(key === 's89' && m.id === 'vortex') : !m.only || m.only === key)); const m = pool[Math.floor(Math.random() * pool.length)];
   return { id: m.id, t: tier, n: m.n(fOf(key), tier) };
 }
 function missionsFor(key) {
   let L = P.miss[key]; if (key === 's30' && L && L.some(m => !mDef(m.id))) L = null; // old saves: some challenges of the first flight are gone
-  if (!L || L.length !== 3) { L = []; const first = VOLI.includes(key) ? ['nest', 'coins', 'pos'] : ['millet', 'drift', 'pos']; for (const id of first) { const m = MT.find(x => x.id === id); L.push({ id, t: 0, n: m.n(fOf(key), 0) }); } P.miss[key] = L; save(); }
+  const sua = MT.find(m => m.only === key && MIE.includes(m.k)); // (who already had three of the usual ones gets the one of the course once, in the place of the first)
+  if (sua && L && L.length === 3 && !(P.mie ||= {})[key]) { P.mie[key] = 1; if (!L.some(m => m.id === sua.id)) { L[0] = { id: sua.id, t: 0, n: sua.n(fOf(key), 0) }; save(); } }
+  if (!L || L.length !== 3) { L = []; const first = VOLI.includes(key) ? ['nest', 'coins', 'pos'] : [sua ? sua.id : 'millet', 'drift', 'pos']; for (const id of first) { const m = MT.find(x => x.id === id); L.push({ id, t: 0, n: m.n(fOf(key), 0) }); } P.miss[key] = L; save(); }
   return L;
 }
 const mDef = id => MT.find(m => m.id === id);
@@ -271,7 +277,7 @@ export const trailOf = () => { const t = TRAILS.find(x => x.id === P.trail); ret
 export let run = null;
 export function startRun(ctx) {
   const key = routeKey(ctx.sec, ctx.track);
-  run = { ...ctx, key, vortex: 0, nested: 0, coin: 0, magic: 0, score: 0, combo: 0, comboT: 0, maxCombo: 0, millet: 0, drift: 0, ultra: 0, hits: 0, bumps: 0, tricks: 0, glides: 0, boxes: 0, frenzy: 0, gold: 0, overtake: 0, hurt: 0, rocket3: 0,
+  run = { ...ctx, key, vortex: 0, nested: 0, coin: 0, magic: 0, score: 0, combo: 0, comboT: 0, maxCombo: 0, millet: 0, drift: 0, ultra: 0, hits: 0, bumps: 0, tricks: 0, glides: 0, boxes: 0, frenzy: 0, gold: 0, overtake: 0, hurt: 0, rocket3: 0, ...Object.fromEntries(MIE.map(k => [k, 0])),
     mod: ctx.daily ? dailyInfo().mod.id : null, missions: missionsFor(key).map(m => ({ ...m, done: false })), log: {} };
   renderScore(true);
   return run;
@@ -282,11 +288,11 @@ export function ev(type, n = 1) {
   if (!run || run.over) return 0;
   if (type === 'hurt') { run.hurt++; if (run.combo >= 5) pop('Combo persa', '#ff8a7a'); run.combo = 0; run.comboT = 0; renderScore(); return 0; }
   const counters = { vortex: 'vortex', millet: 'millet', hit: 'hits', bump: 'bumps', trick: 'tricks', glide: 'glides', box: 'boxes', frenzy: 'frenzy', gold: 'gold', overtake: 'overtake', coin: 'coin', magic: 'magic' };
-  if (counters[type]) run[counters[type]] += n;
+  if (counters[type]) run[counters[type]] += n; else if (MIE.includes(type)) run[type] += n;
   if (type.startsWith('drift')) { run.drift++; if (type === 'drift3') run.ultra++; }
   if (type === 'rocket3') run.rocket3 = 1;
   let base = (PTS[type] || 0) * n; if (type === 'millet' && mod('spighe')) base *= 3;
-  if (!base) return 0;
+  if (!base) { if (MIE.includes(type)) liveMissions(); return 0; }
   run.combo++; run.comboT = comboWin(); run.maxCombo = Math.max(run.maxCombo, run.combo); if (run.combo % 5 === 0 && comboHook) comboHook(run.combo);
   const mult = comboMult(), pts = Math.round(base * mult);
   run.score += pts; run.log[type] = (run.log[type] || 0) + pts;

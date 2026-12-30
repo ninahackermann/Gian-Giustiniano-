@@ -224,8 +224,9 @@ export function heightAt(s, u) {
     const h0 = heightAt0(s, u), a = Math.abs(u), e = sstep(VA - 30, VA + 4, s) * sstep(VB + 30, VB - 4, s), w = sstep(VA - 60, VA - 10, s) * sstep(VB + 60, VB + 10, s), n = fbm(s * 0.02, u * 0.05);
     const top = VOID_TOP + 2 + 10 * n * sstep(60, 90, a), wall = lerp(4 + 6 * n, top, sstep(38, 58, a) + 0.08 * Math.sin(s * 0.05 + u));
     return lerp(lerp(h0, top, w * (1 - sstep(140, 210, a)) * sstep(14, 30, a)), wall, e * (1 - sstep(56, 60, a))); }
-  const ck = chasmK(s, 4); const h0 = heightAt0(s, u); if (!ck) return h0;
-  const z = balzoDi(s, 5); return lerp(h0, roadY(s) - (z ? GIU[z.tipo] : 26), ck * sstep(46, 30, Math.abs(u)));
+  const ck = chasmK(s, 4), h0 = heightAt0(s, u); if (!ck && !(THEME === 'isola' && balzoDi(s, 13))) return h0;
+  const z = balzoDi(s, 13); if (z && z.tipo === 'nuvole') { const a = sstep(11, 24, Math.abs(u)), q = 7 * a * vnoise(u * 0.06, z.a), q2 = 7 * a * vnoise(u * 0.06, z.b); return lerp(h0, -3.4, sstep(z.a - 5 + Math.min(0, q), z.a - 1 + Math.min(0, q), s) * sstep(z.b + 5 + Math.max(0, q2), z.b + 1 + Math.max(0, q2), s)); } // among the clouds there is only the sea, far below
+  return lerp(h0, roadY(s) - (z ? GIU[z.tipo] : 26), ck * sstep(46, 30, Math.abs(u)));
 }
 // Gran Tour: the ground is that of the landscape the stretch belongs to; where two of them meet, a bit of both
 function heightAt0(s, u) { if (!GIRO) return heightAt1(s, u); const { a, b, w } = tourMix(s), o = THEME; THEME = a; let h = heightAt1(s, u); if (w > 0) { THEME = b; h = Math.abs(u) < 15.6 ? h : lerp(a === 'citta' ? -0.5 : h, heightAt1(s, u), w); } THEME = o; return h; }

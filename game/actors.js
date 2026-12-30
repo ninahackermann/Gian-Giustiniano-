@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { scene, camera, C, rng, sstep, lerp, isMobile, GFX, THEME, GIRO } from './core.js';
 import { nidoPasta } from './pasta.js';
 import { nidoAntico } from './nido_antico.js';
+import { temaDi, nidoDi } from './nidi.js';
 import { canvasTex, Builder, mat4 } from './world.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { wearModel, hairTones, tintHair, SHOULDER } from './personaggi.js';
@@ -677,7 +678,7 @@ export function makeBot(kartCol, variety) {
   return g;
 }
 export function makeNest() {
-  const g = new THREE.Group(), casa = THEME === 'roma' && !GIRO ? nidoPasta() : THEME === 'vita' && !GIRO ? nidoAntico() : nido(); g.add(casa); // woven twigs, straw, feathers and flowers
+  const g = new THREE.Group(), casa = THEME === 'roma' && !GIRO ? nidoPasta() : THEME === 'vita' && !GIRO ? nidoAntico() : !GIRO && temaDi(THEME) ? nidoDi(THEME) : nido(); g.add(casa); // woven twigs, straw, feathers and flowers
   // eggs (each with two shell halves and a chick waiting inside)
   const eggs = [];
   for (let k = 0; k < 4; k++) {

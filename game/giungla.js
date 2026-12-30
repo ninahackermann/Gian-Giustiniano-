@@ -17,7 +17,7 @@ const cadutaM = new THREE.ShaderMaterial({ transparent: true, side: THREE.Double
   fragmentShader: luceF + 'uniform float uT; varying vec2 vU,vE; varying float vZ;\n' + NOISE + `void main(){ float x=vU.x, y=max(vU.y,0.), t=sqrt(y+.6)*.46, q=uT-t; x+=.5*sin(y*.11+vU.x*.6);
     float n1=vn(vec2(x*.23,q*1.1)), n2=vn(vec2(x*.95+7.,q*3.1)), n3=vn(vec2(x*3.4,q*6.5+3.)), n4=vn(vec2(x*9.,q*11.));
     float fo=smoothstep(0.,16.,y)*.55+.22, st=n1*.42+n2*.34+n3*.24, w=smoothstep(.92-fo,1.25-fo*.8,st+fo*.52); w=clamp(w+.35*smoothstep(.55,.95,n4)*smoothstep(3.,14.,y),0.,1.);
-    vec3 vetro=vec3(.10,.42,.40)*(.55+.7*n2), bianco=vec3(.90,.96,1.)*(.60+.46*n1*n1+.22*n3); vec3 L=uS*.86+uO*.42; vec3 c=mix(vetro,bianco,w)*L;
+    vec3 vetro=vec3(.10,.42,.40)*(.55+.7*n2), bianco=vec3(.84,.93,1.)*(.40+.50*n1+.24*n3); vec3 L=uS*.66+uO*.46; vec3 c=mix(vetro,bianco,w)*L;
     c+=vec3(.75,.95,.95)*smoothstep(1.6,.0,y)*.25; float k=min(vE.x,vE.y); float a=smoothstep(0.,2.6,k+(n2-.5)*2.4+(n3-.5)*1.4); a*=smoothstep(1.5,8.5,vZ);
     if(a<.02) discard; gl_FragColor=vec4(c,a);
 #include <colorspace_fragment>
@@ -54,7 +54,7 @@ function* cascata(grp, S) {
     return [x, y, z, ...c]; };
   const rg = tessi(nu, NM + NB, f, null, true), roccia = new THREE.Mesh(rg, pietra(19, 0.25)); roccia.castShadow = roccia.receiveShadow = true; roccia.name = 'rupe'; grp.add(roccia); yield;
   // the cave
-  { const n = 18, m = Math.round((E + 2.5 - (F - 0.5)) / 4), g = tessi(n, m, (i, j) => { const s = lerp(F - 0.5, E + 2.6, j / m), an = PI * i / n, q = 1 + (j && j < m ? 0.07 * vnoise(i * 0.9, s * 0.13) + 0.04 * vnoise(i * 2.1, s * 0.4) : 0.01), p = worldAt(s, Math.cos(an) * W0 * q, w), e = Math.min(j, m - j) / m * 2, l = lerp(0.62, 0.20, sstep(0, 0.55, e)) * (0.8 + 0.4 * vnoise(i * 0.7, s * 0.2)); return [p.x, roadY(s) - 1.2 + (Math.sin(an) * H0 + 1.0) * q, p.z, l, l * 0.99, l * 0.95]; }, null, false), k = new THREE.Mesh(g, pietra(11, 0.3)); k.receiveShadow = true; k.name = 'grotta'; grp.add(k); }
+  { const n = 18, m = Math.round((E + 2.5 - (F - 0.5)) / 4), g = tessi(n, m, (i, j) => { const s = lerp(F - 0.5, E + 2.6, j / m), an = PI * i / n, q = 1 + (j && j < m ? 0.07 * vnoise(i * 0.9, s * 0.13) + 0.04 * vnoise(i * 2.1, s * 0.4) : 0.01), p = worldAt(s, Math.cos(an) * W0 * q, w), e = Math.min(j, m - j) / m * 2, l = lerp(0.62, 0.20, sstep(0, 0.55, e)) * (0.8 + 0.4 * vnoise(i * 0.7, s * 0.2)); return [p.x, roadY(s) - 1.2 + (Math.sin(an) * H0 + 1.0) * q, p.z, l, l * 0.99, l * 0.95]; }, null, true), k = new THREE.Mesh(g, pietra(11, 0.3)); k.receiveShadow = true; k.name = 'grotta'; grp.add(k); }
   // boulders round the two mouths and at the foot of the cliff
   const bo = (s, u, sc, sy = sc, dy = -0.25) => { const p = worldAt(s, u), y = Math.max(-1.5, heightAt(s, u)); S.add('mas' + (sc * 7 | 0) % 3, masso[(sc * 7 | 0) % 3], M4(p.x, y + dy * sc, p.z, sc, S.r() * 6, 0, sc, sy, sc), pietra(5, 0.2)); }, r = S.r;
   for (const sd of [-1, 1]) for (let k = 0; k < 5; k++) { bo(F - 1 - k * 2.2 + r(), sd * (18.6 + r() * 2 + k * 0.7), 2.6 + r() * 1.6, 3.4 - k * 0.45); bo(E + 1 + k * 2 + r(), sd * (18.8 + r() * 2 + k), 2.2 + r() * 1.6, 3 - k * 0.4); }
@@ -127,4 +127,4 @@ export function giunglaTick(dt, T, st, attivo, acqua, { tocca, tuffo, suono }) {
   cocI.instanceMatrix.needsUpdate = true; aC.needsUpdate = true;
   if (!st.air && !st.fly && !st.glide) { worldAt(st.s, st.u, Vp); for (const c of COC) { if (c.k === 'riva' || c.giu > 0) continue; const dx = Vp.x - c.x, dz = Vp.z - c.z, l = dx * Math.sin(c.h) + dz * Math.cos(c.h), a = dx * Math.cos(c.h) - dz * Math.sin(c.h); if (l > -3.4 && l < 3.6 && Math.abs(a) < 1.9) { c.giu = 2.6; c.morde = 0.9; tocca(c); break; } } }
 }
-const VERDE = new THREE.Color(0x2c7a5c), FONDO = new THREE.Color(0x0e4636);
+const VERDE = new THREE.Color(0x1d5f42), FONDO = new THREE.Color(0x0a3526);

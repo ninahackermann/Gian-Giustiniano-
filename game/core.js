@@ -104,7 +104,7 @@ export const balziFra = (a, b) => RO || !TB ? [] : TB.balzi.filter(z => z.b > a 
 export const NIN = { giu: 1.55, dx: -38, sx: 25 }, ninLivello = z => roadY((z.a + z.b) / 2) - NIN.giu;
 export const ninE = (s, u, z) => Math.pow(Math.pow(Math.abs(s - (z.a + z.b) / 2) / ((z.b - z.a) / 2 + 1.5), 5) + Math.pow(Math.abs(u - (NIN.sx + NIN.dx) / 2) / ((NIN.sx - NIN.dx) / 2), 5), 0.2); // under 1: in the water
 function lagoNin(s, u, h, z) { const y = ninLivello(z), e = ninE(s, u, z), k = sstep(z.a - 2, z.a + 9, s) * sstep(z.b + 2, z.b - 9, s); if (u > NIN.sx - 3) h = Math.min(h, lerp(h, y - 0.5, k)); return lerp(h, y - 3.2, sstep(1.02, 0.93, e)); }
-const GIU = { blocchi: 15, nuvole: 34 }, SULMARE = { nuvole: 1, balene: 1, fune: 1 }, PIENI = { bolla: 1, aquilone: 1 }; // over the sea: no ravine, the land just ends
+const GIU = { blocchi: 15, nuvole: 34, ghiaccio: 30 }, SULMARE = { nuvole: 1, balene: 1, fune: 1 }, PIENI = { bolla: 1, aquilone: 1 }; // over the sea: no ravine, the land just ends
 // the great cliff of the coast (forme.js: dirupo): from its first metre to the second there is no road, the kart flies down over another country, pale
 // dunes blown by the wind and tongues of old lava between two seas (mongolfiere_costa.js). One height for all of it, in the coordinates of the world
 // the Desert course (sabbia.js): where its creatures are; the quicksand [from, to], its old boards [metre, sideways, length] and its whirls [metres from its start, sideways, radius]
@@ -323,8 +323,9 @@ function heightAt1(s, u) {
   if (THEME === 'jazz') { const a = Math.abs(u), vl = valleK(s), P = TB && TB.parata, k = P ? sstep(P[0] - 75, P[0] - 45, s) * sstep(P[1] + 65, P[1] + 35, s) : 0; if (a < 15.6) return ry - 0.1 - vl * (CHITARRA.alta - 0.25); const y = lerp(lerp(ry + 0.05, 2, sstep(62, 170, a)), Math.max(1, ry - 19), k * sstep(16, 25, a)) - vl * ((CHITARRA.alta - 0.25) * sstep(190, 104, a) - 2.4 * vnoise(s * 0.03, u * 0.03) * sstep(46, 74, a)), q = u > 0 ? sstep(BALLO.s - 80, BALLO.s - 38, s) * sstep(BALLO.s + 72, BALLO.s + 34, s) * sstep(17, 23, a) : 0; return q ? lerp(y, Math.max(1, ry - 39 + 5 * vnoise(s * 0.05, a * 0.06)), q) : y; } // streets that climb with the road; under the bridge of the parade the ground falls away
   if (THEME === 'citta') return Math.abs(u) < 15.6 || (u > 0 && u < 48 && padK(s)) ? ry - 0.1 : 0;
   if (THEME === 'neve') { const a = Math.abs(u); if (a < 15.6) return ry - 0.1; const pk = u > 0 ? padD(s) : 0, far = u > 0 ? sstep(112, 96, a) : sstep(140, 122, a), bank = ry - 0.05 + 0.75 * sstep(15.6, 18.5, a) + n * 0.7 * sstep(17, 26, a), hill = (1 - pk) * far * sstep(26, 84, a) * (11 + 17 * vnoise(s * 0.008 + (u > 0 ? 7 : 60), a * 0.014) + 4 * n); // soft snow banks, then hills
-    if (!MB) return lerp(bank, 2, sstep(80, 112, a)) + hill;
-    worldAt(s, u, wM); const b = monteY(wM.x, wM.z); return lerp(bank, b, sstep(pk ? 74 : 22, pk ? 112 : 96, a)) + hill * sstep(-15, 1, b - ry) - 11 * (1 - far); } // downhill the view opens onto the valley and the road below
+    const conca = concaK(s), su = conca * 7.0 * sstep(30, 17.5, a) + (GIRO ? 0 : tra(s, GROTTA.a + 4, GROTTA.b - 4, 10)) * (19 + 3 * n) * sstep(18.5, 25, a) * sstep(78, 46, a), lg = GIRO ? 0 : sstep(1.07, 0.96, lagoE(s, u)), giu = y => lg ? lerp(y, ry - 0.55, lg) : y;
+    if (!MB) return giu(lerp(bank, 2, sstep(80, 112, a)) + hill + su);
+    worldAt(s, u, wM); const b = monteY(wM.x, wM.z); return giu(lerp(bank, b, sstep(pk ? 74 : 22, pk ? 112 : 96, a)) + hill * sstep(-15, 1, b - ry) - 11 * (1 - far) + su); } // downhill the view opens onto the valley and the road below
   if (THEME === 'vulcano') return !GIRO && s > GOLA && TB && TB.porta ? golaY(s, u, ry, n) : vulcanoY(s, u, ry, n);
   if (THEME === 'costa') return costaY(s, u, ry, n);
   if (THEME === 'isola') { const k = giunglaK(s), tk = termeK(s); if (tk) return lerp(beachY(s, u, ry, n), termeY(s, u, ry, beachY(s, u, ry, n)), tk); return k <= 0 ? beachY(s, u, ry, n) : k >= 1 ? giuY(s, u, ry, n) : lerp(beachY(s, u, ry, n), giuY(s, u, ry, n), k); }
@@ -358,7 +359,14 @@ function heightAt0Land(s, a, ry, n) {
 // the half-pipe of the city (acquario.js): from a to b the edges of the road curl up; between da and al it runs through a glass tank full of water, a hundred metres tall.
 // piano: how far from the middle it is level; R: how round the walls are; max: how high up a kart can go
 export const TUBO = { a: 3320, b: 3692, da: 3404, al: 3652, piano: 5.2, R: 9.6, max: 13.3, largo: 62 };
-export const concaK = s => THEME === 'citta' && !GIRO && s > TUBO.a && s < TUBO.b ? sstep(TUBO.a, TUBO.a + 48, s) * sstep(TUBO.b, TUBO.b - 38, s) : 0;
+// the Snow course (ghiaccio.js): the frozen lake, the run of ice (a half-pipe like the glass one of the City), the cave in the glacier, the ski jump
+export const GELATO = { a: 354, b: 486, s: 420, L: 74, U: 58 }, BOB = { a: 2984, b: 3492 }, GROTTA = { a: 3796, b: 3916 }, SCI = { L: 26, H: 3.5 };
+export const concaK = s => GIRO ? 0 : THEME === 'citta' ? s > TUBO.a && s < TUBO.b ? sstep(TUBO.a, TUBO.a + 48, s) * sstep(TUBO.b, TUBO.b - 38, s) : 0 : THEME === 'neve' && s > BOB.a && s < BOB.b ? sstep(BOB.a, BOB.a + 46, s) * sstep(BOB.b, BOB.b - 46, s) : 0;
+export const lagoE = (s, u) => { const x = (s - GELATO.s) / GELATO.L, y = u / GELATO.U; return Math.pow(x * x * x * x + y * y * y * y, 0.25) * (1 + 0.05 * Math.sin(u * 0.11 + 1) + 0.04 * Math.sin(s * 0.13 + u * 0.05)); }; // under 1: on the ice
+export const geloK = s => THEME !== 'neve' || GIRO ? 0 : Math.max(tra(s, GELATO.a, GELATO.b, 6), 0.85 * sstep(BOB.a, BOB.a + 30, s) * sstep(BOB.b, BOB.b - 30, s), 0.75 * tra(s, GROTTA.a, GROTTA.b, 8)); // how slippery the road is
+export const MAMMUT = [3964, 20]; // frozen straight ahead of the mouth of the cave
+export const pienoNeve = (s, u) => { if (THEME !== 'neve' || GIRO) return false; const a = Math.abs(u); return lagoE(s, u) < 1.08 || s > BOB.a - 8 && s < BOB.b + 8 && a < 25 || s > GROTTA.a - 16 && s < GROTTA.b + 12 && a < 27 || s > 2150 && s < 2240 && a < 24 || s > 2528 && s < 2560 && a < 26 || s > 160 && s < 226 && u > 0 && u < 34 || Math.hypot(s - MAMMUT[0], u - MAMMUT[1]) < 17 || s > 1965 && s < 2125 && a < 34 || a < 60 && BAITE.some(([q, v]) => Math.abs(q - s) < 11 && Math.abs(v - u) < 11); };
+export const BAITE = [[26, 26], [58, -27], [92, 28], [122, -29], [212, 45], [231, 38], [224, 68], [243, 58], [204, 66], [238, 84], [180, 48], [268, -30], [306, 30], [560, -30], [640, 31], [1160, 32], [1236, -31], [1330, 31], [2052, 44], [2700, 30], [2770, -31], [3560, -31], [3640, 32], [4040, -32], [4130, 31], [4190, -30], [4270, -33]];
 export const concaY = (s, u) => { const k = concaK(s); if (!k) return 0; const x = Math.min(9.3, Math.max(0, Math.abs(u) - TUBO.piano)); return k * (TUBO.R - Math.sqrt(TUBO.R * TUBO.R - x * x)); };
 export const nellaVasca = (s, m = 0) => THEME === 'citta' && !GIRO && s > TUBO.da - m && s < TUBO.al + m;
 export function groundAt(s, u) { if (concaK(s) > 0 && Math.abs(u) < 14.6) return roadY(s) + 0.02 + concaY(s, u); if (sulPonte(s)) return roadY(s) + 0.03 + (s > BURR[0] && s < BURR[1] ? dorso(s, Math.min(9.4, Math.abs(u))) : 0); return Math.abs(u) < ROAD_HW && !chasmK(s) ? roadY(s) + 0.02 + stairExtra(s) : heightAt(s, u); }

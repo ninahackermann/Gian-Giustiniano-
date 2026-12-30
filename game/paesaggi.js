@@ -2,6 +2,7 @@
 // All drawn in code. The great shape ahead (volcano, massif, lighthouse, green peak) rides with the camera and always stands
 // in the direction of the finish, so every bend plays with it.
 import * as THREE from 'three';
+import { pienoNeve } from './core.js';
 import { termeK, giunglaK, balzoDi, balziFra, forma, crinale, largoCono, GIRO_CONO, golaK, rng, clamp, lerp, sstep, fbm, vnoise, worldAt, pathAt, roadY, heightAt, padK, lavaY, lavaK, shoreU, wadeK, squashU, PX, PZ, PH, DS, isMobile, GFX, THEME, GIRO, quota, quotaDi, rumoreU } from './core.js';
 import { V3, C, NOISE, tex, WALL, timeU, sweep, inst, points, merge, M4, stone, guard, plainMat, haloMat, snowStone, ashStone, basalt, deadTree, cacti, metalMat, farFrom, TP } from './strade.js';
 
@@ -125,10 +126,11 @@ export function* vulcanoChunk(ci, grp, foamMat) {
 const poleTex = merge([[new THREE.CylinderGeometry(0.07, 0.07, 2.6, 7), M4(0, 1.3, 0), 0xc7402a], [new THREE.CylinderGeometry(0.074, 0.074, 0.3, 7), M4(0, 2.1, 0), 0xf6f2ea], [new THREE.CylinderGeometry(0.074, 0.074, 0.16, 7), M4(0, 1.6, 0), 0xffc64a]]);
 const hut = merge([[new THREE.BoxGeometry(7, 3.2, 5.4), M4(0, 1.6, 0), 0x6a4128], ...[0.7, 1.4, 2.1, 2.8].map(y => [new THREE.BoxGeometry(7.08, 0.05, 5.48), M4(0, y, 0), 0x40281a]), [roofG(7.4, 3.2, 8.2).rotateY(Math.PI / 2), M4(0, 3.1, 0), 0xf0f5ff], [roofG(7.6, 3.2, 8).rotateY(Math.PI / 2), M4(0, 2.9, 0), 0x4a3024], [new THREE.BoxGeometry(0.9, 2.2, 0.9), M4(1.9, 5.4, 0.9), 0x5d5a60], [new THREE.BoxGeometry(1, 0.2, 1), M4(1.9, 6.55, 0.9), 0xf0f5ff], ...[-2, 0, 2].flatMap(x => [1, -1].map(z => [new THREE.BoxGeometry(1.1, 1.1, 0.1), M4(x, 1.8, z * 2.75), 0xffc46a]))]);
 export function* neveChunk(ci, grp) {
-  const S = new Set2(grp, ci * 4177 + 31), r = S.r, S0 = ci * 160; for (let s = S0; s < S0 + 160; s += 20) for (const sd of [1, -1]) { const p = worldAt(s, sd * 15.3); S.add('pole', poleTex, M4(p.x, roadY(s) - 0.2, p.z)); } yield;
-  for (let i = 0; i < 78 * QN; i++) { const k = (r() * 3) | 0, sc = 0.85 + r() * 1.0; S.put([['fir' + k, firs[k], firMat], ['tr', trunkG]], S0 + r() * 160, side(r) * (20 + Math.pow(r(), 0.9) * 84), sc, sc * (0.95 + r() * 0.35), -0.2); }
-  for (let i = 0; i < 14 * QN; i++) { const k = (r() * 2) | 0; S.put([['st' + k, snowStone[k]]], S0 + r() * 160, side(r) * (18.5 + r() * 60), 0.4 + Math.pow(r(), 3) * 3); }
-  if (r() < 0.4) { const s = S0 + 80, u = side(r) * 27; pathAt(s, TP); S.put([['hut', hut]], s, u, 1.1, 1.1, -0.4, TP.h + Math.PI / 2); }
+  const S = new Set2(grp, ci * 4177 + 31), r = S.r, S0 = ci * 160, sgombro = (s, u) => GIRO || !pienoNeve(s, u) && !(balzoDi(s, 5) && Math.abs(u) < 48), metti = (parti, s, u, ...a) => { if (sgombro(s, u)) S.put(parti, s, u, ...a); }; for (let s = S0; s < S0 + 160; s += 20) for (const sd of [1, -1]) { if (!sgombro(s, sd * 15.3)) continue; const p = worldAt(s, sd * 15.3); S.add('pole', poleTex, M4(p.x, roadY(s) - 0.2, p.z)); } yield;
+  for (let i = 0; i < 78 * QN; i++) { const k = (r() * 3) | 0, sc = 0.85 + r() * 1.0; metti([['fir' + k, firs[k], firMat], ['tr', trunkG]], S0 + r() * 160, side(r) * (20 + Math.pow(r(), 0.9) * 84), sc, sc * (0.95 + r() * 0.35), -0.2); }
+  if (ci === 1 && !GIRO) for (let i = 0; i < 46 * QN; i++) { const k = (r() * 3) | 0, sc = 0.9 + r() * 0.8; metti([['fir' + k, firs[k], firMat], ['tr', trunkG]], 176 + r() * 120, 40 + r() * 62, sc, sc * (1 + r() * 0.3), -0.2); } // the wood above the village
+  for (let i = 0; i < 14 * QN; i++) { const k = (r() * 2) | 0; metti([['st' + k, snowStone[k]]], S0 + r() * 160, side(r) * (18.5 + r() * 60), 0.4 + Math.pow(r(), 3) * 3); }
+  if (r() < 0.4 && GIRO) { const s = S0 + 80, u = side(r) * 27; pathAt(s, TP); S.put([['hut', hut]], s, u, 1.1, 1.1, -0.4, TP.h + Math.PI / 2); }
   yield; for (let i = 0; i < 2; i++) { const s = S0 + r() * 160, u = side(r) * (230 + r() * 440), R = 130 + r() * 130, p = worldAt(s, u); if (farFrom(p, s, R * 0.95 + 25)) S.add('mon' + i, mounts[(r() * 3) | 0], M4(p.x, -4, p.z, 0, r() * 6.28, 0, R, 100 + r() * 120, R), snowRock, false); }
   S.flush();
 }

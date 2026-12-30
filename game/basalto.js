@@ -65,6 +65,6 @@ export function* vulcanoTutto(ci, grp, spuma) { yield* vulcanoChunk(ci, grp, spu
   const a = Math.max(CROSTA[0], ci * 160), b = Math.min(CROSTA[1], ci * 160 + 160); if (a < b) { const m = viva(new THREE.Mesh(tappeto(a, b, [-14.85, -10, -5, 0, 5, 10, 14.85], 0.04), crostaM), grp); m.receiveShadow = true; yield; } }
 
 // what changes while the race goes on. suoni: canna(i) a pipe plays, crepa() the crust cracks under the wheels
-let canna = -1, tC = 0; export function basaltoTick(dt, st, attivo, corre, suoni) { if (!attivo) return; const s = st.s; uS.value = s; uA.value = lerp(uA.value, sstep(-135, -55, s - S0), 1 - Math.exp(-dt * 3)); if (S0 < 0) uA.value = 0;
+let canna = -1, tC = 0; export function basaltoTick(dt, st, attivo, corre, suoni) { if (!attivo) return; const s = st.s; uS.value = s; uA.value = lerp(uA.value, sstep(-135, -55, s - S0), 1 - Math.exp(-dt * 3)); if (S0 < 0) uA.value = 0; if (GIRO) return;
   const i = Math.floor((s - ORGANO[0] - 4) / 28); if (s < ORGANO[0] || s > ORGANO[1]) canna = -1; else if (i !== canna && i >= 0 && i < 8) { canna = i; if (corre) suoni.canna(i); }
   if (corre && s > CROSTA[0] + 3 && s < CROSTA[1] - 3 && !st.air) { tC -= dt * Math.max(8, st.v || 0) / 9; if (tC <= 0) { tC = 0.7 + Math.random() * 0.8; suoni.crepa(); } } }

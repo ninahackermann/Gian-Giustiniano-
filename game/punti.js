@@ -8,6 +8,7 @@ const NOMI = { drift1: 'Mini-turbo', drift2: 'Super turbo', drift3: 'Ultra turbo
 Object.assign(NOMI, { fango: 'Bolla di fango!', cellula: 'Nella cellula!', titanoboa: 'Sul Titanoboa!' }); // Origini (each course on a line of its own)
 Object.assign(NOMI, { parete: 'Su per il vetro!', mezzotubo: 'Re del mezzo tubo!', doccia: 'Che doccia!' }); // Città: the aquarium
 Object.assign(NOMI, { piega: 'Piega di carta!', sigillo: 'Sigillo d’oro!', claudy: 'Tutto CLAUDY!', cadente: 'Stella cadente!' }); // Claudy
+Object.assign(NOMI, { lingua: 'Acchiappato!', fionda: 'Fionda del camaleonte!' }); // Costa: the chameleon
 Object.assign(NOMI, { gobba: 'Sulla gobba!', mostrino: 'Mostriciattolo!', pupazzo: 'Via la testa!', starnuto: 'Etciù!', mano: 'Lancio gigante!' }); // Deserto
 const FINESTRA = 3.5, num = n => Math.round(n).toLocaleString('it-IT');
 const css = document.createElement('style'); css.textContent = `

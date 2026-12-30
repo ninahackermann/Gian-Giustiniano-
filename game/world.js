@@ -7,7 +7,8 @@ import { costaChunk } from './orto.js'; import { strisceVolo } from './mongolfie
 import { termeChunk } from './geyser.js';
 import { sabbieK, sabbiaSu } from './core.js';
 import { concaK } from './core.js';
-import { ospiti, neveChunk, vulcanoChunk, faroChunk, isolaChunk, ahead, aheadFor, aheadLight } from './paesaggi.js';
+import { vulcanoTutto } from './basalto.js';
+import { ospiti, neveChunk, faroChunk, isolaChunk, ahead, aheadFor, aheadLight } from './paesaggi.js';
 import { grana } from './vero.js';
 import { libroChunk } from './libro_fogli.js'; import { paginaM } from './carta.js';
 import { romaChunk, romaPark, romaNight } from './roma.js';
@@ -443,7 +444,7 @@ export function* buildChunkSteps(ci, extras) {
   yield;
   if (THEME === 'roma') { yield* romaChunk(ci, grp, extras); }
   else if (strada) { const cityT = new Isola(), S = new Builder(), L = new Builder(), put = (tpl, s, u, sc) => { const p = worldAt(s, u), m = mat4(p.x, heightAt(s, u) - 0.06, p.z, r() * 6.28, sc); S.append(tpl.S, m); L.append(tpl.L, m); };
-    if (THEME === 'citta') yield* cittaChunk(ci, grp, (s, u, sc) => cityT.add(pick(['v_quercia0', 'v_quercia1', 'v_quercia2']), worldAt(s, u).x, heightAt(s, u) - 0.06, worldAt(s, u).z, r() * 6.28, sc)); else yield* ({ deserto: desertoChunk, neve: neveChunk, vulcano: vulcanoChunk, faro: faroChunk, isola: isolaChunk, costa: costaChunk, jazz: jazzChunk, vita: vitaChunk, libro: libroChunk })[THEME](ci, grp, THEME === 'deserto' ? (s, u, sc) => put(pick(T.dry), s, u, sc) : foamMat, (s, u, sc) => put(pick(T.tree), s, u, sc));
+    if (THEME === 'citta') yield* cittaChunk(ci, grp, (s, u, sc) => cityT.add(pick(['v_quercia0', 'v_quercia1', 'v_quercia2']), worldAt(s, u).x, heightAt(s, u) - 0.06, worldAt(s, u).z, r() * 6.28, sc)); else yield* ({ deserto: desertoChunk, neve: neveChunk, vulcano: vulcanoTutto, faro: faroChunk, isola: isolaChunk, costa: costaChunk, jazz: jazzChunk, vita: vitaChunk, libro: libroChunk })[THEME](ci, grp, THEME === 'deserto' ? (s, u, sc) => put(pick(T.dry), s, u, sc) : foamMat, (s, u, sc) => put(pick(T.tree), s, u, sc));
     for (const [B, m] of [[S, solidMat], [L, leafMat]]) if (B.p.length) { const q = new THREE.Mesh(B.build(), m); q.castShadow = q.receiveShadow = THEME !== 'citta'; grp.add(q); } cityT.flush(grp); yield; if (mix) { const m = tourMix(S00(ci) + 80); ospiti(ci, grp, THEME === m.a ? m.b : m.a); yield; } }
   else {
   // foam line

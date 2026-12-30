@@ -10,6 +10,7 @@ Object.assign(NOMI, { parete: 'Su per il vetro!', mezzotubo: 'Re del mezzo tubo!
 Object.assign(NOMI, { piega: 'Piega di carta!', sigillo: 'Sigillo d’oro!', claudy: 'Tutto CLAUDY!', cadente: 'Stella cadente!' }); // Claudy
 Object.assign(NOMI, { lingua: 'Acchiappato!', fionda: 'Fionda del camaleonte!' }); // Costa: the chameleon
 Object.assign(NOMI, { gobba: 'Sulla gobba!', mostrino: 'Mostriciattolo!', pupazzo: 'Via la testa!', starnuto: 'Etciù!', mano: 'Lancio gigante!' }); // Deserto
+Object.assign(NOMI, { basalto: 'Onda di basalto!', organo: 'Organo di basalto' }); // Vulcano
 const FINESTRA = 3.5, num = n => Math.round(n).toLocaleString('it-IT');
 const css = document.createElement('style'); css.textContent = `
 #punti{display:none;position:absolute;left:14px;top:calc(96px + env(safe-area-inset-top));font:italic 900 22px/1 Nunito,sans-serif;color:#fff;pointer-events:none;-webkit-text-stroke:3.5px rgba(48,24,66,.82);paint-order:stroke fill;font-variant-numeric:tabular-nums}

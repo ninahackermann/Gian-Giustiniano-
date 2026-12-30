@@ -10,7 +10,9 @@ import { isolaLoad, isolaReady, isolaGoal } from './isola.js';
 import { acquaTick } from './acqua.js';
 import { riflessiTick, setTourS, depthTick, chunks, CH, buildChunk, buildChunkSteps, boats, foamMat, water, floor, sky, clouds, sun, hemi, sunDir, waterU, swayU, applyTime, applyTimeK, setNotte, setCuore, TIMES, farHills, applyTheme, floorY } from './world.js';
 import { createMusic } from './music.js'; import { createStrumenti, gradino } from './strumenti.js';
-import { trampolino, inVolo, salti, LUNGHI } from './salto.js';
+import { trampolino, inVolo, LUNGHI } from './salto.js';
+import { salti } from './salti_pista.js';
+import './salti_costa.js';
 import { planataLoad, planataPronta, planataEntra, planataEsce, planataOn, planataTick, correntiVia, quota } from './planata.js'; import { valle, posaValle, deltaplano } from './volo.js'; import { aereiLoad, aereiPronti, arcipelago, aereiEntra, aereiEsce, aereiTick, posaIsole, aeroplano, urto, corsia } from './aerei.js';
 import { romaLayout, romaLoad, romaReady, romaIntorno } from './roma.js';
 import * as meta from './meta.js';
@@ -240,6 +242,10 @@ let anelli = 0; function prendiAnello(it) {
   const f0 = [660, 830, 1050][Math.min(2, anelli - 1)]; beep(f0, f0 * 1.5, 0.22, 0.07, 'triangle'); setTimeout(() => beep(f0 * 1.5, f0 * 2, 0.2, 0.05, 'sine'), 90); if (anelli === 3) { flash('Volo perfetto!', '#ffe14d'); for (let k = 0; k < 3; k++) setTimeout(() => collectMillet(carW.clone().add(new THREE.Vector3(0, 1, 0))), 120 * k); } else collectMillet(it.m.position);
   for (let k = 0; k < 26; k++) { const a = k / 26 * 6.28; emit(it.m.position.clone().addScaledVector(left, Math.cos(a) * 3.4).add(new THREE.Vector3(0, Math.sin(a) * 3.4, 0)), new THREE.Vector3(0, 0, 0).addScaledVector(fwd, 14).addScaledVector(left, Math.cos(a) * 3).add(new THREE.Vector3(0, Math.sin(a) * 3, 0)), k & 1 ? 0xffe28a : 0x9df2ff, 0.7, 0.6, true, 2, true); }
 }
+// what each kind of jump sounds like, and its points
+const LANCI = {
+  tartaruga: () => { beep(210, 130, 0.13, 0.13, 'sine'); beep(620, 380, 0.05, 0.05, 'triangle'); beep(95, 60, 0.20, 0.12, 'sine'); setTimeout(() => beep(330, 520, 0.22, 0.05, 'triangle'), 90); buzz(18); segna('tartaruga', 100); },
+  foglia: () => { [0, 70, 150].forEach((d, i) => setTimeout(() => beep(170 + i * 40, 420 - i * 60, 0.12, 0.09 - i * 0.02, 'triangle'), d)); soffio(0.08, 0.4, 2400, 500); buzz(15); segna('foglia', 100); } };
 function launch(it) {
   if (st.drift && it && it.glide) sospendi(); // a turbo jump keeps the drift going (same side, same charge); under the hang glider it waits, and goes on at the landing
   st.gs = st.s; st.air = true; st.flare = 0; st.tricked = false; st.hopY = st.rampY; st.rampY = 0;
@@ -247,7 +253,7 @@ function launch(it) {
   if (it.glide) { st.glide = true; st.glideUp = false; st.hopV = 13; tp.y0 = tp.y; st.v = Math.max(st.v, 36); beep(300, 700, 0.6, 0.06, 'triangle'); setTimeout(() => beep(700, 1100, 0.4, 0.05, 'sine'), 300); cheerT = 2; flash('Planata!', '#5fe1ff'); return; }
   st.hopV = (7 + Math.max(st.v, 20) * 0.12) * (it.salto || 1);
   if (it.clear) { st.hopV = Math.max(st.hopV, 10 * (it.clear - st.s) / Math.max(st.v, 20)); st.v = Math.max(st.v, 34); }
-  beep(400, 900, 0.25, 0.06, 'triangle'); cheerT = 1.2; { const n = +localStorage.getItem('pulli_acro') || 0; if (n < 3) { localStorage.setItem('pulli_acro', n + 1); flash('Tocca per l\'acrobazia!', '#7cf0ff'); } }
+  if (LANCI[it.tipo]) LANCI[it.tipo](it); else beep(400, 900, 0.25, 0.06, 'triangle'); cheerT = 1.2; { const n = +localStorage.getItem('pulli_acro') || 0; if (n < 3) { localStorage.setItem('pulli_acro', n + 1); flash('Tocca per l\'acrobazia!', '#7cf0ff'); } }
 }
 function doTrick() {
   if (!st.air || st.tricked || st.glide || phase !== 'race') return;
@@ -1620,15 +1626,16 @@ function frame(now) {
     if (it.taken) continue;
     if (Math.abs(it.s - st.s) > 90) continue;
     if (it.kind === 'ramp') {
-      const d = st.s - it.s, H = z => it.prof ? it.prof(z, T) : it.H * z / it.L, su = d >= 0 && d < it.L;
+      const d = st.s - it.s, H = (z, x = st.u - it.u) => it.prof ? it.prof(z, T, x) : it.H * z / it.L, su = d >= 0 && d < it.L; // x: how far from its middle (a shell is lower at the sides)
       const inW = Math.abs(st.u - it.u) < it.W / 2 + 0.9;
-      for (const b of bots) if (b.on) { const e = b.s - it.s; if (e >= 0 && e < it.L && Math.abs(b.u - it.u) < it.W / 2 + 0.3) { b.ry = Math.max(b.ry || 0, H(e)); b.rv = 6.5 * (it.salto || 1); } }
+      for (const b of bots) if (b.on) { const e = b.s - it.s; if (e >= 0 && e < it.L && Math.abs(b.u - it.u) < it.W / 2 + 0.3) { b.ry = Math.max(b.ry || 0, H(e, b.u - it.u)); b.rv = 6.5 * (it.salto || 1); it.sopra?.(); } }
       if (su && inW) { const h = H(d);
         // coming down onto the ramp from a hop or a jump: land ON its surface, never inside it
         if (st.air && !st.fly && st.hopY <= h + 0.05 && st.hopY > h - 0.8 && st.hopV <= 0) { st.air = false; st.glide = false; st.crest = false; st.hopY = 0; st.hopV = 0; st.rampY = h; if (st.dSave) riprendi(); }
         if (!st.air && h > st.rampY + 0.75 && d > 1.5) { const e = Math.sign(st.u - it.u) || 1; st.u = it.u + e * (it.W / 2 + 0.95); st.uv = e * Math.max(1.5, Math.abs(st.uv) * 0.4); continue; } // against the side of a bridge: along it, not up the wall
-        if (!st.air) { st.rampY = h; st.rampA = it.prof ? Math.atan(H(Math.min(it.L, d + 0.6)) - H(Math.max(0, d - 0.6))) / 1.2 : Math.atan2(it.H, it.L); onRamp = true; } }
+        if (!st.air) { st.rampY = h; st.rampA = it.prof ? Math.atan(H(Math.min(it.L, d + 0.6)) - H(Math.max(0, d - 0.6))) / 1.2 : Math.atan2(it.H, it.L); onRamp = true; it.sopra?.(); } }
       else if (d >= it.L && d < it.L + 12 && !it.used && !st.air && inW && st.rampY > 0.4 * it.H) { it.used = true; launch(it); }
+      else if (it.muro && inW && !st.air && d >= it.L && d < it.L + it.muro) { const e = Math.sign(st.u - it.u) || 1; st.u = it.u + e * (it.W / 2 + 0.95); st.uv = e * Math.max(1.5, Math.abs(st.uv) * 0.4); } // the part of it past the ramp
       continue;
     }
     // the flight: rings to thread one after the other, and warm air that carries the glider up

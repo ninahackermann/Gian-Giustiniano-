@@ -1,6 +1,6 @@
 # The library: a gallery of books thirty steps long and three storeys high. The road runs between the reading tables, climbs onto a ramp that is itself a bookcase, crosses at the height of the balconies and goes on up to the attic.
 from mobili import *
-X0, X1, Z0, Z1, Y, TOP, GY = 300, 404, 178, 738, 80, 258, 126; LE, LC, VE_ = (.56, .40, .30), (.80, .62, .44), (.16, .30, .22)
+X0, X1, Z0, Z1, Y, TOP, GY = 300, 404, 178, 738, 80, 258, 126; LE, LC, VE_ = (.54, .42, .34), (.80, .62, .44), (.19, .28, .22)
 def scaffali(R, a, b, y0, y1, buchi=(), passo=26.0, base=True): # shelves full of books on a wall, from y0 to y1; the rows are 6 metres high and start at multiples of 6
     a_, b_ = np.array(a, float), np.array(b, float); L = np.linalg.norm(b_ - a_); n = max(1, round(L / passo)); w = L / n; R.add(muro(a, b, y0, y1, buchi, 'libri', (1, 1, 1))); Q = Pz()
     for y in np.arange(y0, y1 + .1, 6):
@@ -48,12 +48,12 @@ def biblioteca():
     for a, b in ((A, B), (C, D)):
         R.add(boiserie(a, b, Y, H1 - Y - .3, 13, [], c=LE)); scaffali(R, a, b, H1, 120); scaffali(R, a, b, 138, H2); R.add(muro(a, b, 120, 138, [], 'legno', LE)); R.add(modanatura(a, b, H2, CIMASA, 'legno', LE, [], 6)); fi = [(z - 13, z + 13, 208, 234) for z in np.arange(56, 540, 112)]
         R.add(muro(a, b, H2, TOP, [], 'damasco', VE_)); R.add(modanatura(a, b, TOP - 11.7, CIMASA, 'intonaco', (.72, .58, .34), [], 6))
-        for z in np.arange(56, 540, 112): P = lungo(a, b, z, 224); R.ripeti('oblo', V_(cerchio(13, 1.3, 32, 'legno', LE, 7).t(T(0, 0, .8)) + Pz(q for i in range(4) for q in cubo(25, .8, .8, 'legno', LE, 'YyZ').t(RZ(i * PI / 4) @ T(0, -.4, .5)))) + disco(13, 30, 'liscio').t(T(0, 0, .25) @ RX(PI / 2)).luce(E_((.5, .58, .72), .16, 'm')), P); R.luce('area', (P @ np.array([0, 0, 3, 1]))[:3], (.8, .9, 1), 6500, g='m', dir=(1 if a is A else -1, -.35, 0), w=22, h=22)
+        for z in np.arange(56, 540, 112): P = lungo(a, b, z, 224); R.ripeti('oblo', V_(cerchio(13, 1.3, 32, 'legno', LE, 7).t(T(0, 0, .8)) + Pz(q for i in range(4) for q in cubo(25, .8, .8, 'legno', LE, 'YyZ').t(RZ(i * PI / 4) @ T(0, -.4, .5)))) + disco(13, 30, 'liscio').t(T(0, 0, .25) @ RX(PI / 2)).luce(NOTTE_(.16)), P); R.luce('area', (P @ np.array([0, 0, 3, 1]))[:3], (.8, .9, 1), 6500, g='m', dir=(1 if a is A else -1, -.35, 0), w=22, h=22)
     # ---- the wall behind (the bookcase that turns is in it) and the one at the end, with the way to the attic, two tall windows and a rose
     ap = (330.5, 358.6); xb = [(ap[0] - X0, ap[1] - X0, Y, 111)]; R.add(boiserie(B, C, Y, H1 - Y - .3, 13, xb, c=LE)); scaffali(R, B, C, H1, H2, xb); R.add(muro(B, C, H2, TOP, [], 'damasco', VE_)); R.add(modanatura(B, C, H2, CIMASA, 'legno', LE, [], 6))
     xe = [(38, 66, 164, 203)]; wi = [(q - 10, q + 10, 102, 194) for q in (17, 87)]; R.add(muro(D, A, Y, TOP, xe + wi, 'damasco', VE_, 3, 'legno', LE)); R.add(boiserie(D, A, Y, 16, 13, [], c=LE)); R.add(modanatura(D, A, H2 + 12, CIMASA, 'legno', LE, [], 6)); R.add(stipite(28, 38, c=LE), lungo(D, A, 52, 165))
     for q in (17, 87): P = lungo(D, A, q, 102); R.ripeti('finestrone', finestra(20, 92, 3, 8, c=(.56, .46, .38)) + tenda(9, 100, 1, c=(.07, .15, .11)).t(T(-15.5, -8, 1.6)) + tenda(9, 100, -1, c=(.07, .15, .11)).t(T(15.5, -8, 1.6)) + mantovana(33, (.07, .15, .11), 10).t(T(0, 95, 1.6)), P); R.luce('area', (P @ np.array([0, 46, -3, 1]))[:3], (.8, .9, 1), 26000, g='m', dir=(0, -.15, 1), w=20, h=88)
-    P = lungo(D, A, 52, 233); R.add(V_(cerchio(19, 1.8, 44, 'legno', LE, 8).t(T(0, 0, 1)) + cerchio(9, .9, 30, 'legno', LE, 7).t(T(0, 0, .7)) + Pz(q for i in range(8) for q in cubo(10, .9, .9, 'legno', LE, 'YyZ').t(RZ(i * PI / 4) @ T(14, -.45, .5)))) + disco(19, 40, 'liscio').t(T(0, 0, .25) @ RX(PI / 2)).luce(E_((.5, .58, .72), .22, 'm')), P); R.luce('area', (P @ np.array([0, 0, 3, 1]))[:3], (.8, .9, 1), 14000, g='m', dir=(0, -.2, 1), w=32, h=32)
+    P = lungo(D, A, 52, 233); R.add(V_(cerchio(19, 1.8, 44, 'legno', LE, 8).t(T(0, 0, 1)) + cerchio(9, .9, 30, 'legno', LE, 7).t(T(0, 0, .7)) + Pz(q for i in range(8) for q in cubo(10, .9, .9, 'legno', LE, 'YyZ').t(RZ(i * PI / 4) @ T(14, -.45, .5)))) + disco(19, 40, 'liscio').t(T(0, 0, .25) @ RX(PI / 2)).luce(NOTTE_(.22)), P); R.luce('area', (P @ np.array([0, 0, 3, 1]))[:3], (.8, .9, 1), 14000, g='m', dir=(0, -.2, 1), w=32, h=32)
     R.luce('sole', (352, 500, -300), (1, 1, 1), 5.0, r=.03, g='m', dir=(.04, -.42, 1))
     # ---- the balconies
     G = 17; ba = balaustro(13, (.62, .46, .33)); ba = Pz(q.copia() for q in ba)
@@ -62,7 +62,7 @@ def biblioteca():
         R.add(cornice([(0, 0), (.6, .4), (.6, 1.4), (1.3, 2.2), (1.3, 3.2), (0, 4)], via_, 'legno', LE)); R.add(corrimano([(xe_ - sd * 1.2, GY, z) for z in np.linspace(Z1, Z0, 9)], 13, c=LE)); n = int((Z1 - Z0) / 5.6); R.ripeti('balaustro', ba, *[T(xe_ - sd * 1.2, GY, Z0 + (i + .5) * (Z1 - Z0) / n) for i in range(n)])
         co = colonna(GY - 4 - Y, 1.9, 'legno', LE, 14); R.ripeti('colonna', V_(co), *[T(xe_ - sd * 1.6, Y, z) for z in np.arange(Z0 + 26, Z1, 56)])
     # ---- the road: a dark blue carpet, the first ramp, the bridge between the balconies, the second ramp
-    blu = (.40, .60, 1.0); R.add(nastro(2648, 2798, [(11.6, .07), (-11.6, .07)], 'tappeto', blu, larga=23.2).luce(1.6)); R.add(nastro(2798, 3222, [(10.4, .05), (-10.4, .05)], 'tappeto', blu, larga=20.8).luce(1.6))
+    blu = (.95, .95, .95); R.add(nastro(2648, 2798, [(11.6, .07), (-11.6, .07)], 'tappeto_b', blu, larga=23.2).luce(1.6)); R.add(nastro(2798, 3222, [(10.4, .05), (-10.4, .05)], 'tappeto_b', blu, larga=20.8).luce(1.6))
     for sd in (1, -1):
         R.add(V_(nastro(2796, 3222, [(sd * 11.4 + 1.2, -1.8), (sd * 11.4 + 1.2, .2), (sd * 11.4 + .9, .5), (sd * 11.4 - .9, .5), (sd * 11.4 - 1.2, .2), (sd * 11.4 - 1.2, -1.8)], 'legno', LE))); fianco_libri(R, 2812, 3222, sd * 11.5, Y)
         R.ripeti('balaustro', ba, *[T(*su(s, sd * 11.4, .3)) @ S_(.62) for s in np.arange(2826, 3205, 5.6)]); R.add(corrimano([su(s, sd * 11.4, .3) for s in np.arange(2822, 3208, 12)], 8.1, c=LE))

@@ -6,6 +6,7 @@ import { rng, worldAt, pathAt, roadY, isMobile, suChitarra, BALLO } from './core
 import { loadModel, materialOf, unisci } from './modelli.js';
 import { points, haloMat } from './strade.js';
 import { TASTI } from './orchestra.js'; import { TROMBE } from './banda.js'; import { TERRAZZA } from './sogno.js'; import { BRACCIO } from './ritmo.js'; import { suBatteria } from './tamburi.js';
+import { semeDi } from './lesto.js';
 
 const NOMI = ['dehors', 'cliente', 'colonna', 'fiori', 'dischi', 'alberello'], D = {}, V = THREE.Vector3, Q = new THREE.Quaternion(), E = new THREE.Euler(), tp = {}, uB = { value: 0 }; let chiesto = null, pronto = false;
 export const boulevardLoad = () => chiesto ||= Promise.all(NOMI.map(id => loadModel('jazz_' + id).then(d => { D[id] = d; }))).then(() => { pronto = true; }).catch(e => { chiesto = null; throw e; });
@@ -31,3 +32,4 @@ export function* boulevard(ci, grp, sulPonte) {
     for (let i = 0; i <= n; i++) { const k = i / n, y = ya + (yb - ya) * k - 4 * 1.5 * k * (1 - k); t.set(a.x + (b.x - a.x) * k, y, a.z + (b.z - a.z) * k); if (prima) F.push(...prima, t.x, t.y, t.z); prima = [t.x, t.y, t.z]; if (i && i < n) { L.push(new THREE.Matrix4().makeTranslation(t.x, t.y - 0.16, t.z)); if (i % 2) H.push([new V(t.x, t.y - 0.16, t.z), [0.15, 0.095, 0.045]]); } } }
   if (L.length) { const m = new THREE.InstancedMesh(lampG, luceM, L.length); L.forEach((x, i) => m.setMatrixAt(i, x)); m.userData.keep = true; m.computeBoundingSphere(); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(F, 3)); grp.add(m, new THREE.LineSegments(g, filoM), points(H, haloMat)); }
 }
+semeDi(91, cliente);

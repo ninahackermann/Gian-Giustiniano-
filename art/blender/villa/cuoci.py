@@ -69,7 +69,7 @@ for k, (b, Ms) in R.rip.items():
 PZ = [p if p.luce is None or isinstance(p.luce, (int, float)) else fitto(p, PASSO) if p.luce == 'v' else p for p in R.pezzi]
 PZ = [q for p in PZ for q in (dividi(p) if p.luce is None or isinstance(p.luce, (int, float)) else [p])]; LM = [p for p in PZ if p.luce is None or isinstance(p.luce, (int, float))]; COP = [p for _, _, c in RIP.values() for L in c for p in L]; VE = [p for p in PZ + COP if p.luce == 'v']; EM = [p for p in PZ + COP if isinstance(p.luce, tuple)]
 if 'testa' in sys.argv:
-    b = open(MOD + nome + '.bin', 'rb').read(); n = struct.unpack('<I', b[:4])[0]; h = json.loads(b[4:4 + n]); h.update(sa=getattr(R, 'sa', 0), sp=getattr(R, 'sp', 12), fuochi=[[round(float(x), 2) for x in p.v.mean(0)] for p in EM if len(p.luce) > 3], dati=getattr(R, 'dati', None), k=R.k); h.pop('dove', 0); q = json.dumps(h, separators=(',', ':')).encode(); q += b' ' * (-len(q) % 4); open(MOD + nome + '.bin', 'wb').write(struct.pack('<I', len(q)) + q + b[4 + n:]); dico('testa', len(q)); sys.exit()
+    b = open(MOD + nome + '.bin', 'rb').read(); n = struct.unpack('<I', b[:4])[0]; h = json.loads(b[4:4 + n]); h.update(sa=getattr(R, 'sa', 0), sp=getattr(R, 'sp', 12), fuochi=[[round(float(x), 2) for x in p.v.mean(0)] for p in EM if len(p.luce) > 3 and p.luce[3] == 'fiamma'], dati=getattr(R, 'dati', None), k=R.k); h.pop('dove', 0); q = json.dumps(h, separators=(',', ':')).encode(); q += b' ' * (-len(q) % 4); open(MOD + nome + '.bin', 'wb').write(struct.pack('<I', len(q)) + q + b[4 + n:]); dico('testa', len(q)); sys.exit()
 lato = R.lato // (2 if PROVA else 1); BORDO = 1 if PROVA else 2
 def impacchetta(d):
     pk = rectpack.newPacker(rotation=True, sort_algo=rectpack.SORT_LSIDE, pack_algo=rectpack.MaxRectsBssf if len(LM) < 900 else rectpack.SkylineBlWm); S_ = []
@@ -99,7 +99,7 @@ def materia(m, img=None, foglio=''):
     if k in MT: return MT[k]
     M = bpy.data.materials.new(k); M.use_nodes = True; nt_ = M.node_tree; nt_.nodes.clear(); N, L = nt_.nodes.new, nt_.links.new; o = N('ShaderNodeOutputMaterial'); b = N('ShaderNodeBsdfDiffuse'); a = N('ShaderNodeAttribute'); a.attribute_name = 'tinta'; f = RADICE + f'/game/foto/villa_{ALTRE.get(m, m)}.webp'
     if MAT.get(m, (None,))[0] and os.path.exists(f):
-        t = N('ShaderNodeTexImage'); t.image = bpy.data.images.load(f, check_existing=True); u = N('ShaderNodeUVMap'); u.uv_map = 'uv0'; L(u.outputs[0], t.inputs[0]); x = N('ShaderNodeMix'); x.data_type = 'RGBA'; x.blend_type = 'MULTIPLY'; x.inputs[0].default_value = 1; L(t.outputs[0], x.inputs[6]); L(a.outputs[0], x.inputs[7]); L(x.outputs[2], b.inputs[0])
+        t = N('ShaderNodeTexImage'); t.image = bpy.data.images.load(f, check_existing=True); u = N('ShaderNodeUVMap'); u.uv_map = 'uv0'; L(u.outputs[0], t.inputs[0]); x = N('ShaderNodeMix'); x.data_type = 'RGBA'; x.blend_type = 'MULTIPLY'; x.inputs[0].default_value = 1; sp = N('ShaderNodeSeparateColor') if m == 'tappeto_b' else None; co = N('ShaderNodeCombineColor') if sp else None; [L(*q) for q in ((t.outputs[0], sp.inputs[0]), (sp.outputs[2], co.inputs[0]), (sp.outputs[1], co.inputs[1]), (sp.outputs[0], co.inputs[2]))] if sp else None; L((co or t).outputs[0], x.inputs[6]); L(a.outputs[0], x.inputs[7]); L(x.outputs[2], b.inputs[0])
     else: L(a.outputs[0], b.inputs[0])
     if 'dorso' in sys.argv: ge = N('ShaderNodeNewGeometry'); mi = N('ShaderNodeMixShader'); em = N('ShaderNodeEmission'); em.inputs[0].default_value = (1, 0, .8, 1); L(ge.outputs['Backfacing'], mi.inputs[0]); L(b.outputs[0], mi.inputs[1]); L(em.outputs[0], mi.inputs[2]); L(mi.outputs[0], o.inputs[0])
     else: L(b.outputs[0], o.inputs[0])
@@ -135,7 +135,7 @@ if EM: # what shines is seen, but gives no light of its own: the lamps do that
 from mathutils import Vector
 LU = []
 for l in R.luci:
-    p = l['pos']; t = l['tipo']; D = bpy.data.lights.new('l', {'punto': 'POINT', 'area': 'AREA', 'sole': 'SUN', 'faro': 'SPOT'}[t]); D.color = l['col']; D.energy = l['W']; ob = bpy.data.objects.new('l', D); sc.collection.objects.link(ob); ob.location = B2(p[None])[0]
+    p = l['pos']; t = l['tipo']; D = bpy.data.lights.new('l', {'punto': 'POINT', 'area': 'AREA', 'sole': 'SUN', 'faro': 'SPOT'}[t]); D.color = l['col']; D.energy = l['W'] * (R.forza if l['g'] != 'm' else 1); ob = bpy.data.objects.new('l', D); sc.collection.objects.link(ob); ob.location = B2(p[None])[0]
     if t == 'area': D.shape = 'RECTANGLE'; D.size, D.size_y = l['w'], l['h']
     elif t == 'sole': D.angle = l['r']
     else: D.shadow_soft_size = l['r']
@@ -224,7 +224,7 @@ for (nd, m), L in ORD.items():
         if nd: v = v @ INV[:3, :3].T + INV[:3, 3]; nn = nn @ INV[:3, :3].T
         A['p'].append((v if nd else v - cen) / scala); A['n'].append(nn); ti = MAT[p.mat][0]; uv = p.uv / np.array(ti) if ti else np.zeros_like(p.uv) # without a picture the place on it does not matter
         if ti and MAT[p.mat][0] != (1, 1): uv = uv - np.round((uv.min(0) + uv.max(0)) / 2)
-        elif m == 'tappeto': uv = uv - np.array([0, np.round((uv[:, 1].min() + uv[:, 1].max()) / 2)])
+        elif m in ('tappeto', 'tappeto_b'): uv = uv - np.array([0, np.round((uv[:, 1].min() + uv[:, 1].max()) / 2)])
         A['u'].append(uv); A['c'].append(p.c)
         if p.n is not None: A['l'].append(np.stack([p.n[:, 0], p.n[:, 1]], 1)); A['e'].append(np.full((len(v), 4), -1.0))
         else:
@@ -239,7 +239,7 @@ A = {k: np.concatenate(v) for k, v in A.items()}; I = np.concatenate(I); ms = A[
 # the first texel of the sheet is kept white for what has its light in the vertices
 e = np.where(lm[:, None], 1.0, np.sqrt(np.clip(A['e'] / 1.0, 0, 1))); PZT = 65535
 buf = [np.concatenate([np.round(A['p'] * 32767).clip(-32767, 32767), np.zeros((n, 1))], 1).astype('<i2'), np.concatenate([np.round(A['n'] * 127), np.zeros((n, 1))], 1).astype('i1'), np.round(A['u'] * 1024).astype('<i2'), np.where(lm[:, None], np.round(np.clip(A['l'], 0, 1) * PZT), 0).astype('<u2'), np.concatenate([np.round(np.clip(np.sqrt(A['c']), 0, 1) * 255), np.where(lm, 255, 0)[:, None]], 1).astype('u1'), np.round(e * 255).astype('u1'), I.astype('<u4')]
-FU = [[round(float(x), 2) for x in p.v.mean(0)] for p in EM if len(p.luce) > 3]
+FU = [[round(float(x), 2) for x in p.v.mean(0)] for p in EM if len(p.luce) > 3 and p.luce[3] == 'fiamma']
 sonde = np.concatenate([ES['w'][3].reshape(-1, 6, 3, 3).mean(2), grigio(ES['m'][3]).reshape(-1, 6, 3).mean(2)[..., None]], 2) if SO else np.zeros((0, 6, 4)); ND = {k: [round(float(x), 4) for x in m.T.ravel()] for k, m in R.nodi.items()}
 testa = dict(n=n, i=len(I), cen=[round(float(x), 3) for x in cen], scala=scala, lw=LW, lm=LM_, lf=LF, lg=LG, gruppi=G, nodi=ND, rip=RI, sonde=[[round(float(x), 4) for x in q.ravel()] for q in sonde], sa=getattr(R, 'sa', 0), sp=getattr(R, 'sp', 12), fuochi=FU, pano=[[round(float(x), 2) for x in p] for p in R.pano], box=getattr(R, 'box', None), dati=getattr(R, 'dati', None), k=R.k); h = json.dumps(testa, separators=(',', ':')).encode(); h += b' ' * (-len(h) % 4)
 with open(MOD + nome + '.bin', 'wb') as f:

@@ -1,0 +1,30 @@
+# The dust sheets of the attic: Blender drops a real cloth on what sleeps underneath and lets the folds settle.
+# blender --background --python teli.py -- <what to make, e.g. 0,1,2> [triangles]   -> telo_<k>.npz beside this script (points, triangles, place on the cloth; metres of the game, y up)
+import bpy, bmesh, sys, os, math, numpy as np
+a = sys.argv[sys.argv.index('--') + 1:]; QUI = os.path.dirname(os.path.abspath(__file__)); K = 20.0 # 20 metres of the game are one real metre
+# what is under the sheet, in metres of the game: ('s', centre, half sizes, how much its edges are rounded) or ('p', centre, radii) or ('t', radius below, radius above, foot, height)
+COSE = {
+    0: (30, .35, [('s', (0, 4.2, .6), (5.6, 4.2, 5.2), 1.4), ('s', (0, 9.5, -4.4), (5.4, 8.2, 1.5), 1.4), ('s', (-6.1, 6.0, .4), (1.2, 6.0, 5.0), 1.1), ('s', (6.1, 6.0, .4), (1.2, 6.0, 5.0), 1.1)]), # an armchair
+    1: (47, .70, [('t', 3.4, 1.7, 0, 13), ('t', 1.7, 3.3, 13, 7), ('p', (0, 20.0, 0), (5.2, 2.5, 2.7)), ('t', 1.4, 1.2, 21, 4), ('p', (0, 25.6, .3), (2.7, 3.2, 3.0))]), # a statue: head and shoulders, that is a ghost
+    2: (50, .04, [('s', (0, 3.8, .8), (12.2, 3.8, 5.6), 1.4), ('s', (0, 8.2, -4.7), (12.2, 7.4, 1.6), 1.5), ('s', (-13.0, 5.6, .4), (1.4, 5.6, 5.6), 1.2), ('s', (13.0, 5.6, .4), (1.4, 5.6, 5.6), 1.2)]), # a sofa
+    3: (56, .10, [('s', (0, 15.4, 0), (7.4, 15.4, 4.8), .5), ('s', (0, 31.4, 0), (8.1, .8, 5.4), .4), ('p', (0, 33.2, 0), (3.4, 2.4, 1.2))]), # a wardrobe with its crest
+    4: (38, .55, [('t', 5.2, 5.4, 11.2, 1.2), ('t', 1.2, 1.2, 0, 11.4), ('t', 1.5, .5, 12.4, 5.4), ('t', 3.6, 1.8, 17.2, 4.6)]) } # a small round table with a lamp on it
+def solido(q):
+    b = bmesh.new()
+    if q[0] == 's': bmesh.ops.create_cube(b, size=2.0); [setattr(v, 'co', (v.co.x * q[2][0] / K, v.co.y * q[2][2] / K, v.co.z * q[2][1] / K)) for v in b.verts]; bmesh.ops.bevel(b, geom=b.edges[:], offset=min(q[3], .9 * min(q[2])) / K, segments=4, profile=.5, affect='EDGES'); c = q[1]
+    elif q[0] == 'p': bmesh.ops.create_uvsphere(b, u_segments=28, v_segments=18, radius=1.0); [setattr(v, 'co', (v.co.x * q[2][0] / K, v.co.y * q[2][2] / K, v.co.z * q[2][1] / K)) for v in b.verts]; c = q[1]
+    else: bmesh.ops.create_cone(b, cap_ends=True, segments=36, radius1=q[1] / K, radius2=q[2] / K, depth=q[4] / K); c = (0, q[3] + q[4] / 2, 0)
+    bmesh.ops.triangulate(b, faces=b.faces[:]); me = bpy.data.meshes.new('s'); b.to_mesh(me); b.free(); o = bpy.data.objects.new('s', me); o.location = (c[0] / K, -c[2] / K, c[1] / K); bpy.context.scene.collection.objects.link(o); return o
+for k in (int(x) for x in a[0].split(',')):
+    lato, giro, L = COSE[k]; bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; sc.frame_start, sc.frame_end = 1, 110; sc.render.fps = 25
+    alto = max(q[1][1] + (q[2][1] if q[0] != 't' else 0) if q[0] != 't' else q[3] + q[4] for q in L); O = [solido(q) for q in L]; bpy.ops.mesh.primitive_plane_add(size=9, location=(0, 0, 0)); O.append(bpy.context.object)
+    for o in O: m = o.modifiers.new('c', 'COLLISION'); o.collision.thickness_outer = .012; o.collision.thickness_inner = .10; o.collision.cloth_friction = 14; o.collision.damping = .6
+    n = 84; bpy.ops.mesh.primitive_grid_add(x_subdivisions=n, y_subdivisions=n, size=lato / K, location=(0, 0, alto / K + .035), rotation=(0, 0, giro)); t = bpy.context.object; bpy.ops.object.transform_apply(rotation=True); g = np.random.default_rng(k + 3); me = t.data; w = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get('co', w); w = w.reshape(-1, 3); uv = (w[:, :2] * K).copy(); w[:, 2] += g.normal(0, .0015, len(w)); me.vertices.foreach_set('co', w.ravel()); me.update()
+    m = t.modifiers.new('t', 'CLOTH'); s = m.settings; s.quality = 9; s.mass = .22; s.air_damping = 1.6; s.tension_stiffness = s.compression_stiffness = 22; s.shear_stiffness = 9; s.bending_stiffness = .35; s.tension_damping = s.compression_damping = 8; s.bending_damping = .5
+    c = m.collision_settings; c.use_collision = True; c.collision_quality = 4; c.distance_min = .006; c.use_self_collision = True; c.self_distance_min = .005; m.point_cache.frame_start, m.point_cache.frame_end = 1, 110
+    for f in range(1, 111): sc.frame_set(f)
+    dg = bpy.context.evaluated_depsgraph_get(); e = t.evaluated_get(dg); q = e.to_mesh(); v = np.empty(len(q.vertices) * 3, np.float32); q.vertices.foreach_get('co', v); M = np.array(e.matrix_world); v = v.reshape(-1, 3) @ M[:3, :3].T + M[:3, 3]; F = [tuple(p.vertices) for p in q.polygons]
+    # fewer triangles where the cloth is flat, many where it folds
+    me2 = bpy.data.meshes.new('f'); me2.from_pydata(v.tolist(), [], F); l = me2.uv_layers.new(name='uv'); li = np.array(F).ravel(); l.data.foreach_set('uv', uv[li].astype(np.float32).ravel()); o2 = bpy.data.objects.new('f', me2); sc.collection.objects.link(o2); T_ = int(a[1]) if len(a) > 1 else 1500; sm = o2.modifiers.new('l', 'SMOOTH'); sm.factor = .5; sm.iterations = 2; d = o2.modifiers.new('d', 'DECIMATE'); d.ratio = T_ / (2 * len(F)); d.use_collapse_triangulate = True; dg = bpy.context.evaluated_depsgraph_get(); r = o2.evaluated_get(dg).to_mesh(); r.calc_loop_triangles()
+    V = np.empty(len(r.vertices) * 3, np.float32); r.vertices.foreach_get('co', V); V = V.reshape(-1, 3); F3 = np.array([p.vertices[:] for p in r.loop_triangles], np.int32); lo = np.array([p.loops[:] for p in r.loop_triangles], np.int32); U = np.empty(len(r.loops) * 2, np.float32); r.uv_layers[0].data.foreach_get('uv', U); U = U.reshape(-1, 2); W = np.zeros((len(V), 2), np.float32); W[F3.ravel()] = U[lo.ravel()]
+    P = np.stack([V[:, 0], V[:, 2], -V[:, 1]], 1) * K; P[:, 1] = np.maximum(P[:, 1] - .24, .04); np.savez_compressed(QUI + f'/telo_{k}.npz', v=P.astype(np.float16), f=F3.astype(np.uint16), uv=(W - W.min(0)).astype(np.float16)); print('telo', k, 'punti', len(P), 'triangoli', len(F3), 'x', P[:, 0].min().round(1), P[:, 0].max().round(1), 'y', P[:, 1].min().round(1), P[:, 1].max().round(1), 'z', P[:, 2].min().round(1), P[:, 2].max().round(1), 'cima delle cose', alto, flush=True)

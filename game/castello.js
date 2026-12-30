@@ -6,6 +6,7 @@ import { worldAt, pathAt, roadY, heightAt, clamp, lerp, sstep, rng, GFX, scene, 
 import { timeU, NOISE } from './strade.js'; import { waterU, sunDir } from './world.js'; import { aggiungi } from './salti_pista.js'; import { bisM } from './bisarca.js'; import { griglia } from './cuore.js';
 import { pulcino, calopsitaVolo } from './calopsite.js'; import { stella, ventaglio } from './bottiglia.js'; import { PI, V, mx, tubo, cubo, unisci, allaScheda } from './mattoni.js';
 import { libera } from './core.js';
+import { semeDi } from './lesto.js';
 
 const LOW = GFX === 'risparmio', DS = THREE.DoubleSide, LAMA = CAST.lama, LAN = CAST.lancio, PERNO = CAST.perno, MURO = CAST.muro;
 const MANICO = 32, INC = 0.227, AMAX = 0.155, RB = 1.9; // the handle: how long, how tilted; how far the spade turns; the radius of a marble
@@ -99,7 +100,7 @@ function secchiello() { const g = new THREE.Group(), L = [[6.15, 0], [6.15, 0.55
 const bandG = (() => { const g = new THREE.PlaneGeometry(4.4, 2.8, 9, 3).translate(2.2, 0, 0), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) * (1 - 0.86 * p.getX(i) / 4.4)); return g; })();
 const bandM = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85, side: DS }); bandM.onBeforeCompile = s => { s.uniforms.uT = timeU; s.vertexShader = 'uniform float uT; varying float vX;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n { float f=instanceMatrix[3].x*1.7+instanceMatrix[3].z*.31, k=position.x/4.4; vX=position.x; transformed.z+=k*(.55*sin(position.x*1.35-uT*6.5+f)+.18*sin(position.x*3.1-uT*11.+f)); transformed.y-=k*k*.35; }'); s.fragmentShader = 'varying float vX;\n' + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb*=.90+.10*cos(vX*1.35)+.02; if(vX<.28) diffuseColor.rgb=vec3(.95,.93,.88);'); }; bandM.customProgramCacheKey = () => 'bandierina';
 // the brook round the castle
-const fossoM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, uniforms: { uT: timeU, tNz: rumoreU }, vertexShader: 'varying vec2 vU; void main(){ vU=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'uniform float uT; varying vec2 vU;\n' + NOISE + `void main(){ vec2 p=vec2(vU.x*1.1-uT*.9,vU.y*1.5); float a=vn(p*vec2(.45,1.1)+vn(p*.4)*1.5), b=vn(p*vec2(1.2,2.3)-uT*.3), bo=smoothstep(.62,1.,abs(vU.y/6.5)+.25*(a-.5)); vec3 c=mix(vec3(.10,.50,.53),vec3(.52,.78,.70),bo*.8+.25*b); c+=vec3(.9)*smoothstep(.66,.78,b)*.30+vec3(.95)*smoothstep(.80,.95,bo+.2*b)*.55; gl_FragColor=vec4(c,.86*smoothstep(1.02,.90,abs(vU.y/6.5)+.08*a)); }` });
+const fossoM = new THREE.ShaderMaterial({ side: DS, transparent: true, depthWrite: false, fog: false, uniforms: { uT: timeU, tNz: rumoreU }, vertexShader: 'varying vec2 vU; void main(){ vU=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'uniform float uT; varying vec2 vU;\n' + NOISE + `void main(){ vec2 p=vec2(vU.x*1.1-uT*.9,vU.y*1.5); float a=vn(p*vec2(.45,1.1)+vn(p*.4)*1.5), b=vn(p*vec2(1.2,2.3)-uT*.3), bo=smoothstep(.62,1.,abs(vU.y/6.5)+.25*(a-.5)); vec3 c=mix(vec3(.10,.50,.53),vec3(.52,.78,.70),bo*.8+.25*b); c+=vec3(.9)*smoothstep(.66,.78,b)*.30+vec3(.95)*smoothstep(.80,.95,bo+.2*b)*.55; gl_FragColor=vec4(c,.86*smoothstep(1.02,.90,abs(vU.y/6.5)+.08*a)); }` });
 
 // ---------- the building of it, a piece at each frame ----------
 function* crea() { const a = {}; pathAt(CAST.da + 86, a); const w = worldAt(CAST.da + 86, 0); G = new THREE.Group(); G.position.set(w.x - Math.sin(a.h) * 86, roadY(CAST.da), w.z - Math.cos(a.h) * 86); G.rotation.y = a.h; G.visible = false; scene.add(G); G.updateMatrixWorld(true);
@@ -168,3 +169,4 @@ export function castelloTick(dt, T, st, bots, attivo, corre, f) {
 }
 // the rivals: beside the marbles until they roll, then to the middle of the spade
 export function castelloVerso(s, k, u) { if (!X || !G) return null; const z = s - CAST.da; if (z < -30 || z > LAN) return null; if (z > 66) return clamp(u, -5.4, 5.4); if (z > 8 && !X.via) return k % 2 ? 9.2 : -9.2; return clamp(u, -9.5, 9.5); }
+semeDi(94, () => [sabbiosa('monte'), bigliaM(0), capM()]);

@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { worldAt, pathAt, roadY, clamp, lerp, sstep, isMobile } from './core.js';
 import { NOISE, timeU } from './strade.js'; import { aggiungi } from './salti_pista.js'; import { luceNubi } from './nubi.js';
+import { semeDi, primaDi } from './lesto.js';
 
 const PI = Math.PI, K = 4.2, A = 0.80, HG = 0.60, Y0 = 0.30, ZC = 2.0 + K * 0.98, V = 1.3; // K: metres of half a shell; ZC: from the beginning of the ramp to the middle of the shell; V: how fast they walk
 let G = null, chiesta = null, M = null; const b64 = (s, T) => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new T(u.buffer); };
@@ -41,3 +42,4 @@ const fogliaM = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3
 aggiungi('foglie', 60, function* (grp, items, s0) { const t = {};
   for (const [d, u, gi] of [[0, 5.4, -0.05], [17, -5.2, 0.06]]) { const s = s0 + d, w = worldAt(s, u), m = new THREE.Mesh(fogliaG, fogliaM), o = { t0: -9, T: 0 }; m.userData.keep = true; m.position.set(w.x, roadY(s) + 0.02, w.z); m.rotation.order = 'YXZ'; m.rotation.y = pathAt(s, t).h + gi; m.castShadow = m.receiveShadow = true; grp.add(m);
     items.push({ kind: 'ramp', tipo: 'foglia', s, u, L: 12.4, H: HF, W: 6.6, salto: 1.12, prof: z => profF(z), sopra: () => { o.t0 = o.T; }, vola: T => { o.T = T; const e = T - o.t0; m.rotation.x = e < 0.06 ? 0.10 * e / 0.06 : e < 3 ? 0.10 * Math.exp(-e * 1.9) * Math.cos((e - 0.06) * 11) : 0.008 * Math.sin(T * 1.1 + s); } }); yield; } });
+primaDi(100, function* () { tartaLoad(); for (let i = 0; !M && i < 500; i++) yield; return M; }); semeDi(100, () => M || []);

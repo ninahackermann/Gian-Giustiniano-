@@ -1,5 +1,6 @@
 # The secret passage: a narrow stone gallery that climbs behind the walls of the house (the backs of the portraits, with holes for the eyes), then a round tower with a ramp that winds round a well.
 from mobili import *
+from pezzi import *
 from s_cantina import torcia, ragnatela, lanterna, PIE, MATT
 CX, CZ, RT = 285, 708, 78
 def galleria(s0, s1, pr, mat, c, passo=6): ss = np.linspace(s0, s1, max(2, int(round((s1 - s0) / passo)) + 1)); return pelle(np.array([[su(s, u, y) for u, y in pr] for s in ss])[::-1], mat, c) # a tunnel along the road, seen from inside: profile from its left foot over the vault to its right foot
@@ -20,7 +21,7 @@ def passaggio():
     R = Stanza('passaggio', 3.2, 1024); sc = (.50, .46, .42); le = (.50, .37, .27); to = torcia(); la = lanterna(3)
     # ---- the gallery
     ar = [(11.8, -2.5), (11.8, 16), (10.8, 21), (7.4, 25.6), (3.6, 27.4), (0, 28), (-3.6, 27.4), (-7.4, 25.6), (-10.8, 21), (-11.8, 16), (-11.8, -2.5)]; S1 = 2240
-    R.add(galleria(2022, S1, ar, 'pietra', sc).luce(1.0)); R.add(nastro(2022, 2280, [(9.2, 0), (-9.2, 0)], 'lastre', (.66, .60, .54)).luce(1.3))
+    R.add(galleria(2022, S1, ar, 'pietra', sc).luce(1.0)); R.add(nastro(2022, 2280, [(9.2, 0), (-9.2, 0)], 'lastre', (.64, .62, .59)).luce(1.3))
     for sd in (1, -1): R.add(gradini(2034, 2280, *((11.9, 9.2) if sd > 0 else (-9.2, -11.9))))
     for i, s in enumerate(np.arange(2052, S1, 26)):
         sd = 1 if i % 2 else -1; h = via(s); p = su(s, sd * 11.7, 12.5); R.ripeti('torcia', to, T(*p) @ RY(h[3] - sd * PI / 2)); q = su(s, sd * 5.6, 19.4); R.luce('punto', q, 0xff8a3a, 7600, 1.5)
@@ -38,7 +39,7 @@ def passaggio():
     A = np.linspace(aL0, aL1, 26); sg = lambda y, a: [(CX + math.sin(q) * RT, y, CZ + math.cos(q) * RT) for q in a]; R.add(poligono([*sg(YL, A), (xw, YL, zw)], 'assi', (.56, .44, .34), False)); R.add(poligono([*sg(YC, np.linspace(aL1, 2 * PI + math.asin((xw - CX) / RT), 40))], 'assi', (.56, .44, .34), False)); R.add(poligono([(xw, YC, zw), *sg(YC, np.linspace(math.asin((xw - CX) / RT), aL0, 14))], 'assi', (.56, .44, .34), False))
     for z in np.arange(CZ - 60, CZ + 70, 26): w = math.sqrt(RT * RT - (z - CZ) ** 2); x1 = xw if z < zw else CX + w; R.add(cubo(x1 - (CX - w), 5, 4.6, 'legno', le, 'yZz').t(T((x1 + CX - w) / 2, YC - 5, z)))
     # ---- the ramp round the well
-    sa, sb = 2262, 2652; R.add(nastro(2280, sb, [(8.4, 0), (-8.8, 0)], 'lastre', (.66, .60, .54)).luce(1.3)); R.add(gradini(2280, 2640, 11.2, 8.4)); R.add(gradini(2280, 2606, -8.8, -11.9)); R.add(nastro(2604, sb, [(-8.8, .1), (-12.6, .1)], 'lastre', (.60, .54, .48)))
+    sa, sb = 2262, 2652; R.add(nastro(2280, sb, [(8.4, 0), (-8.8, 0)], 'lastre', (.64, .62, .59)).luce(1.3)); R.add(gradini(2280, 2640, 11.2, 8.4)); R.add(gradini(2280, 2606, -8.8, -11.9)); R.add(nastro(2604, sb, [(-8.8, .1), (-12.6, .1)], 'lastre', (.60, .54, .48)))
     R.add(nastro(sa, sb - 6, [(12.9, -3.4), (12.9, 5.0), (13.2, 5.2), (13.2, 6.0), (11.0, 6.0), (11.0, 5.2), (11.2, 5.0), (11.2, 0)], 'pietra', (.56, .52, .47)).luce('v')); q = nastro(sa, 2590, [(12.9, -3.4), (-12.4, -3.4)], 'pietra', sc); [setattr(p, 'f', p.f[:, ::-1]) for p in q]; R.add(q)
     # ---- the big stone cockatiel in the well, the ring of candles over it, lanterns and torches along the ramp
     R.add(tornio([(17, 0), (17, 2), (14, 2.6), (13, 6), (11, 7), (9.6, 12), (10.6, 13.4), (10.6, 15), (.02, 15)], 32, 'marmo', (.80, .76, .70)).t(T(CX, Y0, CZ))); R.add(statua(15).t(S(2.5)), T(CX, Y0 + 14.6, CZ) @ RY(1.7))
@@ -51,8 +52,11 @@ def passaggio():
     R.luce('sole', (-200, 400, 800), (1, 1, 1), 5.0, r=.03, g='m', dir=(1, -.55, -.15))
     # ---- a chest and two old armours by the way, cobwebs in the tower
     P = T(CX + math.sin(2.1) * 40, Y0, CZ + math.cos(2.1) * 40) @ RY(.4); R.add(forziere().t(S(1.5)), P); R.luce('punto', (P @ np.array([0, 16, 4, 1]))[:3], CALDO, 5200, 1.5)
-    for a in (3.3, 5.1): R.ripeti('armatura', armatura((.50, .49, .47)), T(CX + math.sin(a) * 44, Y0, CZ + math.cos(a) * 44) @ RY(a + PI) @ S(1.4))
+    for a in (3.3, 5.1): R.ripeti('armatura', armatura((.46, .42, .38)), T(CX + math.sin(a) * 44, Y0, CZ + math.cos(a) * 44) @ RY(a + PI) @ S(1.4))
     # ---- the back of the bookcase that turns: it closes the way until the first kart comes
-    M = T(ap[1] - .4, 80, zw + 1.2) @ RY(PI) ; b = cubo(27, 30, 1.0, 'assi', (.62, .48, .36), 'XxYyZz').t(T(13.5, 0, 0)) + Pz(q for y in (4, 15, 26) for q in cubo(26, 2, 1, 'legno', le, 'XxYyZ', .15).t(T(13.5, y, .9))) + V_(cerchio(1.4, .3, 14, 'metallo', OTTONE, 6).t(T(23, 14, 1.8))); R.nodo('libreria', V_(b).t(RY(PI) @ T(-27, 0, 0)), T(ap[0] + .5, 80, zw + 1.2))
+    b = cubo(27, 30, 1.0, 'assi', (.62, .52, .43), 'XxYyZz').t(T(13.5, 0, 0)) + Pz(q for y in (4, 15, 26) for q in cubo(26, 2, 1, 'legno', le, 'XxYyz', .15).t(T(13.5, y - 1, -.9))) + V_(cerchio(1.4, .3, 14, 'metallo', OTTONE, 6).t(T(23, 14, -1.8)))
+    b += piano((1.2, 1.4, .7), (24.6, 0, 0), (0, 24, 0), 'libri', (1, 1, 1))
+    b += Pz(q for x in (.8, 26.2) for q in cubo(1.6, 30, 3.8, 'legno', le, 'XxZ', .2).t(T(x, 0, 2.3))) + Pz(q for y in (.2, 6.5, 12.5, 18.5) for q in cubo(24, 1.0, 3.2, 'legno', le, 'YyZ', .15).t(T(13.5, y, 2.0))) + cubo(27, 4.4, 4.2, 'legno', le, 'yZ', .3).t(T(13.5, 25.6, 2.4)) + cubo(28, 1.2, 5, 'legno', le, 'XxYyZ', .3).t(T(13.5, 29, 2.6)); R.nodo('libreria', V_(b).t(RY(PI) @ T(-27, 0, 0)), T(ap[0] + .5, 80, zw + 1.2))
+    R.luce('punto', (ap[0] + 12, 106, zw - 24), CALDO, 9000, 4) # (a lamp of the library, for the side with the books)
     R.box = [CX - RT, Y0, CZ - RT, CX + RT, YC, CZ + RT]; R.sa, R.sp = 2024, 12; R.sonde = [su(s, 0, 1.8) for s in range(2024, 2660, 12)]; R.pano = [(CX + 50, 62, CZ + 30)]; R.dati = dict(libreria=[ap[0] + .5, 80, zw + 1.2])
-    R.viste = [(2046, 'tutto'), (2140, 'tutto'), (2250, 'tutto'), (2330, 'tutto'), (2430, 'tutto'), (2540, 'tutto'), (2612, 'tutto')]; R.k = .9; return R
+    R.viste = [(2046, 'tutto'), (2140, 'tutto'), (2250, 'tutto'), (2330, 'tutto'), (2430, 'tutto'), (2540, 'tutto'), (2612, 'tutto')]; R.k = .9; R.forza = 1.15; return R

@@ -12,6 +12,7 @@ import { pietra, pietraLoad } from './roccia.js';
 import { luceNubi, arcobaleno } from './nubi.js';
 import { bagnaSchermo } from './gocce.js';
 import { allaScheda } from './mattoni.js';
+import { primaDi } from './lesto.js';
 
 const TP = {}, LOW = GFX === 'risparmio', PI = Math.PI, W0 = 16.6, H0 = 11.6;
 // ---------- water that falls ----------
@@ -37,7 +38,7 @@ const spruzzoM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false
 }` });
 const bagnatoM = new THREE.MeshStandardMaterial({ color: 0x0b0f12, roughness: 0.42, metalness: 0, envMapIntensity: 0.9, side: THREE.DoubleSide, transparent: true, depthWrite: false, vertexColors: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
 // the foam that runs away from the foot of the fall
-const schiumaM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, uniforms: cadutaM.uniforms, vertexShader: 'varying vec2 vU; void main(){ vU=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: luceF + 'uniform float uT; varying vec2 vU;\n' + NOISE + `void main(){ float d=vU.y, r=d*.34-uT*1.1; float n=vn(vec2(vU.x*.32,r))*.55+vn(vec2(vU.x*.9+5.,r*2.3))*.3+vn(vec2(vU.x*2.3,r*4.5))*.15; float k=1.-d/30.; float q=vU.x>150.?.40:.62, a=smoothstep(.76-k*q,1.0-k*(q-.07),n+(vn(vec2(vU.x*5.,r*9.))-.5)*.16)*smoothstep(0.,.35,k); gl_FragColor=vec4((uS*.62+uO*.46)*vec3(.92,.98,1.),a*.88);
+const schiumaM = new THREE.ShaderMaterial({ side: THREE.DoubleSide, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, uniforms: cadutaM.uniforms, vertexShader: 'varying vec2 vU; void main(){ vU=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: luceF + 'uniform float uT; varying vec2 vU;\n' + NOISE + `void main(){ float d=vU.y, r=d*.34-uT*1.1; float n=vn(vec2(vU.x*.32,r))*.55+vn(vec2(vU.x*.9+5.,r*2.3))*.3+vn(vec2(vU.x*2.3,r*4.5))*.15; float k=1.-d/30.; float q=vU.x>150.?.40:.62, a=smoothstep(.76-k*q,1.0-k*(q-.07),n+(vn(vec2(vU.x*5.,r*9.))-.5)*.16)*smoothstep(0.,.35,k); gl_FragColor=vec4((uS*.62+uO*.46)*vec3(.92,.98,1.),a*.88);
 #include <colorspace_fragment>
 }` });
 // the mist: soft billows that rise from the foot
@@ -170,3 +171,4 @@ export function giunglaTick(dt, T, st, attivo, acqua, { tocca, tuffo, suono, sal
   if (!st.air && !st.fly && !st.glide) { worldAt(st.s, st.u, Vp); for (const c of COC) { if (c.k === 'riva' || c.k === 'scoglio' || c.k === 'scatta' || c.giu > 0 || c.molla > 0) continue; const dx = Vp.x - c.x, dz = Vp.z - c.z, l = dx * Math.sin(c.h) + dz * Math.cos(c.h), a = dx * Math.cos(c.h) - dz * Math.sin(c.h); if (l > -4.6 && l < 4.3 && Math.abs(a) < 2.2) { if (l < 1.7) { c.molla = 1.4; salta(c); schizzo(c.x, 0.2, c.z, 0.8); } else { c.giu = 2.6; c.morde = 0.9; tocca(c); } break; } } }
 }
 const VERDE = new THREE.Color(0x1d5f42), FONDO = new THREE.Color(0x0a3526);
+primaDi(94, function* () { cocLoad(); cadutaLoad(); return yield* muroP(); });

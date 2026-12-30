@@ -43,6 +43,7 @@ def sala():
     R.add(nastro(499, 560, [(9.6, .05), (-9.6, .05)], 'tappeto', larga=19.2).luce(1.4)); R.add(nastro(560, 722, [(9.6, .03), (-9.6, .03)], 'tappeto', larga=19.2).luce(1.4))
     for sd in (1, -1): R.add(fianco(556, 722, sd * 10.4, Y, 'legno', le)); R.add(nastro(556, 722, [(sd * 10.4 + .8, -.25), (sd * 10.4 + .8, .30), (sd * 10.4 - .8, .30), (sd * 10.4 - .8, -.1)][::1], 'legno', le))
     R.add(nastro(722, 1006, [(8.8, .03), (-8.8, .03)], 'tappeto', larga=17.6).luce(1.6))
+    R.luce('punto', (-176, Y + 34, 381), CALDO, 2600, 3)
     # ---- the table
     R.add(lastra(X - LT, X + LT, ZT0, ZT1, YT - .04, 'lino').luce(1.7)); d = 6.4; c = [(X - LT, YT - .04, ZT0), (X - LT, YT - .04, ZT1), (X + LT, YT - .04, ZT1), (X + LT, YT - .04, ZT0)]
     for i in range(4): R.add(tende_lungo(c[(i + 1) % 4], c[i], d, 4.6, 'lino', (.97, .96, .94)))
@@ -68,4 +69,4 @@ def sala():
     lamp = []
     for z in (392, 470, 556, 642, 728, 806): K, L = lampadario(12.5, 10, 2, ORO, 22); R.ripeti('lampadario', K, T(X, TOP - 22, z)); R.luce('punto', (X, TOP - 30, z), CALDO, 52000, 6.5); R.luce('punto', (X, TOP - 14, z), CALDO, 9000, 3); lamp.append([X, TOP - 34, z])
     R.dati.update(posti=posti, lampadari=lamp); R.box = [X - W, Y, Z0, X + W, TOP, Z1]; R.sa, R.sp = 500, 12; R.sonde = [su(s, 0, 1.8) for s in range(500, 1056, 12)]; R.pano = [(X, YT + 5, 640)]
-    R.viste = [(545, 'tutto'), (640, 'tutto'), (760, 'tutto'), (900, 'm'), (930, 'tutto')]; R.k = .9; return R
+    R.viste = [(545, 'tutto'), (640, 'tutto'), (760, 'tutto'), (900, 'm'), (930, 'tutto')]; R.k = .9; R.forza = .85; return R

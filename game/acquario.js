@@ -7,6 +7,7 @@ import { worldAt, pathAt, roadY, TUBO, concaK, concaY, nellaVasca, clamp, lerp, 
 import { timeU, NOISE, stradaRoad, wetMat, RWS } from './strade.js'; import { chunks } from './world.js'; import { aggiungi } from './salti_pista.js'; import { calopsita } from './calopsite.js';
 import { PI, V, mx, cubo, tubo, filo, palla, unisci, barra } from './mattoni.js'; import { bisM } from './bisarca.js';
 import { SCENE } from './core.js';
+import { semeDi } from './lesto.js';
 
 const LOW = GFX === 'risparmio', LUNGA = TUBO.al - TUBO.da, ALTA = 101, LATO = TUBO.largo, PCY = 8.6, PR = 16.3; // the tank: how long, how tall, half its width; its round doors: how high their centre is, their radius
 const DS = THREE.DoubleSide, ADD = THREE.AdditiveBlending;
@@ -28,7 +29,7 @@ const VW = 'varying vec3 vW,vL; void main(){ vL=position; vec4 w=modelMatrix*vec
 const zU = { value: -999 }, portaU = { value: new THREE.Vector2(0, 0) }, corpiU = { value: Array.from({ length: 6 }, () => new THREE.Vector3(-999, 0, 0)) }; // where the kart is (metres in the tank); how open the two doors are; the shadows of the karts on the glass
 
 // what one sees all round, from inside
-const mareM = new THREE.ShaderMaterial({ side: THREE.BackSide, fog: false, uniforms: { uT: timeU, uFu: { value: 0 }, tNz: rumoreU }, vertexShader: VW, fragmentShader: 'uniform float uT,uFu; varying vec3 vW,vL;\n' + NOISE + RETE + MARE + `void main(){ if(vL.z>${(LUNGA - 0.6).toFixed(1)}&&distance(vL.xy,vec2(0.,${PCY}))<${PR.toFixed(1)}||vL.z<.7&&uFu>.5) discard;
+const mareM = new THREE.ShaderMaterial({ side: DS, fog: false, uniforms: { uT: timeU, uFu: { value: 0 }, tNz: rumoreU }, vertexShader: VW, fragmentShader: 'uniform float uT,uFu; varying vec3 vW,vL;\n' + NOISE + RETE + MARE + `void main(){ if(vL.z>${(LUNGA - 0.6).toFixed(1)}&&distance(vL.xy,vec2(0.,${PCY}))<${PR.toFixed(1)}||vL.z<.7&&uFu>.5) discard;
     vec3 d=normalize(vW-cameraPosition); float cy=cameraPosition.y, e=d.y; vec3 c=mare(clamp(cy+e*120.,0.,112.));
     vec3 S=normalize(vec3(.22,.86,.48)), E1=normalize(cross(S,vec3(0.,0.,1.))), E2=cross(S,E1); float a=atan(dot(d,E1),dot(d,E2)), r=vn(vec2(a*6.,uT*.09))*.6+vn(vec2(a*15.+3.,-uT*.15))*.4; c+=vec3(.03,.22,.30)*smoothstep(.45,.85,r)*smoothstep(-.35,.75,e)*.62;
     if(e>.03){ vec2 q=(cameraPosition.xz+d.xz*(99.-cy)/e)*.11; c+=vec3(.40,.90,1.)*rete(q,uT*.6)*1.1*exp(-(99.-cy)/e*.0085); c+=vec3(.10,.42,.52)*pow(max(0.,dot(d,S)),14.)*1.1; }
@@ -238,3 +239,4 @@ export function acquarioTick(dt, T, st, bots, camera, attivo, corre, f, H) {
   for (let i = 0; i < 2; i++) { const t = (T * 0.035 + i * 0.5) % 1, a = (t - 0.5) * 2, x = a * 46 * (i ? -1 : 1), zz = clamp(z + 96, 40, 214) - (i ? 44 : 0) + a * 14; X.razze.setMatrixAt(i, M.compose(P.set(x, 25.5 + 2.4 * Math.sin(T * 0.6 + i * 2) + i * 4, zz), Q.setFromEuler(E.set(0.05, (i ? -1 : 1) * 1.25, 0.10 * Math.sin(T * 0.5 + i), 'YXZ')), S.set(7.4, 7.4, 7.4))); } X.razze.instanceMatrix.needsUpdate = true;
   for (const q of X.sub) { const d = q.z - z; q.F.visible = d > -14 && d < 150; if (!q.F.visible) continue; const sw = Math.sin(T * 1.9), vic = sstep(70, 40, d); q.g.rotation.set(0.42, PI + clamp(-q.F.position.x * 0.03, -0.4, 0.4), 0.16 * sw * (1 - vic) + 0.08 * Math.sin(T * 1.1), 'YXZ'); q.g.position.set(0.35 * sw, 0.25 * Math.sin(T * 1.3 + q.z), 0); q.s.position.set(0.9 * sw, -0.75, 1.25); q.s.rotation.set(0.9, 0, 0.55 * sw); for (const w of q.b.userData.wings) w.piv.rotation.z = w.sx * (0.10 + 0.10 * Math.abs(sw) + vic * (0.75 + 0.45 * Math.sin(T * 11))); }
 }
+semeDi(95, () => [portaM(0), portaM(1), asfalto()]);

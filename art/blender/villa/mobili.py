@@ -1,6 +1,7 @@
 # What is in the house: walls, doors, windows, lamps, furniture, crockery. Everything stands on y = 0 around its own middle, its front towards +z. 20 metres of the game = 1 real metre.
 from kit import *
 V_ = lambda p: p.luce('v')
+NOTTE_ = lambda k=.16: E_((.62, .78, 1.0), k, 'm') + ('notte',) # a pane with the stormy night behind it: the game draws there the garden, the drops, the lightning (kind 'notte' of villa_casa.js)
 ORO, OTTONE, ARGENTO, RAME, FERRO = (.90, .62, .28), (.80, .56, .27), (.86, .85, .82), (.86, .42, .24), (.20, .20, .22)
 CERA, PORC, AVORIO = (.92, .84, .66), (.86, .85, .81), (.80, .74, .62)
 VERDE, BORDO, BLU, NOCE = tuple(srgb(0x3f5a47)), tuple(srgb(0x6d1d2a)), tuple(srgb(0x2c3f5e)), (1.0, .92, .86)
@@ -68,7 +69,7 @@ def stipite(w, h, mat='legno', c=(1, 1, 1), l=3.4, fr=True): # the frame round a
     if fr: R += cubo(w + 2 * l + 1.6, 4.2, 1.8, mat, c, 'XxYyZ', .3).t(T(0, h + l, .9)) + cubo(w + 2 * l + 4.4, 1.3, 3.0, mat, c, 'XxYyZ', .3).t(T(0, h + l + 4.2, 1.5))
     return R
 def finestra(w, h, nx=2, ny=4, mat='legno', c=(.95, .9, .84), cielo=.16, arco=False): # a tall window: frame, bars, glass that the lightning lights up
-    R = stipite(w, h, mat, c, 2.4, False) + cubo(w + 7, 1.2, 4.4, mat, c, 'XxYyZ', .25).t(T(0, -1.2, 1.4)) + piano((-w / 2, 0, -2.6), (w, 0, 0), (0, h, 0), 'liscio').luce(E_((.62, .78, 1.0), cielo, 'm'))
+    R = stipite(w, h, mat, c, 2.4, False) + cubo(w + 7, 1.2, 4.4, mat, c, 'XxYyZ', .25).t(T(0, -1.2, 1.4)) + piano((-w / 2, 0, -2.6), (w, 0, 0), (0, h, 0), 'liscio').luce(NOTTE_(cielo))
     for o, a, b in (((-w / 2, 0, .2), (0, 0, -2.8), (0, h, 0)), ((w / 2, 0, -2.6), (0, 0, 2.8), (0, h, 0)), ((-w / 2, h, .2), (0, 0, -2.8), (w, 0, 0)), ((-w / 2, 0, -2.6), (0, 0, 2.8), (w, 0, 0))): R += V_(piano(o, a, b, mat, c))
     for i in range(nx + 1): R += V_(cubo(.55 if 0 < i < nx else 1.0, h, .8, mat, c, 'XxZ')).t(T(-w / 2 + i * w / nx, 0, -2.0))
     for j in range(ny + 1): R += V_(cubo(w, .5 if 0 < j < ny else 1.0, .8, mat, c, 'YyZ')).t(T(0, j * h / ny - (.5 if j else 0), -2.0))

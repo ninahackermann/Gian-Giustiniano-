@@ -7,7 +7,7 @@ def arco_f(w, h, n=14): # the outline of an opening with a round top, from its l
 def lastra_f(w, h, z, mat, c=(1, 1, 1), n=14): # a pane that fills an opening with a round top
     t = np.linspace(0, PI, n + 1); y = h - w / 2; return piano((-w / 2, 0, z), (w, 0, 0), (0, y, 0), mat, c) + pelle([[(math.cos(a) * w / 2, y + math.sin(a) * w / 2, z) for a in t], [(math.cos(a) * w * .02, y, z) for a in t]], mat, c)
 def finestrona(w, h, nx=3, ny=7, c=(.92, .88, .78)): # a great window with a round top: frame, bars, glass lit by the sky; in the plane z = 0, foot at y = 0
-    P = arco_f(w, h, 18); n = len(P); V = lastra_f(w * .985, h * .992, .1, 'liscio').luce(E_((.62, .70, .82), .34, 'm'))
+    P = arco_f(w, h, 18); n = len(P); V = lastra_f(w * .985, h * .992, .1, 'liscio').luce(NOTTE_(.34))
     R = tubo([(x, y, .8) for x, y in P], .9, 7, 'legno_c', c) + Pz(q for i in range(1, nx) for q in cubo(.8, h - w / 2 + math.sqrt(max(0, (w / 2) ** 2 - (w * (i / nx - .5)) ** 2)), .8, 'legno_c', c, 'XxZ').t(T(w * (i / nx - .5), 0, .5))) + Pz(q for j in range(1, ny) for q in cubo(w, .6, .7, 'legno_c', c, 'YyZ').t(T(0, (h - w / 2) * j / (ny - 1), .5)))
     return V + V_(R)
 def cornice_arco(w, h, pr, mat, c): # a moulding round an opening with a round top; profile [(from the edge outwards, height towards us)]
@@ -54,7 +54,7 @@ def ballo():
     for x in (-21, 19): P = lungo(B, C, x - X0, Y); R.add(tenda(12, 96, 1, c=ROS).t(T(-6, 6, 2.6)), P)
     R.luce('sole', (60, 500, 1600), (1, 1, 1), 7.0, r=.02, g='m', dir=(-.10, -.42, -1))
     # ---- the road: polished wood with golden threads, between velvet ropes
-    R.add(nastro(3984, 4552, [(14.2, .06), (-14.2, .06)], 'parquet', (.96, .84, .68)).luce(1.5))
+    R.add(nastro(3984, 4552, [(14.2, .06), (-14.2, .06)], 'parquet', (.74, .64, .54)).luce(1.5))
     for u in (14.4, -14.4, 11.6, -11.6): R.add(nastro(3984, 4552, [(u + .3, .10), (u - .3, .10)], 'metallo', OR_).luce('v'))
     pa_, co_ = paletto(), cordone(12)
     for sd in (1, -1):
@@ -76,4 +76,4 @@ def ballo():
     for z in (512, 588, 664, 740, 816, 892, 960): R.ripeti('lampadario', lp, T(XC, TOP - 2, z)); R.luce('punto', (XC, TOP - 38, z), CALDO, 88000, 9); R.luce('punto', (XC, TOP - 14, z), CALDO, 16000, 4); la.append([XC, TOP - 38, z])
     R.luce('area', (XC, TOP - 7, 729), CALDO, 90000, dir=(0, -1, 0), w=110, h=540)
     R.box = [X0, Y, Z0, X1, TOP, Z1]; R.sa, R.sp = 3976, 12; R.sonde = [su(s, 0, 1.8) for s in range(3976, 4552, 12)]; R.pano = [(XC, Y + 14, 760)]; R.dati = dict(lampadari=la, archi=[round(float(v), 2) for v in su(4200, 0)], nido=[round(float(v), 2) for v in q])
-    R.viste = [(3990, 'tutto'), (4100, 'tutto'), (4180, 'tutto'), (4290, 'tutto'), (4350, 'tutto'), ((-14, 90, 851), (25, 86, 873), 'tutto')]; R.k = .8; return R
+    R.viste = [(3990, 'tutto'), (4100, 'tutto'), (4180, 'tutto'), (4290, 'tutto'), (4350, 'tutto'), ((-14, 90, 851), (25, 86, 873), 'tutto')]; R.k = .8; R.forza = .40; return R

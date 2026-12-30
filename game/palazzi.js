@@ -3,7 +3,7 @@
 // never two equal ones close together, each with its own tint and height, an alley now and then. Farther on their light version takes over.
 import * as THREE from 'three';
 import { rng, worldAt, roadY, isMobile } from './core.js';
-import { nightU, tettiU } from './strade.js';
+import { nightU, tettiU } from './strade.js'; import { segnaposto } from './lesto.js';
 
 const vuota = new THREE.DataTexture(new Uint8Array([200, 180, 150, 255]), 1, 1); vuota.needsUpdate = true;
 const U = { g: { value: vuota }, n: { value: vuota } }, CASE = {}; let PASSO = 400;
@@ -28,7 +28,7 @@ casaM.onBeforeCompile = sh => { Object.assign(sh.uniforms, { uG: U.g, uNt: U.n, 
     float filmino(vec2 t){ t.y+=(caso(vec2(uPi,1.))-.5)*.010; float f=texture2D(uPt,uPf.xy+clamp(t,.004,.996)*uPf.zw).r; f=pow(f,1.85); f+=step(.9965,caso(vec2(floor(t.x*230.),uPi)))*.35+step(.9992,caso(floor(t*vec2(150.,64.))+uPi))*.7; return f*(.88+.12*caso(vec2(uPi,3.))); }\n` + sh.fragmentShader.replace('#include <color_fragment>', `
     vec3 fo=texture2D(uG,vF).rgb; fo=mix(vec3(dot(fo,vec3(.30,.59,.11))),fo,.82); diffuseColor.rgb=fo*mix(vec3(1.),vT.rgb*1.7,smoothstep(.17,.40,dot(fo,vec3(.3333)))); lucC=texture2D(uNt,vF).rgb;`)
     .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n float qz=vT.a*32.; totalEmissiveRadiance += lucC*(.08+1.35*uN)+diffuseColor.rgb*vec3(1.,.66,.40)*uN*(.05+.34*exp(-qz*.22));\n if(uPk>.001&&vPj.w>0.){ vec2 q=vPj.xy/vPj.w, e=smoothstep(vec2(1.),vec2(.975,.945),abs(q)); float k=e.x*e.y*uPk*smoothstep(.02,.20,vPn); if(k>.001){ float f=filmino(q*.5+.5); vec3 al=mix(vec3(.62),diffuseColor.rgb*1.5,.36); totalEmissiveRadiance=mix(totalEmissiveRadiance,al*vec3(1.,.97,.90)*(f*1.22+.010),k*.97); diffuseColor.rgb*=1.-.90*k; } }'); };
-const ferroM = new THREE.MeshStandardMaterial({ roughness: 0.55, metalness: 0.25, alphaTest: 0.36, side: THREE.DoubleSide });
+const ferroM = new THREE.MeshStandardMaterial({ map: segnaposto, roughness: 0.55, metalness: 0.25, alphaTest: 0.36, side: THREE.DoubleSide });
 
 // ---------- many houses gathered in one mesh ----------
 class Fila { constructor() { this.L = []; this.nv = this.ni = 0; } metti(g, p, t) { if (g) { this.L.push([g, p, t]); this.nv += g.nv; this.ni += g.ni; } }

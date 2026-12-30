@@ -6,6 +6,7 @@ import { worldAt, pathAt, roadY, clamp, lerp, sstep, vnoise, rng, GFX, isMobile,
 import { timeU, NOISE, M4 } from './strade.js'; import { aggiungi } from './salti_pista.js'; import { griglia } from './cuore.js'; import { calopsita, calopsitaVolo } from './calopsite.js'; import { PI, V } from './mattoni.js';
 import { folla } from './metropolitana.js'; import { pietra, pietraLoad } from './roccia.js'; import { PIANTE } from './orto.js'; import { Set2 } from './paesaggi.js';
 import { libera } from './core.js'; import { allaScheda } from './mattoni.js'; import { cadutaLoad } from './giungla.js'; import { nubiLoad, tele } from './nubi.js';
+import { semeDi } from './lesto.js';
 let pronte = null; const primaDelVia = () => pronte ||= Promise.all([pietraLoad(), cadutaLoad(), nubiLoad().then(() => allaScheda(tele.value))]).catch(() => { pronte = null; }); // the rock, the waterfall and the clouds of the island, before the start
 
 const LOW = GFX === 'risparmio', DS = THREE.DoubleSide, S0 = LUCC.a, L = LUCC.b - LUCC.a, MZ = L / 2, POZ = [6.5, 84], RA = 141, RL = 13, RH = 1.75, NX = 64, NZ = 320, PIPI = [[20, 3.2], [33, -1.8], [46, -5.6], [59, -2.2], [70, 3.4], [97, 1.2], [110, -4.4], [122, -5.2], [133, 0.6]]; // the well of light; the ramp at the end; the squares of the water; where the sleepers hang
@@ -125,3 +126,4 @@ export function luccioleTick(dt, T, st, bots, camera, attivo, corre, f, px) {
     else if (!b.via) { b.t += dt; const t = b.t, r = b.j >> 1, sd = b.j % 2 ? 1 : -1, e = 1 - Math.exp(-t * 2.3), fu = Math.max(0, z - L + 16), qz = lerp(b.da[0], z + 10 + 2.6 * r + 0.5 * fu, e), qu = lerp(b.da[1], clamp(st.u * 0.7, -5, 5) + sd * (2.3 + 1.25 * r) + sd * fu * 0.10, e), y = lerp(b.da[2] - 2.2 * Math.sin(Math.min(1, t * 2.2) * PI) * (1 - e), 4.6 + 0.55 * r + 0.35 * Math.sin(T * 2.2 + b.f), e) + 0.0042 * fu * fu + 0.10 * fu; if (z > L + 24 || fu > 75) { b.via = true; x.volo.via(i); continue; }
       M.compose(P.set(...W3(qz, qu, y)), Q.setFromEuler(EU.set(-0.10 - 0.2 * (1 - e), hz(qz) + sd * 0.004 * fu, 0.12 * Math.sin(T * 2 + b.f) - sd * 0.25 * (1 - e), 'YXZ')), S1.setScalar(4.3)); S1.setScalar(1); x.volo.metti(i, M, [0, 0], 0.10 + 0.85 * Math.sin(T * 17 + b.f)); if (qz > 4 && qz < RA && y < 6 && x.seme() < 0.16) A.tocca(qu, qz, 0.5, 0.006, 0.30); } }
 }
+semeDi(94, () => [rocciaM(true), rocciaM(false)]);

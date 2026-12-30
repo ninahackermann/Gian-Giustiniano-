@@ -11,6 +11,7 @@ import { Botteghe, insegneNotte } from './botteghe.js';
 import { MP, sopraCarbonara } from './pasta.js';
 import { alMercato } from './mercato.js';
 import { monumento, campata, busto, panchina, mongolfiera, orizzonte, luceAcqua, altare, luceBandiere } from './monumenti.js';
+import { semeDi } from './lesto.js';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z), C = h => new THREE.Color(h);
 const q0 = new THREE.Quaternion(), e0 = new THREE.Euler();
@@ -275,3 +276,4 @@ export function* romaChunk(ci, grp, extras) {
   yield;
   if (ready) for (const m of MON) if (m.s >= S0 && m.s < S1) { grp.add(placeMon(m)); yield; }
 }
+semeDi(90, () => { const L = []; carbShow().traverse(o => { if (o.material) L.push(o.material); }); return L; });

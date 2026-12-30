@@ -1,5 +1,6 @@
 # The great hall: the marble floor and the carpet, the double staircase round the arch of the ball room, two storeys of galleries, the ring of candles the karts will fly through on their way back.
 from mobili import *
+from pezzi import *
 X0, X1, Z0, Z1, Y, TOP, GA = -165, 112, 180, 442, 80, 252, 133
 def salone():
     R = Stanza('salone', 3.0, 1024); le = (.58, .46, .40); pa = (.50, .20, .20); ma = (.90, .86, .80); A, B, C, D = (X0, Z0), (X0, Z1), (X1, Z1), (X1, Z0); PS = 381; or_ = (.74, .58, .32)
@@ -26,7 +27,8 @@ def salone():
         cx = lambda i: sd * (30 + run - i * w); PR = []
         for i in range(n):
             x0, x1 = sorted((cx(i), cx(i + 1))); y = Y + (i + 1) * h; R.add(piano((x0, y, dz1), (x1 - x0, 0, 0), (0, 0, dz0 - dz1), 'marmo', ma) + piano((x0, y - .05 + .1, dz1 - 7), (x1 - x0, 0, 0), (0, 0, -(dz1 - dz0 - 14)), 'velluto', (.36, .07, .09)))
-            xf = cx(i); R.add((piano((xf, y - h, dz0), (0, 0, dz1 - dz0), (0, h, 0), 'marmo', ma) + piano((xf - .06, y - h, dz0 + 7), (0, 0, dz1 - dz0 - 14), (0, h, 0), 'velluto', (.36, .07, .09))) if sd < 0 else (piano((xf, y - h, dz1), (0, 0, dz0 - dz1), (0, h, 0), 'marmo', ma) + piano((xf + .06, y - h, dz1 - 7), (0, 0, dz0 - dz1 + 14), (0, h, 0), 'velluto', (.36, .07, .09)))); R.add(piano((x1, Y, dz0), (x0 - x1, 0, 0), (0, y - Y, 0), 'marmo', ma))
+            xf = cx(i); R.add((piano((xf, y - h, dz0), (0, 0, dz1 - dz0), (0, h, 0), 'marmo', ma) + piano((xf - .06, y - h, dz0 + 7), (0, 0, dz1 - dz0 - 14), (0, h, 0), 'velluto', (.36, .07, .09))) if sd < 0 else (piano((xf, y - h, dz1), (0, 0, dz0 - dz1), (0, h, 0), 'marmo', ma) + piano((xf + .06, y - h, dz1 - 7), (0, 0, dz0 - dz1 + 14), (0, h, 0), 'velluto', (.36, .07, .09))))
+        R.add(fianco_scala(cx, n, Y, h, dz0, sd, ma, da=0))
         a, b = (cx(0), Y + h * .6, dz0 + 1.6), (cx(n), GA + h * .2, dz0 + 1.6); ringhiera([a, b] if sd < 0 else [b, a], 5.0)
         q = T(cx(0) + sd * 2, Y, dz0 + 1.8); R.add(cubo(6, 19, 6, 'marmo', ma, 'XxYZz', .3) + statua(15).t(T(0, 19, 0)), q @ RY(PI)); K, L = candelabro(5, 11, ORO); q2 = T(sd * 33, GA + 16.5, dz0 + 1.6); R.add(K, q2); R.luce('punto', (sd * 33, GA + 28, dz0 - 2), FIAMMA, 5000, 1.5)
     R.add(sl(-30, 30, 402, Z1)); R.add(cornice([(0, 0), (.6, .4), (.6, 1.6), (1.4, 2.4), (1.4, 3.6), (.8, 4.5), (0, 4.5)], [(-30, GA - 4.5, 409), (-30, GA - 4.5, 402), (30, GA - 4.5, 402), (30, GA - 4.5, 409)], 'intonaco', or_)); ringhiera([(-29, GA, 403.2), (29, GA, 403.2)])
@@ -43,7 +45,7 @@ def salone():
     # ---- the little passage to the dining room: low, dark blue, two lamps, and velvet curtains to go through
     V0, V1, VX, VT = 360, 405, -212, Y + 53; vb = (.13, .17, .30); R.add(lastra(VX, X0, V0, V1, Y, 'parquet', (.80, .74, .70)) + lastra(VX, X0, V0, V1, VT, 'intonaco', (.50, .42, .32), False))
     for a, b, bu in (((VX, V1), (X0, V1), []), ((X0, V0), (VX, V0), []), ((VX + .4, V0), (VX + .4, V1), [(3, 45, Y, Y + 47)])): R.add(boiserie(a, b, Y, 24, 11.75, bu, c=le)); R.add(muro(a, b, Y + 24, VT, bu, 'damasco', vb)); R.add(modanatura(a, b, VT - 6, CIMASA, 'intonaco', or_, bu, 6))
-    Q = lungo((VX + .4, V0), (VX + .4, V1), 24, Y); R.add(stipite(42, 47, c=le), Q); [R.add(tenda(15, 48, k, c=(.24, .05, .075), raccolta=.44), Q @ T(-21.5 * k, 0, 3.4)) for k in (1, -1)]; R.add(mantovana(46, (.24, .05, .075), 9), Q @ T(0, 48.5, 3.6))
+    Q = lungo((VX + .4, V0), (VX + .4, V1), 24, Y); R.add(stipite(42, 47, c=le), Q); [R.add(tenda(8.5, 48, k, c=(.24, .05, .075), raccolta=.5, n=4), Q @ T(-22.5 * k, 0, 3.4)) for k in (1, -1)]; R.add(mantovana(46, (.24, .05, .075), 9), Q @ T(0, 48.5, 3.6))
     # ---- the ring of candles
     K, L = corona(26, 24); q = T(0, 144, 300); R.add(K, q); R.luce('punto', (0, 150, 300), CALDO, 150000, 18); R.luce('punto', (0, 232, 300), CALDO, 40000, 10); R.luce('area', (-26, TOP - 8, 310), CALDO, 90000, dir=(0, -1, 0), w=230, h=220)
     # ---- lamps, pictures, armour, furniture

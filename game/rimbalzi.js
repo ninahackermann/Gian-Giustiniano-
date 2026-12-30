@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { balzoDi, balziFra, chasmK, roadY, worldAt, pathAt, heightAt, lerp, clamp, sstep, rng, vnoise, isMobile, GFX, rumoreU } from './core.js';
 import { NOISE, timeU, inst, M4, V3 } from './strade.js';
 import { pietra, lagoM, cadeM, fuocoM, griglia, calaPietra } from './cuore.js';
+import { semeDi } from './lesto.js';
 
 const PI = Math.PI, LOW = GFX === 'risparmio', LAVA_GIU = 8.5;
 // how one bounces on each kind of thing: k, max = how high a leap of d metres goes (k * d, never above max); cima = how long it lingers at the top (2 = a
@@ -88,3 +89,4 @@ export function* balzi(grp, items, S0, millet) {
 export const ALTRI = {};
 // the blocks give way under the wheels and come up again, and they are never quite still
 export function balziTick(dt, T) { for (let i = vivi.length - 1; i >= 0; i--) { const q = vivi[i]; if (!q.grp.parent) { vivi.splice(i, 1); continue; } const p = q.p; if (p.k > 0) { p.t += dt; p.k = Math.max(0, p.k - dt * 0.9); } const g = p.k > 0 ? -1.05 * Math.exp(-p.t * 3.2) * Math.sin(Math.min(PI * 0.5, p.t * 16)) * Math.cos(p.t * 9) : 0; q.g.position.y = q.y + g + 0.16 * Math.sin(T * 1.1 + q.f); if (q.d) q.d.material.uniforms.uK.value = p.k; q.vola?.(T, p); } }
+semeDi(98, segnoM);

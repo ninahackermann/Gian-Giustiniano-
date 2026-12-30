@@ -759,7 +759,7 @@ let ultimoZn = null; function rifletti(zn = null, nuovo = false) { ultimoZn = zn
 // the first time costs a little more: done before the start
 export function riflessiPronti() { if (!isMobile || !envRT || cuboRT) return; lato = 0; latoZn = ultimoZn; while (lato >= 0) riflessiTick(); }
 export function riflessiTick() { if (lato < 0) return; const T0 = renderer.getRenderTarget();
-  if (!cuboRT) { cuboRT = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType, generateMipmaps: false, minFilter: THREE.LinearFilter }); cuboC = new THREE.CubeCamera(0.1, 200, cuboRT); cuboC.coordinateSystem = renderer.coordinateSystem; cuboC.updateCoordinateSystem(); cuboC.updateMatrixWorld(true); pmrem.compileCubemapShader(); }
+  if (!cuboRT) { cuboRT = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType, generateMipmaps: false, minFilter: THREE.LinearFilter }); cuboC = new THREE.CubeCamera(0.1, 200, cuboRT); cuboC.coordinateSystem = renderer.coordinateSystem; cuboC.updateCoordinateSystem(); cuboC.updateMatrixWorld(true); }
   if (lato < 6) { const z0 = skyU.uZn.value.clone(); if (latoZn) skyU.uZn.value.lerp(latoZn, 0.8); renderer.setRenderTarget(cuboRT, lato); renderer.render(skyScene, cuboC.children[lato]); skyU.uZn.value.copy(z0); lato++; } else { lato = -1; pmrem.fromCubemap(cuboRT.texture, envRT); luceNuova(); }
   renderer.setRenderTarget(T0); }
 export const TIMES = [

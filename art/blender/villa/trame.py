@@ -11,7 +11,9 @@ def pres(n, x, y): # reads a tiling picture at any place (bilinear)
     if n.ndim == 3: a, b = a[..., None], b[..., None]
     return (q(i, j) * (1 - a) + q(i + 1, j) * a) * (1 - b) + (q(i, j + 1) * (1 - a) + q(i + 1, j + 1) * a) * b
 mix = lambda a, b, k: a + (b - a) * (k if np.ndim(k) == 0 else np.asarray(k)[..., None]); ss = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1)); col = lambda *c: np.array(c, float) / 255
-def salva(n, c, q=82): c = np.clip(c, 0, 1); im = Image.fromarray((c * 255 + .5).astype(np.uint8)); im.save(OUT + f'villa_{n}.webp', quality=q, method=6); print(n, im.size, os.path.getsize(OUT + f'villa_{n}.webp') // 1024, 'KB', 'media', (c.reshape(-1, 3).mean(0) * 255).round())
+LEGNI = {'legno': .66, 'legno_c': .66, 'parquet': .52, 'tagliere': .42, 'assi': .62, 'pietra': .50} # real wood under a candle: red is about three times the blue (it was five to eight times, and every wooden thing glowed orange)
+def vero(c, k=.66): L = np.clip(c, 0, 1) ** 2.2; g = (L @ np.array([.3, .59, .11]))[..., None]; return np.clip(g + (L - g) * k, 0, 1) ** (1 / 2.2)
+def salva(n, c, q=82): c = np.clip(vero(c, LEGNI[n]) if n in LEGNI else c, 0, 1); im = Image.fromarray((c * 255 + .5).astype(np.uint8)); im.save(OUT + f'villa_{n}.webp', quality=q, method=6); print(n, im.size, os.path.getsize(OUT + f'villa_{n}.webp') // 1024, 'KB', 'media', (c.reshape(-1, 3).mean(0) * 255).round())
 def griglia(h, w): return np.meshgrid((np.arange(w) + .5) / w, (np.arange(h) + .5) / h)
 # wood: rings cut lengthwise, stretched along x; pores as short dark strokes. Returns a picture that tiles
 def venature(h, w, giri=9, seme=1, chiaro=col(150, 96, 56), scuro=col(84, 47, 25)):

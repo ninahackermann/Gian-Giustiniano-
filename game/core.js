@@ -37,7 +37,8 @@ THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars
 renderer.toneMapping = THREE.CustomToneMapping;
 renderer.shadowMap.enabled = GFX !== 'risparmio';
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-document.body.prepend(renderer.domElement);
+// the canvas stands behind a window: during a race only a part of it is drawn, and the page enlarges that part (fluido.js)
+export const vetro = document.createElement('div'); vetro.id = 'vetro'; vetro.append(renderer.domElement); document.body.prepend(vetro);
 // a small picture of random values: the noise of the surfaces is read from here instead of being worked out again for every point of the screen
 export const rumoreU = { value: (() => { const r = rng(4711), d = new Uint8Array(65536); for (let i = 0; i < 65536; i++) d[i] = r() * 256; const t = new THREE.DataTexture(d, 256, 256, THREE.RedFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t; })() };
 export const RUMORE = 'uniform sampler2D tNz; float vn(vec2 p){ vec2 i=floor(p),f=p-i; f=f*f*(3.-2.*f); return textureLod(tNz,(i+f+.5)/256.,0.).r; }\n';

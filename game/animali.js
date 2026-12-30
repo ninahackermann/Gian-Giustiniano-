@@ -1,4 +1,5 @@
 // Animals of the garden: each one waits hidden and pops out when the car comes near. All the motion is done by the graphics card.
+import { semeDi } from './lesto.js';
 import * as THREE from 'three';
 import { clamp, lerp, sstep, rng } from './core.js';
 import { timeU, NOISE, tex } from './strade.js';
@@ -54,3 +55,4 @@ const ruotaG = new THREE.PlaneGeometry(2, 2, 26, 4);
 const MG = {}, MM = {};
 export const animale = id => { const g = MG[id] ||= FORME[id](), m = MM[id] ||= pelle(id), L = [['an_' + id, g, m, id === 'iguana' || id === 'tarta']]; if (id === 'pavone') L.push(['an_ruota', ruotaG, ruotaM, false]); return L; };
 export const ANIMALI = Object.keys(FORME);
+semeDi(100, () => ANIMALI.map(id => MM[id] ||= pelle(id)));

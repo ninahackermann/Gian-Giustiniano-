@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { GFX, isMobile, camera } from './core.js';
 import { timeU, NOISE } from './strade.js';
-import { maglia } from './fune.js';
+import { maglia } from './fune.js'; import { semeDi } from './lesto.js';
 
 const guarda = new THREE.Vector3(), LOW = GFX === 'risparmio', PI = Math.PI, ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 export const POSE = {
@@ -61,3 +61,4 @@ export class Branco { constructor(n, padre, { ombra = !isMobile, vicino = 32 } =
   metti(mx, q, col, d) { const e = mx.elements, c = camera.position; if ((e[12] - c.x) * guarda.x + (e[13] - c.y) * guarda.y + (e[14] - c.z) * guarda.z < -4 && !this.M[0].castShadow) return; const j = d > this.vicino || LOW ? 1 : 0, m = this.M[j], i = this.k[j]; if (i >= this.n) return; this.k[j]++; m.setMatrixAt(i, mx); const a = m.geometry.attributes; a.aA.setXYZW(i, q[0], q[1], q[2], q[3]); a.aB.setXYZW(i, q[4], q[5], q[6], q[7]); a.aC.setXYZW(i, q[8], q[9], q[10], q[11]); a.aD.setXYZW(i, q[12], q[13], q[14], q[15]); m.setColorAt(i, col); }
   fine() { this.M.forEach((m, j) => { const n = this.k[j]; m.count = n; m.visible = n > 0; if (!n) return; m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true; for (const a of ['aA', 'aB', 'aC', 'aD']) m.geometry.attributes[a].needsUpdate = true; }); }
   via() { for (const m of this.M) { m.removeFromParent(); m.dispose(); } } }
+semeDi('100', () => [scimmiaM()]);

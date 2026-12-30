@@ -8,7 +8,7 @@ import { inPonte, fiume, fiumeD, PONTE } from './core.js';
 import { facciate, seme, dado, scalaG, serbatoioG, torreG, schermi } from './grattacieli.js';
 const chiuso = (s, m = 0) => nellaVasca(s, m) || inStazione(s, m) || inPonte(s, m + 16); // where a gallery takes the place of the motorway
 import { rng, clamp, lerp, sstep, fbm, vnoise, worldAt, pathAt, squashU, roadY, heightAt, padK, GIRO, quota, forma, chasmK, balzoDi, ensure, PX, PZ, PH, DS, isMobile, GFX, normalFrom, renderer, RUMORE } from './core.js';
-import { ricorda } from './core.js';
+import { ricorda, TOUR } from './core.js'; import { semeDi } from './lesto.js';
 
 export const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), C = h => new THREE.Color(h);
 const ANISO = Math.min(isMobile && GFX !== 'hd' ? 6 : 16, renderer.capabilities.getMaxAnisotropy()), LOW = GFX === 'risparmio';
@@ -55,6 +55,7 @@ const ROADS = {}; export const stradaRoad = (t, part = 0) => { if (t === 'libro'
   q.onBeforeCompile = sh => { m.onBeforeCompile(sh); sh.vertexShader = 'attribute float tk; varying float vTk; varying vec2 vRu;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n vTk = tk; vRu = vec2(uv.y*16., (0.5-uv.x)*${(2 * RWS).toFixed(2)});`);
     const nz = sh.fragmentShader.includes('float vn(') ? '' : NOISE; sh.fragmentShader = 'varying float vTk; varying vec2 vRu;\n' + nz + sh.fragmentShader.replace('#include <map_fragment>', `{ float q=vn(vRu*vec2(.05,.11)+3.)*.55+vn(vRu*vec2(.21,.34))*.3+vn(vRu*1.7)*.15; bool nw=q<vTk*1.24-.12; if(${part === 1 ? 'nw' : '!nw'}) discard; }\n#include <map_fragment>`); };
   q.customProgramCacheKey = () => 'giro' + id; return ROADS[id] = q; };
+semeDi(92, () => TOUR.slice(1).flatMap((q, i) => [stradaRoad(TOUR[i][1], 1), stradaRoad(q[1], 2)]));
 export const dryMat = new THREE.MeshStandardMaterial({ map: sunTex, normalMap: normalFrom(sunTex, 2.4), roughness: 0.88, metalness: 0 });
 // Wet road at night. Instead of dozens of real lights, each pixel follows its own reflected ray up to the row of street lamps
 // and across to the neon fronts: that gives the long bright streaks, and works at the cost of one light.

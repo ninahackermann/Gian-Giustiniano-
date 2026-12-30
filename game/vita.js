@@ -10,6 +10,7 @@ import { fangoLoad } from './fango.js'; import { IDS3, dinoPosa, dinoTick, dinoV
 import { IDS6, NERVI, cellulaPosa, cellulaTick, cellulaVia } from './cellula.js';
 import { IDS7, pienoEden, edenPosa, edenTick, edenVia } from './eden.js'; import { saltiPosa, saltiTick, saltiVia } from './salti_origini.js';
 import { IDS2, ruvido, vesti, mareChunk, labChunk, tempoPosa, tempoTick, tempoVia } from './tempo.js';
+import { semeDi } from './lesto.js';
 
 const IDS = 'bacillo bacillo_b cocchi spirillo virus virus_b adeno mitocondrio cellula stromatolite camino asteroide trilobite anomalocaris medusa hallucigenia charnia spugna pterosauro felce cicadea araucaria lucy habilis erectus neanderthal sapiens nerd gibbone scimpanze'.split(' ').concat(IDS2, IDS3, IDS4, IDS5, IDS6, IDS7);
 const D = {}; let chiesto = null, pronto = false;
@@ -148,3 +149,4 @@ export function vitaTick(dt, st, bots, corre, cam, fai) {
 }
 // for the rivals: the nearest free lane of the next row
 export function largo(s, u) { if (!G) return null; { const v = schiva(s, u); if (v !== null) return v; } for (const q of FILE) if (q > s + 2 && q - s < 46) { const L = CORSIE.filter(c => !batteri.some(b => Math.abs(b.s - q) < 8 && Math.abs(b.u - c) < 1.5 && !b.t)); return L.sort((a, b) => Math.abs(a - u) - Math.abs(b - u))[0] ?? null; } return null; }
+semeDi(99, () => { const L = [vivo({ u: 1 }, 0), vivo({ u: 1 }, 2)]; if (pronto) for (const sotto of [false, true]) insegna(D, 0, CARTELLI[0], 0, sotto).traverse(m => { if (m.isMesh) L.push(m.material); }); return L; });

@@ -6,26 +6,33 @@ import { balzoDi, chasmK, roadY, worldAt, pathAt, heightAt, lerp, clamp, sstep, 
 import { NOISE, timeU, inst, M4, V3 } from './strade.js';
 import { pietra, lagoM, cadeM, fuocoM, griglia, calaPietra } from './cuore.js';
 
-const PI = Math.PI, LOW = GFX === 'risparmio', TUFFO = { blocchi: 6.6, nuvole: 7.5 }, LAVA_GIU = 8.5;
+const PI = Math.PI, LOW = GFX === 'risparmio', LAVA_GIU = 8.5;
+// how one bounces on each kind of thing: k, max = how high a leap of d metres goes (k * d, never above max); cima = how long it lingers at the top (2 = a
+// plain throw); sosta = metres while the kart sinks in before it leaves again, affonda = how deep; v = the speeds, slowest and fastest; tuffo = how deep
+// one falls beside it, cade = in how many metres. A new kind without its own line gets the first one
+export const MODO = { blocchi: { k: 0.112, max: 4.6, cima: 2, sosta: 0, affonda: 0, v: [27, 41], tuffo: 6.6, cade: 8 }, nuvole: { k: 0.17, max: 8.6, cima: 2.35, sosta: 11, affonda: 1.0, v: [27, 31], tuffo: 8, cade: 15 } };
+export const modo = z => MODO[z.tipo] ||= MODO.blocchi;
 // ---------- the leap ----------
-const alto = d => Math.min(4.6, 0.112 * d); // how high a leap of d metres goes
-const arco = (n0, n1, s) => { const x = clamp((s - n0.s) / (n1.s - n0.s), 0, 1); return lerp(n0.h, n1.h, x) + 4 * alto(n1.s - n0.s) * x * (1 - x); };
+const alto = (d, m) => Math.min(m.max, m.k * d), gobba = (x, n) => 1 - Math.pow(Math.abs(2 * x - 1), n), pende = (x, n) => -2 * n * Math.sign(2 * x - 1) * Math.pow(Math.abs(2 * x - 1), n - 1);
+const arco = (n0, n1, s, m) => { const a = n0.s + (n0.p ? m.sosta : 0); if (s < a) return n0.h - m.affonda * Math.sin(PI * clamp((s - n0.s) / m.sosta, 0, 1)); const x = clamp((s - a) / (n1.s - a), 0, 1); return lerp(n0.h, n1.h, x) + alto(n1.s - a, m) * gobba(x, m.cima); };
 // for the rivals: always on the blocks
-export function balzoAlto(s) { const z = balzoDi(s, 5); if (!z) return null; const N = z.nodi; for (let i = 1; i < N.length; i++) if (s < N[i].s) return s < N[0].s ? 0 : arco(N[i - 1], N[i], s); return 0; }
+export function balzoAlto(s) { const z = balzoDi(s, 5); if (!z) return null; const N = z.nodi; for (let i = 1; i < N.length; i++) if (s < N[i].s) return s < N[0].s ? 0 : arco(N[i - 1], N[i], s, modo(z)); return 0; }
+export const balzoPasso = (s, v) => { const z = balzoDi(s, 4); return z ? clamp(v, 27, modo(z).v[1]) : v; };
 export function balzoVerso(s, u) { const z = balzoDi(s, 30); if (!z) return null; const f = z.file.find(f => f.s > s - 1); if (!f) return null; let m = f.p[0]; for (const p of f.p) if (Math.abs(p.u - u) < Math.abs(m.u - u)) m = p; const l = m.w / 2 - 1.4; return clamp(u, m.u - l, m.u + l); }
 // st: the player. true while it is leaping. sopra(p): it bounces on a block, sotto(z): it has touched the bottom, fine(q): on the road again
 export function balza(dt, st, { via, sopra, sotto, fine }) {
   let q = st.bz; const z = balzoDi(st.s, 2);
-  if (!q) { if (!z || st.s > z.b - 4) return false; const N = z.nodi; let i = 1; while (i < N.length - 1 && N[i].s < st.s + 9) i++; q = st.bz = { z, i, s0: st.s, h0: st.hopY + st.rampY, s1: N[i].s, h1: N[i].h, A: alto(N[i].s - st.s), giu: false, bene: 0, male: 0 }; st.rampY = 0; st.air = true; st.tricked = false; via(q); }
-  const N = q.z.nodi, verso = (i, h) => { while (i < N.length - 1 && N[i].s < st.s + 13) i++; const n = N[i]; q.i = i; q.s0 = st.s; q.h0 = h; q.s1 = n.s; q.h1 = n.h; q.A = alto(n.s - st.s) + Math.max(0, n.h - h) * 0.42; };
-  if (st.s >= q.s1) {
+  if (!q) { if (!z || st.s > z.b - 4) return false; const N = z.nodi, m = modo(z); let i = 1; while (i < N.length - 1 && N[i].s < st.s + 9) i++; q = st.bz = { z, m, i, s0: st.s, h0: st.hopY + st.rampY, s1: N[i].s, h1: N[i].h, A: alto(N[i].s - st.s, m), giu: false, posa: 0, bene: 0, male: 0 }; st.rampY = 0; st.air = true; st.tricked = false; via(q); }
+  const N = q.z.nodi, m = q.m, verso = (i, h, k = 1) => { while (i < N.length - 1 && N[i].s < st.s + 13) i++; const n = N[i]; q.i = i; q.s0 = st.s; q.h0 = h; q.s1 = n.s; q.h1 = n.h; q.A = k * alto(n.s - st.s, m) + Math.max(0, n.h - h) * 0.42; };
+  if (q.posa) { const x = (st.s - q.s0) / m.sosta; if (x >= 1) { const c = q.posa; q.posa = 0; verso(q.i + 1, q.h0, c > 1 ? 1.22 : 1); } else { st.v = Math.max(m.v[0], lerp(st.v, m.v[0], 1 - Math.exp(-dt * 5))); st.hopY = q.h0 - m.affonda * Math.sin(PI * x); st.hopV = -m.affonda * PI * Math.cos(PI * x) / m.sosta * st.v; return true; } } // soft things: it sinks in, then it is lifted
+  else if (st.s >= q.s1) {
     if (q.giu) { q.giu = false; const i = q.i + 1; verso(Math.min(i, N.length - 1), q.h1); sotto(q.z); }
     else if (q.i === N.length - 1) { st.bz = null; st.hopY = 0; st.hopV = 0; fine(q); return true; }
     else { const n = N[q.i], p = n.p.find(p => Math.abs(st.u - p.u) < p.w / 2 + 0.9);
-      if (p) { p.k = 1; p.t = 0; q.bene++; sopra(p, q); st.tricked = false; verso(q.i + 1, n.h); }
-      else { q.male++; q.giu = true; q.s0 = st.s; q.h0 = n.h; q.s1 = st.s + 8; q.h1 = -TUFFO[q.z.tipo]; q.A = 0.9; } } }
-  st.v = clamp(st.v, 27, q.male && q.h1 > q.h0 ? 34 : 41);
-  const L = Math.max(0.5, q.s1 - q.s0), x = clamp((st.s - q.s0) / L, 0, 1); st.hopY = Math.max(-TUFFO[q.z.tipo], lerp(q.h0, q.h1, x) + 4 * q.A * x * (1 - x)); st.hopV = ((q.h1 - q.h0) / L + 4 * q.A * (1 - 2 * x) / L) * st.v; return true;
+      if (p) { const centro = Math.abs(st.u - p.u) < 1.9; p.k = 1; p.t = 0; q.bene++; sopra(p, q, centro); st.tricked = false; if (m.sosta) { q.posa = centro ? 2 : 1; q.s0 = st.s; q.h0 = n.h; return true; } verso(q.i + 1, n.h); }
+      else { q.male++; q.giu = true; q.s0 = st.s; q.h0 = n.h; q.s1 = st.s + m.cade; q.h1 = -m.tuffo; q.A = 0.9; } } }
+  st.v = m.v[1] > 40 ? clamp(st.v, m.v[0], q.male && q.h1 > q.h0 ? 34 : m.v[1]) : Math.max(m.v[0], st.v > m.v[1] ? lerp(st.v, m.v[1], 1 - Math.exp(-dt * 3)) : st.v);
+  const L = Math.max(0.5, q.s1 - q.s0), x = clamp((st.s - q.s0) / L, 0, 1); st.hopY = Math.max(-m.tuffo, lerp(q.h0, q.h1, x) + q.A * gobba(x, m.cima)); st.hopV = ((q.h1 - q.h0) / L + q.A * pende(x, m.cima) / L) * st.v; return true;
 }
 
 // ---------- the blocks of the volcano ----------
@@ -72,7 +79,9 @@ function* burrone(grp, z, S0) {
 // what the road builder asks for: everything of the ravines that falls in this stretch of road, and the millet above the blocks
 export function* balzi(grp, items, S0, millet) {
   const z = balzoDi(S0 + 0.01, 8) || balzoDi(S0 + 159, 8) || balzoDi(S0 + 80, 80); if (!z) return; if (z.tipo === 'blocchi') yield* burrone(grp, z, S0); else yield* ALTRI[z.tipo](grp, z, S0, vivi);
-  const N = z.nodi; for (let i = 1; i < N.length - 1; i += 2) { const a = N[i], b = N[i + 1], s = (a.s + b.s) / 2; if (s < S0 || s >= S0 + 160) continue; const u = b.p ? (a.p[0].u + b.p[0].u) / 2 : a.p[0].u, h = arco(a, b, s) + 1.1, m = millet(), w = worldAt(s, u); m.position.set(w.x, roadY(s) + h, w.z); grp.add(m); items.push({ kind: 'millet', m, s, u, air: h }); }
+  const N = z.nodi, m = modo(z), metti = (a, b, s, u) => { if (s < S0 || s >= S0 + 160) return; const h = arco(a, b, s, m) + 1.1, g = millet(), w = worldAt(s, u); g.position.set(w.x, roadY(s) + h, w.z); grp.add(g); items.push({ kind: 'millet', m: g, s, u, air: h }); }, scelto = n => n.p ? n.p.find(p => p.oro) || n.p[0] : { u: 0 };
+  if (m.sosta) { for (let i = 1; i < N.length; i++) { const a = N[i - 1], b = N[i], d = b.p && b.p.some(p => p.oro); for (const x of d ? [0.34, 0.50, 0.66, 0.82] : [0.5]) metti(a, b, lerp(a.s, b.s, x), lerp(scelto(a).u, scelto(b).u, sstep(0.05, 0.8, x))); } } // the millet shows the way to the smaller one, which pays more
+  else for (let i = 1; i < N.length - 1; i += 2) { const a = N[i], b = N[i + 1]; metti(a, b, (a.s + b.s) / 2, b.p ? (a.p[0].u + b.p[0].u) / 2 : a.p[0].u); }
 }
 export const ALTRI = {};
 // the blocks give way under the wheels and come up again, and they are never quite still

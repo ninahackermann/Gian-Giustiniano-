@@ -4,7 +4,7 @@
 import { run, comboMult } from './meta.js';
 import ICONE from './modelli/oggetti.js';
 
-const NOMI = { drift1: 'Mini-turbo', drift2: 'Super turbo', drift3: 'Ultra turbo', rocket1: 'Partenza', rocket2: 'Super partenza', rocket3: 'Partenza perfetta', trick: 'Acrobazia', jump: 'Salto', glide: 'Planata', bounce: 'Rimbalzo', hit: 'Colpita!', bump: 'Travolta!', coco: 'Cocco in testa', overtake: 'Sorpasso', gold: "Piuma d'oro", dodge: 'Schivata', coin: 'Anello', vortex: 'Vortice', magic: 'Uovo magico', cerchio: 'Cerchio', assolo: 'Assolo perfetto', para: 'Parata', scia: 'In scia' }; // the others count without a word
+const NOMI = { drift1: 'Mini-turbo', drift2: 'Super turbo', drift3: 'Ultra turbo', rocket1: 'Partenza', rocket2: 'Super partenza', rocket3: 'Partenza perfetta', trick: 'Acrobazia', jump: 'Salto', glide: 'Planata', bounce: 'Rimbalzo', hit: 'Colpita!', bump: 'Travolta!', coco: 'Cocco in testa', overtake: 'Sorpasso', gold: "Piuma d'oro", dodge: 'Schivata', coin: 'Anello', vortex: 'Vortice', magic: 'Uovo magico', cerchio: 'Cerchio', assolo: 'Assolo perfetto', centro: 'Centro!', cocco: 'Sul coccodrillo!', para: 'Parata', scia: 'In scia' }; // the others count without a word
 const FINESTRA = 3.5, num = n => Math.round(n).toLocaleString('it-IT');
 const css = document.createElement('style'); css.textContent = `
 #punti{display:none;position:absolute;left:14px;top:calc(96px + env(safe-area-inset-top));font:italic 900 22px/1 Nunito,sans-serif;color:#fff;pointer-events:none;-webkit-text-stroke:3.5px rgba(48,24,66,.82);paint-order:stroke fill;font-variant-numeric:tabular-nums}

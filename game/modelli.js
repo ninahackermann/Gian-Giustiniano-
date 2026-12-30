@@ -90,4 +90,4 @@ export function build(data, { variant = '', mats = {}, shadow = true } = {}) {
 }
 const loading = {};
 // loads modelli/<id>.js once; answers the decoded data (throws when the file is missing)
-export const loadModel = id => loading[id] ||= import('./modelli/' + id + '.js').then(m => { const d = decode(m.default); return /^(roma|isola|kart)_|^gio_(?:fritto|padella)|^pasta_(?!nonna|sgabello|stendino)/.test(id) ? d : compatta(d, id.startsWith('ori_')); }).catch(e => { delete loading[id]; throw e; });
+export const loadModel = id => loading[id] ||= import('./modelli/' + id + '.js').then(m => { const d = decode(m.default); return /^(roma|isola|kart)_|^gio_(?:fritto|padella)|^pasta_(?!nonna|sgabello|stendino|ortolano|fioraia)/.test(id) ? d : compatta(d, id.startsWith('ori_')); }).catch(e => { delete loading[id]; throw e; });

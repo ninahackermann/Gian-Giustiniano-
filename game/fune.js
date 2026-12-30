@@ -7,6 +7,7 @@ import { NOISE, timeU, inst, M4 } from './strade.js';
 import { PI, V, mx, cubo, tubo, filo, ruota, unisci, barra, traliccio } from './mattoni.js';
 import { MODO, ALTRI } from './rimbalzi.js'; import { pietra, pietraLoad } from './roccia.js'; import { luceNubi } from './nubi.js';
 import { makeMillet } from './actors.js'; import { greggeLoad, pecora } from './gregge.js';
+import { libera } from './core.js';
 
 const LOW = GFX === 'risparmio', LC = 6.2, LB = 0.75, LAT = 8.2, CALA = 6, W2 = 5.0, SPINTA = 4.1; // LC: from the cable to the wheels of the kart; LB: the rivals are smaller; LAT: where the side cables are; CALA: how much a cable sags; W2, SPINTA: the pendulum and the finger that pushes it
 // the wheels of a kart that hangs still, and the cable above them
@@ -95,7 +96,7 @@ function crea(z) { G = new THREE.Group(); const c = new THREE.InstancedMesh(carr
 
 // st: the player, car: its group, bots: the rivals, f: sounds and points (game.js), H: the height of the picture in pixels
 export function funeTick(dt, T, st, car, bots, attivo, corre, f, H) { fai = f; const z = attivo && (balzoDi(st.s, 460) || balzoDi(st.s + 380, 60)), qui = z && z.tipo === 'fune' && volG && pecora().g && st.s > z.a - 460 && st.s < z.b + 40; if (!qui) { if (G) G.visible = false; if (!attivo) P.su = false; if (X) X.presi.fill(false); return; }
-  if (!G || X.z !== z) { if (G) scene.remove(G); crea(z); } G.visible = true; X.T += dt; cavoM.uniforms.uH.value = H;
+  if (!G || X.z !== z) { libera(G); crea(z); } G.visible = true; X.T += dt; cavoM.uniforms.uH.value = H;
   // towards the hook the lanes close: the kart ends up under its cable
   if (corre && !P.su && st.s > z.a - 38 && st.s < z.a) { const l = lerp(10.5, 0.2, sstep(z.a - 38, z.a - 3, st.s)); if (Math.abs(st.u) > l) { st.u = l * Math.sign(st.u); st.uv *= 0.6; } }
   if (P.su) { pathAt(st.s, tp); car.rotation.set(0.02 * Math.sin(T * 2.3), tp.h + P.w * 0.05, P.th, 'YXZ'); }

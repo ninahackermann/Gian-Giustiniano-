@@ -3,14 +3,15 @@
 // comes out as flat as a sheet of lasagne), butterflies of pasta flying in the park, skittles made of penne, turning fusilli that drag you along, Nonna Calopsita
 // with her pot, the grater and the pepper mill over the giant carbonara, and the nest of tagliatelle. Models: art/blender/pasta.py
 import * as THREE from 'three';
-import { worldAt, pathAt, roadY, heightAt, clamp, lerp, sstep, isMobile, GFX } from './core.js';
+import { worldAt, pathAt, roadY, heightAt, clamp, lerp, sstep, isMobile, GFX, camera } from './core.js';
+import { mercatoLoad, mercatoPronto, mercatoPosa, mercatoVia, mercatoVarco, mercatoTick } from './mercato.js';
 import { loadModel, build } from './modelli.js';
 import { NOISE, timeU } from './strade.js';
 
 const PI = Math.PI, P2 = PI * 2, LOW = GFX === 'risparmio', V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 // where things are: metres along the course (the bends, the steps and the monuments of roma.js are around them)
 export const RAV = [[322, [-6.3, 0, 6.3]], [346, [-3.3, 3.3]], [370, [-6.3, 0, 6.3]]], TENDE = [560, 584, 608], GNO = [750, 850], RIG = [1262, 1344], SFOGLIA = [1690, 1806], MAT = [[1722, -4.9, 0], [1772, 4.9, PI]], FARF = [2372, 2640], PEN = 2988, NONNA = [3404, 0], FUS = [[3904, 0.4, 1], [3926, -5.8, -1], [3926, 6.2, 1], [3948, 0, -1], [3970, -6.2, 1], [3970, 5.8, -1]];
-export const TRATTI = [[306, 392], [548, 622], [742, 858], [1684, 1812], [2972, 3024], [3380, 3424], [3892, 3984]]; // no ears of millet and no pads here
+export const TRATTI = [[306, 392], [548, 622], [742, 858], [1684, 1812], [1956, 2246], [2972, 3024], [3380, 3424], [3892, 3984]]; // no ears of millet and no pads here
 const HR = 1.32, RR = 2.85, RF = 1.62, RM = 1.78, IS = { A: 10.5, B: 5.6, u: -0.4 };
 
 // ---------- materials: the sun shines through pasta, sauce is wet, flour is dull ----------
@@ -23,7 +24,7 @@ export const MP = { pasta: materia('pasta', { roughness: 0.46, envMapIntensity: 
   metallo: materia('metallo', { roughness: 0.2, metalness: 0.92, envMapIntensity: 1.2 }, '', 0.03, 0), ceramica: materia('ceramica', { roughness: 0.12, envMapIntensity: 1.1 }, '', 0.12, 0.06), stoffa: materia('stoffa', { roughness: 0.9, side: THREE.DoubleSide }, 'diffuseColor.rgb*=.90+.14*vn(q.xz*9.+q.y*7.);', 0.12, 0.25), legno: materia('legno', { roughness: 0.6 }, 'diffuseColor.rgb*=.86+.26*vn(vec2(q.x*.7+q.z*.2,q.y*7.+q.z*6.));', 0.08, 0) };
 
 const IDS = ['rigatone', 'raviolo', 'gnocco', 'penna', 'fusillo', 'farfalla', 'mattarello', 'pentola', 'nonna', 'sgabello', 'stendino', 'macinapepe', 'grattugia', 'nido'], D = {}; let chiesta = null, pronta = false, G = null, X = null;
-export const pastaLoad = () => chiesta ||= Promise.all(IDS.map(id => loadModel('pasta_' + id).then(d => { D[id] = d; }))).then(() => { pronta = true; for (const f of attesa.splice(0)) f(); }).catch(e => { chiesta = null; throw e; });
+export const pastaLoad = () => chiesta ||= Promise.all(IDS.map(id => loadModel('pasta_' + id).then(d => { D[id] = d; }))).then(() => { pronta = true; for (const f of attesa.splice(0)) f(); mercatoLoad(); }).catch(e => { chiesta = null; throw e; });
 const attesa = [], quando = f => { if (pronta) f(); else { attesa.push(f); pastaLoad().catch(e => console.warn('Pasta', e)); } };
 const tp = {}, geo = id => D[id].groups[0].geo, posa = (g, s, u, y = 0, ry = 0) => { const p = worldAt(s, u); pathAt(s, tp); g.position.set(p.x, roadY(s) + y, p.z); g.rotation.set(-Math.atan((roadY(s + 3) - roadY(s - 3)) / 6), tp.h + ry, 0, 'YXZ'); return g; };
 const inst = (g, m, n, ombra = true) => { const q = new THREE.InstancedMesh(g, m, n); q.instanceMatrix.setUsage(THREE.DynamicDrawUsage); q.castShadow = ombra; q.receiveShadow = true; q.frustumCulled = false; q.userData.keep = true; const z = new THREE.Matrix4().makeScale(0, 0, 0); for (let i = 0; i < n; i++) q.setMatrixAt(i, z); return q; };
@@ -59,7 +60,7 @@ const DETTI = ['Hai mangiato?', 'Mangia, che stai sciupando!', 'Ancora un piatti
 function nuvola() { const c = document.createElement('canvas'); c.width = 1024; c.height = 400; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; const m = new THREE.Mesh(new THREE.PlaneGeometry(13.6, 5.3).translate(3.2, 2.65, 0), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide })); m.renderOrder = 7; m.userData.scrivi = s => { const g = c.getContext('2d'); g.clearRect(0, 0, 1024, 400); g.fillStyle = '#fffdf6'; g.strokeStyle = '#8a2a1c'; g.lineWidth = 12; g.lineJoin = 'round'; g.beginPath(); g.roundRect(14, 14, 996, 270, 120); g.fill(); g.stroke(); g.beginPath(); g.moveTo(218, 270); g.lineTo(254, 384); g.lineTo(324, 276); g.fill(); g.beginPath(); g.moveTo(218, 280); g.lineTo(254, 384); g.lineTo(324, 282); g.stroke(); g.fillStyle = '#4a1d14'; g.textAlign = 'center'; g.textBaseline = 'middle'; let k = 104; do { g.font = `900 ${k}px Nunito, sans-serif`; k -= 4; } while (g.measureText(s).width > 900); g.fillText(s, 512, 152); t.needsUpdate = true; }; return m; }
 
 export const pastaPronta = () => pronta;
-export function pastaVia(sc) { if (!G) return; sc.remove(G); G.traverse(o => { if (o.userData.mia) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); }); G = X = null; }
+export function pastaVia(sc) { if (!G) return; sc.remove(G); G.traverse(o => { if (o.userData.mia) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); }); G = X = null; mercatoVia(); }
 export function pastaPosa(sc) { pastaVia(sc); if (!pronta) return false; G = new THREE.Group(); X = { T: 0, ult: -9, n: 0, tocco: -9, urto: -9, vicino: -9, dato: false };
   X.rig = RIG.map(s => { const g = posa(build(D.rigatone, { mats: MP }), s, 0, 0.02); g.rotation.x = 0; G.add(g); return { s, g }; });
   X.rav = RAV.flatMap(([s, L], r) => L.map(u => ({ s, u, r, k: 9 }))); X.ravM = inst(geo('raviolo'), MP.pasta, X.rav.length); G.add(X.ravM); for (const o of X.rav) { const p = worldAt(o.s, o.u); pathAt(o.s, tp); o.p = V3(p.x, roadY(o.s) + 0.02, p.z); o.h = tp.h + ((o.u * 7.7) % 1) * 0.12; }
@@ -76,7 +77,7 @@ export function pastaPosa(sc) { pastaVia(sc); if (!pronta) return false; G = new
 // where a rival must keep to go past what lies on the road (null: free)
 export function pastaVarco(s, tu, k) { if (!X) return null; for (const f of X.fus) { const d = f.s - s; if (d > 24 || d < -2.5) continue; if (Math.abs(tu - f.u) < 3.1) { const e = Math.sign(tu - f.u) || (k & 1 ? 1 : -1); let v = f.u + e * 3.2; if (Math.abs(v) > 9) v = f.u - e * 3.2; return v; } }
   { const d = NONNA[0] - s; if (d < 70 && d > -IS.A && Math.abs(tu - IS.u) < 7.2) return IS.u + (Math.abs(tu) > 0.6 ? Math.sign(tu) : k & 1 ? 1 : -1) * 7.6; }
-  if (k % 3) for (const m of X.mat) { const d = m.x - s; if (d > 34 || d < -3) continue; if (Math.abs(tu - m.u) < 5.8) return -Math.sign(m.u) * 5.4; } return null; } // one in three does not look, and gets rolled out
+  if (k % 3) for (const m of X.mat) { const d = m.x - s; if (d > 34 || d < -3) continue; if (Math.abs(tu - m.u) < 5.8) return -Math.sign(m.u) * 5.4; } return mercatoVarco(s, tu, k); } // one in three does not look, and gets rolled out
 
 // st: the player; bots: the rivals; fai: what happens in the game (sounds, points, speed)
 export function pastaTick(dt, T, st, bots, attivo, corre, sole, luce, fai) {
@@ -125,6 +126,8 @@ export function pastaTick(dt, T, st, bots, attivo, corre, sole, luce, fai) {
       if (corre && !st.fly && Math.abs(d) < IS.A + 1 && alto < 5) { const m = (IS.B + 0.9) * (1 - (d / (IS.A + 1)) ** 2), x = st.u - IS.u; if (Math.abs(x) < m) { const e = Math.sign(x) || 1; st.u = IS.u + e * m; st.uv = e * Math.max(4, Math.abs(st.uv || 0) * 0.5); if (X.T - X.tocco > 0.6) { X.tocco = X.T; fai.fusillo(false); } } }
       const on = d < 115 && d > 5; if (on && !X.nuv.visible) { X.nuv.userData.scrivi(DETTI[detto++ % DETTI.length]); X.nuv.visible = true; X.nuvK = 0; if (corre) fai.nonna(false); } if (X.nuv.visible) { X.nuvK = clamp(X.nuvK + dt * (on ? 5 : -6), 0, 1); const k = X.nuvK; X.nuv.scale.setScalar(Math.max(0.001, k * (1 + 0.25 * Math.sin(k * PI)))); if (!on && k <= 0) X.nuv.visible = false; }
       if (corre && !X.dato && d < 16) { X.dato = true; fai.nonna(true); } if (d > 300) X.dato = false; }
+  // --- the market (mercato.js): its models arrive after the others
+  if (!X.mercato && mercatoPronto() && (!corre || s < 1400 || s > 2300)) { X.mercato = true; mercatoPosa(G, MP, materia); } mercatoTick(dt, T, st, bots, corre, camera, fai);
   X.T += dt; }
 const Q3 = new THREE.Quaternion(), AZ = V3(0, 0, 1), V2 = V3();
 export const pastaProva = () => X;

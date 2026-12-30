@@ -9,6 +9,7 @@ import { timeU } from './strade.js';
 import { PLANTS } from './alberi.js';
 import { Botteghe, insegneNotte } from './botteghe.js';
 import { MP, sopraCarbonara } from './pasta.js';
+import { alMercato } from './mercato.js';
 import { monumento, campata, busto, panchina, mongolfiera, orizzonte, luceAcqua, altare, luceBandiere } from './monumenti.js';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z), C = h => new THREE.Color(h);
@@ -220,13 +221,13 @@ export function* romaChunk(ci, grp, extras) {
     }
     // street lamps on both sides, a warm glow after sunset
     for (const side of [-1, 1]) for (let s = S0 + (side > 0 ? 6 : 24); s < S1; s += 36) {
-      if (inStairs(s, 3) || (s > 140 && s < 200) || nearNest(s, side * 20) || inTunnel(s, 6)) continue;
+      if (inStairs(s, 3) || (s > 140 && s < 200) || nearNest(s, side * 20) || inTunnel(s, 6) || alMercato(s, side * (ROAD_HW + 3.3), 0.6)) continue;
       const u = ROAD_HW + 3.3; P.add('lampione', at(s, side, u)); const g = worldAt(s, side * (u - 2.1)); glow.push(g.x, heightAt(s, side * u) + 5.9, g.z);
     }
     // street life on the pavement: a little drinking fountain, flower pots and lemon trees, scooters, café tables, market stalls
     const free = (s, side, m = 8) => !cleared(s, side) && !inStairs(s, m) && !romaPark(s) && !inTunnel(s, m + 2), used = [];
     // the houses are shops: trattorie, gelaterie, fresh pasta. Two or three in each stretch have their tables and people outside
-    { const F = new Botteghe(ci * 53 + 11), T3 = ['trattoria', 'gelateria', 'trattoria', 'pasta']; let k = ci, n = 0; for (const [sm, side, u0, y0, w, piano] of fronti) { const pieno = piano && n < (isMobile ? 2 : 3) && !inTunnel(sm, 12) && !nearNest(sm, side * u0) && (n === 0 || side !== used[used.length - 1][1] || Math.abs(sm - used[used.length - 1][0]) > 40); F.bottega(at(sm, side, u0, y0), w, T3[k++ % 4], pieno); if (pieno) { n++; used.push([sm, side, w]); } } const [folla, ins] = F.meshes(); if (ins) grp.add(ins); if (folla) { grp.add(folla); grp.userData.folla = folla; } if (folla && !ins) grp.userData.folla = null; }
+    { const F = new Botteghe(ci * 53 + 11), T3 = ['trattoria', 'gelateria', 'trattoria', 'pasta']; let k = ci, n = 0; for (const [sm, side, u0, y0, w, piano] of fronti) { const pieno = piano && n < (isMobile ? 2 : 3) && !inTunnel(sm, 12) && !nearNest(sm, side * u0) && (n === 0 || side !== used[used.length - 1][1] || Math.abs(sm - used[used.length - 1][0]) > 40); F.bottega(at(sm, side, u0, y0), w, T3[k++ % 4], pieno); if (pieno) { n++; used.push([sm, side, w]); yield; } } const [folla, ins] = F.meshes(); if (ins) grp.add(ins); if (folla) { grp.add(folla); grp.userData.folla = folla; } if (folla && !ins) grp.userData.folla = null; }
     const spot = L => { for (let k = 0; k < 6; k++) { const s = S0 + 6 + r() * 146, side = r() < 0.5 ? -1 : 1; if (free(s, side) && !used.some(q => q[1] === side && Math.abs(q[0] - s) < (L + q[2]) / 2 + 1.5)) { used.push([s, side, L]); return [s, side]; } } return null; };
     const VC = [0x7fe0c6, 0xff6a5a, 0xfff0c8, 0x7ec8f0, 0xffd23f].map(C); let q;
     occupato = used.slice();
@@ -239,7 +240,7 @@ export function* romaChunk(ci, grp, extras) {
   // Romans and tourists on the pavement, waving at the car
   grp.userData.people ||= [];
   for (let i = 0; i < (isMobile ? 4 : 7); i++) { const s = S0 + r() * 160, side = r() < 0.5 ? -1 : 1, u = side * (16.2 + r() * 1.2);
-    if (inStairs(s, 4) || inTunnel(s, 12) || nearNest(s, u) || (s > 160 && s < 180) || romaPark(s) && r() < 0.35 || MON.some(m => m.id === 'barcaccia' && s > m.s - 26 && s < m.s + 26 && side < 0) || occupato.some(q => q[1] === side && Math.abs(q[0] - s) < q[2] / 2 + 1)) continue;
+    if (inStairs(s, 4) || inTunnel(s, 12) || nearNest(s, u) || alMercato(s, u, 0.8) || (s > 160 && s < 180) || romaPark(s) && r() < 0.35 || MON.some(m => m.id === 'barcaccia' && s > m.s - 26 && s < m.s + 26 && side < 0) || occupato.some(q => q[1] === side && Math.abs(q[0] - s) < q[2] / 2 + 1)) continue;
     const pp = makePerson(r), q = worldAt(s, u); pathAt(s, B.tmp); pp.position.set(q.x, heightAt(s, u) - 0.05, q.z); pp.rotation.y = facingRoad(B.tmp.h, side) + (r() - 0.5) * 0.6; pp.userData.s = s; grp.add(pp); grp.userData.people.push(pp); }
   // washing lines strung across the street
   for (let s = Math.max(S0, rs(1010 * RQ)) + 4; s < Math.min(S1, rs(1130 * RQ)); s += 27) {
@@ -255,7 +256,7 @@ export function* romaChunk(ci, grp, extras) {
     const tree = (s, u, k) => { const p = worldAt(s, u), y = heightAt(s, u) - 0.1, a = r() * 6.28, q = r(); if (q < 0.55) { const h = k * 2 * (0.9 + r() * 0.3); T.add('v_pino' + (r() * 2 | 0), mtx(p.x, y, p.z, a, h, h * 1.08, h)); } else if (q < 0.8) { const h = k * (1 + r() * 0.35); T.add('v_cipresso', mtx(p.x, y, p.z, a, k * 1.1, h * 1.1, k * 1.1)); } else { const h = k * 1.5; T.add('v_quercia' + (r() * 3 | 0), mtx(p.x, y, p.z, a, h, h, h)); } };
     for (let i = 0; i < n; i++) {
       const s = S0 + r() * 160, side = r() < 0.5 ? -1 : 1, u = side * (ROAD_HW + 6.5 + r() * (park ? 70 : 30));
-      if (!park && !cleared(s, side) || nearNest(s, u) || inStairs(s, 3) && Math.abs(u) < 16 || Math.abs(u) < 26 && inTunnel(s, 8)) continue;
+      if (!park && !cleared(s, side) || nearNest(s, u) || alMercato(s, u, 3) || inStairs(s, 3) && Math.abs(u) < 16 || Math.abs(u) < 26 && inTunnel(s, 8)) continue;
       const p = worldAt(s, u); if (davanti(p.x, p.z) || MON.some(m => !m.span && Math.hypot(p.x - m.pos.x, p.z - m.pos.z) < (m.spazio || (m.small ? 14 : m.big ? 120 : 72)))) continue;
       tree(s, u, 0.8 + r() * 0.45);
     }

@@ -8,7 +8,8 @@ import { termeChunk } from './geyser.js';
 import { sabbieK, sabbiaSu } from './core.js';
 import { concaK } from './core.js';
 import { inStazione } from './core.js';
-import { inLucc } from './core.js';
+import { inLucc } from './core.js'; import { dipinta, granelli, prepara } from './core.js';
+export const preparaStrade = temi => { for (const t of temi) { const m = stradaRoad(t); prepara(m.map); prepara(m.normalMap); } }; // the roads of the Gran Tour, before the start
 import { vulcanoTutto } from './basalto.js';
 import { neveTutto, saltoSci, sciY } from './ghiaccio.js'; import { SCI, balziFra } from './core.js';
 import { ospiti, faroChunk, isolaChunk, ahead, aheadFor, aheadLight } from './paesaggi.js';
@@ -16,16 +17,16 @@ import { grana } from './vero.js';
 import { libroChunk } from './libro_fogli.js'; import { paginaM } from './carta.js';
 import { romaChunk, romaPark, romaNight } from './roma.js';
 import { Isola, VERDE, isolaReady, isolaBoat } from './isola.js';
-import { disegno, tela } from './core.js';
 const RD = ROAD_HW - 4.75;
 
 const ANISO = Math.min(isMobile && GFX !== 'hd' ? 4 : 16, renderer.capabilities.getMaxAnisotropy()); // on a phone more than this costs a lot and is not seen
 export function canvasTex(w, h, draw, rep = false, srgb = true) {
-  const t = disegno(() => tela(w, h, draw)); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = ANISO;
+  const seme = quadri += 97, t = dipinta(w, h, (g, w, h) => { const q = R0; R0 = rng(seme); draw(g, w, h); R0 = q; }); /* each picture has its own dice: it does not matter when it is painted */
+  if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = ANISO;
   if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping;
   return t;
 }
-const R0 = rng(4242), rnd = (a = 0, b = 1) => a + (b - a) * R0();
+let R0 = rng(4242), quadri = 4242; const rnd = (a = 0, b = 1) => a + (b - a) * R0();
 // draw with wrap-around so textures tile seamlessly
 function wrap(g, w, h, x, y, m, fn) { for (const dx of [-w, 0, w]) for (const dy of [-h, 0, h]) { const X = x + dx, Y = y + dy; if (X > -m && X < w + m && Y > -m && Y < h + m) fn(X, Y); } }
 const hsl = (h, s, l, a = 1) => `hsla(${h},${s}%,${l}%,${a})`;
@@ -39,7 +40,7 @@ const grassTex = canvasTex(512, 512, (g, w, h) => {
 const sandTex = canvasTex(512, 512, (g, w, h) => {
   g.fillStyle = '#efe5cb'; g.fillRect(0, 0, w, h);
   for (let y = 0; y < h; y += 2) { const v = Math.sin(y / h * Math.PI * 2 * 9 + Math.sin(y / h * Math.PI * 2 * 2) * 2); g.fillStyle = `rgba(${v > 0 ? '255,255,255' : '150,130,90'},${Math.abs(v) * 0.06})`; g.fillRect(0, y, w, 2); }
-  for (let i = 0; i < 26000; i++) { const x = rnd(0, w), y = rnd(0, h); const l = rnd(55, 98); g.fillStyle = hsl(rnd(35, 48), rnd(15, 45), l, rnd(0.3, 0.8)); g.fillRect(x, y, rnd(0.8, 2), rnd(0.8, 2)); }
+  granelli(g, w, h, 26000, o => { o[0] = rnd(0, w); o[1] = rnd(0, h); const l = rnd(55, 98) / 100, t = rnd(35, 48) / 60, s = rnd(15, 45) / 100 * (1 - Math.abs(2 * l - 1)); o[4] = 255 * (l + s / 2); o[5] = 255 * (l - s / 2 + s * t); o[6] = 255 * (l - s / 2); o[7] = rnd(0.3, 0.8); o[2] = rnd(0.8, 2); o[3] = rnd(0.8, 2); });
   for (let i = 0; i < 60; i++) { const x = rnd(0, w), y = rnd(0, h); g.fillStyle = R0() < .5 ? '#fff9ee' : '#cdb894'; wrap(g, w, h, x, y, 4, (X, Y) => { g.beginPath(); g.ellipse(X, Y, rnd(1.5, 3.5), rnd(1, 2.4), rnd(0, 3), 0, 7); g.fill(); }); }
 }, true);
 const rockTex = canvasTex(512, 512, (g, w, h) => {
@@ -53,7 +54,7 @@ const jungleTex = canvasTex(512, 512, (g, w, h) => {
 }, true);
 export const roadTex = canvasTex(512, 1024, (g, w, h) => {
   g.fillStyle = '#625f5b'; g.fillRect(0, 0, w, h);
-  for (let i = 0; i < 40000; i++) { const v = rnd(55, 115) | 0; g.fillStyle = `rgba(${v + 14},${v + 11},${v + 7},${rnd(.25, .6)})`; g.fillRect(rnd(0, w), rnd(0, h), rnd(1, 2.6), rnd(1, 2.6)); }
+  granelli(g, w, h, 40000, o => { const v = rnd(55, 115) | 0; o[4] = v + 14; o[5] = v + 11; o[6] = v + 7; o[7] = rnd(.25, .6); o[0] = rnd(0, w); o[1] = rnd(0, h); o[2] = rnd(1, 2.6); o[3] = rnd(1, 2.6); });
   for (const x of [0.25, 0.75]) { const gr = g.createLinearGradient(w * (x - .1), 0, w * (x + .1), 0); gr.addColorStop(0, 'rgba(25,25,28,0)'); gr.addColorStop(.5, 'rgba(25,25,28,.32)'); gr.addColorStop(1, 'rgba(25,25,28,0)'); g.fillStyle = gr; g.fillRect(w * (x - .1), 0, w * .2, h); }
   g.strokeStyle = 'rgba(40,38,36,.32)'; for (let i = 0; i < 7; i++) { let x = rnd(60, w - 60), y = rnd(0, h); g.lineWidth = rnd(0.7, 1.3); g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 14; k++) { x += rnd(-7, 7); y += rnd(-4, 16); g.lineTo(x, y); } g.stroke(); }
   g.fillStyle = '#f2f0e8'; g.fillRect(w * 0.03, 0, w * 0.022, h); g.fillRect(w * 0.948, 0, w * 0.022, h);
@@ -368,6 +369,7 @@ const valleSuolo = (s, u, n) => { const a = Math.abs(u), j = sstep(-0.05, 0.42, 
 // chunks are built in small steps spread over several frames, so streaming the road never causes a hitch
 export function buildChunk(ci, extras) { const it = buildChunkSteps(ci, extras); let r; while (!(r = it.next()).done); return r.value; }
 import { TRATTI as PASTA } from './pasta.js'; // in Rome the jumps are made of pasta
+import { alMercato } from './mercato.js';
 export function* buildChunkSteps(ci, extras) {
   if (THEME === 'roma') { const n = ROMA_L / (CH * DS); ci = ((ci % n) + n) % n; } // the Rome circuit repeats: chunk 21 is chunk 0 again
   const r = rng(ci * 7919 + 13), grp = new THREE.Group();
@@ -442,7 +444,7 @@ export function* buildChunkSteps(ci, extras) {
     const postC = C(THEME === 'roma' ? 0xeadfc8 : 0xc9a55a), railC = THEME === 'roma' ? [C(0x3f8a6a), C(0x3f8a6a)] : [C(0xe0352b), C(0xf6f4ee)]; // Rome: travertine posts and green iron rails
     for (let i = i0; i < i1; i += 2) { const s0 = i * DS, s1 = s0 + 2 * DS; if (chasmK(s0, 6) || chasmK(s1, 6) || seaDip(s0) > 0.05 || seaDip(s1) > 0.05 || inStairs(s0, 4) || inStairs(s1, 4) || inTunnel(s0, 2) || inTunnel(s1, 2)) continue;
       for (const sd of [-1, 1]) { const u = sd * FU, a0 = worldAt(s0, u), a1 = worldAt(s1, u), y0 = roadY(s0), y1 = roadY(s1);
-        const g0 = heightAt(s0, u); if (g0 < y0 - 1.2 || g0 > y0 + 1.2) continue;
+        const g0 = heightAt(s0, u); if (g0 < y0 - 1.2 || g0 > y0 + 1.2) continue; if (THEME === 'roma' && !GIRO && (alMercato(s0, u, 1) || alMercato(s1, u, 1) || alMercato(s0 + DS, u, 1))) continue;
         m.compose(V3(a0.x, y0 + 0.45, a0.z), q.identity(), V3(1, 1, 1)); FB.geo(fencePost, m, postC);
         const dx = a1.x - a0.x, dz = a1.z - a0.z, L = Math.hypot(dx, dz); e.set(-Math.atan2(y1 - y0, L), Math.atan2(dx, dz), 0, 'YXZ'); q.setFromEuler(e);
         m.compose(V3((a0.x + a1.x) / 2, (y0 + y1) / 2 + 0.55, (a0.z + a1.z) / 2), q, V3(1, 1, L)); FB.geo(fenceRail, m, railC[(i >> 1) % 2]); } }
@@ -903,13 +905,13 @@ const cobbleTex = canvasTex(1024, 1024, (g, w, h) => { // sampietrini: small dar
   for (let y = -48; y < h + 48; y += st) for (let x = 0; x < w; x += st) { const px = x + (Math.round(y / st) & 1) * st / 2, a = (px % 128) / 128 - 0.5, py = y + 20 * (4 * a * a), v = rnd(116, 132) | 0, t = rnd(-2, 2) | 0, k = rnd(-1, 1);
     for (const oy of [0, h, -h]) if (py + oy > -20 && py + oy < h + 20) { g.fillStyle = `rgb(${v + t},${v},${v - t + 2})`; g.beginPath(); g.roundRect(px + 0.8 + k * 0.4, py + oy + 0.6, 9 + k * 0.6, 9.2 - k * 0.6, 2.4); g.fill(); g.fillStyle = 'rgba(235,232,226,.05)'; g.beginPath(); g.roundRect(px + 2, py + oy + 1.6, 5.8, 3.4, 1.7); g.fill(); } }
   for (let i = 0; i < 46; i++) { const x = rnd(0, w), y = rnd(0, h), r = rnd(50, 170); wrap(g, w, h, x, y, r, (X, Y) => { const gr = g.createRadialGradient(X, Y, 0, X, Y, r); gr.addColorStop(0, i % 2 ? 'rgba(40,38,36,.12)' : 'rgba(190,184,176,.10)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(X - r, Y - r, 2 * r, 2 * r); }); }
-  for (let i = 0; i < 9000; i++) { g.fillStyle = `rgba(${rnd(0, 1) < .5 ? '60,58,56' : '190,186,180'},.14)`; g.fillRect(rnd(0, w), rnd(0, h), rnd(1, 2.4), rnd(1, 2.4)); }
+  granelli(g, w, h, 9000, o => { const v = rnd(0, 1) < .5 ? 60 : 190; o[4] = v; o[5] = v - 3; o[6] = v - 7; o[7] = .14; o[0] = rnd(0, w); o[1] = rnd(0, h); o[2] = rnd(1, 2.4); o[3] = rnd(1, 2.4); });
   for (let y = 0; y < h; y += 64) { g.fillStyle = (y / 64) % 2 ? '#d9d2c4' : '#b8532a'; g.fillRect(0, y, w * 0.035, 64); g.fillRect(w * 0.965, y, w * 0.035, 64); } // kerbs
 }, true);
 const cobbleN = normalFrom(cobbleTex, 5);
 // the real paving, modelled in Blender stone by stone (blend/script/sampietrini.py), takes its place as soon as it has arrived
-let selciato = null, selC = null; const chiediSelciato = () => selciato ||= import('./modelli/sampietrini.js').then(async m => { const mk = async (src, srgb) => { let im = new Image(); im.src = src; await im.decode(); if (srgb) { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.drawImage(im, 0, 0); g.globalAlpha = 0.5; g.fillStyle = '#827d79'; g.fillRect(0, 0, c.width, c.height); im = c; } /* a quiet road: the stones stay, their contrast is halved */ const t = new THREE.Texture(im); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1, 0.5); t.anisotropy = ANISO; t.needsUpdate = true; return t; }; selC = [await mk(m.default.c, true), await mk(m.default.n)]; if (THEME === 'roma') pavimenta(true); }).catch(e => { selciato = null; console.error('Selciato', e); });
-function pavimenta(roma) { roadMat.map = roma ? selC ? selC[0] : cobbleTex : roadTex; roadMat.normalMap = roma ? selC ? selC[1] : cobbleN : roadN; roadMat.normalScale.setScalar(roma ? selC ? 0.26 : 0.16 : 0.45); roadMat.needsUpdate = true; }
+let selciato = null, selC = null, senza = false; const attesaT = canvasTex(4, 4, (g, w, h) => { g.fillStyle = '#7f7d79'; g.fillRect(0, 0, w, h); }, true), attesaN = canvasTex(4, 4, (g, w, h) => { g.fillStyle = '#8080ff'; g.fillRect(0, 0, w, h); }, true, false); /* a plain grey road while the stones are on their way */ const chiediSelciato = () => selciato ||= import('./modelli/sampietrini.js').then(async m => { const mk = async (src, srgb) => { let im = new Image(); im.src = src; await im.decode(); if (srgb) { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.drawImage(im, 0, 0); g.globalAlpha = 0.5; g.fillStyle = '#827d79'; g.fillRect(0, 0, c.width, c.height); im = c; } /* a quiet road: the stones stay, their contrast is halved */ const t = new THREE.Texture(im); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1, 0.5); t.anisotropy = ANISO; t.needsUpdate = true; return t; }; selC = [await mk(m.default.c, true), await mk(m.default.n)]; if (THEME === 'roma') pavimenta(true); }).catch(e => { selciato = null; senza = true; console.error('Selciato', e); if (THEME === 'roma') pavimenta(true); });
+function pavimenta(roma) { roadMat.map = roma ? selC ? selC[0] : senza ? cobbleTex : attesaT : roadTex; roadMat.normalMap = roma ? selC ? selC[1] : senza ? cobbleN : attesaN : roadN; roadMat.normalScale.setScalar(roma ? selC ? 0.26 : 0.16 : 0.45); roadMat.needsUpdate = true; }
 export let floorY = -5; horizon.visible = false; farHills.add(horizon); scene.add(ahead);
 // the mountain between the legs of the course (snow, desert): one mesh under the detailed ground of the chunks, always there
 let monteM = null, monteDi = null;

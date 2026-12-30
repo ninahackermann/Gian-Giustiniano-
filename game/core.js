@@ -104,7 +104,7 @@ export const balziFra = (a, b) => RO || !TB ? [] : TB.balzi.filter(z => z.b > a 
 export const NIN = { giu: 1.55, dx: -38, sx: 25 }, ninLivello = z => roadY((z.a + z.b) / 2) - NIN.giu;
 export const ninE = (s, u, z) => Math.pow(Math.pow(Math.abs(s - (z.a + z.b) / 2) / ((z.b - z.a) / 2 + 1.5), 5) + Math.pow(Math.abs(u - (NIN.sx + NIN.dx) / 2) / ((NIN.sx - NIN.dx) / 2), 5), 0.2); // under 1: in the water
 function lagoNin(s, u, h, z) { const y = ninLivello(z), e = ninE(s, u, z), k = sstep(z.a - 2, z.a + 9, s) * sstep(z.b + 2, z.b - 9, s); if (u > NIN.sx - 3) h = Math.min(h, lerp(h, y - 0.5, k)); return lerp(h, y - 3.2, sstep(1.02, 0.93, e)); }
-const GIU = { blocchi: 15, nuvole: 34 }, SULMARE = { nuvole: 1, balene: 1, fune: 1 }; // over the sea: no ravine, the land just ends
+const GIU = { blocchi: 15, nuvole: 34 }, SULMARE = { nuvole: 1, balene: 1, fune: 1 }, PIENI = { bolla: 1 }; // over the sea: no ravine, the land just ends
 // the great cliff of the coast (forme.js: dirupo): from its first metre to the second there is no road, the kart flies down over another country, pale
 // dunes blown by the wind and tongues of old lava between two seas (mongolfiere_costa.js). One height for all of it, in the coordinates of the world
 export const dirupo = () => THEME === 'costa' && !GIRO && TB ? TB.dirupo : null;
@@ -223,7 +223,7 @@ export const STEP_H = 0.34;
 // never trembles (it used to follow every single step)
 export function stairExtra(s) { if (THEME !== 'roma') return 0; s = rw(s); for (const [a, b] of STAIRS) if (s > a - 7 && s < b + 7) return STEP_H * sstep(a - 7, a, s) * sstep(b + 7, b, s); return 0; }
 export function flatAt(s) { if (isStrada()) return Math.abs(roadY(s + 25) - roadY(s - 25)) < 1.1; return THEME === 'roma' ? Math.abs(roadY(s + 25) - roadY(s - 25)) < 0.9 && !inStairs(s, 50) : !hillY(s); }
-export function chasmK(s, pad = 0) { if (voidK(s, pad)) return 1; const z = balzoDi(s, pad + 0.01); if (z) return sstep(z.a - pad - 0.01, z.a, s) * sstep(z.b + pad + 0.01, z.b, s); const ci = Math.floor(s / 160); if (!chasmChunk(ci)) return 0; const d = s - ci * 160 - CHASM.off; return sstep(-pad - 0.01, 0, d) * sstep(CHASM.len + pad + 0.01, CHASM.len, d); }
+export function chasmK(s, pad = 0) { if (voidK(s, pad)) return 1; const z = balzoDi(s, pad + 0.01); if (z && !PIENI[z.tipo]) return sstep(z.a - pad - 0.01, z.a, s) * sstep(z.b + pad + 0.01, z.b, s); const ci = Math.floor(s / 160); if (!chasmChunk(ci)) return 0; const d = s - ci * 160 - CHASM.off; return sstep(-pad - 0.01, 0, d) * sstep(CHASM.len + pad + 0.01, CHASM.len, d); }
 export function ensure(i) { while (PX.length <= i + 2) { const n = PX.length, s = (n - 1) * DS; if (RO && n < RO.n) { PX.push(RO.x[n]); PZ.push(RO.z[n]); PH.push(RO.h[n]); continue; } const h = PH[n - 1] + pathK(s) * DS; PH.push(h); PX.push(PX[n - 1] + Math.sin(h) * DS); PZ.push(PZ[n - 1] + Math.cos(h) * DS); } }
 export function pathAt(s, out = {}) {
   let lap = 0; if (THEME === 'roma') { lap = Math.floor(s / ROMA_L); s -= lap * ROMA_L; } else s = Math.max(0, s); // Rome: the loop repeats exactly

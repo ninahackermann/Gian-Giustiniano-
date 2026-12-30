@@ -78,7 +78,7 @@ function* burrone(grp, z, S0) {
 }
 // what the road builder asks for: everything of the ravines that falls in this stretch of road, and the millet above the blocks
 export function* balzi(grp, items, S0, millet) {
-  for (const z of balziFra(S0 - 8, S0 + 168)) { if (z.tipo === 'blocchi') yield* burrone(grp, z, S0); else yield* ALTRI[z.tipo](grp, z, S0, vivi);
+  for (const z of balziFra(S0 - 8, S0 + 168)) { if (z.tipo === 'blocchi') yield* burrone(grp, z, S0); else yield* ALTRI[z.tipo](grp, z, S0, vivi, items);
   const N = z.nodi, m = modo(z), metti = (a, b, s, u) => { if (s < S0 || s >= S0 + 160) return; const h = arco(a, b, s, m) + 1.1, g = millet(), w = worldAt(s, u); g.position.set(w.x, roadY(s) + h, w.z); grp.add(g); items.push({ kind: 'millet', m: g, s, u, air: h }); }, scelto = n => n.p ? n.p.find(p => p.oro) || n.p[0] : { u: 0 };
   if (m.sosta) { for (let i = 1; i < N.length; i++) { const a = N[i - 1], b = N[i], d = b.p && b.p.some(p => p.oro); for (const x of d ? [0.34, 0.50, 0.66, 0.82] : [0.5]) metti(a, b, lerp(a.s, b.s, x), lerp(scelto(a).u, scelto(b).u, sstep(0.05, 0.8, x))); } } // the millet shows the way to the smaller one, which pays more
   else for (let i = 1; i < N.length - 1; i += 2) { const a = N[i], b = N[i + 1]; metti(a, b, (a.s + b.s) / 2, b.p ? (a.p[0].u + b.p[0].u) / 2 : a.p[0].u); } }

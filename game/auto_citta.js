@@ -17,17 +17,17 @@ export const autoG = (() => { const o = { p: [], k: [], i: [] };
   for (const z of [-RZ, RZ]) for (const s of [-1, 1]) add(new THREE.CylinderGeometry(RY, RY, 0.24, 18, 1), s * 0.835, RY, z, 2, PI / 2);
   add(new THREE.BoxGeometry(0.62, 0.17, 0.24), 0, 1.50, -0.2, 3); for (const s of [-1, 1]) add(new THREE.BoxGeometry(0.17, 0.12, 0.10), s * 0.97, 0.99, 0.72, 4);
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(o.p, 3)); g.setAttribute('aP', new THREE.Float32BufferAttribute(o.k, 1)); g.setIndex(o.i); g.computeVertexNormals(); return g; })();
-// aK (one for each car): x = 0 car, 1 taxi; y = how strongly it is braking; the colour is the colour of the instance
+// aK (one for each car): x = 0 car, 1 taxi; y = how strongly it is braking; z = the indicator, 1 on the left, -1 on the right; the colour is the colour of the instance
 export const autoM = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3, metalness: 0.0, envMapIntensity: 1.35 });
 autoM.onBeforeCompile = sh => { sh.uniforms.uT = timeU;
-  sh.vertexShader = 'attribute float aP; attribute vec2 aK; varying vec3 vOb,vOn; varying float vP; varying vec2 vK;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vOb=position; vOn=normal; vP=aP; vK=aK; if(aP>2.5&&aP<3.5&&aK.x<.5) transformed=vec3(0.,1.2,0.);');
-  sh.fragmentShader = 'uniform float uT; varying vec3 vOb,vOn; varying float vP; varying vec2 vK;\n' + NOISE + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+  sh.vertexShader = 'attribute float aP; attribute vec3 aK; varying vec3 vOb,vOn; varying float vP; varying vec3 vK;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vOb=position; vOn=normal; vP=aP; vK=aK; if(aP>2.5&&aP<3.5&&aK.x<.5) transformed=vec3(0.,1.2,0.);');
+  sh.fragmentShader = 'uniform float uT; varying vec3 vOb,vOn; varying float vP; varying vec3 vK;\n' + NOISE + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
    vec3 em=vec3(0.); float vetro=0., nero=0.; { vec3 p=vOb, n=normalize(vOn); float ax=abs(p.x), aa=.012;
     if(vP<.5){ // the body: doors, sills, lights, plate, wheel arches
       float r=min(length(vec2(p.z-${RZ},p.y-${RY})),length(vec2(p.z+${RZ},p.y-${RY}))); float lato=step(.62,ax);
       if(vK.x>.5) diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.02),vec3(.95),step(.5,fract(p.z*2.6+.5*step(.60,p.y)))),lato*step(.52,p.y)*step(p.y,.68)*step(abs(p.z),1.0+.0));
       nero=max(nero,lato*smoothstep(${(RY + 0.09).toFixed(3)},${(RY + 0.07).toFixed(3)},r)); nero=max(nero,smoothstep(.345,.325,p.y)); float riga=min(min(abs(p.z-.92),abs(p.z+.10)),abs(p.z+1.02)); diffuseColor.rgb*=1.-.55*lato*smoothstep(.016,.006,riga)*step(.36,p.y); diffuseColor.rgb*=1.-.25*smoothstep(.02,.0,abs(p.y-.60))*lato;
-      float coda=step(p.z,-2.02)*smoothstep(.68,.69,p.y)*smoothstep(.835,.825,p.y), fuori=smoothstep(.40,.42,ax); em+=vec3(1.0,.035,.02)*coda*(fuori*(1.5+2.6*vK.y)+(1.-fuori)*.75*smoothstep(.030,.018,abs(p.y-.775))); nero=max(nero,coda*(1.-fuori)*.9); em+=vec3(1.,.42,.05)*coda*smoothstep(.70,.72,ax)*0.;
+      float coda=step(p.z,-2.02)*smoothstep(.68,.69,p.y)*smoothstep(.835,.825,p.y), fuori=smoothstep(.40,.42,ax); em+=vec3(1.0,.035,.02)*coda*(fuori*(1.5+2.6*vK.y)+(1.-fuori)*.75*smoothstep(.030,.018,abs(p.y-.775))); nero=max(nero,coda*(1.-fuori)*.9); em+=vec3(1.,.36,.03)*step(.5,vK.z*sign(p.x))*step(.45,fract(uT*1.7))*3.4*(step(abs(p.z),2.4)*step(1.75,abs(p.z))*smoothstep(.66,.70,ax)*smoothstep(.62,.63,p.y)*smoothstep(.85,.84,p.y));
       float muso=step(1.93,p.z)*smoothstep(.535,.545,p.y)*smoothstep(.665,.655,p.y)*smoothstep(.36,.38,ax); em+=vec3(1.,.95,.86)*muso*3.4; nero=max(nero,step(2.05,p.z)*step(ax,.52)*smoothstep(.33,.34,p.y)*smoothstep(.50,.49,p.y));
       float targa=step(p.z,-2.1)*step(ax,.27)*step(.47,p.y)*step(p.y,.60); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.85,.85,.80),targa); em+=vec3(.20,.19,.16)*targa; em+=vec3(.9,.08,.05)*step(p.z,-2.05)*step(.60,ax)*smoothstep(.385,.39,p.y)*smoothstep(.43,.425,p.y)*.35; }
     else if(vP<1.5){ // the cabin: glass all round, pillars, roof
@@ -40,4 +40,4 @@ autoM.onBeforeCompile = sh => { sh.uniforms.uT = timeU;
 autoM.customProgramCacheKey = () => 'auto-citta';
 export const TINTE = [0xd8dce2, 0x15181d, 0x9b1420, 0x1d3f8a, 0x5c6570, 0xe9e4d6, 0x0e5a5e, 0xd0561a].map(h => new THREE.Color(h)), TAXI = new THREE.Color(0xf3b01c);
 // cars: [{ c: colour, taxi }]; the matrices are set by whoever moves them
-export function flotta(L) { const g = autoG.clone(), k = new THREE.InstancedBufferAttribute(new Float32Array(L.length * 2), 2); L.forEach((o, i) => k.setX(i, o.taxi ? 1 : 0)); g.setAttribute('aK', k); const m = new THREE.InstancedMesh(g, autoM, L.length), z = new THREE.Matrix4().makeScale(0, 0, 0); L.forEach((o, i) => { m.setColorAt(i, o.taxi ? TAXI : o.c); m.setMatrixAt(i, z); }); m.frustumCulled = false; m.userData.keep = true; m.castShadow = true; return { m, k }; }
+export function flotta(L) { const g = autoG.clone(), k = new THREE.InstancedBufferAttribute(new Float32Array(L.length * 3), 3); L.forEach((o, i) => k.setX(i, o.taxi ? 1 : 0)); g.setAttribute('aK', k); const m = new THREE.InstancedMesh(g, autoM, L.length), z = new THREE.Matrix4().makeScale(0, 0, 0); L.forEach((o, i) => { m.setColorAt(i, o.taxi ? TAXI : o.c); m.setMatrixAt(i, z); }); m.frustumCulled = false; m.userData.keep = true; m.castShadow = true; return { m, k }; }

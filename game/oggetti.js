@@ -1,9 +1,10 @@
-// The objects of the boxes: which ones there are, who gets what, the three reels, the glass boxes, the line that shows where
-// the white egg will go, the Speedfly wings with their wake. Pictures and models are made in Blender (art/blender/oggetti.py, cubo_vetro.py).
+// The objects of the boxes: which ones there are, who gets what, the three reels, the crystal boxes with the cockatiel, the line that shows where
+// the white egg will go, the Speedfly wings with their wake. Pictures and models are made in Blender (art/blender/oggetti.py, cubo_calopsita.py).
 // The rules (what each object does to whom) are in game.js.
 import * as THREE from 'three';
 import { decode, cartoon } from './modelli.js';
-import { pathAt, worldAt, groundAt, ROAD_HW, clamp, lerp, sstep } from './core.js';
+import { pathAt, worldAt, groundAt, ROAD_HW, clamp, lerp, sstep, scene, camera } from './core.js';
+import { calopsitaVolo } from './calopsite.js';
 import ICONE from './modelli/oggetti.js'; import CUBO from './modelli/cubo_vetro.js';
 import mUovo from './modelli/ogg_uovo.js'; import mRosso from './modelli/ogg_rosso.js'; import mSeme from './modelli/ogg_seme.js'; import mAli from './modelli/ogg_ali.js';
 
@@ -46,7 +47,8 @@ export function rulli(ics) {
       else { const q = r.t - r.T; scorri(ics[r.i], r.k - 0.16 * Math.exp(-11 * q) * Math.sin(26 * q)); } } return out; } }; // the little bounce of a reel that locks
 }
 
-// ---------- the boxes: real glass. Blender follows the light through the glass for a quarter of a turn (then a cube looks the same again);
+// ---------- the boxes: crystal with brass edges and, inside, a cockatiel in its nest that looks at you, tilts its head and lifts its crest.
+// Blender follows the light through the crystal for a quarter of a turn (then a box looks the same again);
 // here each box is a card that always faces you and leafs through those pictures, a whole row in one draw ----------
 const cuT = new THREE.Texture(); cuT.colorSpace = THREE.SRGBColorSpace; cuT.anisotropy = 4; { const im = new Image(); im.onload = () => { cuT.image = im; cuT.needsUpdate = true; }; im.src = CUBO.img; }
 const cuU = { value: 0 }, cuG = new THREE.PlaneGeometry(CUBO.lato, CUBO.lato), cuM = new THREE.MeshBasicMaterial({ map: cuT, transparent: true, depthWrite: false, toneMapped: false });
@@ -59,6 +61,15 @@ varying vec2 vCu; varying float vFa; uniform float cuT; vec2 cel(float f) { retu
 cuM.customProgramCacheKey = () => 'cubo di vetro';
 export const cubiTick = t => { cuU.value = t; };
 export function filaCubi(n) { const m = new THREE.InstancedMesh(cuG, cuM, n); m.userData.keep = true; m.frustumCulled = false; m.renderOrder = 3; m.userData.metti = (i, x, y, z, k) => { M4.makeScale(Math.max(1e-4, k), Math.max(1e-4, k), Math.max(1e-4, k)).setPosition(x, y, z); m.setMatrixAt(i, M4); }; return m; }
+
+// ---------- whoever opens a box sets its cockatiel free: it flies up to the three windows at the top and brings you what it has found ----------
+const LI = { g: null, t: 0, da: new THREE.Vector3(), p: new THREE.Vector3(), q: new THREE.Quaternion(), e: new THREE.Euler(0, 0, 0, 'YXZ'), arriva: null }, VIA = 1.15;
+export function apriCubo(p, arriva) { if (!LI.g) { LI.g = calopsitaVolo('lutino'); LI.g.traverse(o => { o.castShadow = false; o.frustumCulled = false; }); scene.add(LI.g); }
+  camera.updateMatrixWorld(); camera.worldToLocal(LI.da.copy(p)); LI.da.z = Math.min(LI.da.z, -6.5); LI.t = 0; LI.g.visible = true; LI.arriva = arriva; }
+export function apertoTick(dt, T, corre) { const { g, p, da } = LI; if (!g?.visible) return; LI.t += dt; const x = LI.t / VIA; if (x >= 1 || !corre) { g.visible = false; if (corre) LI.arriva?.(); return; }
+  const D = 10, H = Math.tan(camera.fov * Math.PI / 360) * D, k = 1 - (1 - x) * (1 - x), lato = da.x > 0 ? 1 : -1; p.set(lerp(da.x, 0, k * k) + lato * 1.3 * Math.sin(Math.PI * x), lerp(da.y + 0.4, H * 0.66, k), lerp(da.z, -D, k)); camera.updateMatrixWorld(); g.position.copy(camera.localToWorld(p));
+  g.quaternion.copy(camera.quaternion).multiply(LI.q.setFromEuler(LI.e.set(-0.55 * (1 - x), Math.PI + lato * 0.7 * Math.cos(Math.PI * x), lato * 0.35 * Math.sin(Math.PI * x)))); g.scale.setScalar(3.3 * sstep(0, 0.10, x) * sstep(1, 0.80, x) + 0.001);
+  for (const w of g.userData.wings) w.piv.rotation.z = w.sx * (Math.sin(T * 27) * 0.95 + 0.1); }
 
 // ---------- eggs and seeds ----------
 const G = m => decode(m).groups[0].geo, Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), Z = new THREE.Vector3();

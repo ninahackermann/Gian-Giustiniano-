@@ -39,6 +39,7 @@ import { dipingi } from './alberi.js';
 import { lavoriTick, daDipingere, prepara as inCoda } from './core.js'; import { preparaStrade } from './world.js'; // long jobs, a few milliseconds a frame
 import { dominoTick, dominoVerso } from './domino.js';
 import { ponteTick, ponteVerso, ponteVolo, ponteQ } from './ponte.js';
+import { semaforiTick, semaforiVerso, semaforiVolo, direttaDopo } from './semafori.js';
 import { luccioleTick } from './lucciole.js';
 import { mulinoTick, mulinoVerso } from './mulino.js';
 import { setCaldo } from './world.js';
@@ -337,6 +338,16 @@ const PONTILE = { pronta: (g, s) => scopri(Math.floor((s ?? 1984) / 160), g),
   motore: () => { beep(44, 70, 1.9, 0.10, 'sawtooth'); beep(88, 128, 1.9, 0.035, 'triangle'); soffio(0.12, 1.8, 240, 620); for (let i = 0; i < 7; i++) setTimeout(() => beep(150, 90, 0.07, 0.05, 'square'), i * 230); },
   sirena: () => { for (const [f, k] of [[116, 0.10], [174, 0.06], [233, 0.03]]) beep(f, f * 0.99, 1.5, k, 'sawtooth'); setTimeout(() => { for (const [f, k] of [[116, 0.08], [174, 0.05]]) beep(f, f * 0.98, 0.7, k, 'sawtooth'); }, 1750); },
   atterra: () => { beep(120, 46, 0.32, 0.18, 'sine'); soffio(0.16, 0.4, 900, 240); buzz([25, 20, 25]); cheerT = 1.8; } };
+// the green wave of the city (semafori.js): each green light pushes a little more, three of them are worth the whole wave
+const lampoD = document.createElement('div'); lampoD.style.cssText = 'position:fixed;inset:0;pointer-events:none;opacity:0;z-index:4;background:radial-gradient(circle at 50% 38%,#fff 0,rgba(255,255,255,.55) 45%,rgba(255,255,255,.25) 100%)'; document.body.append(lampoD);
+const SEMAFORO = { pronta: (g, s) => scopri(Math.floor(s / 160), g), kmh: v => kmh(v),
+  saluta: () => { if (!pTurn && !turnState && passenger.P.visible) pTurn = { t: 0, dur: 2.8, avanti: 1 }; },
+  onda: i => { const f = [523, 659, 784][i]; beep(f, f, 0.12, 0.05, 'triangle'); beep(f * 2, f * 2, 0.08, 0.02, 'sine'); },
+  verde: n => { const f = [659, 784, 1047][n - 1]; st.boost = Math.max(st.boost, [0.45, 0.65, 0.8][n - 1]); st.v = Math.max(st.v, [40, 42.5, 45][n - 1]); boostKick = Math.max(boostKick, 0.4 + 0.15 * n); beep(f, f, 0.26, 0.055, 'triangle'); beep(f * 1.5, f * 1.5, 0.34, 0.028, 'sine'); soffio(0.12, 0.5, 900, 3200); buzz(14); segna('verde', 50); },
+  rosso: () => { beep(208, 196, 0.14, 0.045, 'triangle'); },
+  posa: () => { cheerT = Math.max(cheerT, 1.5); },
+  foto: n => { soffio(0.30, 0.05, 6400, 2600); setTimeout(() => soffio(0.24, 0.06, 4200, 1700), 75); beep(2600, 5400, 0.24, 0.010, 'sine'); lampoD.animate([{ opacity: 0.5 }, { opacity: 0 }], { duration: 260, easing: 'ease-out' });
+    if (n === 3) { st.boost = Math.max(st.boost, 1.6); st.v = Math.max(st.v, 47); boostKick = 1; cheerT = 2.4; flash('Onda verde!', '#6dffab', 1500); segna('verdi', 250); buzz([20, 20, 40]); [784, 988, 1175, 1568].forEach((f, i) => setTimeout(() => beep(f, f, 0.22, 0.05, 'triangle'), 60 + i * 70)); } } };
 // what each kind of jump sounds like, and its points
 const LANCI = {
   ponte: () => { st.hopV = 10; st.v = Math.max(st.v, 41); st.boost = Math.max(st.boost, 0.9); boostKick = 1; cheerT = 2.6; beep(170, 880, 0.42, 0.09, 'triangle'); soffio(0.26, 1.4, 600, 4200); buzz([30, 20, 45]); segna('ponte', 200); },
@@ -431,7 +442,7 @@ function dropChunk(g) { scene.remove(g); ricorda(g); rendiFogli(); g.traverse(o 
 let pend = null; // the chunk being built a step per frame
 // a stretch that is ready does not appear all at once: its surfaces are prepared in the background, then its pieces reach the graphics card a few at a time (it is eight hundred metres away)
 // every picture of the course goes to the graphics card before the start, a few at a time: during the race each one would stop the image for a moment
-const figure = (m, S) => { for (const k in m) if (m[k]?.isTexture) S.add(m[k]); for (const U of [m.uniforms, renderer.properties.get(m).uniforms]) for (const k in U || {}) { const v = U[k]?.value; if (v?.isTexture) S.add(v); else if (Array.isArray(v)) for (const t of v) if (t?.isTexture) S.add(t); } }; // the pictures of a surface (its program may use some that only it knows)
+const figure = (m, S) => { for (const k in m) if (m[k]?.isTexture) S.add(m[k]); for (const U of [m.uniforms, renderer.properties.get(m).uniforms]) for (const k in U || {}) { if (U !== m.uniforms && k in m) continue; /* (there it may still have the picture of the time before) */ const v = U[k]?.value; if (v?.isTexture) S.add(v); else if (Array.isArray(v)) for (const t of v) if (t?.isTexture) S.add(t); } }; // the pictures of a surface (its program may use some that only it knows)
 const immagini = radice => { const S = new Set(), M = new Set(); radice.traverse(o => { for (const m of [].concat(o.material || [])) M.add(m); }); for (const m of M) figure(m, S); return [...S]; };
 const manda = t => { if (t.isRenderTargetTexture || t.isVideoTexture || !t.version || renderer.properties.get(t).__version === t.version || !(t.image?.width || t.image?.length || t.image?.data)) return 0; /* (in this order: to ask for the picture is to have it drawn) */ try { renderer.initTexture(t); } catch { /* it will be sent when it is seen */ } return 1; };
 async function mandaImmagini(radice) { let t0 = performance.now(); for (const t of immagini(radice)) { if (manda(t) && performance.now() - t0 > 12) { await new Promise(ok => setTimeout(ok, 0)); t0 = performance.now(); } } }
@@ -1129,7 +1140,7 @@ function updateBot(b, dt) {
   let via = 1.2; for (const o of THEME === 'vulcano' ? pozze() : []) { const d = o.s - b.s; if (b.k % 3 !== 1 && d > -5 && d < 60 && Math.abs(o.u - tu) < 6.4) { tu = o.u + (Math.sign(b.u - o.u) || 1) * 6.6; via = 2.8; } if (o.giu && o.cal > 0.4 && !(b.stun > 0) && !(b.hit > 0) && b.bru !== o.n && !b.hy && Math.abs(d) < 5 && Math.abs(b.u - o.u) < o.l) { b.bru = o.n; b.slow = 1.6; b.v *= 0.75; fiammata(b.mesh, 0.72, 1.1); } } // the rivals steer around the lava, all but one in three, who catches fire for a second
   if (THEME === 'vita') { const m = edenVarco(b.s, tu), v = m ?? (b.k % 3 ? largo(b.s, tu) : null); if (v != null) { tu = v; via = m != null ? 3.2 : 2.2; } } // one rival in three cannot be bothered to steer round the bacteria
   if (THEME === 'jazz') { const v = varco(b.s) ?? null, c = aggira(b.s, tu, b.k) ?? metroGira(b.s, tu, b.k); if (v != null) { tu = v + (b.k % 3 - 1) * 0.8; via = 3; } else if (c != null) { tu = c; via = 2.6; } } // in the traffic they follow the way through, and knock the dancers over too
-  if (THEME === 'citta') { const v = ponteVerso(b.s, tu) ?? stazioneVerso(b.s, b.k, tu) ?? trafficoVerso(b.s, tu) ?? acquarioVerso(b.s, b.k) ?? calonaVerso(b.s, b.k, tu); if (v != null) { tu = v; via = 2.8; } }
+  if (THEME === 'citta') { const v = ponteVerso(b.s, tu) ?? stazioneVerso(b.s, b.k, tu) ?? trafficoVerso(b.s, tu) ?? acquarioVerso(b.s, b.k) ?? calonaVerso(b.s, b.k, tu) ?? semaforiVerso(b.s, b.k, tu); if (v != null) { tu = v; via = 2.8; } }
   if (THEME === 'faro') { const v = dominoVerso(b.s, b.k, tu); if (v != null) { tu = v; via = 3; } }
   if (THEME === 'faro' && !GIRO) { const v = mulinoVerso(b.s, b.k, tu); if (v != null) { tu = v; via = 3; } }
   if (THEME === 'isola') { const v = granchioVerso(b.s, tu) ?? bottigliaVerso(b.s, b.k, tu) ?? castelloVerso(b.s, b.k, tu); if (v != null) { tu = v; via = 3; } }
@@ -1903,7 +1914,7 @@ function frame(now) {
     st.uv += clamp(uVel - st.uv, -5.6, 5.6) * (1 - Math.exp(-dt * (9 - 5.5 * geloN)));
     if (!manual && st.uv * st.u > 0) { const m = Math.sqrt(30 * Math.max(0, HW - Math.abs(st.u))); st.uv = clamp(st.uv, -m, m); } // smart steering: it straightens up in time along the edge
   } else st.uv = lerp(st.uv, uVel, 1 - Math.exp(-dt * (10 - 8.2 * geloN)));
-  if (st.fly) { st.u = clamp(st.u + st.uv * 1.45 * dt, -46, 46); vascaVolo(st); ponteVolo(st); } else if (!manual || phase !== 'race') {
+  if (st.fly) { st.u = clamp(st.u + st.uv * 1.45 * dt, -46, 46); vascaVolo(st); ponteVolo(st); semaforiVolo(st); } else if (!manual || phase !== 'race') {
     if (st.uv * st.u > 0) st.uv *= 1 - sstep(HW - 0.9, HW, Math.abs(st.u)); // ease off before the edge, never hit it
     st.u = clamp(st.u + st.uv * dt, -HW, HW);
   } else {
@@ -2063,7 +2074,7 @@ function frame(now) {
   if (!passenger.P.visible) { pTurn = null; pTurnTimer = 5; chat = null; chatT = 5; } // Mirtilla drives alone
   pTurnTimer -= dt;
   if (!pTurn && pTurnTimer < 0 && !turnState) pTurn = { t: 0, dur: 3 + Math.random() };
-  if (pTurn) { pTurn.t += dt; const k = pTurn.t / pTurn.dur; passenger.yaw = 2.2 * sstep(0, 0.25, k) * sstep(1, 0.75, k); passenger.tw = 0.5 * Math.sin(Math.min(1, k) * Math.PI); passenger.wave = sstep(0.15, 0.35, k) * sstep(0.95, 0.7, k); if (k >= 1) { pTurn = null; pTurnTimer = 9 + Math.random() * 8; } }
+  if (pTurn) { pTurn.t += dt; const k = pTurn.t / pTurn.dur; passenger.yaw = (pTurn.avanti ? 0.12 : 2.2) * sstep(0, 0.25, k) * sstep(1, 0.75, k); passenger.tw = (pTurn.avanti ? 0 : 0.5) * Math.sin(Math.min(1, k) * Math.PI); passenger.wave = sstep(0.15, 0.35, k) * sstep(0.95, 0.7, k); if (k >= 1) { pTurn = null; pTurnTimer = 9 + Math.random() * 8; } }
   else { passenger.yaw = 0.45 * Math.sin(T * 0.23) * (0.5 + 0.5 * Math.sin(T * 0.11)) + st.steer * 0.2; passenger.tw = 0; passenger.wave = 0; }
   if (greet) { greet.t += dt;
     bubble($('sayD'), driver, greet.t > 0.35 && greet.t < 2.8);
@@ -2235,10 +2246,11 @@ function frame(now) {
   castelloTick(dt, T, st, bots, THEME === 'isola' && !GIRO && !VOLO() && phase !== 'menu', phase === 'race', CASTELLO);
   bottigliaTick(dt, T, st, bots, THEME === 'isola' && !GIRO && !VOLO() && phase !== 'menu', phase === 'race', STAPPO, innerHeight * renderer.getPixelRatio());
   ponteTick(dt, T, st, bots, THEME === 'citta' && !GIRO && !VOLO() && phase !== 'menu', phase === 'race', PONTILE);
+  semaforiTick(dt, T, st, THEME === 'citta' && !GIRO && !VOLO() && phase !== 'menu', phase === 'race', SEMAFORO);
   bisarcaTick(st, (THEME === 'citta' || GIRO) && phase !== 'menu', BISARCA); droniTick(dt); spettacoloTick(dt, T, st, THEME === 'citta' && !GIRO && phase !== 'menu', SPETTACOLO, innerHeight * renderer.getPixelRatio()); balziTick(dt, T); granchioTick(dt, T, st, bots, eggs, THEME === 'isola' && !GIRO && phase !== 'menu', phase === 'race', st.boost > 0 || speedT > 0 || ibiscoT > 0 || invincibile(), COCCHI); fascioTick(dt, T, scene, st, car, THEME === 'faro' && !GIRO && phase !== 'menu', phase === 'race', LANTERNA); aquiloniTick(dt, T, st, car, bots, THEME === 'faro' && !GIRO && phase !== 'menu', phase === 'race', VELE, sunDir, innerHeight * renderer.getPixelRatio()); trenoTick(dt, T, st, THEME === 'faro' && !GIRO && phase !== 'menu', phase === 'race', TRENO); acquarioTick(dt, T, st, bots, camera, THEME === 'citta' && !GIRO && phase !== 'menu', phase === 'race', ACQUA, innerHeight * renderer.getPixelRatio()); trafficoTick(dt, T, st, THEME === 'citta' && !GIRO && phase !== 'menu', phase === 'race', oroT > 0, TRAFFICO); ruotaTick(dt, T, st, car, bots, THEME === 'citta' && !GIRO && phase !== 'menu', phase === 'race', BOLLA); funeTick(dt, T, st, car, bots, THEME === 'faro' && !GIRO && phase !== 'menu', phase === 'race', TELE, innerHeight * renderer.getPixelRatio()); greggeTick(dt, T, st, bots, THEME === 'faro' || GIRO ? phase !== 'menu' : null, phase === 'race', GREGGE); baleneTick(dt, T, st, THEME === 'faro' && !GIRO && phase !== 'menu', BALENA); camaleonteTick(dt, T, st, car, bots, THEME === 'costa' && !GIRO && phase !== 'menu', phase === 'race', LINGUA); pavoneTick(dt, T, st, bots, THEME === 'costa' && !GIRO && phase !== 'menu', phase === 'race', luceNubi.uS.value, PAVONE); mongolfiereTick(dt, T, st, THEME === 'costa' && phase !== 'menu', sunDir, PALLONI); delfiniTick(dt, T, st, THEME === 'costa' && !GIRO && phase !== 'menu', DELFINI); ninfeeTick(THEME === 'costa' && phase !== 'menu', sunDir, waterU.uZn.value, waterU.uHz.value); giunglaTick(dt, T, st, THEME === 'isola' && phase !== 'menu', waterU, GIUNGLA); ondeTick(dt, T, st, (THEME === 'isola' || GIRO) && phase !== 'menu', waterU, ONDA); geyserTick(dt, T, st, THEME === 'isola' && !GIRO && phase !== 'menu', bots, GEYSER); if (THEME === 'isola' || THEME === 'faro' || THEME === 'costa') { luceNubi.uS.value.copy(sun.color).multiplyScalar(1 / Math.max(sun.color.r, sun.color.g, sun.color.b)); luceNubi.uO.value.copy(hemi.color).lerp(luceNubi.uS.value, 0.25).multiplyScalar(0.62); } cuoreCura(dt); lavaTick(dt, st, cuoreQui() ? forma().porta - 12 : sGoal, phase === 'race', LAVA); parataCura(dt); stelleCura(dt); mongoCura(dt); vitaCura(dt); nuoto = acquaTick(dt, carW, st, bots, innerHeight * renderer.getPixelRatio()); { const e = camera.matrixWorld.elements, n = Math.hypot(e[8], e[10]) || 1; depthTick(camera.position.x, camera.position.z, -e[8] / n, -e[10] / n); }
   if (gioco) giocoTick(gioco, dt, GIO);
   if (conosciuti) novita(Math.floor(st.s / 160)); // what was born in this very frame waits too
-  riflessiTick(); apertoTick(dt, T, phase === 'race'); const disegna = () => { renderer.render(scene, camera); gocceDisegna(renderer, T); }; disegna(); scattiDopo(disegna); if (!acceso && (performance.now() > 14000 || driver.model && passenger.model)) { acceso = true; $('start').classList.add('pronto'); $('toModes').disabled = false; $('toModes').textContent = 'Gioca'; }
+  riflessiTick(); apertoTick(dt, T, phase === 'race'); const disegna = () => { renderer.render(scene, camera); gocceDisegna(renderer, T); }; disegna(); scattiDopo(disegna); direttaDopo(renderer, camera, car, hemi); if (!acceso && (performance.now() > 14000 || driver.model && passenger.model)) { acceso = true; $('start').classList.add('pronto'); $('toModes').disabled = false; $('toModes').textContent = 'Gioca'; }
 }
 let acceso = false; let concaCam = 0; let nubeCam = 0; let nuoto = 0; // the player is driving through the water
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });

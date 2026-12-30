@@ -271,7 +271,7 @@ Le spighe di miglio brillano e suonano come monete quando le prendi. I cubi **?*
 - Quattro quartieri, uno per ogni epoca del jazz, dal tramonto alla notte: palazzi modellati in Blender, insegne al neon, cartelloni giganti, strumenti giganti e locali dai nomi inventati tra musica e pappagalli. Il locale più famoso è il **Calopsax**. Locandine, personaggi e locali sono tutti originali.
 - **La parata bloccata nel traffico**: slalom tra auto ferme e gente che canta e balla. Chi viene urtato cade a domino, anche per colpa dei rivali.
 - **Terrazza sul burrone**: Sincopina e Beccobasso ballano di notte su un disco gigante e fanno scat.
-### 🧬 Origini (codice 99)
+### 🧬 Da Zero a Noi, prima «Origini» (codice 99)
 - Quattro miliardi e mezzo di anni in una gara, con un orologio che scorre fino a oggi: Terra di lava e meteoriti, mondo dei microbi (i batteri urtati si dividono in due), interno della cellula col DNA, mare del Cambriano, dinosauri, primati, marcia dell'uomo. Cartelli da museo lungo la strada.
 - **Mare in piedi**: le pareti d'acqua restano sollevate ai lati e sopra la strada, con vortici e granchi blu.
 - **Laboratorio del Tempo**: una galleria arrivata dall'anno 2626. Per circa dieci secondi la strada sparisce, poi l'Uovo Temporale parte davanti al kart e si torna nel passato.

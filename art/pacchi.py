@@ -14,12 +14,12 @@ does not see: those asked for one at a time (wagons, karts, gliders) or by more 
 """
 import json, os, re
 
-M = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'game', 'modelli'); PIENO = 700_000
+M = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'game', 'modelli'); PIENO = 720_000
 # name of the pack: beginning of the ids, or their list
 GRUPPI = [
     ('mongolfiere', r'ori_mongolfiera_'), ('mercato', r'pasta_(banco_[abc]|fioraia|ortolano|pomodoro|treruote)$'), ('pasta', r'pasta_'),
     ('gio_fritto', r'gio_fritto_'), ('gio_padella', r'gio_(padella|burro|pancetta|pomodoro|portauovo|basilico)$'), ('gio_rete', r'gio_'),
-    ('ori', r'ori_'), ('jazz', r'jazz_'), ('roma', r'roma_'), ('lib', r'lib_'), ('sab', r'sab_'), ('nev', r'nev_')]
+    ('ori', r'ori_'), ('jazz', r'jazz_'), ('roma', r'roma_'), ('lib', r'lib_'), ('sab', r'sab_'), ('nev', r'nev_'), ('isola', r'isola_')]
 SOLI = {'ori_mammut', 'jazz_insegne_volanti', 'jazz_palazzi', 'jazz_tetti'}  # asked for by two courses, or by the name of the file
 
 leggi = lambda p: open(p, encoding='utf-8').read()

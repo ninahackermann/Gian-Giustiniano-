@@ -7,12 +7,12 @@ import { rng, worldAt, pathAt, roadY, heightAt, padK, forma, ensure, BALLO, CHIT
 import { loadModel, build } from './modelli.js';
 import { V3, C, nightU, timeU, haloMat, points, inst, merge, M4, plainMat, sweep, altrove } from './strade.js';
 
-import { palazzi, palazziLoad } from './palazzi.js'; import { TERRAZZA } from './sogno.js'; import { TROMBE } from './banda.js'; import { TASTI, GIGANTI } from './orchestra.js';
+import { palazzi, palazziLoad } from './palazzi.js'; import { TERRAZZA } from './sogno.js'; import { cordoloM, BRACCIO, TAMBURI, RT, HT } from './ritmo.js'; import { boulevard, boulevardLoad } from './boulevard.js'; import { TROMBE } from './banda.js'; import { TASTI, GIGANTI } from './orchestra.js';
 const corde = (s, m) => s > TASTI[0] - m && s < TASTI[1] + m; // here the left side belongs to the open piano, on the whole stretch: no lamps, no houses in the first row
 const STR = ['contrabbasso', 'sassofono', 'pianoforte', 'calopsax'], MOD = {}; let chiesto = null, pronto = false;
 const insM = new THREE.MeshBasicMaterial({ toneMapped: false, side: THREE.DoubleSide }), locM = new THREE.MeshStandardMaterial({ roughness: 0.6, emissive: 0xffffff, emissiveIntensity: 0.5 });
 async function foto(src) { const im = new Image(); im.src = src; await im.decode(); const t = new THREE.Texture(im); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.needsUpdate = true; return t; }
-export const jazzLoad = () => chiesto ||= Promise.all([import('./modelli/facciate_jazz.js').then(async m => { const d = m.default; [insM.map, locM.map] = await Promise.all([...[d.insegne, d.locandine].map(foto), palazziLoad(d)]); locM.emissiveMap = locM.map; insM.needsUpdate = locM.needsUpdate = true; }),
+export const jazzLoad = () => chiesto ||= Promise.all([boulevardLoad(), import('./modelli/facciate_jazz.js').then(async m => { const d = m.default; [insM.map, locM.map] = await Promise.all([...[d.insegne, d.locandine].map(foto), palazziLoad(d)]); locM.emissiveMap = locM.map; insM.needsUpdate = locM.needsUpdate = true; }),
   ...STR.map(id => loadModel('jazz_' + id).then(d => { MOD[id] = d; }))]).then(() => { pronto = true; }).catch(e => { chiesto = null; throw e; });
 export const jazzPronto = () => pronto;
 
@@ -35,7 +35,9 @@ const CLUB = 23, tratti = (a, b) => { const g0 = Math.ceil(CHITARRA.s / 4), g1 =
 export function* jazzChunk(ci, grp, schiuma, albero) {
   const r = rng(ci * 6311 + 57), i0 = ci * 40, i1 = i0 + 40, S0 = ci * 160, F = forma(), P = F && F.parata, sulPonte = s => P && s > P[0] - 55 && s < P[1] + 45, mio = (s, u, m) => altrove(worldAt(s, u), s).d > Math.abs(u) + m; ensure(i1 + 1);
   const gira = s => { pathAt(s, tp); return tp.h; }, Mt = (s, u, y, ry, sx, sy, sz) => { const p = worldAt(s, u); return new THREE.Matrix4().compose(V3(p.x, y, p.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, gira(s) + ry, 0)), V3(sx, sy, sz)); };
-  for (const sd of [1, -1]) for (const [ia, ib] of tratti(i0, i1)) { const m = sweep([[14.95, -0.1], [15.02, 0.15], [15.12, 0.17], ...(sd > 0 && ci === Math.floor(BALLO.s / 160) ? [[17.3, 0.17], [17.4, -4]] : [[22.4, 0.17], [22.5, -1.2]])], ia, ib, sd, marcM); m.receiveShadow = true; if (!sulPonte(S0 + 80)) grp.add(m); }
+  for (const sd of [1, -1]) for (const [ia, ib] of tratti(i0, i1)) { const m = sweep([[14.95, -0.1], [15.02, 0.15], [15.12, 0.17], ...(sd > 0 && ci === Math.floor(BALLO.s / 160) ? [[17.3, 0.17], [17.4, -4]] : [[22.4, 0.17], [22.5, -1.2]])], ia, ib, sd, marcM); m.receiveShadow = true; if (!sulPonte(S0 + 80)) grp.add(m); const k = sweep([[12.15, 0.064], [10.75, 0.060]], ia, ib, sd, cordoloM); k.receiveShadow = true; grp.add(k); }
+  // the ramps of the big drums (ritmo.js): up the brass apron, over the skin as far as the middle; the jump ends on the next drum
+  TAMBURI.forEach(([s, u], i) => { if (Math.floor(s / 160) !== ci) return; const a = RT * 1.52, o = RT * 0.92, n = TAMBURI[i + 1]; (grp.userData.items ||= []).push({ kind: 'ramp', s: s - a, u, L: a, H: HT, W: RT * 1.2, salto: n ? 0.8 : 1.35, clear: n && n[0], prof: z => HT * (0.5 - 0.5 * Math.cos(Math.PI * Math.min(1, Math.max(0, z / (a - o))))) }); });
   yield;
   // lamps, where the wet road expects their reflection: one every 40 m on both sides
   const L = [], H = []; for (let s = S0; s < S0 + 160; s += 40) for (const sd of [1, -1]) { if (suChitarra(s, 3) || sd > 0 && (Math.abs(s - BALLO.s) < 20 || corde(s, 4))) { H.push([V3(0, -99, 0), [0, 0, 0]]); continue; } L.push(Mt(s, sd * 15.7, roadY(s) + 0.05, sd > 0 ? Math.PI : 0, 1, 1, 1)); const q = worldAt(s, sd * 13.4); H.push([V3(q.x, roadY(s) + 8.9, q.z), [1, 0.74, 0.46]]); }
@@ -47,6 +49,7 @@ export function* jazzChunk(ci, grp, schiuma, albero) {
   const neon = new Quadri(), cart = new Quadri(), telai = [], occupato = [], libero = (s, sd, m) => !occupato.some(o => o[1] === sd && Math.abs(o[0] - s) < o[2] + m), solido = (s, u, w, h, d) => (grp.userData.blocks ||= []).push({ s0: s - d / 2, s1: s + d / 2, u0: Math.abs(u) - w / 2, sd: Math.sign(u), top: h });
   const gigante = (id, s, u, k, y, ry) => { const g = build(MOD[id]), p = worldAt(s, u); g.position.set(p.x, y, p.z); g.rotation.y = gira(s) + ry; g.scale.setScalar(k); grp.add(g); };
   for (const s of TROMBE) if (ci === Math.floor(s / 160)) occupato.push([s, 1, 4], [s, -1, 4]); // the trumpets of banda.js
+  if (ci === Math.floor(BRACCIO.s / 160)) occupato.push([BRACCIO.s, 1, 5]);
   if (ci === Math.floor(TERRAZZA.s / 160)) occupato.push([TERRAZZA.s, Math.sign(TERRAZZA.u), 17]);
   if (pronto) {
     // giant billboards, a little turned towards who is coming; floodlit posters of musicals that exist only here
@@ -65,6 +68,7 @@ export function* jazzChunk(ci, grp, schiuma, albero) {
     const a = gira(s) + Math.PI, p = worldAt(s - m + 0.5, sd * 21.75); neon.add(V3(p.x, y + (tondo ? 5.2 : 5.6), p.z), V3(Math.cos(a), 0, -Math.sin(a)), tondo ? 2.1 : 1.5, tondo ? 2.1 : 6, tondo ? [k / 4, 0, (k + 1) / 4, 1 / 3] : [v / 8, 1 / 3, (v + 1) / 8, 1]); H.push([V3(p.x, y + 8, p.z), [0.26, 0.14, 0.17]]); });
   if (EPOCA(S0 + 80) === 3 && albero) for (const sd of [1, -1]) for (let s = S0 + 6; s < S0 + 160; s += 13) { const d = s + r() * 8, u = sd * (34 + r() * 34); if (!sulPonte(d) && !(padK(d, 12) && sd > 0) && !(sd > 0 && d > BALLO.s - 130 && d < BALLO.s + 82) && mio(d, u, 6)) albero(d, u, 0.9 + r() * 0.5); }
   if (suChitarra(S0 + 80, 80) && albero) for (const sd of [1, -1]) for (let s = S0 + 8; s < S0 + 160; s += 17) { if (!suChitarra(s, -14)) continue; const u = sd * (54 + r() * 34); if (mio(s, u, 6)) albero(s + r() * 9, u, 0.9 + r() * 0.5); } // a few trees in the little valley of the guitar
+  yield* boulevard(ci, grp, sulPonte);
   if (telai.length) grp.add(inst(CASA, plainFerro, telai));
   if (neon.p.length) grp.add(neon.mesh(insM)); if (cart.p.length) grp.add(cart.mesh(locM)); if (H.length > 8) grp.add(points(H.slice(8), haloMat));
 }

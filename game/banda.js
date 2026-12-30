@@ -8,15 +8,15 @@ import { loadModel, build, cartoon } from './modelli.js';
 import { TASTI, LT, NT, corda, orchestraLoad, orchestraPosa, orchestraVia, orchestraTick } from './orchestra.js';
 import { noteLoad, notePosa, noteVia, noteTick } from './note.js';
 import { chitarraLoad, chitarraPosa, chitarraVia, chitarraTick } from './chitarra.js';
-import { gradino } from './strumenti.js';
+import { gradino } from './strumenti.js'; import { ritmoLoad, ritmoPosa, ritmoVia, ritmoTick } from './ritmo.js'; import { battuta } from './boulevard.js';
 
 const VOLO = [84, 4]; // the only sign that flies: from which metre, which face of the sheet
 const ARRIVA = 0.75, RESTA = 1.25, PARTE = 2.6; // seconds: it swoops in, stays just long enough to be read, and flies far away
 export const TROMBE = [1790, 4066]; const V = THREE.Vector3, morbido = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
 const Eu = new THREE.Euler(0, 0, 0, 'YXZ'), Qa = new THREE.Quaternion(), Ma = new THREE.Matrix4(), va = new V(), vb = new V(), nulla = new THREE.Matrix4().makeScale(0, 0, 0), D = {}; let chiesto = null, pronta = false, G = null, X = null, T = 0, foglio = null;
-export const bandaLoad = () => chiesto ||= Promise.all([...['insegna', 'tromba', 'cerchio'].map(id => loadModel('jazz_' + id).then(d => { D[id] = d; })), orchestraLoad(), noteLoad(), chitarraLoad(), import('./modelli/jazz_insegne_volanti.js').then(async m => { const im = new Image(); im.src = m.default; await im.decode(); foglio = new THREE.Texture(im); foglio.colorSpace = THREE.SRGBColorSpace; foglio.anisotropy = 8; foglio.needsUpdate = true; })]).then(() => { pronta = true; }).catch(e => { chiesto = null; throw e; });
+export const bandaLoad = () => chiesto ||= Promise.all([...['insegna', 'tromba', 'cerchio'].map(id => loadModel('jazz_' + id).then(d => { D[id] = d; })), orchestraLoad(), noteLoad(), chitarraLoad(), ritmoLoad(), import('./modelli/jazz_insegne_volanti.js').then(async m => { const im = new Image(); im.src = m.default; await im.decode(); foglio = new THREE.Texture(im); foglio.colorSpace = THREE.SRGBColorSpace; foglio.anisotropy = 8; foglio.needsUpdate = true; })]).then(() => { pronta = true; }).catch(e => { chiesto = null; throw e; });
 export const bandaPronta = () => pronta;
-export function bandaVia(sc) { if (!G) return; orchestraVia(sc); noteVia(sc); chitarraVia(sc); sc.remove(G); G.traverse(o => { if (o.isInstancedMesh) o.dispose(); }); G = X = null; }
+export function bandaVia(sc) { if (!G) return; orchestraVia(sc); noteVia(sc); chitarraVia(sc); ritmoVia(sc); sc.remove(G); G.traverse(o => { if (o.isInstancedMesh) o.dispose(); }); G = X = null; }
 
 // ---------- the keys ----------
 const uT = { value: 0 }; // aP = when it was pressed, which colour, where across: the light is born under the wheels and runs along the key
@@ -59,7 +59,7 @@ function cerchiTick(dt, t, st, corre, b, fai) { const C = t.c, lu = C.m[C.m.leng
 const Qb = new THREE.Quaternion();
 
 export function bandaPosa(sc) {
-  bandaVia(sc); if (!pronta) return false; G = new THREE.Group(); X = { prima: 0, tasto: -1 }; X.p = pianoforte(); G.add(X.p.g); X.tr = TROMBE.map(trombe); for (const t of X.tr) G.add(t.g, ...t.c.m); orchestraPosa(sc); notePosa(sc); chitarraPosa(sc);
+  bandaVia(sc); if (!pronta) return false; G = new THREE.Group(); X = { prima: 0, tasto: -1 }; X.p = pianoforte(); G.add(X.p.g); X.tr = TROMBE.map(trombe); for (const t of X.tr) G.add(t.g, ...t.c.m); orchestraPosa(sc); notePosa(sc); chitarraPosa(sc); ritmoPosa(sc);
   { const g = build(D.insegna, { shadow: false }), m = new THREE.MeshBasicMaterial({ map: foglio, toneMapped: false }), q = new THREE.PlaneGeometry(8.42, 2.58), a = q.attributes.uv, k = VOLO[1], c = k % 2, r = 3 - (k >> 1); for (let i = 0; i < 4; i++) a.setXY(i, (c + 0.004 + a.getX(i) * 0.992) / 2, (r + 0.012 + a.getY(i) * 0.976) / 4); const f = new THREE.Mesh(q, m), d = new THREE.Mesh(q, m); f.position.z = 0.375; d.position.z = -0.375; d.rotation.y = Math.PI; g.add(f, d); g.scale.setScalar(1.12); g.rotation.order = 'YXZ'; g.visible = false; G.add(g); X.ins = { g, t: 99 }; }
   sc.add(G); return true; }
 
@@ -77,6 +77,6 @@ export function bandaTick(dt, st, bots, camera, corre, fai) {
   for (const t of X.tr) { const d = t.s - s; t.g.visible = d < 330 && d > -14; if (d > Math.max(210, st.v * 3.8)) t.fatto = 0; t.k += dt; const k = t.k, soffia = k < 1.7 ? Math.sin(Math.PI * Math.min(1, k / 1.7)) ** 0.5 : 0;
     if (corre && !t.fatto && d < Math.max(85, st.v * 2.6) && d > 0) { t.fatto = 1; t.k = 0; t.presi = 0; fai.squillo(0); for (const c of t.c.L) { c.on = 1; c.t = -0.10 - c.i * OGNI; } } if (corre && t.fatto === 1 && d <= 2) { t.fatto = 2; if (terra) fai.squillo(1); } uL.value = T; cerchiTick(dt, t, st, corre, b, fai);
     if (t.g.visible) for (const o of t.due) { const w = Math.sin(T * 4.2 + (o.sd > 0 ? 0 : 0.6)), z = KT * (1 + 0.09 * soffia), colpo = k < 1.7 ? Math.max(0, Math.cos((k - 0.10) / OGNI * Math.PI + (o.sd > 0 ? 0 : Math.PI))) : 0; o.t.scale.set(z + 0.12 * colpo, z + 0.12 * colpo, KT * (1 - 0.04 * soffia - 0.05 * colpo)); o.a.position.copy(o.x).addScaledVector(o.d, -0.5 * colpo); o.a.position.y += 0.16 * w; Eu.set(0.05 * w - 0.10 * soffia, 0.05 * Math.sin(T * 2.1) * o.sd, 0.09 * w * o.sd); o.a.quaternion.copy(o.q).premultiply(Qa.setFromEuler(Eu)); const P = o.t.userData.parts.pistoni; if (P) P.position.y = (D.tromba.piv.pistoni?.[1] || 0) - 0.13 * Math.abs(Math.sin(T * (soffia ? 13 : 4.2))); } }
-  orchestraTick(dt, st, corre, fai); const chit = chitarraTick(dt, st, bots, corre, fai); noteTick(dt, b, camera); X.prima = s;
+  orchestraTick(dt, st, corre, fai); const chit = ritmoTick(dt, st, bots, corre, fai, b); battuta(b); chitarraTick(dt, st, bots, corre, fai); noteTick(dt, b, camera); X.prima = s;
   fai.abbassa(chit || corre && terra && s > TASTI[0] - 6 && s < TASTI[1] + 4 ? 0.5 : 1); // the band plays softly while it is our turn
 }

@@ -5,7 +5,7 @@ def coperto(seme): # one place at the table: its owner sits at z = 0 and looks t
     g = np.random.default_rng(seme); R = piatto(3.05, (.55, .42, .22), ORO).t(T(0, 0, 3.3)) + piatto(2.6).t(T(0, .28, 3.3)) + fondina(1.95).t(T(0, .55, 3.3)); R += posata().t(T(3.7, 0, 3.3)) + posata(l=3.4).t(T(4.4, 0, 3.4)) + posata('coltello').t(T(-3.7, 0, 3.3)) + posata('cucchiaio').t(T(-4.4, 0, 3.3))
     R += calice(4.4, .85).t(T(-2.6, 0, 6.6)) + calice(3.7, .72, (.80, .62, .22)).t(T(-4.2, 0, 6.2)) + calice(3.9, .78, None).t(T(-1.0, 0, 6.9)) + tovagliolo(((.55, .10, .13), (.80, .78, .72))[seme % 2]).t(T(3.4, 0, 6.4) @ RY(.3 * g.random())); return R
 def sala():
-    R = Stanza('sala', 4.0); M = T(X, Y, 0); TOP = Y + H; pa = (.42, .50, .43); le = (.62, .50, .44)
+    R = Stanza('sala', 4.0, 1024); M = T(X, Y, 0); TOP = Y + H; pa = (.42, .50, .43); le = (.62, .50, .44)
     # ---- floor, ceiling
     R.add(lastra(X - W, X + W, Z0, Z1, Y, 'parquet', (.80, .74, .70))); R.add(cassettoni(X - W, X + W, Z0, Z1, TOP, 24, c=le, alto=4.6, largo=3.2, fondo='intonaco', cf=(.52, .42, .28)))
     g = nastro(700, 1012, [(26, .06), (-26, .06)], 'tappeto', (.55, .62, .78), larga=52); [setattr(p, 'v', p.v * (1, 0, 1) + (0, Y + .08, 0)) for p in g]; R.add(g)

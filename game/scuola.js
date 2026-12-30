@@ -28,9 +28,9 @@ const LEZIONI = [
   { id: 'plana', testo: 'Dito in giù per <b>salire</b>,<br>in su per <b>scendere</b>', tasti: 'In volo: giù per salire,<br>su per scendere', g: 'giu', k: ['↓', '↑'], subito: 1, vai: q => q.plana, fatto: q => q.naso, per: 0.4, via: q => !q.plana, max: 5 },
   { id: 'alza', testo: 'Scintille!<br><b>Alza il dito</b>: turbo', tasti: 'Scintille!<br>Lascia Spazio: turbo', g: 'alza', k: ['Spazio'], subito: 1, vai: q => q.deriva && q.livello > 0, fatto: q => !q.deriva, max: 9 },
   { id: 'strofina', testo: '<b>Strofina il dito</b>:<br>arrivano le scintille', tasti: 'Tieni ancora:<br>arrivano le scintille', g: 'strofina', k: ['Spazio'], subito: 1, dopo: 'deriva', vai: q => q.deriva && !q.livello && q.derivaT > 0.7, fatto: q => q.livello > 0, via: q => !q.deriva, max: 7 },
-  { id: 'guida', testo: 'Il kart corre da solo:<br><b>sposta il dito</b> per curvare', tasti: 'Il kart corre da solo:<br>curva con le frecce', g: 'lato', k: ['←', '→'], vai: q => q.t > 1, fatto: q => q.sterza, per: 0.45, max: 8 },
+  { id: 'guida', testo: 'Il kart corre da solo:<br><b>sposta il dito</b> per curvare', tasti: 'Il kart corre da solo:<br>curva con le frecce', g: 'lato', k: ['←', '→'], vai: q => q.t > 1, fatto: q => q.sterza, per: 0.3, max: 8 },
   { id: 'oggetto', testo: '<b>Tocca</b> lo schermo<br>per usarlo', tasti: 'Premi E per usarlo', g: 'tocca', k: ['E'], vai: q => q.oggetto && !q.deriva, fatto: q => !q.oggetto, max: 6 },
-  { id: 'deriva', testo: 'Curva! <b>Tieni il dito di lato</b>:<br>il kart derapa', tasti: 'Curva! Tieni premuto Spazio:<br>il kart derapa', g: q => q.curva > 0 ? 'sinistra' : 'destra', k: ['Spazio'], dopo: 'guida', vai: q => Math.abs(q.curva) > 0.0058 && !q.deriva, fatto: q => q.deriva, per: 0.3, max: 6 },
+  { id: 'deriva', testo: 'Curva! <b>Spingi il dito di lato</b>:<br>il kart derapa', tasti: 'Curva! Tieni premuto Spazio:<br>il kart derapa', g: q => q.curva > 0 ? 'sinistra' : 'destra', k: ['Spazio'], dopo: 'guida', vai: q => Math.abs(q.curva) > 0.0058 && !q.deriva, fatto: q => q.deriva, per: 0.3, max: 6 },
   { id: 'miglio', testo: 'Raccogli il <b>miglio</b>:<br>al nido farà nascere i pulcini', tasti: 'Raccogli il miglio:<br>al nido farà nascere i pulcini', dopo: 'guida', vai: q => q.miglio, max: 3.4 }];
 const BRAVO = ['Così!', 'Perfetto!', 'Ottimo!'];
 
@@ -49,7 +49,7 @@ export { on as scuolaAccesa };
 export function scuolaTick(dt, f, suona) {
   if (!on) return; if (!f) { if (cur) via(0.8); return; } if (!dt) return;
   const st = f.st; tA = pathAt(st.s + 24, tA || undefined); tB = pathAt(st.s + 44, tB || undefined);
-  const q = { t: f.t, sterza: Math.abs(st.steer) > 0.2, deriva: !!st.drift, derivaT: st.driftT || 0, livello: f.livello, oggetto: f.oggetto, salto: st.air && !st.glide && !st.fly && st.hopY > 0.5, acro: st.tricked, plana: st.glide, naso: Math.abs(f.tp.pitch) > 0.25 || f.naso, miglio: st.seeds > 0, curva: (tB.h - tA.h) / 20 };
+  const q = { t: f.t, sterza: Math.abs(st.steer) > 0.14, deriva: !!st.drift, derivaT: st.driftT || 0, livello: f.livello, oggetto: f.oggetto, salto: st.air && !st.glide && !st.fly && st.hopY > 0.5, acro: st.tricked, plana: st.glide, naso: Math.abs(f.tp.pitch) > 0.25 || f.naso, miglio: st.seeds > 0, curva: (tB.h - tA.h) / 20 };
   if (lode > 0) { lode -= dt; if (lode <= 0) via(1.4); return; }
   if (cur) { t += dt; ok = cur.fatto && cur.fatto(q) ? ok + dt : 0;
     if (cur.fatto && cur.fatto(q) && ok >= (cur.per || 0)) { S[cur.id] = 9; salva(); suona?.(); if (cur.subito) { via(0.9); return; } p.textContent = BRAVO[nB++ % BRAVO.length]; el.classList.add('fatto'); lode = 0.75; return; }

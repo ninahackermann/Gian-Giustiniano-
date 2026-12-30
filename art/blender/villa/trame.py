@@ -30,16 +30,16 @@ def scacchi(): # the floor of the hall: white and black marble, 4 x 4 slabs, eac
     N = 1024; W = vene(N, N, col(226, 221, 212), col(140, 134, 130), 3); B = vene(N, N, col(34, 33, 36), col(168, 160, 150), 23, .8); X, Y = griglia(N, N); i, j = np.floor(X * 4).astype(int), np.floor(Y * 4).astype(int); se = i * 7 + j * 13; h, h2 = (se * .618) % 1, (se * .273 + .4) % 1; fx, fy = X * 4 - i, Y * 4 - j; b = np.minimum(np.minimum(fx, 1 - fx), np.minimum(fy, 1 - fy)); nero = (i + j) % 2 == 1; c = np.where(nero[..., None], pres(B, X * .9 + h, Y * .9 + h2), pres(W, X * .9 + h, Y * .9 + h2)) * (.93 + .14 * h2)[..., None]; salva('scacchi', c * (1 - .55 * ss(.010, .002, b))[..., None], 80)
 def marmo(): # white stone with long slanting clouds and a few fine grey veins: calm, it covers large walls
     N = 1024; X, Y = griglia(N, N); a, b_ = nub(N, N, 2, 2, 2.0, 71) - .5, nub(N, N, 2, 2, 2.0, 72) - .5; n = pres(nub(N, N, 2, 5, 1.9, 73), X + a * .22, Y + X + b_ * .22); nu = pres(nub(N, N, 2, 7, 1.7, 75), X + a * .1, Y + X + b_ * .1); v = np.exp(-(np.abs(n - .5) / .006) ** .9) * ss(.42, .75, nub(N, N, 3, 3, 1.8, 76))
-    c = mix(col(229, 225, 218), col(196, 192, 188), .75 * ss(.40, .85, nu)); salva('marmo', mix(c, col(142, 138, 138), .55 * v), 80)
+    c = mix(col(229, 225, 218), col(200, 196, 191), .34 * ss(.40, .85, nu)); salva('marmo', mix(c, col(142, 138, 138), .55 * v), 80)
 def tappeto(): # the runner: the full width across x; a quiet field, a border of two lines and a fret of small feathers; the weave
-    W, H = 1024, 512; S = 2; im = Image.new('RGB', (W * S, H * S), (84, 34, 38)); d = ImageDraw.Draw(im); oro, scuro, crema = (178, 138, 78), (44, 16, 22), (200, 180, 146)
-    chiaro, medio = (101, 49, 50), (93, 41, 44)
+    W, H = 1024, 512; S = 2; im = Image.new('RGB', (W * S, H * S), (78, 45, 58)); d = ImageDraw.Draw(im); oro, scuro, crema = (176, 148, 98), (40, 26, 30), (202, 188, 158)
+    chiaro, medio = (98, 62, 73), (88, 53, 65)
     def medaglione(cx, cy, k): # four lobes, a ring, a small star of four points
         r = 46 * k * S
         for a in range(4): x, y = cx + math.sin(a * PI / 2) * r * .74, cy - math.cos(a * PI / 2) * r * .74; d.ellipse([x - r * .62, y - r * .62, x + r * .62, y + r * .62], fill=chiaro)
         d.rectangle([cx - r * .62, cy - r * .62, cx + r * .62, cy + r * .62], fill=chiaro)
-        for a in range(4): x, y = cx + math.sin(a * PI / 2) * r * .74, cy - math.cos(a * PI / 2) * r * .74; d.ellipse([x - r * .46, y - r * .46, x + r * .46, y + r * .46], fill=(84, 34, 38))
-        d.rectangle([cx - r * .50, cy - r * .50, cx + r * .50, cy + r * .50], fill=(84, 34, 38)); d.ellipse([cx - r * .62, cy - r * .62, cx + r * .62, cy + r * .62], fill=medio); d.ellipse([cx - r * .50, cy - r * .50, cx + r * .50, cy + r * .50], fill=(84, 34, 38))
+        for a in range(4): x, y = cx + math.sin(a * PI / 2) * r * .74, cy - math.cos(a * PI / 2) * r * .74; d.ellipse([x - r * .46, y - r * .46, x + r * .46, y + r * .46], fill=(78, 45, 58))
+        d.rectangle([cx - r * .50, cy - r * .50, cx + r * .50, cy + r * .50], fill=(78, 45, 58)); d.ellipse([cx - r * .62, cy - r * .62, cx + r * .62, cy + r * .62], fill=medio); d.ellipse([cx - r * .50, cy - r * .50, cx + r * .50, cy + r * .50], fill=(78, 45, 58))
         d.polygon([(cx + math.sin(q * PI / 4) * r * (.42 if q % 2 == 0 else .14), cy - math.cos(q * PI / 4) * r * (.42 if q % 2 == 0 else .14)) for q in range(8)], fill=chiaro)
     medaglione(512 * S, 256 * S, 1.5)
     for x, y in ((300, 0), (300, 512), (724, 0), (724, 512)): medaglione(x * S, y * S, .85)

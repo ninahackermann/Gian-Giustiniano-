@@ -1,0 +1,145 @@
+// The sounds of the race. The files are in suoni/ and are all computed by art/suoni: no recordings of anybody.
+// rumore(name) plays a sound once, anello(name, volume) keeps one going round for as long as somebody asks for it in every frame.
+// Every course loads only its own; until a sound has arrived rumore() answers false and the old little tones of the game play in its place
+import { ELENCO } from './suoni/elenco.js';
+import * as THREE from 'three';
+import { THEME, GIRO, TOUR, clamp, sstep } from './core.js';
+const pezzi = new Map(), viaggio = new Map(), voci = new Map(), servono = new Set(); // name -> buffer; file -> on its way; the loops that sound now; what this course needs
+let AC = null, BUS = null, suonano = 0, acceso = true; const FORTE = 0.8, LETTO = 0.5; // how loud everything is, and the loops under the rest
+const CURVA = Float32Array.from({ length: 2049 }, (_, i) => { const x = (i / 1024 - 1) * 2, a = Math.abs(x); return a < 0.55 ? x : Math.sign(x) * (0.55 + 0.35 * Math.tanh((a - 0.55) / 0.35)); }); // a soft ceiling: many blows together never crackle (its input is halved: it hears up to 2)
+const caso = L => L[Math.random() * L.length | 0], tra = (s, a, b, m = 70) => sstep(a - m, a, s) * sstep(b + m, b, s);
+
+// ---------- which sounds a course needs
+const BASE = 'tasto1 tasto2 tasto3 spiga stellina cubo rulletta oggetto lancio uovo colpito carica conto via tocco conferma indietro turbo salto atterra legno vela tuffo spruzzo tonfo strido cip1 cip2 cip3 trillo richiamo chiacchiera gioia festa motore_basso motore_alto corsa gomme'.split(' ');
+const DI = {
+  isola: 'cascata mare riva giungla ruote_acqua attraverso goccia1 goccia2 goccia3 gabbiano1 gabbiano2 vento schianto pietra delfino1 delfino2 delfino_clic sbuffo',
+  costa: 'mare bosco giungla ruote_acqua gabbiano1 gabbiano2 delfino1 delfino2 delfino_clic vento fuoco',
+  faro: 'vento mare fuoco pecora1 pecora2 pecora3 cane campanello balena1 balena2 gabbiano1 gabbiano2 fischio sbuffo treno catena ferro pietra nave ingranaggi',
+  citta: 'citta metro folla ingranaggi campana nave clacson vetro ferro catena',
+  neve: 'vento bufera valanga valanga_parte ghiaccio neve_ruote pietra',
+  vulcano: 'lava fuoco sterrato tuono_lontano pietra',
+  deserto: 'vento sterrato pietra',
+  roma: 'folla riva campana stoviglie',
+  jazz: 'citta folla',
+  vita: 'mare giungla vento lava sterrato tuono_vicino tuono_lontano pietra ruote_acqua passo_gigante filo guscio guscio_via nascita',
+  libro: 'pagina vento mare',
+  villa: 'vetri fuoco vento orologio padella strillo rintocco brindisi1 brindisi2 brindisi3 stoviglie porta portone tostapane budino lenzuolo lente indizio tuono_vicino tuono_lontano gufo grilli catena pagina legno schianto goccia1 goccia2 goccia3',
+};
+
+// ---------- loading
+// A decoded sound weighs a lot more than its file. It is kept at a lower rate than the one of the machine: half of the memory, and no phone lets one hear the difference
+const laboratori = {}, laboratorio = r => laboratori[r] ??= (() => { try { return new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(2, 128, r); } catch (e) { return AC; } })();
+const apri = (C, b) => new Promise((si, no) => { const p = C.decodeAudioData(b, si, no); if (p && p.then) p.then(si, no); }); // old Safari only knows the two functions
+const decodifica = async (b, r) => { const C = laboratorio(r); if (C === AC) return apri(AC, b); const copia = b.slice(0); try { return await apri(C, b); } catch (e) { laboratori[r] = AC; return apri(AC, copia); } };
+// where the file really begins: every browser leaves a little more or less silence in front of an mp3
+function ritardo(B, f) { const p = ELENCO[f]?.p; if (!p) return 0; const S = B.getChannelData(0), D = B.numberOfChannels > 1 ? B.getChannelData(1) : S, n = Math.min(S.length, B.sampleRate * 0.4); for (let i = 0; i < n; i++) if (Math.abs(S[i]) > 0.05 || Math.abs(D[i]) > 0.05) return i / B.sampleRate - p; return 0; }
+function taglia(B, a, l) { // one sound out of a collection, with one channel only when the two are equal
+  const r = B.sampleRate, da = clamp(Math.round((a - 0.002) * r), 0, B.length - 2), n = Math.max(1, Math.min(B.length - da, Math.round((l + 0.03) * r))), S = B.getChannelData(0), D = B.numberOfChannels > 1 ? B.getChannelData(1) : S;
+  let uno = true; if (D !== S) for (let i = da; i < da + n; i += 5) if (Math.abs(S[i] - D[i]) > 4e-4) { uno = false; break; }
+  const c = AC.createBuffer(uno ? 1 : 2, n, r); c.getChannelData(0).set(S.subarray(da, da + n)); if (!uno) c.getChannelData(1).set(D.subarray(da, da + n)); return c; }
+const coda = []; let corrono = 0;
+function porta(f) { if (viaggio.has(f)) return; viaggio.set(f, 1); coda.push(f); avanti(); }
+function avanti() { while (corrono < 2 && coda.length) { const f = coda.shift(); corrono++; una(f).catch(e => console.warn('Suono', f, e)).finally(() => { corrono--; viaggio.delete(f); avanti(); }); } }
+async function una(f, prove = 2) {
+  let b; try { const r = await fetch(new URL('./suoni/' + f + '.mp3', import.meta.url)); if (!r.ok) throw new Error(r.status); b = await r.arrayBuffer(); } catch (e) { if (!prove) throw e; await new Promise(k => setTimeout(k, 900)); return una(f, prove - 1); }
+  const B = await decodifica(b, ELENCO[f].g ? 24000 : 32000); if (ELENCO[f].g) { if (servono.has(f)) pezzi.set(f, B); return; }
+  const o = ritardo(B, f); for (const n in ELENCO) { const q = ELENCO[n]; if (q.f === f && servono.has(n) && !pezzi.has(n)) pezzi.set(n, taglia(B, q.a + o, q.l)); } }
+function prendi() { if (!AC || !acceso) return; for (const n of servono) if (!pezzi.has(n) && ELENCO[n]) porta(ELENCO[n].f || n); }
+
+// ---------- for the game
+export function rumoriVia(ac, uscita, su = true) { AC = ac; acceso = su; BUS = ac.createGain(); BUS.gain.value = FORTE / 2; const li = ac.createWaveShaper(); li.curve = CURVA; BUS.connect(li); li.connect(uscita); if (!servono.size) for (const n of BASE) servono.add(n); prendi(); }
+export function rumoriAccesi(su) { acceso = su; if (su) prendi(); }
+// a course is about to begin: its sounds come, those of the others go
+export function rumoriPer() { rumoriFermi(false); servono.clear(); for (const n of BASE) servono.add(n); for (const t of GIRO ? TOUR.map(q => q[1]) : [THEME]) for (const n of (DI[t] || '').split(' ')) if (n) servono.add(n); for (const n of [...pezzi.keys()]) if (!servono.has(n)) { pezzi.delete(n); spegni(n); } prendi(); }
+export const rumoriFermi = q => { if (BUS) BUS.gain.setTargetAtTime(q ? 0 : FORTE / 2, AC.currentTime, q ? 0.05 : 0.15); }; // the pause
+export const pronto = n => pezzi.has(n);
+export const rumoriStato = () => ({ pezzi: [...pezzi].map(([n, b]) => [n, b.numberOfChannels, +b.duration.toFixed(3), b.sampleRate]), voci: [...voci].map(([n, v]) => [n, +v.q.toFixed(3), +v.r.toFixed(2)]), viaggio: [...viaggio.keys()], suonano });
+
+export function rumore(n, vol = 1, rate = 1, pan = 0, fra = 0) {
+  if (Array.isArray(n)) n = caso(n); const b = pezzi.get(n); if (!b || !AC || !acceso) return false; if (AC.state !== 'running' || suonano > 26 || vol < 0.004) return true;
+  const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = b; s.playbackRate.value = rate; g.gain.value = vol; s.connect(g); let u = g;
+  if (pan && AC.createStereoPanner) { u = AC.createStereoPanner(); u.pan.value = clamp(pan, -1, 1); g.connect(u); }
+  u.connect(BUS); suonano++; s.onended = () => { suonano--; u.disconnect(); g.disconnect(); }; s.start(AC.currentTime + fra); return true; }
+
+// The little tones of the game pass here first. A steady note becomes a small bar of wood (and takes its own overtones with it), a low blow gets a body that
+// even a phone can play, the rising saw that went with every push gives way to the turbo. True: the real sound has taken its place
+let nota = { f: 1, t: -1, v: 0 }, botta = -1;
+export function alPosto(f0, f1, dur, vol, tipo) {
+  if (!AC || !acceso) return false; const t = AC.currentTime;
+  if (Math.abs(f1 / f0 - 1) < 0.035 && dur > 0.09 && dur <= 0.5 && f0 > 190 && (tipo === 'triangle' || tipo === 'sine')) {
+    const r = f0 / nota.f; if (t - nota.t < 0.03 && vol < nota.v * 0.7 && r > 1.3) return true; const n = f0 < 450 ? 'tasto1' : f0 < 1300 ? 'tasto2' : 'tasto3', b = n === 'tasto1' ? 261.63 : n === 'tasto2' ? 783.99 : 2093;
+    if (!rumore(n, Math.min(0.6, vol * 2.6), f0 / b)) return false; nota = { f: f0, t, v: vol }; return true; }
+  if (f1 <= 74 && f0 <= 200 && f1 < f0 && vol >= 0.075 && dur < 1 && tipo !== 'square') { if (!pezzi.has('tonfo')) return false; if (t - botta > 0.05) { botta = t; rumore('tonfo', Math.min(0.55, vol * 3), clamp(f0 / 115, 0.75, 1.35)); } return tipo === 'sawtooth'; }
+  return tipo === 'sawtooth' && f0 >= 240 && f0 <= 420 && f1 >= 700 && pezzi.has('turbo'); }
+
+function spegni(k) { const v = voci.get(k); if (!v) return; try { v.s.stop(); } catch (e) {} v.u.disconnect(); v.g.disconnect(); voci.delete(k); }
+export function anello(n, vol, { rate = 1, lp = 0, pan, chiave = n } = {}) {
+  let v = voci.get(chiave); if (!v) { const b = pezzi.get(n); if (!b || !AC || !acceso || vol < 0.004) return false;
+    const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = b; s.loop = true; s.loopStart = 0.25; s.loopEnd = 0.25 + ELENCO[n].g; g.gain.value = 0; s.playbackRate.value = rate; v = { n, s, g, u: g, q: 0, r: rate, m: 0 };
+    if (lp) { v.f = AC.createBiquadFilter(); v.f.type = 'lowpass'; v.f.frequency.value = lp; s.connect(v.f); v.f.connect(g); } else s.connect(g);
+    if (pan !== undefined && AC.createStereoPanner) { v.p = v.u = AC.createStereoPanner(); g.connect(v.p); } v.u.connect(BUS); s.start(0, 0.25 + Math.random() * ELENCO[n].g); voci.set(chiave, v); }
+  v.vivo = true; v.vol = vol * LETTO; v.rate = rate; if (v.f && lp) v.f.frequency.value = lp; if (v.p && pan !== undefined) v.p.pan.value = clamp(pan, -1, 1); return true; }
+// the volumes follow softly; whoever was not asked for in this frame fades away and stops
+function giraVoci(dt) { for (const [k, v] of voci) { const q = v.vivo ? v.vol : 0; v.q += (q - v.q) * (1 - Math.exp(-dt * (q > v.q ? 9 : 5))); v.g.gain.value = v.q; if (Math.abs(v.rate - v.r) > 0.002) { v.r += (v.rate - v.r) * (1 - Math.exp(-dt * 16)); v.s.playbackRate.value = v.r; } v.vivo = false; v.m = v.q < 0.003 ? v.m + dt : 0; if (v.m > 1.5) spegni(k); } }
+// from where a sound comes: 1 next to the camera and less and less far away, on the left or on the right
+const _d = new THREE.Vector3();
+export function dove(p, cam, r = 16) { _d.copy(p).applyMatrix4(cam.matrixWorldInverse); const d = _d.length(); return { k: 1 / (1 + (d / r) ** 2), pan: clamp(_d.x / (d + 5), -0.8, 0.8), d }; }
+
+// ---------- the bed of every course, metre by metre: what one hears there even standing still
+const LETTI = {
+  isola: s => ({ mare: 0.58 * (1 - 0.82 * tra(s, 1200, 2540, 140)) * (1 - 0.85 * tra(s, 3130, 3430)), riva: 0.5 * tra(s, 2590, 2830) + 0.4 * tra(s, 0, 260), giungla: 0.85 * tra(s, 1080, 1640, 120) + tra(s, 1900, 2560), vento: 0.75 * tra(s, 3130, 3430) }),
+  costa: s => ({ mare: 0.28 + 0.30 * tra(s, 1480, 1920) + 0.34 * tra(s, 2700, 3560), bosco: 0.95 * (1 - 0.5 * tra(s, 1480, 1920)) * (1 - 0.6 * tra(s, 2720, 3540)), giungla: 0.55 * tra(s, 820, 1060) + 0.5 * tra(s, 2280, 2640) }),
+  faro: s => ({ vento: 0.42 + 0.42 * tra(s, 300, 790) + 0.25 * tra(s, 2700, 3100), mare: 0.20 + 0.42 * tra(s, 2660, 3620, 160) + 0.25 * tra(s, 3620, 4500) }),
+  citta: s => ({ citta: 0.95 * (1 - 0.8 * tra(s, 420, 600, 30)) * (1 - 0.85 * tra(s, 3350, 3680, 30)), folla: 0.30 * tra(s, 430, 600, 30) + 0.42 * tra(s, 2960, 3260) }),
+  neve: s => ({ vento: 0.62, bufera: 0.40 * tra(s, 2950, 3950, 200), valanga: 0.85 * tra(s, 1385, 1590, 60) }), // the avalanche of snowballs is between 1398 and 1606
+  vulcano: s => ({ lava: 0.30 + 0.45 * sstep(1600, 4100, s), fuoco: 0.10 + 0.40 * sstep(3000, 4200, s) }),
+  deserto: s => ({ vento: 0.60 }),
+  roma: s => ({ folla: 0.34 }),
+  jazz: s => ({ citta: 0.30 }),
+  vita: s => ({ lava: 0.65 * tra(s, -80, 540), mare: 0.28 * tra(s, 680, 1860) + 0.62 * tra(s, 1920, 2480), giungla: 0.80 * tra(s, 2600, 3110) + 0.62 * tra(s, 3680, 4070), vento: 0.42 * tra(s, 4170, 5200) }), // the newborn Earth, the microbes, the sea, the dinosaurs, the laboratory, the first apes, us
+  libro: s => ({}),
+  villa: s => ({}),
+};
+// what passes by now and then: [every how many seconds, from, to, names, how loud, how fast]
+const OGNI = {
+  isola: [[9, 0, 1150, ['gabbiano1', 'gabbiano2'], 0.32], [11, 3450, 4400, ['gabbiano1', 'gabbiano2'], 0.32], [1.5, 1700, 1850, ['goccia1', 'goccia2', 'goccia3'], 0.7], [6, 1950, 2500, ['richiamo', 'trillo', 'chiacchiera'], 0.28]],
+  costa: [[5.5, 0, 4400, ['richiamo', 'trillo', 'cip1', 'cip3', 'chiacchiera'], 0.30], [12, 2700, 3560, ['gabbiano1', 'gabbiano2'], 0.30]],
+  faro: [[8, 200, 1300, ['gabbiano1', 'gabbiano2'], 0.32], [7, 2650, 4400, ['gabbiano1', 'gabbiano2'], 0.32]],
+  citta: [[13, 650, 1900, ['clacson'], 0.20], [13, 2060, 2900, ['clacson'], 0.18]],
+};
+const SCADE = new Map(), TEMPI = new Map();
+// a loop that lasts only a while: the gears of the bridge, the train that leaves
+export function durata(n, sec, vol, { da = 1, a = 1, pan, chiave = n } = {}) { if (!pezzi.has(n) || !acceso) return false; TEMPI.set(chiave, { n, sec, vol, da, a, pan, t: 0 }); return true; }
+// ---------- the kart and its surroundings, once per frame
+const TERRA = { neve: 'neve_ruote', deserto: 'sterrato', vita: 'sterrato', vulcano: 'sterrato' };
+let era = null;
+export function rumoriCura(dt, q) { // q: { st, fase, nuoto, sotto, bots, cam, folle }
+  if (!AC) return; const { st, fase } = q, v = Math.abs(st.v || 0), corre = fase === 'race' || fase === 'finish' || fase === 'gioco', gara = fase === 'race';
+  if (fase !== 'menu' && fase !== 'gioco') {
+    // the engine: two loops of the same motor, slow and fast, one into the other
+    const su = st.boost > 0 ? 1 : 0, F = 44 + v * 1.75 + su * 10 + (q.folle || 0) * 40, k = sstep(58, 88, F), arrivo = fase === 'finish' ? clamp(1 - (q.arrivoT || 0) / 2.2, 0, 1) : 1, vola = st.air || st.glide ? 0.8 : 1, M = (0.36 + 0.20 * Math.min(1, v / 40) + 0.10 * su) * arrivo * vola * (q.sotto ? 0.7 : 1) * (q.senzaMotore ? 0 : 1);
+    anello('motore_basso', M * Math.cos(k * 1.571), { rate: clamp(F / 46, 0.8, 2) }); anello('motore_alto', M * Math.sin(k * 1.571), { rate: clamp(F / 104, 0.55, 1.5) });
+    // the air that rushes past
+    anello('corsa', 0.75 * clamp(v / 50, 0, 1.15) ** 2 * (st.air || st.glide ? 1.25 : 1) * arrivo, { rate: 0.85 + 0.3 * clamp(v / 50, 0, 1.2) });
+    // the wheels: what they roll on, and how they slide
+    const terra = !st.air && !st.glide && !(st.hopY > 0.3), T = TERRA[THEME], striscia = terra && st.drift && !q.nuoto ? 0.55 + 0.30 * (st.presa || 0) + 0.25 * Math.min(1, st.wigK || 0) : 0;
+    if (T) anello(T, terra && !q.nuoto && corre ? 0.30 * clamp(v / 38, 0, 1) + 0.75 * striscia : 0, { rate: 0.75 + 0.4 * clamp(v / 45, 0, 1.2) });
+    else anello('gomme', striscia * 0.62, { rate: 0.86 + 0.16 * Math.min(1, Math.abs(st.slip || 0) * 1.6) + 0.10 * clamp(v / 50, 0, 1) });
+    anello('ruote_acqua', q.nuoto ? 0.62 * clamp(v / 30, 0, 1) : 0);
+    // the nearest of the others, on its side
+    let b = null; for (const x of q.bots || []) if (x.on && x.mesh.visible && !x.arr && (!b || Math.abs(x.s - st.s) < Math.abs(b.s - st.s))) b = x;
+    if (b && gara) { const D = dove(b.mesh.position, q.cam, 7); anello('motore_alto', 0.55 * D.k, { rate: clamp((40 + (b.v || 0) * 1.9) / 104, 0.55, 1.6) * 1.12, pan: D.pan, chiave: 'altro' }); }
+    // where one is
+    const L = LETTI[THEME]?.(GIRO ? 0 : st.s) || {}, piano = (q.sotto ? 0.35 : 1) * (fase === 'finish' ? 0.75 : 1); if (GIRO) for (const n in L) L[n] = Math.min(0.7, L[n]); for (const n in L) if (L[n] > 0.004) anello(n, L[n] * piano);
+    if (gara) (OGNI[GIRO ? '' : THEME] || []).forEach((o, i) => { const c = THEME + i, t = (SCADE.get(c) ?? o[0] * Math.random()) - dt; if (st.s > o[1] && st.s < o[2] && t < 0) { rumore(o[3], o[4] * (0.6 + 0.6 * Math.random()), 0.94 + 0.14 * Math.random(), Math.random() * 1.6 - 0.8); SCADE.set(c, o[0] * (0.6 + 0.8 * Math.random())); } else SCADE.set(c, Math.max(0, t)); });
+  }
+  // what happens to the kart: it leaves the ground, comes back, gets a push
+  const ora = { aria: !!(st.air && !st.glide), v: st.hopV || 0, h: st.hopY || 0, boost: st.boost || 0, vela: !!st.glide };
+  if (era && gara) {
+    if (ora.aria && !era.aria && ora.v > 3) rumore('salto', clamp(0.22 + ora.v * 0.030, 0.2, 0.75), 1.12 - clamp(ora.v, 0, 20) * 0.014);
+    if (!ora.aria && era.aria && !ora.vela) { const c = clamp(-era.v / 16, 0.15, 1.1); if (q.nuoto) rumore('spruzzo', 0.35 + 0.4 * c); else rumore('atterra', 0.26 + 0.40 * c, 1.16 - 0.26 * c); }
+    if (ora.boost > era.boost + 0.25 && ora.boost > 0.3) rumore('turbo', clamp(0.26 + 0.18 * ora.boost, 0.26, 0.58), clamp(0.92 + 0.10 * ora.boost, 0.9, 1.15));
+    if (ora.vela && !era.vela) rumore('vela', 0.8);
+  }
+  era = ora; for (const [k, q] of TEMPI) { q.t += dt; const x = q.t / q.sec; if (x >= 1) { TEMPI.delete(k); continue; } anello(q.n, q.vol * Math.min(1, x * 6, (1 - x) * 3.5), { rate: q.da + (q.a - q.da) * x, pan: q.pan, chiave: k }); }
+  giraVoci(dt); }

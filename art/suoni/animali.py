@@ -37,6 +37,11 @@ def delfini():
     x = np.zeros(N_(.9)); [somma(x, sum(.010 + .034 * (1 - k / 34) for k in range(j)) * SR, filtro(np.concatenate([[1.0], np.zeros(200)]), 'band', (3200, 9000), 1) * (.5 + .5 * math.sin(PI * j / 34))) for j in range(34)]; colpo('delfino_clic', coda(x, .5, .3, .01, .2), -21, .0005, .2)
 def balene():
     for i, (P, s) in enumerate((([(0, 130), (.7, 210), (1.9, 172), (2.8, 96)], 2.8), ([(0, 340), (.5, 270), (1.1, 420), (1.7, 610), (2.1, 560)], 2.1))): t = T_(s); a, b = zip(*P); f = 2 ** np.interp(t, a, np.log2(b)); colpo(f'balena{i + 1}', coda(voce(f, s, [(260, 200, 1), (620, 300, .8), (1300, 500, .35)], 22, .9, .6, inv(t, [(0, 0), (.35, .9), (s * .7, 1), (s, 0)]), .03, 8 + i), 3.0, .7, .06, .5), -16, .02, .9)
+def strido(): # a cockatiel that has had enough: two rough shouts, one over the other
+    x = np.zeros(N_(.62))
+    for d, s, a, b, c in ((0, .20, 1350, 2250, 1500), (.235, .30, 1450, 2500, 1250)):
+        t = T_(s); g = voce(np.interp(t, [0, s * .28, s], [a, b, c]), s, [(2700, 1100, 1), (4600, 1500, .6), (7600, 2200, .22)], 9, .55, 1.7, inv(t, [(0, 0), (.012, 1), (s * .7, .85), (s, 0)]), .10, int(a)); somma(x, d * SR, g / np.abs(g).max())
+    colpo('strido', stanza(x), -16, .002, .15)
 def cane():
     x = np.zeros(N_(.62))
     for d, k in ((0, 1), (.27, .85)): t = T_(.17); f = np.interp(t, [0, .035, .17], [330, 520, 260]); somma(x, d * SR, voce(f, .17, [(720, 260, 1), (1500, 380, .7), (2700, 600, .3)], 26, .5, 1.6, inv(t, [(0, 0), (.012, 1), (.07, .7), (.17, 0)]), .22, 11) * k)
@@ -71,7 +76,7 @@ def grilli(): # a summer night
             for j in range(3): q = T_(.019); g = np.sin(2 * PI * f * (1 + .012 * r.normal() * .3) * q) * np.sin(PI * q / .019) ** .8 * k * (.7 + .15 * j); somma(X[0], (i / m) * n + j * .031 * SR, g * l); somma(X[1], (i / m) * n + j * .031 * SR, g * d)
     X += np.array([rumore(n, [(120, -10), (300, 0), (900, -10), (4000, -26)], 3 + c) for c in (0, 1)]) * .012; giro('grilli', X, -26, 80)
 def gufo(): x = np.zeros(N_(2.0)); [somma(x, d * SR, np.sin(fase(np.interp(T_(s), [0, s * .3, s], [f * .94, f * 1.04, f * .90]))) * np.sin(PI * T_(s) / s) ** .7 * k) for d, s, f, k in ((0, .34, 392, .9), (.52, .13, 372, .5), (.70, .15, 378, .6), (.98, .52, 386, 1))]; colpo('gufo', coda(x + .16 * np.sign(x) * np.abs(x) ** 2, 1.8, .6, .05, .36), -19, .01, .5)
-TUTTI = [calopsite, pecore, gabbiani, delfini, balene, cane, bosco, giungla, grilli, gufo]
+TUTTI = [calopsite, pecore, gabbiani, delfini, balene, strido, cane, bosco, giungla, grilli, gufo]
 if __name__ == '__main__':
     for f in TUTTI:
         if len(sys.argv) < 2 or f.__name__ in sys.argv[1:]: f()

@@ -48,6 +48,8 @@ def ingranaggi(): # big iron wheels and a motor under the bridge
     for i in range(18): g = modi([190, 460, 980, 2100], [.13, .10, .06, .03], [1, .7, .4, .2], .16, 20 + i, .3) * (.9 if i % 3 else 1.5); l, d = pan(.4 if i % 2 else -.4); somma(X[0], i / 18 * n, g * l); somma(X[1], i / 18 * n, g * d)
     giro('ingranaggi', X, -21, 72)
 # ---------- wood, stone, glass, metal
+def tonfo(): # something heavy that lands: low, but with enough above 150 Hz to be heard from the loudspeaker of a phone
+    n = N_(.8); t = np.arange(n) / SR; r = rng(9); p = fase(np.interp(t, [0, .05, .35, .8], [215, 128, 88, 76])); x = satura((np.sin(p) + .45 * np.sin(2 * p + .5)) * inv(t, [(0, 0), (.005, 1), (.09, .62), (.42, 0)]) * 1.5, 1.9) * .8; x += filtro(r.normal(size=n), 'band', (140, 700), 1) * np.exp(-t * 15) * .75; x += filtro(r.normal(size=n), 'band', (700, 2600), 1) * np.exp(-t * 42) * .4; colpo('tonfo', coda(x, .7, .8, .01, .12), -14, .0006, .15)
 def legno(): colpo('legno', modi([212, 418, 690, 1180, 1900], [.12, .09, .06, .04, .02], [1, .8, .5, .3, .15], .2, 3, .35), -15, .0004, .06)
 def schianto(): # planks that break
     n = N_(.9); x = np.zeros(n); r = rng(5)
@@ -92,7 +94,7 @@ def lente(): # everything becomes bigger: a chord that opens like a fan
 def indizio(): # a clue is found: two dark notes and one that asks
     n = N_(1.7); x = np.zeros(n); [somma(x, d * SR, modi([f, f * 2, f * 3.01, f * 4.2], [s, s * .5, s * .3, s * .15], [1, .34, .16, .08], s, 3, .06) * k) for d, f, s, k in ((0, 293.7, .8, .8), (.13, 349.2, .8, .85), (.29, 493.9, 1.3, 1))]; colpo('indizio', coda(x, 1.5, .5, .03, .30), -16, .001, .5)
 def pagina(): n = N_(.55); t = np.arange(n) / SR; w = scivola(rng(5).normal(size=n), np.interp(t, [0, .2, .55], [2100, 4300, 1700]), .9) * inv(t, [(0, 0), (.05, .5), (.18, 1), (.25, .35), (.34, .8), (.42, .25), (.55, 0)]) * np.clip(1 + .5 * lento(n, 40, 6), .1, 2.4); colpo('pagina', w, -19, .002, .1)
-TUTTI = [citta, folla, festa, metro, treno, sbuffo, fischio, nave, campane, clacson, ingranaggi, legno, schianto, pietra, vetro, brindisi, stoviglie, ferro, catena, porta, portone, orologio, padella, tostapane, budino, lenzuolo, lente, indizio, pagina]
+TUTTI = [citta, folla, festa, metro, treno, sbuffo, fischio, nave, campane, clacson, ingranaggi, tonfo, legno, schianto, pietra, vetro, brindisi, stoviglie, ferro, catena, porta, portone, orologio, padella, tostapane, budino, lenzuolo, lente, indizio, pagina]
 if __name__ == '__main__':
     for f in TUTTI:
         if len(sys.argv) < 2 or f.__name__ in sys.argv[1:]: f()

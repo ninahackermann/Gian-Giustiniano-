@@ -124,7 +124,8 @@ def lastra(x0, x1, z0, z1, y, mat, c=(1, 1, 1), su_=True, passo=130, buchi=()): 
 # tile: how many metres of the game one picture covers (x, y); rif: how much it shines (reflection seen from above, how blurred 0..1); metals take the colour of the vertices
 MAT = { 'legno': ((20, 10), (.05, .35)), 'legno_c': ((20, 10), (.05, .4)), 'parquet': ((24, 24), (.05, .22)), 'scacchi': ((32, 32), (.06, .06)), 'marmo': ((56, 56), (.05, .12)), 'tappeto': ((1, 1), None), 'damasco': ((16, 16), None), 'lino': ((8, 8), None), 'pietra': ((24, 24), None),
         'lastre': ((40, 40), (.05, .45)), 'piastrelle': ((12, 12), (.05, .15)), 'maiolica': ((14, 14), (.05, .2)), 'tagliere': ((20, 20), (.04, .5)), 'assi': ((30, 30), None), 'intonaco': ((40, 40), None), 'velluto': ((8, 8), None), 'libri': ((16, 24), None),
-        'liscio': (None, (.05, .2)), 'opaco': (None, None), 'metallo': (None, (1, .18)), 'vetro': (None, (.05, .02)), 'quadri': ((1, 1), None) }
+        'liscio': (None, (.05, .2)), 'opaco': (None, None), 'metallo': (None, (1, .18)), 'vetro': (None, (.05, .02)), 'specchio': (None, (1, .03)), 'bagnate': ((40, 40), (.30, .14)), 'quadri': ((1, 1), None) }
+ALTRE = {'bagnate': 'lastre'} # the same picture, another shine: the flagstones after the rain
 class Stanza:
     def __init__(s, nome, d=3.5, lato=2048): s.nome = nome; s.pezzi = Pz(); s.luci = []; s.d = d; s.lato = lato; s.nodi = {}; s.sonde = []; s.pano = []; s.viste = []; s.k = 1.0; s.ambiente = (0, 0, 0); s.rip = {}
     def add(s, p, *M):

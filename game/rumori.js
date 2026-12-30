@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { THEME, GIRO, TOUR, clamp, sstep } from './core.js';
 const pezzi = new Map(), viaggio = new Map(), voci = new Map(), servono = new Set(); // name -> buffer; file -> on its way; the loops that sound now; what this course needs
 let AC = null, BUS = null, suonano = 0, acceso = true; const FORTE = 0.8, LETTO = 0.5; // how loud everything is, and the loops under the rest
+const CURVA = Float32Array.from({ length: 2049 }, (_, i) => { const x = (i / 1024 - 1) * 2, a = Math.abs(x); return a < 0.55 ? x : Math.sign(x) * (0.55 + 0.35 * Math.tanh((a - 0.55) / 0.35)); }); // a soft ceiling: many blows together never crackle (its input is halved: it hears up to 2)
 const caso = L => L[Math.random() * L.length | 0], tra = (s, a, b, m = 70) => sstep(a - m, a, s) * sstep(b + m, b, s);
 
 // ---------- which sounds a course needs
@@ -46,11 +47,11 @@ async function una(f, prove = 2) {
 function prendi() { if (!AC || !acceso) return; for (const n of servono) if (!pezzi.has(n) && ELENCO[n]) porta(ELENCO[n].f || n); }
 
 // ---------- for the game
-export function rumoriVia(ac, uscita, su = true) { AC = ac; acceso = su; BUS = ac.createGain(); BUS.gain.value = FORTE; BUS.connect(uscita); if (!servono.size) for (const n of BASE) servono.add(n); prendi(); }
+export function rumoriVia(ac, uscita, su = true) { AC = ac; acceso = su; BUS = ac.createGain(); BUS.gain.value = FORTE / 2; const li = ac.createWaveShaper(); li.curve = CURVA; BUS.connect(li); li.connect(uscita); if (!servono.size) for (const n of BASE) servono.add(n); prendi(); }
 export function rumoriAccesi(su) { acceso = su; if (su) prendi(); }
 // a course is about to begin: its sounds come, those of the others go
 export function rumoriPer() { rumoriFermi(false); servono.clear(); for (const n of BASE) servono.add(n); for (const t of GIRO ? TOUR.map(q => q[1]) : [THEME]) for (const n of (DI[t] || '').split(' ')) if (n) servono.add(n); for (const n of [...pezzi.keys()]) if (!servono.has(n)) { pezzi.delete(n); spegni(n); } prendi(); }
-export const rumoriFermi = q => { if (BUS) BUS.gain.setTargetAtTime(q ? 0 : FORTE, AC.currentTime, q ? 0.05 : 0.15); }; // the pause
+export const rumoriFermi = q => { if (BUS) BUS.gain.setTargetAtTime(q ? 0 : FORTE / 2, AC.currentTime, q ? 0.05 : 0.15); }; // the pause
 export const pronto = n => pezzi.has(n);
 export const rumoriStato = () => ({ pezzi: [...pezzi].map(([n, b]) => [n, b.numberOfChannels, +b.duration.toFixed(3), b.sampleRate]), voci: [...voci].map(([n, v]) => [n, +v.q.toFixed(3), +v.r.toFixed(2)]), viaggio: [...viaggio.keys()], suonano });
 

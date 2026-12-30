@@ -338,6 +338,9 @@ export function finishRun({ pos, stars, seeds, time, nested, classe = 150 }) {
 // rare cockatiels hatched from the magic egg: a collection of 6
 export function rareGot(id) { const isNew = !P.rare[id]; P.rare[id] = (P.rare[id] || 0) + 1; if (isNew) P.piume += 50; save(); return isNew; }
 export const rareHave = () => Object.keys(P.rare);
+// the two games with the eggs (giochi.js)
+export const GIOCHI = { 201: { nome: 'Pallavolo', cosa: 'Due deltaplani, una rete e sempre più uova: rimandale di là col tappeto elastico. Perde chi ne spiaccica 15!' }, 202: { nome: 'Battaglia', cosa: 'Tuorli contro Albumi nella padella gigante: tre uova a testa. Rompi quelle degli altri!' } };
+export function premio(n) { P.piume += n; save(); } // feathers won in the games with the eggs
 export function goldGot(key, i) { const had = (P.gold[key] || 0) >> i & 1; if (!had) { P.gold[key] = (P.gold[key] || 0) | 1 << i; P.piume += 30; save(); } return !had; }
 export const goldMask = key => P.gold[key] || 0;
 export const bestScore = key => P.best[key] || 0;
@@ -461,6 +464,7 @@ export function renderProfile() {
   const na = ACH.filter(a => P.ach[a.id]).length; $('bAch').textContent = `Traguardi ${na}/${ACH.length}`;
 }
 export function renderRouteInfo(sec, track) {
+  if (GIOCHI[sec]) { $('routeInfo').innerHTML = `<p class="gioco">${GIOCHI[sec].cosa}</p>`; return; }
   const el = $('routeInfo'); if (!el) return; const key = routeKey(sec, track), L = missionsFor(key), g = goldMask(key);
   const gs = [0, 1, 2].map(i => g >> i & 1 ? '🪶' : '▫️').join('');
   el.innerHTML = `<div class="row"><span>${ROUTE_NAME[key]} · record punti: ${P.best[key] ? fmtN(P.best[key]) : '—'}</span><span>${VOLI.includes(key) ? '🥚 Calopsite rare ' + Object.keys(P.rare).length + '/6' : "Piume d'oro " + gs}</span></div><ul>${L.map(m => `<li>🎯 ${mTxt(m)} <em>+${mReward(m)}🪶</em></li>`).join('')}</ul>`;

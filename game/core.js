@@ -84,6 +84,13 @@ const stradaY = s => { const y = stradaY0(s), k = wadeK(s); return k ? lerp(y, W
 const stradaY0 = s => leggi(TB.Y, s);
 let padS = -1e9; export function setPad(s) { padS = s; } // a level space beside the road for the nest
 export const nestK = s => sstep(padS - 70, padS - 10, s) * sstep(padS + 200, padS + 140, s);
+// the inside of the island (giungla.js): hills all around that hide the sea, a pool the road goes through, the basin under the waterfall
+export const giunglaK = s => { const g = !RO && TB && TB.giungla; return g ? sstep(g.da, g.da + 130, s) * sstep(g.fine + 8, g.fine - 2, s) : 0; };
+export const riva = (s, sd) => 35 + 7 * vnoise(s * 0.021, sd > 0 ? 41 : 47) + 4 * vnoise(s * 0.063, sd > 0 ? 3 : 8);
+function giuY(s, u, ry, n) { const a = Math.abs(u); if (a < 15.6) return ry - 0.1; const g = TB.giungla, sd = u > 0 ? 1 : -1, H = 17 + 10 * vnoise(s * 0.012 + sd * 3, a * 0.02), w = sstep(0, 0.35, wadeK(s)), b = sstep(g.fronte - 88, g.fronte - 66, s), giu = u > 0 ? sstep(94, 112, a) : sstep(112, 140, a);
+  let y = ry - 0.12 + 0.6 * sstep(16, 20, a) + n * 0.35 * sstep(17, 24, a) + H * sstep(24, 88, a); if (w > 0) { const r = riva(s, sd); y = lerp(y, lerp(-0.42 - 1.5 * sstep(17, r - 5, a), 0.75 + 0.4 * n, sstep(r - 5, r + 2.5, a)) + H * sstep(r + 2, 92, a), w); }
+  if (b > 0) { const r = 63 + 6 * vnoise(s * 0.03, 7 + sd); y = lerp(y, lerp(lerp(ry - 0.12, -2.6, sstep(16.2, 22, a)), 1.4, sstep(r - 5, r + 4, a)) + H * sstep(r + 3, 100, a), b); if (s > g.fronte) y = Math.min(y, lerp(y, -1.5, sstep(16.4, 20, a))); }
+  return lerp(y, -3.4, giu); }
 export const hasSea = () => THEME === 'vulcano' || THEME === 'faro' || THEME === 'isola' || THEME === 'costa';
 export const lavaK = s => GIRO ? sstep(2230, 2500, s) : sstep(900, 1250, s); // the volcano road starts between two beaches, then the lava takes the right side
 export const lavaY = s => roadY(s) - 0.95 - 12 * (1 - lavaK(s)) - 7.6 * chasmK(s);
@@ -285,7 +292,7 @@ function heightAt1(s, u) {
     worldAt(s, u, wM); const b = monteY(wM.x, wM.z); return lerp(bank, b, sstep(pk ? 74 : 22, pk ? 112 : 96, a)) + hill * sstep(-15, 1, b - ry) - 11 * (1 - far); } // downhill the view opens onto the valley and the road below
   if (THEME === 'vulcano') return !GIRO && s > GOLA && TB && TB.porta ? golaY(s, u, ry, n) : vulcanoY(s, u, ry, n);
   if (THEME === 'costa') return costaY(s, u, ry, n);
-  if (THEME === 'isola') return beachY(s, u, ry, n);
+  if (THEME === 'isola') { const k = giunglaK(s); return k <= 0 ? beachY(s, u, ry, n) : k >= 1 ? giuY(s, u, ry, n) : lerp(beachY(s, u, ry, n), giuY(s, u, ry, n), k); }
   if (THEME === 'faro') { const a = Math.abs(u); if (a < 15.6) return ry - 0.1;
     if (u > 0) { const sh = shoreU(s, 1), c0 = lerp(sh - 17 - 0.34 * alto(s), 50, nestK(s)) + 1.5 * vnoise(s * 0.05, 8), k = sstep(c0, c0 + 8 + 0.4 * alto(s), a), y = lerp(ry - 0.12 + 0.5 * sstep(16, 20, a) * (1 - nestK(s)) + n * 0.25, 0.9 + 0.8 * vnoise(s * 0.11, a * 0.14), k); return a > sh - 4 ? lerp(y, -3.4, sstep(sh - 4, sh + 14, a)) : y; } // a green edge, then the cliff and the rocks
     return lerp(ry - 0.1 + sstep(17, 62, a) * (4.5 + 6.5 * vnoise(s * 0.009, a * 0.013 + 3)) + sstep(60, 105, a) * (7 + 6 * vnoise(s * 0.007 + 9, 2)) + n * 0.5 * sstep(17, 24, a), -2, sstep(120, 140, a)); }

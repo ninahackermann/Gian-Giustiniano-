@@ -134,20 +134,25 @@ def riempi(a, m, giri): # spreads the colours into the gaps between the pieces
     a, m = a.copy(), m.astype(np.float32); K = np.ones((3, 3), np.float32)
     for _ in range(giri): s, n = cv2.filter2D(a * m[..., None], -1, K, borderType=cv2.BORDER_REPLICATE), cv2.filter2D(m, -1, K, borderType=cv2.BORDER_REPLICATE); v = (m < .5) & (n > 0); a[v] = s[v] / n[v][:, None]; m[v] = 1
     return a
-ES = {}; nf, nv = (24, 64) if PROVA else (int(os.environ.get('CAMP', 96)), 384); vuoti = None
+RIUSA = 'riusa' in sys.argv; ES = {}; nf, nv = (24, 64) if PROVA else (4, 384) if RIUSA else (int(os.environ.get('CAMP', 96)), 384); vuoti = None
+SC = {}
 for g in 'wm':
+    if RIUSA: # how bright the sheet of the game is, from a quick bake of the same sheet
+        from PIL import Image; accendi(g); a = np.nan_to_num(cuoci_foglio(nf), nan=0, posinf=0); q = (np.asarray(Image.open(FOTO + nome + ('_l' if g == 'w' else '_m') + '.webp').convert('RGB'), np.float32)[::-1] / 255) ** 2; q = cv2.resize(q, (lato, lato), interpolation=cv2.INTER_LINEAR) if len(q) != lato else q; m = cop > 0; SC[g] = float(np.minimum(a, 8)[m].sum() / q[m].sum()) if g == 'w' else float((a[m] @ np.array([.3, .5, .2], np.float32)).sum() / q[m][:, 0].sum()); ES[g] = (q * SC[g], cuoci_punti(ove, nv), cuoci_punti(ovt, 64), cuoci_punti(oso, 512)); dico('riusa', g, SC[g]); continue
     accendi(g); a = cuoci_foglio(nf); a = np.nan_to_num(a, nan=0, posinf=0); m = cop > 0; a = riempi(a, m, 3); a = pulisci(a, 'luce'); a[~m] = 0; a = riempi(a, m, 6); ES[g] = (a, cuoci_punti(ove, nv), cuoci_punti(ovt, 64), cuoci_punti(oso, 512)); dico('luce', g, 'media', a[m].mean(0).round(4) if m.any() else '', 'max', np.percentile(a[m], 99.8).round(2) if m.any() else '')
 # ---- what the shiny things see
 PAN = []
-for i, P_ in enumerate(R.pano):
+for i, P_ in enumerate([] if RIUSA else R.pano):
     cam.data.type = 'PANO'; cam.data.panorama_type = 'EQUIRECTANGULAR'; cam.location = B2(np.asarray(P_, float)[None])[0]; cam.rotation_mode = 'XYZ'; cam.rotation_euler = (math.pi / 2, 0, 0); q = []
     for g in 'wm': accendi(g); q.append(pulisci(scatta(*((256, 128) if PROVA else (1024, 512)), 32 if PROVA else 64)))
     PAN.append(q); dico('panorama', i)
 # ---- out
 LW = float(max(np.percentile(ES['w'][0][cop > 0], 99.9) if LM else 0, np.percentile(ES['w'][1], 99.5) if len(ES['w'][1]) else 0, .05)); LM_ = float(max(np.percentile(ES['m'][0][cop > 0], 99.9) if LM else 0, np.percentile(ES['m'][1], 99.5) if len(ES['m'][1]) else 0, .05)); from PIL import Image
+if RIUSA: LW, LM_ = SC['w'], SC['m']
+np.savez(TMP + '/es_' + nome + '.npz', **{g + str(i): ES[g][i] for g in 'wm' for i in range(4)}, LW=LW, LM=LM_)
 cod = lambda a, k: (np.sqrt(np.clip(a / k, 0, 1)) * 255 + np.random.default_rng(1).random(a.shape) * .8 + .1).astype(np.uint8)
 grigio = lambda a: a @ np.array([.3, .5, .2], np.float32)
-if LM: Image.fromarray(cod(ES['w'][0], LW)[::-1]).save(FOTO + nome + '_l.webp', quality=86, method=6); mm = grigio(ES['m'][0]); mm = cv2.resize(mm, (lato // 2, lato // 2), interpolation=cv2.INTER_AREA); Image.fromarray(np.repeat(cod(mm, LM_)[::-1, :, None], 3, 2)).save(FOTO + nome + '_m.webp', quality=84, method=6)
+if LM and not RIUSA: Image.fromarray(cod(ES['w'][0], LW)[::-1]).save(FOTO + nome + '_l.webp', quality=86, method=6); mm = grigio(ES['m'][0]); mm = cv2.resize(mm, (lato // 2, lato // 2), interpolation=cv2.INTER_AREA); Image.fromarray(np.repeat(cod(mm, LM_)[::-1, :, None], 3, 2)).save(FOTO + nome + '_m.webp', quality=84, method=6)
 for i, (a, b) in enumerate(PAN): Image.fromarray(cod(np.concatenate([a, np.repeat(grigio(b)[..., None], 3, 2) * LW / LM_]), LW)).save(FOTO + nome + f'_r{i or ""}.webp', quality=82, method=6) # above: warm, below: cold
 V = np.concatenate([p.v for p in PZ]); mn, mx_ = V.min(0), V.max(0); cen = (mn + mx_) / 2; scala = float((mx_ - mn).max() / 2 * 1.001); ORD = {}; iw = {'w': 0, 'm': 0}; kv = kt = 0
 LV = {g: ES[g][1] for g in 'wm'}; LT = {g: ES[g][2] for g in 'wm'}
@@ -169,7 +174,7 @@ for (nd, m), L in ORD.items():
     for p in L:
         v, nn = p.v, normali(p)
         if nd: v = v @ INV[:3, :3].T + INV[:3, 3]; nn = nn @ INV[:3, :3].T
-        A['p'].append((v if nd else v - cen) / scala); A['n'].append(nn); ti = MAT[p.mat][0]; uv = p.uv / np.array(ti if ti else (1, 1))
+        A['p'].append((v if nd else v - cen) / scala); A['n'].append(nn); ti = MAT[p.mat][0]; uv = p.uv / np.array(ti) if ti else np.zeros_like(p.uv) # without a picture the place on it does not matter
         if ti and MAT[p.mat][0] != (1, 1): uv = uv - np.round((uv.min(0) + uv.max(0)) / 2)
         elif m == 'tappeto': uv = uv - np.array([0, np.round((uv[:, 1].min() + uv[:, 1].max()) / 2)])
         A['u'].append(uv); A['c'].append(p.c)

@@ -5,7 +5,8 @@ import * as THREE from 'three';
 import { worldAt, pathAt, roadY, clamp, lerp, sstep, vnoise, rng, GFX, isMobile, scene, rumoreU, LUCC } from './core.js';
 import { timeU, NOISE, M4 } from './strade.js'; import { aggiungi } from './salti_pista.js'; import { griglia } from './cuore.js'; import { calopsita, calopsitaVolo } from './calopsite.js'; import { PI, V } from './mattoni.js';
 import { folla } from './metropolitana.js'; import { pietra, pietraLoad } from './roccia.js'; import { PIANTE } from './orto.js'; import { Set2 } from './paesaggi.js';
-import { libera } from './core.js';
+import { libera } from './core.js'; import { allaScheda } from './mattoni.js'; import { cadutaLoad } from './giungla.js'; import { nubiLoad, tele } from './nubi.js';
+let pronte = null; const primaDelVia = () => pronte ||= Promise.all([pietraLoad(), cadutaLoad(), nubiLoad().then(() => allaScheda(tele.value))]).catch(() => { pronte = null; }); // the rock, the waterfall and the clouds of the island, before the start
 
 const LOW = GFX === 'risparmio', DS = THREE.DoubleSide, S0 = LUCC.a, L = LUCC.b - LUCC.a, MZ = L / 2, POZ = [6.5, 84], RA = 141, RL = 13, RH = 1.75, NX = 64, NZ = 320, PIPI = [[20, 3.2], [33, -1.8], [46, -5.6], [59, -2.2], [70, 3.4], [97, 1.2], [110, -4.4], [122, -5.2], [133, 0.6]]; // the well of light; the ramp at the end; the squares of the water; where the sleepers hang
 let G = null, E = null, X = null, passi = null; const O = V(0, 0, 0), Q = new THREE.Quaternion(), EU = new THREE.Euler(0, 0, 0, 'YXZ'), M = new THREE.Matrix4(), M2 = new THREE.Matrix4(), P = V(0, 0, 0), S1 = V(1, 1, 1), _w = V(0, 0, 0), tp = {};
@@ -108,6 +109,7 @@ export function luccioleVia() { if (!G) return; libera(G, E); X?.acqua.t.dispose
 
 // f: what the game does for it (sounds, light, points); px: how many pixels the picture is high
 export function luccioleTick(dt, T, st, bots, camera, attivo, corre, f, px) {
+  if (attivo && !corre && !G) primaDelVia();
   const z = st.s - S0; if (!attivo || z < -720 || z > L + 460) { if (G) { luccioleVia(); f.luce(0); f.eco(0); } return; } if (!G) { X = null; passi = crea(); } if (passi) { const tutto = z > -230; do { if (passi.next().done) { passi = null; f.pronta(E); f.pronta(G); } } while (passi && tutto); if (passi) return; }
   const x = X; E.visible = true; x.cima.visible = z < 14 || z > L - 22; if (z < -240 && (x.awake || x.fuori)) inizio(); G.visible = z > -330 && z < L + 26; const k = sstep(-4, 24, z) * sstep(L + 1, L - 24, z), hx = clamp(st.uv / Math.max(st.v, 6), -0.35, 0.35); if (Math.abs(k - x.k) > 0.012 || k !== x.k && (k === 0 || k === 1)) { x.k = k; f.luce(k); f.eco(k); } if (!G.visible) return;
   uni.uPx.value = 2 * Math.tan(camera.fov * PI / 360) / px; uni.uAd.value = 0.34 + 0.66 * sstep(-40, 16, z); uni.uKa.value = k; uni.uK.value.set(st.u, z, hx, st.hopY < 1.2 ? 1 : 0); abbaglioM.uniforms.uB.value = 0.97 * sstep(6, 40, z) * sstep(L - 9, L - 46, z);

@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { worldAt, pathAt, roadY, heightAt, clamp, lerp, sstep, rng, GFX, scene, rumoreU, vnoise, CAST, castB } from './core.js';
 import { timeU, NOISE } from './strade.js'; import { waterU, sunDir } from './world.js'; import { aggiungi } from './salti_pista.js'; import { bisM } from './bisarca.js'; import { griglia } from './cuore.js';
-import { pulcino, calopsitaVolo } from './calopsite.js'; import { stella, ventaglio } from './bottiglia.js'; import { PI, V, mx, tubo, cubo, unisci } from './mattoni.js';
+import { pulcino, calopsitaVolo } from './calopsite.js'; import { stella, ventaglio } from './bottiglia.js'; import { PI, V, mx, tubo, cubo, unisci, allaScheda } from './mattoni.js';
 import { libera } from './core.js';
 
 const LOW = GFX === 'risparmio', DS = THREE.DoubleSide, LAMA = CAST.lama, LAN = CAST.lancio, PERNO = CAST.perno, MURO = CAST.muro;
@@ -140,6 +140,7 @@ aggiungi('castello', 150, function* (grp, items, s) { items.push({ kind: 'ramp',
 
 // dt, seconds, the kart, the rivals; is it this course; is the race on; f: the noises and what happens to the kart (game.js)
 export function castelloTick(dt, T, st, bots, attivo, corre, f) {
+  if (attivo && !corre && !G) allaScheda(fotoT ||= ritratti()); // the portraits, before the start
   const zP = st.s - CAST.da; if (!attivo || zP < -640 || zP > 620) { if (G && (!attivo || zP < -700 || zP > 620)) castelloVia(); return; }
   if (!G) { X = null; passi = crea(); } if (passi) { const tutto = zP > -200; do { if (passi.next().done) { passi = null; f.pronta(G); } } while (passi && tutto); if (passi) return; }
   const x = X; if (zP < -120 && (x.via || x.bt >= 0)) inizio(); G.visible = zP < 330; if (!G.visible) return; const vic = clamp(1 - Math.abs(zP - 60) / 160, 0, 1);

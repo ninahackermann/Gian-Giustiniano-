@@ -1,13 +1,13 @@
 // Real stone for mountains, cliffs, boulders and the painted arch: one picture that repeats without seams (slope sideways, slope upwards, tone),
 // laid on the model from three sides, so no unwrapping is needed. The picture is made by art/blender/roccia.py.
 import * as THREE from 'three';
-import { isMobile } from './core.js';
+import { isMobile, renderer } from './core.js';
 
 const uR = { value: new THREE.DataTexture(new Uint8Array([128, 128, 152, 255]), 1, 1) }; uR.value.needsUpdate = true; let chiesta = null;
 export const pietraLoad = () => chiesta ||= import('./roccia_vera.js').then(m => new Promise((ok, no) => { const i = new Image(); i.onerror = no; i.onload = () => {
   const N = i.width, c = document.createElement('canvas'); c.width = N; c.height = N * 3; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(i, 0, 0); const d = g.getImageData(0, 0, N, N * 3).data, o = new Uint8Array(N * N * 4), W = N * 4;
   for (let y = 0; y < N; y++) { const r = (N - 1 - y) * W; for (let x = 0, p = y * W; x < W; x += 4, p += 4) { o[p] = d[2 * N * W + r + x]; o[p + 1] = d[N * W + r + x]; o[p + 2] = d[r + x]; o[p + 3] = 255; } } // the three pictures are stacked, the first one at the bottom
-  const t = new THREE.DataTexture(o, N, N); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = isMobile ? 3 : 6; t.needsUpdate = true; uR.value.dispose(); uR.value = t; ok(); }; i.src = m.default; })).catch(e => { chiesta = null; throw e; });
+  const t = new THREE.DataTexture(o, N, N); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = isMobile ? 3 : 6; t.needsUpdate = true; uR.value.dispose(); uR.value = t; try { renderer.initTexture(t); } catch { /* it will go when it is seen */ } ok(); }; i.src = m.default; })).catch(e => { chiesta = null; throw e; });
 const mem = {};
 export const pietra = (metri = 26, spigoli = 0) => mem[metri + '_' + spigoli] ||= (() => { // metri: how wide one repeat is; spigoli: how much the flat faces show
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.94, metalness: 0 }), K = (1 / metri).toFixed(5); m.onBeforeCompile = sh => { sh.uniforms.tRo = uR;

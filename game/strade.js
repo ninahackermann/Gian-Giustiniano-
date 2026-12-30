@@ -1,7 +1,7 @@
 // The highways: 'citta' (an elevated road over a neon city, from the night to the dawn) and 'deserto' (red mesas at sunset).
 // Everything is drawn in code: façades, streets and wet asphalt are small shaders, so a whole city costs a handful of draw calls.
 import * as THREE from 'three';
-import { pienoSabbia } from './core.js';
+import { pienoSabbia } from './core.js'; import { stradaM as cartaM } from './carta.js';
 import { nellaVasca, TUBO } from './core.js';
 import { rng, clamp, lerp, sstep, fbm, vnoise, worldAt, pathAt, squashU, roadY, heightAt, padK, GIRO, quota, forma, chasmK, balzoDi, ensure, PX, PZ, PH, DS, isMobile, GFX, normalFrom, renderer, RUMORE } from './core.js';
 
@@ -43,7 +43,7 @@ const WILD = { deserto: wildMat('deserto', new THREE.Color(0xffffff), sunTex), n
 // where two landscapes of the Gran Tour meet each road has a second version that leaves holes: part 1 goes away, part 2 comes in
 // the jazz streets: the same wet asphalt, lighter and a little warm
 const jazzMat = wetMat.clone(); jazzMat.map = wetMat.map; jazzMat.normalMap = wetMat.normalMap; jazzMat.color.setRGB(2.5, 2.35, 2.25);
-const ROADS = {}; export const stradaRoad = (t, part = 0) => { const m = { citta: wetMat, jazz: jazzMat, ...WILD }[t] || dryMat; if (!part) return m; const id = t + part; if (ROADS[id]) return ROADS[id]; const q = m.clone(); q.map = m.map; q.normalMap = m.normalMap;
+const ROADS = {}; export const stradaRoad = (t, part = 0) => { if (t === 'libro') return cartaM; const m = { citta: wetMat, jazz: jazzMat, ...WILD }[t] || dryMat; if (!part) return m; const id = t + part; if (ROADS[id]) return ROADS[id]; const q = m.clone(); q.map = m.map; q.normalMap = m.normalMap;
   q.onBeforeCompile = sh => { m.onBeforeCompile(sh); sh.vertexShader = 'attribute float tk; varying float vTk; varying vec2 vRu;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n vTk = tk; vRu = vec2(uv.y*16., (0.5-uv.x)*${(2 * RWS).toFixed(2)});`);
     const nz = sh.fragmentShader.includes('float vn(') ? '' : NOISE; sh.fragmentShader = 'varying float vTk; varying vec2 vRu;\n' + nz + sh.fragmentShader.replace('#include <map_fragment>', `{ float q=vn(vRu*vec2(.05,.11)+3.)*.55+vn(vRu*vec2(.21,.34))*.3+vn(vRu*1.7)*.15; bool nw=q<vTk*1.24-.12; if(${part === 1 ? 'nw' : '!nw'}) discard; }\n#include <map_fragment>`); };
   q.customProgramCacheKey = () => 'giro' + id; return ROADS[id] = q; };

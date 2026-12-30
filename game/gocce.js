@@ -2,6 +2,7 @@
 // lens that turns it upside down, with its bright spot and its dark rim. A sheet of water runs down first; then the drops dry up within two seconds.
 import * as THREE from 'three';
 import { isMobile } from './core.js';
+import { usata } from './fluido.js';
 
 const N = isMobile ? 90 : 120, U = { tF: { value: null }, uR: { value: new THREE.Vector2(1, 1) }, uT: { value: 9 }, uK: { value: 0 } }; let sc = null, cam, foglio, gocce, fb = null, t0 = -1, forza = 0; const S = new THREE.Vector2();
 const LENTE = `uniform sampler2D tF; uniform vec2 uR; uniform float uT,uK;`;
@@ -31,4 +32,4 @@ export const gocceScena = () => { if (!sc) prepara(); return sc; };
 export const asciuga = () => { t0 = -1; };
 // to be called right after the picture has been drawn
 export function gocceDisegna(renderer, T) { if (t0 === -1) return; if (t0 === -2) t0 = T; const t = T - t0; if (t > 2.45 || t < 0) { t0 = -1; if (fb) { fb.dispose(); fb = null; } return; }
-  renderer.getDrawingBufferSize(S); if (!fb || fb.image.width !== S.x || fb.image.height !== S.y) { fb?.dispose(); fb = new THREE.FramebufferTexture(S.x, S.y); fb.minFilter = fb.magFilter = THREE.LinearFilter; U.tF.value = fb; } renderer.copyFramebufferToTexture(fb); U.uR.value.copy(S); U.uT.value = t; U.uK.value = forza; foglio.visible = forza > 0.7 && t < 0.62; const ac = renderer.autoClear, sh = renderer.shadowMap.autoUpdate; renderer.autoClear = false; renderer.shadowMap.autoUpdate = false; renderer.render(sc, cam); renderer.autoClear = ac; renderer.shadowMap.autoUpdate = sh; }
+  S.set(...usata()); if (!fb || fb.image.width !== S.x || fb.image.height !== S.y) { fb?.dispose(); fb = new THREE.FramebufferTexture(S.x, S.y); fb.minFilter = fb.magFilter = THREE.LinearFilter; U.tF.value = fb; } renderer.copyFramebufferToTexture(fb); U.uR.value.copy(S); U.uT.value = t; U.uK.value = forza; foglio.visible = forza > 0.7 && t < 0.62; const ac = renderer.autoClear, sh = renderer.shadowMap.autoUpdate; renderer.autoClear = false; renderer.shadowMap.autoUpdate = false; renderer.render(sc, cam); renderer.autoClear = ac; renderer.shadowMap.autoUpdate = sh; }

@@ -2,6 +2,7 @@
 // buttons, and the race goes on. From the pause one can walk round the kart with a finger, everything standing still, and shoot with calm.
 // The pictures stay in the album on this device (the last 30) and can be saved or sent. Nothing leaves the device by itself.
 import * as THREE from 'three';
+import { usata, perFoto } from './fluido.js';
 const $ = i => document.getElementById(i), TANTE = 30, IC = { foto: '<path d="M4 8.500h3.500L9 6.500h6l1.500 2H20v9.500H4z"/><circle cx="12" cy="13" r="3"/>', gira: '<path d="M4.500 13.500c0 2.500 3.400 4 7.500 4s7.500-1.500 7.500-4c0-1.900-1.900-3.300-4.500-3.800"/><path d="M12 3.500c1.900 0 2.600 3 2.600 6.500S13.900 16.500 12 16.500"/><path d="M12 14.800l-2.200 2.700L12.600 20"/>', via: '<path d="M6 6l12 12M18 6L6 18"/>', giu: '<path d="M12 4v11M7.500 11L12 15.500 16.500 11M5 19.500h14"/>', cesto: '<path d="M5 7.500h14M10 7V5h4v2M7 7.500l.8 12h8.400l.8-12M10.500 11v5M13.500 11v5"/>', a: '<path d="M14.500 5.500L8 12l6.500 6.500"/>', b: '<path d="M9.500 5.500L16 12l-6.500 6.500"/>' };
 const svg = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
 const CSS = `#hud.racing #tools #bCam{display:block!important}#hud.racing #tools #bVis{display:none!important}
@@ -31,9 +32,8 @@ export const scatta = () => { if (chiesta || !K) return; chiesta = true; K.clic(
 export const inPosa = () => P.on;
 // right after the scene has been drawn
 export function scattiDopo(disegna) {
-  if (!chiesta) return; chiesta = false; const R = K.renderer, c = R.domElement, pr = R.getPixelRatio(), fino = P.on && devicePixelRatio > pr;
-  if (fino) { R.setPixelRatio(Math.min(3, devicePixelRatio)); disegna(); } // standing still there is time for a sharper one
-  const k = document.createElement('canvas'); k.width = c.width; k.height = c.height; k.getContext('2d').drawImage(c, 0, 0); if (fino) { R.setPixelRatio(pr); disegna(); }
+  if (!chiesta) return; chiesta = false; const R = K.renderer, c = R.domElement, k = document.createElement('canvas'), prendi = () => { const [w, h] = usata(); k.width = w; k.height = h; k.getContext('2d').drawImage(c, 0, c.height - h, w, h, 0, 0, w, h); };
+  if (P.on && devicePixelRatio > R.getPixelRatio()) perFoto(Math.min(3, devicePixelRatio), disegna, prendi); else prendi(); // standing still there is time for a sharper one
   const l = $('fLampo'); l.classList.remove('via'); void l.offsetWidth; l.classList.add('via');
   k.toBlob(async b => { if (!b) return; const f = { id: Date.now(), b, u: await inData(b) }; foto.push(f); gara.push(f); tieni(f); while (foto.length > TANTE) butta(foto.shift());
     if (P.on) { $('fUlt').src = f.u; $('fUlt').style.display = 'block'; } else { const m = $('fMini'); m.src = f.u; m.classList.remove('via'); void m.offsetWidth; m.classList.add('via'); } mostraP(); }, 'image/jpeg', 0.92); }

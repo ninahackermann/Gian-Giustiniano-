@@ -1,7 +1,7 @@
 # The secret slide from the pantry, a trough of polished wood inside a stone tunnel, and the cellar at its foot: three vaulted aisles, great barrels (one is to be driven through), bottles, lanterns, cobwebs.
 from mobili import *
 from s_cucina import pane, formaggio, GHISA, COTTO
-MATT, PIE, ROV = (.62, .44, .34), (.60, .55, .48), (.60, .42, .25)
+MATT, PIE, ROV = (.54, .46, .42), (.57, .55, .53), (.60, .42, .25)
 CX0, CX1, CZ0, CZ1, CY, IMP, CIMA = 300, 488, 903, 1132, 8, 38, 60
 def botte(r=11, l=26, testa=True): # a barrel lying along z, its head towards +z
     n = 9; pr = [(r * (.80 + .20 * (1 - (2 * i / n - 1) ** 2)), l * (i / n - .5)) for i in range(n + 1)]; R = tornio(pr, 26, 'legno_c', ROV, 180).t(RX(PI / 2))
@@ -33,7 +33,7 @@ def cantina():
     R = Stanza('cantina', 3.4, 1024); le = (.52, .38, .28); g = np.random.default_rng(5)
     # ---- the slide: a trough of polished boards between two rails, in a tunnel that goes down with it
     pr = [(10.6, 6.2), (10.0, 6.4), (9.3, 5.4), (8.7, 3.2), (7.6, 1.3), (5.8, .35), (3.6, 0), (0, 0), (-3.6, 0), (-5.8, .35), (-7.6, 1.3), (-8.7, 3.2), (-9.3, 5.4), (-10.0, 6.4), (-10.6, 6.2)]
-    q = nastro(1577, 1778, pr, 'assi', (.96, .80, .62)); [setattr(p, 'uv', p.uv[:, ::-1]) for p in q]; R.add(q.luce(1.3)) # boards that run down with the road; ss_ = np.arange(1574, 1790, 6.0)
+    q = nastro(1577, 1778, pr, 'assi', (.86, .79, .71)); [setattr(p, 'uv', p.uv[:, ::-1]) for p in q]; R.add(q.luce(1.3)) # boards that run down with the road; ss_ = np.arange(1574, 1790, 6.0)
     arco = [(13.4, -3), (13.4, 13), (12.6, 18), (10.0, 22.4), (5.6, 25.4), (0, 26.6), (-5.6, 25.4), (-10.0, 22.4), (-12.6, 18), (-13.4, 13), (-13.4, -3)]
     def tunnel(s0, s1, pr, mat, c, passo=6): ss = np.linspace(s0, s1, max(2, int(round((s1 - s0) / passo)) + 1)); P = np.array([[su(s, u, y) for u, y in pr] for s in ss]); q = pelle(P[::-1], mat, c); return q
     R.add(tunnel(1574, 1758, arco, 'pietra', PIE).luce(.8))
@@ -43,7 +43,7 @@ def cantina():
     la = lanterna(3)
     for s in np.arange(1602, 1758, 24): p = su(s, 0, 25.4); R.ripeti('lanterna', la, T(*p)); R.luce('punto', p - (0, 9.4, 0), FIAMMA, 11000, 1.0)
     # ---- the cellar: floor, walls, three aisles of vaults on stone pillars
-    R.add(lastra(CX0, CX1, CZ0, CZ1, CY, 'lastre', (.52, .47, .42))); A, B, C, D = (CX0, CZ0), (CX0, CZ1), (CX1, CZ1), (CX1, CZ0); us = 427.5 - CX0
+    R.add(lastra(CX0, CX1, CZ0, CZ1, CY, 'lastre', (.52, .49, .46))); A, B, C, D = (CX0, CZ0), (CX0, CZ1), (CX1, CZ1), (CX1, CZ0); us = 427.5 - CX0
     for a, b, bu in ((A, B, [(1085 - CZ0 - 13.6, 1085 - CZ0 + 13.6, CY, CY + 33)]), (B, C, []), (C, D, []), (D, A, [(CX1 - 429 - 15, CX1 - 429 + 15, CY, CY + 30)])): R.add(muro(a, b, CY, CIMA + 2, bu, 'pietra', PIE, 4, 'pietra', PIE))
     NX = [(CX0, 366), (366, 488)]; PZ_ = [CZ0, 960, 1017, 1074, CZ1]
     def volta(x0, x1, z0, z1): # a barrel along z between two pillars rows, cut in boards of light
@@ -56,7 +56,7 @@ def cantina():
         R.add(cubo(9, IMP - CY - 3, 9, 'pietra', PIE, 'XxZz', .6).t(T(366, CY, z)) + cubo(11.5, 3.4, 11.5, 'pietra', PIE, 'XxYyZz', .5).t(T(366, IMP - 3.4, z)) + cubo(11.5, 3, 11.5, 'pietra', PIE, 'XxYZz', .5).t(T(366, CY, z)))
         for x, s in ((CX0, 1), (CX1, -1)): R.add(cubo(5, IMP - CY - 3, 8, 'pietra', PIE, 'XxZz', .4).t(T(x + s * 2, CY, z)) + cubo(7, 3.4, 10.5, 'pietra', PIE, 'XxYyZz', .4).t(T(x + s * 2, IMP - 3.4, z)))
     # ---- the way of the karts: worn planks between two rails of iron
-    R.add(nastro(1772, 2040, [(10.4, .10), (-10.4, .10)], 'assi', (.80, .68, .54)).luce(1.35))
+    R.add(nastro(1772, 2040, [(10.4, .10), (-10.4, .10)], 'assi', (.74, .68, .61)).luce(1.35))
     for sd in (1, -1): R.add(V_(nastro(1782, 2036, [(sd * 10.6 + .35, .0), (sd * 10.6 + .35, .5), (sd * 10.6 - .35, .5), (sd * 10.6 - .35, .0)], 'metallo', (.24, .22, .21))))
     # ---- the barrel to drive through
     s = 1966; r = 16.6; l = 44; q = su(s, 0); M = T(q[0], CY + 10.6, q[2]) @ RY(via(s)[3]); n = 10; pr2 = [(r * (.86 + .14 * (1 - (2 * i / n - 1) ** 2)), l * (i / n - .5)) for i in range(n + 1)]

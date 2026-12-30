@@ -15,6 +15,10 @@ const genere = o => o.isInstancedMesh ? (o.instanceColor ? 2 : 1) : o.isSkinnedM
 
 // 3) Whatever is hidden keeps its old place in the world until it is seen again: of three thousand pieces, two thousand are waiting for their turn. (scene.updateMatrixWorld(true) still moves them all)
 export function lesto(renderer, scene) {
+  // Waiting for the programs that the card is working out. three asks for each group by itself, a hundred times a second, and if a surface has been thrown away meanwhile (another course has been
+  // chosen) it stops there or goes on asking for ever about a program that is no longer there. Here everybody is asked for in one go, each program once, and whoever is gone is let go
+  if (renderer.compileAsync) { const coda = new Set(); let gira = false; const guarda = () => { const P = renderer.properties, no = new Set(); for (const q of coda) { for (const m of q.M) { const p = P.get(m).currentProgram; if (p && p.program && (no.has(p) || !p.isReady())) no.add(p); else q.M.delete(m); } if (!q.M.size) { coda.delete(q); q.ok(q.sc); } } gira = coda.size > 0; if (gira) setTimeout(guarda, 10); };
+    renderer.compileAsync = (sc, cam, dove = null) => new Promise(ok => { coda.add({ sc, ok, M: renderer.compile(sc, cam, dove) }); if (!gira) { gira = true; setTimeout(guarda, 10); } }); }
   const di = new WeakMap(), disegna = renderer.renderBufferDirect;
   renderer.renderBufferDirect = function (cam, sc, geo, m, o, gr) { if (!m.isShaderMaterial) { const k = genere(o); let q = di.get(m); if (!q) di.set(m, q = { k, L: [] }); if (q.k !== k) m = q.L[k] ||= sosia(m); } disegna.call(this, cam, sc, geo, m, o, gr); };
   renderer.setOpaqueSort((a, b) => a.groupOrder - b.groupOrder || a.renderOrder - b.renderOrder || a.material.id - b.material.id || genere(a.object) - genere(b.object) || a.z - b.z || a.id - b.id);
@@ -29,3 +33,10 @@ export function gemella(g, o) { g = g.madre || g; if (!g.padrone) { g.padrone = 
   q.dispose = () => { if (g._listeners?.dispose?.length) { q.index = null; q.attributes = {}; } THREE.BufferGeometry.prototype.dispose.call(q); }; return q; }
 // the crowd is gone: its shape is free for another one, its twin is given back
 export function sciogli(g, o) { if (g.madre) g.dispose(); else if (g.padrone === o) g.padrone = null; }
+// The sphere round a crowd is asked for when the crowd is seen for the first time: three works out one sphere for each of its thousands and joins them one by one (two hundredths of a second for a meadow).
+// Here: the middle of all their places, then the one that is farthest from it
+THREE.InstancedMesh.prototype.computeBoundingSphere = function () {
+  const g = this.geometry, A = this.instanceMatrix.array, n = this.count; if (!g.boundingSphere) g.computeBoundingSphere(); const S = this.boundingSphere ||= new THREE.Sphere(), { x: cx, y: cy, z: cz } = g.boundingSphere.center, r = g.boundingSphere.radius; if (!n) { S.makeEmpty(); return; }
+  let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity; const e = n * 16, P = new Float64Array(n * 4); for (let i = 0, k = 0; i < e; i += 16, k += 4) { const a = A[i], b = A[i + 1], c = A[i + 2], d = A[i + 4], f = A[i + 5], h = A[i + 6], l = A[i + 8], m = A[i + 9], o = A[i + 10], x = a * cx + d * cy + l * cz + A[i + 12], y = b * cx + f * cy + m * cz + A[i + 13], z = c * cx + h * cy + o * cz + A[i + 14];
+    P[k] = x; P[k + 1] = y; P[k + 2] = z; P[k + 3] = r * Math.sqrt(Math.max(a * a + b * b + c * c, d * d + f * f + h * h, l * l + m * m + o * o)); if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z; }
+  const mx = (x0 + x1) / 2, my = (y0 + y1) / 2, mz = (z0 + z1) / 2; let R = 0; for (let k = 0; k < P.length; k += 4) { const x = P[k] - mx, y = P[k + 1] - my, z = P[k + 2] - mz, q = Math.sqrt(x * x + y * y + z * z) + P[k + 3]; if (q > R) R = q; } S.center.set(mx, my, mz); S.radius = R; };

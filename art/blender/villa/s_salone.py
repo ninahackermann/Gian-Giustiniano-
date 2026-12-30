@@ -45,7 +45,7 @@ def salone():
     # ---- the little passage to the dining room: low, dark blue, two lamps, and velvet curtains to go through
     V0, V1, VX, VT = 360, 405, -212, Y + 53; vb = (.13, .17, .30); R.add(lastra(VX, X0, V0, V1, Y, 'parquet', (.80, .74, .70)) + lastra(VX, X0, V0, V1, VT, 'intonaco', (.50, .42, .32), False))
     for a, b, bu in (((VX, V1), (X0, V1), []), ((X0, V0), (VX, V0), []), ((VX + .4, V0), (VX + .4, V1), [(3, 45, Y, Y + 47)])): R.add(boiserie(a, b, Y, 24, 11.75, bu, c=le)); R.add(muro(a, b, Y + 24, VT, bu, 'damasco', vb)); R.add(modanatura(a, b, VT - 6, CIMASA, 'intonaco', or_, bu, 6))
-    Q = lungo((VX + .4, V0), (VX + .4, V1), 24, Y); R.add(stipite(42, 47, c=le), Q); [R.add(tenda(15, 48, k, c=(.24, .05, .075), raccolta=.44), Q @ T(-21.5 * k, 0, 3.4)) for k in (1, -1)]; R.add(mantovana(46, (.24, .05, .075), 9), Q @ T(0, 48.5, 3.6))
+    Q = lungo((VX + .4, V0), (VX + .4, V1), 24, Y); R.add(stipite(42, 47, c=le), Q); [R.add(tenda(8.5, 48, k, c=(.24, .05, .075), raccolta=.5, n=4), Q @ T(-22.5 * k, 0, 3.4)) for k in (1, -1)]; R.add(mantovana(46, (.24, .05, .075), 9), Q @ T(0, 48.5, 3.6))
     # ---- the ring of candles
     K, L = corona(26, 24); q = T(0, 144, 300); R.add(K, q); R.luce('punto', (0, 150, 300), CALDO, 150000, 18); R.luce('punto', (0, 232, 300), CALDO, 40000, 10); R.luce('area', (-26, TOP - 8, 310), CALDO, 90000, dir=(0, -1, 0), w=230, h=220)
     # ---- lamps, pictures, armour, furniture

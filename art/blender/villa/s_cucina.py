@@ -154,7 +154,7 @@ def cucina():
     R.add(lastra(U0, U1, W0, W1, Y, 'lastre', (.60, .52, .46))); R.add(lastra(U0, U1, W0, W1, PT, 'assi', (.62, .52, .42), False))
     for x in np.arange(U0 + 10, U1, 20): R.add(cubo(4.4, 5, W1 - W0, 'legno', le, 'Xxy').t(T(x, PT - 5, (W0 + W1) / 2)))
     for p, q, bu in ((a, b, []), (b, c, []), (c, d, bo), (d, a, [(U1 - PX - 17, U1 - PX + 17, Y, Y + 54)])): R.add(muro(p, q, Y, PT, bu, 'pietra', st, 3, 'pietra', st))
-    R.add(nastro(1470, 1578, [(11.6, 0), (-11.6, 0)], 'assi', (.86, .74, .60)).luce(1.35)); [R.add(fianco(1474, 1578, sd * 11.6, YB - 2.2, 'legno', le)) for sd in (1, -1)]
+    R.add(nastro(1470, 1578, [(11.6, 0), (-11.6, 0)], 'assi', (.78, .72, .65)).luce(1.35)); [R.add(fianco(1474, 1578, sd * 11.6, YB - 2.2, 'legno', le)) for sd in (1, -1)]
     for s in range(1484, 1572, 17):
         for u in (-10, 10): p = su(s, u); R.add(cubo(2.2, YB - Y - 1, 2.2, 'legno', le, 'XxZz').t(T(p[0], Y, p[2]) @ RY(via(s)[3])))
     def scaffale(M, w, mani, k0): # shelves full of jars

@@ -43,6 +43,7 @@ def sala():
     R.add(nastro(499, 560, [(9.6, .05), (-9.6, .05)], 'tappeto', larga=19.2).luce(1.4)); R.add(nastro(560, 722, [(9.6, .03), (-9.6, .03)], 'tappeto', larga=19.2).luce(1.4))
     for sd in (1, -1): R.add(fianco(556, 722, sd * 10.4, Y, 'legno', le)); R.add(nastro(556, 722, [(sd * 10.4 + .8, -.25), (sd * 10.4 + .8, .30), (sd * 10.4 - .8, .30), (sd * 10.4 - .8, -.1)][::1], 'legno', le))
     R.add(nastro(722, 1006, [(8.8, .03), (-8.8, .03)], 'tappeto', larga=17.6).luce(1.6))
+    R.luce('punto', (-176, Y + 34, 381), CALDO, 2600, 3)
     # ---- the table
     R.add(lastra(X - LT, X + LT, ZT0, ZT1, YT - .04, 'lino').luce(1.7)); d = 6.4; c = [(X - LT, YT - .04, ZT0), (X - LT, YT - .04, ZT1), (X + LT, YT - .04, ZT1), (X + LT, YT - .04, ZT0)]
     for i in range(4): R.add(tende_lungo(c[(i + 1) % 4], c[i], d, 4.6, 'lino', (.97, .96, .94)))

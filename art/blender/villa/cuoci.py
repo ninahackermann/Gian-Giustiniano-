@@ -224,7 +224,7 @@ for (nd, m), L in ORD.items():
         if nd: v = v @ INV[:3, :3].T + INV[:3, 3]; nn = nn @ INV[:3, :3].T
         A['p'].append((v if nd else v - cen) / scala); A['n'].append(nn); ti = MAT[p.mat][0]; uv = p.uv / np.array(ti) if ti else np.zeros_like(p.uv) # without a picture the place on it does not matter
         if ti and MAT[p.mat][0] != (1, 1): uv = uv - np.round((uv.min(0) + uv.max(0)) / 2)
-        elif m == 'tappeto': uv = uv - np.array([0, np.round((uv[:, 1].min() + uv[:, 1].max()) / 2)])
+        elif m in ('tappeto', 'tappeto_b'): uv = uv - np.array([0, np.round((uv[:, 1].min() + uv[:, 1].max()) / 2)])
         A['u'].append(uv); A['c'].append(p.c)
         if p.n is not None: A['l'].append(np.stack([p.n[:, 0], p.n[:, 1]], 1)); A['e'].append(np.full((len(v), 4), -1.0))
         else:

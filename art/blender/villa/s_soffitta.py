@@ -63,7 +63,7 @@ def soffitta():
         for sd in (1, -1): L = math.hypot(ZM - Z0, CO - GR); an = math.atan2(CO - GR, ZM - Z0); R.add(cubo(4.2, L, 4.2, 'legno', LE, 'XxZz').t(T(x, GR - 1.5, ZM - sd * (ZM - Z0)) @ RX(sd * (PI / 2 - an)) @ T(0, 0, 0))); R.add(cubo(3.4, 34, 3.4, 'legno', LE, 'XxZz').t(T(x, GR + 3, ZM + sd * 3) @ RX(sd * .98))); R.add(cubo(4.4, GR - Y, 4.4, 'legno', LE, 'XxZz').t(T(x, Y, ZM + sd * (ZM - Z0 - 2.2))))
     for sd in (1, -1): R.add(cubo(X1 - X0, 3.6, 3.6, 'legno', LE, 'yZz').t(T((X0 + X1) / 2, (GR + CO) / 2 - 3.2, ZM + sd * (ZM - Z0) * .5)))
     # ---- the ramp that comes up from the library, its well and railing; the road of lighter boards
-    R.add(nastro(3218, 3296, [(10.4, .05), (-10.4, .05)], 'assi', (.92, .80, .66)).luce(1.4)); R.add(nastro(3296, 3712, [(10.8, .07), (-10.8, .07)], 'assi', (.92, .80, .66)).luce(1.4)); x0, x1, z0, z1 = BU
+    R.add(nastro(3218, 3296, [(10.4, .05), (-10.4, .05)], 'assi', (.86, .79, .71)).luce(1.4)); R.add(nastro(3296, 3712, [(10.8, .07), (-10.8, .07)], 'assi', (.86, .79, .71)).luce(1.4)); x0, x1, z0, z1 = BU
     for o, e in (((x0, 158, z0), (0, 0, z1 - z0)), ((x1, 158, z1), (0, 0, z0 - z1))): R.add(piano((o[0], o[1], o[2] + e[2]) if o[0] == x0 else (o[0], o[1], o[2] + e[2]), (0, 0, -e[2]), (0, Y - 158, 0), 'legno', LE))
     ba = balaustro(11, (.46, .36, .28));
     for x in (x0 - 1.4, x1 + 1.4): R.ripeti('balaustro', ba, *[T(x, Y, z) for z in np.arange(z0 + 14, z1 - 1, 5.4)]); R.add(corrimano([(x, Y, z0 + 11), (x, Y, z1)], 11, c=LE)); R.add(V_(cubo(3, 14, 3, 'legno', LE, 'XxYZz', .4)), T(x, Y, z0 + 11))
@@ -93,4 +93,4 @@ def soffitta():
     for s in (3330, 3420, 3510, 3600, 3680): p = su(s, 0); R.ripeti('lanterna', la, T(p[0], GR - 2, p[2])); R.luce('punto', (p[0], GR - 17, p[2]), FIAMMA, 15000, 1.6)
     for x, z, r, a in ((X0 + 22 + 44.4 * 2, Z0 + 4.6, 15, 0), (X0 + 22 + 44.4 * 4, Z0 + 4.6, 17, 0), (X0 + 22 + 44.4 * 6, Z0 + 4.6, 14, 0), (X0 + 22 + 44.4 * 3, Z1 - 4.6, 16, 1), (X0 + 22 + 44.4 * 5, Z1 - 4.6, 16, 1)): R.add(ragnatela(r, *((1.5 * PI, 2 * PI) if a else (PI, 1.5 * PI)), seme=int(x)), T(x + 2.4, GR - 2.2, z) @ RY(PI / 2))
     R.box = [X0, Y, Z0, X1, GR + 14, Z1]; R.sa, R.sp = 3208, 12; R.sonde = [su(s, 0, 1.8) for s in range(3208, 3724, 12)]; R.pano = [(150, Y + 12, 66)]; R.dati = dict(gabbia=[18, 207, 44], finestra=[X0, 214, 72])
-    R.viste = [(3262, 'tutto'), (3316, 'tutto'), (3400, 'tutto'), (3500, 'tutto'), (3580, 'tutto'), (3650, 'tutto')]; R.k = 1.1; return R
+    R.viste = [(3262, 'tutto'), (3316, 'tutto'), (3400, 'tutto'), (3500, 'tutto'), (3580, 'tutto'), (3650, 'tutto')]; R.k = 1.1; R.forza = 1.3; return R

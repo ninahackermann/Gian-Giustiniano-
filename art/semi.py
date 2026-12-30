@@ -7,7 +7,7 @@ b36 = lambda n: (b36(n // 36) if n >= 36 else '') + '0123456789abcdefghijklmnopq
 for f in sorted(glob.glob(os.path.join(D, 'semi_*_[tp].json'))):
     d = json.load(open(f, encoding='utf-8')); n = os.path.basename(f)
     if d.get('errore') or d.get('err') or d.get('fase') != 'finish': male.append((n, d.get('fase'), d.get('errore') or d.get('err'))); continue
-    R.setdefault(d['sec'], set()).update(tuple(x) for x in d['L'])
+    R.setdefault(d['sec'], set()).update(tuple(x) for x in d['L'] if len(x) > 2 and '.' in x[2]) # (a thing born without points has nothing to be drawn on)
     for q in d['fuori']: fuori[(d['sec'], q[1].split('<')[0], q[3][:30], q[5])] += 1
 if male: print('NON VALIDE:', *male, sep='\n  '); sys.exit(1)
 conta = collections.Counter(r[2] for L in R.values() for r in L); FORME = [f for f, _ in conta.most_common()]; F = {f: i for i, f in enumerate(FORME)}

@@ -63,4 +63,4 @@ export function greggeTick(dt, T, st, bots, attivo, corre, fai) {
     X.cane.setMatrixAt(0, M.compose(W.set(w.x, gy + Math.max(0, Math.sin(f + 0.8)) * 0.22 * am, w.z), Q.setFromEuler(E.set(0.09 * Math.sin(f) * am, h, 0)), SC.setScalar(k))); X.cane.instanceMatrix.needsUpdate = true; X.ca.setXYZW(0, f, am, 0, 0); X.ca.needsUpdate = true; }
   if (corre && da < 150 && da > -70) { const k = clamp(1 - Math.abs(da + 24) / 150, 0.05, 1); if ((X.bau -= dt) < 0) { X.bau = 0.9 + Math.random() * 1.5; fai.bau(k); } if ((din -= dt) < 0) { din = 0.18 + Math.random() * 0.5; Math.random() < 0.28 ? fai.belato(k * 0.6, 280 + Math.random() * 130) : fai.campanaccio(k); } }
 }
-semeDi(93, cartello);
+semeDi(93, cartello); semeDi(92, cartello);

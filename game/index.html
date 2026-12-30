@@ -6,7 +6,7 @@
 <title>PULLI Grand Tour</title>
 <meta name="claude:search" content="A 3D kart-style driving game in the browser: a red racing convertible with the plate PULLI, driven by two cartoon characters, races along an endless procedurally generated tropical coast road. White beaches, turquoise sea, jumping dolphins, limestone karst islands, palm trees and jungle, with cockatiels flying around the car. Accelerate, steer, drift for a turbo boost and collect millet sprays.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Pacifico&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Pacifico&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:#0a4f6e;font-family:Nunito,system-ui,sans-serif;color:#fff;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -340,6 +340,11 @@ body.film #count{font-family:Georgia,'Times New Roman',serif;font-size:min(27vw,
 </div></div></div>
 <div id="pauseO"><div><h2>Pausa</h2><button id="pResume" class="oro">Riprendi</button><button id="pRestart">Ricomincia</button><button id="pHome">Home</button><div class="due"><button id="pCam">Visuale</button><button id="pSnd">Audio</button></div><h3>Tocco</h3><div class="seg setSens"><button data-v="dolce">Dolce</button><button data-v="normale">Normale</button><button data-v="pronta">Pronta</button></div></div></div>
 <div id="err"></div>
-<script type="module" src="./game.js"></script>
+<script type="module">
+// the first screen is drawn at once, then the game arrives behind it: nobody looks at an empty page
+let partito = 0; const vai = () => { if (partito++) return; for (const f of ['modelli/calopsite_penne', 'modelli/calopsite_vere', 'modelli/cubo_vetro', 'tessere']) { const l = document.createElement('link'); l.rel = 'modulepreload'; l.href = './' + f + '.js'; document.head.append(l); }
+  import('./game.js').catch(e => { console.error('Avvio', e); const b = document.getElementById('toModes'); b.textContent = 'Riprova'; b.disabled = false; b.onclick = () => location.reload(); }); };
+const pronta = () => { requestAnimationFrame(() => setTimeout(vai, 0)); setTimeout(vai, 500); }; document.readyState === 'complete' ? pronta() : addEventListener('load', pronta, { once: true });
+</script>
 </body>
 </html>

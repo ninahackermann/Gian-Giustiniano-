@@ -13,6 +13,8 @@ import { createMusic } from './music.js'; import { createStrumenti, gradino } fr
 import { trampolino, inVolo, LUNGHI } from './salto.js';
 import { salti } from './salti_pista.js';
 import './salti_costa.js';
+import { ondeTick } from './onde.js';
+import { geyserTick } from './geyser.js';
 import { planataLoad, planataPronta, planataEntra, planataEsce, planataOn, planataTick, correntiVia, quota } from './planata.js'; import { valle, posaValle, deltaplano } from './volo.js'; import { aereiLoad, aereiPronti, arcipelago, aereiEntra, aereiEsce, aereiTick, posaIsole, aeroplano, urto, corsia } from './aerei.js';
 import { romaLayout, romaLoad, romaReady, romaIntorno } from './roma.js';
 import * as meta from './meta.js';
@@ -242,8 +244,20 @@ let anelli = 0; function prendiAnello(it) {
   const f0 = [660, 830, 1050][Math.min(2, anelli - 1)]; beep(f0, f0 * 1.5, 0.22, 0.07, 'triangle'); setTimeout(() => beep(f0 * 1.5, f0 * 2, 0.2, 0.05, 'sine'), 90); if (anelli === 3) { flash('Volo perfetto!', '#ffe14d'); for (let k = 0; k < 3; k++) setTimeout(() => collectMillet(carW.clone().add(new THREE.Vector3(0, 1, 0))), 120 * k); } else collectMillet(it.m.position);
   for (let k = 0; k < 26; k++) { const a = k / 26 * 6.28; emit(it.m.position.clone().addScaledVector(left, Math.cos(a) * 3.4).add(new THREE.Vector3(0, Math.sin(a) * 3.4, 0)), new THREE.Vector3(0, 0, 0).addScaledVector(fwd, 14).addScaledVector(left, Math.cos(a) * 3).add(new THREE.Vector3(0, Math.sin(a) * 3, 0)), k & 1 ? 0xffe28a : 0x9df2ff, 0.7, 0.6, true, 2, true); }
 }
+// the waves of the island (onde.js)
+const ONDA = {
+  arriva: v => { soffio(0.10 * v, 2.6, 380, 1500); },
+  surf: () => { segna('surf', 200); st.boost = Math.max(st.boost, 1.2); boostKick = 1; cheerT = 2; buzz(25); soffio(0.22, 1.2, 900, 3600); [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, f, 0.16, 0.045, 'triangle'), i * 85)); },
+  corre: dt => { st.boost = Math.max(st.boost, 0.35); st.v = Math.max(st.v, 41); if (Math.random() < dt * 4) soffio(0.05, 0.5, 2600, 900); for (const e of [-1, 1]) if (Math.random() < dt * 26) emit(carW.clone().addScaledVector(left, e * 1.5).add(tv.set(0, 0.35, 0)), new THREE.Vector3(0, 1.6 + Math.random() * 1.6, 0).addScaledVector(left, e * (3 + Math.random() * 2)).addScaledVector(fwd, st.v * 0.62), 0xffffff, 0.75, 0.6, false, 9); } };
+// the geysers on the hill of the island (geyser.js)
+const GEYSER = {
+  bolle: () => { const f = 90 + Math.random() * 120; beep(f, f * 1.9, 0.07, 0.035, 'sine'); },
+  scoppio: d => { soffio(0.26 * clamp(1 - d / 90, 0.2, 1), 1.9, 700, 5200); beep(60, 130, 0.5, 0.09, 'sine'); },
+  lancia: alto => { if (phase !== 'race') return; if (st.drift) sospendi(); st.hopV = alto ? 17 : 14.5; st.air = true; st.tricked = false; st.gs = st.s; st.v = Math.max(st.v, 36); st.boost = Math.max(st.boost, 0.7); boostKick = 0.8; cheerT = 1.6; buzz(35); beep(160, 760, 0.55, 0.09, 'triangle'); segna('geyser', 200); bagnaSchermo(0.45); for (let k = 0; k < 16; k++) emit(carW.clone().add(tv.set((Math.random() - .5) * 3, 0.4, (Math.random() - .5) * 3)), new THREE.Vector3((Math.random() - .5) * 6, 7 + Math.random() * 6, (Math.random() - .5) * 6).addScaledVector(fwd, st.v * 0.5), 0xffffff, 0.9, 0.8, false, 14); } };
 // what each kind of jump sounds like, and its points
 const LANCI = {
+  onda: it => { const c = Math.abs(st.u - it.o.pk) < 2.6; soffio(0.24, 0.8, 1200, 4200); beep(180, 520, 0.32, 0.07, 'sine'); buzz(22); segna('onda', c ? 200 : 100); if (c) { segna('centro', 100); st.boost = Math.max(st.boost, 0.6); boostKick = 0.6; } bagnaSchermo(0.25); for (let k = 0; k < 14; k++) emit(carW.clone().addScaledVector(left, (Math.random() - .5) * 4), new THREE.Vector3((Math.random() - .5) * 5, 3 + Math.random() * 4, (Math.random() - .5) * 5).addScaledVector(fwd, st.v * 0.6), 0xffffff, 0.8, 0.7, false, 12); },
+  surf: () => { soffio(0.30, 1.3, 1000, 4600); beep(200, 700, 0.4, 0.07, 'sine'); buzz(30); segna('onda', 150); bagnaSchermo(0.35); },
   tartaruga: () => { beep(210, 130, 0.13, 0.13, 'sine'); beep(620, 380, 0.05, 0.05, 'triangle'); beep(95, 60, 0.20, 0.12, 'sine'); setTimeout(() => beep(330, 520, 0.22, 0.05, 'triangle'), 90); buzz(18); segna('tartaruga', 100); },
   foglia: () => { [0, 70, 150].forEach((d, i) => setTimeout(() => beep(170 + i * 40, 420 - i * 60, 0.12, 0.09 - i * 0.02, 'triangle'), d)); soffio(0.08, 0.4, 2400, 500); buzz(15); segna('foglia', 100); } };
 function launch(it) {
@@ -1847,7 +1861,7 @@ function frame(now) {
     { const gira = rolling(), emp = slots.every(x => !x) && !gira && frenzyT <= 0; if (emp !== slotsEmpty) { slotsEmpty = emp; $('slots').classList.toggle('empty', emp); } $('slots').classList.toggle('rolling', gira || frenzyT > 0); }
   }
   pappagalliTick(dt, st.s, st.v || 0, THEME === 'costa' && phase !== 'menu'); saliciTick(dt, st.s, THEME === 'costa' && phase !== 'menu');
-  balziTick(dt, T); baleneTick(dt, T, st, THEME === 'faro' && !GIRO && phase !== 'menu', BALENA); mongolfiereTick(dt, T, st, THEME === 'costa' && phase !== 'menu', sunDir, PALLONI); delfiniTick(dt, T, st, THEME === 'costa' && !GIRO && phase !== 'menu', DELFINI); ninfeeTick(THEME === 'costa' && phase !== 'menu', sunDir, waterU.uZn.value, waterU.uHz.value); giunglaTick(dt, T, st, THEME === 'isola' && phase !== 'menu', waterU, GIUNGLA); if (THEME === 'isola' || THEME === 'faro' || THEME === 'costa') { luceNubi.uS.value.copy(sun.color).multiplyScalar(1 / Math.max(sun.color.r, sun.color.g, sun.color.b)); luceNubi.uO.value.copy(hemi.color).lerp(luceNubi.uS.value, 0.25).multiplyScalar(0.62); } cuoreCura(dt); lavaTick(dt, st, cuoreQui() ? forma().porta - 12 : sGoal, phase === 'race', LAVA); parataCura(dt); stelleCura(dt); mongoCura(dt); vitaCura(dt); nuoto = acquaTick(dt, carW, st, bots, innerHeight * renderer.getPixelRatio()); { const e = camera.matrixWorld.elements, n = Math.hypot(e[8], e[10]) || 1; depthTick(camera.position.x, camera.position.z, -e[8] / n, -e[10] / n); }
+  balziTick(dt, T); baleneTick(dt, T, st, THEME === 'faro' && !GIRO && phase !== 'menu', BALENA); mongolfiereTick(dt, T, st, THEME === 'costa' && phase !== 'menu', sunDir, PALLONI); delfiniTick(dt, T, st, THEME === 'costa' && !GIRO && phase !== 'menu', DELFINI); ninfeeTick(THEME === 'costa' && phase !== 'menu', sunDir, waterU.uZn.value, waterU.uHz.value); giunglaTick(dt, T, st, THEME === 'isola' && phase !== 'menu', waterU, GIUNGLA); ondeTick(dt, T, st, THEME === 'isola' && !GIRO && phase !== 'menu', waterU, ONDA); geyserTick(dt, T, st, THEME === 'isola' && !GIRO && phase !== 'menu', bots, GEYSER); if (THEME === 'isola' || THEME === 'faro' || THEME === 'costa') { luceNubi.uS.value.copy(sun.color).multiplyScalar(1 / Math.max(sun.color.r, sun.color.g, sun.color.b)); luceNubi.uO.value.copy(hemi.color).lerp(luceNubi.uS.value, 0.25).multiplyScalar(0.62); } cuoreCura(dt); lavaTick(dt, st, cuoreQui() ? forma().porta - 12 : sGoal, phase === 'race', LAVA); parataCura(dt); stelleCura(dt); mongoCura(dt); vitaCura(dt); nuoto = acquaTick(dt, carW, st, bots, innerHeight * renderer.getPixelRatio()); { const e = camera.matrixWorld.elements, n = Math.hypot(e[8], e[10]) || 1; depthTick(camera.position.x, camera.position.z, -e[8] / n, -e[10] / n); }
   riflessiTick(); const disegna = () => { renderer.render(scene, camera); gocceDisegna(renderer, T); }; disegna(); scattiDopo(disegna);
 }
 let nubeCam = 0; let nuoto = 0; // the player is driving through the water

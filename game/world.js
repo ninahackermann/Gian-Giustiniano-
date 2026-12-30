@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 import { balzi } from './rimbalzi.js'; import { giunglaChunk } from './giungla.js';
-import { dirupo, dunaK, colata, giunglaK, balzoDi, CUORE, golaK, vuoto, forma, monte, monteY, CM, renderer, scene, C, rng, vnoise, fbm, lerp, clamp, sstep, isMobile, DS, PX, PZ, PH, ensure, pathAt, worldAt, roadY, heightAt, beachW, ROAD_HW, ROMA_L, ROMA_BENDS, bendLen, rs as romaS, voidOn, wadeK, GIRO, tourMix, groundMix, useTheme, quota, CHASM, chasmChunk, chasmK, seaDip, hillY, THEME, inStairs, flatAt, duneK, tunnelsIn, inTunnel, normalFrom, squashU, GFX, isStrada, padK, lavaY, lavaK, shoreU, hasSea } from './core.js';
+import { termeK, dirupo, dunaK, colata, giunglaK, balzoDi, CUORE, golaK, vuoto, forma, monte, monteY, CM, renderer, scene, C, rng, vnoise, fbm, lerp, clamp, sstep, isMobile, DS, PX, PZ, PH, ensure, pathAt, worldAt, roadY, heightAt, beachW, ROAD_HW, ROMA_L, ROMA_BENDS, bendLen, rs as romaS, voidOn, wadeK, GIRO, tourMix, groundMix, useTheme, quota, CHASM, chasmChunk, chasmK, seaDip, hillY, THEME, inStairs, flatAt, duneK, tunnelsIn, inTunnel, normalFrom, squashU, GFX, isStrada, padK, lavaY, lavaK, shoreU, hasSea } from './core.js';
 import { makePerson, facingRoad } from './people.js';
 import { timeU, RWS, wetMat, stradaRoad, cittaChunk, desertoChunk, horizon, horizonFor, nightLevel } from './strade.js';
 import { costaChunk } from './orto.js'; import { strisceVolo } from './mongolfiere_costa.js'; import { jazzChunk } from './jazz.js'; import { vitaChunk } from './vita.js'; import { ERE_S, eraDi, burroneK, BURR, suChitarra, valleK } from './core.js'; import { fangoStrip, sotto } from './fango.js';
+import { termeChunk } from './geyser.js';
 import { ospiti, neveChunk, vulcanoChunk, faroChunk, isolaChunk, ahead, aheadFor, aheadLight } from './paesaggi.js';
 import { grana } from './vero.js';
 import { romaChunk, romaPark, romaNight } from './roma.js';
@@ -370,6 +371,7 @@ export function* buildChunkSteps(ci, extras) {
         const rk = Math.max(burroneK(s, u), burroneK(s - 3, u), burroneK(s + 3, u)), fd = rk * sstep(20, 24, roadY(s) - y); // the walls of the ravine are bare rock, its floor wet gravel
         tw.push(...[0, 1, 2, 3].map(k => lerp(lerp(A[k], B[k], w), [0, 0.55 * fd, 1 - 0.55 * fd, 0][k], rk))); tc.push(...[4, 5, 6].map((k, j) => lerp(lerp(A[k], B[k], w) * q + hot * [0.55, 0.10, 0.02][j], [1.02, 0.80, 0.62][j] * (0.72 + 0.34 * Math.sin(y * 1.7 + 2 * n)) * lerp(1, 0.5, fd), rk))); return; }
       else if (THEME === 'neve') { const a = Math.abs(u), slope = Math.max(Math.abs(heightAt(s, u - 3) - heightAt(s, u + 3)) / 6, Math.abs(heightAt(s + 4, u) - heightAt(s - 4, u)) / 8), rk = sstep(0.85, 1.4, slope + n * 0.2) * sstep(24, 34, a); tw.push(0, 1 - rk, rk, 0); tc.push(lerp(0.98, 0.62, rk), lerp(1.08, 0.66, rk), lerp(1.36, 0.78, rk)); return; }
+      else if (THEME === 'isola' && termeK(s) > 0.5 + 0.4 * n && u < -15.2 && u > -84 - n * 18) { const q = 0.5 + 0.5 * Math.sin(y * 2.6 + n * 3), k = 1.12 + n * 0.10; tw.push(0, 0.75, 0.25, 0); tc.push(k * lerp(1.16, 1.24, q), k * lerp(0.98, 1.20, q), k * lerp(0.76, 1.12, q)); return; } // limestone of the springs
       else if (THEME === 'isola' && giunglaK(s) > 0.02 + 0.5 * Math.max(0, n)) { const a = Math.abs(u), sl = Math.max(Math.abs(heightAt(s, u - 2) - heightAt(s, u + 2)) / 4, Math.abs(heightAt(s + 3, u) - heightAt(s - 3, u)) / 6), rk = sstep(0.8, 1.4, sl + n * 0.3), md = sstep(1.5, 0.4, y + n * 0.5) * (1 - rk * 0.6), bd = sstep(0.05, -0.35, y), er = sstep(0.0, 0.5, vnoise(s * 0.13, u * 0.15)) * 0.5, F = [lerp(0.62, 0.74, er), lerp(0.76, 0.86, er), lerp(0.46, 0.5, er)], M = [lerp(0.60, 0.22, bd), lerp(0.50, 0.32, bd), lerp(0.36, 0.20, bd)], R = [0.62, 0.62, 0.55], v = (1 - rk) * (1 - md); // the floor of the jungle, mud by the water
         tw.push(v * er, (1 - rk) * md, rk, v * (1 - er)); tc.push(...[0, 1, 2].map(k => lerp(lerp(F[k], M[k], md), R[k], rk) * (1 + n * 0.12))); return; }
       else if (THEME === 'vulcano' || THEME === 'isola') { const a = Math.abs(u), K = THEME === 'vulcano' ? lavaK(s) : 0, sh = shoreU(s, Math.sign(u)), hot = u < 0 && K > 0.6 || THEME === 'vulcano' && !GIRO && golaK(s) > 0.9 ? 1 - sstep(0.1, 1.3, Math.abs(y - lavaY(s))) : 0, wet = (1 - sstep(-0.1, 0.45, y)) * (THEME === 'isola' ? 0.6 * sstep(-0.5, -0.1, y) : 1), verde = THEME === 'isola' ? sstep(2.6, 7, y + n * 1.5) : 0, slI = verde ? Math.max(Math.abs(heightAt(s, u - 2.5) - heightAt(s, u + 2.5)) / 5, Math.abs(heightAt(s + 4, u) - heightAt(s - 4, u)) / 8) : 0, roc = verde * sstep(1.0, 1.7, slI + n * 0.3), gr = THEME === 'isola' ? sstep(0.1, 0.45, n + 0.35 * vnoise(s * 0.11, u * 0.13)) * sstep(sh - 6, sh - 16, a) * sstep(16, 20, a) * 0.75 * (1 - wadeK(s)) * sstep(0.7, 1.1, y) : 0; c = (1.02 + n * 0.08) * (1 - 0.34 * wet);
@@ -522,7 +524,7 @@ export function* buildChunkSteps(ci, extras) {
       else if (kind === 'curve') { const u0 = pick([-1, 1]) * 5.6; for (let j = 0; j < 5; j++) mil(s0 + j * 7, u0 * Math.cos(j / 4 * Math.PI)); }
       else { const cu = pick([-4.6, 0, 4.6]), cs = s0 + 10; for (let j = 0; j < 4; j++) mil(cs, cu, { ring: { cs, cu, a0: j / 4 * Math.PI * 2, R: 1.6 } }); }
     } }
-    if (THEME === 'isola') yield* giunglaChunk(ci, grp); yield* balzi(grp, grp.userData.items, S0, extras.makeMillet); // a ravine to cross by bouncing
+    if (THEME === 'isola') yield* giunglaChunk(ci, grp); if (THEME === 'isola' && !GIRO) yield* termeChunk(ci, grp); yield* balzi(grp, grp.userData.items, S0, extras.makeMillet); // a ravine to cross by bouncing
     if ((!isChasm || chasmChunk(ci) || forma() && cubi && !balzoDi(cubi, 12)) && cubi) { const s = cubi, g = extras.filaCubi(7), fila = { kind: 'fila', s, u: 0, g, box: [] }; for (let k = -3; k <= 3; k++) { const u = k * 2.8, p = worldAt(s, u).clone(); p.y = roadY(s) + 1.1; fila.box.push({ p, u, back: 0 }); g.userData.metti(k + 3, p.x, p.y, p.z, 1); } grp.add(g); grp.userData.items.push(fila); } // a full row, from edge to edge: whoever drives through gets one
     if (chasmChunk(ci)) {
       const gs = S0 + CHASM.off, L = extras.RAMP.L, H = extras.RAMP.H, s = gs - L - 2; pathAt(s, extras.tmp); const p = worldAt(s, 0);
@@ -612,29 +614,34 @@ function polarGrid() {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); return g;
 }
 export const waterU = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uTime: { value: 0 }, uSun: { value: V3() }, uHz: { value: V3() }, uZn: { value: V3() }, uSunCol: { value: new THREE.Color() }, uCam: { value: V3() }, uTeal: { value: C(0x18b0b4) }, uDeep: { value: C(0x0a4f86) }, uPk: { value: new THREE.Vector4(0, 0, 620, 0.2) }, uPkH: { value: 0 }, uAmp: { value: 1 }, uDm: { value: new THREE.Vector4(0, 0, 360, 0) }, uSh: { value: C(0x7fe9dc) }, uFo: { value: 1 }, uCb: { value: 0 }, uAl: { value: 1 } }]);
-waterU.tD = { value: null }; waterU.uCar = { value: Array.from({ length: 3 }, () => new THREE.Vector4(0, 0, 0, 1)) }; waterU.uCw = { value: [0, 0, 0] };
+waterU.tD = { value: null }; waterU.uCar = { value: Array.from({ length: 3 }, () => new THREE.Vector4(0, 0, 0, 1)) }; waterU.uCw = { value: [0, 0, 0] }; waterU.uOa = { value: [0, 1].map(() => new THREE.Vector4(0, 0, 0, 1)) }; waterU.uOb = { value: [0, 1].map(() => new THREE.Vector4(0, 0, 10, 60)) }; waterU.uOk = { value: 0 };
+const ONDA = `uniform vec4 uOa[2], uOb[2]; uniform float uOk; float onda(vec2 p){ float y=0.; for(int i=0;i<2;i++){ if(i>=int(uOk)) break; vec2 d=p-uOa[i].xy; float a=dot(d,uOa[i].zw), b=d.x*uOa[i].w-d.y*uOa[i].z; if(a<-uOb[i].z||a>26.||abs(b)>70.) continue; float c=uOb[i].x*(.56+.44*exp(-pow((b-uOb[i].y)/6.,2.)))*smoothstep(70.,24.,abs(b)); y+=c*(a<0.?pow(clamp(1.+a/uOb[i].z,0.,1.),uOb[i].w<20.?1.35:1.7):exp(-a*a/uOb[i].w)); } return y; } // the waves one rides on the island (onde.js)\n`;
 const waterMat = new THREE.ShaderMaterial({
   uniforms: waterU, fog: true, transparent: true, depthWrite: false, side: THREE.DoubleSide,
-  vertexShader: `uniform float uTime, uAmp; uniform vec3 uCam; varying vec3 vW;
+  vertexShader: ONDA + `uniform float uTime, uAmp; uniform vec3 uCam; varying vec3 vW;
   #include <fog_pars_vertex>
   float wave(vec2 p, vec2 d, float A, float L, float sp){ float k=6.2831/L; return A*sin(k*dot(d,p)-uTime*sp*k); }
   void main(){ vec4 wp = modelMatrix*vec4(position,1.); float dist = length(wp.xz-uCam.xz); float fade = 1.-smoothstep(120.,520.,dist);
     float h = wave(wp.xz,normalize(vec2(1.,.3)),.16,21.,3.2)+wave(wp.xz,normalize(vec2(.6,1.)),.10,11.,2.4)+wave(wp.xz,normalize(vec2(-.4,1.)),.06,6.,1.8);
-    wp.y += h*fade*uAmp; vW = wp.xyz; vec4 mvPosition = viewMatrix*wp; gl_Position = projectionMatrix*mvPosition;
+    wp.y += h*fade*uAmp; if(uOk>.5) wp.y += onda(wp.xz); vW = wp.xyz; vec4 mvPosition = viewMatrix*wp; gl_Position = projectionMatrix*mvPosition;
     #include <fog_vertex>
   }`,
-  fragmentShader: `uniform float uTime, uPkH, uFo, uCb, uAl; uniform vec3 uSun, uHz, uZn, uSunCol, uTeal, uDeep, uSh; uniform vec4 uPk, uDm, uCar[3]; uniform float uCw[3]; uniform sampler2D tD; varying vec3 vW;
+  fragmentShader: ONDA + `uniform float uTime, uPkH, uFo, uCb, uAl; uniform vec3 uSun, uHz, uZn, uSunCol, uTeal, uDeep, uSh; uniform vec4 uPk, uDm, uCar[3]; uniform float uCw[3]; uniform sampler2D tD; varying vec3 vW;
   #include <fog_pars_fragment>
   float hs(vec2 p){ p=fract(p*vec2(.1031,.1030)); p+=dot(p,p.yx+33.33); return fract((p.x+p.y)*p.x*7.31+p.y*3.17); }
   vec3 nd(vec2 p){ vec2 i=floor(p),f=fract(p),u=f*f*(3.-2.*f),d=6.*f*(1.-f); float a=hs(i),b=hs(i+vec2(1,0)),c=hs(i+vec2(0,1)),e=hs(i+vec2(1,1)); return vec3(a+(b-a)*u.x+(c-a)*u.y+(a-b-c+e)*u.x*u.y, d*(vec2(b-a,c-a)+(a-b-c+e)*u.yx)); } // noise and its slope
   void main(){ vec2 p=vW.xz; float dist=length(cameraPosition.xz-p), df=1.-smoothstep(30.,420.,dist), t=uTime; mat2 M=mat2(.8,.6,-.6,.8);
     vec2 g=vec2(0.), q=p*.11+vec2(t*.16,t*.05); float a=.55; for(int i=0;i<4;i++){ vec3 e=nd(q); g+=a*e.yz; q=M*q*2.13+vec2(-t*.31,t*.22); a*=i==0?.62:.66; } g=g*(.20*df+.05)+.02*vec2(cos(p.x*.35+t),cos(p.y*.31+t*.8));
+    float oh=0., of=0., oq=0., os_=0.; if(uOk>.5){ oh=onda(p); vec2 os=vec2(onda(p+vec2(.35,0.))-oh,onda(p+vec2(0.,.35))-oh)/.35; g=g*(1.+.35*oh)+os; // a great wave: its slope, white water on the crest that falls in fingers down its face
+      for(int i=0;i<2;i++){ if(i>=int(uOk)) break; vec2 d=p-uOa[i].xy; float a=dot(d,uOa[i].zw), b=d.x*uOa[i].w-d.y*uOa[i].z, L=uOb[i].z, k=smoothstep(.4,2.,uOb[i].x)*smoothstep(62.,26.,abs(b)); if(a<-L-4.||a>26.) continue; float n1=nd(vec2(b*.55,t*.9)).x, n2=nd(vec2(b*2.1,a*.55-t*2.4)).x, n3=nd(p*5.3+t).x, q=clamp(1.+a/L,0.,1.); oq=max(oq,k*q*step(a,.6)); os_+=k*(nd(vec2(b*1.7,a*.22-t*1.3)).x-.5)*q;
+        float giu=-.7-2.6*n1*n1; of=max(of,k*max(smoothstep(giu,giu+.9,a)*smoothstep(2.6,.2,a)*smoothstep(.10,.42,n2*.55+n3*.45+.30*smoothstep(-.8,.1,a)), .75*smoothstep(11.,1.,a)*step(0.,a)*smoothstep(.46,.70,n1*.35+n2*.3+n3*.35))); } }
     vec3 n=normalize(vec3(-g.x,1.,-g.y)); vec3 v=normalize(cameraPosition-vW); float fr=.02+.98*pow(1.-max(dot(n,v),0.),5.); fr=min(fr,.92);
     vec3 r=reflect(-v,n); r.y=abs(r.y); vec3 skyc=mix(uHz,uZn,clamp(pow(r.y,.5),0.,1.)); float cl=nd(r.xz/(r.y+.2)*1.6+t*.004).x; skyc=mix(skyc,mix(uHz,vec3(1.),.45),smoothstep(.5,.8,cl)*.4);
     if(uPkH>0.){ vec2 h=normalize(r.xz), k=uPk.xy-p; float D=dot(k,h), o=abs(k.x*h.y-k.y*h.x); float ht=uPkH*pow(max(0.,1.-o/uPk.z),2.15); skyc=mix(skyc,uPk.w*uHz,step(0.,D)*smoothstep(8.,-8.,r.y/max(length(r.xz),.01)*D-ht)*.8); } // the great volcano mirrored in the calm water
     // how deep the water is here: read from a small map of the ground, drawn from above around the player
     float dep=3.4; if(uDm.w>.5){ vec2 dq=vec2(p.x-uDm.x,uDm.y-p.y)/uDm.z+.5, e=abs(dq-.5)*2.; vec4 D=texture2D(tD,dq); float w=smoothstep(0.,.05,D.g)*smoothstep(1.,.95,D.g), yb=mix(D.r*6.-4.,D.g*1.6-1.,w); dep=mix(3.4,max(0.,vW.y-yb),smoothstep(.995,.9,max(e.x,e.y))*D.b); }
     float sh=smoothstep(-.35,.4,g.x*2.+g.y), dk=smoothstep(1.2,3.3,dep); vec3 body=mix(uTeal*(.82+.35*sh),uDeep,smoothstep(50.,900.,dist)*.92*mix(.35,1.,dk)); body=mix(uSh*(.9+.2*sh),body,smoothstep(.25,2.3,dep)); vec3 col=mix(body,skyc,clamp(fr,0.,.9));
+    if(oq>.02){ vec3 ac=mix(vec3(.010,.20,.25),vec3(.05,.70,.60),smoothstep(.25,1.,oq))*(.50+.62*uSunCol)*(1.+.55*os_); col=mix(col,ac+skyc*fr*.8,smoothstep(.04,.40,oq)*.92); } // the face of a great wave: dark at the foot, light comes through it near the top
     vec3 hv=normalize(v+uSun); col+=uSunCol*(pow(max(dot(n,hv),0.),420.)*7.+pow(max(dot(r,uSun),0.),70.)*.11);
     float cr=smoothstep(.72,.95,nd(p*.35+t*.3).x)*smoothstep(.18,.32,length(g))*df; col=mix(col,vec3(.95),cr*.35);
     float al=1.-exp(-dep*1.75), fo=0.; al=max(al*mix(.93,1.,smoothstep(20.,200.,dist)),clamp(fr*1.25,0.,1.)*smoothstep(0.,.14,dep));
@@ -644,14 +651,14 @@ const waterMat = new THREE.ShaderMaterial({
     for(int i=0;i<3;i++){ float k=uCw[i]; if(k<=0.) continue; vec2 d=p-uCar[i].xy; float b=-dot(d,uCar[i].zw); if(b<-2.4||b>46.) continue; float l=abs(d.x*uCar[i].w-d.y*uCar[i].z-(i==0?uCb*b*b*.5:0.)); if(l>14.) continue; // the wake
       float n1=nd(p*2.4+t*.3).x, n2=nd(p*6.3-t*.6).x, n3=nd(p*14.).x, nf=n1*.32+n2*.38+n3*.30, bb=max(b,0.), v=1.0+bb*.16, w=.16+bb*.032, arm=exp(-pow((l-v)/w,2.))*smoothstep(-2.4,-.6,b)*exp(-bb*.055), churn=smoothstep(1.3+b*.03,.3,l)*smoothstep(-.4,1.2,b)*exp(-bb*.13); // lace that breaks up as it gets older
       fo=max(fo,k*clamp(arm*smoothstep(.30+bb*.006,.62,nf)*1.2+churn*smoothstep(.42+bb*.012,.70+bb*.01,nf)*.85,0.,1.)); }
-    col=mix(col,vec3(1.42,1.46,1.48)*(.45+.55*uSunCol),fo*.94); al=max(al,fo*.95);
+    col=mix(col,vec3(1.42,1.46,1.48)*(.45+.55*uSunCol),fo*.94); col=mix(col,vec3(1.36,1.50,1.56)*(.55+.45*dot(uSunCol,vec3(.33))),of*.96); fo=max(fo,of); al=max(al,fo*.95);
     gl_FragColor=vec4(col,al*uAl);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
     #include <fog_fragment>
   }`,
 });
-export const water = new THREE.Mesh(polarGrid(), waterMat); water.frustumCulled = false; water.renderOrder = 2; scene.add(water);
+export const water = new THREE.Mesh(polarGrid(), waterMat); water.frustumCulled = false; water.renderOrder = 2; scene.add(water); water.onBeforeRender = () => { waterMat.depthWrite = waterU.uOk.value > 0; }; // a great wave hides what is behind it
 // the map of the depths: the ground of the near stretches seen from above, one small picture, drawn again when the player has moved on
 let DMW = 360, DMN = 256; const depthRT = new THREE.WebGLRenderTarget(DMN, DMN, { generateMipmaps: false }), depthScene = new THREE.Scene(), depthCam = new THREE.OrthographicCamera(-DMW / 2, DMW / 2, DMW / 2, -DMW / 2, 1, 400);
 const depthMat = new THREE.ShaderMaterial({ side: THREE.DoubleSide, vertexShader: 'varying float vY; void main(){ vec4 p=modelMatrix*vec4(position,1.); vY=p.y; gl_Position=projectionMatrix*viewMatrix*p; }', fragmentShader: 'varying float vY; void main(){ gl_FragColor=vec4(clamp((vY+4.)/6.,0.,1.),clamp((vY+1.)/1.6,0.,1.),1.,1.); }' });

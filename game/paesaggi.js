@@ -2,7 +2,7 @@
 // All drawn in code. The great shape ahead (volcano, massif, lighthouse, green peak) rides with the camera and always stands
 // in the direction of the finish, so every bend plays with it.
 import * as THREE from 'three';
-import { giunglaK, balzoDi, forma, crinale, largoCono, GIRO_CONO, golaK, rng, clamp, lerp, sstep, fbm, vnoise, worldAt, pathAt, roadY, heightAt, padK, lavaY, lavaK, shoreU, wadeK, squashU, PX, PZ, PH, DS, isMobile, GFX, THEME, GIRO, quota, quotaDi, rumoreU } from './core.js';
+import { termeK, giunglaK, balzoDi, forma, crinale, largoCono, GIRO_CONO, golaK, rng, clamp, lerp, sstep, fbm, vnoise, worldAt, pathAt, roadY, heightAt, padK, lavaY, lavaK, shoreU, wadeK, squashU, PX, PZ, PH, DS, isMobile, GFX, THEME, GIRO, quota, quotaDi, rumoreU } from './core.js';
 import { V3, C, NOISE, tex, WALL, timeU, sweep, inst, points, merge, M4, stone, guard, plainMat, haloMat, snowStone, ashStone, basalt, deadTree, cacti, metalMat, farFrom, TP } from './strade.js';
 
 import { buoy, buoyMat } from './boe.js';
@@ -154,7 +154,7 @@ const bungalow = merge([[new THREE.CylinderGeometry(4, 4, 0.25, 14), M4(0, 1.6, 
 export function* isolaChunk(ci, grp, foamMat) {
   const S = new Set2(grp, ci * 7127 + 9), r = S.r, i0 = ci * 40, i1 = i0 + 40, S0 = ci * 160;
   for (let s = S0; s < S0 + 160; s += 8) for (const sd of [1, -1]) { const p = worldAt(s, sd * 15.5), w = wadeK(s); if (balzoDi(s, 4) || giunglaK(s) > 0.3 && s < forma().giungla.fine + 14) continue; if (w < 0.12) S.add('bol', bollard, M4(p.x, roadY(s) - 0.15, p.z)); else if (w > 0.75 && s % 16 === 0) S.add('buoy', buoy, M4(p.x, 0, p.z, 0, r() * 6, 0), buoyMat); } yield;
-  const dry = (s, u) => heightAt(s, u) > 0.35 && giunglaK(s) < 0.3;
+  const dry = (s, u) => heightAt(s, u) > 0.35 && giunglaK(s) < 0.3 && !(termeK(s) > 0.15 && u < 0 && u > -82);
   for (let i = 0; i < 34 * QN; i++) { const s = S0 + r() * 160, sd = side(r), sh = shoreU(s, sd), u = sd * (18.5 + r() * (sh - 21)), k = (r() * 3) | 0, sc = 0.85 + r() * 0.5; if (dry(s, u)) S.put([['pl' + k, palms[k].leaf, frondMat], ['pt' + k, palms[k].trunk]], s, u, sc, sc, -0.1); }
   for (let i = 0; i < 90 * QN; i++) { const s = S0 + r() * 160, u = side(r) * (17 + Math.pow(r(), 1.4) * 26); if (dry(s, u)) S.put([['tuft', tuftG, tuftMat, false]], s, u, 0.8 + r() * 0.8); }
   for (let i = 0; i < 16 * QN; i++) { const s = S0 + r() * 160, u = side(r) * (18 + r() * 20); if (dry(s, u)) S.plant(['v_mirto', 'v_boug', 'v_agave', 'v_felce'][(r() * 4) | 0], s, u, 1.1 + r()); }

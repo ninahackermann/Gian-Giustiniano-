@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { nido } from './calopsite.js';
 
-const TEMI = { costa: () => import('./nido_costa.js'), jazz: () => import('./nido_jazz.js'), faro: () => import('./nido_faro.js') }, arrivati = {}, viaggio = {};
+const TEMI = { costa: () => import('./nido_costa.js'), jazz: () => import('./nido_jazz.js'), faro: () => import('./nido_faro.js'), citta: () => import('./nido_citta.js') }, arrivati = {}, viaggio = {};
 export const temaDi = t => TEMI[t] ? t : '';
 export const temaCarica = t => viaggio[t] ||= TEMI[t]().then(async m => { await m.carica(); return arrivati[t] = m; }).catch(e => { delete viaggio[t]; throw e; });
 export const tema = t => arrivati[t] || null;

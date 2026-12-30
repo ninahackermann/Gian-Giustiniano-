@@ -15,7 +15,7 @@ const DI = {
   isola: 'cascata mare riva giungla ruote_acqua attraverso goccia1 goccia2 goccia3 gabbiano1 gabbiano2 vento schianto pietra delfino1 delfino2 delfino_clic sbuffo',
   costa: 'mare bosco giungla ruote_acqua gabbiano1 gabbiano2 delfino1 delfino2 delfino_clic vento fuoco cinque scimmia1 scimmia2 scimmia3 liana fruscio',
   faro: 'vento mare fuoco pecora1 pecora2 pecora3 cane campanello balena1 balena2 gabbiano1 gabbiano2 fischio sbuffo treno catena ferro pietra nave ingranaggi campana',
-  citta: 'citta metro folla ingranaggi campana nave clacson vetro ferro catena',
+  citta: 'citta metro folla ingranaggi campana nave clacson vetro ferro catena fischietto frulla tuba',
   neve: 'vento bufera valanga valanga_parte ghiaccio neve_ruote pietra',
   vulcano: 'lava fuoco sterrato tuono_lontano pietra schianto sbuffo',
   deserto: 'vento sterrato pietra',

@@ -1399,9 +1399,14 @@ function placeGoal0() {
   fondi(goal); goal.position.set(p.x, roadY(sGoal), p.z); goal.rotation.y = tmp.h; scene.add(goal); goal.userData.si = goal.visible;
   const sN = sGoal + 62, uN = 26, pn = worldAt(sN, uN), pq = worldAt(sN - 6, 19); isolaGoal(pq.x, pq.z, 25); pathAt(sN, tmp);
   nest = makeNest(); nest.position.set(pn.x, Math.max(0.2, heightAt(sN, uN)) - 0.5, pn.z); nest.rotation.y = tmp.h; { const co = !GIRO && THEME === 'vulcano' && (forma().porta ? cuoreSfondo() : forma().cono); if (co) nest.rotation.y = Math.atan2(co[0] - pn.x, co[1] - pn.z) + Math.PI + 0.04 - Math.atan2(-8, 6.5); } /* the last picture looks at the nest with the volcano right behind it */ nest.scale.setScalar(2); scene.add(nest);
-  nest.userData.base = nest.position.clone(); if (VOLO()) nest.visible = false; else famigliaCarica(); nest.userData.si = nest.visible;
+  nest.userData.base = nest.position.clone(); if (VOLO()) nest.visible = false; else famigliaCarica(!GIRO && THEME === 'vulcano' ? 'perla' : ''); nest.userData.si = nest.visible;
 }
 // ---------- the finish: deliver the millet to the giant mother cockatiel ----------
+// the card of the result covers a part of the screen: the picture of the nest moves into the part that stays free and shrinks to fit there
+const CORN = { x: 0, y: 0, k: 1, t: 0, dx: 0, dy: 0, dk: 1, su: false };
+function incornicia(dt) { const W = innerWidth, H = innerHeight; if (phase !== 'finish') { if (CORN.su) { CORN.su = false; CORN.x = CORN.y = CORN.dx = CORN.dy = 0; CORN.k = CORN.dk = 1; camera.zoom = 1; if (phase !== 'menu') camera.clearViewOffset(); } return; }
+  CORN.t -= dt; if (CORN.t < 0) { CORN.t = 0.3; if ($('result').classList.contains('hide')) { CORN.dx = CORN.dy = 0; CORN.dk = 1; } else { const r = $('rCard').getBoundingClientRect(); if (W >= H) { CORN.dx = Math.max(0, W - r.left) / 2; CORN.dy = 0; CORN.dk = 1; } else { const F = clamp(H - $('rCard').offsetHeight, H * 0.3, H); CORN.dx = 0; CORN.dk = clamp(F / H / 0.66, 0.6, 1); CORN.dy = (H - F) / 2 - (VOLO() ? 0 : 0.12 * H * CORN.dk) * (F < H ? 1 : 0); } } }
+  const k = 1 - Math.exp(-dt * 3); CORN.x = lerp(CORN.x, CORN.dx, k); CORN.y = lerp(CORN.y, CORN.dy, k); CORN.k = lerp(CORN.k, CORN.dk, k); if (!CORN.su && CORN.dk === 1 && !CORN.dx && !CORN.dy) return; CORN.su = true; camera.zoom = CORN.k; camera.setViewOffset(W, H, Math.round(CORN.x), Math.round(CORN.y), W, H); }
 const gifts = [];
 // cockatiel whistle: a pure tone with vibrato that slides between notes, like a real tiel singing a tune
 function wNote(f0, f1, t, dur, vol = 0.11) {
@@ -1455,7 +1460,7 @@ function finish() {
   if (VOLO()) $('rTitle').textContent = volRes && volRes.inNest ? 'Dritti nel nido!' : 'Atterraggio riuscito!'; else $('rTitle').textContent = ['', 'Un pulcino solo... la mamma è volata via', 'Due pulcini, e tre uova ancora chiuse', 'Tre pulcini felici!', 'Quattro pulcini felici!', 'Sono nati tutti e cinque!'][stars];
 }
 // The nest: the light copy leaves its place to the family made in Blender when you arrive (famiglia.js)
-const LUCE_NIDO = { jazz: 0.36, isola: 0.72, deserto: 0.80 }; // how much light the family needs, against the sunset
+const LUCE_NIDO = { vulcano: 0.72, jazz: 0.36, isola: 0.72, deserto: 0.80 }; // how much light the family needs, against the sunset
 let carillon = null; const BATT = 0.34, nidoVivo = () => { const U = nest.userData; if (U.fam || !famigliaPronta()) return U.fam; U.fam = famiglia(nest); U.pivot.visible = false; for (const e of U.eggs) e.eg.visible = false; return U.fam; };
 function nidoVia() { const F = nidoVivo(), n = fin.stars, su = soundOn && sfxOn && AC && eng?.wb; if (su) carillon ||= suoniNido(AC, eng.fx, eng.wb); const stella = i => { const q = $('verdict').children[i]; if (q) q.className = 'si'; }; if (!F) { for (let i = 0; i < n; i++) setTimeout(() => stella(i), 300 * i); return; }
   const brano = (id, r, tra) => { if (music) setTimeout(() => { if (phase === 'finish') { music.play(id); music.setRate(r); } }, tra * 1000); };
@@ -2168,7 +2173,7 @@ function frame(now) {
   camera.position.copy(camPos); if (st.shake > 0) { st.shake -= dt; if (!inStairs(st.s, 14)) { camera.position.x += (Math.random() - .5) * st.shake; camera.position.y += (Math.random() - .5) * st.shake; } /* on the Roman stairs the view stays still */ } camera.lookAt(camLook);
   concaCam = lerp(concaCam, phase === 'race' && !st.fly && camMode === 0 ? concaPiega(st.s, st.u) * (st.air ? 0.5 : 1) : 0, 1 - Math.exp(-dt * 4)); if (Math.abs(concaCam) > 0.002) camera.rotateZ(-0.36 * concaCam); // on the curved walls the view leans with the kart
   { const m = phase !== 'menu' && phase !== 'finish' && innerWidth < innerHeight * 0.8 ? st.glide || st.fly || rotta() ? 0.03 : 0.10 + (vitaOn ? 0.09 * campoTempo(st.s) : 0) : 0; alzaVista = lerp(alzaVista, m, 1 - Math.exp(-dt * 2.5)); if (alzaVista > 0.001) camera.rotateX(alzaVista); } // on an upright phone the kart sits lower: less asphalt under it, more of the world above
-  if (phase !== 'menu') camera.fov = lerp(camera.fov, 60 + Math.abs(st.v) * 0.2 + (st.boost > 0 ? 8 + 6 * boostKick : speedT > 0 ? 7 + 5 * boostKick : 0), dt * 3); camera.updateProjectionMatrix();
+  if (phase !== 'menu') camera.fov = lerp(camera.fov, 60 + Math.abs(st.v) * 0.2 + (st.boost > 0 ? 8 + 6 * boostKick : speedT > 0 ? 7 + 5 * boostKick : 0), dt * 3); incornicia(dt); camera.updateProjectionMatrix();
   posaVista(camera, carW, st.h, (x, z) => { const q = project(x, z, st.s); return Math.max(groundAt(q.s, q.u), roadY(q.s) - 60); }); // the photographer walks round the kart
   { const o = (st.boost > 0 && phase === 'race' ? Math.min(1, st.boost * 1.5) * 0.75 : 0).toFixed(2); if (o !== speedO) { speedO = o; $('speedFx').style.opacity = o; } }
   // ---- world followers ----

@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { rng, clamp, sstep, isMobile, renderer } from './core.js';
 import PENNE from './modelli/calopsite_penne.js'; import MOD from './modelli/calopsite_vere.js';
+import { seguiFoto } from './rete.js';
 
 // ---------- small vector kit (plain arrays: thousands of feathers are laid when the game starts) ----------
 const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -11,7 +12,7 @@ const col = h => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; };
 const flow = (n, d) => nor(add(d, n, -dot(d, n))); // d laid on the surface
 
 // ---------- the feather pictures: real feathers built barb by barb in Blender (blend/script/penne.py) ----------
-const carica = (src, f) => { const im = new Image(); im.onload = () => f(im); im.src = src; };
+const carica = (src, f) => { const im = new Image(); im.onload = () => f(im); seguiFoto(im); im.src = src; };
 const atlas = (() => { // contour feather, flight feather, down, plain plumage; upper half = light, lower half = shape
   const W = 1024, H = 512, out = new Uint8Array(W * H * 4).fill(255), t = new THREE.DataTexture(out, W, H); t.colorSpace = THREE.SRGBColorSpace; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); t.needsUpdate = true;
   carica(PENNE.atlante, im => { const c = document.createElement('canvas'); c.width = W; c.height = H * 2; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); const d = g.getImageData(0, 0, W, H * 2).data; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const o = (y * W + x) * 4, k = ((H - 1 - y) * W + x) * 4; out[o] = out[o + 1] = out[o + 2] = d[k]; out[o + 3] = d[k + W * H * 4]; } t.needsUpdate = true; });

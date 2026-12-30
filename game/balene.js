@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { worldAt, pathAt, roadY, rng, lerp, clamp, sstep, isMobile, GFX, scene, balzoDi, rumoreU } from './core.js';
 import { NOISE, timeU, M4, inst } from './strade.js'; import { pietra, pietraLoad } from './roccia.js';
 import { ALTRI, MODO } from './rimbalzi.js'; import { luceNubi } from './nubi.js'; import { bagnaSchermo } from './gocce.js';
+import { anticipa } from './rete.js';
 
 const PI = Math.PI, V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 MODO.balene = { k: 0.16, max: 6.0, cima: 2.15, sosta: 6, affonda: 0.45, v: [27, 34], tuffo: 3.0, cade: 12 };
@@ -71,3 +72,4 @@ export function baleneTick(dt, T, st, attivo, s0) { suoni = s0; qui = attivo ? s
   S.t += dt; const x = S.t / DUR; balzante.visible = x < 1.12; if (x > 1.2 && da > 200) S.t = -1; if (x > 1.2) return; const u = lerp(-27, 27, x), y = -4.5 + 20.5 * 4 * x * (1 - x), vy = 20.5 * 4 * (1 - 2 * x) / 54, w = worldAt(S.s, u), h = pathAt(S.s, {}).h; balzante.position.set(w.x, y, w.z); balzante.rotation.set(-Math.atan(vy) * 0.95, h + PI / 2, 0.55 * Math.sin(PI * x), 'YXZ');
   const tuffa = (uu, k) => { const q = worldAt(S.s, uu); for (let i = 0; i < 4; i++) sbuffo(q.x + (Math.random() - 0.5) * 7, 0, q.z + (Math.random() - 0.5) * 7, 8 + Math.random() * 5 * k, 1.8 + Math.random() * 0.8); s0.tonfo(k); };
   if (x > 0.05 && S.f < 1) { S.f = 1; tuffa(-25, 0.6); } if (x > 0.46 && S.f < 2) { S.f = 2; if (Math.abs(da) < 40) bagnaSchermo(0.4); s0.canto(); } if (x > 0.94 && S.f < 3) { S.f = 3; tuffa(25, 1.3); } }
+anticipa(93, baleneLoad); // asked for as soon as the course is chosen: nothing is left to download while one drives

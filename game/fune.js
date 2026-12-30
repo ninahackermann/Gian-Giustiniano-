@@ -8,6 +8,7 @@ import { PI, V, mx, cubo, tubo, filo, ruota, unisci, barra, traliccio } from './
 import { MODO, ALTRI } from './rimbalzi.js'; import { pietra, pietraLoad } from './roccia.js'; import { luceNubi } from './nubi.js';
 import { makeMillet } from './actors.js'; import { greggeLoad, pecora } from './gregge.js';
 import { libera } from './core.js';
+import { anticipa } from './rete.js';
 
 const LOW = GFX === 'risparmio', LC = 6.2, LB = 0.75, LAT = 8.2, CALA = 6, W2 = 5.0, SPINTA = 4.1; // LC: from the cable to the wheels of the kart; LB: the rivals are smaller; LAT: where the side cables are; CALA: how much a cable sags; W2, SPINTA: the pendulum and the finger that pushes it
 // the wheels of a kart that hangs still, and the cable above them
@@ -109,3 +110,4 @@ export function funeTick(dt, T, st, car, bots, attivo, corre, f, H) { fai = f; c
   for (let k = 0; k < GIRA; k++) { const j = DONO.length + k, d = ((k * 71 + X.T * (7 + k % 3)) % 400) - 20, R = 13 + (k * 37 % 23), a = X.T * (0.5 + 0.08 * (k % 4)) * (k & 1 ? 1 : -1) + k * 2.4, s = z.a + d, u = Math.sin(a) * R + (k & 1 ? 9 : -9), w = worldAt(s, u), y = cavo(clamp(s, z.a, z.b), z) - 9 + 9 * Math.sin(a * 0.7 + k) + (k % 5) * 1.6, ph = X.T * (15 + k % 4) + k; pathAt(s, tp); X.v.setMatrixAt(j, M.compose(W.set(w.x, y, w.z), Q.setFromEuler(E.set(-0.05, tp.h + Math.cos(a) * 0.9 * (k & 1 ? 1 : -1), -0.35 * Math.cos(a))), SC.setScalar(1.6))); X.aF.setXY(j, ph, 0.5 + 0.5 * sstep(-0.6, 0.1, Math.sin(X.T * 0.9 + k))); }
   X.v.instanceMatrix.needsUpdate = true; X.aF.needsUpdate = true;
   { const mio = z.a + 158, dm = mio - st.s, su = (o, d0) => { const s = clamp(z.a + d0 + 0.17 * clamp(dm, -160, 420), z.a + 4, z.b), w = worldAt(s, 15.6); pathAt(s, tp); o.position.set(w.x, cavo(s, z) + 2.1, w.z); o.rotation.set(0, tp.h + PI, 0.10 * Math.sin(T * 1.9 + d0), 'YXZ'); return s; }; const s = su(X.su, 158); su(X.la, 226); X.aA.setXYZW(0, T * 5, 0.7, 0.5 * Math.sin(T * 0.8), 3); X.aA.needsUpdate = true; if (P.su && !P.peco && s - st.s < 26) { P.peco = true; f.pecora(); } } }
+anticipa(93, funeLoad); // asked for as soon as the course is chosen: nothing is left to download while one drives

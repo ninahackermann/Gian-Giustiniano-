@@ -2,7 +2,7 @@
 // A model is a handful of merged meshes, one per material, plus the parts that move (wheels, wings, planets) with their pivot.
 import * as THREE from 'three';
 import { isMobile } from './core.js';
-import PACCHI from './modelli/pacchi.js';
+import PACCHI from './modelli/pacchi.js'; import { segui, testo } from './rete.js';
 
 const lin = new Float32Array(256); for (let i = 0; i < 256; i++) { const c = i / 255; lin[i] = c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
 // unpacks the module into { groups: [{ part, k, geo, mat }], piv, variants }
@@ -92,11 +92,12 @@ export function build(data, { variant = '', mats = {}, shadow = true } = {}) {
 }
 const loading = {}, dove = {}, aperti = {}; for (const k in PACCHI) for (const id of PACCHI[k].split(' ')) dove[id] = k;
 // Most models travel in packs (art/pacchi.py), one per line. A line is read when its model is built, and the pack is forgotten when all of them have been.
-const arriva = (k, prove = 2) => fetch(new URL('./modelli/pacco_' + k + '.json', import.meta.url)).then(r => { if (!r.ok) throw new Error('pacco ' + k + ' ' + r.status); return r.text(); }).catch(e => { if (!prove) throw e; return new Promise(r => setTimeout(r, 700)).then(() => arriva(k, prove - 1)); }); // on a weak line it tries again
+const arriva = (k, prove = 2) => fetch(new URL('./modelli/pacco_' + k + '.json', import.meta.url)).then(r => { if (!r.ok) throw new Error('pacco ' + k + ' ' + r.status); return testo(r, 'modelli/pacco_' + k + '.json'); }).catch(e => { if (!prove) throw e; return new Promise(r => setTimeout(r, 700)).then(() => arriva(k, prove - 1)); }); // on a weak line it tries again
 const pacco = k => aperti[k] ||= arriva(k).then(t => { const L = {}; for (const q of t.split(/\r?\n/)) { const i = q.indexOf('":'); if (i > 0) L[q.slice(1, i)] = q; } return L; }).catch(e => { delete aperti[k]; throw e; });
 const leggi = id => { const k = dove[id]; return k ? pacco(k).then(L => () => { const q = L[id]; delete L[id]; if (!Object.keys(L).length) delete aperti[k]; return JSON.parse(q.slice(id.length + 3, q.endsWith(',') ? -1 : undefined)); }) : import('./modelli/' + id + '.js').then(m => () => m.default); };
 // one model after the other, with a breath in between: forty of them that arrive together must not stop the picture
 const respiro = () => new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); r(); }; c.port2.postMessage(0); });
 let fila = Promise.resolve(); const inFila = f => { const p = fila.then(respiro).then(f); fila = p.catch(() => {}); return p; };
 // loads a model once; answers the decoded data (throws when the file is missing)
-export const loadModel = id => loading[id] ||= leggi(id).then(dati => inFila(() => { const d = decode(dati()); return /^(roma|isola|kart)_|^gio_(?:fritto|padella)|^pasta_(?!nonna|sgabello|stendino|ortolano|fioraia)/.test(id) ? d : compatta(d, id.startsWith('ori_')); })).catch(e => { delete loading[id]; throw e; });
+const PILOTI = /^(?:kart|deltaplano|vagone)_|^(?:mirtilla|biscotto)$/; // whoever drives, and what they drive: every start waits for them (rete.js)
+export const loadModel = id => loading[id] ||= (p => PILOTI.test(id) ? segui(p) : p)(leggi(id).then(dati => inFila(() => { const d = decode(dati()); return /^(roma|isola|kart)_|^gio_(?:fritto|padella)|^pasta_(?!nonna|sgabello|stendino|ortolano|fioraia)/.test(id) ? d : compatta(d, id.startsWith('ori_')); })).catch(e => { delete loading[id]; throw e; }));

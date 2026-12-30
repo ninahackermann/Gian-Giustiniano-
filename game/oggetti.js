@@ -7,6 +7,7 @@ import { pathAt, worldAt, groundAt, ROAD_HW, clamp, lerp, sstep, scene, camera }
 import { calopsitaVolo } from './calopsite.js';
 import ICONE from './modelli/oggetti.js'; import CUBO from './modelli/cubo_vetro.js';
 import mUovo from './modelli/ogg_uovo.js'; import mRosso from './modelli/ogg_rosso.js'; import mSeme from './modelli/ogg_seme.js'; import mAli from './modelli/ogg_ali.js';
+import { anticipa, seguiFoto } from './rete.js';
 
 // peso: how often an object comes out for whoever leads; piu: how much is added (or taken) for whoever is last.
 // In front: things to defend yourself with. Behind: things to catch up with.
@@ -50,7 +51,7 @@ export function rulli(ics) {
 // ---------- the boxes: crystal with brass edges and, inside, a cockatiel in its nest that looks at you, tilts its head and lifts its crest.
 // Blender follows the light through the crystal for a quarter of a turn (then a box looks the same again);
 // here each box is a card that always faces you and leafs through those pictures, a whole row in one draw ----------
-const cuT = new THREE.Texture(); cuT.colorSpace = THREE.SRGBColorSpace; cuT.anisotropy = 4; { const im = new Image(); im.onload = () => { cuT.image = im; cuT.needsUpdate = true; }; im.src = CUBO.img; }
+const cuT = new THREE.Texture(); cuT.colorSpace = THREE.SRGBColorSpace; cuT.anisotropy = 4; { const im = new Image(); im.onload = () => { cuT.image = im; cuT.needsUpdate = true; }; let p; anticipa('sempre', () => { if (!p) { p = seguiFoto(im); im.src = CUBO.img; } return p; }); }
 const cuU = { value: 0 }, cuG = new THREE.PlaneGeometry(CUBO.lato, CUBO.lato), cuM = new THREE.MeshBasicMaterial({ map: cuT, transparent: true, depthWrite: false, toneMapped: false });
 cuM.onBeforeCompile = sh => { sh.uniforms.cuT = cuU; const nx = CUBO.nx.toFixed(1), ny = CUBO.ny.toFixed(1), n = (CUBO.nx * CUBO.ny).toFixed(1);
   sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vCu; varying float vFa;').replace('#include <project_vertex>', `vCu = uv; vFa = float(gl_InstanceID) * 5.7; vec4 mvPosition = modelViewMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);

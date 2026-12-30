@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { GFX, isMobile, camera } from './core.js';
 import { timeU, NOISE } from './strade.js';
 import { maglia } from './fune.js'; import { semeDi } from './lesto.js';
+import { anticipa } from './rete.js';
 
 const guarda = new THREE.Vector3(), LOW = GFX === 'risparmio', PI = Math.PI, ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 export const POSE = {
@@ -62,3 +63,4 @@ export class Branco { constructor(n, padre, { ombra = !isMobile, vicino = 32 } =
   fine() { this.M.forEach((m, j) => { const n = this.k[j]; m.count = n; m.visible = n > 0; if (!n) return; m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true; for (const a of ['aA', 'aB', 'aC', 'aD']) m.geometry.attributes[a].needsUpdate = true; }); }
   via() { for (const m of this.M) { m.removeFromParent(); m.dispose(); } } }
 semeDi('100', () => [scimmiaM()]);
+anticipa(100, scimmieLoad); // asked for as soon as the course is chosen: nothing is left to download while one drives

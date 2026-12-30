@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { worldAt, pathAt, roadY, clamp, lerp, sstep, rng, isMobile, GFX, rumoreU } from './core.js';
 import { NOISE, timeU } from './strade.js'; import { aggiungi } from './salti_pista.js'; import { maglia } from './fune.js'; import { limb, bark, spray, cut, crown } from './alberi.js'; import { strisce, tendeM } from './salici.js';
 import { PI, V, mx, palla, unisci, barra } from './mattoni.js'; import { bisM } from './bisarca.js';
+import { anticipa } from './rete.js';
 
 const LOW = GFX === 'risparmio', S = 11.5, DOVE = 116, LASCIA = 17, RY = 12.3, MOSCHE = [[-112, 4.6], [-80, -4.8], [-48, 1.0]], RAGGIO = 3.3; // its size; from the beginning of the scene to the tree; where the tongue lets go, in front of it; the height of the limb; the flies [metres from the tree, side]; how near one has to pass
 const DS = THREE.DoubleSide;
@@ -98,3 +99,4 @@ export function camaleonteTick(dt, T, st, car, bots, attivo, corre, f) { const x
   else if (x.fase === 3) { const k = clamp(x.t / 0.26, 0, 1); x.tip.lerp(bocca, 1 - Math.exp(-dt * 16)); L.uW.value.set(-0.6 * (1 - k), 0.7 * (1 - k), 0.9); if (k >= 1) { x.fase = 0; x.chi = null; x.gnam = 1.25; f.gnam(clamp(1 - Math.abs(d) / 120, 0, 1)); } }
   const vis = x.fase > 0; x.li.visible = x.ve.visible = vis; if (vis) { L.uA.value.copy(bocca); L.uB.value.copy(x.tip); x.ve.position.copy(x.tip); x.ve.quaternion.setFromUnitVectors(ZZ, _a.copy(x.tip).sub(bocca).normalize()); x.ve.scale.setScalar(1.05); }
 }
+anticipa(100, camaLoad); // asked for as soon as the course is chosen: nothing is left to download while one drives

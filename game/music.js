@@ -193,7 +193,7 @@ export function createMusic(AC, out) {
   function metti(d) { const src = AC.createBufferSource(), g = AC.createGain(); src.buffer = d.buf; src.loop = true; src.loopStart = 0.25; src.loopEnd = 0.25 + d.l; src.playbackRate.value = rate; g.gain.value = d.v; src.connect(g); g.connect(bus); src.start(0, 0.5); nastro = { src, g, t0: AC.currentTime, b0: 0, bpm: d.bpm };
       bus.gain.cancelScheduledValues(AC.currentTime); bus.gain.setValueAtTime(0, AC.currentTime); bus.gain.linearRampToValueAtTime(on ? vol : 0, AC.currentTime + 0.25); }
   const io = {
-    prepara(theme) { if (DISCHI[theme]) apri(theme).catch(() => { }); },
+    prepara(theme) { return DISCHI[theme] ? apri(theme).catch(() => { }) : null; },
     // where the band is, in beats: the dancers follow it
     battito() { if (!nastro || AC.state !== 'running') return null; return nastro.b0 + (AC.currentTime - nastro.t0) * rate * nastro.bpm / 60; },
     // the notes of the chord that is being played now (0 = C ... 11 = B): whoever plays along is always in tune

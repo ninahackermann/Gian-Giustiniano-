@@ -7,6 +7,7 @@ import { NOISE, timeU } from './strade.js'; import { aggiungi } from './salti_pi
 import { PI, V, mx, palla, unisci, barra } from './mattoni.js'; import { bisM } from './bisarca.js';
 import { SCENE } from './core.js';
 import { segnaposto } from './lesto.js';
+import { anticipa } from './rete.js';
 
 const LOW = GFX === 'risparmio', K = 9, HB = 6.6, ZB = -0.6, AN = 5.2, PRIMA = 126; // its size; height of the middle of the body; where that is from the legs; height of the hips; from the beginning of the scene to the legs
 const RF = 32, SC = 19, BR = [0.055, -0.50]; // length of the longest feather; where the train, lying, touches the road; where it is planted on the body
@@ -102,3 +103,4 @@ export function pavoneTick(dt, T, st, bots, attivo, corre, sole, f) { const x = 
   { const g = 1 - Math.exp(-dt * (k ? 15 : 5)), sp = giu * (1 - x.inch), m = 1 - giu, o = Math.sin(T * 1.25), c = x.c; for (let i = 0; i < 15; i++) { const v = POSE.mostra[i] * m * (1 - x.inch) + POSE.spalla[i] * sp + POSE.inchino[i] * x.inch; c[i] = lerp(c[i], v, g); } const q = c.slice(0, 12); q[3] += 0.03 * o; q[6] += 0.05 * o; q[9] += 0.075 * Math.sin(T * 1.25 - 0.5) * m; q[10] += 0.012 * Math.sin(T * 2.5); piega(x.co.geometry, q);
     bez(q, 1, _p); x.T.position.copy(_p); { const yw = m * (1 - x.inch) * 1.05 * Math.sin(T * 1.05) * Math.min(1, 1.6 * Math.abs(Math.sin(T * 1.05))); _a.set(c[12] + Math.sin(yw), c[13] + 0.06 * Math.sin(T * 1.7), c[14] * Math.cos(yw)).normalize(); } _x.set(0, 1, 0).cross(_a).normalize(); _y.crossVectors(_a, _x); x.T.quaternion.setFromRotationMatrix(_m.makeBasis(_x, _y, _a)); }
 }
+anticipa(100, pavoLoad); // asked for as soon as the course is chosen: nothing is left to download while one drives

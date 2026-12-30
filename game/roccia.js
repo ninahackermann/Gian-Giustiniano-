@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { isMobile, renderer } from './core.js';
 import { semeDi, primaDi } from './lesto.js';
+import { anticipa } from './rete.js';
 
 const uR = { value: new THREE.DataTexture(new Uint8Array([128, 128, 152, 255]), 1, 1) }; uR.value.needsUpdate = true; let chiesta = null;
 export const pietraLoad = () => chiesta ||= import('./roccia_vera.js').then(m => new Promise((ok, no) => { const i = new Image(); i.onerror = no; i.onload = async () => { try {
@@ -20,4 +21,4 @@ export const pietra = (metri = 26, spigoli = 0) => mem[metri + '_' + spigoli] ||
        pS=(w.x*(az*(a.x+.7*d.x)+ay*(a.y+.7*d.y))+w.z*(ax*(b.x+.7*e.x)+ay*(b.y+.7*e.y))+w.y*(ax*c.x+az*c.y))*(1.-.6*er); }`)
      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (spigoli ? ` { vec3 fd=normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition))); normal=normalize(mix(normal,dot(fd,normal)<0.?-fd:fd,uSp)); }\n` : '') + ' normal=normalize(normal+pS);'); };
   m.customProgramCacheKey = () => 'pietra' + (spigoli ? 1 : 0); Object.defineProperty(m, 'tRo', { enumerable: true, get: () => uR.value }); return m; })();
-for (const k of [92, 93, 94, 95, 98, 99, 100]) { semeDi(k, () => [pietra(26), pietra(5, 0.2)]); primaDi(k, function* () { pietraLoad().catch(() => {}); }); }
+for (const k of [92, 93, 94, 95, 98, 99, 100]) { semeDi(k, () => [pietra(26), pietra(5, 0.2)]); primaDi(k, function* () { pietraLoad().catch(() => {}); }); anticipa(k, pietraLoad); }

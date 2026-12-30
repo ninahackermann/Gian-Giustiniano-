@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { pietra, pietraLoad } from './roccia.js'; import { worldAt, roadY, pathAt, heightAt, vnoise, rng, lerp, sstep, isMobile, GFX, DS, rumoreU, scene } from './core.js'; import { NOISE, timeU } from './strade.js';
 import { ALTRI } from './rimbalzi.js';
+import { anticipa } from './rete.js';
 
 export const tele = { value: null }; let chiesta = null;
 export const nubiLoad = () => chiesta ||= import('./modelli/nuvole.js').then(m => new Promise((ok, no) => { const i = new Image(); i.onerror = no; i.onload = () => { const t = new THREE.Texture(i); t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 2; t.premultiplyAlpha = false; t.needsUpdate = true; tele.value = t; M.visible = true; ok(); }; i.src = m.default; })).catch(e => { chiesta = null; throw e; });
@@ -73,3 +74,4 @@ ALTRI.nuvole = function* (grp, z, S0, vivi) {
   yield; if (L.length) { const m = new THREE.Mesh(tela(L), M); m.frustumCulled = false; m.renderOrder = 60 - S0 / 160; grp.add(m); }
   const sa = z.b - 40; if (dentro(sa)) { const t = {}, g = arcobaleno(46, 6), w = worldAt(sa, 0); pathAt(sa, t); g.position.set(w.x, roadY(sa) - 12, w.z); g.rotation.y = t.h; grp.add(g); }
 };
+anticipa(94, nubiLoad); // asked for as soon as the course is chosen: nothing is left to download while one drives

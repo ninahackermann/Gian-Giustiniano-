@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { isMobile } from './core.js'; import { unisci } from './modelli.js'; import { fondi } from './leggero.js';
 import { C } from './core.js';
+import { segui } from './rete.js';
 
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V3(0, 1, 0);
 // which model each choice of the garage uses
@@ -58,7 +59,7 @@ export function tintHair(geo, tones) {
 const cache = {};
 // a hiccup of the network: try again a few times before giving up (the simple figures of actors.js take the place)
 const scarica = (id, n = 0) => (n > 1 ? import('./personaggi/' + id + '.js?' + n) : import('./personaggi/' + id + '.js')).catch(e => { if (n > 2) throw e; return new Promise(r => setTimeout(r, 500 * (n + 1))).then(() => scarica(id, n + 1)); });
-const load = id => cache[id] ||= scarica(id).then(m => decode(m.default)).catch(e => { delete cache[id]; throw e; });
+const load = id => cache[id] ||= segui(scarica(id).then(m => decode(m.default)).catch(e => { delete cache[id]; throw e; }));
 const lin = new Float32Array(256); for (let i = 0; i < 256; i++) { const c = i / 255; lin[i] = c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
 function decode(d) {
   const raw = atob(d.bin), u8 = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) u8[i] = raw.charCodeAt(i);

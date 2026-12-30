@@ -373,6 +373,7 @@ const valleSuolo = (s, u, n) => { const a = Math.abs(u), j = sstep(-0.05, 0.42, 
 export function buildChunk(ci, extras) { const it = buildChunkSteps(ci, extras); let r; while (!(r = it.next()).done); return r.value; }
 import { TRATTI as PASTA } from './pasta.js'; // in Rome the jumps are made of pasta
 import { alMercato } from './mercato.js';
+import { anticipa } from './rete.js';
 export function* buildChunkSteps(ci, extras) {
   if (THEME === 'roma') { const n = ROMA_L / (CH * DS); ci = ((ci % n) + n) % n; } // the Rome circuit repeats: chunk 21 is chunk 0 again
   const r = rng(ci * 7919 + 13), grp = new THREE.Group();
@@ -922,6 +923,7 @@ const cobbleTex = canvasTex(1024, 1024, (g, w, h) => { // sampietrini: small dar
 const cobbleN = normalFrom(cobbleTex, 5);
 // the real paving, modelled in Blender stone by stone (blend/script/sampietrini.py), takes its place as soon as it has arrived
 let selciato = null, selC = null, senza = false; const attesaT = canvasTex(4, 4, (g, w, h) => { g.fillStyle = '#7f7d79'; g.fillRect(0, 0, w, h); }, true), attesaN = canvasTex(4, 4, (g, w, h) => { g.fillStyle = '#8080ff'; g.fillRect(0, 0, w, h); }, true, false); /* a plain grey road while the stones are on their way */ const chiediSelciato = () => selciato ||= import('./modelli/sampietrini.js').then(async m => { const mk = async (src, srgb) => { let im = new Image(); im.src = src; await im.decode(); if (srgb) { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.drawImage(im, 0, 0); g.globalAlpha = 0.5; g.fillStyle = '#827d79'; g.fillRect(0, 0, c.width, c.height); im = c; } /* a quiet road: the stones stay, their contrast is halved */ const t = new THREE.Texture(im); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1, 0.5); t.anisotropy = ANISO; t.needsUpdate = true; return t; }; selC = [await mk(m.default.c, true), await mk(m.default.n)]; if (THEME === 'roma') pavimenta(true); }).catch(e => { selciato = null; senza = true; console.error('Selciato', e); if (THEME === 'roma') pavimenta(true); });
+anticipa(90, chiediSelciato);
 function pavimenta(roma) { roadMat.map = roma ? selC ? selC[0] : senza ? cobbleTex : attesaT : roadTex; roadMat.normalMap = roma ? selC ? selC[1] : senza ? cobbleN : attesaN : roadN; roadMat.normalScale.setScalar(roma ? selC ? 0.26 : 0.16 : 0.45); roadMat.needsUpdate = true; }
 export let floorY = -5; horizon.visible = false; farHills.add(horizon); scene.add(ahead);
 // the mountain between the legs of the course (snow, desert): one mesh under the detailed ground of the chunks, always there

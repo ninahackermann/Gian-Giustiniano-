@@ -6,6 +6,7 @@ import { worldAt, pathAt, roadY, heightAt, clamp, lerp, sstep, rng, GFX, rumoreU
 import { NOISE, timeU } from './strade.js'; import { aggiungi } from './salti_pista.js'; import { maglia } from './fune.js';
 import { PI, V, mx, palla, filo, unisci, barra } from './mattoni.js';
 import { SCENE } from './core.js';
+import { anticipa } from './rete.js';
 
 const LOW = GFX === 'risparmio', S = 11.5, R = 2.2, RHO = 0.5, DAVANTI = 15, PRESA = 62; // the crab's size, a coconut's; metres a coconut rolls for each metre of the kart; where they leave, in front of the crab; how long the claw takes, in metres of the kart
 // [where the kart meets it, from the crab; how far from the middle (left is +)]
@@ -78,3 +79,4 @@ export function granchioTick(dt, T, st, bots, uova, attivo, corre, forte, f) { i
 
 // the rivals steer round them: the free place nearest to where they were going
 export function granchioVerso(s, u) { if (!C.g || !A.length || s < C.s0 - 230 || s > C.s0 - 8) return null; const L = A.filter(n => !n.rotta && n.s < n.b && n.s > s - 3 && n.s < s + 46); if (!L.length) return null; const v = Math.min(...L.map(n => n.s)), F = L.filter(n => n.s < v + 9), ok = x => F.every(n => Math.abs(x - n.x) > R + 1.5); if (ok(u)) return null; let b = null; for (let x = -9; x <= 9; x += 0.75) if (ok(x) && (b === null || Math.abs(x - u) < Math.abs(b - u))) b = x; return b; }
+anticipa(94, granchioLoad); // asked for as soon as the course is chosen: nothing is left to download while one drives

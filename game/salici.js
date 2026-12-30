@@ -1,14 +1,16 @@
 // Giant weeping willows that close over the road of the coast, with lianas, and monkeys that throw themselves from one liana to the next.
 import * as THREE from 'three';
-import { scene, worldAt, pathAt, roadY, clamp, lerp, sstep, rng, isMobile, GFX, ORTO } from './core.js';
-import { tex, timeU, M4, V3, NOISE } from './strade.js';
+import { camera, scene, worldAt, pathAt, roadY, clamp, lerp, sstep, rng, isMobile, GFX, ORTO, balzoDi } from './core.js';
+import { tex, timeU, M4, V3 } from './strade.js';
 import { limb, flat, bark, spray, cut, crown } from './alberi.js';
-import { G } from './pappagalli.js';
+import { scimmieLoad, scimmiePronte, Branco, POSE, mescola, sciolto } from './scimmie.js';
+import { RIGHE, perno } from './liane.js';
 
-const LOW = GFX === 'risparmio', K = h => new THREE.Color(h), mixC = (a, b, t) => K(a).lerp(K(b), clamp(t, 0, 1));
+const LOW = GFX === 'risparmio', K = h => new THREE.Color(h);
 // where they stand: in the stretches with the bare perches, away from glides, jumps and water
 export const SALICI = [2, 4, 8, 13, 19, 23].filter(ci => ORTO[ci] === 'voliera').map(ci => ci * 160 + 75);
-export const salK = (s, m) => SALICI.some(q => Math.abs(q - s) < m);
+const bosco = s => balzoDi(s, 1)?.tipo === 'liane'; // the grove one flies through, from liana to liana (liane.js): bigger trees, one row after the other
+export const salK = (s, m) => SALICI.some(q => Math.abs(q - s) < m) || RIGHE.some(q => Math.abs(q - s) < m && bosco(q));
 const alto = s0 => Math.max(roadY(s0 - 24), roadY(s0), roadY(s0 + 24)); // the level everything hangs from
 
 // ---------- what hangs: four painted columns (two of willow leaves, one with flowers, one liana) ----------
@@ -22,7 +24,7 @@ const tendeT = tex(512, 1024, (g, w, h) => { const r = rng(21); g.clearRect(0, 0
 export const tendeM = new THREE.MeshStandardMaterial({ map: tendeT, alphaTest: 0.24, side: THREE.DoubleSide, roughness: 0.8 });
 tendeM.onBeforeCompile = sh => { sh.uniforms.uT = timeU; sh.vertexShader = 'attribute vec2 aG; uniform float uT;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
   { float g=aG.x*aG.x, f=aG.y; transformed.x+=g*(.95*sin(uT*.75+f+position.z*.09)+.22*sin(uT*2.1+f*3.+aG.x*4.)); transformed.z+=g*(.8*sin(uT*.62+f*1.7+position.x*.08)+.2*cos(uT*1.9+f*2.+aG.x*5.)); }`);
-  sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n normal=normalize(vNormal);').replace('#include <opaque_fragment>', 'outgoingLight+=diffuseColor.rgb*vec3(.15,.14,.06);\n#include <opaque_fragment>'); }; tendeM.customProgramCacheKey = () => 'tende'; // the light comes through the leaves
+  sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n normal=normalize(vNormal);').replace(...sciolto(3, 4)).replace('#include <opaque_fragment>', 'outgoingLight+=diffuseColor.rgb*vec3(.15,.14,.06);\n#include <opaque_fragment>'); }; tendeM.customProgramCacheKey = () => 'tende'; // the light comes through the leaves
 // a strip that falls from (x, y, z), L long and w wide, turned by a; col = which painted column; from = where the wind begins to move it
 export const strisce = () => { const p = [], n = [], u = [], q = [], ix = []; return { cala(x, y, z, L, w, a, col, ph, out, from = 0, N = isMobile ? 4 : 6) { const o = p.length / 3, l = Math.hypot(x, z) || 1, ox = x / l, oz = z / l, ca = Math.cos(a), sa = Math.sin(a); for (let i = 0; i <= N; i++) { const t = i / N, b = out * (1 - Math.exp(-5 * t)); for (const e of [-0.5, 0.5]) { p.push(x + ox * b + ca * w * e, y + 0.5 * out * Math.sin(Math.min(1, t * 5) * Math.PI) - L * t, z + oz * b + sa * w * e); n.push(ox * 0.8, 0.55, oz * 0.8); u.push((col + 0.5 + e * 0.98) / 4, 1 - t); q.push(clamp((t - from) / (1 - from), 0, 1), ph); } } for (let i = 0; i < N; i++) { const k = o + i * 2; ix.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); } },
   fine() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setAttribute('aG', new THREE.Float32BufferAttribute(q, 2)); g.setIndex(ix); return g; } }; };
@@ -38,39 +40,30 @@ const salice = (() => { const r = rng(77), W = [], cl = [], T = strisce(), v = V
   cl.push([0, 20, 0, 6, 3, 26]);
   const n = LOW ? 200 : isMobile ? 280 : 460; for (let i = 0; i < n; i++) { const cu = asse[(r() * asse.length) | 0], t = lerp(0.3, 1, Math.sqrt(r())); cu.getPoint(t, v); const x = v.x + (r() - 0.5) * 5, z = v.z + (r() - 0.5) * 5, y = v.y + 0.6 + r() * 0.8, strada = sstep(6.5, 10, x), giu = lerp(lerp(1.2, 6.5, sstep(1, 8, x)), 12.6, strada) + r() * lerp(5, 3, strada), L = y - giu; if (L < 2) continue; const c = r(); T.cala(x, y, z, L, 1.5 + r() * 1.1, r() * 3.14, c < 0.44 ? 0 : c < 0.84 ? 1 : c < 0.95 ? 2 : 3, r() * 6.283, 0.7 + r() * 0.7); }
   return { legno: flat(W.map(g => [g, M4(0, 0, 0)])), tende: T.fine(), chioma: crown(31, cl, 3.4) }; })();
-const chiomaM = cut(spray(23, 84, 44, 34, 34, 4.4, 420), {}, 0.7), legnoM = bark(0x9a8060);
-export function saliciChunk(S, S0) { for (const s0 of SALICI) if (s0 >= S0 && s0 < S0 + 160) { const y = alto(s0), h = (pathAt(s0, tp), tp.h); for (const [u, giro, ds, k] of [[-25.5, 0, 0, 1], [22.5, Math.PI, 8, 0.92]]) { const p = worldAt(s0 + ds, u), m = M4(p.x, y, p.z, 0, h + giro, 0, k, 1, k); S.add('sal_l', salice.legno, m, legnoM); S.add('sal_t', salice.tende, m, tendeM); S.add('sal_c', salice.chioma, m, chiomaM, false); } } }
+const chiomaM = cut(spray(23, 84, 44, 34, 34, 4.4, 420), {}, 0.7), legnoM = bark(0x9a8060); { const f = chiomaM.onBeforeCompile; chiomaM.onBeforeCompile = sh => { f(sh); sh.fragmentShader = sh.fragmentShader.replace(...sciolto(3, 4)); }; chiomaM.customProgramCacheKey = () => 'chioma di salice'; }
+// one great tree for every row of lianas, now on one side and now on the other: its longest branch lies over the road, right where they are tied; a smaller one faces it
+const RK = 1.42; function boscoChunk(S, S0) { RIGHE.forEach((s0, i) => { if (s0 < S0 || s0 >= S0 + 160 || !bosco(s0)) return; const y = perno(s0) + 0.35 - 19.95 * RK, h = (pathAt(s0, tp), tp.h), e = i % 2 ? 1 : -1; for (const [u, k, ds, Y] of [[e * 27.5, RK, -e * 0 , y], [-e * 27, 1.12, 24, roadY(s0 + 24) + 2.5]]) { const g = u < 0 ? 0 : Math.PI, z = k === RK ? -2.0 * RK * 0.75 : 0, p = worldAt(s0 + ds + (u < 0 ? z : -z), u), m = M4(p.x, Y, p.z, 0, h + g, 0, k, k, k); S.add('sal_l', salice.legno, m, legnoM); S.add('sal_t', salice.tende, m, tendeM); S.add('sal_c', salice.chioma, m, chiomaM, false); } }); }
+export function saliciChunk(S, S0) { boscoChunk(S, S0); for (const s0 of SALICI) if (s0 >= S0 && s0 < S0 + 160 && !bosco(s0)) { const y = alto(s0), h = (pathAt(s0, tp), tp.h); for (const [u, giro, ds, k] of [[-25.5, 0, 0, 1], [22.5, Math.PI, 8, 0.92]]) { const p = worldAt(s0 + ds, u), m = M4(p.x, y, p.z, 0, h + giro, 0, k, 1, k); S.add('sal_l', salice.legno, m, legnoM); S.add('sal_t', salice.tende, m, tendeM); S.add('sal_c', salice.chioma, m, chiomaM, false); } } }
 const tp = {};
 
 // ---------- the lianas and the monkeys: every liana swings, and each monkey reaches the next one just when it comes towards it ----------
-const LL = 9, KM = 1.55, MANI = 2.72, CEN = 1.35, AMP = 0.62, LAS = 0.5, SW = 1.3, FL = 0.58, OM = 2 * Math.asin(LAS / AMP) / SW, PER = 2 * Math.PI / OM, HOP = SW + FL, NL = 5, NM = Math.ceil(((NL - 1) * HOP + SW + 2 * FL) / PER);
+const LL = 9, KM = 2.2, MANI = 1.45, CEN = 0.66, AMP = 0.62, LAS = 0.5, SW = 1.3, FL = 0.58, OM = 2 * Math.asin(LAS / AMP) / SW, PER = 2 * Math.PI / OM, HOP = SW + FL, NL = 5, NM = Math.ceil(((NL - 1) * HOP + SW + 2 * FL) / PER);
 const lianaG = (() => { const T = strisce(); for (const a of [0, Math.PI / 2]) T.cala(0, 0, 0, LL + 3.4, 1.25, a, 3, 1 + a, 0, LL / (LL + 3.4), 8); const g = T.fine(), n = g.attributes.normal; for (let i = 0; i < n.count; i++) n.setXYZ(i, 0.5, 0.3, 0.8); return g; })();
-const corpoS = B => { const g = new G(), pelo = 0x7a4e2a, chiaro = 0xecca9e, arto = (P, R, c = pelo) => g.tube(P, R.map(r => [r, r]), () => K(c), 0, 0, 8), sp = (a, b) => a.map((q, i) => q.map((x, j) => B ? b[i][j] : x)), mir = L => L.map(([x, y, z]) => [-x, y, z]);
-  g.tube([[0, 0.55, -0.05], [0, 0.85, 0], [0, 1.25, 0.03], [0, 1.55, 0.03]], [[0.08, 0.08], [0.25, 0.24], [0.24, 0.21], [0.11, 0.1]], (a, b) => mixC(pelo, chiaro, sstep(-0.3, -0.75, Math.sin(a * 6.283))), 0, 0, 12);
-  g.tube([[0, 1.5, 0], [0, 1.68, 0.02], [0, 1.9, 0.02], [0, 2.02, 0]], [[0.08, 0.08], [0.23, 0.21], [0.22, 0.2], [0.04, 0.04]], (a, b) => mixC(b > 0.72 ? 0x3c2718 : pelo, chiaro, sstep(-0.35, -0.7, Math.sin(a * 6.283)) * sstep(0.85, 0.7, b)), 0, 0, 12);
-  g.ball(0, 1.66, 0.2, 0.1, 0xe6c398); for (const e of [-1, 1]) { g.ball(e * 0.25, 1.78, 0, 0.09, 0xdcae88); g.ball(e * 0.085, 1.8, 0.2, 0.054, 0xfff8ee); g.ball(e * 0.085, 1.8, 0.238, 0.034, 0x1c110a); g.ball(e * 0.03, 1.695, 0.293, 0.012, 0x3a2418); } g.tube([[-0.08, 1.63, 0.27], [0, 1.595, 0.3], [0.08, 1.63, 0.27]], [[0.008, 0.008], [0.014, 0.014], [0.008, 0.008]], () => K(0x6a2f28), 0, 0, 5);
-  const br = sp([[0.2, 1.45, 0], [0.38, 1.95, 0.06], [0.2, 2.4, 0.05], [0.04, 2.72, 0]], [[0.2, 1.45, 0.02], [0.5, 1.72, 0.26], [0.72, 2.1, 0.5], [0.84, 2.36, 0.66]]), ga = sp([[0.13, 0.7, 0], [0.32, 0.5, 0.3], [0.2, 0.14, 0.18], [0.18, -0.06, 0.3]], [[0.13, 0.7, 0], [0.42, 0.38, -0.12], [0.6, 0.02, -0.32], [0.7, -0.2, -0.26]]); // holding on; in flight, with arms and legs wide open
-  for (const q of [br, mir(br)]) arto(q, [0.09, 0.075, 0.06, 0.08]); for (const q of [ga, mir(ga)]) arto(q, [0.11, 0.09, 0.055, 0.075]);
-  arto(sp([[0, 0.7, -0.15], [0, 0.4, -0.5], [0, -0.1, -0.55], [0, -0.35, -0.25], [0, -0.15, -0.05], [0, 0, -0.2]], [[0, 0.7, -0.15], [0, 0.75, -0.6], [0, 1.0, -0.95], [0, 1.35, -1.05], [0, 1.55, -0.85], [0, 1.4, -0.7]]), [0.06, 0.05, 0.045, 0.04, 0.035, 0.02], 0x5c3c22); return g; };
-const scimG = (() => { const a = corpoS(0).build(), b = corpoS(1); a.setAttribute('aB', new THREE.Float32BufferAttribute(b.p, 3)); return a; })();
-const scimM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, side: THREE.DoubleSide }); scimM.onBeforeCompile = sh => { sh.vertexShader = 'attribute vec3 aB; attribute float aPo; varying vec3 vPo;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vPo=position; transformed=mix(position,aB,aPo);');
-  sh.fragmentShader = 'varying vec3 vPo;\n' + NOISE + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n { float n=vn(vPo.xy*16.+vPo.z*11.)*.6+vn(vPo.zy*37.+3.)*.4; diffuseColor.rgb*=.74+.5*n; }').replace('#include <opaque_fragment>', 'outgoingLight+=diffuseColor.rgb*.10;\n#include <opaque_fragment>'); }; scimM.customProgramCacheKey = () => 'scimmiaV';
-
 // the rows of a place: across the road over the karts, and along it on both sides (one comes towards you, one goes with you)
 const file = s0 => { const y = alto(s0) + 18.9, P = (s, u) => { const p = worldAt(s, u); return V3(p.x, y, p.z); }, R = [0, 1, 2, 3, 4]; return [R.map(i => P(s0 - 2 + i * 3, 25 - i * 12.5)), R.map(i => P(s0 + 31 - i * 12.5, -9.5)), R.map(i => P(s0 - 16 + i * 12.5, 10.5))]; };
-let L = null, M = null, posti = [], ora = 0; const MAXS = 2, a = V3(), b = V3(), c = V3(), up = V3(), fr = V3(), rt = V3(), mm = new THREE.Matrix4(), qq = new THREE.Quaternion(), sc = V3(1, 1, 1), COL = [0xffffff, 0xffd9a8, 0xd8c0b0, 0xffb878, 0xf0e2d0];
-function prepara() { L = new THREE.InstancedMesh(lianaG, tendeM, MAXS * 3 * NL); M = new THREE.InstancedMesh(scimG.clone(), scimM, MAXS * 3 * NM); M.geometry.setAttribute('aPo', new THREE.InstancedBufferAttribute(new Float32Array(MAXS * 3 * NM), 1)); for (const q of [L, M]) { q.instanceMatrix.setUsage(THREE.DynamicDrawUsage); q.frustumCulled = false; q.castShadow = !isMobile; q.visible = false; scene.add(q); } for (let i = 0; i < M.count; i++) M.setColorAt(i, K(COL[i % 5])); }
+let L = null, M = null, posti = [], ora = 0; const MAXS = 2, a = V3(), b = V3(), c = V3(), up = V3(), fr = V3(), rt = V3(), mm = new THREE.Matrix4(), qq = new THREE.Quaternion(), sc = V3(1, 1, 1), COL = [0xffffff, 0xffe9cf, 0xe6d2c4, 0xffdcb0, 0xf4efe6].map(h => K(h)), pq = new Float32Array(16);
+function prepara() { L = new THREE.InstancedMesh(lianaG, tendeM, MAXS * 3 * NL); L.instanceMatrix.setUsage(THREE.DynamicDrawUsage); L.frustumCulled = false; L.castShadow = !isMobile; L.visible = false; scene.add(L); const g = new THREE.Group(); g.userData.keep = true; M = new Branco(MAXS * 3 * NM, g); M.g = g; scene.add(g); }
 const base = (D, th) => { up.set(-D.x * Math.sin(th), Math.cos(th), -D.z * Math.sin(th)); fr.set(D.x * Math.cos(th), Math.sin(th), D.z * Math.cos(th)); rt.crossVectors(up, fr); }; // hanging from above, leaning by th towards D
 const ang = (i, t) => AMP * Math.sin(OM * (t - i * HOP) - OM * SW / 2);
 const centro = (f, i, th, out) => { base(f.D, th); return out.copy(f.A[i]).addScaledVector(up, -LL - (MANI - CEN) * KM); };
 export function saliciTick(dt, sNow, attivo) {
-  if (!attivo) { if (L) L.visible = M.visible = false; posti = []; return; } if (!L) prepara(); ora += dt;
-  const vic = SALICI.filter(s => s > sNow - 45 && s < sNow + 270).slice(0, MAXS); if (vic.join() !== posti.map(q => q.s).join()) posti = vic.map(s => ({ s, F: file(s).map((A, k) => ({ A, k, D: A[NL - 1].clone().sub(A[0]).setY(0).normalize() })) }));
-  let nl = 0, nm = 0; const po = M.geometry.attributes.aPo; for (const q of posti) for (const f of q.F) { const t0 = ora + f.k * 1.7;
+  if (!attivo) { if (L) L.visible = M.g.visible = false; posti = []; return; } if (!scimmiePronte()) { scimmieLoad(); return; } if (!L) prepara(); ora += dt;
+  const vic = SALICI.filter(s => s > sNow - 45 && s < sNow + 270 && !bosco(s)).slice(0, MAXS); if (vic.join() !== posti.map(q => q.s).join()) posti = vic.map(s => ({ s, F: file(s).map((A, k) => ({ A, k, D: A[NL - 1].clone().sub(A[0]).setY(0).normalize() })) }));
+  let nl = 0, nm = 0; M.begin(); for (const q of posti) for (const f of q.F) { const t0 = ora + f.k * 1.7;
     for (let i = 0; i < NL; i++) { base(f.D, ang(i, t0)); mm.makeBasis(rt, up, fr).setPosition(f.A[i]); L.setMatrixAt(nl++, mm); }
     for (let j = 0; j < NM; j++) { const giro = NM * PER, t = (((t0 - j * PER) % giro) + giro) % giro - FL; let th, pose = 0; if (t > (NL - 1) * HOP + SW + FL) continue; const i = t < 0 ? -1 : Math.min(NL - 1, Math.floor(t / HOP)), r = t - i * HOP;
       if (i >= 0 && r < SW) { th = ang(i, t); centro(f, i, th, c); const lag = -0.32 * Math.cos(OM * r - OM * SW / 2); a.copy(f.A[i]).addScaledVector(up, -LL); th += lag; base(f.D, th); c.copy(a).addScaledVector(up, -(MANI - CEN) * KM); } // on the liana: the body trails behind the hands
       else { const e = i < 0 ? (t + FL) / FL : (r - SW) / FL, sal = (j + i + f.k) % 2 ? 1 : 0; if (i < 0) a.copy(f.A[0]).addScaledVector(f.D, -10).setY(f.A[0].y - 4); else centro(f, i, LAS, a); if (i === NL - 1) b.copy(f.A[i]).addScaledVector(f.D, 10).setY(f.A[i].y - 4); else centro(f, i + 1, -LAS, b); c.lerpVectors(a, b, e); c.y += 5.2 * e * (1 - e); pose = sstep(0, 0.3, e) * sstep(1, 0.7, e); th = lerp(LAS, -LAS, sstep(0, 1, e)) + sal * 6.283 * sstep(0.02, 0.98, e); base(f.D, th); } // the leap, every other time with a somersault
-      a.copy(c).addScaledVector(up, -CEN * KM); mm.makeBasis(rt, up, fr); qq.setFromRotationMatrix(mm); mm.compose(a, qq, sc.setScalar(KM)); po.setX(nm, pose); M.setMatrixAt(nm++, mm); } }
-  L.count = nl; M.count = nm; L.visible = M.visible = nm > 0; L.instanceMatrix.needsUpdate = M.instanceMatrix.needsUpdate = po.needsUpdate = true;
+      a.copy(c).addScaledVector(up, -CEN * KM); mm.makeBasis(rt, up, fr); qq.setFromRotationMatrix(mm); mm.compose(a, qq, sc.setScalar(KM)); mescola(pq, POSE.appesa, POSE.volo, pose); pq[8] += (1 - pose) * 0.35 * Math.sin(t * 2.9 + j); pq[9] += (1 - pose) * 0.3 * Math.sin(t * 2.9 + j + 0.8); pq[12] = 0.4 * Math.sin(t * 0.8 + i + j); M.metti(mm, pq, COL[nm++ % 5], a.distanceTo(camera.position)); } }
+  L.count = nl; L.visible = M.g.visible = nm > 0; L.instanceMatrix.needsUpdate = true; M.fine();
 }

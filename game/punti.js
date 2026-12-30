@@ -17,6 +17,7 @@ Object.assign(NOMI, { biglia: 'Biglia!', biglie: 'Tutte le biglie!', paletta: 'D
 Object.assign(NOMI, { parete: 'Su per il vetro!', mezzotubo: 'Re del mezzo tubo!', doccia: 'Che doccia!', tonfo: 'Che tonfo!', dito: 'Salto sul ditone!', zampe: 'Fra le zampe!' }); // Città: the aquarium, the giant cockatiel
 Object.assign(NOMI, { piega: 'Piega di carta!', sigillo: 'Sigillo d’oro!', claudy: 'Tutto CLAUDY!', cadente: 'Stella cadente!' }); // Claudy
 Object.assign(NOMI, { lingua: 'Acchiappato!', fionda: 'Fionda del camaleonte!', piume: 'Tappeto di piume', pavone: 'Inchino del pavone!' }); // Costa: the chameleon, the peacock
+Object.assign(NOMI, { liana: 'Presa al volo!', capriola: 'Capriola perfetta!', trapezio: 'Trapezista!', cinque: 'Batti cinque!', banda: 'Tutta la banda!' }); // Costa: the monkeys
 Object.assign(NOMI, { gobba: 'Sulla gobba!', mostrino: 'Mostriciattolo!', pupazzo: 'Via la testa!', starnuto: 'Etciù!', mano: 'Lancio gigante!' }); // Deserto
 Object.assign(NOMI, { tempo: 'A tempo!', cinema: 'Cinema all’aperto' }); // Jazz
 Object.assign(NOMI, { basalto: 'Onda di basalto!', organo: 'Organo di basalto' }); // Vulcano

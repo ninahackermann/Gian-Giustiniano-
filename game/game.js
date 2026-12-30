@@ -29,6 +29,7 @@ import { riflessiTick, setTourS, depthTick, chunks, CH, buildChunk, buildChunkSt
 import { createMusic } from './music.js'; import { createStrumenti, gradino } from './strumenti.js';
 import { trampolino, inVolo, LUNGHI } from './salto.js';
 import { salti } from './salti_pista.js';
+import { tamburiVista } from './tamburi.js';
 import './salti_costa.js';
 import { ondeTick } from './onde.js';
 import { geyserTick } from './geyser.js';
@@ -379,6 +380,7 @@ const LANCI = {
   mano: () => { st.boost = Math.max(st.boost, 0.8); boostKick = 0.8; cheerT = 2; segna('mano', 200); polvere(carW.x, carW.y, carW.z, 10, 4, 3); },
   tartaruga: () => { beep(210, 130, 0.13, 0.13, 'sine'); beep(620, 380, 0.05, 0.05, 'triangle'); beep(95, 60, 0.20, 0.12, 'sine'); setTimeout(() => beep(330, 520, 0.22, 0.05, 'triangle'), 90); buzz(18); segna('tartaruga', 100); },
   pavone: () => { st.hopV = 12.5; st.v = Math.max(st.v, 46); st.boost = Math.max(st.boost, 0.8); boostKick = 1; cheerT = 2.2; [392, 523, 659, 784, 1047, 1319].forEach((f, i) => setTimeout(() => beep(f, f * 1.5, 0.22, 0.045, 'triangle'), i * 45)); soffio(0.26, 0.9, 500, 3000); buzz([25, 30, 45]); segna('pavone', 150); },
+  batteria: () => {},
   foglia: () => { [0, 70, 150].forEach((d, i) => setTimeout(() => beep(170 + i * 40, 420 - i * 60, 0.12, 0.09 - i * 0.02, 'triangle'), d)); soffio(0.08, 0.4, 2400, 500); buzz(15); segna('foglia', 100); } };
 function launch(it) {
   if (st.drift && it && it.glide) sospendi(); // a turbo jump keeps the drift going (same side, same charge); under the hang glider it waits, and goes on at the landing
@@ -388,7 +390,7 @@ function launch(it) {
   if (it.glide) { st.glide = true; st.glideUp = false; st.hopV = 13; tp.y0 = tp.y; st.v = Math.max(st.v, 36); beep(300, 700, 0.6, 0.06, 'triangle'); setTimeout(() => beep(700, 1100, 0.4, 0.05, 'sine'), 300); cheerT = 2; flash(it.tipo === 'trampolino' ? 'Dal trampolino!' : 'Planata!', '#5fe1ff'); return; }
   st.hopV = (7 + Math.max(st.v, 20) * 0.12) * (it.salto || 1);
   if (it.clear) { st.hopV = Math.max(st.hopV, 10 * (it.clear - st.s) / Math.max(st.v, 20)); st.v = Math.max(st.v, 34); }
-  if (LANCI[it.tipo]) LANCI[it.tipo](it); else beep(400, 900, 0.25, 0.06, 'triangle'); cheerT = 1.2; { const n = +localStorage.getItem('pulli_acro') || 0; if (n < 3 && !scuolaAccesa) { localStorage.setItem('pulli_acro', n + 1); flash('Tocca per l\'acrobazia!', '#7cf0ff'); } }
+  if (LANCI[it.tipo]) LANCI[it.tipo](it); else beep(400, 900, 0.25, 0.06, 'triangle'); cheerT = 1.2; { const n = +localStorage.getItem('pulli_acro') || 0; if (n < 3 && !scuolaAccesa && it.tipo !== 'batteria') { localStorage.setItem('pulli_acro', n + 1); flash('Tocca per l\'acrobazia!', '#7cf0ff'); } }
 }
 function doTrick() {
   if (!st.air || st.tricked || st.glide || phase !== 'race') return;
@@ -990,9 +992,11 @@ const BANDA = { battito: PARATA.battito,
   // the golden spring: each hoop that falls on the others is a note that climbs; then up we go, and the choir says it for us. chi: 0 a hoop has landed, 1 it is us, 2 a rival
   molla(chi, i) { const ac = BANDA.accordo(); if (!chi) { BANDA.suona('tromba', gradino(i, 58, ac), 0.42, 0, 0.13); beep(1900 + i * 160, 1500 + i * 150, 0.09, 0.012, 'triangle'); return; } if (chi === 2) { beep(120, 330, 0.24, 0.05, 'sine'); return; }
     beep(95, 430, 0.38, 0.13, 'sine'); beep(190, 640, 0.30, 0.045, 'triangle'); [0, 1, 2].forEach(k => BANDA.suona('ua', gradino(k + 1, 62, ac), 0.52, 0.03)); for (let k = 0; k < 7; k++) BANDA.suona('sax', gradino(k, 53, ac), 0.6, 0.05 + 0.065 * k, k < 6 ? 0.06 : 0.5); st.shake = Math.max(st.shake || 0, 0.12); if (navigator.vibrate) navigator.vibrate([25, 30, 45]); spighe(5); meta.ev('bounce'); flash('Che rimbalzo!', '#ffd45a'); BANDA.rimbalza(0.4, 15.5); },
-  // the big drums, the record, the island with the bandstand (ritmo.js)
+  // the giant drum kit (tamburi.js): a stroke, the push of a skin, the middle of the light; passo: seconds of the game in a second of the clock
+  batti(n, v, r = 1, p = 0) { suona(n, v, r, p); if (navigator.vibrate) navigator.vibrate(n[0] === 'r' ? 6 : 18); }, passo: () => ritmo, salta(h, v) { st.rampY = h; launch({ tipo: 'batteria', salto: v / (7 + Math.max(st.v, 20) * 0.12) }); },
+  centro(n, tutti) { spighe(3); segna('tamburo', 100); BANDA.suona('ua', gradino(n + 1, 62, BANDA.accordo()), 0.45, 0.02); if (tutti) setTimeout(() => { spighe(10); meta.ev('assolo'); flash('Assolo perfetto! +10', '#ffd45a'); }, 700); },
+  // the push of the golden spring, the record, the island with the bandstand (ritmo.js)
   rimbalza(h, v) { st.rampY = h; launch({ salto: v / (7 + Math.max(st.v, 20) * 0.12) }); },
-  tamburo(n, tutti) { beep(170 + n * 12, 52, 0.42, 0.17, 'sine'); beep(330, 130, 0.10, 0.07, 'triangle'); soffio(0.10, 0.22, 2600, 500); st.shake = Math.max(st.shake || 0, 0.12); if (navigator.vibrate) navigator.vibrate(18); spighe(3); meta.ev('cerchio'); if (tutti) setTimeout(() => { spighe(10); meta.ev('assolo'); flash('Assolo di batteria! +10', '#ffd45a'); BANDA.piatti(); }, 180); else if (n > 1) flash(['', '', 'Bum!', 'Bum bum!'][n] || 'Bum!', '#ffd45a'); },
   giradischi() { soffio(0.12, 0.35, 900, 5200); beep(520, 1500, 0.16, 0.04, 'sawtooth'); beep(1500, 640, 0.12, 0.03, 'sawtooth'); st.boost = Math.max(st.boost, 0.9); boostKick = Math.max(boostKick, 0.6); flash('Il disco ti lancia!', '#ffd45a'); },
   cordolo() { beep(330, 300, 0.10, 0.05, 'square'); beep(495, 440, 0.12, 0.04, 'triangle'); if (!invincibile()) st.v *= 0.93; st.shake = Math.max(st.shake || 0, 0.12); if (navigator.vibrate) navigator.vibrate(14); },
   insegna() { beep(300, 900, 0.35, 0.035, 'sine'); beep(700, 1500, 0.25, 0.025, 'triangle'); } };
@@ -2209,6 +2213,7 @@ function frame(now) {
     camLato = lerp(camLato, phase === 'race' && !rotta() && !st.fly ? -st.u * (st.u < 0 && sidecar.visible ? 0.045 : 0.09) : 0, 1 - Math.exp(-dt * 5)); camTarget.addScaledVector(cl, camLato); lookTarget.addScaledVector(cl, camLato);
     { const z = !GIRO && balzoDi(st.s, 30); nubeCam = lerp(nubeCam, z && phase === 'race' ? z.tipo === 'nuvole' ? 1 : z.tipo === 'balene' ? 0.7 : z.tipo === 'ninfee' ? 0.6 : z.tipo === 'fune' && st.s > z.a - 6 ? 1.15 : z.tipo === 'bolla' && st.s > z.a && st.s < z.b ? 1.0 : z.tipo === 'aquilone' && st.s > z.a && st.s < z.b ? 0.45 : 0 : 0, 1 - Math.exp(-dt * 1.6)); if (nubeCam > 0.01) { camTarget.addScaledVector(cf, -2.4 * nubeCam).add(tv.set(0, 1.4 * nubeCam, 0)); lookTarget.addScaledVector(cf, 5 * nubeCam).add(tv.set(0, -0.5 * nubeCam, 0)); stiff = lerp(9, 4.5, nubeCam); } } // among the clouds the view draws back and follows calmly, to let one look round
     if (THEME === 'jazz' && !GIRO && !voloOn) { const c = st.s - CHITARRA.s, k = glideCam * sstep(-105, -62, c) * sstep(52, 12, c); if (k > 0) { camTarget.addScaledVector(cf, -3 * k).add(tv.set(0, 5.6 * k, 0)); lookTarget.addScaledVector(cf, 13 * k).add(tv.set(0, -3.4 * k, 0)); } } // gliding towards the giant guitar the view rises and looks down, to show the whole of it
+    if (THEME === 'jazz' && !GIRO && phase === 'race') { const k = tamburiVista(st.s); if (k > 0) { camTarget.addScaledVector(cf, -2.2 * k).add(tv.set(0, 1.3 * k, 0)); lookTarget.addScaledVector(cf, 7 * k).add(tv.set(0, 0.2 * k, 0)); stiff = lerp(stiff, 5.5, k); } } // on the giant drums it follows calmly, and shows the next one
   } else if (camMode === 1) { loc(-0.3 + Math.sin(T * 0.3) * 0.6, 1.65, 4.4, camTarget); loc(0, 1.35, -0.4, lookTarget); }
   else if (camMode === 2) { loc(-4.2, 1.5, 2 + Math.sin(T * 0.25) * 2, camTarget); loc(2, 1.1, -0.5, lookTarget); stiff = 5; }
   else { camTarget.copy(birds[0].position).addScaledVector(fwd, -1.6).add(tv.set(0, 0.5, 0)); loc(0, 1.0, 0, lookTarget); stiff = 3; }

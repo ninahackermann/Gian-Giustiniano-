@@ -5,7 +5,7 @@ import * as THREE from 'three'; import { CINEMA } from './film.js';
 import { rng, worldAt, pathAt, roadY, isMobile, suChitarra, BALLO } from './core.js';
 import { loadModel, materialOf, unisci } from './modelli.js';
 import { points, haloMat } from './strade.js';
-import { TASTI } from './orchestra.js'; import { TROMBE } from './banda.js'; import { TERRAZZA } from './sogno.js'; import { BRACCIO } from './ritmo.js';
+import { TASTI } from './orchestra.js'; import { TROMBE } from './banda.js'; import { TERRAZZA } from './sogno.js'; import { BRACCIO } from './ritmo.js'; import { suBatteria } from './tamburi.js';
 import { semeDi } from './lesto.js';
 
 const NOMI = ['dehors', 'cliente', 'colonna', 'fiori', 'dischi', 'alberello'], D = {}, V = THREE.Vector3, Q = new THREE.Quaternion(), E = new THREE.Euler(), tp = {}, uB = { value: 0 }; let chiesto = null, pronto = false;
@@ -15,7 +15,7 @@ const luceM = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.5, 1.75, 0.
 let clienteM = null; const cliente = () => { if (clienteM) return clienteM; clienteM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 1 }); clienteM.onBeforeCompile = sh => { unisci(sh); sh.uniforms.uB = uB;
   sh.vertexShader = 'uniform float uB;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n { float f=uB*3.14159+float(gl_InstanceID)*1.7, k=smoothstep(.55,1.9,transformed.y); transformed.x+=k*.11*sin(f); transformed.z+=k*.05*cos(f*.5); transformed.y+=.04*k*abs(sin(f)); }'); }; clienteM.customProgramCacheKey = () => 'cliente'; return clienteM; };
 // where the side of the road belongs to something else
-const vietato = (s, sd) => s < 16 || sd < 0 && Math.abs(s - CINEMA.s) < 9 /* the van of the cinema */ || suChitarra(s, 7) || s > TASTI[0] - 9 && s < TASTI[1] + 9 || TROMBE.some(t => Math.abs(s - t) < 10) || sd > 0 && (Math.abs(s - BRACCIO.s) < 8 || Math.abs(s - TERRAZZA.s) < 22 || s > BALLO.s - 128 && s < BALLO.s + 80);
+const vietato = (s, sd) => s < 16 || suBatteria(s, 3) || sd < 0 && Math.abs(s - CINEMA.s) < 9 /* the van of the cinema */ || suChitarra(s, 7) || s > TASTI[0] - 9 && s < TASTI[1] + 9 || TROMBE.some(t => Math.abs(s - t) < 10) || sd > 0 && (Math.abs(s - BRACCIO.s) < 8 || Math.abs(s - TERRAZZA.s) < 22 || s > BALLO.s - 128 && s < BALLO.s + 80);
 const LUCI = [[36, 330], [2470, 2700], [4090, 4290]];
 
 export function* boulevard(ci, grp, sulPonte) {

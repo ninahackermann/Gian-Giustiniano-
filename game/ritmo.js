@@ -1,17 +1,18 @@
 // The Jazz course, what lies on the road itself: a record as wide as the street, with the arm of the gramophone that swings open when you come; an island
-// with a bandstand in the middle of the road, to be driven round; four big drums to bounce on, one after the other; and the piano keys along both edges,
+// with a bandstand in the middle of the road, to be driven round; the giant drum kit to bounce on (tamburi.js); and the piano keys along both edges,
 // which light up beside the wheels. Models: art/blender/ritmo_jazz.py
 import * as THREE from 'three';
 import { worldAt, pathAt, roadY, isMobile, lerp, clamp } from './core.js';
 import { loadModel, build } from './modelli.js';
 import { nota } from './note.js';
+import { tamburiPosa, tamburiTick, tamburiVia } from './tamburi.js';
 
 export const DISCO = { s: 585, R: 10.5 }, BRACCIO = { s: 590, u: 17.1 }, CHIOSCO = { s: 764, A: 20, B: 4.3 }, CORO = { s: 3486, A: 13, B: 4.3 }, TIP = { s: 1482, A: 8 }; // the disc, the arm, the bandstand on its island, the stage of the singers, the two who tap (incontri.js); the island is a lens: half as long, half as wide
 const ARCO = { s: 138, u: 16.2, alto: 13.5 }; // two saxophones lean over the road like a gate
-export const TAMBURI = [[3590, 0], [3636, 3.4], [3682, 0], [3728, -3.4]], RT = 5, HT = 0.99; const H = 0.17, P2 = Math.PI * 2, V = THREE.Vector3;
+const H = 0.17, P2 = Math.PI * 2, V = THREE.Vector3;
 const D = {}, tp = {}, uS = { value: -999 }, uG = { value: 0 }, uV = { value: new THREE.Vector2(0, 1) }; let chiesto = null, pronta = false, G = null, X = null, T = 0;
-export const ritmoLoad = () => chiesto ||= Promise.all([...['braccio', 'chiosco', 'tamburo', 'bassista', 'batteria', 'sassofono'].map(id => loadModel('jazz_' + id).then(d => { D[id] = d; }))]).then(() => { pronta = true; }).catch(e => { chiesto = null; throw e; });
-export function ritmoVia(sc) { if (!G) return; sc.remove(G); G.traverse(o => { if (o.userData.mia) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); }); G = X = null; }
+export const ritmoLoad = () => chiesto ||= Promise.all([...['braccio', 'chiosco', 'bassista', 'batteria', 'sassofono'].map(id => loadModel('jazz_' + id).then(d => { D[id] = d; }))]).then(() => { pronta = true; }).catch(e => { chiesto = null; throw e; });
+export function ritmoVia(sc) { if (!G) return; tamburiVia(); sc.remove(G); G.traverse(o => { if (o.userData.mia) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); }); G = X = null; }
 
 // ---------- the keys: x = metres along, y = from the white end (.060) to the black one (.064) ----------
 export const cordoloM = new THREE.MeshPhysicalMaterial({ roughness: 0.3, clearcoat: isMobile ? 0 : 0.6, clearcoatRoughness: 0.15, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
@@ -47,19 +48,16 @@ function isola() { const g = new THREE.Group(), { s: S, A } = CHIOSCO, n = 44, P
   const fi = new THREE.InstancedMesh(fg, fioriM, F.length), M = new THREE.Matrix4(); F.forEach(([p, k, c], i) => { fi.setMatrixAt(i, M.makeScale(k, k * 0.8, k).setPosition(p)); fi.setColorAt(i, col[c]); }); fi.userData.mia = true; g.add(fi); return g; }
 
 function posa(g, s, u, y, ry = 0, pende = true) { const p = worldAt(s, u); pathAt(s, tp); g.position.set(p.x, roadY(s) + y, p.z); g.rotation.set(pende ? -Math.atan((roadY(s + 4) - roadY(s - 4)) / 8) : 0, tp.h + ry, 0, 'YXZ'); return g; }
-export function ritmoPosa(sc) { ritmoVia(sc); if (!pronta) return false; G = new THREE.Group(); X = { t: [], fila: 0, ult: -9, urto: -9, sul: false, apre: 0, nota: 0 };
+export function ritmoPosa(sc) { ritmoVia(sc); if (!pronta) return false; G = new THREE.Group(); X = { urto: -9, sul: false, apre: 0, nota: 0 };
   X.br = posa(build(D.braccio), BRACCIO.s, BRACCIO.u, 0.1, 0, false); X.d = disco(); X.ry = X.br.rotation.y; X.is = isola(); X.ch = posa(build(D.chiosco), CHIOSCO.s, 0, H, 0, false);
   // two musicians on the bandstand, and an arch of two giant saxophones over the start
   X.cal = new THREE.Group(); X.m = [['batteria', -0.95, 0.75, 3.3, 0.25], ['bassista', 1.25, -0.55, 3.2, -0.30]].map(([id, x, z, alto, gira]) => { const c = build(D[id], { shadow: false }), bb = new THREE.Box3().setFromObject(c), g = new THREE.Group(), k = Math.min(alto / (bb.max.y - bb.min.y), 3.0 / (bb.max.x - bb.min.x)); c.scale.setScalar(k); c.position.set(-(bb.min.x + bb.max.x) / 2 * k, -bb.min.y * k, -(bb.min.z + bb.max.z) / 2 * k); g.add(c); g.position.set(x, 0, z); g.rotation.y = gira; X.cal.add(g); return { id, P: c.userData.parts, g }; }); posa(X.cal, CHIOSCO.s, 0, H + 0.86, Math.PI, false);
   X.arco = [1, -1].map(sd => { const c = build(D.sassofono), bb = new THREE.Box3().setFromObject(c), k = ARCO.alto / (bb.max.y - bb.min.y), g = new THREE.Group(); c.scale.setScalar(k); c.position.set(-(bb.min.x + bb.max.x) / 2 * k, -bb.min.y * k, -(bb.min.z + bb.max.z) / 2 * k); g.add(c); posa(g, ARCO.s, sd * ARCO.u, 0.1, Math.PI - sd * 0.5, false); G.add(g); return { g, sd, r: g.rotation.y }; });
-  for (const [s, u] of TAMBURI) { const g = posa(build(D.tamburo), s, u, 0.1); g.scale.setScalar(RT); G.add(g); X.t.push({ g, s, u, k: 9 }); } G.add(X.br, X.d, X.is, X.ch, X.cal); sc.add(G); return true; }
+  G.add(X.br, X.d, X.is, X.ch, X.cal); tamburiPosa(G); sc.add(G); return true; }
 
 // where a rival must keep to pass beside the island (null: nothing in the way)
 export function aggira(s, tu, k) { for (const C of [CHIOSCO, TIP, CORO]) { const d = C.s - s; if (d > 85 || d < -C.A) continue; const e = Math.abs(tu) > 0.8 ? Math.sign(tu) : k & 1 ? 1 : -1; return e * Math.max(Math.abs(tu), 7.2); } return null; }
-// the jumps from drum to drum: up from each, down on the middle of the next
-const spinta = (i, s, v) => i < TAMBURI.length - 1 ? clamp(10 * (TAMBURI[i + 1][0] - s) / Math.max(v, 20), 9, 16.5) : 15.5;
-
-// fai: rimbalza(height, push), tamburo(how many in a row, all of them?), giradischi(), cordolo()
+// fai: giradischi(), cordolo() and what the drums need (tamburi.js); gives back 1 while it is the turn of the drums
 export function ritmoTick(dt, st, bots, corre, fai, b) { if (!G) return; T += dt; const s = st.s; uS.value = corre || st.v > 3 ? s : -999; uG.value = (uG.value + dt * 2.6) % P2;
   { const v = X.d.visible = X.br.visible = s > DISCO.s - 480 && s < DISCO.s + 90; if (v) { uV.value.set(st.u - 0.001, s - 9 - DISCO.s).normalize(); const d = BRACCIO.s - s, q = d < 36 && d > -14 || bots.some(o => o.on && Math.abs(BRACCIO.s - o.s) < 16 && o.u > 0); X.apre += ((q ? 1 : 0) - X.apre) * (1 - Math.exp(-dt * (q ? 6 : 1.3))); X.br.rotation.y = X.ry + 1.02 * X.apre + 0.012 * Math.sin(T * 2.6) * (1 - X.apre); }
     const su = Math.hypot(s - DISCO.s, st.u) < DISCO.R && !st.air; if (su && !X.sul && corre) fai.giradischi(); X.sul = su; }
@@ -67,8 +65,5 @@ export function ritmoTick(dt, st, bots, corre, fai, b) { if (!G) return; T += dt
       const A = CHIOSCO.A + 1.4; if (corre && Math.abs(d) < A && (st.hopY || 0) + (st.rampY || 0) < 1.2 && !st.fly) { const m = (CHIOSCO.B + 1.25) * (1 - (d / A) ** 2); if (Math.abs(st.u) < m) { const e = Math.sign(st.u) || Math.sign(st.uv) || 1; st.u = e * m; st.uv = e * Math.max(3, Math.abs(st.uv || 0) * 0.5); if (T - X.urto > 0.7) { X.urto = T; fai.cordolo(); } } } } }
   for (const o of X.arco) { o.g.visible = s < ARCO.s + 40; if (o.g.visible) { const q = Math.sin(b * Math.PI / 2 + (o.sd > 0 ? 0 : 0.6)); o.g.rotation.set(0.03 * q, o.r, -o.sd * (0.58 + 0.035 * q), 'YXZ'); } } // they sway together
   if (corre && s < ARCO.s && s > 4 && Math.floor(b) !== X.nb) { X.nb = Math.floor(b); if (X.nb % 2) { const sd = X.nb & 2 ? 1 : -1; nota(ARCO.s - 3, sd * 9, 9, { v: 9, verso: -sd * 5, su: 5, k: 1.35, dura: 2.6 }); } }
-  for (let i = 0; i < X.t.length; i++) { const t = X.t[i], v = t.g.visible = s > t.s - 420 && s < t.s + 80; if (!v) continue; t.k += dt; const q = Math.exp(-5 * t.k); t.g.scale.set(RT * (1 + 0.05 * q * Math.cos(24 * t.k)), RT * (1 - 0.42 * q * Math.cos(24 * t.k)), RT * (1 + 0.05 * q * Math.cos(24 * t.k)));
-    const colpo = () => { t.k = 0; for (let j = 0; j < 3; j++) nota(t.s + 4, t.u + (j - 1) * 2.2, 1.4, { v: Math.max(18, st.v * 0.95), verso: t.u + (j - 1) * 9, su: 6 + j, k: 1.05, dura: 2.2 }); };
-    if (corre && Math.hypot(s - t.s, st.u - t.u) < RT * 0.97 && !st.glide && !st.fly && (st.air ? st.hopV <= 0 && st.hopY <= HT + 0.14 : s > t.s - RT * 0.35)) { X.fila = T - X.ult < 3 ? X.fila + 1 : 1; X.ult = T; fai.rimbalza(HT, spinta(i, s, st.v)); fai.tamburo(X.fila, X.fila === TAMBURI.length); colpo(); }
-    for (const o of bots) if (o.on && !(o.hy > HT + 0.1) && Math.hypot(o.s - t.s, o.u - t.u) < RT * 0.7) { o.ry = HT; o.rv = spinta(i, o.s, o.v); if (t.k > 0.2) colpo(); } } }
-export const ritmoProva = () => X && { fila: X.fila, apre: X.apre, uS: uS.value };
+  return tamburiTick(dt, T, st, bots, corre, fai, b); }
+export const ritmoProva = () => X && { apre: X.apre, uS: uS.value };

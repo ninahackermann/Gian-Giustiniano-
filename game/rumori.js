@@ -20,7 +20,7 @@ const DI = {
   vulcano: 'lava fuoco sterrato tuono_lontano pietra',
   deserto: 'vento sterrato pietra',
   roma: 'folla riva campana stoviglie',
-  jazz: 'citta folla',
+  jazz: 'citta folla tom_a tom_b tom_c rullante1 rullante2 rullata cassa_grande piatto_grande badumtss bacchette',
   vita: 'mare giungla vento lava sterrato tuono_vicino tuono_lontano pietra ruote_acqua passo_gigante filo guscio guscio_via nascita',
   libro: 'pagina vento mare',
   villa: 'vetri fuoco vento orologio padella strillo rintocco brindisi1 brindisi2 brindisi3 stoviglie porta portone tostapane budino lenzuolo lente indizio tuono_vicino tuono_lontano gufo grilli catena pagina legno schianto goccia1 goccia2 goccia3',

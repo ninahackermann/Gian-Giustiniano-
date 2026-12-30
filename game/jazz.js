@@ -7,7 +7,7 @@ import { rng, worldAt, pathAt, roadY, heightAt, padK, forma, ensure, BALLO, CHIT
 import { loadModel, build } from './modelli.js';
 import { V3, C, nightU, timeU, haloMat, points, inst, merge, M4, plainMat, sweep, altrove } from './strade.js';
 
-import { palazzi, palazziLoad } from './palazzi.js'; import { TERRAZZA } from './sogno.js'; import { cordoloM, BRACCIO, TAMBURI, RT, HT } from './ritmo.js'; import { boulevard, boulevardLoad } from './boulevard.js'; import { TROMBE } from './banda.js'; import { TASTI, GIGANTI } from './orchestra.js';
+import { palazzi, palazziLoad } from './palazzi.js'; import { TERRAZZA } from './sogno.js'; import { cordoloM, BRACCIO } from './ritmo.js'; import { boulevard, boulevardLoad } from './boulevard.js'; import { TROMBE } from './banda.js'; import { TASTI, GIGANTI } from './orchestra.js';
 const corde = (s, m) => s > TASTI[0] - m && s < TASTI[1] + m; // here the left side belongs to the open piano, on the whole stretch: no lamps, no houses in the first row
 const STR = ['contrabbasso', 'sassofono', 'pianoforte', 'calopsax'], MOD = {}; let chiesto = null, pronto = false;
 const insM = new THREE.MeshBasicMaterial({ toneMapped: false, side: THREE.DoubleSide }), locM = new THREE.MeshStandardMaterial({ roughness: 0.6, emissive: 0xffffff, emissiveIntensity: 0.5 });
@@ -36,8 +36,6 @@ export function* jazzChunk(ci, grp, schiuma, albero) {
   const r = rng(ci * 6311 + 57), i0 = ci * 40, i1 = i0 + 40, S0 = ci * 160, F = forma(), P = F && F.parata, sulPonte = s => P && s > P[0] - 55 && s < P[1] + 45, mio = (s, u, m) => altrove(worldAt(s, u), s).d > Math.abs(u) + m; ensure(i1 + 1);
   const gira = s => { pathAt(s, tp); return tp.h; }, Mt = (s, u, y, ry, sx, sy, sz) => { const p = worldAt(s, u); return new THREE.Matrix4().compose(V3(p.x, y, p.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, gira(s) + ry, 0)), V3(sx, sy, sz)); };
   for (const sd of [1, -1]) for (const [ia, ib] of tratti(i0, i1)) { const m = sweep([[14.95, -0.1], [15.02, 0.15], [15.12, 0.17], ...(sd > 0 && ci === Math.floor(BALLO.s / 160) ? [[17.3, 0.17], [17.4, -4]] : [[22.4, 0.17], [22.5, -1.2]])], ia, ib, sd, marcM); m.receiveShadow = true; if (!sulPonte(S0 + 80)) grp.add(m); const k = sweep([[12.15, 0.064], [10.75, 0.060]], ia, ib, sd, cordoloM); k.receiveShadow = true; grp.add(k); }
-  // the ramps of the big drums (ritmo.js): up the brass apron, over the skin as far as the middle; the jump ends on the next drum
-  TAMBURI.forEach(([s, u], i) => { if (Math.floor(s / 160) !== ci) return; const a = RT * 1.52, o = RT * 0.92, n = TAMBURI[i + 1]; (grp.userData.items ||= []).push({ kind: 'ramp', s: s - a, u, L: a, H: HT, W: RT * 1.2, salto: n ? 0.8 : 1.35, clear: n && n[0], prof: z => HT * (0.5 - 0.5 * Math.cos(Math.PI * Math.min(1, Math.max(0, z / (a - o))))) }); });
   yield;
   // lamps, where the wet road expects their reflection: one every 40 m on both sides
   const L = [], H = []; for (let s = S0; s < S0 + 160; s += 40) for (const sd of [1, -1]) { if (suChitarra(s, 3) || sd > 0 && (Math.abs(s - BALLO.s) < 20 || corde(s, 4))) { H.push([V3(0, -99, 0), [0, 0, 0]]); continue; } L.push(Mt(s, sd * 15.7, roadY(s) + 0.05, sd > 0 ? Math.PI : 0, 1, 1, 1)); const q = worldAt(s, sd * 13.4); H.push([V3(q.x, roadY(s) + 8.9, q.z), [1, 0.74, 0.46]]); }

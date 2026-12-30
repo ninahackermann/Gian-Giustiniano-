@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { pappagalliTick } from './pappagalli.js'; import { saliciTick } from './salici.js';
-import { luceNubi } from './nubi.js'; import { giunglaTick } from './giungla.js'; import { balza, balziTick, balzoAlto, balzoVerso } from './rimbalzi.js';
+import { luceNubi } from './nubi.js'; import { giunglaTick } from './giungla.js'; import { gocceDisegna, bagnaSchermo } from './gocce.js'; import { balza, balziTick, balzoAlto, balzoVerso } from './rimbalzi.js';
 import { balzoDi, CUORE, vuoto, forma, incroci, ROAD_HW, isMobile, $, lerp, clamp, sstep, renderer, scene, camera, DS, pathAt, worldAt, project, roadY, heightAt, groundAt, chasmK, chasmChunk, CHASM, seaDip, THEME, setTheme, bordo, fossoK, sulPonte, MARE, inTunnel, inStairs, rotta, setRotta, ROMA_L, GFX, isStrada, setPad, GIRO, TOUR, tourI as tourSeg, useTheme, trackNow, eraDi, ERE_S, LAB, CHITARRA } from './core.js';
 import { peakAt, ahead, aheadTick } from './paesaggi.js'; import { uovoG, uovoM, luceNido } from './calopsite.js';
 import { lavaR } from './strade.js'; import { lavaTick, lavaVia, pozze } from './lava.js'; import { cuoreQui, cuoreLoad, cuorePosa, cuoreVia, cuoreTick, cuoreAmbiente, cuoreSfondo } from './cuore.js'; import { jazzLoad, jazzPronto } from './jazz.js'; import { vulcaniScoppio } from './vulcani.js'; import { bangLoad, bangPronto, bangPrepara, bangParte, bangTick, bangFine, bangDisegna, bangSalta } from './bigbang.js';
@@ -619,7 +619,7 @@ const BALZO = {
   fine: q => { const pulito = q.male === 0; st.tricked = pulito; land(); } };
 // the crocodiles and the waterfall of the island (giungla.js)
 const GIUNGLA = { suono: k => { if (eng?.cg) eng.cg.gain.value += (k * 0.34 - eng.cg.gain.value) * 0.08; },
-  tocca: () => { if (phase !== 'race') return; if (st.drift) sospendi(); st.hopV = 8.5; st.air = true; st.tricked = false; st.v *= 0.84; st.shake = 0.25; buzz(50); beep(190, 70, 0.35, 0.13, 'sawtooth'); setTimeout(() => { beep(900, 300, 0.05, 0.12, 'square'); buzz(15); }, 160); setTimeout(() => beep(820, 260, 0.05, 0.10, 'square'), 330); for (let k = 0; k < 14; k++) emit(carW.clone().setY(0.3), new THREE.Vector3((Math.random() - .5) * 7, 4 + Math.random() * 5, (Math.random() - .5) * 7), 0xffffff, 0.8, 0.7, false, 11); },
+  tocca: () => { if (phase !== 'race') return; bagnaSchermo(0.35); if (st.drift) sospendi(); st.hopV = 8.5; st.air = true; st.tricked = false; st.v *= 0.84; st.shake = 0.25; buzz(50); beep(190, 70, 0.35, 0.13, 'sawtooth'); setTimeout(() => { beep(900, 300, 0.05, 0.12, 'square'); buzz(15); }, 160); setTimeout(() => beep(820, 260, 0.05, 0.10, 'square'), 330); for (let k = 0; k < 14; k++) emit(carW.clone().setY(0.3), new THREE.Vector3((Math.random() - .5) * 7, 4 + Math.random() * 5, (Math.random() - .5) * 7), 0xffffff, 0.8, 0.7, false, 11); },
   tuffo: () => { if (AEREI()) return; soffio(0.5, 1.1, 5200, 500); buzz(35); st.shake = Math.max(st.shake || 0, 0.12); for (let k = 0; k < 22; k++) emit(carW.clone().add(tv.set((Math.random() - .5) * 3, 1.5 + Math.random(), (Math.random() - .5) * 3)), new THREE.Vector3((Math.random() - .5) * 9, 2 + Math.random() * 4, (Math.random() - .5) * 9).addScaledVector(fwd, st.v * 0.8), 0xffffff, 0.7, 0.8, false, 12); } };
 const LAVA = { emit, // slow splashes near the volcano (lava.js)
   tonfo: o => { const d = Math.abs(o.s - st.s); if (d < 120) { const k = 1 - d / 120; beep(110, 42, 0.45, 0.02 + 0.07 * k, 'sine'); beep(420, 90, 0.25, 0.012 * k, 'sawtooth'); } if (o.road && d < 26) st.shake = Math.max(st.shake || 0, 0.12); },
@@ -1819,7 +1819,7 @@ function frame(now) {
   }
   pappagalliTick(dt, st.s, st.v || 0, THEME === 'costa' && phase !== 'menu'); saliciTick(dt, st.s, THEME === 'costa' && phase !== 'menu');
   balziTick(dt, T); giunglaTick(dt, T, st, THEME === 'isola' && phase !== 'menu', waterU, GIUNGLA); if (THEME === 'isola') { luceNubi.uS.value.copy(sun.color).multiplyScalar(1 / Math.max(sun.color.r, sun.color.g, sun.color.b)); luceNubi.uO.value.copy(hemi.color).lerp(luceNubi.uS.value, 0.25).multiplyScalar(0.62); } cuoreCura(dt); lavaTick(dt, st, cuoreQui() ? forma().porta - 12 : sGoal, phase === 'race', LAVA); parataCura(dt); stelleCura(dt); mongoCura(dt); vitaCura(dt); nuoto = acquaTick(dt, carW, st, bots, innerHeight * renderer.getPixelRatio()); { const e = camera.matrixWorld.elements, n = Math.hypot(e[8], e[10]) || 1; depthTick(camera.position.x, camera.position.z, -e[8] / n, -e[10] / n); }
-  riflessiTick(); renderer.render(scene, camera);
+  riflessiTick(); renderer.render(scene, camera); gocceDisegna(renderer, T);
 }
 let nuoto = 0; // the player is driving through the water
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });

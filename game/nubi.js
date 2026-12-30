@@ -28,7 +28,7 @@ function tela(L) { const p = [], qd = [], dt = [], uv = [], ix = [], w = new THR
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('qd', new THREE.Float32BufferAttribute(qd, 4)); g.setAttribute('dt', new THREE.Float32BufferAttribute(dt, 4)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix); return g; }
 // the rainbow over the way
 const arcoM = new THREE.ShaderMaterial({ fog: false, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, vertexShader: 'varying vec2 vU; void main(){ vU=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-  fragmentShader: 'varying vec2 vU; void main(){ float x=vU.y; vec3 c=clamp(vec3(abs(x*5.-4.6)<1.5?1.-abs(x*5.-4.6)/1.6:max(0.,.42-abs(x*5.-.4)),1.-abs(x*5.-2.9)/1.5,1.-abs(x*5.-1.4)/1.4),0.,1.); float a=smoothstep(0.,.18,x)*smoothstep(1.,.82,x)*smoothstep(0.,.22,vU.x)*smoothstep(1.,.78,vU.x); gl_FragColor=vec4(c*a*.34,1.); }' });
+  fragmentShader: 'varying vec2 vU; void main(){ float x=vU.y; vec3 c=clamp(vec3(abs(x*5.-4.6)<1.5?1.-abs(x*5.-4.6)/1.6:max(0.,.42-abs(x*5.-.4)),1.-abs(x*5.-2.9)/1.5,1.-abs(x*5.-1.4)/1.4),0.,1.); float a=smoothstep(0.,.18,x)*smoothstep(1.,.82,x)*smoothstep(0.,.22,vU.x)*smoothstep(1.,.78,vU.x); gl_FragColor=vec4(c*a*.26,1.); }' });
 export function arcobaleno(R, w) { const n = 48, p = [], uv = [], ix = []; for (let i = 0; i <= n; i++) { const a = Math.PI * i / n; for (const j of [0, 1]) { const r = R + (j - 0.5) * w; p.push(Math.cos(a) * r, Math.sin(a) * r, 0); uv.push(i / n, j); } if (i) ix.push(i * 2 - 2, i * 2 - 1, i * 2, i * 2, i * 2 - 1, i * 2 + 1); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix); const m = new THREE.Mesh(g, arcoM); m.renderOrder = 1; return m; }
 
 const QN = GFX === 'risparmio' ? 0.6 : isMobile ? 0.8 : 1;
@@ -44,5 +44,5 @@ ALTRI.nuvole = function* (grp, z, S0, vivi) {
   for (let i = 0; i < 9 * n; i++) { const sd = i & 1 ? 1 : -1, l = 52 + r() * 52; add({ s: a + r() * (b - a), u: sd * (44 + l * 0.35 + r() * 60), y: 4 + r() * 26, l, t: 2 + (r() * 2 | 0), g: r() < 0.5, f: 0.96 }); }
   for (let i = 0; i < 9 * n * QN; i++) add({ s: a + r() * (b - a), u: (r() - 0.5) * 190, y: -20 - r() * 14, l: 46 + r() * 40, t: 4 + (r() * 2 | 0), g: r() < 0.5, f: 0.78 });
   yield; if (L.length) { const m = new THREE.Mesh(tela(L), M); m.frustumCulled = false; m.renderOrder = 60 - S0 / 160; grp.add(m); }
-  const sa = z.b - 40; if (dentro(sa)) { const t = {}, g = arcobaleno(46, 9), w = worldAt(sa, 0); pathAt(sa, t); g.position.set(w.x, roadY(sa) - 12, w.z); g.rotation.y = t.h; grp.add(g); }
+  const sa = z.b - 40; if (dentro(sa)) { const t = {}, g = arcobaleno(46, 6), w = worldAt(sa, 0); pathAt(sa, t); g.position.set(w.x, roadY(sa) - 12, w.z); g.rotation.y = t.h; grp.add(g); }
 };

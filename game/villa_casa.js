@@ -8,9 +8,10 @@ export const CU = { uW: { value: 1 }, uM: { value: C3(0.27, 0.38, 0.56) }, uT: {
 const OCCHIO = 'uniform vec3 uWb; uniform vec2 uG; vec3 occhio(vec3 W, vec3 M){ vec3 L=W*uWb+M; float l=max(L.r,max(L.g,L.b))+1e-4; return L*uG.x*pow(l,uG.y-1.); }\n';
 // ---------- pictures ----------
 const foto = async (src, srgb, ripete) => { const im = new Image(); im.src = 'foto/villa_' + src + '.webp'; await im.decode(); const t = new THREE.Texture(im); if (srgb) t.colorSpace = THREE.SRGBColorSpace; if (ripete) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = LOW ? 2 : ripete ? 8 : 4; t.needsUpdate = true; return t; };
-const TRAME = 'legno legno_c parquet scacchi marmo tappeto damasco lino pietra lastre piastrelle maiolica tagliere assi intonaco velluto libri quadri'.split(' '), T = {}; const trama = n => T[n] ||= foto(n, true, true).catch(e => { T[n] = null; throw e; });
+const TRAME = 'legno legno_c parquet scacchi marmo tappeto damasco lino pietra lastre piastrelle maiolica tagliere assi intonaco velluto libri quadri bagnate'.split(' '), ALTRE = { bagnate: 'lastre' }, T = {}; /* ALTRE: the same picture with another shine */ const trama = n => T[ALTRE[n] || n] ||= foto(ALTRE[n] || n, true, true).catch(e => { T[ALTRE[n] || n] = null; throw e; });
 // how much each surface shines: seen from above, how blurred. Metals take the colour of what is around them
-const RIF = { legno: [0.045, 0.42], legno_c: [0.04, 0.5], parquet: [0.05, 0.26], scacchi: [0.065, 0.06], marmo: [0.05, 0.16], lastre: [0.035, 0.5], piastrelle: [0.05, 0.16], maiolica: [0.05, 0.2], tagliere: [0.03, 0.55], liscio: [0.05, 0.22], vetro: [0.06, 0.02], metallo: [1, 0.2] }, OMBRA = new Set(['tappeto', 'lino', 'parquet', 'scacchi', 'marmo', 'lastre', 'maiolica', 'tagliere', 'assi', 'legno', 'legno_c', 'opaco', 'pietra', 'intonaco']);
+const RIF = { legno: [0.045, 0.42], legno_c: [0.04, 0.5], parquet: [0.05, 0.26], scacchi: [0.065, 0.06], marmo: [0.05, 0.16], lastre: [0.035, 0.5], piastrelle: [0.05, 0.16], maiolica: [0.05, 0.2], tagliere: [0.03, 0.55], liscio: [0.05, 0.22], vetro: [0.06, 0.02], metallo: [1, 0.2], bagnate: [0.30, 0.16], specchio: [1, 0.03] }, OMBRA = new Set(['tappeto', 'lino', 'parquet', 'scacchi', 'marmo', 'lastre', 'maiolica', 'tagliere', 'assi', 'legno', 'legno_c', 'opaco', 'pietra', 'intonaco', 'bagnate']);
+const CALMA = { parquet: 0.5, lastre: 0.35, bagnate: 0.35, assi: 0.3, tappeto: 0.25 }; // the pictures of the roads, quieter: how much they go back to their mean colour
 const VS = `attribute vec2 uvM; attribute vec2 uvL; attribute vec4 tin; attribute vec4 lu;
 #ifdef RIP
  attribute vec4 aL;
@@ -40,7 +41,7 @@ void main(){
   { float f=fract(sin(dot(floor(w.xz*.5),vec2(12.9,78.2)))*43758.5)*6.28, k=vU.y*.8; gl_Position.xy+=vec2(sin(uT*7.+f)*.5+sin(uT*13.+f*3.)*.3,sin(uT*9.+f*2.)*.6)*projectionMatrix[1][1]*.10*k*k; }
  #endif
 }`;
-const FS = OCCHIO + `uniform sampler2D tA, tW, tM, tR; uniform float uW, uLW, uLM, uLF, uLG, uT, uHd; uniform vec3 uM, uHz, uBa, uBb, uPa; uniform vec2 uRif;
+const FS = OCCHIO + `uniform sampler2D tA, tW, tM, tR; uniform float uW, uLW, uLM, uLF, uLG, uT, uHd, uCa; uniform vec3 uM, uHz, uBa, uBb, uPa; uniform vec2 uRif;
 varying vec2 vU, vL; varying vec3 vC, vN, vW; varying vec4 vE; varying float vF;
 #include <common>
 #include <packing>
@@ -61,7 +62,7 @@ void main(){
  #else
   vec3 a=vC; 
   #ifdef MAPPA
-   a*=texture2D(tA,vU).rgb;
+   a*=mix(texture2D(tA,vU).rgb,textureLod(tA,vU,7.).rgb,uCa);
   #endif
   vec3 w=texture2D(tW,vL).rgb; float m=texture2D(tM,vL).r; w=mix(vE.rgb*uLW,w*w*uLF,vF); m=mix(vE.a*uLM,m*m*uLG,vF);
   float o=1.;
@@ -88,8 +89,8 @@ void main(){
  #include <dithering_fragment>
 }`;
 function materia(X, m, rip) {
-  const D = {}, luce = m === 'luce' || m === 'fiamma', t = X.tr[m], U = Object.assign(THREE.UniformsUtils.clone(THREE.UniformsLib.lights), CU, X.u, { uRif: { value: new THREE.Vector2(...(RIF[m] || [0, 1])) } }); if (rip) D.RIP = 1; if (luce) { D.LUCE = 1; if (m === 'fiamma') D.FIAMMA = 1; } else { if (t) { D.MAPPA = 1; U.tA = { value: t }; } if (RIF[m] && (!LOW || m === 'metallo' || m === 'scacchi' || m === 'vetro')) { D.LUCIDO = 1; if (m === 'metallo') D.METALLO = 1; if (m === 'vetro') D.VETRO = 1; } if (OMBRA.has(m) && !rip) D.OMBRA = 1; }
-  const q = new THREE.ShaderMaterial({ defines: D, uniforms: U, vertexShader: VS, fragmentShader: FS, lights: true, dithering: true, transparent: m === 'vetro', depthWrite: m !== 'vetro' }); q.name = 'villa_' + m; return q; }
+  const D = {}, luce = m === 'luce' || m === 'fiamma', t = X.tr[m], U = Object.assign(THREE.UniformsUtils.clone(THREE.UniformsLib.lights), CU, X.u, { uRif: { value: new THREE.Vector2(...(RIF[m] || [0, 1])) }, uCa: { value: CALMA[m] || 0 } }); if (rip) D.RIP = 1; if (luce) { D.LUCE = 1; if (m === 'fiamma') D.FIAMMA = 1; } else { if (t) { D.MAPPA = 1; U.tA = { value: t }; } if (RIF[m] && (!LOW || m === 'metallo' || m === 'scacchi' || m === 'vetro' || m === 'specchio' || m === 'bagnate')) { D.LUCIDO = 1; if (m === 'metallo' || m === 'specchio') D.METALLO = 1; if (m === 'vetro') D.VETRO = 1; } if (OMBRA.has(m) && !rip) D.OMBRA = 1; }
+  const q = new THREE.ShaderMaterial({ defines: D, uniforms: U, vertexShader: VS, fragmentShader: FS, lights: true, dithering: true, side: THREE.DoubleSide, transparent: m === 'vetro', depthWrite: m !== 'vetro' }); q.name = 'villa_' + m; return q; }
 // ---------- a room ----------
 const LATO = 128; let aloneT = null; const alone = () => { if (aloneT) return aloneT; const c = document.createElement('canvas'); c.width = c.height = LATO; const g = c.getContext('2d'), q = g.createRadialGradient(64, 64, 0, 64, 64, 64); for (const [a, b] of [[0, 1], [0.06, 0.62], [0.16, 0.30], [0.34, 0.11], [0.62, 0.03], [1, 0]]) q.addColorStop(a, `rgba(255,255,255,${b})`); g.fillStyle = q; g.fillRect(0, 0, LATO, LATO); aloneT = new THREE.CanvasTexture(c); return aloneT; };
 const aloneM = () => new THREE.ShaderMaterial({ uniforms: { tH: { value: alone() }, uW: CU.uW, uT: CU.uT, uH: { value: 800 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, vertexShader: `attribute float aS; uniform float uT, uH; varying float vK; void main(){ vec4 p=modelViewMatrix*vec4(position,1.); float d=-p.z, f=fract(sin(dot(position.xz,vec2(12.9,78.2)))*43758.5)*6.28; vK=(.86+.10*sin(uT*8.+f)+.05*sin(uT*17.+f*2.))*smoothstep(1.,7.,d)*smoothstep(420.,200.,d); gl_Position=projectionMatrix*p; gl_Position.z-=.0006*gl_Position.w; gl_PointSize=min(uH*.16,uH*aS*projectionMatrix[1][1]*.5/d); }`,

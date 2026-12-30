@@ -39,6 +39,10 @@ export const FORME = {
   // the course "Claudy" (libro.js): a story on a strip of paper; the choices and the turning page are on the straights
   libro: { alza: 1.2, via: [[0, 0], [0, 430, 150], [-120, 620, 140], [-120, 960, 130], [210, 1130, 130], [250, 1480, 130], [-30, 1690, 120], [-30, 2540, 120], [330, 2660, 120], [600, 2420, 130], [540, 2070, 130], [800, 1850, 130], [800, 1180, 150], [930, 900]],
     quote: [[0, 8], [400, 8], [680, 26], [760, 26], [905, 12], [1500, 12], [1760, 32], [2330, 32], [2800, 64], [2940, 64], [3400, 16], [5400, 16]], volo: [11], salti: [[925, 'piega']], cubi: [560, 1180, 1640, 2440, 3060, 3520], quieto: [1800, 2340] },
+  // the villa of the dinner with a crime (villa.js): seen from above it is the plan of the house, room after room, round the great hall; the drawing is in real metres.
+  // curve, liscio: here bends and slopes are sharper than outdoors
+  villa: { vero: true, alza: 1, curve: [28, 20], liscio: [36, 24], via: [[0, 60], [0, 440, 75], [270, 440, 75], [270, 980, 78], [-60, 980, 75], [-60, 1140, 75], [-440, 1140, 78], [-440, 980, 78], [-350, 890, 78], [-350, 700, 65], [-220, 700, 65], [-220, 830, 65], [-350, 830, 65], [-350, 120, 80], [0, 120, 80], [0, 834]],
+    quote: [[0, 76], [110, 76], [165, 80], [560, 80], [690, 95], [1034, 95], [1072, 98], [1575, 98], [1775, 8], [2030, 8], [2560, 80], [2790, 80], [3000, 125], [3070, 125], [3270, 186], [3700, 186], [4020, 80], [5400, 80]], salti: [], cubi: [420, 1200, 1900, 2700, 3400], balzi: [] },
   // the Gran Tour: a snail, one great bend for each landscape
   giro: { alza: 1.15, via: [[800, -160], [810, 200, 160], [600, 480, 150], [430, 790, 140], [40, 720, 140], [-300, 850, 140], [-620, 610, 140], [-600, 230, 140], [-840, -80, 140], [-680, -470, 140], [-320, -500, 140], [-60, -790, 140], [310, -690, 140], [400, -330, 140], [280, 40, 150], [330, 330]],
     quote: [[0, 12], [320, 12], [600, 42], [900, 42], [1030, 60], [1160, 60], [1500, 3.6], [1900, 3.6], [2140, 30], [2220, 31], [2440, 58], [2720, 58], [3010, 12], [3340, 12], [3660, 58], [3800, 58], [4110, 26], [5400, 24]], volo: [6], salti: [[180, 'bisarca'], [646, 'gregge'], [1580, 'onda'], [2424, 'basalto'], [3030, 'duna'], [3872, 'cunette']], cubi: [470, 1960, 2660, 3480], guado: [[1500, 1890]] },
@@ -63,11 +67,12 @@ function riempi(F) { const c = [...(F.cubi || [])]; if (!c.length) return c; con
   for (let i = 0; i < P.length - 1; i++) { const a = P[i], b = P[i + 1], n = Math.floor((b - a) / 380); for (let k = 1; k < n; k++) { const m = a + (b - a) * k / n; for (let d = 0; d <= 140; d += 10) { const x = [m + d, m - d].find(x => libero(x) && o.every(q => Math.abs(q - x) > 300)); if (x) { o.push(Math.round(x)); break; } } } } return o.sort((a, b) => a - b); }
 const T = {};
 export function tavole(id) { if (T[id]) return T[id]; const F = FORME[id]; let K = new Float64Array(N), Y = new Float64Array(N), a = 0.5, b = 2; for (let i = 0; i < 40; i++) { const m = (a + b) / 2; if (tratti(F.via, m).len < (F.lungo || FINE)) a = m; else b = m; }
-  let s = 0; const { o } = tratti(F.via, a); for (const [L, k] of o) { for (let i = Math.max(0, Math.ceil(s / PASSO)); i * PASSO < s + L && i < N; i++) K[i] = k; s += L; }
-  K = liscia(liscia(K, 56), 40);
+  if (F.vero) a = 1; // vero: the drawing is already in metres, and every bend turns by exactly its angle (the rooms of the villa stand square to the road)
+  let s = 0; const { o } = tratti(F.via, a); for (const [L, k] of o) { const i0 = Math.max(0, Math.ceil(s / PASSO)), i1 = Math.min(N, Math.ceil((s + L) / PASSO)), q = F.vero && k ? k * L / Math.max(1, i1 - i0) / PASSO : k; for (let i = i0; i < i1; i++) K[i] = q; s += L; }
+  { const [c, d] = F.curve || [56, 40]; K = liscia(liscia(K, c), d); }
   for (let i = 0; i < N; i++) { const q = i * PASSO; let j = 1; while (j < F.quote.length - 1 && q > F.quote[j][0]) j++; const [a, ya] = F.quote[j - 1], [c, yc] = F.quote[j]; Y[i] = ya + (yc - ya) * Math.min(1, Math.max(0, (q - a) / (c - a))); }
   { let m = 1e9; for (const y of Y) m = Math.min(m, y); const k = F.alza || 1.3; for (let i = 0; i < N; i++) Y[i] = m + (Y[i] - m) * k; } // how much the climbs are stressed
-  Y = liscia(liscia(Y, 110), 70);
+  { const [c, d] = F.liscio || [110, 70]; Y = liscia(liscia(Y, c), d); }
   if (F.piano) { const [a, b, h] = F.piano, y0 = Math.min(...F.quote.map(q => q[1])), y = y0 + (h - y0) * (F.alza || 1.3), sc = x => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); }; for (let i = 0; i < N; i++) { const q = i * PASSO, k = sc((q - a + 52) / 52) * sc((b + 52 - q) / 52); if (k) Y[i] += (y - Y[i]) * k; } } // piano: [from, to, height]: a stretch as level as a lake (the cave of the island)
   return T[id] = { K, Y, volo: F.volo || [], salti: F.salti || [], cubi: riempi(F), balzi: (F.balzi || []).map(balzo), giungla: F.giungla || null, guado: F.guado || [], parata: F.parata || null, quieto: F.quieto || null, burrone: F.burrone || null, dirupo: F.dirupo || null, porta: F.porta || null, sala: F.sala || null, fine: s, scala: a, corto: Math.min(...o.map(q => q[0])), cono: F.cono && [(F.via[0][0] - F.cono[0]) * a, (F.cono[1] - F.via[0][1]) * a] }; }
 export function leggi(t, s) { const f = Math.max(0, s) / PASSO, i = Math.min(t.length - 2, f | 0); return t[i] + (t[i + 1] - t[i]) * Math.min(1, f - i); }

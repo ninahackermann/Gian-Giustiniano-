@@ -12,7 +12,7 @@ const SONGS = {
   // themed race songs, chosen by the looks in the car (original melodies in the style of a genre)
   // spy jazz: swing ride, walking upright bass, muted brass stabs, vibraphone / trumpet on a minor blues scale
   spy1: { bpm: 152, root: 50, prog: [[0, 3, 7, 9], [5, 8, 12, 15], [8, 12, 15, 18], [7, 11, 14, 17]], seed: 13, lead: 'vibes', groove: 'swing', swing: 0, swing8: 0.62, scale: [0, 3, 5, 6, 7, 10] },
-  spy2: { bpm: 136, root: 52, prog: [[0, 3, 7], [0, 3, 7], [5, 8, 12], [7, 11, 14]], seed: 77, lead: 'twang', groove: 'surf', swing: 0, scale: [0, 3, 5, 6, 7, 10], cliche: true },
+  spy2: { bpm: 132, root: 49, prog: [[0, 3, 7], [0, 3, 7], [5, 8, 12], [7, 11, 14]], seed: 83, lead: 'twang', groove: 'surf', swing: 0, scale: [0, 2, 3, 5, 7, 8, 11], passi: true },
   spy3: { bpm: 144, root: 48, prog: [[0, 3, 7, 10], [0, 3, 7, 10], [5, 8, 12, 15], [6, 10, 13, 16]], seed: 58, lead: 'trumpet', groove: 'swing', swing: 0, swing8: 0.6, scale: [0, 3, 5, 6, 7, 10] },
   pirate: { bpm: 132, root: 50, prog: [[0, 3, 7], [-2, 2, 5], [-4, 0, 3], [-5, -1, 2]], seed: 64, lead: 'accordion', groove: 'polka', swing: 0, scale: [0, 2, 3, 5, 7, 8, 10] },
   magic: { bpm: 108, root: 57, prog: [[0, 4, 7, 11], [-3, 0, 4, 7], [5, 9, 12, 16], [7, 11, 14, 17]], seed: 88, lead: 'celesta', groove: 'house', swing: 0.06 },
@@ -160,8 +160,8 @@ export function createMusic(AC, out) {
     } else {
       if (i === 0 || i === 8 || (i === 10 && bar % 2)) kick(t, 0.8); if (i === 4 || i === 12) { clap(t); brush(t); } if (i % 2 === 0) hat(t, i % 4 === 2 && bar % 4 === 3);
       if (i % 2 === 0) bass(mtof(root - 24 + ch[0] + (i % 8 === 6 ? 7 : 0)), t, spb * 1.4);
-      // the classic minor "spy line": fifth, sharp fifth, sixth, sharp fifth, on the minor chords
-      if (song.cliche && ch[1] - ch[0] === 3 && i % 4 === 0) { const k = [7, 8, 9, 8][(bar % 2) * 2 + (i >> 3)]; if (i % 8 === 0) pad(mtof(root + ch[0] + k), t, spb * 8, 0.06); }
+      // our own secret steps under the minor chords: they come down one by one, stop half a step below home, and climb back through another door (four bars, never the rising and falling line of the famous spy films)
+      if (song.passi && ch[1] - ch[0] === 3 && i % 8 === 0) { const k = [3, 2, 0, -1, -4, -1, 2, 5][(bar % 4) * 2 + (i >> 3)]; pad(mtof(root + ch[0] + k), t, spb * 8, 0.05); }
       if (i === 14 && bar % 4 === 3) stab(nextCh.map(c => mtof(root + c)), t, 0.06);
     }
     const nb = mel[bar % 16][i]; if (nb && bar >= 2) lead(song.lead, mtof(root + 12 + nb.n), t, spb * nb.len);

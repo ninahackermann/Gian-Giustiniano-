@@ -81,7 +81,7 @@ function romaK(s) { s = rw(s); let k = 0;
   for (const [w0, w1, A] of ROMA_WIG) if (s > w0 && s < w1) k += A * Math.sin(2 * Math.PI * (s - w0) / (w1 - w0));
   return k; }
 // the highways (strade.js): long sweeping bends, an even road, no hills and no gaps
-export const isStrada = () => ['citta', 'deserto', 'neve', 'vulcano', 'faro', 'isola', 'costa', 'jazz', 'vita', 'libro'].includes(THEME);
+export const isStrada = () => ['citta', 'deserto', 'neve', 'vulcano', 'faro', 'isola', 'costa', 'jazz', 'vita', 'libro', 'villa'].includes(THEME);
 // shape and climbs of each of them come from the tables of forme.js
 let TB = null; export const forma = () => RO ? null : TB;
 const stradaK = s => leggi(TB.K, s);
@@ -341,7 +341,9 @@ export function fiumeD(x, z) { if (GIRO || THEME !== 'citta') return 1e4; const 
 // the point of the map t metres along the river (0: under the bridge, more: to the right of the road) and c metres across it (more: beyond the bridge)
 export function fiumeP(t, c, out = {}) { const F = fiume(), P = PONTE, k = (-P.piega - t) / P.R; let a, b; if (k <= 0) { a = P.R - c; b = -t - P.piega; } else if (k < Math.PI / 2) { a = Math.cos(k) * (P.R - c); b = Math.sin(k) * (P.R - c); } else { a = -(k - Math.PI / 2) * P.R; b = P.R - c; } out.x = F.q[0] - F.n[0] * a - F.d[0] * b; out.z = F.q[1] - F.n[1] * a - F.d[1] * b; return out; }
 // how far from the middle a kart can go: up to the ditch, up to the stalls of the market of Rome, and between the plates on the back of the dinosaur
-export const bordo = s => inBottiglia(s) ? lerp(13.6, 5.2, sstep(BOTT.da + BOTT.spalla, BOTT.da + BOTT.collo, s)) : inCastello(s) ? castB(s - CAST.da) : inStazione(s) ? lerp(11, 8.9, sstep(STAZ.sala - 34, STAZ.sala - 4, s)) : inLucc(s, -8) ? 12.4 : inMulino(s, -1) ? 13.1 : inPonte(s, 14) ? lerp(13.2, 10.9, sstep(PONTE.a, PONTE.a + 24, s) * sstep(PONTE.b, PONTE.b - 24, s)) : THEME === 'jazz' && !GIRO ? 11.9 : THEME === 'roma' && !GIRO && s > 1930 && s < 2264 ? lerp(14.4, 11.2, sstep(1930, 1958, s) * sstep(2264, 2246, s)) : THEME !== 'vita' ? 99 : lerp(lerp(99, 13.4, fossoK(s)), 8.2, sstep(BURR[0] - 46, BURR[0] - 6, s) * sstep(BURR[1] + 26, BURR[1] + 2, s));
+// the villa (villa.js): how wide the way is in each room, how high its floor lies: [from metre, half width, floor]
+const VIE = [[-1e3, 11, 76], [176, 13.4, 80], [492, 9, 80], [716, 8.3, 80], [1012, 9, 80], [1064, 10, 80], [1572, 7.6, 40], [1776, 11, 8], [2034, 8.2, 8], [2600, 12, 80], [2794, 9.2, 80], [3240, 10.4, 186], [3700, 11, 80], [3990, 14.4, 80]], viaV = (s, k) => { let i = VIE.length - 1; while (i && s < VIE[i][0]) i--; const a = VIE[i], b = VIE[i + 1]; return b ? lerp(a[k], b[k], sstep(b[0] - 16, b[0], s)) : a[k]; };
+export const bordo = s => THEME === 'villa' ? viaV(s, 1) : inBottiglia(s) ? lerp(13.6, 5.2, sstep(BOTT.da + BOTT.spalla, BOTT.da + BOTT.collo, s)) : inCastello(s) ? castB(s - CAST.da) : inStazione(s) ? lerp(11, 8.9, sstep(STAZ.sala - 34, STAZ.sala - 4, s)) : inLucc(s, -8) ? 12.4 : inMulino(s, -1) ? 13.1 : inPonte(s, 14) ? lerp(13.2, 10.9, sstep(PONTE.a, PONTE.a + 24, s) * sstep(PONTE.b, PONTE.b - 24, s)) : THEME === 'jazz' && !GIRO ? 11.9 : THEME === 'roma' && !GIRO && s > 1930 && s < 2264 ? lerp(14.4, 11.2, sstep(1930, 1958, s) * sstep(2264, 2246, s)) : THEME !== 'vita' ? 99 : lerp(lerp(99, 13.4, fossoK(s)), 8.2, sstep(BURR[0] - 46, BURR[0] - 6, s) * sstep(BURR[1] + 26, BURR[1] + 2, s));
 // ---- the volcano ----
 // a sharp ridge made of noise, for the mountains (paesaggi.js) and for the side of the volcano
 export const crinale = (x, y, o = 5) => { let v = 0, a = 0.5, w = 1; for (let i = 0; i < o; i++) { const n = 1 - Math.abs(vnoise(x + i * 13.7, y + i * 7.1)); const q = n * n * w; v += q * a; w = clamp(q * 1.6, 0, 1); x *= 2.07; y *= 2.07; a *= 0.5; } return v; };
@@ -365,6 +367,7 @@ function dentroY(s, u, a, ry) { if (s > CUORE.da && s < CUORE.a) return lagoLava
 function heightAt1(s, u) {
   const ry = roadY(s), n = fbm(s * 0.012, u * 0.03);
   if (THEME === 'vita') return vitaY(s, u, ry);
+  if (THEME === 'villa') return Math.abs(u) < viaV(s, 1) + 1.4 || s > 4000 ? ry - 0.1 : Math.min(ry - 0.1, viaV(s, 2)); // over the edge of the table there is the floor
   if (THEME === 'libro') { const a = Math.abs(u); if (a < 15.6) return ry - 0.1; const pk = u > 0 ? padD(s) : 0, k = sstep(44, 78, a + 5 * n), h = (1 - pk) * k * (7 + 17 * vnoise(s * 0.009 + (u > 0 ? 7 : 60), a * 0.013) + 2.5 * n); return lerp(ry - 0.1 + h, 1.7, u > 0 ? sstep(92, 111, a) : sstep(106, 138, a)); } // a flat page, hills of cut paper, then the edge of the sheets down to the desk
   if (THEME === 'jazz') { const a = Math.abs(u), vl = valleK(s), P = TB && TB.parata, k = P ? sstep(P[0] - 75, P[0] - 45, s) * sstep(P[1] + 65, P[1] + 35, s) : 0; if (a < 15.6) return ry - 0.1 - vl * (CHITARRA.alta - 0.25); const y = lerp(lerp(ry + 0.05, 2, sstep(62, 170, a)), Math.max(1, ry - 19), k * sstep(16, 25, a)) - vl * ((CHITARRA.alta - 0.25) * sstep(190, 104, a) - 2.4 * vnoise(s * 0.03, u * 0.03) * sstep(46, 74, a)), q = u > 0 ? sstep(BALLO.s - 80, BALLO.s - 38, s) * sstep(BALLO.s + 72, BALLO.s + 34, s) * sstep(17, 23, a) : 0; return q ? lerp(y, Math.max(1, ry - 39 + 5 * vnoise(s * 0.05, a * 0.06)), q) : y; } // streets that climb with the road; under the bridge of the parade the ground falls away
   if (THEME === 'citta') return Math.abs(u) < 15.6 || (u > 0 && u < 48 && padK(s)) ? ry - 0.1 : 0;

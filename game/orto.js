@@ -4,7 +4,8 @@ import * as THREE from 'three';
 import { balzoDi, ninE, rng, clamp, lerp, sstep, vnoise, worldAt, pathAt, roadY, heightAt, padK, shoreU, wadeK, nestK, ORTO, LAGO, lagoCi, lagoY, DS, isMobile, GFX } from './core.js';
 import { V3, C, NOISE, tex, WALL, timeU, sweep, inst, points, merge, M4, plainMat, farFrom, TP } from './strade.js';
 import { saliciChunk, salK } from './salici.js'; import { inDune, duneChunk } from './mongolfiere_costa.js';
-import { Set2, side, foam, shoreStone, greenRock, islets, QN } from './paesaggi.js';
+import { Set2, side, foam, shoreStone, QN } from './paesaggi.js';
+import { isolotti, isolottoM } from './monti.js';
 import { cut, flat, palms, frondMat, tuftG, PLANTS, spray, fronds, strip, limb, wood, tree, crown, bark, fustoM } from './alberi.js';
 import { buoy, buoyMat } from './boe.js';
 import { riposo, TIPI } from './pappagalli.js';
@@ -128,6 +129,6 @@ export function* costaChunk(ci, grp, foamMat) {
   for (let i = 0; i < 26 * QN; i++) { const s = S0 + r() * 160, k = (r() * 2) | 0, u = shoreU(s, 1) - 10 + r() * 15; if (heightAt(s, u) < 2.4) S.put([['ss' + k, shoreStone[k]]], s, u, 0.5 + Math.pow(r(), 2) * 2.6, 0.5 + r() * 1.6, -0.3); }
   // ---- butterflies, sails, islands ----
   { const ms = [], n = LOW ? 8 : isMobile ? 16 : 26; for (let i = 0; i < n; i++) { const s = S0 + r() * 160, u = r() < 0.75 ? -(16.5 + r() * 8) : 16.5 + r() * 3, p = worldAt(s, u), k = 0.42 + r() * 0.24; if (wadeK(s) > 0.3) continue; ms.push(M4(p.x, roadY(s) + 1.9 + r() * 1.8, p.z, 0, r() * 6, 0, k, k, k)); } if (ms.length) { const q = inst(farG, farM, ms); ms.forEach((_, i) => q.setColorAt(i, C([0x2f8ef0, 0xffa61e, 0xffffff, 0xf2559a, 0xffe14d, 0x7a5cf0][i % 6]))); grp.add(q); } }
-  for (let i = 0; i < 2; i++) { const s = S0 + r() * 160, u = 110 + r() * 260, p = worldAt(s, u), k = 1.3 + r() * 0.8; if (farFrom(p, s, 80)) S.add('vela', vela, M4(p.x, -0.3, p.z, 0, r() * 6, 0, k, k, k), velaM); } if (ci % 2) { const s = S0 + r() * 160, u = 260 + r() * 360, R = 40 + r() * 70, p = worldAt(s, u); if (farFrom(p, s, R + 110)) S.add('isl', islets[ci & 1], M4(p.x, -2, p.z, 0, r() * 6.28, 0, R, 30 + r() * 50, R), greenRock, false); }
+  for (let i = 0; i < 2; i++) { const s = S0 + r() * 160, u = 110 + r() * 260, p = worldAt(s, u), k = 1.3 + r() * 0.8; if (farFrom(p, s, 80)) S.add('vela', vela, M4(p.x, -0.3, p.z, 0, r() * 6, 0, k, k, k), velaM); } if (ci % 2) { const s = S0 + r() * 160, u = 260 + r() * 360, R = 40 + r() * 70, p = worldAt(s, u); if (farFrom(p, s, R + 110)) { const k = R * (0.55 + 0.3 * r()); S.add('isl', isolotti[ci % 3], M4(p.x, 0, p.z, 0, r() * 6.28, 0, k, 32 + r() * 50, k), isolottoM, false); } }
   S.flush();
 }

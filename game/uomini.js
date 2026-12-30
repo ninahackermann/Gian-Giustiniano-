@@ -55,14 +55,13 @@ function popolo() {
   fila([R, H, R], [S, V, S, X, V], 4254, 4284, -1, 6); cerchio([R, H, H], FUOCHI[1], 3.3, [0.2, 2.2, 4.4]);
   fila([A, B, D, A, C, B, D], [S, V, S, S, V, S, X], 4326, 4353, -1, 9); cerchio([C, B, D, A, B], FUOCHI[2], 4.0, [0.2, 1.4, 2.6, 4.0, 5.3]); cerchio([A], [4322, 24], 0, [2.4], 'scheggia');
   fila([E, B, D, E, C], [S, S, X, V, S], 4421, 4440, -1, 6); fila([E, B, E, D, A], [S, V, S, S, X], 4462, 4488, -1, 8); cerchio([E], [4474, -23.5], 2.0, [0.6, 3.4], 'scheggia');
-  fila([E, B, D, E, A], [V, S, S, X, S], 4592, 4632, -1, 10); fila([B, E, C, D, E], [S, V, S, S], 4586, 4632, 1, 9); cerchio([C, B, D, E], FUOCHI[3], 3.6, [0.2, 1.7, 3.3, 4.9]);
+  fila([E, B, D, E, A], [V, S, S, X, S], 4592, 4632, -1, 10); fila([B, E, C, D, E], [S, V, S, S], 4398, 4452, 1, 8); cerchio([C, B, D, E], FUOCHI[3], 3.6, [0.2, 1.7, 3.3, 4.9]);
   cerchio([C, B, D, E, A], FUOCHI[4], 3.8, [0.2, 1.4, 2.7, 4.0, 5.2]); fila([B, E, D, C], [S, S, V], 4732, 4778, 1, 8); // the sign "Oggi" stays in sight
   PARETI.forEach(([s, u], j) => { const v = verso(Math.sign(u)), q = (t, d) => [s + Math.cos(v) * d - Math.sin(v) * t, u + Math.sin(v) * d + Math.cos(v) * t]; uno('dipinge', E, ...q(-2.6, 1.5), { giro: v }); uno('dipinge', j ? D : B, ...q(1.9, 1.5), { giro: v }); uno('siede', C, ...q(4.6, 2.6), { giro: v + 0.5 }); });
   for (let i = 0; i < 7; i++) uno('corre', i % 3 === 1 ? A : E, CACCIA + i * 6.2, -(17.7 + (i % 2) * 0.5), { k: 3.2, f: i * 1.3 });
   return L; }
 
-let gente = null; export const folla = (s, u) => (gente ||= popolo()).some(q => Math.abs(q.s - s) < 4.6 && Math.abs(q.u - u) < 4.6) || (s > 4640 && s < 4890 && u < 0) || PIENO.some(([a, b, r]) => Math.hypot(s - a, u - b) < r * 0.8) || Math.abs(s - 4396) < 15 || CARTELLO.some(a => Math.abs(s - a) < 9 && u < 0);
-const CARTELLO = [4312, 4362, 4415];
+let gente = null; export const folla = (s, u) => (gente ||= popolo()).some(q => Math.abs(q.s - s) < 4.6 && Math.abs(q.u - u) < 4.6) || (s > 4640 && s < 4890 && u < 0) || PIENO.some(([a, b, r]) => Math.hypot(s - a, u - b) < r * 0.8);
 
 // ==================== the things ====================
 // uncle Vania's sign: no fire here. Big letters painted with a finger, a flame, a red cross over it

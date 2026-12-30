@@ -2,7 +2,7 @@
 // the cell, sea sand, red mud with the footprints of the dinosaurs, forest soil, dry ochre earth. The tile of mud (clods, pebbles, hollows) and the
 // footprints are modelled in Blender: art/blender/fango.py. The puddles are the low parts of that same surface, filled with water.
 import * as THREE from 'three';
-import { DS, PH, ensure, worldAt, roadY, heightAt, sstep, eraDi, ERE_S, BURR, BORDO_T, renderer } from './core.js';
+import { DS, PH, ensure, worldAt, roadY, heightAt, sstep, passaggio, BURR, BORDO_T, renderer } from './core.js';
 import { NOISE, timeU } from './strade.js';
 
 const vuota = (r, g, b) => { const t = new THREE.DataTexture(new Uint8Array([r, g, b, 255]), 1, 1); t.needsUpdate = true; return t; };
@@ -33,23 +33,23 @@ fangoMat.onBeforeCompile = sh => { Object.assign(sh.uniforms, U);
     vec3 c1=texture2D(tC,q1).rgb, c2=texture2D(tC,q2).rgb, n1=texture2D(tN,q1).rgb, n2=texture2D(tN,q2).rgb; vec3 cc=mix(c1,c2,mx); vec2 g1=n1.rg*2.-1., g2=(n2.rg*2.-1.)*mat2(.8,.6,-.6,.8); vec2 t=mix(g1,g2,mx)*1.25; float H=mix(n1.b,n2.b,mx);
     float L=vn(p*vec2(.21,.055)+7.)*.62+vn(p*vec2(.55,.23)+1.7)*.38; // the large hollows, long as the road
     float solco=0.; for(int k=0;k<3;k++){ float x=abs(p.x-(float(k)-1.)*5.8-.7*sin(p.y*.019+float(k)*2.)-.35*(vn(vec2(p.y*.12,float(k)*9.))-.5)); solco=max(solco,exp(-pow((x-.92)*2.6,2.))); } solco*=smoothstep(10.6,9.,a);
-    float imp=0.; vec2 dimp=vec2(0.); if((e>3.96&&e<5.)||e>6.4){ if(near>0.&&a<10.4){ float w=max(fwidth(p.x),fwidth(p.y)), lod=clamp(log2(w*230.),0.,6.); imp=orme(p,e,lod); if(abs(imp)>.0004){ vec2 o=vec2(.045,0.); dimp=vec2(orme(p+o.xy,e,lod)-imp,orme(p+o.yx,e,lod)-imp)/.045*near; } } }
+    float imp=0.; vec2 dimp=vec2(0.); if((e>3.5&&e<5.)||e>6.4){ if(near>0.&&a<10.4){ float w=max(fwidth(p.x),fwidth(p.y)), lod=clamp(log2(w*230.),0.,6.); imp=orme(p,e,lod); if(abs(imp)>.0004){ vec2 o=vec2(.045,0.); dimp=vec2(orme(p+o.xy,e,lod)-imp,orme(p+o.yx,e,lod)-imp)/.045*near; } { float vi=e<5.?smoothstep(3.5,4.,e):smoothstep(6.4,6.9,e); imp*=vi; dimp*=vi; } } }
     float alt=(H-.5)*.55+(L-.5)*1.25-solco*.13+imp*2.4; float W=-.36+pz*1.35; float fa=min(.25,fwidth(alt)*1.2); float pud=smoothstep(W+.05+fa,W-.04-fa,alt)*(1.-smoothstep(10.2,11.3,a));
     float bagna=smoothstep(W+.42,W,alt); // the mud around the water is darker and shines
     // cracks: of the dry earth, or of the crust over the lava
     float cr=0.; if(cp>.02){ float k1=texture2D(tO,p/5.6).r, k2=texture2D(tO,p.yx/2.3+.3).r; cr=(1.-smoothstep(.06,.42,k1))*.95+(1.-smoothstep(.05,.45,k2))*.35*near; cr=clamp(cr,0.,1.)*cp*mix(1.,smoothstep(.75,.35,bagna),step(3.,e)); }
-    vec3 c=terra*(.42+1.20*cc)*(.80+.42*vn(p*.085+2.))*mix(1.,.52,bagna*step(.5,e)); c=mix(c,c*vec3(1.28,1.17,1.02),smoothstep(.55,.9,H)*.6*(1.-bagna)); c*=1.-.28*solco; c*=1.+clamp(imp*3.2,-.55,.4); c*=1.-.72*cr;
+    vec3 c=terra*(.42+1.20*cc)*(.80+.42*vn(p*.085+2.))*mix(1.,.52,bagna*smoothstep(.3,.9,e)); c=mix(c,c*vec3(1.28,1.17,1.02),smoothstep(.55,.9,H)*.6*(1.-bagna)); c*=1.-.28*solco; c*=1.+clamp(imp*3.2,-.55,.4); c*=1.-.72*cr;
     fE=vec3(0.); if(e<1.){ float br=.55+.45*sin(uT*1.3+vn(p*.22)*9.); fE=vec3(1.9,.42,.05)*pow(cr,1.6)*br*(1.-f)*1.5; }
-    if(e>.5&&e<2.){ float b=smoothstep(.80,.96,vn(p*2.1+vec2(0.,uT*.05))); c=mix(c,c*vec3(1.1,1.9,1.4),b*.5); }
+    if(e>.5&&e<2.){ float b=smoothstep(.80,.96,vn(p*2.1+vec2(0.,uT*.05))); c=mix(c,c*vec3(1.1,1.9,1.4),b*.5*smoothstep(.5,1.,e)*smoothstep(2.,1.4,e)); }
     if(e>1.&&e<3.){ float v=abs(vn(p*.55+vn(p*.3)*2.)-.5); c=mix(c,c*vec3(1.5,1.1,1.2),smoothstep(.06,.0,v)*(1.-abs(e-2.))); }
     // the ditch and the bank: bare earth in layers where it is steep, grass on the edge, muddy water at the bottom
     float riva=smoothstep(10.9,12.2,a); if(riva>0.){ float ny=clamp(vFg.w,0.,1.), rip=smoothstep(.93,.62,ny)*riva, st=vn(vec2(dh*4.6+vn(p*.3)*1.8,p.y*.045)), st2=vn(vec2(dh*13.+vn(p*.9)*1.3,p.y*.16));
-      vec3 lato=mix(terra*.85,terra*vec3(1.75,1.60,1.45)+.02,smoothstep(.35,.75,st))*(.62+.55*st2)*(.55+.9*cc); lato*=.50+.50*smoothstep(-1.2,.9,dh); float sas=smoothstep(.80,.88,vn(p.yx*vec2(1.3,1.)+vec2(0.,dh*2.6))); lato=mix(lato,vec3(.30,.27,.23)*(.6+.8*cc),sas*.75*step(3.5,e)); c=mix(c,lato,rip);
-      float er=smoothstep(.75,1.55,dh+(vn(p*.9)-.5)*1.3)*smoothstep(.45,.8,ny+(cc.g-.5)*.4); vec3 verde=(e>3.4&&e<4.9)?vec3(.115,.150,.042):(e>5.1&&e<6.6)?vec3(.070,.125,.030):e>6.4?vec3(.30,.215,.085):terra; if(e>3.4) c=mix(c,verde*(.45+1.1*cc),er*.9);
-      float fondo=smoothstep(.12,-.12,dh+.74+(vn(p*.7)-.5)*.34+(H-.5)*.12*near)*step(.9,e); pud=max(pud,fondo*riva); c*=mix(1.,.62,riva*smoothstep(.45,-.7,dh)*(1.-er)); }
+      vec3 lato=mix(terra*.85,terra*vec3(1.75,1.60,1.45)+.02,smoothstep(.35,.75,st))*(.62+.55*st2)*(.55+.9*cc); lato*=.50+.50*smoothstep(-1.2,.9,dh); float sas=smoothstep(.80,.88,vn(p.yx*vec2(1.3,1.)+vec2(0.,dh*2.6))); lato=mix(lato,vec3(.30,.27,.23)*(.6+.8*cc),sas*.75*smoothstep(3.2,3.9,e)); c=mix(c,lato,rip);
+      float er=smoothstep(.75,1.55,dh+(vn(p*.9)-.5)*1.3)*smoothstep(.45,.8,ny+(cc.g-.5)*.4); vec3 verde=e<4.9?vec3(.115,.150,.042):e<5.1?terra:mix(vec3(.070,.125,.030),vec3(.30,.215,.085),smoothstep(6.1,6.95,e)); if(e>3.05) c=mix(c,verde*(.45+1.1*cc),er*.9*smoothstep(3.05,3.95,e));
+      float fondo=smoothstep(.12,-.12,dh+.74+(vn(p*.7)-.5)*.34+(H-.5)*.12*near)*smoothstep(.5,1.,e); pud=max(pud,fondo*riva); c*=mix(1.,.62,riva*smoothstep(.45,-.7,dh)*(1.-er)); }
     pud*=smoothstep(.55,1.,e); c=mix(c,acqua*(.8+.4*vn(p*.4)),pud*.93);
     vec2 on=vec2(vn(p*1.3+uT*.35)-.5,vn(p.yx*1.3-uT*.3)-.5)*.05; vec2 inc=t*mix(1.,.55,smoothstep(20.,90.,D))-dimp*2.2; vec2 fin=mix(inc,on,pud); fN=vec3(fin,pud);
-    fR=mix(mix(.93,.42,bagna*step(.5,e)*(e>2.6&&e<3.5?.5:1.)),.045,pud); diffuseColor.rgb=c*mix(1.,.55,su); }`)
+    fR=mix(mix(.93,.42,bagna*smoothstep(.3,.9,e)*(1.-.5*smoothstep(2.4,2.9,e)*smoothstep(3.7,3.2,e))),.045,pud); diffuseColor.rgb=c*mix(1.,.55,su); }`)
     .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=fR;')
     .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
   { float h=vFgH; vec3 lu=vec3(cos(h),0.,-sin(h)), ls=vec3(sin(h),0.,cos(h)); vec3 wn=normalize((vec4(normal,0.)*viewMatrix).xyz); wn=mix(wn,vec3(0.,1.,0.),fN.z*.92); wn=normalize(wn+lu*fN.x+ls*fN.y); normal=normalize((viewMatrix*vec4(wn,0.)).xyz); }`)
@@ -63,7 +63,7 @@ fangoMat.onBeforeCompile = sh => { Object.assign(sh.uniforms, U);
 
 // the strip of one chunk, bank included: a row every two metres, narrow columns where the ground bends
 const COL = [18.4, 17.9, 17.4, 16.9, 16.4, 15.9, 15.4, 14.9, 14.4, 13.8, 13.2, 12.6, 12, 11.4, 10.8, 7.5, 3.8, 0], COLU = [...COL, ...COL.slice(0, -1).reverse().map(u => -u)];
-export const eta = s => { const i = eraDi(s + 14), w = sstep(ERE_S[i] - 14, ERE_S[i] + 14, s); return i ? i - 1 + w : 0; }; // 3.4 = between the sea and the dinosaurs
+export const eta = s => { const [i, w] = passaggio(s, 0.6); return i ? i - 1 + w : 0; }; // 3.4 = between the sea and the dinosaurs
 export function fangoStrip(i0, i1) {
   ensure(i1 + 1); const p = [], uv = [], fg = [], rh = [], ix = [], n = COLU.length, S = []; for (let i = i0 * 2; i <= i1 * 2; i++) { const s = i * DS / 2; if (s === BURR[1]) S.push([s, 3]); S.push([s, 0]); if (s === BURR[0]) S.push([s, 3]); }
   S.forEach(([s, orlo], m) => { const i = Math.min(PH.length - 2, s / DS | 0), h = PH[i] + (PH[i + 1] - PH[i]) * (s / DS - i), y = roadY(s), e = eta(s);

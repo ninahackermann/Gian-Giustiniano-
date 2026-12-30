@@ -9,7 +9,7 @@ import { ruvido, vesti } from './tempo.js';
 
 export const IDS3 = 'gigante ponte rex trice compi radici radici_b masso masso_b'.split(' ');
 const tp = {}, hAt = s => { pathAt(s, tp); return tp.h; }, SU = V3(0, 1, 0), QU = Math.PI / 2;
-const PASSA = [[2662, 1], [4396, -1]], REX = [2700, BURR[0] - 13], TRICE = [[2962, -5.2, 1.55], [2978, 4.4, 1.7], [2990, 0.4, 0.85], [4498, -4.6, 1.6], [4512, 3.6, 0.9]], PICCOLI = [[2560, 2632, 15], [4172, 4222, 9]];
+const PASSA = [[2662, 1], [3046, -1]], REX = [2700, BURR[0] - 13], TRICE = [[2962, -5.2, 1.55], [2978, 4.4, 1.7], [2990, 0.4, 0.85], [2958, 21.8, 1.6], [2967, 20.4, 0.9]], PICCOLI = [[2560, 2632, 15], [3072, 3130, 9]];
 let X = null, T = 0, OST = [];
 // a moving part that belongs to another one follows it
 const lega = (P, figlio, padre) => { P[figlio].position.sub(P[padre].position); P[padre].add(P[figlio]); };

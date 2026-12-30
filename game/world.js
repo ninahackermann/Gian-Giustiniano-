@@ -9,7 +9,7 @@ import { romaChunk, romaPark, romaNight } from './roma.js';
 import { Isola, VERDE, isolaReady, isolaBoat } from './isola.js';
 const RD = ROAD_HW - 4.75;
 
-const ANISO = renderer.capabilities.getMaxAnisotropy();
+const ANISO = Math.min(isMobile && GFX !== 'hd' ? 4 : 16, renderer.capabilities.getMaxAnisotropy()); // on a phone more than this costs a lot and is not seen
 export function canvasTex(w, h, draw, rep = false, srgb = true) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
   const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = ANISO;
@@ -123,17 +123,18 @@ terrainMat.onBeforeCompile = sh => {
   sh.vertexShader = 'attribute vec4 tw; varying vec4 vTw; varying vec3 vWp;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vTw = tw; vWp = (modelMatrix*vec4(transformed,1.)).xyz;');
   sh.fragmentShader = 'uniform sampler2D tG,tS,tR,tJ,uGr; uniform float uPav,uCau,uTw; varying vec4 vTw; varying vec3 vWp;\n' + sh.fragmentShader.replace('#include <map_fragment>', `
     vec4 w0 = vTw; vec2 q = vWp.xz * 0.22, q2 = vWp.xz * 0.027 + vec2(.37,.11);
-    vec3 cg = texture2D(tG, q).rgb * (0.75 + 0.5*texture2D(tG, q2).g*1.6);
-    vec3 cs = texture2D(tS, q * 0.8).rgb * (0.9 + 0.2*texture2D(tS, q2).r);
+    vec4 w = vTw / max(0.001, vTw.x+vTw.y+vTw.z+vTw.w); bvec4 c_e = greaterThan(w, vec4(${isMobile ? '.02' : '.004'})); // a picture is read only where it can be seen
+    vec3 cg = vec3(0.), cs = vec3(0.), cr = vec3(0.), cj = vec3(0.);
+    if (c_e.x) cg = texture2D(tG, q).rgb * (0.75 + 0.5*texture2D(tG, q2).g*1.6);
+    if (c_e.y) cs = texture2D(tS, q * 0.8).rgb * (0.9 + 0.2*texture2D(tS, q2).r);
     if(uPav>.5){ vec2 k=vWp.xz*mat2(.8,.6,-.6,.8)/vec2(1.5,.9); k.x+=.5*mod(floor(k.y),2.); vec2 b=abs(fract(k)-.5); float id=fract(sin(dot(floor(k),vec2(12.99,78.2)))*437.5), nr=1.-smoothstep(18.,70.,length(vViewPosition)); float j=max(smoothstep(.480,.5,b.x),smoothstep(.468,.5,b.y))*nr; vec4 t1=texture2D(uGr,vWp.xz*.021),t2=texture2D(uGr,vWp.xz*.13); cs=vec3(.40,.365,.31)*(.62+.6*t1.r)*(.82+.36*mix(.5,id,nr))*(.72+.5*t2.g)*(1.-.5*j); }
     // slopes: the same pictures laid from the side, so that nothing is pulled long where the ground is steep
     vec3 wN = normalize((vec4(vNormal, 0.) * viewMatrix).xyz); float sideK = smoothstep(.35, .65, abs(wN.x) / (abs(wN.x) + abs(wN.z) + 1e-4)), stp = smoothstep(.80, .55, abs(wN.y));
-    if (stp > 0.) { vec2 sA = vWp.xy * .22 + .3, sB = vWp.zy * .22; if (w0.x + w0.w > .001) cg = mix(cg, mix(texture2D(tG, sA).rgb, texture2D(tG, sB).rgb, sideK) * (0.75 + 0.8*texture2D(tG, q2).g), stp); if (w0.y > .001 && uPav < .5) cs = mix(cs, mix(texture2D(tS, sA*.8).rgb, texture2D(tS, sB*.8).rgb, sideK) * (0.9 + 0.2*texture2D(tS, q2).r), stp); }
-    cg*=vec3(1.12,.78,.66); cg=mix(vec3(dot(cg,vec3(.3,.59,.11))),cg,.86); cg=mix(cg,cg*vec3(1.35,1.12,.72),smoothstep(.42,.68,texture2D(uGr,vWp.xz*.013).r)*.75);
-    vec3 cr = mix(texture2D(tR, vWp.xy*.12).rgb, texture2D(tR, vWp.zy*.12+.4).rgb, sideK), cR2 = mix(texture2D(tR, vWp.xy*vec2(.031,.037)+.2).rgb, texture2D(tR, vWp.zy*vec2(.031,.037)).rgb, sideK);
-    cr = mix(cr, cR2, .35 + .35*smoothstep(30., 160., length(vViewPosition))) * (0.72 + 0.56*texture2D(uGr, vWp.xz*.017 + vWp.y*.021).r); // two sizes mixed: no wallpaper from afar
-    vec3 cj = vec3(1.18,.86,.80) * texture2D(tJ, q).rgb * (0.8 + 0.4*texture2D(tJ, q2).g*1.5);
-    vec4 w = vTw / max(0.001, vTw.x+vTw.y+vTw.z+vTw.w);
+    if (stp > 0.) { vec2 sA = vWp.xy * .22 + .3, sB = vWp.zy * .22; if (c_e.x) cg = mix(cg, mix(texture2D(tG, sA).rgb, texture2D(tG, sB).rgb, sideK) * (0.75 + 0.8*texture2D(tG, q2).g), stp); if (c_e.y && uPav < .5) cs = mix(cs, mix(texture2D(tS, sA*.8).rgb, texture2D(tS, sB*.8).rgb, sideK) * (0.9 + 0.2*texture2D(tS, q2).r), stp); }
+    if (c_e.x) { cg*=vec3(1.12,.78,.66); cg=mix(vec3(dot(cg,vec3(.3,.59,.11))),cg,.86); cg=mix(cg,cg*vec3(1.35,1.12,.72),smoothstep(.42,.68,texture2D(uGr,vWp.xz*.013).r)*.75); }
+    if (c_e.z) { vec3 cR2; cr = mix(texture2D(tR, vWp.xy*.12).rgb, texture2D(tR, vWp.zy*.12+.4).rgb, sideK), cR2 = mix(texture2D(tR, vWp.xy*vec2(.031,.037)+.2).rgb, texture2D(tR, vWp.zy*vec2(.031,.037)).rgb, sideK);
+    cr = mix(cr, cR2, .35 + .35*smoothstep(30., 160., length(vViewPosition))) * (0.72 + 0.56*texture2D(uGr, vWp.xz*.017 + vWp.y*.021).r); } // two sizes mixed: no wallpaper from afar
+    if (c_e.w) cj = vec3(1.18,.86,.80) * texture2D(tJ, q).rgb * (0.8 + 0.4*texture2D(tJ, q2).g*1.5);
     diffuseColor.rgb *= cg*w.x*1.6 + cs*w.y*1.2 + cr*w.z*1.7 + cj*w.w*1.25;
     if(uCau>0.&&vWp.y<.05){ float cn=smoothstep(90.,15.,length(vViewPosition)); if(cn>0.){ // the light dancing on the bed of the lagoon
       vec2 c=vWp.xz*.62; c+=.55*vec2(tn(c*.8+uTw*.35),tn(c*.8+vec2(7.3,uTw*.31))); float k1=1.-abs(2.*tn(c+vec2(uTw*.22,0.))-1.), k2=1.-abs(2.*tn(c*1.37-vec2(4.,uTw*.27))-1.); diffuseColor.rgb*=.93+cn*uCau*1.5*pow(k1*k2,5.)*smoothstep(.05,-.18,vWp.y)*smoothstep(-3.4,-.8,vWp.y); } }`)
@@ -717,6 +718,13 @@ for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2 + 0.4, e = 0.12 + 0.
   m.position.set(Math.cos(a) * Math.cos(e) * 92, Math.sin(e) * 92, Math.sin(a) * Math.cos(e) * 92); m.lookAt(0, 0, 0); skyScene.add(m); }
 function envUpdate(roma) { envSun.position.copy(sunDir).multiplyScalar(90); envGround.material.color.set(roma ? 0xb08a62 : 0x2a7680); }
 let envRT = null;
+// the reflections of the sky follow the light of the course. On a phone they are redone one side of the cube for each frame and then blurred into the same picture: all at once they stopped the race for a moment every ten seconds
+let cuboRT = null, cuboC = null, lato = -1, latoZn = null;
+function rifletti(zn = null, nuovo = false) { if (isMobile && envRT && !nuovo) { lato = 0; latoZn = zn; return; } lato = -1; const z0 = skyU.uZn.value.clone(); if (zn) skyU.uZn.value.lerp(zn, 0.8); if (envRT) envRT.dispose(); envRT = pmrem.fromScene(skyScene); skyU.uZn.value.copy(z0); scene.environment = envRT.texture; }
+export function riflessiTick() { if (lato < 0) return; const T0 = renderer.getRenderTarget();
+  if (!cuboRT) { cuboRT = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType, generateMipmaps: false, minFilter: THREE.LinearFilter }); cuboC = new THREE.CubeCamera(0.1, 200, cuboRT); cuboC.coordinateSystem = renderer.coordinateSystem; cuboC.updateCoordinateSystem(); cuboC.updateMatrixWorld(true); pmrem.compileCubemapShader(); }
+  if (lato < 6) { const z0 = skyU.uZn.value.clone(); if (latoZn) skyU.uZn.value.lerp(latoZn, 0.8); renderer.setRenderTarget(cuboRT, lato); renderer.render(skyScene, cuboC.children[lato]); skyU.uZn.value.copy(z0); lato++; } else { lato = -1; pmrem.fromCubemap(cuboRT.texture, envRT); }
+  renderer.setRenderTarget(T0); }
 export const TIMES = [
   { name: 'Giorno', elev: 46, az: 205, skyH: 0xc9ecf8, skyZ: 0x2b86d9, fog: 0xc4e6f4, exp: 0.66, sun: 0xfff1dc, si: 3.4, hz: [0.78, 0.92, 0.97], zn: [0.17, 0.52, 0.85] },
   { name: 'Tramonto', elev: 7, az: 235, skyH: 0xffb27a, skyZ: 0x4a5fa8, fog: 0xf2b98c, exp: 0.58, sun: 0xffb070, si: 2.8, hz: [1.0, 0.68, 0.48], zn: [0.30, 0.38, 0.62] },
@@ -798,7 +806,7 @@ function stradaTime(k) { let O, m = null; if (!GIRO) O = pal(THEME, k); else { c
   _ca.copy(hemi.color).multiplyScalar(hemi.intensity * 0.75); _cb.copy(sun.color).multiplyScalar(sun.intensity * 0.33); aheadLight(sunDir, _cb, _ca, _hz.copy(skyU.uHz.value).lerp(scene.fog.color, 0.5), O.n);
   if (O.sea > 0) { waterU.uSun.value.copy(sunDir); const h = skyU.uHz.value, z = skyU.uZn.value; waterU.uHz.value.set(h.r, h.g, h.b); waterU.uZn.value.set(z.r, z.g, z.b); waterU.uSunCol.value.copy(sun.color); waterU.uTeal.value.copy(O.te); waterU.uDeep.value.copy(O.de); waterU.uSh.value.copy(O.sl); waterU.uAmp.value = O.amp; uCau.value = O.cau; waterU.uPkH.value = O.pk; }
   waterU.uAl.value = O.sea >= 1 ? 1 : sstep(0.3, 0.95, O.sea); water.visible = O.sea > 0.3 && den < 0.9; sky.visible = floor.visible = den < 0.9; floor.position.y = floorY = O.fy; if (specchioD && envRT) scene.environment = den > 0.5 ? specchioD : envRT.texture;
-  if (GIRO ? Math.abs(tS - envS) > (m.w > 0 ? 64 : 240) || envK < 0 : NOTTE === 0 && den === 0 && Math.abs(k - envK) > 0.08 || envK < 0 || envRoma !== THEME) { envK = k; envS = tS; envRoma = THEME; envSun.position.copy(sunDir).multiplyScalar(90); envGround.material.color.copy(O.eg); if (envRT) envRT.dispose(); envRT = pmrem.fromScene(skyScene); scene.environment = envRT.texture; } }
+  if (GIRO ? Math.abs(tS - envS) > (m.w > 0 ? 64 : 240) || envK < 0 : NOTTE === 0 && den === 0 && Math.abs(k - envK) > 0.08 || envK < 0 || envRoma !== THEME) { const nuovo = envK < 0 || !GIRO && envRoma !== THEME; envK = k; envS = tS; envRoma = THEME; envSun.position.copy(sunDir).multiplyScalar(90); envGround.material.color.copy(O.eg); rifletti(null, nuovo); } }
 export function applyTimeK(k) {
   k = Math.min(1, Math.max(0, k)); if (isStrada()) return stradaTime(k); const roma = THEME === 'roma'; skyU.uCl.value = 1; skyU.uCv.value = roma ? 0.405 : 0.43; skyU.uAu.value = 0; skyU.uNo.value = 0; skyU.uTr.value = roma ? 0.55 + 0.45 * k : 0; { const e = sstep(0.55, 1, k); if (roma) { lc(0xcf9f92, 0x9c6478, k, skyU.uClA.value); lc(0xffe6c0, 0xffb27a, k, skyU.uClB.value); } else { lc(0xaebccc, 0x9a7088, e, skyU.uClA.value); lc(0xffffff, 0xffcfa8, e, skyU.uClB.value); } }
   // the coast goes morning -> midday -> sunset; Rome ("Roma romantica") goes from a bright golden afternoon to a rosy evening with the lamps on
@@ -810,11 +818,9 @@ export function applyTimeK(k) {
   waterU.uSun.value.copy(sunDir); waterU.uHz.value.set(...A.hz.map((v, i) => L(v, B.hz[i]))); waterU.uZn.value.set(...A.zn.map((v, i) => L(v, B.zn[i]))); waterU.uSunCol.value.copy(sun.color);
   if (roma) for (const c of clouds) lc(0xffffff, 0xffc9b8, t, c.material.color); else { const cc = k > 0.5 ? (k - 0.5) * 2 : 0; for (const c of clouds) lc(0xffffff, 0xffd2b0, cc, c.material.color); }
   scene.fog.density = roma ? 0.00034 : 0.0008; const night = roma ? sstep(0.35, 1, t) * 0.75 : 0; romaNight(night); hemi.intensity = (roma ? 0.6 : 0.5) - 0.2 * night; scene.environmentIntensity = roma ? 0.7 : 1; if (roma) { hemi.color.set(0xffeeda); hemi.groundColor.set(0xd9a878); } else { hemi.color.copy(HEMI0); hemi.groundColor.copy(HEMI1); } starMat.opacity = night * 0.5; stars.visible = night > 0.1; for (const m of farMats) { m.uniforms.uHaze.value.copy(scene.fog.color); m.uniforms.uLit.value.copy(sun.color).multiplyScalar(Math.min(1.5, 0.35 + sun.intensity * 0.34)); }
-  if (Math.abs(k - envK) > 0.06 || envK < 0 || envRoma !== roma) { envK = k; envRoma = roma; envUpdate(roma); if (envRT) envRT.dispose();
-    const zn = skyU.uZn.value.clone(); if (roma) skyU.uZn.value.lerp(_ca.set(0xf3ecee), 0.8); // Rome: the light that fills the shadows is warm, not sky blue
-    envRT = pmrem.fromScene(skyScene); skyU.uZn.value.copy(zn); scene.environment = envRT.texture; }
+  if (Math.abs(k - envK) > 0.06 || envK < 0 || envRoma !== roma) { const nuovo = envK < 0 || envRoma !== roma; envK = k; envRoma = roma; envUpdate(roma); rifletti(roma ? CALDO : null, nuovo); } // Rome: the light that fills the shadows is warm, not sky blue
 }
-const HEMI0 = hemi.color.clone(), HEMI1 = hemi.groundColor.clone();
+const CALDO = new THREE.Color(0xf3ecee), HEMI0 = hemi.color.clone(), HEMI1 = hemi.groundColor.clone();
 export const clouds = []; // the old painted clouds: replaced by the ones in the sky shader
 for (let i = 0; i < 0; i++) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: cloudTex, fog: false, depthWrite: false, opacity: 0.92, toneMapped: false })); const a = rnd(0, 6.28), d = rnd(900, 3600), s = rnd(300, 900); m.userData = { x: Math.cos(a) * d, z: Math.sin(a) * d, y: rnd(260, 700) }; m.scale.set(s * 2, s, 1); scene.add(m); clouds.push(m); }
 

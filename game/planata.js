@@ -5,7 +5,7 @@ import { scene, renderer, rng, clamp, lerp, sstep, isMobile, GFX, worldAt, pathA
 import { cut, PLANTS } from './alberi.js';
 import { timeU } from './strade.js';
 
-const LOW = GFX === 'risparmio', V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), ANISO = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+const LOW = GFX === 'risparmio', V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), ANISO = Math.min(isMobile && GFX !== 'hd' ? 4 : 8, renderer.capabilities.getMaxAnisotropy());
 export const bytes = s => { const a = atob(s), u = new Uint8Array(a.length); for (let i = 0; i < a.length; i++) u[i] = a.charCodeAt(i); return u.buffer; };
 let G = null, D = null, HT = null, load = null, near = [], far = [], leaves = null, soffi = [];
 export const planataPronta = () => !!G;

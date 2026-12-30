@@ -6,7 +6,7 @@ import { lavaR } from './strade.js'; import { lavaTick, lavaVia, pozze } from '.
 import { striscione } from './valle.js'; import { mongoLoad, mongoPronta, mongoPosa, mongoVia, mongoTick } from './mongolfiere.js'; import { cade, dona, stellineTick, stellineVia, stellineSpegni, stellineProva, VALE } from './stelline.js'; import { bandaLoad, bandaPronta, bandaPosa, bandaVia, bandaTick } from './banda.js'; import { sognoLoad, sognoPronto, sognoPosa, sognoVia, sognoTick } from './sogno.js'; import { parataLoad, parataPronta, parataPosa, parataVia, parataTick, varco } from './parata.js'; import { vitaLoad, vitaPronto, vitaPosa, vitaVia, vitaTick, largo } from './vita.js'; import { balloLoad, balloPronto, balloPosa, balloVia, balloTick } from './ballo.js';
 import { isolaLoad, isolaReady, isolaGoal } from './isola.js';
 import { acquaTick } from './acqua.js';
-import { setTourS, depthTick, chunks, CH, buildChunk, buildChunkSteps, boats, foamMat, water, floor, sky, clouds, sun, sunDir, waterU, swayU, applyTime, applyTimeK, setNotte, setCuore, TIMES, farHills, applyTheme, floorY } from './world.js';
+import { riflessiTick, setTourS, depthTick, chunks, CH, buildChunk, buildChunkSteps, boats, foamMat, water, floor, sky, clouds, sun, sunDir, waterU, swayU, applyTime, applyTimeK, setNotte, setCuore, TIMES, farHills, applyTheme, floorY } from './world.js';
 import { createMusic } from './music.js'; import { createStrumenti, gradino } from './strumenti.js';
 import { trampolino, inVolo, salti, LUNGHI } from './salto.js';
 import { planataLoad, planataPronta, planataEntra, planataEsce, planataOn, planataTick, correntiVia, quota } from './planata.js'; import { valle, posaValle, deltaplano } from './volo.js'; import { aereiLoad, aereiPronti, arcipelago, aereiEntra, aereiEsce, aereiTick, posaIsole, aeroplano, urto, corsia } from './aerei.js';
@@ -308,10 +308,14 @@ function flash(text, color, ms = 900) { if (phase === 'race' && ZITTO.test(text)
 function dropChunk(g) { scene.remove(g); g.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.geometry && !o.userData.keep && !o.isSprite) o.geometry.dispose(); }); }
 let pend = null; // the chunk being built a step per frame
 // a stretch that is ready does not appear all at once: its surfaces are prepared in the background, then its pieces reach the graphics card a few at a time (it is eight hundred metres away)
-const svela = []; function scopri(c, g) { const q = { c, g, L: [], ok: false }; g.traverse(o => { if (o.isMesh || o.isPoints || o.isSprite || o.isLine) { q.L.push([o, o.layers.mask]); o.layers.set(30); } }); svela.push(q); const fine = () => { q.ok = true; }; if (renderer.compileAsync) { renderer.compileAsync(g, camera, scene).then(fine, fine); setTimeout(fine, 2500); } else fine(); }
-function svelaTick(c0) { for (let i = svela.length - 1; i >= 0; i--) { const q = svela[i], tutto = Math.abs(q.c - c0) <= 1 || window.__ts; if (!q.ok && !tutto) continue; for (let n = tutto ? 1e9 : 3; n > 0 && q.L.length; n--) { const [o, m] = q.L.pop(); o.layers.mask = m; } if (!q.L.length || !q.g.parent) svela.splice(i, 1); break; } }
+// every picture of the course goes to the graphics card before the start, a few at a time: during the race each one would stop the image for a moment
+const immagini = radice => { const S = new Set(); radice.traverse(o => { for (const m of [].concat(o.material || [])) { for (const k in m) if (m[k]?.isTexture) S.add(m[k]); for (const k in m.uniforms || {}) if (m.uniforms[k].value?.isTexture) S.add(m.uniforms[k].value); } }); return [...S]; };
+const manda = t => { if (t.isRenderTargetTexture || t.isVideoTexture || !t.version || !(t.image?.width || t.image?.length || t.image?.data) || renderer.properties.get(t).__version === t.version) return 0; try { renderer.initTexture(t); } catch { /* it will be sent when it is seen */ } return 1; };
+async function mandaImmagini(radice) { let t0 = performance.now(); for (const t of immagini(radice)) { if (manda(t) && performance.now() - t0 > 12) { await new Promise(ok => setTimeout(ok, 0)); t0 = performance.now(); } } }
+const svela = []; function scopri(c, g) { const q = { c, g, L: [], ok: false }; g.traverse(o => { if (o.isMesh || o.isPoints || o.isSprite || o.isLine) { q.L.push([o, o.layers.mask]); o.layers.set(30); } }); svela.push(q); const fine = () => { q.ok = true; }; q.T = immagini(g); if (renderer.compileAsync) { renderer.compileAsync(g, camera, scene).then(fine, fine); setTimeout(fine, 2500); } else fine(); }
+function svelaTick(c0) { for (let i = svela.length - 1; i >= 0; i--) { const q = svela[i], tutto = Math.abs(q.c - c0) <= 1 || window.__ts; if (!q.ok && !tutto) continue; if (!tutto) { let m = 0; while (q.T.length && !m) m = manda(q.T.pop()); if (m) return; } for (let n = tutto ? 1e9 : 3; n > 0 && q.L.length; n--) { const [o, m] = q.L.pop(); o.layers.mask = m; } if (!q.L.length || !q.g.parent) svela.splice(i, 1); break; } }
 // before the start every surface of the course is prepared, so that nothing has to be worked out while you drive
-let scaldando = false; function scalda() { const via = () => { if (!scaldando) return; scaldando = false; $('go').textContent = $('go').dataset.t || $('go').textContent; $('start').classList.add('hide'); last = performance.now(); }; if (!renderer.compileAsync || window.__ts) { $('start').classList.add('hide'); return; } scaldando = true; $('go').dataset.t = $('go').textContent; $('go').textContent = 'Si parte…'; setTimeout(() => { renderer.compileAsync(scene, camera).then(via, via); setTimeout(via, 3500); }, 30); }
+let scaldando = false; function scalda() { const via = () => { if (!scaldando) return; scaldando = false; $('go').textContent = $('go').dataset.t || $('go').textContent; $('start').classList.add('hide'); last = performance.now(); }; if (!renderer.compileAsync || window.__ts) { $('start').classList.add('hide'); return; } scaldando = true; $('go').dataset.t = $('go').textContent; $('go').textContent = 'Si parte…'; setTimeout(() => { const pronti = () => mandaImmagini(scene).then(via, via); renderer.compileAsync(scene, camera).then(pronti, pronti); setTimeout(via, 4500); }, 30); }
 // each stretch of the Gran Tour is built with its own landscape
 const inTheme = (c, f) => { if (!GIRO) return f(); const o = useTheme(TOUR[tourSeg(c * 160 + 1)][1]); try { return f(); } finally { useTheme(o); } };
 let tourSh = -1e9;
@@ -1380,7 +1384,7 @@ applyTimeK(0); dayKShown = 0;
 { const t = trackOf(goalSec); if (t !== 'coast') { setTheme(t); applyTheme(THEME); lavaR.value.set(...(GIRO ? [2200, 2500] : [800, 1250])); applyTimeK(0); } fetchRoma(); }
 updateChunks(true);
 
-const perf = { n: 0, t: 0, last0: performance.now() };
+const perf = { n: 0, t: 0, a: 0, b: 0, ok: 0, su: -1e9, giu: -1e9, pausa: 6000, pr0: 0, ms0: 0, t30: false, last0: performance.now() };
 // HUD writes only when the value really changes (saves style/layout work on phones)
 let slotsEmpty = null;
 const hudT = (o, k, v) => { v = String(v); if (o[k] !== v) o[k] = v; };
@@ -1390,9 +1394,11 @@ function frame(now) {
   if (GFX === 'risparmio' && now - last < 30) return; // saving mode: about 30 frames a second
   ritmo = phase === 'race' ? CLASSI[classe] : 1; const dt = paused ? 0 : clamp((now - last) / 1000, 0, 0.05) * (window.__ts || 1) * ritmo; last = now; T += dt;
   // adaptive resolution: keep the game smooth on slower phones (drops the pixel ratio a little when frames get slow, raises it back when there is headroom)
-  if (!window.__ts) { perf.n++; perf.t += Math.min(100, now - perf.last0); perf.last0 = now; if (perf.n >= 90) { const ms = perf.t / perf.n; perf.n = 0; perf.t = 0;
-    const max = Math.min(devicePixelRatio, GFX === 'hd' ? (isMobile ? 2.2 : 2.5) : GFX === 'risparmio' ? 1 : isMobile ? 2 : 2), min = GFX === 'risparmio' ? 0.75 : isMobile ? 1.15 : 1; let pr = renderer.getPixelRatio();
-    if (ms > 24 && pr > min) pr = Math.max(min, pr - 0.15); else if (ms < 14.5 && pr < max) pr = Math.min(max, pr + 0.1); else pr = null;
+  if (!window.__ts) { const q = Math.min(100, now - perf.last0); perf.n++; perf.t += q; perf.last0 = now; if (q > perf.a) { perf.b = perf.a; perf.a = q; } else if (q > perf.b) perf.b = q; if (perf.n >= 30) { const ms = (perf.t - perf.a - perf.b) / (perf.n - 2); perf.n = perf.t = perf.a = perf.b = 0; // half a second, without its two worst frames
+    const max = Math.min(devicePixelRatio, GFX === 'hd' ? (isMobile ? 2.2 : 2.5) : GFX === 'risparmio' ? 1 : isMobile ? 2 : 2), min = GFX === 'risparmio' ? 0.75 : 1, a30 = Math.abs(ms - 33.4) < 1.3; let pr = renderer.getPixelRatio(); perf.pr0 ||= pr; if (perf.t30 && ms < 25) perf.t30 = false; if (!perf.t30 && a30 && Math.abs(perf.ms0 - ms) < 1) { perf.t30 = true; if (pr < perf.pr0) renderer.setPixelRatio(pr = perf.pr0); } // the phone itself draws 30 pictures a second (battery saver): less sharpness would gain nothing
+    const lento = GFX === 'risparmio' || perf.t30 ? 38 : 19.5; perf.ms0 = 0;
+    if (ms > lento && pr > min) { const prova = now - perf.su < 8000; if (prova) perf.pausa = Math.min(90000, perf.pausa * 2); perf.giu = now; perf.ok = 0; perf.ms0 = ms; pr = Math.max(min, prova ? pr - 0.15 : pr * clamp(Math.sqrt(lento * 0.86 / ms), 0.75, 0.95)); perf.su = -1e9; } // too slow: down at once, by as much as is needed
+    else if (ms < lento * 0.9 && ++perf.ok >= 6 && now - perf.giu > perf.pausa && pr < (ms < 14.5 ? max : perf.pr0)) { perf.ok = 0; perf.su = now; pr = Math.min(max, pr + 0.1); } else pr = null; // back up slowly, and later each time it did not work
     if (pr) renderer.setPixelRatio(pr); } }
   if (bangOra) { // the Big Bang has the screen all for itself
     if (bangOn ||= bangParte(BANG)) { if (!bangTick(dt)) { bangDisegna(renderer); return; } bangOn = false; bangFine(); dopoBang = true; introT = 0; firstCam = true; bagliore('#fff3dc', 1.1); vulcaniScoppio(st, VITA); }
@@ -1790,7 +1796,7 @@ function frame(now) {
   }
   pappagalliTick(dt, st.s, st.v || 0, THEME === 'costa' && phase !== 'menu'); saliciTick(dt, st.s, THEME === 'costa' && phase !== 'menu');
   cuoreCura(dt); lavaTick(dt, st, cuoreQui() ? forma().porta - 12 : sGoal, phase === 'race', LAVA); parataCura(dt); stelleCura(dt); mongoCura(dt); vitaCura(dt); nuoto = acquaTick(dt, carW, st, bots, innerHeight * renderer.getPixelRatio()); { const e = camera.matrixWorld.elements, n = Math.hypot(e[8], e[10]) || 1; depthTick(camera.position.x, camera.position.z, -e[8] / n, -e[10] / n); }
-  renderer.render(scene, camera);
+  riflessiTick(); renderer.render(scene, camera);
 }
 let nuoto = 0; // the player is driving through the water
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });

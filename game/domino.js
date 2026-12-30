@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { worldAt, pathAt, roadY, heightAt, clamp, lerp, sstep, vnoise, GFX, scene, rumoreU } from './core.js';
 import { timeU, NOISE } from './strade.js'; import { aggiungi } from './salti_pista.js'; import { griglia } from './cuore.js'; import { calopsitaVolo } from './calopsite.js'; import { PI, V } from './mattoni.js';
-import { libera } from './core.js';
+import { libera } from './core.js'; import { pietraLoad } from './roccia.js';
 
 const LOW = GFX === 'risparmio', DS = THREE.DoubleSide, S0 = 1850, VIALE = 1994, PASSO = 9.4, NP = 16, CADE = 30, UB = 16.15, GB = 2188, GH = 34, GW = 13, GD = 4.9, GA = 2116, GZ = 2184, PUNTA = GB - GH; // the first stone; the avenue: where, how far apart, how many pairs, how long they take to fall (metres of the front), the edge they turn on; the giant: its foot, its size, from where to where the front brings it down; where its tip lands
 const FILA = []; for (let s = S0, H = 3.2; s < VIALE - 12.5; s += 0.5 * H, H *= 1.0825) FILA.push({ s, H, p: 0.5 * H, W: clamp(0.44 * H, 1.6, 6.6), D: 0.17 * H });
@@ -67,6 +67,7 @@ export function dominoVia() { if (!G) return; libera(G); G = X = passi = null; }
 
 // dt, seconds, the kart; is it this course; is the race on; f: the noises, the sun (game.js)
 export function dominoTick(dt, T, st, attivo, corre, f) {
+  if (attivo && !corre && !G) pietraLoad().catch(() => {}); // the rock of the cliffs further on, before the start
   const s = st.s; if (!attivo || s < S0 - 640 || s > GB + 560) { if (G && (!attivo || s < S0 - 700 || s > GB + 560)) dominoVia(); return; }
   if (!G) { X = null; passi = crea(f.sole()); } if (passi) { const tutto = s > S0 - 210; do { if (passi.next().done) { passi = null; f.pronta(G); } } while (passi && tutto); if (passi) return; }
   const x = X; x.T += dt; polM.uniforms.uT.value = x.T; if (s < S0 - 230 && x.F > S0 - 4) { Object.assign(x, { F: S0 - 4, ev: {}, lib: 0 }); posa(true); } G.visible = s < GB + 430; if (!G.visible) return;

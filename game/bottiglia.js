@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { worldAt, roadY, clamp, lerp, sstep, rng, GFX, scene, rumoreU, BOTT } from './core.js';
 import { timeU, NOISE } from './strade.js'; import { waterU, sunDir, setVerde } from './world.js'; import { aggiungi } from './salti_pista.js'; import { bisM } from './bisarca.js';
-import { pulcino, uovoM } from './calopsite.js'; import { PI, V, mx, tubo, palla, unisci } from './mattoni.js';
+import { pulcino, uovoM } from './calopsite.js'; import { PI, V, mx, tubo, palla, unisci, allaScheda } from './mattoni.js';
 
 const LOW = GFX === 'risparmio', DS = THREE.DoubleSide, ADD = THREE.AdditiveBlending;
 const AX = 6.5, RB = 20, RN = 9, SP = BOTT.spalla, CO = BOTT.collo, BO = BOTT.bocca; // the axis over the road, how wide the bottle and its neck are; metres from the bottom: shoulder, neck, mouth
@@ -156,7 +156,7 @@ function* crea() { const a = worldAt(BOTT.da + 30, 0), ax = a.x, az = a.z, b = w
   const m = (g, mat, o = {}) => { const q = new THREE.Mesh(g, mat); q.frustumCulled = false; Object.assign(q, o); (o.dove || G).add(q); return q; }, nf = LOW ? 60 : 104, prof = [[0, raggio(0)], [0.6, raggio(0.6)], [1.4, raggio(1.4)], [2.6, raggio(2.6)], [5, raggio(5)]]; for (let z = 12; z < SP; z += 12) prof.push([z, raggio(z)]); for (let z = SP; z <= CO; z += LOW ? 3 : 2) prof.push([z, raggio(z)]); for (const z of [138, 146, 154]) prof.push([z, raggio(z)]);
   const labbro = [[151, 8.75], [152.2, 9.15], [153.2, 9.85], [154.6, 10.15], [156.4, 10.15], [157.6, 9.75], [159.4, 9.7], [161, 9.95], [162.6, 9.95], [163.6, 9.6]]; for (const g of [tornio(prof, nf), tornio(labbro, nf)]) { m(g, tintaM, { renderOrder: 6 }); m(g, lustroM, { renderOrder: 7 }); }
   { const o = [], c = [-0.15, 19.25], n = 12; for (let i = 0; i <= n; i++) { const f = i / n * 2 * PI; o.push([c[0] + 0.95 * Math.sin(f), c[1] + 0.80 * Math.cos(f)]); } m(tornio(o, nf), orloM); const l = []; for (let i = 0; i <= n; i++) { const f = i / n * 2 * PI; l.push([163.7 + 0.62 * Math.sin(f), 9.08 + 0.56 * Math.cos(f)]); } m(tornio(l, nf), orloM); }
-  yield; m(sabbiaG(), sabbiaM, { receiveShadow: true }); yield; if (!cartaM.map) cartaM.map = yield* lettera(); yield; m(foglioG(), cartaM, { receiveShadow: true }); yield; m(coseG(), bisM, { receiveShadow: true, castShadow: !LOW });
+  yield; m(sabbiaG(), sabbiaM, { receiveShadow: true }); yield; if (!cartaM.map) cartaM.map = yield* posta || lettera(); posta = null; yield; m(foglioG(), cartaM, { receiveShadow: true }); yield; m(coseG(), bisM, { receiveShadow: true, castShadow: !LOW });
   const x = { z: LA, rot: 0, via: 0, tp: -1, nastro: 0, suono: 0, piu: 0, k: 0, tuffo: 0 }; x.rot0 = m(new THREE.CylinderGeometry(1, 1, 1, 44, 1).rotateZ(PI / 2), rotM, { castShadow: !LOW, receiveShadow: true }); x.asta = m(bastoneG(), bisM, { castShadow: !LOW }); x.fascia = m(nastroG(), bisM); x.fiocco = m(fioccoG(), bisM, { castShadow: !LOW });
   x.tappo = m(tappoG(), sugheroM, { castShadow: !LOW }); const pm = m(piumonaG(), piumonaM, { castShadow: !LOW }); pm.position.set(9.6, ry(17) + suolo(17, 9.6) - 0.5, 17); pm.rotation.set(0.12, 0.5, -0.10); x.piuma = pm; x.spr = new THREE.Points(spruzzoG(), spruzzoM); x.spr.frustumCulled = false; x.spr.renderOrder = 8; G.add(x.spr); yield; x.pul = covata(G); yield; X = x; mettiInizio(); G.visible = true; }
 function mettiInizio() { const x = X; Object.assign(x, { z: LA, rot: 0, tp: -1, nastro: 0, suono: 0, tuffo: 0, urto: 0 }); uVento.value = 0; pU.value = 0; x.tappo.visible = true; x.tappo.position.set(0, AX + pend * 147, 147); x.tappo.rotation.set(0, 0, 0); x.fascia.visible = x.fiocco.visible = true; for (const c of x.pul) { c.giu.visible = c.su.visible = true; c.su.position.y = CAP; c.g.visible = true; c.g.scale.setScalar(1); } }
@@ -167,8 +167,10 @@ aggiungi('bottiglia', BO, function* (grp, items, s) { items.push({ kind: 'ramp',
 export const bottigliaVerso = (s, k, u) => { if (!X) return null; const z = s - BOTT.da; if (z < -60 || z > LB) return null; const d = X.z - z; return d > -8 && d < 46 && X.z < LB - 4 ? (u >= 0 ? 1 : -1) * 8.9 : null; };
 
 // ---------- every frame ----------
-const _v = V(0, 0, 0); let verdeV = 0;
+const _v = V(0, 0, 0); let verdeV = 0, posta = null; // posta: the letter being written, a piece at each frame, before the start
+const primaDelVia = () => { if (cartaM.map) return allaScheda(cartaM.map); const r = (posta ||= lettera()).next(); if (r.done) { cartaM.map = r.value; posta = null; } };
 export function bottigliaTick(dt, T, st, bots, attivo, corre, f, H) {
+  if (attivo && !corre && !G) primaDelVia();
   const zP = st.s - BOTT.da; if (!attivo || zP < -640 || zP > 900) { if (G && (!attivo || zP < -700)) bottigliaVia(); if (verdeV) { verdeV = 0; setVerde(0); f.luce(); } return; }
   if (!G) { X = null; passi = crea(); } if (passi) { const tutto = zP > -200; do { if (passi.next().done) { passi = null; f.pronta(G); } } while (passi && tutto); if (passi) return; } // a piece at each frame, long before one gets there
   const x = X; if (zP < -260 && (x.z > LA || x.tp >= 0)) mettiInizio(); uK.value = sstep(-440, -360, zP); G.visible = zP > -440; spruzzoM.uniforms.uH.value = H;

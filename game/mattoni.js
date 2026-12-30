@@ -1,6 +1,9 @@
 // Small tools shared by the things built out of simple shapes (the lorries, the crane and the platforms of the city): each piece is
 // [geometry, matrix, colour, light], unisci() joins them in one geometry with the attribute aE (the light, or the kind of surface).
 import * as THREE from 'three';
+import { renderer } from './core.js';
+// a big picture of a scene far ahead goes to the graphics card before the start: during the race it would stop the image for a moment
+export const allaScheda = t => { if (t && t.version && renderer.properties.get(t).__version !== t.version) try { renderer.initTexture(t); } catch { /* it will go when it is seen */ } };
 export const PI = Math.PI, V = (x, y, z) => new THREE.Vector3(x, y, z);
 export const mx = (x, y, z, sx = 1, sy = 1, sz = 1, rx = 0, ry = 0, rz = 0) => new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), V(sx, sy, sz));
 export const cubo = new THREE.BoxGeometry(1, 1, 1), tubo = new THREE.CylinderGeometry(1, 1, 1, 14), filo = new THREE.CylinderGeometry(1, 1, 1, 5, 1, true), palla = new THREE.SphereGeometry(1, 12, 8), ruota = new THREE.CylinderGeometry(1, 1, 1, 22).rotateZ(PI / 2);

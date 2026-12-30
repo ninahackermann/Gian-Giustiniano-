@@ -2,7 +2,7 @@
 // All drawn in code. The great shape ahead (volcano, massif, lighthouse, green peak) rides with the camera and always stands
 // in the direction of the finish, so every bend plays with it.
 import * as THREE from 'three';
-import { forma, crinale, largoCono, GIRO_CONO, golaK, rng, clamp, lerp, sstep, fbm, vnoise, worldAt, pathAt, roadY, heightAt, padK, lavaY, lavaK, shoreU, wadeK, squashU, PX, PZ, PH, DS, isMobile, GFX, THEME, GIRO, quota, quotaDi, rumoreU } from './core.js';
+import { balzoDi, forma, crinale, largoCono, GIRO_CONO, golaK, rng, clamp, lerp, sstep, fbm, vnoise, worldAt, pathAt, roadY, heightAt, padK, lavaY, lavaK, shoreU, wadeK, squashU, PX, PZ, PH, DS, isMobile, GFX, THEME, GIRO, quota, quotaDi, rumoreU } from './core.js';
 import { V3, C, NOISE, tex, WALL, timeU, sweep, inst, points, merge, M4, stone, guard, plainMat, haloMat, snowStone, ashStone, basalt, deadTree, cacti, metalMat, farFrom, TP } from './strade.js';
 
 import { buoy, buoyMat } from './boe.js';
@@ -111,7 +111,7 @@ export function foam(grp, i0, i1, sd, mat) { const p = [], uv = [], ix = []; for
 export function* vulcanoChunk(ci, grp, foamMat) {
   const PORTA = !GIRO && forma().porta || 1e9; if (ci * 160 >= PORTA) return; // from the gate on: cuore.js
   const S = new Set2(grp, ci * 6121 + 17), r = S.r, i0 = ci * 40, i1 = i0 + 40, S0 = ci * 160, halos = []; const KL = lavaK(S0 + 80), hot = lavaK(S0 + 160) > 0; if (GIRO || golaK(S0 + 160) <= 0) foam(grp, i0, i1, 1, foamMat); if (KL < 0.15) foam(grp, i0, i1, -1, foamMat);
-  for (let s = S0; s < S0 + 160; s += 20) for (const sd of [1, -1]) { const p = worldAt(s, sd * 15.6); S.add('bol', bollard, M4(p.x, roadY(s) - 0.15, p.z)); } yield;
+  for (let s = S0; s < S0 + 160; s += 20) for (const sd of balzoDi(s, 3) ? [] : [1, -1]) { const p = worldAt(s, sd * 15.6); S.add('bol', bollard, M4(p.x, roadY(s) - 0.15, p.z)); } yield;
   for (const lato of !hot ? [] : !GIRO && golaK(S0 + 160) > 0 ? [1, -1] : [1]) { const p = [], uv = [], ix = [], U = [-15.8, -30, -45, -60, -78, -98].map(u => u * lato); let n = 0; for (let i = i0; i <= i1; i += 2) { const s = i * DS, y = lavaY(s); for (const u of U) { const q = worldAt(s, u); p.push(q.x, y - (lato < 0 ? 14 * (1 - golaK(s)) : 0), q.z); uv.push(s, u); } if (n++) for (let j = 0; j < 5; j++) { const a = (n - 2) * 6 + j, b = a + 1, c = a + 6, d = c + 1; ix.push(a, b, c, b, d, c, a, c, b, b, c, d); } if (i % 6 === 0) for (const u of [-28 - r() * 12, -48 - r() * 16].map(u => u * lato)) if ((lato > 0 || golaK(s) >= 1) && heightAt(s, u) < y) { const q = worldAt(s, u); halos.push([V3(q.x, y + 1.2, q.z), [0.42, 0.11, 0.03]]); } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix); grp.add(new THREE.Mesh(g, lavaMat)); if (halos.length) grp.add(points(halos, lavaHalo)); }
   const put = (parts, s, u, ...a) => { if ((u < 0 || !GIRO && golaK(s) > 0) && heightAt(s, u) < lavaY(s) + 0.15) return; if (u > 0 && heightAt(s, u) < -0.6) return; S.put(parts, s, u, ...a); };

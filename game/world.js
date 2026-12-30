@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { CUORE, golaK, vuoto, forma, monte, monteY, CM, renderer, scene, C, rng, vnoise, fbm, lerp, clamp, sstep, isMobile, DS, PX, PZ, PH, ensure, pathAt, worldAt, roadY, heightAt, beachW, ROAD_HW, ROMA_L, ROMA_BENDS, bendLen, rs as romaS, voidOn, wadeK, GIRO, tourMix, groundMix, useTheme, quota, CHASM, chasmChunk, chasmK, seaDip, hillY, THEME, inStairs, flatAt, duneK, tunnelsIn, inTunnel, normalFrom, squashU, GFX, isStrada, padK, lavaY, lavaK, shoreU, hasSea } from './core.js';
+import { balzi } from './rimbalzi.js';
+import { balzoDi, CUORE, golaK, vuoto, forma, monte, monteY, CM, renderer, scene, C, rng, vnoise, fbm, lerp, clamp, sstep, isMobile, DS, PX, PZ, PH, ensure, pathAt, worldAt, roadY, heightAt, beachW, ROAD_HW, ROMA_L, ROMA_BENDS, bendLen, rs as romaS, voidOn, wadeK, GIRO, tourMix, groundMix, useTheme, quota, CHASM, chasmChunk, chasmK, seaDip, hillY, THEME, inStairs, flatAt, duneK, tunnelsIn, inTunnel, normalFrom, squashU, GFX, isStrada, padK, lavaY, lavaK, shoreU, hasSea } from './core.js';
 import { makePerson, facingRoad } from './people.js';
 import { timeU, RWS, wetMat, stradaRoad, cittaChunk, desertoChunk, horizon, horizonFor, nightLevel } from './strade.js';
 import { costaChunk } from './orto.js'; import { jazzChunk } from './jazz.js'; import { vitaChunk } from './vita.js'; import { ERE_S, eraDi, burroneK, BURR, suChitarra, valleK } from './core.js'; import { fangoStrip, sotto } from './fango.js';
@@ -509,7 +510,7 @@ export function* buildChunkSteps(ci, extras) {
     // the stretches of jumps (salto.js), chosen one by one: on level ground, clear of stairs and tunnels
     const SALTI = forma() ? forma().salti : THEME === 'roma' ? SALTI_ROMA : [], sito = SALTI.find(([s]) => s >= S0 && s < S0 + 160) || null;
     const cubi = forma() ? forma().cubi.find(s => s >= S0 && s < S0 + 160) : voidOn() ? [2, 6, 11, 14].includes(ci % 15) && S0 + 30 : (ci % 7 === 3 || ci % 7 === 6 && !glideHere && !afterGlide) && S0 + (sito ? 14 : 30);
-    const Q = forma() && forma().quieto; const libero = (a, b) => !(sito && b > sito[0] - 25 && a < sito[0] + extras.LUNGHI[sito[1]] + 20) && !SALTI.some(([s, k]) => b > s - 25 && a < s + extras.LUNGHI[k] + 20) && !(cubi && b > cubi - 12 && a < cubi + 12) && !(Q && b > Q[0] && a < Q[1]);
+    const Q = forma() && forma().quieto; const libero = (a, b) => !balzoDi(a, 45) && !balzoDi(b, 45) && !(sito && b > sito[0] - 25 && a < sito[0] + extras.LUNGHI[sito[1]] + 20) && !SALTI.some(([s, k]) => b > s - 25 && a < s + extras.LUNGHI[k] + 20) && !(cubi && b > cubi - 12 && a < cubi + 12) && !(Q && b > Q[0] && a < Q[1]);
     // few and tidy: one figure every couple of stretches, so that the road stays clear
     { const s0 = S0 + 20 + r() * 70; if (ci % 5 % 2 === 0 && !isChasm && !glideHere && libero(s0 - 4, s0 + 32)) {
       const kind = pick(['line', 'curve', 'ring']);
@@ -517,7 +518,8 @@ export function* buildChunkSteps(ci, extras) {
       else if (kind === 'curve') { const u0 = pick([-1, 1]) * 5.6; for (let j = 0; j < 5; j++) mil(s0 + j * 7, u0 * Math.cos(j / 4 * Math.PI)); }
       else { const cu = pick([-4.6, 0, 4.6]), cs = s0 + 10; for (let j = 0; j < 4; j++) mil(cs, cu, { ring: { cs, cu, a0: j / 4 * Math.PI * 2, R: 1.6 } }); }
     } }
-    if ((!isChasm || chasmChunk(ci)) && cubi) { const s = cubi, g = extras.filaCubi(7), fila = { kind: 'fila', s, u: 0, g, box: [] }; for (let k = -3; k <= 3; k++) { const u = k * 2.8, p = worldAt(s, u).clone(); p.y = roadY(s) + 1.1; fila.box.push({ p, u, back: 0 }); g.userData.metti(k + 3, p.x, p.y, p.z, 1); } grp.add(g); grp.userData.items.push(fila); } // a full row, from edge to edge: whoever drives through gets one
+    yield* balzi(grp, grp.userData.items, S0, extras.makeMillet); // a ravine to cross by bouncing
+    if ((!isChasm || chasmChunk(ci) || forma() && cubi && !balzoDi(cubi, 12)) && cubi) { const s = cubi, g = extras.filaCubi(7), fila = { kind: 'fila', s, u: 0, g, box: [] }; for (let k = -3; k <= 3; k++) { const u = k * 2.8, p = worldAt(s, u).clone(); p.y = roadY(s) + 1.1; fila.box.push({ p, u, back: 0 }); g.userData.metti(k + 3, p.x, p.y, p.z, 1); } grp.add(g); grp.userData.items.push(fila); } // a full row, from edge to edge: whoever drives through gets one
     if (chasmChunk(ci)) {
       const gs = S0 + CHASM.off, L = extras.RAMP.L, H = extras.RAMP.H, s = gs - L - 2; pathAt(s, extras.tmp); const p = worldAt(s, 0);
       const m = extras.makeRamp(undefined, undefined, undefined, false, s, 0); m.position.set(p.x, roadY(s) - 0.02, p.z); m.rotation.y = extras.tmp.h; grp.add(m);

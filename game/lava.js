@@ -2,7 +2,7 @@
 // a glowing ring on the asphalt shows for three seconds where each one will land, then a puddle burns there for a while and cools.
 // Never two side by side: there is always more than half of the road free. Others fall in the sea and on the slopes, just to be seen.
 import * as THREE from 'three';
-import { scene, ROAD_HW, THEME, worldAt, roadY, heightAt, forma, isMobile, RUMORE, rumoreU } from './core.js';
+import { scene, ROAD_HW, THEME, worldAt, roadY, heightAt, forma, balzoDi, isMobile, RUMORE, rumoreU } from './core.js';
 import { peakAt } from './paesaggi.js';
 import { timeU } from './strade.js';
 export const DAL = 3170, VOLA = 3.3, BRUCIA = 5.5, R = 2.3; // from this metre on; seconds in the air; seconds of puddle; its radius
@@ -36,7 +36,7 @@ export function lavaTick(dt, st, sGoal, corre, { colpisci, tonfo, emit }) {
   if (!grp) { grp = new THREE.Group(); scene.add(grp); } grp.visible = true;
   if (corre && st.s > DAL - 130 && st.s < sGoal - 40) { next -= dt; const vicino = Math.min(1, Math.max(0, (st.s - DAL) / 900)); // the nearer the volcano, the more often
     if (next <= 0) { next = 2.5 - 0.8 * vicino + Math.random() * 0.8; const s = st.s + Math.max(20, st.v) * (VOLA + 0.75) + Math.random() * 8, sal = forma() ? forma().salti : [], cu = forma() ? forma().cubi : [];
-      if (s > DAL && s < sGoal - 25 && !sal.some(([a]) => s > a - 20 && s < a + 125) && !cu.some(c => Math.abs(s - c) < 22) && !pool.some(o => o.on && o.road && Math.abs(o.s - s) < 34)) { lato = -lato; const u = Math.random() < 0.6 ? Math.max(-6.6, Math.min(6.6, st.u + (Math.random() - 0.5) * 5)) : lato * (1.5 + Math.random() * 5); lancia(s, u, true); } }
+      if (s > DAL && s < sGoal - 25 && !sal.some(([a]) => s > a - 20 && s < a + 125) && !cu.some(c => Math.abs(s - c) < 22) && !balzoDi(s, 30) && !pool.some(o => o.on && o.road && Math.abs(o.s - s) < 34)) { lato = -lato; const u = Math.random() < 0.6 ? Math.max(-6.6, Math.min(6.6, st.u + (Math.random() - 0.5) * 5)) : lato * (1.5 + Math.random() * 5); lancia(s, u, true); } }
     extra -= dt; if (extra <= 0) { extra = 1.6 + Math.random() * 1.6; const l = Math.random() < 0.5 ? 1 : -1; lancia(st.s + 90 + Math.random() * 150, l * (ROAD_HW + 9 + Math.random() * 34), false); } }
   for (const o of pool) if (o.on) { o.t += dt; const U = o.d.material.uniforms, W = o.f.material.uniforms;
     if (o.t < VOLA) { const k = o.t / VOLA; o.b.position.lerpVectors(o.p0, o.p1, k); o.b.position.y = o.p0.y + (o.p1.y - o.p0.y) * k * k + 26 * k * (1 - k); o.b.rotation.set(o.t * 1.3, Math.atan2(o.p1.x - o.p0.x, o.p1.z - o.p0.z), 0); U.k0.value = W.k0.value = k; if (Math.random() < dt * 22) emit(o.b.position, v.set((Math.random() - 0.5) * 1.5, 1 + Math.random(), (Math.random() - 0.5) * 1.5).clone(), Math.random() < 0.5 ? 0xff7a1f : 0xffc04a, 0.55, 0.9, true, 1.5); }

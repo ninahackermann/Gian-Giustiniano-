@@ -25,8 +25,8 @@ export function vetrina(camera, camPos, camLook, sc, tab, K) {
   else if (sc === 'garage' && tab === 'buddy' && K.sidecar.visible) { K.sidecar.getWorldPosition(c); c.y += 0.72; w = 1.15; alto = 1.0; a = h - 0.55 + Math.sin(T * 0.4) * 0.5; e = 0.26; }
   else if (sc === 'garage' && tab === 'glider') { c.copy(K.carW); c.y += 1.75; w = 3.7; alto = 2.5; a = h + 0.6 + T * 0.22; e = 0.2; }
   else if (sc === 'modes') { c.set(K.carW.x + Math.sin(h) * 2, K.carW.y + 1.35, K.carW.z + Math.cos(h) * 2); w = 3; alto = 1.75; a = h + Math.PI + Math.sin(T * 0.12) * 0.16; e = 0.19; k = 1; fov = 64; }
-  else if (sc === 'garage') { c.copy(K.carW); c.y += 0.62; w = 2.35; alto = 1.25; a = h + 0.7 + T * 0.28; e = 0.27; }
-  else { c.copy(K.carW); c.y += 0.72; if (K.sidecar.visible) { p.setFromMatrixPosition(K.sidecar.matrixWorld); c.x += (p.x - c.x) * 0.3; c.z += (p.z - c.z) * 0.3; } w = 2.3; alto = 1.35; a = h - 0.32 + Math.sin(T * 0.16) * 0.42; e = 0.16; k = 1; }
+  else if (sc === 'garage') { c.copy(K.carW); c.y += 0.62; w = 2.6; alto = 1.25; a = h + 0.7 + T * 0.28; e = 0.27; }
+  else { c.copy(K.carW); c.y += 0.72; if (K.sidecar.visible) { p.setFromMatrixPosition(K.sidecar.matrixWorld); c.x += (p.x - c.x) * 0.3; c.z += (p.z - c.z) * 0.3; } w = 2.75; alto = 1.35; a = h - 0.3 + Math.sin(T * 0.16) * 0.38; e = 0.16; k = 1; }
   const d = Math.max(alto / (fh * TAN(fov) * k), w / (fw * TAN(fov) * k), sc === 'modes' ? 9.5 : 0), ox = W / 2 - (L[0] + L[2]) / 2, oy = H / 2 - (L[1] + L[3]) / 2;
   if (!S.su || S.sc !== sc) { S.su = true; S.sc = sc; S.x = c.x; S.y = c.y; S.z = c.z; S.d = d; S.a = a; S.e = e; S.ox = ox; S.oy = oy; }
   else { const f = 1 - Math.exp(-dt * 5.5); S.x += (c.x - S.x) * f; S.y += (c.y - S.y) * f; S.z += (c.z - S.z) * f; S.d += (d - S.d) * f; S.a += giro(S.a, a) * f; S.e += (e - S.e) * f; S.ox += (ox - S.ox) * f; S.oy += (oy - S.oy) * f; }

@@ -9,9 +9,11 @@ R = {}
 for p in glob.glob(os.path.join(F, 'rete_*.json')):
     d = json.load(open(p, encoding='utf-8')); sec = re.search(r'rete_(\d+)', p).group(1)
     if d.get('fase') not in ('finish', 'gioco'): print('  salto', sec, d.get('fase')); continue
-    R[int(sec)] = sorted({x['n'].split('?')[0] for x in d['L'] if x['f'] != 'pagina' and '/' in x['n'] and not x['n'].startswith('http') and not FUORI.match(x['n'])} - {''})
+    R[int(sec)] = sorted({x['n'].split('?')[0] for x in d['L'] if x['f'] == 'scelta' and '/' in x['n'] and not x['n'].startswith('http') and not FUORI.match(x['n'])} - {''})
 def kb(n): return max(1, round(os.path.getsize(os.path.join(G, n)) / 1024))
-R = {k: {n: kb(n) for n in L if os.path.isfile(os.path.join(G, n))} for k, L in R.items()}
+def oggi(n):  # a picture that has become a webp since the recording
+    w = n.rsplit('.', 1)[0] + '.webp'; return n if os.path.isfile(os.path.join(G, n)) else w if os.path.isfile(os.path.join(G, w)) else None
+R = {k: {q: kb(q) for q in map(oggi, L) if q} for k, L in R.items()}
 comuni = set.intersection(*[set(v) for v in R.values()]) if len(R) > 1 else set()
 riga = lambda D: ' '.join(f'{n} {k}' for n, k in D.items())
 with open(os.path.join(G, 'rete_tavola.js'), 'w', encoding='utf-8', newline='\n') as f:

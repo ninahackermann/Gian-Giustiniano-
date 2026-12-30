@@ -9,7 +9,7 @@ import { riflessiPronti } from './world.js';
 import { luceTick } from './luce.js';
 import { vistaTick, vistaPronta, vistaVia, vistaScorda, vistaConta } from './vista.js';
 import { battuta, cura, misura, misuraCambia, misuraConti, misuraVia, passoOra, passoSalva, reteConti, riprendi as rimetti } from './fluido.js';
-import { segui, inViaggio, chiamate, quanto, ferma as reteFerma } from './rete.js';
+import { segui, inViaggio, chiamate, conta, ferma as reteFerma } from './rete.js';
 import { gemella, sciogli } from './lesto.js';
 import { daVedere, daVedereUno, giaVisti, occhiata, occhiate, occhiateVia, occhiateQuante, nuova } from './occhiata.js';
 import { aheadPronti, aheadSolo } from './paesaggi.js';
@@ -180,10 +180,10 @@ const holdingStart = () => touches.size > 0 || keys.ArrowUp || keys.KeyW || keys
 function showCount(t, col) { if (AEREI()) col = '#1d1a16'; const c = $('count'); c.textContent = t; c.style.color = col; c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); }
 // on a weak line the race waits for the whole course, and the button says how much of it is here. When nothing is travelling any more it begins by itself (rete.js)
 let attende = null, prontaRete = false; const lasciaPista = () => { const A = attende; if (!A) return; attende = null; clearTimeout(A.id); if (A.luce) A.luce.release().catch(() => {}); const b = $('go'); b.disabled = false; b.textContent = A.t; b.classList.remove('arriva'); };
-function aspettaPista() { const b = $('go'), A = attende = { t: b.textContent, p: 0, n: 0, t0: performance.now(), id: 0, luce: null }; b.disabled = true; b.classList.add('arriva'); unlockAudio(); sayAloud(' ', 'f', 0); if (navigator.wakeLock) navigator.wakeLock.request('screen').then(l => { if (attende === A) A.luce = l; else l.release(); }).catch(() => {}); // the phone must not fall asleep while it waits
+function aspettaPista() { const b = $('go'), A = attende = { t: b.textContent, n: 0, t0: performance.now(), id: 0, luce: null, conta: conta(goalSec) }; b.disabled = true; b.classList.add('arriva'); unlockAudio(); sayAloud(' ', 'f', 0); if (navigator.wakeLock) navigator.wakeLock.request('screen').then(l => { if (attende === A) A.luce = l; else l.release(); }).catch(() => {}); // the phone must not fall asleep while it waits
   const guarda = () => { if (attende !== A) return; const da = performance.now() - A.t0, muta = navigator.onLine === false ? 5000 : 45000, morta = da > muta && reteFerma() > muta;
     A.n = inViaggio(goalSec, da < 25000) ? 0 : A.n + 1; if (A.n > 1 || morta) { lasciaPista(); if (morta) meta.toast('Internet non risponde: si parte con quello che è già qui'); prontaRete = true; $('go').onclick(); return; } /* (after half a minute the nest can come by itself: it is needed at the end) */
-    A.p = Math.max(A.p, Math.min(99, Math.floor(quanto(goalSec) * 100))); b.textContent = 'Scarico la pista…' + (A.p ? ' ' + A.p + '%' : ''); b.style.setProperty('--p', A.p + '%'); A.id = setTimeout(guarda, 120); }; guarda(); }
+    const p = A.conta(); b.textContent = 'Scarico la pista…' + (p ? ' ' + p + '%' : ''); b.style.setProperty('--p', p + '%'); A.id = setTimeout(guarda, 120); }; guarda(); }
 // everything the chosen course needs, asked for together
 function chiediPista() { const k = goalSec, S = (p, n) => { segui(p, k); p.catch(e => console.warn(n, e)); }; if (VOLO()) S(AEREI() ? aereiLoad() : planataLoad(), 'Volo'); if (meta.GIOCHI[k]) S(giocoLoad(k), 'Gioco'); chiamate('sempre'); chiamate(k); fetchRoma(); if (THEME === 'jazz' && !GIRO && music) for (const p of [music.prepara('jazz'), strum && strum.prepara()]) if (p) segui(p, k, true); }
 $('go').onclick = () => {

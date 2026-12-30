@@ -209,7 +209,7 @@ aggiungi('acquario2', 166, function* () { });
 // ---------- every frame ----------
 // f: what the game does for it (sounds, points, light); rit: how the frame of the game is used by the camera
 export function acquarioTick(dt, T, st, bots, camera, attivo, corre, f, H) {
-  if (!attivo) { if (G) { acquarioVia(); if (dentroK) f.luce(0); f.sotto(0); sordo = false; } return; } const s = st.s;
+  if (!attivo) { if (G) { const era = dentroK; acquarioVia(); if (era) f.luce(0); f.sotto(0); sordo = false; } return; } const s = st.s;
   if (!G) { if (s < TUBO.a - 560 || s > TUBO.b + 60) return; passi = crea(); } if (passi) { const tutto = s > TUBO.a - 150; do { if (passi.next().done) passi = null; } while (passi && tutto); if (passi) { G.visible = W.visible = false; return; } }
   const z = s - TUBO.da, cz = P.copy(camera.position).applyMatrix4(inv).z; G.visible = z > -470 && z < LUNGA + 190; W.visible = z > -300 && z < LUNGA + 90; if (z < -120) { X.tocchi = X.bat = 0; X.n = 0; for (const q of FALLE) q.on = q.k = q.colpo = 0; for (const v of vetroM.uniforms.uF.value) v.set(-9, 0, 0); }
   zU.value = z; bolleM.uniforms.uH.value = spruzziM.uniforms.uH.value = H;

@@ -1,0 +1,50 @@
+// Origini, inside the cell. The DNA floats above the road like something alive, never quite regular: where the kart is about to pass it opens like a zip, an enzyme
+// runs ahead of the kart, reads it and writes a thread of RNA, and the ribosomes ride that thread. Soft vesicles drift about and move aside when we go by.
+// The whole DNA is one drawing, moved by the graphics card. Models (enzyme, ribosome, endoplasmic reticulum): art/blender/cellula.py. Every design is original.
+import * as THREE from 'three';
+import { rng, worldAt, roadY, pathAt, isMobile, sstep } from './core.js';
+import { build, cartoon } from './modelli.js'; import { V3, timeU } from './strade.js';
+
+export const IDS6 = ['polimerasi', 'ribosoma', 'reticolo'], DNA = [1540, 1852], NERVI = [[1580, 1, 0.1], [1642, -1, -0.15], [1712, 1, 0.2], [1778, -1, 0.05], [1838, 1, -0.1]]; // where the reticulum hangs: metre, side, slant
+const asse = s => { const p = worldAt(s, 2.4 * Math.sin(s * 0.023 + 0.6) + 1.0 * Math.sin(s * 0.061)); return V3(p.x, roadY(s) + 13.2 + 1.4 * Math.sin(s * 0.031) + 0.8 * Math.sin(s * 0.077 + 1), p.z); }, verso = s => asse(s + 0.6).sub(asse(s - 0.6)).normalize();
+const U = { uVi: timeU, uK: { value: 0 }, uAp: { value: 0 }, uE: { value: V3() }, uF: { value: V3(0, 0, 1) }, uL: { value: 0 }, uKp: { value: V3() } }, col = new THREE.Color();
+const FILO = `attribute vec4 aD; attribute vec3 aF; attribute float aE; uniform float uVi, uK, uAp;
+ vec3 filo(float s, vec3 C, vec3 R, vec3 W, float sg) { float q = s - uK, ap = uAp * exp(-q * q / 190.), a = s * .44 + uVi * .5 + .55 * sin(s * .11 + uVi * .5), r = 2.5 + .4 * sin(s * .21 + uVi * .8); vec2 o = mix(vec2(cos(a), sin(a)) * r, vec2(5., .6 * sin(s * .45 + uVi * 1.6)), ap); o.y += 2.2 * exp(-dot(o, o) / 2.6); return C + sg * (o.x * R + o.y * W); }\n`,
+  FILO_N = `vec3 F = normalize(aF), R = normalize(cross(F, vec3(0., 1., 0.))), W = cross(R, F), P = filo(aD.x, position, R, W, aD.y), N1, B1, dn;
+ if (aD.w < -.5) { vec3 T = normalize(filo(aD.x + .5, position + F * .5, R, W, aD.y) - P); N1 = normalize(cross(T, normalize(position - P) + vec3(1e-4))); B1 = cross(T, N1); dn = cos(aD.z) * N1 + sin(aD.z) * B1; P += dn * aE * (1. + .20 * sin(aD.x * 2.1 + aD.y)); }
+ else { float q = aD.x - uK, ap = uAp * exp(-q * q / 190.); vec3 Z = position - P; float L = length(Z); Z /= L; N1 = normalize(cross(Z, F)); B1 = cross(Z, N1); dn = cos(aD.z) * N1 + sin(aD.z) * B1; P += Z * (aD.w * mix(L - .03, 1.3, smoothstep(.10, .55, ap))) + dn * aE; if (aE < .01) dn = Z; }
+ vec3 objectNormal = normalize(dn);`,
+  RNA = `attribute vec4 aD; attribute float aE; uniform float uVi, uL; uniform vec3 uE, uF;
+ vec3 rna(float t) { vec3 R = vec3(uF.z, 0., -uF.x); return uE - uF * (1.4 + t * uL) + vec3(0., -1.5 - 5. * smoothstep(0., 1., t) + .9 * sin(t * 11. - uVi * 3.2) * t, 0.) + R * (3.4 * sin(t * 6.5 - uVi * 1.7) * t); }\n`,
+  RNA_N = `vec3 P = rna(aD.x), T = normalize(rna(aD.x + .02) - P), N1 = normalize(cross(T, vec3(0., 1., 0.))), B1 = cross(N1, T), dn;
+ if (aD.w < -.5) { dn = cos(aD.z) * N1 + sin(aD.z) * B1; P += dn * aE; } else { float g = aD.y + uVi * .8; vec3 Z = cos(g) * N1 + sin(g) * B1, X1 = cross(T, Z); dn = cos(aD.z) * T + sin(aD.z) * X1; P += Z * (aD.w * 1.05) + dn * aE; if (aE < .01) dn = Z; }
+ vec3 objectNormal = normalize(dn);`;
+const viva = (testa, corpo, nome) => { const m = cartoon(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.36 }), 0.22, 0.5), f = m.onBeforeCompile; m.onBeforeCompile = (sh, r) => { f.call(m, sh, r); Object.assign(sh.uniforms, U); sh.vertexShader = testa + sh.vertexShader.replace('#include <beginnormal_vertex>', corpo).replace('#include <begin_vertex>', 'vec3 transformed = P;'); }; m.customProgramCacheKey = () => nome; return m; };
+const dnaM = viva(FILO, FILO_N, 'dna vivo'), rnaM = viva(RNA, RNA_N, 'rna vivo');
+// the same thread, for whoever rides it
+const rnaP = (t, T, v) => { const F = U.uF.value; return v.copy(U.uE.value).addScaledVector(F, -(1.4 + t * U.uL.value)).add(tv.set(F.z, 0, -F.x).multiplyScalar(3.4 * Math.sin(t * 6.5 - T * 1.7) * t)).setY(U.uE.value.y - 1.5 - 5 * t * t * (3 - 2 * t) + 0.9 * Math.sin(t * 11 - T * 3.2) * t); }, tv = V3(), tq = V3();
+const BASI = [[0xffc93c, 0x49c76a], [0x49c76a, 0xffc93c], [0xff8a3c, 0x9a6aff], [0x9a6aff, 0xff8a3c]];
+function tubi() { return { p: [], d: [], f: [], e: [], c: [], i: [] }; }
+function geo(B, conF) { const g = new THREE.BufferGeometry(), a = (n, L, k) => g.setAttribute(n, new THREE.BufferAttribute(new Float32Array(L), k)); a('position', B.p, 3); a('normal', B.p, 3); a('aD', B.d, 4); a('aE', B.e, 1); a('color', B.c, 3); if (conF) a('aF', B.f, 3); g.setIndex(B.i); return g; }
+// rings of points joined into a tube: each ring says where it is, how thick it is and its colour
+function tubo(B, anelli, lati) { const v0 = B.e.length; anelli.forEach((R, k) => { for (let j = 0; j < lati; j++) { B.p.push(R.p.x, R.p.y, R.p.z); B.d.push(R.s, R.g, j / lati * 6.2832, R.t); if (R.f) B.f.push(R.f.x, R.f.y, R.f.z); B.e.push(R.r); B.c.push(R.c.r, R.c.g, R.c.b); if (k) { const a = v0 + (k - 1) * lati + j, b = v0 + (k - 1) * lati + (j + 1) % lati; B.i.push(a, b, a + lati, b, b + lati, a + lati); } } }); }
+function dnaGeo() { const B = tubi(), r = rng(77), passo = isMobile ? 0.8 : 0.65, lati = isMobile ? 7 : 9, C = [new THREE.Color(0xff5f74), new THREE.Color(0x4fa8ff)], P = []; for (let s = DNA[0]; s <= DNA[1]; s += passo) P.push([s, asse(s), verso(s)]);
+  for (const g of [1, -1]) tubo(B, P.map(([s, p, f]) => ({ s, p, f, g, t: -1, r: 0.46 * Math.min(1, 0.05 + (s - DNA[0]) / 6, 0.05 + (DNA[1] - s) / 6), c: col.copy(C[g > 0 ? 0 : 1]).multiplyScalar(0.86 + 0.2 * Math.sin(s * 0.7)).clone() })), lati);
+  for (let s = DNA[0] + 4; s < DNA[1] - 4; s += 1.9) { const p = asse(s), f = verso(s), q = BASI[r() * 4 | 0]; [1, -1].forEach((g, k) => { const c = new THREE.Color(q[k]), o = { s, p, f, g, c }; tubo(B, [{ ...o, t: 0, r: 0.27 }, { ...o, t: 1, r: 0.27 }, { ...o, t: 1.02, r: 0 }], 5); }); } return geo(B, true); }
+function rnaGeo() { const B = tubi(), r = rng(5), p = V3(), c = new THREE.Color(0xc6f04a); tubo(B, Array.from({ length: 41 }, (_, i) => ({ s: i / 40, p, g: 0, t: -1, r: i === 40 ? 0.05 : 0.27, c })), 6); for (let i = 1; i < 26; i++) { const o = { s: i / 26, p, g: i * 1.9, c: new THREE.Color([0xffc93c, 0xff8a3c, 0x9a6aff, 0xff5f9a][r() * 4 | 0]) }; tubo(B, [{ ...o, t: 0, r: 0.15 }, { ...o, t: 1, r: 0.17 }, { ...o, t: 1.12, r: 0 }], 5); } return geo(B); }
+const gelM = new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, vertexShader: `attribute vec3 aC; uniform float uVi; uniform vec3 uKp; varying float vF; varying vec3 vC;
+ void main() { vec4 c = modelMatrix * instanceMatrix * vec4(0., 0., 0., 1.); float f = c.x * .37 + c.z * .21; vec3 p = position * (1. + .09 * sin(uVi * 1.7 + f + position.y * 2.) + .05 * sin(uVi * 2.3 + position.x * 3. + f)); vec4 w = modelMatrix * instanceMatrix * vec4(p, 1.);
+ vec2 d = c.xz - uKp.xz; float q = exp(-dot(d, d) / 300.); w.xz += normalize(d + .001) * q * 6.; w.y += q * 2.5 + .8 * sin(uVi * .7 + f); vec3 v = normalize(cameraPosition - w.xyz); vF = pow(1. - abs(dot(normalize(position), v)), 2.2); vC = aC; gl_Position = projectionMatrix * viewMatrix * w; }`, fragmentShader: 'varying float vF; varying vec3 vC; void main() { gl_FragColor = vec4(mix(vC, vec3(1.), vF * .55), .10 + .60 * vF); }' });
+
+let X = null, sE = 0;
+export function cellulaPosa(G, D) { cellulaVia(); X = { on: null, D }; X.dna = new THREE.Mesh(dnaGeo(), dnaM); X.rna = new THREE.Mesh(rnaGeo(), rnaM); const r = rng(41), n = isMobile ? 9 : 14, g = new THREE.SphereGeometry(1, 16, 12), C = new Float32Array(n * 3); X.gel = new THREE.InstancedMesh(g, gelM, n);
+  for (let i = 0; i < n; i++) { const s = MEM[0] + 18 + (MEM[1] - MEM[0] - 30) * (i + r() * 0.8) / n, u = (i & 1 ? 1 : -1) * (9.5 + r() * 9), p = worldAt(s, u), k = 1.3 + r() * 2.1; X.gel.setMatrixAt(i, new THREE.Matrix4().makeScale(k, k, k).setPosition(p.x, roadY(s) + 4.5 + r() * 7, p.z)); col.set([0x8fe0ff, 0xffc4a0, 0xb8f0a0, 0xffa8c8][i % 4]).toArray(C, i * 3); } g.setAttribute('aC', new THREE.InstancedBufferAttribute(C, 3));
+  X.enzima = build(D.polimerasi); X.enzima.scale.setScalar(1.5); X.rib = [0.50, 0.74, 0.97].map((t, i) => { const g = build(D.ribosoma); g.scale.setScalar(1.25); g.userData.t = t; G.add(g); return g; }); for (const m of [X.dna, X.rna, X.gel]) m.frustumCulled = false; G.add(X.dna, X.rna, X.gel, X.enzima); }
+export function cellulaVia() { if (X) { X.dna.geometry.dispose(); X.rna.geometry.dispose(); X.gel.geometry.dispose(); X.gel.dispose(); } X = null; }
+const MEM = [1500, 1880], tp = {};
+export function cellulaTick(dt, st, T, cam) { if (!X) return; const s = st.s, on = s > DNA[0] - 320 && s < DNA[1] + 40; if (on !== X.on) { X.on = on; for (const m of [X.dna, X.rna, X.gel, X.enzima, ...X.rib]) m.visible = on; } if (!on) { sE = 0; return; }
+  // the enzyme waits at the beginning, then runs ahead of the kart and turns to look at it
+  const vuole = Math.min(DNA[1] - 14, Math.max(DNA[0] + 16, s + 42)); sE = !sE || Math.abs(sE - vuole) > 60 ? vuole : sE + (vuole - sE) * Math.min(1, dt * 5); const p = asse(sE), f = verso(sE), va = sstep(DNA[0] - 34, DNA[0] + 22, s);
+  U.uK.value = sE - 12 * va; U.uAp.value = 0.25 + 0.75 * va; U.uE.value.copy(p); U.uF.value.copy(f); U.uL.value = 0.6 + 24 * va; U.uKp.value.set(st.x, 0, st.z);
+  pathAt(sE, tp); X.enzima.position.copy(p).y += 0.35 * Math.sin(T * 5.2) * va - 0.3; X.enzima.rotation.set(0.10 * Math.sin(T * 5.2) + 0.16, tp.h + Math.PI + 0.16 * Math.sin(T * 1.7), 0.10 * Math.sin(T * 3.1), 'YXZ');
+  X.rna.visible = va > 0.02; X.rib.forEach((g, i) => { g.visible = va > 0.3 + i * 0.2; if (!g.visible) return; const t = g.userData.t + 0.05 * Math.sin(T * 0.9 + i * 2); rnaP(t, T, g.position); rnaP(t + 0.03, T, tq); const k = 1.25 * (1 + 0.07 * Math.sin(T * 7 + i * 2)); g.scale.set(k, 2.5 - k, k); g.rotation.set(0.12 * Math.sin(T * 2.6 + i), Math.atan2(tq.x - g.position.x, tq.z - g.position.z), 0.2 * Math.sin(T * 2.1 + i * 1.7)); }); }

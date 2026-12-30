@@ -22,7 +22,7 @@ function vello(cane) { const m = new THREE.MeshStandardMaterial({ vertexColors: 
     .replace('#include <color_fragment>', '#include <color_fragment>\n float la_=lana_(vOb); diffuseColor.rgb*=mix(1.,.74+.46*la_,vL);')
     .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n if(vL>.2){ vec3 dx=dFdx(-vViewPosition), dy=dFdy(-vViewPosition); vec3 r1=cross(dy,normal), r2=cross(normal,dx); float de=dot(dx,r1); vec3 gr=sign(de)*(dFdx(la_)*r1+dFdy(la_)*r2); normal=normalize(abs(de)*normal-gr*${cane ? '.05' : '.13'}*vL); }`)
     .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n { float fr=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.); totalEmissiveRadiance+=diffuseColor.rgb*vL*(.05+.34*fr*fr*fr); }'); }; m.customProgramCacheKey = () => 'vello' + (cane ? 1 : 0); return m; }
-const lanaM = vello(false), caneM = vello(true);
+const lanaM = vello(false), caneM = vello(true); export const pecora = () => ({ g: pecG, m: lanaM }); // one more of them hangs from the cableway (fune.js)
 
 // ---------- where they are when the kart arrives at the first row: metres along the road, to the side, size, 1 = the black one ----------
 const FILE = [0, 23, 45], PEC = [[0, -7.6, 1], [1.4, -0.5, 1.04], [-0.6, 6.4, 0.97], [0.8, 13.6, 1], [23.4, -11.2, 1], [22, -4.2, 0.98], [23.6, 2.9, 1.05], [22.6, 9.7, 1], [45.4, -14.6, 1], [44.4, -7.9, 1.02], [45.6, -0.9, 0.98, 1], [44.6, 6.1, 1.03], [45.2, 13.2, 0.96], [11.5, -15.8, 1], [33.6, 15.4, 0.98], [34.4, -17.6, 1.03]], AGN = [[7, -15.2, 0.52], [16, 14.6, 0.50], [37.5, -13.9, 0.54], [40.2, -15.6, 0.49]];

@@ -99,11 +99,12 @@ export const lavaK = s => GIRO ? sstep(2230, 2500, s) : sstep(900, 1250, s); // 
 export const lavaY = s => roadY(s) - 0.95 - 12 * (1 - lavaK(s)) - 7.6 * chasmK(s);
 // the ravines crossed by bouncing (rimbalzi.js): the one at this metre, and how deep it is
 export const balzoDi = (s, m = 0) => { if (RO || !TB) return null; for (const z of TB.balzi) if (s > z.a - m && s < z.b + m) return z; return null; };
+export const balziFra = (a, b) => RO || !TB ? [] : TB.balzi.filter(z => z.b > a && z.a < b); // all those that touch this stretch: there can be two in the same one
 // the lake on the headland of the coast (ninfee.js): how far its water lies under the road, and its two banks, the garden's and the lip over the sea
 export const NIN = { giu: 1.55, dx: -38, sx: 25 }, ninLivello = z => roadY((z.a + z.b) / 2) - NIN.giu;
 export const ninE = (s, u, z) => Math.pow(Math.pow(Math.abs(s - (z.a + z.b) / 2) / ((z.b - z.a) / 2 + 1.5), 5) + Math.pow(Math.abs(u - (NIN.sx + NIN.dx) / 2) / ((NIN.sx - NIN.dx) / 2), 5), 0.2); // under 1: in the water
 function lagoNin(s, u, h, z) { const y = ninLivello(z), e = ninE(s, u, z), k = sstep(z.a - 2, z.a + 9, s) * sstep(z.b + 2, z.b - 9, s); if (u > NIN.sx - 3) h = Math.min(h, lerp(h, y - 0.5, k)); return lerp(h, y - 3.2, sstep(1.02, 0.93, e)); }
-const GIU = { blocchi: 15, nuvole: 34 }, SULMARE = { nuvole: 1, balene: 1 }; // over the sea: no ravine, the land just ends
+const GIU = { blocchi: 15, nuvole: 34 }, SULMARE = { nuvole: 1, balene: 1, fune: 1 }; // over the sea: no ravine, the land just ends
 // the great cliff of the coast (forme.js: dirupo): from its first metre to the second there is no road, the kart flies down over another country, pale
 // dunes blown by the wind and tongues of old lava between two seas (mongolfiere_costa.js). One height for all of it, in the coordinates of the world
 export const dirupo = () => THEME === 'costa' && !GIRO && TB ? TB.dirupo : null;

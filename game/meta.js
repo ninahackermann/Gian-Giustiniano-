@@ -440,7 +440,7 @@ export function renderGarage() {
 const vaiTab = t => { smetti(); gTab = t; renderGarage(); };
 $('gCat').onclick = e => { const b = e.target.closest('button'); if (b) vaiTab(CAT[b.dataset.cat][0]); };
 $('gSub').onclick = e => { const b = e.target.closest('button'); if (b) vaiTab(b.dataset.tab); };
-$('gNome').onclick = e => { if (e.target.closest('#gOk')) sblocca(); else if (e.target.closest('#gDog')) { P.buddy = buddyNow() === 'nessuno' ? 'biscotto' : 'nessuno'; applyBuddy(); save(); renderGarage(); } };
+$('gNome').onclick = e => { if (e.target.closest('#gOk')) sblocca(); else if (e.target.closest('#gDog')) { P.buddy = buddyNow() === 'nessuno' ? 'mirtilla' : 'nessuno'; applyBuddy(); save(); renderGarage(); } };
 $('gGrid').addEventListener('input', e => { if (e.target.id !== 'hairPick') return; P[gTab === 'hair' ? 'hair' : 'hairM'] = e.target.value; applyHair(); });
 $('gGrid').addEventListener('change', e => { if (e.target.id === 'hairPick') { save(); renderGarage(); } });
 

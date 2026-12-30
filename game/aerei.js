@@ -9,9 +9,10 @@ import { timeU } from './strade.js';
 import { suoliT, foglieT, chioma, cascataMat, spruzzi, NOI, bytes } from './planata.js';
 import { traccia, profilo, pedana, mucchio, tra, anelloA, palloneA, filoA, cubiA } from './volo.js';
 import { ricorda } from './core.js';
+import { nuvoleIn } from './nubi.js';
 
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), LOW = GFX === 'risparmio', YN = 6, UP = V3(0, 1, 0);
-let D = null, G = null, load = null, R = null, on = false, posato = false, MA, MB, isole = [], verde = [], letto = [], barche = [], nuvole = [], luce = null, ponteY = 0;
+let D = null, G = null, load = null, R = null, on = false, posato = false, MA, MB, isole = [], verde = [], letto = [], barche = [], luce = null, ponteY = 0;
 export const aereiPronti = () => !!G;
 export const arcipelago = () => R;
 const geo = d => { const q = new Uint16Array(bytes(d.p)), p = new Float32Array(d.nv * 3); for (let i = 0; i < p.length; i++) p[i] = d.min[i % 3] + (d.max[i % 3] - d.min[i % 3]) * q[i] / 65535; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); if (d.n) g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(bytes(d.n)), 4, true)); if (d.a) g.setAttribute('dati', new THREE.BufferAttribute(new Uint8Array(bytes(d.a)), 4, true)); g.setIndex(new THREE.BufferAttribute(d.w ? new Uint32Array(bytes(d.i)) : new Uint16Array(bytes(d.i)), 1)); if (d.n) { const n = new Int8Array(d.nv * 3), m = g.attributes.normal.array; for (let i = 0; i < d.nv; i++) n.set([m[i * 4], m[i * 4 + 1], m[i * 4 + 2]], i * 3); g.setAttribute('normal', new THREE.BufferAttribute(n, 3, true)); } else g.computeVertexNormals(); g.computeBoundingSphere(); return g; };
@@ -54,6 +55,10 @@ export function urto(s, u, y) { if (Math.abs(s - PONTE) < 3 && y > ponteY - 3 &&
 // the free lane nearest to u in the next fifty metres
 export function corsia(s, u, y) { const ok = w => { for (let q = 5; q < 56; q += 6) for (const e of [-2.4, 0, 2.4]) if (pieno(s + q, w + e, y)) return false; return true; }; if (ok(u)) return u; for (let d = 1; d < 26; d += 1) for (const g of [1, -1]) if (Math.abs(u + g * d) < 15.5 && ok(u + g * d)) return u + g * d; return u; }
 
+// the clouds on the way: where (s, u), how high over the course, how wide. Which one we are in, or -1
+const NUBI = [[2652, -6, 1, 19], [2752, 7, 2, 20], [2884, -6.5, 1, 21], [2996, -7, 0, 22], [3118, 7, 2, 22], [3226, -6, 1, 21], [3268, 8, -1, 18]];
+export const nellaNube = (s, u, y) => NUBI.findIndex(([a, b, h, l]) => Math.abs(s - a) < 5 && Math.abs(u - b) < l * 0.42 && Math.abs(y - R.q(a) - h) < l * 0.2 + 1);
+
 // ---------- loading and building ----------
 const PONTE = 1606;
 export function aereiLoad() { return load ||= Promise.all([import('./modelli/arcipelago.js').then(m => m.default), suoliT(), foglieT(), isolaLoad()]).then(([d, T, foglie]) => {
@@ -89,9 +94,11 @@ function posa() { if (posato) return; posato = true; const g = G, r = rng(12);
     const w = worldAt(2013, 3), c = new THREE.Mesh(new THREE.CylinderGeometry(6, 9.5, 46, 28, 1, true), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uT: timeU }, vertexShader: 'varying vec2 vU; varying vec3 vN, vV; void main(){ vU=uv; vec4 p=modelViewMatrix*vec4(position,1.); vN=normalize(normalMatrix*normal); vV=normalize(-p.xyz); gl_Position=projectionMatrix*p; }', fragmentShader: 'uniform float uT; varying vec2 vU; varying vec3 vN, vV;\n' + NOI + 'void main(){ float e=pow(abs(dot(normalize(vN),normalize(vV))),1.8), r=.5+.5*pn(vec2(vU.x*26.,uT*.15)); gl_FragColor=vec4(vec3(1.,.93,.74)*e*r*.20*smoothstep(0.,.25,vU.y)*smoothstep(1.,.7,vU.y),1.); }' })); c.position.set(w.x, 22, w.z); c.renderOrder = 9; g.add(c); }
   // sailing boats around the pier and below the village
   for (const [s, u, k] of [[95, 27, 1.5], [128, -34, 1.7], [310, 30, 1.6], [470, -22, 1.5], [1180, 24, 1.9], [2290, -26, 1.6], [2350, 22, 1.8], [2455, 40, 1.6], [2510, -24, 1.7], [2680, 30, 2.0], [3010, -40, 2.0], [3410, 34, 1.8], [3850, -34, 1.6]]) { const b = isolaBoat(r), w = worldAt(s, u); b.position.set(w.x, 0, w.z); b.rotation.y = r() * 6.28; b.scale.setScalar(k); g.add(b); barche.push(b); }
-  // soft clouds where the course climbs
-  { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); for (let i = 0; i < 46; i++) { const a = r() * 6.28, q = r() * 34, R2 = 14 + r() * 20, X = 64 + Math.cos(a) * q * 1.2, Y = 70 + Math.sin(a) * q * 0.55, h = x.createRadialGradient(X, Y - 4, 0, X, Y, R2); h.addColorStop(0, 'rgba(255,255,255,.34)'); h.addColorStop(1, 'rgba(238,246,255,0)'); x.fillStyle = h; x.fillRect(0, 0, 128, 128); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
-    for (const [s, u, h, k] of [[2700, 46, 8, 40], [2790, -40, -4, 46], [2850, 22, 16, 34], [2900, 60, -14, 60], [2950, -28, 12, 40], [3010, 40, -8, 52], [3060, -58, 6, 64], [3105, 14, -16, 40], [3150, 52, 10, 56], [3190, -30, -10, 44], [3240, 34, 14, 50], [3300, -48, 0, 58], [3340, 26, 20, 40]]) { const w = worldAt(s, u), m = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, opacity: 0.9 })); m.position.set(w.x, R.q(s) + h, w.z); m.scale.set(k * 1.5, k, 1); m.renderOrder = 6; g.add(m); nuvole.push({ m, o: 0.9, r: k * 0.5 }); } }
+  // clouds where the course climbs: some lie on the way, and one flies right through them; the others are towers and banks all around
+  { const L = [], c = (s, u, y, l, t, f = 1) => L.push({ s, u, Y: y + l * (t > 3 ? 0.105 : t > 1 ? 0.26 : 0.114), l, t, g: r() < 0.5, f });
+    NUBI.forEach(([s, u, h, l], i) => { const y = R.q(s) + h; c(s + 6, u + 1, y + 0.9, l, i & 1); c(s + 3, u - l * 0.15, y + 0.2, l * 1.15, 1 - (i & 1), 1.05); c(s, u + l * 0.1, y - 0.3, l * 1.05, 4 + (i & 1), 1.08); c(s - 3.5, u - l * 0.2, y - 0.7, l * 0.8, 5 - (i & 1), 1.1); c(s - 5, u + l * 0.22, y - 0.6, l * 0.7, 4 + (i & 1), 1.1); });
+    for (const [s, u, h, l, t] of [[2600, 78, 10, 70, 2], [2680, -82, 6, 76, 3], [2790, 62, -20, 58, 4], [2840, -66, 4, 60, 2], [2930, 92, 8, 90, 3], [2990, -52, -26, 64, 5], [3050, -104, 4, 96, 2], [3090, 46, -30, 60, 4], [3150, 84, 2, 80, 2], [3210, -60, -22, 70, 4], [3290, -96, 6, 92, 3], [3330, 58, -12, 62, 5], [3420, 104, 26, 96, 2], [3560, -120, 44, 110, 3], [3640, 130, 50, 120, 2]]) c(s, u, R.q(s) + h, l, t, 0.98);
+    g.add(nuvoleIn(L)); }
   // grass and flowers on the island of the nest
   { const L = {}; for (let i = 0; i < (isMobile ? 420 : 900); i++) { const s = 3935 + r() * 215, u = (r() < 0.5 ? -1 : 1) * (6 + Math.pow(r(), 1.3) * 40), w = worldAt(s, u); if (Math.hypot(s - R.nido, u) < 17) continue; (L[r() < 0.72 ? 'v_erba' : r() < 0.6 ? 'v_fiori' : 'v_felce'] ||= []).push([w.x, YN - 0.04, w.z, 0.7 + 0.7 * r(), r() * 6.28]); } const M4 = new THREE.Matrix4(), q = new THREE.Quaternion(); for (const [id, W] of Object.entries(L)) for (const [gg, mm] of PLANTS[id] || []) { const m = new THREE.InstancedMesh(gg, mm, W.length); W.forEach(([x, y, z, s, a], i) => m.setMatrixAt(i, M4.compose(V3(x, y, z), q.setFromAxisAngle(UP, a), V3(s, s, s)))); m.receiveShadow = true; m.computeBoundingSphere(); g.add(m); verde.push({ a: m, c: m.boundingSphere.center, r: m.boundingSphere.radius, n: W.length, via: 330 }); } }
   g.traverse(o => { if (o.geometry) o.userData.keep = true; }); }
@@ -103,7 +110,7 @@ export function aereiTick(T, cam) { if (!on) return;
   for (const v of verde) { const d = Math.hypot(v.c.x - cam.x, v.c.z - cam.z) - v.r; if (v.b) { const n = d < v.lim; v.a.visible = n; v.b.visible = !n && d < v.via; v.b.count = Math.ceil(v.n * (d < v.via * 0.5 ? 1 : 0.6)); } else v.a.visible = d < v.via; }
   for (const q of letto) { const d = Math.hypot(q.c.x - cam.x, q.c.z - cam.z) - q.r, v = d < 420; q.m.visible = d < 340; if (v !== chunks.has(q.id)) v ? chunks.set(q.id, q.h) : chunks.delete(q.id); }
   barche.forEach((b, i) => { b.position.y = 0.05 + 0.10 * Math.sin(T * 1.1 + i * 2); b.rotation.z = 0.05 * Math.sin(T * 0.9 + i); b.rotation.x = 0.03 * Math.sin(T * 1.3 + i * 3); });
-  for (const n of nuvole) n.m.material.opacity = n.o * sstep(6, 30, n.m.position.distanceTo(cam)) * sstep(900, 500, n.m.position.distanceTo(cam)); }
+}
 
 // ---------- what is met in the air ----------
 export function posaIsole(extras) { const grp = new THREE.Group(), it = grp.userData.items = [], q = s => R.q(s), M = extras.makeMillet, seno = (a, b) => k => a * Math.sin(k * Math.PI * b), li = (s, n, d, e = 0) => k => q(s + k * (n - 1) * d) + e;

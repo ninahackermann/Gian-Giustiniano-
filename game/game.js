@@ -58,7 +58,7 @@ import { trafficoTick, trafficoVerso } from './traffico.js';
 import { bisarcaTick } from './bisarca.js';
 import { droniTick, reteColpo } from './droni.js';
 import { spettacoloTick } from './spettacolo.js';
-import { planataLoad, planataPronta, planataEntra, planataEsce, planataOn, planataTick, correntiVia, quota } from './planata.js'; import { valle, posaValle, deltaplano } from './volo.js'; import { aereiLoad, aereiPronti, arcipelago, aereiEntra, aereiEsce, aereiTick, posaIsole, aeroplano, urto, corsia } from './aerei.js';
+import { planataLoad, planataPronta, planataEntra, planataEsce, planataOn, planataTick, correntiVia, quota } from './planata.js'; import { valle, posaValle, deltaplano } from './volo.js'; import { nellaNube, aereiLoad, aereiPronti, arcipelago, aereiEntra, aereiEsce, aereiTick, posaIsole, aeroplano, urto, corsia } from './aerei.js';
 import { romaLayout, romaLoad, romaReady, romaIntorno } from './roma.js';
 import * as meta from './meta.js';
 import { STEER_MAX, LEAN_MAX } from './ruote.js';
@@ -241,7 +241,7 @@ function updateCount(dt) {
   if (countT >= 3) {
     lastNum = 3; showCount('VIA!', '#ffffff'); suona('via', 0.68) || beep(880, 880, 0.45, 0.14, 'square');
     setTimeout(() => $('countWrap').classList.remove('show'), 700);
-    phase = 'race'; started = true; raceT = 0;
+    phase = 'race'; started = true; raceT = 0; aColori();
     if (h) rk.pending = true; else rocketJudge();
   }
 }
@@ -1646,7 +1646,7 @@ const magicTex = (() => { const c = document.createElement('canvas'); c.width = 
 const magicGeo = new THREE.SphereGeometry(1.15, 28, 18), magicMat = new THREE.MeshStandardMaterial({ map: magicTex, roughness: 0.3, metalness: 0.2, emissive: 0xffffff, emissiveMap: magicTex, emissiveIntensity: 0.35 });
 const haloMat = new THREE.SpriteMaterial({ map: (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,240,180,0.9)'); gr.addColorStop(0.4, 'rgba(255,170,240,0.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
 function placeSky() {
-  clearSky(); const R = rotta(), { grp, vortici } = (R.aereo ? posaIsole : posaValle)(extras); aria = grp; scene.add(grp); chunks.set('aria', grp); vortices = vortici; volNest = buildVolNest(R.nido); raffT = 0; anelli = 0;
+  st.nube = -1; clearSky(); const R = rotta(), { grp, vortici } = (R.aereo ? posaIsole : posaValle)(extras); aria = grp; scene.add(grp); chunks.set('aria', grp); vortices = vortici; volNest = buildVolNest(R.nido); raffT = 0; anelli = 0;
   // one magic egg per flight, in a different hidden place each time
   { const [s, u, d] = (R.uova || [[655, -10, -9], [1088, 10, 12], [1590, -11, 10], [1885, 10, -8]])[Math.random() * 4 | 0], w = worldAt(s, u), y = Math.max(R.q(s) + d, roadY(s) + 4), e = new THREE.Group();
     const egg = new THREE.Mesh(magicGeo, magicMat); egg.scale.set(1, 1.3, 1); e.add(egg); const halo = new THREE.Sprite(haloMat); halo.scale.setScalar(5.5); e.add(halo);
@@ -1669,9 +1669,12 @@ function aereoVola(dt, R) { const y = st.y + st.hopY; let tv = salitaA(R, st.s, 
   const o = urto(st.s, st.u, y); st.urtoT = Math.max(0, (st.urtoT || 0) - dt);
   if (o) { if (o.u !== undefined) { const d = o.u - st.u; st.u += Math.sign(d) * Math.min(Math.abs(d), 30 * dt); } else { const d = (o.giu ?? o.su) - y; tv = clamp(d * 9, -22, 22); st.hopV = o.giu ? Math.min(st.hopV, 0) : Math.max(st.hopV, 0); }
     if (!st.urtoT) { st.v *= 0.74; st.shake = 0.3; beep(120, 60, 0.3, 0.1, 'sawtooth'); buzz(30); scoppio(carW, 12, [0x9a907e, 0xd0c6b0], 6, 0.5, 0.7); } st.urtoT = 0.7; }
+  const nb = nellaNube(st.s, st.u, y); if (nb >= 0 && nb !== st.nube) { NUBE.ciuffi(24, 1.25); setTimeout(() => phase === 'race' && NUBE.ciuffi(12, 0.9), 170); soffio(0.12, 1.0, 1700, 240); beep(587, 880, 0.5, 0.035, 'sine'); buzz(10); bagnaSchermo(0.2); st.boost = Math.max(st.boost, 0.5); boostKick = 0.45; } st.nube = nb >= 0 ? nb : st.nube; // through a cloud: it comes away in tufts, and the wind inside gives a push
   st.hopV += (tv - st.hopV) * (1 - Math.exp(-dt * (st.gs !== undefined && st.s - st.gs < 40 ? 2.6 : 7.5)));
   if (st.hopY < 2.2 && roadY(st.s) < 1 && st.v > 15 && Math.random() < dt * 40) for (const sx of [-1, 1]) emit(carW.clone().addScaledVector(left, sx * (0.7 + Math.random() * 0.8)).setY(0.25), new THREE.Vector3(0, 2.2 + Math.random() * 2, 0).addScaledVector(left, sx * 3).addScaledVector(fwd, st.v * 0.45), 0xffffff, 0.55, 0.5, false, 9); }
 // on this course everybody drives an aeroplane: the kart of each one waits, and comes back at the end
+// the countdown is an old film; at the start the picture takes its colours
+function aColori() { const c = document.body.classList; if (!c.contains('film')) return; c.add('filmVia'); c.remove('film'); setTimeout(() => c.remove('filmVia'), 1500); }
 let voloOn = false; function tuttiInAereo(si) { if (si === voloOn) return; voloOn = si; document.body.classList.toggle('film', si); if (si && !$('filmG').style.backgroundImage) { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), o = g.createImageData(128, 128); for (let i = 0; i < 65536; i += 4) { const v = Math.random(); o.data[i] = o.data[i + 1] = o.data[i + 2] = v > 0.5 ? 255 : 0; o.data[i + 3] = Math.abs(v - 0.5) * 190; } g.putImageData(o, 0, 0); $('filmG').style.backgroundImage = 'url(' + c.toDataURL() + ')'; } /* the grain */ if (si) setKart('postale', ok => { if (ok && voloOn) { vagoneSu(0.36); preparaLeggero(); } }); else { vagoneSu(0); meta.applyKart(); }
   for (const b of bots) { const U = b.mesh.userData; if (U.lod) { U.snello(false); U.vicino?.(false); for (const o of U.tutto) if (!o.isMesh) o.visible = true; U.lod.visible = false; } const via = { lod: U.lod, snello: U.snello, vicino: U.vicino, tutto: U.tutto }; Object.assign(U, U.altro || { lod: null, snello: null, vicino: null, tutto: null }); U.altro = via; U.vista = 0; U.messo = false;
     b.mesh.children[0].visible = !si; if (si && !b.aereo) { b.aereo = aeroplano(b.def.kart || 0x8a5a3c); b.mesh.add(b.aereo); } if (b.aereo) b.aereo.visible = si; } }

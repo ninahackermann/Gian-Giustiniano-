@@ -6,12 +6,12 @@ const TAN = f => Math.tan(f * Math.PI / 360);
 let L = [0, 0, 1, 1], quando = -1e9, chi = '';
 // the free rectangle in pixels: [left, top, right, bottom]
 function libero(sc) {
-  const W = innerWidth, H = innerHeight, q = s => { const e = document.querySelector(s); return e ? e.getBoundingClientRect() : null; };
+  const W = innerWidth, H = innerHeight, largo = W >= H, q = s => { const e = document.querySelector(s); return e ? e.getBoundingClientRect() : null; };
   const testa = q('#mTop'), top = testa ? testa.bottom : 50;
-  if (sc === 'title') { const l = q('#logo'), b = q('#homeBtns'); if (!l || !b) return [0, top, W, H]; return b.width > W * 0.62 ? [0, l.bottom, W, b.top] : [Math.max(l.right, b.right), 0, W, H]; }
+  if (sc === 'title') { const l = q('#logo'), b = q('#homeBtns'); if (!l || !b) return [0, top, W, H]; return largo ? [Math.max(l.right, b.right), 0, W, H] : [0, l.bottom, W, b.top]; } // the same turning point as the page (min-aspect-ratio: 1/1), or on an upright tablet the kart ends in a corner
   const P = [...document.querySelectorAll('#card .pan')].map(e => e.getBoundingClientRect()).find(r => r.width > 0); if (!P || !P.width) return [0, top, W, H];
   const n = sc === 'garage' ? q('#gNome b') : sc === 'modes' ? q('#routeInfo b') : null, su = n && n.height; // the name of the thing stays free, the caption of a course may lie on the road
-  if (P.width < W * 0.8) return [0, top, P.left, su ? n.top - 4 : H];
+  if (largo) return [0, top, P.left, su ? n.top - 4 : H];
   return [0, top, W, Math.max(top + 60, sc === 'modes' ? P.top - 66 : su ? n.top - 4 : P.top)];
 }
 const giro = (a, b) => { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; };

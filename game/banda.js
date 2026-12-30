@@ -1,5 +1,6 @@
 // The Jazz course, things to play with: one winged club sign that swoops over the player at the start and flies away; two pairs of giant trumpets above
-// the road, which blow golden hoops along the way ahead: whoever drives through them earns millet; and a stretch of road that is a piano, whose keys
+// the road: the first blows golden hoops along the way ahead, and whoever drives through them earns millet; the second blows them one on top of the other,
+// and they become a great golden spring that throws everybody over the last hill, towards the nest; and a stretch of road that is a piano, whose keys
 // sink, light up and sound under the wheels (the rivals' too), with its inside and its soloists at the sides (orchestra.js).
 // Models: art/blender/ballo_jazz.py (sign, trumpet), insegne_volanti.py (the face of the sign), orchestra_jazz.py (hoop)
 import * as THREE from 'three';
@@ -8,15 +9,15 @@ import { loadModel, build, cartoon } from './modelli.js';
 import { TASTI, LT, NT, corda, orchestraLoad, orchestraPosa, orchestraVia, orchestraTick } from './orchestra.js';
 import { noteLoad, notePosa, noteVia, noteTick } from './note.js';
 import { chitarraLoad, chitarraPosa, chitarraVia, chitarraTick } from './chitarra.js';
-import { gradino } from './strumenti.js'; import { ritmoLoad, ritmoPosa, ritmoVia, ritmoTick } from './ritmo.js'; import { battuta } from './boulevard.js';
+import { gradino } from './strumenti.js'; import { ritmoLoad, ritmoPosa, ritmoVia, ritmoTick } from './ritmo.js'; import { battuta } from './boulevard.js'; import { incontriLoad, incontriPosa, incontriVia, incontriTick } from './incontri.js';
 
 const VOLO = [84, 4]; // the only sign that flies: from which metre, which face of the sheet
 const ARRIVA = 0.75, RESTA = 1.25, PARTE = 2.6; // seconds: it swoops in, stays just long enough to be read, and flies far away
 export const TROMBE = [1790, 4066]; const V = THREE.Vector3, morbido = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
 const Eu = new THREE.Euler(0, 0, 0, 'YXZ'), Qa = new THREE.Quaternion(), Ma = new THREE.Matrix4(), va = new V(), vb = new V(), nulla = new THREE.Matrix4().makeScale(0, 0, 0), D = {}; let chiesto = null, pronta = false, G = null, X = null, T = 0, foglio = null;
-export const bandaLoad = () => chiesto ||= Promise.all([...['insegna', 'tromba', 'cerchio'].map(id => loadModel('jazz_' + id).then(d => { D[id] = d; })), orchestraLoad(), noteLoad(), chitarraLoad(), ritmoLoad(), import('./modelli/jazz_insegne_volanti.js').then(async m => { const im = new Image(); im.src = m.default; await im.decode(); foglio = new THREE.Texture(im); foglio.colorSpace = THREE.SRGBColorSpace; foglio.anisotropy = 8; foglio.needsUpdate = true; })]).then(() => { pronta = true; }).catch(e => { chiesto = null; throw e; });
+export const bandaLoad = () => chiesto ||= Promise.all([...['insegna', 'tromba', 'cerchio'].map(id => loadModel('jazz_' + id).then(d => { D[id] = d; })), orchestraLoad(), noteLoad(), chitarraLoad(), ritmoLoad(), incontriLoad(), import('./modelli/jazz_insegne_volanti.js').then(async m => { const im = new Image(); im.src = m.default; await im.decode(); foglio = new THREE.Texture(im); foglio.colorSpace = THREE.SRGBColorSpace; foglio.anisotropy = 8; foglio.needsUpdate = true; })]).then(() => { pronta = true; }).catch(e => { chiesto = null; throw e; });
 export const bandaPronta = () => pronta;
-export function bandaVia(sc) { if (!G) return; orchestraVia(sc); noteVia(sc); chitarraVia(sc); ritmoVia(sc); sc.remove(G); G.traverse(o => { if (o.isInstancedMesh) o.dispose(); }); G = X = null; }
+export function bandaVia(sc) { if (!G) return; orchestraVia(sc); noteVia(sc); chitarraVia(sc); ritmoVia(sc); incontriVia(sc); sc.remove(G); G.traverse(o => { if (o.isInstancedMesh) o.dispose(); }); G = X = null; }
 
 // ---------- the keys ----------
 const uT = { value: 0 }; // aP = when it was pressed, which colour, where across: the light is born under the wheels and runs along the key
@@ -37,7 +38,7 @@ const KT = 1.95, uno = new V(0, 0, 1); let ottoneM = null, cerchioM = null;
 function trombe(s) { const g = new THREE.Group(), p = worldAt(s, 0), o = {}; pathAt(s, o); g.position.set(p.x, roadY(s), p.z); g.rotation.set(-Math.atan((roadY(s + 6) - roadY(s - 6)) / 12), o.h, 0, 'YXZ'); const palo = cartoon(new THREE.MeshStandardMaterial({ color: 0x2a2f34, roughness: 0.5, metalness: 0.5 }), 0.15, 0.4); ottoneM ||= cartoon(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.28, metalness: 0.55 }), 0.34, 0.9);
   const due = [1, -1].map(sd => { const a = new THREE.Group(), t = build(D.tromba, { shadow: false }), d = new V(-sd * 0.64, 0.30, 0.71).normalize(); t.traverse(m => { if (m.isMesh && !(m.userData.g.e > 0)) m.material = ottoneM; }); t.scale.setScalar(KT); a.add(t); a.position.set(sd * 10.4, 7.4, 0); const q = new THREE.Quaternion().setFromUnitVectors(uno, d); a.quaternion.copy(q); g.add(a);
     const y = heightAt(s, sd * 15.4) - roadY(s) - 0.4, h = 5.2 - y, c = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.42, h, 14).translate(0, y + h / 2, 0), palo), b = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.4, 0.6, 20).translate(0, y + 0.5, 0), palo), f = new THREE.Mesh(new THREE.SphereGeometry(0.62, 18, 12).translate(0, 5.2, 0), palo); for (const m of [c, b, f]) { m.position.set(sd * 15.3, 0, -5.6); g.add(m); } return { a, t, d, q, sd, x: a.position.clone() }; });
-  g.updateMatrixWorld(true); return { g, due, s, k: 9, fatto: 0, c: cerchi(s, g, due) }; }
+  g.updateMatrixWorld(true); const t = { g, due, s, k: 9, fatto: 0 }; if (s === MOLLA.da) t.m = molla(due); else t.c = cerchi(s, g, due); return t; }
 
 // ---------- the hoops ----------
 // they come out of the two bells in turn, fly in an arc and stop upright on the road, one after the other along a gentle wave
@@ -58,8 +59,31 @@ function cerchiTick(dt, t, st, corre, b, fai) { const C = t.c, lu = C.m[C.m.leng
   for (const m of C.m) { m.visible = vivi > 0; if (vivi) m.instanceMatrix.needsUpdate = true; } if (vivi) C.A.needsUpdate = true; }
 const Qb = new THREE.Quaternion();
 
+// ---------- the spring ----------
+// eight hoops, from the widest to the smallest, fly out of the two bells in turn and lie down on the road one inside the other. Pressed flat they are a golden
+// target that the wheels do not feel; let go, they are a spring as tall as a kart. It breathes with the band, bows when somebody comes, and then: up
+export const MOLLA = { da: TROMBE[1], s: TROMBE[1] + 64, R: 7.4 }; const NM = 8, ALTA = 3.3, raggio = i => lerp(MOLLA.R, 1.7, i / (NM - 1)); let mollaM = null;
+function molla(due) { mollaM ||= (() => { const m = cartoon(new THREE.MeshStandardMaterial({ color: 0xf0a424, roughness: 0.22, metalness: 0.62 }), 0.24, 1.0), prima = m.onBeforeCompile; m.onBeforeCompile = (sh, r) => { prima.call(m, sh, r);
+    // the hoop is as thick at any width; small bulbs all along its inner side
+    sh.vertexShader = 'attribute float aR; varying vec4 vC;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vec2 dir=normalize(position.xy); float sp=length(position.xy)-1.; transformed.xy=dir*(aR+sp); vC=vec4(atan(dir.y,dir.x),sp,position.z,aR);');
+    sh.fragmentShader = 'varying vec4 vC;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n float nb=floor(vC.w*5.); vec2 lam=vec2((fract(vC.x/6.2831853*nb)-.5)*6.2831853*vC.w/nb,vC.z-.03); float lum=smoothstep(.12,.05,length(lam))*step(vC.y,-.02); totalEmissiveRadiance+=vec3(1.9,1.25,.5)*lum+vec3(.09,.045,.006);'); }; m.customProgramCacheKey = () => 'molla'; return m; })();
+  const geo = new THREE.TorusGeometry(1, 0.13, 10, isMobile ? 48 : 72), A = new THREE.InstancedBufferAttribute(new Float32Array(NM), 1), m = new THREE.InstancedMesh(geo, mollaM, NM), o = {}, p = worldAt(MOLLA.s, 0); A.setUsage(THREE.DynamicDrawUsage); geo.setAttribute('aR', A); m.frustumCulled = false; m.visible = false; m.userData.keep = true; m.castShadow = !isMobile; for (let i = 0; i < NM; i++) m.setMatrixAt(i, nulla); pathAt(MOLLA.s, o);
+  const giace = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.atan((roadY(MOLLA.s + 6) - roadY(MOLLA.s - 6)) / 12) - Math.PI / 2, o.h, 0, 'YXZ'));
+  return { m, A, e: 0, v: 0, prese: 0, L: Array.from({ length: NM }, (_, i) => { const b = due[i & 1]; return { i, on: 0, t: 0, vola: 0.95 + 0.02 * i, p0: b.a.localToWorld(new V(0, 0.06 * KT, 4.2 * KT)), q0: b.a.getWorldQuaternion(new THREE.Quaternion()), p1: new V(p.x, roadY(MOLLA.s), p.z), q1: giace }; }) }; }
+const mollaVia = o => { o.e = o.v = 0; o.prese = 0; for (const c of o.L) { c.on = 1; c.t = -0.10 - c.i * OGNI; } };
+function mollaTick(dt, o, st, bots, corre, b, fai) { const S = MOLLA.s, L = o.L; if (!corre || st.s > S + 130 || st.s < S - 420) for (const c of L) c.on = 0; const viva = L.some(c => c.on); o.m.visible = viva; if (!viva) { for (const q of bots) q.mo = q.s; o.sp = st.s; return; }
+  // who is coming, and who is on it
+  let pesa = false; const pronta = o.prese === NM, terra = (st.hopY || 0) + (st.rampY || 0) < 0.8, tocca = (s, u) => S - s > -1.5 && S - s < 13 && Math.abs(u) < MOLLA.R + 0.8; if (pronta) { if (terra && tocca(st.s, st.u)) pesa = true; for (const q of bots) if (q.on && !(q.hy > 0.8) && tocca(q.s, q.u)) pesa = true;
+    if (o.sp < S && st.s >= S && st.s - o.sp < 40 && terra && Math.abs(st.u) < MOLLA.R + 0.8) { o.v = 4.5; pesa = false; fai.molla(1); } // the hoops open under us, never above: the camera comes just behind
+    for (const q of bots) { if (q.on && q.mo < S && q.s >= S && q.s - q.mo < 40 && !(q.hy > 0.8) && Math.abs(q.u) < MOLLA.R + 0.8) { o.v = Math.max(o.v, Math.abs(q.s - st.s) < 16 ? 4.5 : 10); q.ry = 0.5; q.rv = 11.5 + (q.k % 3) * 1.3; if (Math.abs(q.s - st.s) < 60) fai.molla(2); } } } o.sp = st.s; for (const q of bots) q.mo = q.s;
+  const via = st.s > S && st.s < S + 14, riposo = pesa ? 0.01 : via ? 0.55 : 0.86 + 0.13 * Math.cos(Math.PI * 2 * b); for (let k = 0, h = Math.min(dt, 0.05) / 3; k < 3; k++) { o.v += ((riposo - o.e) * (pesa ? 900 : 210) - o.v * (pesa ? 46 : 5.5)) * h; o.e += o.v * h; } if (o.e < 0) { o.e = 0; o.v = Math.abs(o.v) * 0.3; } if (o.e > 1.7) { o.e = 1.7; o.v = 0; }
+  for (const c of L) { c.t += dt; if (c.t <= 0) { o.m.setMatrixAt(c.i, nulla); continue; } const k = clamp(c.t / c.vola, 0, 1), e = morbido(k), R = raggio(c.i), y = 0.09 + ALTA * o.e * (c.i + 0.4) / NM * Math.min(1, o.prese / NM + 0.15); va.copy(c.p1).y += y; va.lerpVectors(c.p0, va, e); va.y += 5.2 * Math.sin(Math.PI * k) * (1 - 0.25 * k); Qa.slerpQuaternions(c.q0, c.q1, morbido((k - 0.15) / 0.8)); if (k >= 1 && c.on === 1) { c.on = 2; o.prese++; o.v -= 1.1; fai.molla(0, c.i); }
+    // the hoops sway one after the other, like a slinky
+    const on = 0.05 * o.e * Math.sin(T * 5.2 - c.i * 0.55) * e; Qa.multiply(Qb.setFromAxisAngle(vb.set(1, 0, 0), on)); o.m.setMatrixAt(c.i, Ma.compose(va, Qa, vb.setScalar(1))); o.A.setX(c.i, lerp(1.35, R, morbido(c.t / (c.vola * 0.9)))); }
+  o.m.instanceMatrix.needsUpdate = o.A.needsUpdate = true; }
+
 export function bandaPosa(sc) {
-  bandaVia(sc); if (!pronta) return false; G = new THREE.Group(); X = { prima: 0, tasto: -1 }; X.p = pianoforte(); G.add(X.p.g); X.tr = TROMBE.map(trombe); for (const t of X.tr) G.add(t.g, ...t.c.m); orchestraPosa(sc); notePosa(sc); chitarraPosa(sc); ritmoPosa(sc);
+  bandaVia(sc); if (!pronta) return false; G = new THREE.Group(); X = { prima: 0, tasto: -1 }; X.p = pianoforte(); G.add(X.p.g); X.tr = TROMBE.map(trombe); for (const t of X.tr) G.add(t.g, ...(t.m ? [t.m.m] : t.c.m)); orchestraPosa(sc); notePosa(sc); chitarraPosa(sc); ritmoPosa(sc); incontriPosa(sc);
   { const g = build(D.insegna, { shadow: false }), m = new THREE.MeshBasicMaterial({ map: foglio, toneMapped: false }), q = new THREE.PlaneGeometry(8.42, 2.58), a = q.attributes.uv, k = VOLO[1], c = k % 2, r = 3 - (k >> 1); for (let i = 0; i < 4; i++) a.setXY(i, (c + 0.004 + a.getX(i) * 0.992) / 2, (r + 0.012 + a.getY(i) * 0.976) / 4); const f = new THREE.Mesh(q, m), d = new THREE.Mesh(q, m); f.position.z = 0.375; d.position.z = -0.375; d.rotation.y = Math.PI; g.add(f, d); g.scale.setScalar(1.12); g.rotation.order = 'YXZ'; g.visible = false; G.add(g); X.ins = { g, t: 99 }; }
   sc.add(G); return true; }
 
@@ -75,8 +99,8 @@ export function bandaTick(dt, st, bots, camera, corre, fai) {
     for (const b of bots) if (b.on && !(b.hy > 0.6)) { const i = Math.floor((b.s + 1.2 - TASTI[0]) / LT); if (i !== b.tasto && i >= 0 && i < p.n) { premi(i, b.u); nero(i, b.u); } b.tasto = i; } }
   // the trumpets sway with the music; they blow two seconds and a half before the kart arrives, so that the hoops are already there
   for (const t of X.tr) { const d = t.s - s; t.g.visible = d < 330 && d > -14; if (d > Math.max(210, st.v * 3.8)) t.fatto = 0; t.k += dt; const k = t.k, soffia = k < 1.7 ? Math.sin(Math.PI * Math.min(1, k / 1.7)) ** 0.5 : 0;
-    if (corre && !t.fatto && d < Math.max(85, st.v * 2.6) && d > 0) { t.fatto = 1; t.k = 0; t.presi = 0; fai.squillo(0); for (const c of t.c.L) { c.on = 1; c.t = -0.10 - c.i * OGNI; } } if (corre && t.fatto === 1 && d <= 2) { t.fatto = 2; if (terra) fai.squillo(1); } uL.value = T; cerchiTick(dt, t, st, corre, b, fai);
+    if (corre && !t.fatto && d < Math.max(85, st.v * 2.6) && d > 0) { t.fatto = 1; t.k = 0; t.presi = 0; fai.squillo(0); if (t.m) mollaVia(t.m); else for (const c of t.c.L) { c.on = 1; c.t = -0.10 - c.i * OGNI; } } if (corre && t.fatto === 1 && d <= 2) { t.fatto = 2; if (terra) fai.squillo(1); } uL.value = T; if (t.m) mollaTick(dt, t.m, st, bots, corre, b, fai); else cerchiTick(dt, t, st, corre, b, fai);
     if (t.g.visible) for (const o of t.due) { const w = Math.sin(T * 4.2 + (o.sd > 0 ? 0 : 0.6)), z = KT * (1 + 0.09 * soffia), colpo = k < 1.7 ? Math.max(0, Math.cos((k - 0.10) / OGNI * Math.PI + (o.sd > 0 ? 0 : Math.PI))) : 0; o.t.scale.set(z + 0.12 * colpo, z + 0.12 * colpo, KT * (1 - 0.04 * soffia - 0.05 * colpo)); o.a.position.copy(o.x).addScaledVector(o.d, -0.5 * colpo); o.a.position.y += 0.16 * w; Eu.set(0.05 * w - 0.10 * soffia, 0.05 * Math.sin(T * 2.1) * o.sd, 0.09 * w * o.sd); o.a.quaternion.copy(o.q).premultiply(Qa.setFromEuler(Eu)); const P = o.t.userData.parts.pistoni; if (P) P.position.y = (D.tromba.piv.pistoni?.[1] || 0) - 0.13 * Math.abs(Math.sin(T * (soffia ? 13 : 4.2))); } }
-  orchestraTick(dt, st, corre, fai); const chit = ritmoTick(dt, st, bots, corre, fai, b); battuta(b); chitarraTick(dt, st, bots, corre, fai); noteTick(dt, b, camera); X.prima = s;
-  fai.abbassa(chit || corre && terra && s > TASTI[0] - 6 && s < TASTI[1] + 4 ? 0.5 : 1); // the band plays softly while it is our turn
+  orchestraTick(dt, st, corre, fai); const chit = ritmoTick(dt, st, bots, corre, fai, b); battuta(b); incontriTick(dt, st, bots, corre, fai, b); chitarraTick(dt, st, bots, corre, fai); noteTick(dt, b, camera); X.prima = s;
+  fai.abbassa(chit || corre && terra && s > TASTI[0] - 6 && s < TASTI[1] + 4 ? 0.8 : 1); // the band stays with us while it is our turn: the sax is always heard
 }

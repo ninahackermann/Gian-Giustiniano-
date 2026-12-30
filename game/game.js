@@ -32,7 +32,7 @@ function silentWav() { const n = 4410, b = new ArrayBuffer(44 + n * 2), v = new 
   w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 44100, true); v.setUint32(28, 88200, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
   return URL.createObjectURL(new Blob([b], { type: 'audio/wav' })); }
 // the song follows who is in the car; with nobody special, it follows the landscape
-const songOf = () => AEREI() ? 'cine' : meta.musicTheme() || ({ citta: 'space', deserto: 'mystic', neve: 'magic', vulcano: 'hero', faro: 'celtic', isola: 'funky', costa: 'fiesta', jazz: 'jazz', vita: 'vita' })[THEME] || '';
+const songOf = () => AEREI() ? 'cine' : THEME === 'jazz' && !GIRO ? 'jazz' : meta.musicTheme() || ({ citta: 'space', deserto: 'mystic', neve: 'magic', vulcano: 'hero', faro: 'celtic', isola: 'funky', costa: 'fiesta', jazz: 'jazz', vita: 'vita' })[THEME] || '';
 function unlockAudio() {
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
   if (!silentEl) { try { silentEl = new Audio(silentWav()); silentEl.loop = true; silentEl.setAttribute('playsinline', ''); silentEl.volume = 0.01; } catch (e) {} }
@@ -89,7 +89,7 @@ for (const b of document.querySelectorAll('.setSens button')) b.onclick = () => 
 function renderSettings() {
   for (const b of document.querySelectorAll('#setGfx button')) b.classList.toggle('sel', b.dataset.v === GFX);
   $('setMus').classList.toggle('sel', musicOn); $('setMus').textContent = 'Musica · ' + (musicOn ? 'sì' : 'no');
-  $('setSfx').classList.toggle('sel', sfxOn); $('setSfx').textContent = 'Effetti · ' + (sfxOn ? 'sì' : 'no'); }
+  $('setSfx').classList.toggle('sel', sfxOn); $('setSfx').textContent = 'Effetti · ' + (sfxOn ? 'sì' : 'no'); $('setFan').classList.toggle('sel', fantasmaOn); $('setFan').textContent = 'Fantasma del tuo record · ' + (fantasmaOn ? 'sì' : 'no'); }
 for (const b of document.querySelectorAll('#setGfx button')) b.onclick = () => { if (b.dataset.v === GFX) return; localStorage.setItem('pulli_gfx', b.dataset.v); localStorage.setItem('pulli_back', 'settings'); location.reload(); }; // the new graphics need a restart
 $('setMus').onclick = () => { musicOn = !musicOn; localStorage.setItem('pulli_mus', musicOn ? '1' : '0'); if (eng) { eng.mus.gain.cancelScheduledValues(AC.currentTime); eng.mus.gain.value = musicOn ? musV : 0; } renderSettings(); };
 $('setSfx').onclick = () => { sfxOn = !sfxOn; localStorage.setItem('pulli_sfx', sfxOn ? '1' : '0'); if (eng) eng.fx.gain.value = sfxOn ? 1 : 0; renderSettings(); };
@@ -650,7 +650,7 @@ let parataOn = false, balloOn = false, sognoOn = false, bandaOn = false, notteV 
 const PARATA = {
   battito: () => music && music.battito(),
   striscio(o, lato, d) { beep(330, 300, 0.10, 0.05, 'square'); st.u = clamp(o.u + lato * d, -ROAD_HW + 1, ROAD_HW - 1); if (!invincibile()) st.v *= 0.90; st.shake = Math.max(st.shake || 0, 0.15); },
-  nota(i) { const f = NOTE[i % NOTE.length] * (i % 12 > 5 ? 2 : 1); beep(f, f, 0.16, 0.055, 'triangle'); beep(f * 3.98, f * 3.98, 0.05, 0.018, 'sine'); },
+  nota(i) { BANDA.piano(gradino(i % 8, 72, BANDA.accordo()), 0.5, 0, 0.16); },
   auto(o, lato, d = 2.05) { beep(392, 392, 0.22, 0.05, 'square'); beep(494, 494, 0.22, 0.05, 'square'); for (let k = 0; k < 10; k++) emit(car.position, new THREE.Vector3((Math.random() - .5) * 6, 2 + Math.random() * 3, (Math.random() - .5) * 6), [0xffe08a, 0xffffff][k & 1], 0.4, 0.5, true, 6); if (invincibile()) return; if (st.drift) endDrift(); st.v *= 0.5; st.boost = 0; st.shake = 0.3; st.u = clamp(o.u + lato * d, -ROAD_HW + 1, ROAD_HW - 1); },
   gente(n) { st.v *= 0.985; for (let i = 0; i < Math.min(n, 2); i++) { const f = NOTE[notaI++ % NOTE.length]; beep(f, f * 1.01, 0.16, 0.06, 'triangle'); } },
   fila(n) { flash('Domino x' + n + '!', '#ffcf5a'); beep(784, 1568, 0.35, 0.07, 'triangle'); },
@@ -658,20 +658,22 @@ const PARATA = {
 // the terrace of the tap dance and the couples among the stars (sogno.js)
 const SOGNO = { battito: PARATA.battito, px: () => innerHeight * renderer.getPixelRatio() / (2 * Math.tan(camera.fov * Math.PI / 360)), scritta: flash,
   tac(n, k) { const f = [0, 2300, 3100, 2600, 3600][n]; beep(f, f * 0.45, 0.022, 0.085 * k, 'square'); beep(190, 90, 0.045, 0.10 * k, 'sine'); }, luccica(i, n) { const f = NOTE[(i * 5) % NOTE.length] * (i % 4 < 2 ? 2 : 4); beep(f, f, 0.55, 0.018 * n, 'sine'); }, vola: () => st.glide,
-  // a little star leaves the cloud of the dancers and lands on the road, a second before we get there; for who is flying it stops in the air
-  stella(da) { const q = st.s + Math.max(20, st.v) * 2.25, h = st.glide ? st.hopY - 0.7 : 0; for (const [, g] of chunks) for (const it of g.userData.items || []) if (it.kind === 'ramp' && q > it.s - 5 && q < it.s + it.L + 30 || it.kind === 'fila' && Math.abs(q - it.s) < 9) return; cade(scene, da, q, 5.2 * Math.sin(q / 46), 0, 0.95, h > 2 ? h : 0); } };
+  // a little star leaves the hand of a dancer and lands on the road, a second before we get there; for who is flying it stops in the air. False: there is no room for it down there
+  stella(da) { const q = st.s + Math.max(20, st.v) * 2.25, h = st.glide ? st.hopY - 0.7 : 0; for (const [, g] of chunks) for (const it of g.userData.items || []) if (it.kind === 'ramp' && q > it.s - 5 && q < it.s + it.L + 30 || it.kind === 'fila' && Math.abs(q - it.s) < 9) return false; cade(scene, da, q, 5.2 * Math.sin(q / 46), 0, 0.95, h > 2 ? h : 0); return true; } };
 // a star is worth three ears of millet; one after the other they play a scale
 let scia = 0, sciaT = -9;
 function spighe(k) { st.seeds += k; for (let i = 0; i < k; i++) meta.ev('millet'); const n = $('seedN'), d = n.parentNode; n.textContent = st.seeds; renderStars(); d.classList.remove('bump'); void d.offsetWidth; d.classList.add('bump'); const e = document.createElement('b'); e.className = 'piu'; e.textContent = '+' + k; d.append(e); setTimeout(() => e.remove(), 800); } // many at once, with the little number next to the counter
 function prendiStella(p) { st.stelle++; spighe(VALE);
-  scia = T - sciaT < 1.7 ? scia + 1 : 0; sciaT = T; const f = 784 * 2 ** ([0, 2, 4, 7, 9, 12, 14, 16][Math.min(7, scia)] / 12); beep(f, f, 0.2, 0.055, 'triangle'); setTimeout(() => beep(f * 1.5, f * 1.5, 0.34, 0.04, 'sine'), 70); if (navigator.vibrate) navigator.vibrate(12);
-  for (let i = 0; i < 10; i++) { const a = i / 10 * 6.28; emit(p, new THREE.Vector3(Math.cos(a) * 3.6, 2 + Math.random() * 2.5, Math.sin(a) * 3.6).addScaledVector(fwd, st.v * 0.55), i % 3 ? 0xffd84a : 0xffffff, 0.6, 0.6, true, 3, true); } }
+  scia = T - sciaT < 6 ? scia + 1 : 0; sciaT = T; const ac = BANDA.accordo(); [0, 1, 2].forEach(k => BANDA.piano(gradino(scia % 5 + k, 77, ac), 0.42 - 0.07 * k, 0.075 * k)); if (navigator.vibrate) navigator.vibrate(12);
+  for (let i = 0; i < 3; i++) { const a = i / 3 * 6.28; emit(p, new THREE.Vector3(Math.cos(a) * 2.2, 1.6, Math.sin(a) * 2.2).addScaledVector(fwd, st.v * 0.6), 0xffe9ad, 0.35, 0.45, true, 3, true); } }
 // the winged sign, the trumpets with their hoops, the piano road (banda.js) and its soloists (orchestra.js)
 const BANDA = { battito: PARATA.battito,
   // through a hoop: points, three ears of millet and a note of a fanfare that climbs; whoever takes them all has played the whole solo
-  cerchio(p, n, tutti) { spighe(VALE); meta.ev('cerchio'); const f = 392 * 2 ** ([0, 4, 7, 12, 14, 16, 19, 24][Math.min(7, n - 1)] / 12); beep(f * 0.985, f, 0.26, 0.050, 'sawtooth'); beep(f * 2, f * 2, 0.34, 0.040, 'triangle'); if (navigator.vibrate) navigator.vibrate(12);
-    for (let i = 0; i < 12; i++) { const a = i / 12 * 6.28, r = Math.cos(a); emit(new THREE.Vector3(p.x + r * 3 * Math.cos(car.rotation.y), p.y + Math.sin(a) * 3, p.z - r * 3 * Math.sin(car.rotation.y)), new THREE.Vector3(r * 3, Math.sin(a) * 3 + 1, r * 3).addScaledVector(fwd, st.v * 0.7), i % 3 ? 0xffd84a : 0xffffff, 0.55, 0.55, true, 3, true); }
-    if (tutti) { setTimeout(() => { spighe(10); meta.ev('assolo'); flash('Assolo perfetto! +10', '#ffd45a'); for (const [k, f] of [[0, 784], [0, 988], [0, 1175], [130, 1047], [130, 1319], [130, 1568]]) setTimeout(() => beep(f, f, k ? 0.55 : 0.12, 0.045, 'sawtooth'), k); }, 160); } },
+  cerchio(p, n, tutti) { spighe(3); meta.ev('cerchio'); BANDA.suona('tromba', gradino(Math.min(7, n - 1), 60, BANDA.accordo()), 0.62, 0, 0.24); if (navigator.vibrate) navigator.vibrate(12);
+    for (let i = 0; i < 6; i++) { const a = i / 6 * 6.28, r = Math.cos(a); emit(new THREE.Vector3(p.x + r * 3 * Math.cos(car.rotation.y), p.y + Math.sin(a) * 3, p.z - r * 3 * Math.sin(car.rotation.y)), new THREE.Vector3(r * 3, Math.sin(a) * 3 + 1, r * 3).addScaledVector(fwd, st.v * 0.7), i % 3 ? 0xffd84a : 0xffffff, 0.55, 0.55, true, 3, true); }
+    if (tutti) { setTimeout(() => { spighe(10); meta.ev('assolo'); flash('Assolo perfetto! +10', '#ffd45a'); BANDA.fanfara(); }, 160); } },
+  // the whole band says yes: two chords, the short one and the long one, always in the harmony of the moment
+  fanfara(v = 0.55) { const ac = BANDA.accordo(); for (const [t, d] of [[0, 0.09], [0.13, 0.62]]) { [2, 3, 4].forEach(k => BANDA.suona('tromba', gradino(k, 62, ac), v * 0.8, t, d)); BANDA.suona('sax', gradino(1, 55, ac), v, t, d); } },
   tic(k, v) { beep(k ? 1900 : 2500, k ? 1500 : 2100, 0.03, 0.05 * v, 'square'); beep(k ? 700 : 900, 500, 0.05, 0.04 * v, 'sine'); },
   piatti() { for (const [t, f] of [[0, 210], [70, 170], [140, 130]]) setTimeout(() => beep(f, f * 0.6, 0.12, 0.09, 'triangle'), t); setTimeout(() => { soffio(0.16, 1.1, 9000, 3200); beep(5200, 3900, 0.6, 0.012, 'square'); }, 210); },
   dum() { const ac = BANDA.accordo(); [0, 0.13, 0.26, 0.40].forEach((t, k) => BANDA.basso(gradino(k, 31, ac), 1, t)); },
@@ -680,10 +682,15 @@ const BANDA = { battito: PARATA.battito,
   suona(id, m, v = 0.8, tra = 0, dura = 0) { if (!soundOn || !sfxOn || strum && strum.nota(id, m, v, tra, dura)) return; const f = 440 * 2 ** ((m - 69) / 12); beep(f, f, 0.35, 0.05 * v, 'triangle'); },
   piano: (...a) => BANDA.suona('piano', ...a), chitarra: (...a) => BANDA.suona('chitarra', ...a), basso: (...a) => BANDA.suona('basso', ...a),
   abbassa(k) { if (k === musV || !eng) return; musV = k; eng.mus.gain.cancelScheduledValues(AC.currentTime); eng.mus.gain.setTargetAtTime(musicOn ? k : 0, AC.currentTime, k < 1 ? 0.10 : 0.5); },
-  squillo(k) { if (k) { st.boost = Math.max(st.boost, 1.3); st.v = Math.max(st.v, 44); boostKick = 1; flash('Fiato alle trombe!', '#ffd45a'); if (navigator.vibrate) navigator.vibrate(20); return; } for (const [k, f] of [[0, 392], [0, 494], [0, 587], [110, 523], [110, 659], [110, 784]]) setTimeout(() => beep(f * 0.985, f, k ? 0.42 : 0.10, 0.045, 'sawtooth'), k); },
+  squillo(k) { if (k) { st.boost = Math.max(st.boost, 1.3); st.v = Math.max(st.v, 44); boostKick = 1; flash('Fiato alle trombe!', '#ffd45a'); if (navigator.vibrate) navigator.vibrate(20); return; } BANDA.fanfara(0.5); },
+  // the two who tap in the middle of the road have seen us; their shoes
+  ops() { const ac = BANDA.accordo(); [0, 1, 2].forEach(k => BANDA.suona('tromba', gradino(4 + k, 60, ac), 0.42, 0.055 * k, k < 2 ? 0.05 : 0.16)); }, tac: (n, k) => SOGNO.tac(n, k),
+  // the golden spring: each hoop that falls on the others is a note that climbs; then up we go, and the choir says it for us. chi: 0 a hoop has landed, 1 it is us, 2 a rival
+  molla(chi, i) { const ac = BANDA.accordo(); if (!chi) { BANDA.suona('tromba', gradino(i, 58, ac), 0.42, 0, 0.13); beep(1900 + i * 160, 1500 + i * 150, 0.09, 0.012, 'triangle'); return; } if (chi === 2) { beep(120, 330, 0.24, 0.05, 'sine'); return; }
+    beep(95, 430, 0.38, 0.13, 'sine'); beep(190, 640, 0.30, 0.045, 'triangle'); [0, 1, 2].forEach(k => BANDA.suona('ua', gradino(k + 1, 62, ac), 0.52, 0.03)); for (let k = 0; k < 7; k++) BANDA.suona('sax', gradino(k, 53, ac), 0.6, 0.05 + 0.065 * k, k < 6 ? 0.06 : 0.5); st.shake = Math.max(st.shake || 0, 0.12); if (navigator.vibrate) navigator.vibrate([25, 30, 45]); spighe(5); meta.ev('bounce'); flash('Che rimbalzo!', '#ffd45a'); BANDA.rimbalza(0.4, 15.5); },
   // the big drums, the record, the island with the bandstand (ritmo.js)
   rimbalza(h, v) { st.rampY = h; launch({ salto: v / (7 + Math.max(st.v, 20) * 0.12) }); },
-  tamburo(n, tutti) { beep(170 + n * 12, 52, 0.42, 0.17, 'sine'); beep(330, 130, 0.10, 0.07, 'triangle'); soffio(0.10, 0.22, 2600, 500); st.shake = Math.max(st.shake || 0, 0.12); if (navigator.vibrate) navigator.vibrate(18); spighe(VALE); meta.ev('cerchio'); if (tutti) setTimeout(() => { spighe(10); meta.ev('assolo'); flash('Assolo di batteria! +10', '#ffd45a'); BANDA.piatti(); }, 180); else if (n > 1) flash(['', '', 'Bum!', 'Bum bum!'][n] || 'Bum!', '#ffd45a'); },
+  tamburo(n, tutti) { beep(170 + n * 12, 52, 0.42, 0.17, 'sine'); beep(330, 130, 0.10, 0.07, 'triangle'); soffio(0.10, 0.22, 2600, 500); st.shake = Math.max(st.shake || 0, 0.12); if (navigator.vibrate) navigator.vibrate(18); spighe(3); meta.ev('cerchio'); if (tutti) setTimeout(() => { spighe(10); meta.ev('assolo'); flash('Assolo di batteria! +10', '#ffd45a'); BANDA.piatti(); }, 180); else if (n > 1) flash(['', '', 'Bum!', 'Bum bum!'][n] || 'Bum!', '#ffd45a'); },
   giradischi() { soffio(0.12, 0.35, 900, 5200); beep(520, 1500, 0.16, 0.04, 'sawtooth'); beep(1500, 640, 0.12, 0.03, 'sawtooth'); st.boost = Math.max(st.boost, 0.9); boostKick = Math.max(boostKick, 0.6); flash('Il disco ti lancia!', '#ffd45a'); },
   cordolo() { beep(330, 300, 0.10, 0.05, 'square'); beep(495, 440, 0.12, 0.04, 'triangle'); if (!invincibile()) st.v *= 0.93; st.shake = Math.max(st.shake || 0, 0.12); if (navigator.vibrate) navigator.vibrate(14); },
   insegna() { beep(300, 900, 0.35, 0.035, 'sine'); beep(700, 1500, 0.25, 0.025, 'triangle'); } };
@@ -1146,7 +1153,9 @@ $('again').onclick = () => { $('rMore').classList.add('hide'); resetRace(false);
 $('rGarage').onclick = () => { resetRace(true); showScreen('garage'); };
 $('rMoreB').onclick = () => { $('rMore').classList.remove('hide'); meta.fillXp(); }; $('rMoreX').onclick = () => $('rMore').classList.add('hide');
 // ---------- ghost of the best time: a see-through copy of the car replays the record run ----------
-let ghost = null, gRec = [], gPlay = null, gT = 0, gJ = 0, gShown = 0;
+// only for who asks for it (Impostazioni): who does not know it takes it for a mistake
+let ghost = null, gRec = [], gPlay = null, gT = 0, gJ = 0, gShown = 0, fantasmaOn = localStorage.getItem('pulli_fantasma') === '1';
+$('setFan').onclick = () => { fantasmaOn = !fantasmaOn; localStorage.setItem('pulli_fantasma', fantasmaOn ? '1' : '0'); renderSettings(); };
 const ghostKey = () => 'pulli_ghost3_' + (goalSec === 30 ? 'valle' : meta.routeKey(goalSec, trackNow())) + ccKey();
 function makeGhost() { const g = new THREE.Group(), m = new THREE.Mesh(sagoma(car, isMobile ? 0.11 : 0.07, { colori: false, salta: o => o === glider }), fantasmaM); m.renderOrder = 2; g.add(m); g.userData.firma = leg.firma; scene.add(g); return g; }
 // ---------- the light car: while it runs it is seen from behind, so the details smaller than a pixel leave and one simple shape casts the shadow (leggero.js);
@@ -1171,7 +1180,7 @@ function vistaBot(b) { const U = b.mesh.userData, d = Math.abs(b.s - st.s), z = 
   if (v === z && U.messo) return; U.messo = true; U.vista = v; U.snello(false); U.vicino?.(v < 2); U.snello(v === 1); if (v === 2 || z === 2) for (const o of U.tutto) if (!o.isMesh) o.visible = v < 2; U.lod.visible = v === 2; }
 // the flock that flies with you is small on the screen: on a phone each cockatiel is a body and two wings
 let stormoSnello = false; function stormoLeggero() { if (stormoSnello || !isMobile) return; stormoSnello = true; for (const b of [...birds, ...extraBirds]) { const v = b.visible; b.visible = true; snella(b, b.userData.wings.map(w => w.piv), 0.022)(true); b.visible = v; } }
-function startGhost() { gRec = []; gT = 0; gJ = 0; try { gPlay = JSON.parse(localStorage.getItem(ghostKey()) || 'null'); } catch (e) { gPlay = null; } if (ghost && ghost.userData.firma !== leg.firma) { scene.remove(ghost); ghost.children[0].geometry.dispose(); ghost = null; } if (gPlay && !ghost) ghost = makeGhost(); if (ghost) ghost.visible = false; $('ghostD').textContent = ''; }
+function startGhost() { gRec = []; gT = 0; gJ = 0; try { gPlay = fantasmaOn ? JSON.parse(localStorage.getItem(ghostKey()) || 'null') : null; } catch (e) { gPlay = null; } if (ghost && ghost.userData.firma !== leg.firma) { scene.remove(ghost); ghost.children[0].geometry.dispose(); ghost = null; } if (gPlay && !ghost) ghost = makeGhost(); if (ghost) ghost.visible = false; $('ghostD').textContent = ''; }
 function saveGhost(t) { try { localStorage.setItem(ghostKey(), JSON.stringify({ t, d: gRec })); } catch (e) { } }
 const G5 = 5;
 function updateGhost(dt) {

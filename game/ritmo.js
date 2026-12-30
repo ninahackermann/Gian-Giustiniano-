@@ -6,7 +6,7 @@ import { worldAt, pathAt, roadY, isMobile, lerp, clamp } from './core.js';
 import { loadModel, build } from './modelli.js';
 import { nota } from './note.js';
 
-export const DISCO = { s: 585, R: 10.5 }, BRACCIO = { s: 590, u: 17.1 }, CHIOSCO = { s: 764, A: 20, B: 4.3 }; // the island is a lens: half as long, half as wide
+export const DISCO = { s: 585, R: 10.5 }, BRACCIO = { s: 590, u: 17.1 }, CHIOSCO = { s: 764, A: 20, B: 4.3 }, CORO = { s: 3486, A: 13, B: 4.3 }, TIP = { s: 1482, A: 8 }; // the disc, the arm, the bandstand on its island, the stage of the singers, the two who tap (incontri.js); the island is a lens: half as long, half as wide
 const ARCO = { s: 138, u: 16.2, alto: 13.5 }; // two saxophones lean over the road like a gate
 export const TAMBURI = [[3590, 0], [3636, 3.4], [3682, 0], [3728, -3.4]], RT = 5, HT = 0.99; const H = 0.17, P2 = Math.PI * 2, V = THREE.Vector3;
 const D = {}, tp = {}, uS = { value: -999 }, uG = { value: 0 }, uV = { value: new THREE.Vector2(0, 1) }; let chiesto = null, pronta = false, G = null, X = null, T = 0;
@@ -38,7 +38,7 @@ let vinileM = null; function disco() { const R = DISCO.R, nr = 9, na = 72, p = [
 
 // ---------- the island ----------
 const lente = x => Math.max(0, CHIOSCO.B * (1 - (x / CHIOSCO.A) ** 2)), pratoM = new THREE.MeshStandardMaterial({ color: 0x2f5a2a, roughness: 1 }), pietraM = new THREE.MeshStandardMaterial({ color: 0xb9ab92, roughness: 0.85, side: THREE.DoubleSide }), fioriM = new THREE.MeshStandardMaterial({ roughness: 0.7 });
-function nastro(n, f, mat) { const p = [], uv = [], ix = []; for (let i = 0; i <= n; i++) { for (const [q, a, b] of f(i / n)) { p.push(q.x, q.y, q.z); uv.push(a, b); } if (i < n) { const o = i * 2; ix.push(o, o + 1, o + 2, o + 1, o + 3, o + 2); } }
+export function nastro(n, f, mat) { const p = [], uv = [], ix = []; for (let i = 0; i <= n; i++) { for (const [q, a, b] of f(i / n)) { p.push(q.x, q.y, q.z); uv.push(a, b); } if (i < n) { const o = i * 2; ix.push(o, o + 1, o + 2, o + 1, o + 3, o + 2); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix); g.computeVertexNormals(); if (g.attributes.normal.getY(n | 1) < 0) { g.setIndex(ix.map((_, i) => ix[i - i % 3 + 2 - i % 3])); g.computeVertexNormals(); } const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.userData.mia = m.userData.keep = true; return m; }
 function isola() { const g = new THREE.Group(), { s: S, A } = CHIOSCO, n = 44, P = (x, u, y) => { const p = worldAt(S + x, u); p.y = roadY(S + x) + y; return p; };
   for (const sd of [1, -1]) { g.add(nastro(n, t => { const x = -A + 2 * A * t, u = lente(x); return [[P(x, sd * u, H), S + x, 0.060], [P(x, sd * Math.max(0, u - 1.25), H), S + x, 0.064]]; }, cordoloM), nastro(n, t => { const x = -A + 2 * A * t, u = lente(x); return [[P(x, sd * u, H), x, 0], [P(x, sd * u, -0.1), x, 1]]; }, pietraM)); }
@@ -55,7 +55,7 @@ export function ritmoPosa(sc) { ritmoVia(sc); if (!pronta) return false; G = new
   for (const [s, u] of TAMBURI) { const g = posa(build(D.tamburo), s, u, 0.1); g.scale.setScalar(RT); G.add(g); X.t.push({ g, s, u, k: 9 }); } G.add(X.br, X.d, X.is, X.ch, X.cal); sc.add(G); return true; }
 
 // where a rival must keep to pass beside the island (null: nothing in the way)
-export function aggira(s, tu, k) { const d = CHIOSCO.s - s; if (d > 85 || d < -CHIOSCO.A) return null; const e = Math.abs(tu) > 0.8 ? Math.sign(tu) : k & 1 ? 1 : -1; return e * Math.max(Math.abs(tu), 7.2); }
+export function aggira(s, tu, k) { for (const C of [CHIOSCO, TIP, CORO]) { const d = C.s - s; if (d > 85 || d < -C.A) continue; const e = Math.abs(tu) > 0.8 ? Math.sign(tu) : k & 1 ? 1 : -1; return e * Math.max(Math.abs(tu), 7.2); } return null; }
 // the jumps from drum to drum: up from each, down on the middle of the next
 const spinta = (i, s, v) => i < TAMBURI.length - 1 ? clamp(10 * (TAMBURI[i + 1][0] - s) / Math.max(v, 20), 9, 16.5) : 15.5;
 

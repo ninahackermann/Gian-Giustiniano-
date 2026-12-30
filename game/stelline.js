@@ -5,19 +5,19 @@ import * as THREE from 'three';
 import { worldAt, roadY, clamp, lerp, isMobile } from './core.js';
 import { cartoon } from './modelli.js';
 
-export const VALE = 3; const N = 40, GR = 1.08, V = THREE.Vector3, TAU = Math.PI * 2;
+export const VALE = 5; const N = 40, GR = 0.66, V = THREE.Vector3, TAU = Math.PI * 2;
 // a soft five-pointed star, plump in the middle
 const corpoG = (() => { const p = [], ix = [], S = isMobile ? 20 : 30, C = isMobile ? 3 : 4, R = a => { const k = Math.abs(((a / TAU * 5 % 1) + 1) % 1 - 0.5) * 2; return lerp(0.50, 1, Math.pow(k, 1.25)) * (1 - 0.06 * Math.pow(k, 8)); };
   for (const z of [1, -1]) { const o = p.length / 3; p.push(0, 0, 0.36 * z); for (let c = 1; c <= C; c++) for (let j = 0; j < S; j++) { const a = j / S * TAU, k = c / C, r = R(a) * k; p.push(Math.sin(a) * r, Math.cos(a) * r, z * 0.36 * Math.sqrt(Math.max(0, 1 - Math.pow(k, 2.2)))); }
     const t = (a, b, c) => z > 0 ? ix.push(a, c, b) : ix.push(a, b, c); for (let j = 0; j < S; j++) { const n = (j + 1) % S; t(o, o + 1 + j, o + 1 + n); for (let c = 0; c < C - 1; c++) { const a = o + 1 + c * S; t(a + j, a + S + j, a + S + n); t(a + j, a + S + n, a + n); } } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); g.computeVertexNormals(); return g; })();
-const corpoM = cartoon(new THREE.MeshStandardMaterial({ color: 0xffd640, roughness: 0.28, metalness: 0.15, emissive: 0xffa412, emissiveIntensity: 0.34 }), 0.5, 1.1);
+const corpoM = cartoon(new THREE.MeshStandardMaterial({ color: 0xffd640, roughness: 0.28, metalness: 0.15, emissive: 0xffa412, emissiveIntensity: 0.12 }), 0.42, 0.7);
 // the light: a glow with four long rays that twinkles (k = 0) and the tail (k = 1), both always turned towards the camera
 const luceM = new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
   vertexShader: `attribute vec3 aQ; attribute vec4 aP; attribute vec4 aD; uniform float uT; varying vec2 vU; varying float vK, vA; void main(){ vK=aQ.z; vU=aQ.xy; vec4 m=viewMatrix*vec4(aP.xyz,1.); float z=aP.w; vA=aD.w;
     if(vK<.5) m.xy+=aQ.xy*z*(1.62+.22*sin(uT*7.+aP.x+aP.z)); else { vec2 d=(viewMatrix*vec4(aD.xyz,0.)).xy; float l=length(d); d=l>.001?d/l:vec2(0.,1.); m.xy+=vec2(d.y,-d.x)*aQ.x*z*.62*(1.-.75*max(0.,aQ.y))+d*max(0.,aQ.y)*l; vA*=smoothstep(.05,1.,l); }
     gl_Position=projectionMatrix*m; float w=gl_Position.w,e=max(w-min(6.,w*.45),.5); gl_Position.z=(projectionMatrix[3][2]-projectionMatrix[2][2]*e)/e*w; if(z<=0.) gl_Position=vec4(2.,2.,2.,1.); }`,
-  fragmentShader: `varying vec2 vU; varying float vK, vA; void main(){ float a; vec3 c; if(vK<.5){ float r=dot(vU,vU); if(r>1.) discard; float x=exp(-abs(vU.x)*15.)*(1.-abs(vU.y))+exp(-abs(vU.y)*15.)*(1.-abs(vU.x)); a=.20*exp(-r*5.)+.30*x*x*(1.-r); c=mix(vec3(1.,.78,.25),vec3(1.,.97,.85),x*.6); } else { a=(1.-abs(vU.x))*(1.-vU.y)*(1.-vU.y)*.5*step(0.,vU.y); c=mix(vec3(1.,.93,.7),vec3(1.,.55,.25),vU.y); }
+  fragmentShader: `varying vec2 vU; varying float vK, vA; void main(){ float a; vec3 c; if(vK<.5){ float r=dot(vU,vU); if(r>1.) discard; float x=exp(-abs(vU.x)*15.)*(1.-abs(vU.y))+exp(-abs(vU.y)*15.)*(1.-abs(vU.x)); a=.07*exp(-r*5.)+.12*x*x*(1.-r); c=mix(vec3(1.,.78,.25),vec3(1.,.97,.85),x*.6); } else { a=(1.-abs(vU.x))*(1.-vU.y)*(1.-vU.y)*.20*step(0.,vU.y); c=mix(vec3(1.,.93,.7),vec3(1.,.55,.25),vU.y); }
     gl_FragColor=vec4(c*a*vA,1.);\n#include <colorspace_fragment>\n}` });
 const luceG = () => { const q = [], ix = []; for (const k of [0, 1]) { for (const [x, y] of k ? [[-1, 0], [1, 0], [1, 1], [-1, 1]] : [[-1, -1], [1, -1], [1, 1], [-1, 1]]) q.push(x, y, k); const o = k * 4; ix.push(o, o + 1, o + 2, o, o + 2, o + 3); } const g = new THREE.InstancedBufferGeometry(), b = n => { const a = new THREE.InstancedBufferAttribute(new Float32Array(N * n), n); a.setUsage(THREE.DynamicDrawUsage); return a; };
   g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(24), 3)); g.setAttribute('aQ', new THREE.Float32BufferAttribute(q, 3)); g.setAttribute('aP', b(4)); g.setAttribute('aD', b(4)); g.setIndex(ix); g.instanceCount = N; return g; };

@@ -2,7 +2,7 @@
 // All drawn in code. The great shape ahead (volcano, massif, lighthouse, green peak) rides with the camera and always stands
 // in the direction of the finish, so every bend plays with it.
 import * as THREE from 'three';
-import { forma, crinale, largoCono, GIRO_CONO, golaK, rng, clamp, lerp, sstep, fbm, vnoise, worldAt, pathAt, roadY, heightAt, padK, lavaY, lavaK, shoreU, wadeK, squashU, PX, PZ, PH, DS, isMobile, GFX, THEME, GIRO, quota, quotaDi, rumoreU } from './core.js';
+import { balzoDi, forma, crinale, largoCono, GIRO_CONO, golaK, rng, clamp, lerp, sstep, fbm, vnoise, worldAt, pathAt, roadY, heightAt, padK, lavaY, lavaK, shoreU, wadeK, squashU, PX, PZ, PH, DS, isMobile, GFX, THEME, GIRO, quota, quotaDi, rumoreU } from './core.js';
 import { V3, C, NOISE, tex, WALL, timeU, sweep, inst, points, merge, M4, stone, guard, plainMat, haloMat, snowStone, ashStone, basalt, deadTree, cacti, metalMat, farFrom, TP } from './strade.js';
 
 import { buoy, buoyMat } from './boe.js';
@@ -111,7 +111,7 @@ export function foam(grp, i0, i1, sd, mat) { const p = [], uv = [], ix = []; for
 export function* vulcanoChunk(ci, grp, foamMat) {
   const PORTA = !GIRO && forma().porta || 1e9; if (ci * 160 >= PORTA) return; // from the gate on: cuore.js
   const S = new Set2(grp, ci * 6121 + 17), r = S.r, i0 = ci * 40, i1 = i0 + 40, S0 = ci * 160, halos = []; const KL = lavaK(S0 + 80), hot = lavaK(S0 + 160) > 0; if (GIRO || golaK(S0 + 160) <= 0) foam(grp, i0, i1, 1, foamMat); if (KL < 0.15) foam(grp, i0, i1, -1, foamMat);
-  for (let s = S0; s < S0 + 160; s += 20) for (const sd of [1, -1]) { const p = worldAt(s, sd * 15.6); S.add('bol', bollard, M4(p.x, roadY(s) - 0.15, p.z)); } yield;
+  for (let s = S0; s < S0 + 160; s += 20) for (const sd of balzoDi(s, 3) ? [] : [1, -1]) { const p = worldAt(s, sd * 15.6); S.add('bol', bollard, M4(p.x, roadY(s) - 0.15, p.z)); } yield;
   for (const lato of !hot ? [] : !GIRO && golaK(S0 + 160) > 0 ? [1, -1] : [1]) { const p = [], uv = [], ix = [], U = [-15.8, -30, -45, -60, -78, -98].map(u => u * lato); let n = 0; for (let i = i0; i <= i1; i += 2) { const s = i * DS, y = lavaY(s); for (const u of U) { const q = worldAt(s, u); p.push(q.x, y - (lato < 0 ? 14 * (1 - golaK(s)) : 0), q.z); uv.push(s, u); } if (n++) for (let j = 0; j < 5; j++) { const a = (n - 2) * 6 + j, b = a + 1, c = a + 6, d = c + 1; ix.push(a, b, c, b, d, c, a, c, b, b, c, d); } if (i % 6 === 0) for (const u of [-28 - r() * 12, -48 - r() * 16].map(u => u * lato)) if ((lato > 0 || golaK(s) >= 1) && heightAt(s, u) < y) { const q = worldAt(s, u); halos.push([V3(q.x, y + 1.2, q.z), [0.42, 0.11, 0.03]]); } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix); grp.add(new THREE.Mesh(g, lavaMat)); if (halos.length) grp.add(points(halos, lavaHalo)); }
   const put = (parts, s, u, ...a) => { if ((u < 0 || !GIRO && golaK(s) > 0) && heightAt(s, u) < lavaY(s) + 0.15) return; if (u > 0 && heightAt(s, u) < -0.6) return; S.put(parts, s, u, ...a); };
@@ -152,7 +152,7 @@ const reedMat = new THREE.MeshStandardMaterial({ map: reedTex, roughness: 1 }), 
 const bungalow = merge([[new THREE.CylinderGeometry(4, 4, 0.25, 14), M4(0, 1.6, 0), 0x8a6440], [new THREE.CylinderGeometry(2.9, 2.9, 2.6, 14), M4(0, 3, 0), 0xc9a877], ...Array.from({ length: 7 }, (_, i) => [new THREE.CylinderGeometry(0.13, 0.13, 6, 6), M4(Math.cos(i * 0.9) * 3.3, -1.4, Math.sin(i * 0.9) * 3.3), 0x5a3f28]), ...[0, 1.57, 3.14, 4.71].map(a => [new THREE.BoxGeometry(1.2, 1.3, 0.2), M4(Math.sin(a) * 2.86, 3.2, Math.cos(a) * 2.86, 0, a, 0), 0xffd28a])]);
 export function* isolaChunk(ci, grp, foamMat) {
   const S = new Set2(grp, ci * 7127 + 9), r = S.r, i0 = ci * 40, i1 = i0 + 40, S0 = ci * 160;
-  for (let s = S0; s < S0 + 160; s += 8) for (const sd of [1, -1]) { const p = worldAt(s, sd * 15.5), w = wadeK(s); if (w < 0.12) S.add('bol', bollard, M4(p.x, roadY(s) - 0.15, p.z)); else if (w > 0.75 && s % 16 === 0) S.add('buoy', buoy, M4(p.x, 0, p.z, 0, r() * 6, 0), buoyMat); } yield;
+  for (let s = S0; s < S0 + 160; s += 8) for (const sd of [1, -1]) { const p = worldAt(s, sd * 15.5), w = wadeK(s); if (balzoDi(s, 4)) continue; if (w < 0.12) S.add('bol', bollard, M4(p.x, roadY(s) - 0.15, p.z)); else if (w > 0.75 && s % 16 === 0) S.add('buoy', buoy, M4(p.x, 0, p.z, 0, r() * 6, 0), buoyMat); } yield;
   const dry = (s, u) => heightAt(s, u) > 0.35;
   for (let i = 0; i < 34 * QN; i++) { const s = S0 + r() * 160, sd = side(r), sh = shoreU(s, sd), u = sd * (18.5 + r() * (sh - 21)), k = (r() * 3) | 0, sc = 0.85 + r() * 0.5; if (dry(s, u)) S.put([['pl' + k, palms[k].leaf, frondMat], ['pt' + k, palms[k].trunk]], s, u, sc, sc, -0.1); }
   for (let i = 0; i < 90 * QN; i++) { const s = S0 + r() * 160, u = side(r) * (17 + Math.pow(r(), 1.4) * 26); if (dry(s, u)) S.put([['tuft', tuftG, tuftMat, false]], s, u, 0.8 + r() * 0.8); }

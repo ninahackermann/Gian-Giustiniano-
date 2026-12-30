@@ -1,12 +1,13 @@
 import * as THREE from 'three';
 import { pappagalliTick } from './pappagalli.js'; import { saliciTick } from './salici.js';
-import { CUORE, vuoto, forma, incroci, ROAD_HW, isMobile, $, lerp, clamp, sstep, renderer, scene, camera, DS, pathAt, worldAt, project, roadY, heightAt, groundAt, chasmK, chasmChunk, CHASM, seaDip, THEME, setTheme, bordo, fossoK, sulPonte, MARE, inTunnel, inStairs, rotta, setRotta, ROMA_L, GFX, isStrada, setPad, GIRO, TOUR, tourI as tourSeg, useTheme, trackNow, eraDi, ERE_S, LAB, CHITARRA } from './core.js';
+import { luceNubi } from './nubi.js'; import { balza, balziTick, balzoAlto, balzoVerso } from './rimbalzi.js';
+import { balzoDi, CUORE, vuoto, forma, incroci, ROAD_HW, isMobile, $, lerp, clamp, sstep, renderer, scene, camera, DS, pathAt, worldAt, project, roadY, heightAt, groundAt, chasmK, chasmChunk, CHASM, seaDip, THEME, setTheme, bordo, fossoK, sulPonte, MARE, inTunnel, inStairs, rotta, setRotta, ROMA_L, GFX, isStrada, setPad, GIRO, TOUR, tourI as tourSeg, useTheme, trackNow, eraDi, ERE_S, LAB, CHITARRA } from './core.js';
 import { peakAt, ahead, aheadTick } from './paesaggi.js'; import { uovoG, uovoM, luceNido } from './calopsite.js';
 import { lavaR } from './strade.js'; import { lavaTick, lavaVia, pozze } from './lava.js'; import { cuoreQui, cuoreLoad, cuorePosa, cuoreVia, cuoreTick, cuoreAmbiente, cuoreSfondo } from './cuore.js'; import { jazzLoad, jazzPronto } from './jazz.js'; import { vulcaniScoppio } from './vulcani.js'; import { bangLoad, bangPronto, bangPrepara, bangParte, bangTick, bangFine, bangDisegna, bangSalta } from './bigbang.js';
 import { aggira } from './ritmo.js'; import { striscione } from './valle.js'; import { mongoLoad, mongoPronta, mongoPosa, mongoVia, mongoTick } from './mongolfiere.js'; import { cade, dona, stellineTick, stellineVia, stellineSpegni, stellineProva, VALE } from './stelline.js'; import { bandaLoad, bandaPronta, bandaPosa, bandaVia, bandaTick } from './banda.js'; import { sognoLoad, sognoPronto, sognoPosa, sognoVia, sognoTick } from './sogno.js'; import { parataLoad, parataPronta, parataPosa, parataVia, parataTick, varco } from './parata.js'; import { vitaLoad, vitaPronto, vitaPosa, vitaVia, vitaTick, largo } from './vita.js'; import { balloLoad, balloPronto, balloPosa, balloVia, balloTick } from './ballo.js';
 import { isolaLoad, isolaReady, isolaGoal } from './isola.js';
 import { acquaTick } from './acqua.js';
-import { riflessiTick, setTourS, depthTick, chunks, CH, buildChunk, buildChunkSteps, boats, foamMat, water, floor, sky, clouds, sun, sunDir, waterU, swayU, applyTime, applyTimeK, setNotte, setCuore, TIMES, farHills, applyTheme, floorY } from './world.js';
+import { riflessiTick, setTourS, depthTick, chunks, CH, buildChunk, buildChunkSteps, boats, foamMat, water, floor, sky, clouds, sun, hemi, sunDir, waterU, swayU, applyTime, applyTimeK, setNotte, setCuore, TIMES, farHills, applyTheme, floorY } from './world.js';
 import { createMusic } from './music.js'; import { createStrumenti, gradino } from './strumenti.js';
 import { trampolino, inVolo, salti, LUNGHI } from './salto.js';
 import { planataLoad, planataPronta, planataEntra, planataEsce, planataOn, planataTick, correntiVia, quota } from './planata.js'; import { valle, posaValle, deltaplano } from './volo.js'; import { aereiLoad, aereiPronti, arcipelago, aereiEntra, aereiEsce, aereiTick, posaIsole, aeroplano, urto, corsia } from './aerei.js';
@@ -606,9 +607,15 @@ function alaBot(b, R, dt) { if (R.aereo) { const su = b.s > R.pedana && b.mesh.p
   A.position.set(0, 3.55, -0.1).applyMatrix4(M.matrixWorld); A.quaternion.copy(M.quaternion); A.scale.set(0.86 * b.ap, 0.86, 0.86 * (0.4 + 0.6 * b.ap)); }
 function rivalStart() { for (const b of bots) { Object.assign(b, { on: true, s: st.s + 10 + b.k * 7, u: b.def.lane * 0.8, v: 0, mad: 0, taunt: 0, hit: 0, stun: 0, slow: 0, push: 0, atk: undefined, wasAhead: true, arr: false }); botAtkT = 0; b.mesh.visible = true; } }
 function squawk(angry) { if (!AC) return; const t = AC.currentTime; for (let k = 0; k < (angry ? 3 : 2); k++) { const o = AC.createOscillator(), g = AC.createGain(); o.type = angry ? 'sawtooth' : 'square'; const f = angry ? 900 : 1500; o.frequency.setValueAtTime(f, t + k * 0.16); o.frequency.exponentialRampToValueAtTime(angry ? f * 0.45 : f * 1.4, t + k * 0.16 + 0.13); g.gain.setValueAtTime(0.0001, t + k * 0.16); g.gain.linearRampToValueAtTime(0.06, t + k * 0.16 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + k * 0.16 + 0.14); o.connect(g); g.connect(eng.fx); o.start(t + k * 0.16); o.stop(t + k * 0.16 + 0.16); } }
-function botHop(s) { if (cuoreQui()) { const d = (s - CUORE.da + 6) / (CUORE.a - CUORE.da + 14); return d > 0 && d < 1 ? 26 * d * (1 - d) : 0; } const ci = Math.floor(s / 160); if (!chasmChunk(ci)) return 0; const d = (s - ci * 160 - CHASM.off + 10) / (CHASM.len + 20); return d > 0 && d < 1 ? 28 * d * (1 - d) : 0; }
+function botHop(s) { const z = balzoAlto(s); if (z !== null) return z; if (cuoreQui()) { const d = (s - CUORE.da + 6) / (CUORE.a - CUORE.da + 14); return d > 0 && d < 1 ? 26 * d * (1 - d) : 0; } const ci = Math.floor(s / 160); if (!chasmChunk(ci)) return 0; const d = (s - ci * 160 - CHASM.off + 10) / (CHASM.len + 20); return d > 0 && d < 1 ? 28 * d * (1 - d) : 0; }
 // ramps and bridges carry the rivals too: up along the deck, then a jump
 function botSalto(b, dt) { if (b.ry) { b.hy = lerp(b.hy || 0, b.ry, 1 - Math.exp(-dt * 25)); b.hv = b.rv; b.ry = 0; } else if (b.hy) { b.hv = (b.hv || 0) - 20 * dt; b.hy = Math.max(0, b.hy + b.hv * dt); } return b.hy || 0; }
+// bouncing over a ravine
+const BALZO = {
+  via: () => { if (st.drift) sospendi(); beep(300, 700, 0.22, 0.06, 'triangle'); cheerT = 1.2; },
+  sopra: (p, q) => { const f = [262, 330, 392, 440, 523, 587, 659, 784][Math.min(7, q.bene - 1)]; beep(f, f * 1.5, 0.16, 0.07, 'triangle'); beep(95, 45, 0.16, 0.09, 'sine'); buzz(12); st.v = Math.max(st.v, 35); if (st.tricked) { st.boost = Math.max(st.boost, 0.7); boostKick = 0.6; } st.shake = Math.max(st.shake || 0, 0.10); const nu = q.z.tipo === 'nuvole'; for (let k = 0; k < 9; k++) { const a = k / 9 * 6.28; emit(carW.clone().add(tv.set(0, 0.2, 0)), new THREE.Vector3(Math.cos(a) * 5, 1.2, Math.sin(a) * 5), nu ? 0xffffff : [0xff7a1f, 0xffc04a, 0x4a3a3c][k % 3], nu ? 1.6 : 0.6, 0.55, !nu, nu ? 1 : 7); } },
+  sotto: z => { const nu = z.tipo === 'nuvole'; buzz(nu ? 20 : 60); st.v *= nu ? 0.85 : 0.72; st.boost = 0; st.shake = Math.max(st.shake || 0, nu ? 0.15 : 0.4); if (nu) beep(420, 180, 0.3, 0.07, 'sine'); else { beep(160, 50, 0.45, 0.14, 'sawtooth'); flash('Scotta!', '#ff7a2a'); } for (let k = 0; k < 14; k++) emit(carW.clone(), new THREE.Vector3((Math.random() - .5) * 9, 5 + Math.random() * 7, (Math.random() - .5) * 9), nu ? 0xffffff : [0xff5a14, 0xffa62e, 0xffe08a][k % 3], nu ? 1.8 : 0.7, 0.9, !nu, nu ? 2 : 12); },
+  fine: q => { const pulito = q.male === 0; st.tricked = pulito; land(); } };
 const LAVA = { emit, // slow splashes near the volcano (lava.js)
   tonfo: o => { const d = Math.abs(o.s - st.s); if (d < 120) { const k = 1 - d / 120; beep(110, 42, 0.45, 0.02 + 0.07 * k, 'sine'); beep(420, 90, 0.25, 0.012 * k, 'sawtooth'); } if (o.road && d < 26) st.shake = Math.max(st.shake || 0, 0.12); },
   colpisci: o => { if (invincibile() || ibiscoT > 0) { beep(900, 1600, 0.2, 0.06, 'triangle'); for (let k = 0; k < 14; k++) emit(car.position, new THREE.Vector3((Math.random() - .5) * 7, 1 + Math.random() * 3, (Math.random() - .5) * 7), ibiscoT > 0 ? 0xff9ac4 : 0xffe08a, 0.6, 0.8, false, 3, ibiscoT > 0 ? 'petal' : false); return; }
@@ -726,6 +733,7 @@ function updateBot(b, dt) {
   if (THEME === 'jazz') { const v = varco(b.s) ?? null, c = aggira(b.s, tu, b.k); if (v != null) { tu = v + (b.k % 3 - 1) * 0.8; via = 3; } else if (c != null) { tu = c; via = 2.6; } } // in the traffic they follow the way through, and knock the dancers over too
   { const L = R ? R.largo(b.s + 10) - 1 : Math.min(ROAD_HW - 1.6, bordo(b.s + 12)); tu = clamp(tu, -L, L); if (R && racing && gap < 1 && gap > -18 && Math.abs(b.u - st.u) < 7.5 && b.s > R.pedana + 30 && b.s < R.nido - 150) { const l = st.u > L - 6 ? -1 : st.u < 6 - L ? 1 : Math.sign(b.u - st.u) || 1; tu = st.u + l * 9; via = 2.6; } // never with its wings between you and your own view
     if (R && R.aereo && b.s > R.pedana && b.s < R.nido - 180) { const v = corsia(b.s, clamp(tu, -13, 13), R.q(b.s) + (b.dy || 0)); if (v !== tu) { tu = v; via = 3; } } if (R && b.s > R.nido - 150) tu = [-17, 18, -21, 22][b.k % 4]; if (cuoreQui() && b.s > sGoal) tu = [-10, -16, -8, -14, -4][b.k % 5]; if (sulPonte(b.s)) b.u = clamp(b.u, -8.2, 8.2); }
+  { const v = balzoVerso(b.s, tu); if (v !== null) { tu = v; via = 3.4; } if (balzoDi(b.s, 4)) b.v = Math.max(b.v, 27); }
   const u0 = b.u; b.u = lerp(b.u, tu, 1 - Math.exp(-dt * via));
   pathAt(b.s, b.tmp); const p = worldAt(b.s, b.u), hop = botHop(b.s), m3 = b.mesh;
   m3.position.set(p.x, R ? quotaBot(b, R, dt) : (hop ? roadY(b.s) + 0.02 : groundAt(b.s, b.u)) + hop + botSalto(b, dt), p.z);
@@ -1515,7 +1523,7 @@ function frame(now) {
   // ---- height, hop, attitude ----
   const overGap = chasmK(st.s) > 0, gy = overGap || st.fly || RT ? roadY(st.s) + 0.02 : groundAt(st.s, st.u);
   if (RT && phase === 'race' && !st.air && !st.volRoll && (RT.aereo ? st.v > 9 && st.s < RT.nido - 200 : st.s > RT.pedana - 1.5)) { launch({ glide: true }); st.hopV = RT.aereo ? 1.2 : 5; } // off the ramp: the wings open by themselves
-  if (overGap && !st.air && phase !== 'menu') launch({ clear: Math.floor(st.s / 160) * 160 + CHASM.off + CHASM.len + 6 }); // never fall in
+  if (overGap && !st.air && phase !== 'menu' && !balzoDi(st.s, 1)) launch({ clear: Math.floor(st.s / 160) * 160 + CHASM.off + CHASM.len + 6 }); // never fall in
   // over the lake of lava the hot air carries whoever has no wings open, or comes too low; past the landing every flight ends before the finish
   if (vuoto(st.s) && phase === 'race' && !st.fly) { if (!st.glide) { if (st.drift) sospendi(); st.glide = st.air = true; st.glideUp = false; st.gs = st.s; st.rampY = 0; } if (st.hopY < 1.6) { st.hopY = 1.6; st.hopV = Math.max(st.hopV, 6); st.glideUp = false; } }
   // no turbo jumps on the hills (asked by the player): the kart stays on the road over every crest
@@ -1530,6 +1538,8 @@ function frame(now) {
   // where the course passes under itself, whoever flies goes under the bridge too
   for (const [a, b] of RT ? [] : incroci()) for (const [x, y] of [[a, b], [b, a]]) { const d = Math.abs(st.s - x), gap = roadY(y) - roadY(x); if (d < 120 && gap > 4 && st.s < x + 30) { const top = gap - 6.5 + 22 * sstep(26, 120, d); if (st.hopY > top) { st.hopV = Math.min(st.hopV, 0); st.hopY = Math.max(top, st.hopY - 16 * dt); } } }
   if (st.glide && !st.glideUp && st.hopV <= 0) st.glideUp = true;
+  if (st.bz && (st.fly || st.glide || phase !== 'race')) st.bz = null;
+  if (phase === 'race' && !st.fly && !st.glide && balza(dt, st, BALZO)) { /* bouncing over a ravine (rimbalzi.js) */ } else {
   if (st.glide && st.glideUp) {
     // glide control: finger down (or arrow down) = nose up and climb, finger up = dive and gain speed
     const pin = clamp(tp.pitch + (keys.ArrowDown || keys.KeyS ? 1 : 0) - (keys.ArrowUp || keys.KeyW ? 1 : 0), -1, 1); // like a glider's control bar: finger (or arrow) down = nose up and climb, up = dive
@@ -1544,7 +1554,8 @@ function frame(now) {
     if (!RT && !(cuoreQui() && st.s > CUORE.a) && st.glidePitch > 0.25 && st.hopY < 4 && (st.flare || 0) < 1.2) { st.flare = (st.flare || 0) + dt; tv0 = Math.max(tv0, -0.25); st.v = Math.max(22, st.v - 6 * dt); }
     if (st.fly) flyStep(dt, pin); else if (RT) volGlide(dt, RT); else st.hopV = lerp(st.hopV, tv0, 1 - Math.exp(-dt * 4));
     if (st.glidePitch > 0) st.v = Math.max(RT && RT.aereo ? Math.min(st.v, 30) : 28, st.v - st.glidePitch * (RT ? RT.aereo ? 3 : 4 : 5) * dt); else st.v = Math.min(RT ? 58 : 52, st.v - st.glidePitch * (RT ? 15 : 9) * dt);
-  } else st.hopV -= (st.glide ? 20 : st.crest ? 14 : st.air ? 20 : 22) * dt; const fondo = RT && st.glide && st.s < RT.atterra ? 0.6 : 0; st.hopY = Math.max(fondo, st.hopY + st.hopV * dt); if (st.hopY === 0) { if (st.air) land(); st.hopV = 0; }
+  } else st.hopV -= (st.glide ? 20 : st.crest ? 14 : st.air ? 20 : 22) * dt; st.hopY = Math.max(RT && st.glide && st.s < RT.atterra ? 0.6 : 0, st.hopY + st.hopV * dt); if (st.hopY === 0) { if (st.air) land(); st.hopV = 0; } }
+  const fondo = RT && st.glide && st.s < RT.atterra ? 0.6 : 0;
   if (st.trick > 0) st.trick -= dt;
   if (isStrada() && st.s - prevS > 0 && st.s - prevS < 6) st.y += roadY(st.s) - roadY(prevS); prevS = st.s; // the kart keeps to the slope: it never floats on a descent
   st.y = Math.max(lerp(st.y, gy, 1 - Math.exp(-dt * 18)), gy - 0.03);
@@ -1802,7 +1813,7 @@ function frame(now) {
     { const gira = rolling(), emp = slots.every(x => !x) && !gira && frenzyT <= 0; if (emp !== slotsEmpty) { slotsEmpty = emp; $('slots').classList.toggle('empty', emp); } $('slots').classList.toggle('rolling', gira || frenzyT > 0); }
   }
   pappagalliTick(dt, st.s, st.v || 0, THEME === 'costa' && phase !== 'menu'); saliciTick(dt, st.s, THEME === 'costa' && phase !== 'menu');
-  cuoreCura(dt); lavaTick(dt, st, cuoreQui() ? forma().porta - 12 : sGoal, phase === 'race', LAVA); parataCura(dt); stelleCura(dt); mongoCura(dt); vitaCura(dt); nuoto = acquaTick(dt, carW, st, bots, innerHeight * renderer.getPixelRatio()); { const e = camera.matrixWorld.elements, n = Math.hypot(e[8], e[10]) || 1; depthTick(camera.position.x, camera.position.z, -e[8] / n, -e[10] / n); }
+  balziTick(dt, T); if (THEME === 'isola') { luceNubi.uS.value.copy(sun.color).multiplyScalar(1 / Math.max(sun.color.r, sun.color.g, sun.color.b)); luceNubi.uO.value.copy(hemi.color).lerp(luceNubi.uS.value, 0.25).multiplyScalar(0.62); } cuoreCura(dt); lavaTick(dt, st, cuoreQui() ? forma().porta - 12 : sGoal, phase === 'race', LAVA); parataCura(dt); stelleCura(dt); mongoCura(dt); vitaCura(dt); nuoto = acquaTick(dt, carW, st, bots, innerHeight * renderer.getPixelRatio()); { const e = camera.matrixWorld.elements, n = Math.hypot(e[8], e[10]) || 1; depthTick(camera.position.x, camera.position.z, -e[8] / n, -e[10] / n); }
   riflessiTick(); renderer.render(scene, camera);
 }
 let nuoto = 0; // the player is driving through the water

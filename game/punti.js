@@ -18,6 +18,7 @@ Object.assign(NOMI, { lingua: 'Acchiappato!', fionda: 'Fionda del camaleonte!', 
 Object.assign(NOMI, { gobba: 'Sulla gobba!', mostrino: 'Mostriciattolo!', pupazzo: 'Via la testa!', starnuto: 'Etciù!', mano: 'Lancio gigante!' }); // Deserto
 Object.assign(NOMI, { tempo: 'A tempo!', cinema: 'Cinema all’aperto' }); // Jazz
 Object.assign(NOMI, { basalto: 'Onda di basalto!', organo: 'Organo di basalto' }); // Vulcano
+Object.assign(NOMI, { duna: 'Volo dalla duna!' }); // Gran Tour
 Object.assign(NOMI, { trottola: 'Trottola!', palla: 'Palla di neve!', lastre: 'Tutte le lastre!', gobbe: 'Sulle gobbe', trampolino: 'Salto dal trampolino', parabolica: 'Parabolica!', bob: 'Pista da bob', mammut: 'Il mammut è sveglio!' }); // Neve
 const FINESTRA = 3.5, num = n => Math.round(n).toLocaleString('it-IT');
 const css = document.createElement('style'); css.textContent = `

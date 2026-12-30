@@ -8,7 +8,7 @@ import { soffioM } from './balene.js';
 import { riflessiPronti } from './world.js';
 import { luceTick } from './luce.js';
 import { vistaTick, vistaPronta, vistaVia, vistaScorda, vistaConta } from './vista.js';
-import { battuta, cura, misura, misuraCambia, misuraConti, misuraVia, passoOra, passoSalva, riprendi as rimetti } from './fluido.js';
+import { battuta, cura, misura, misuraCambia, misuraConti, misuraVia, passoOra, passoSalva, reteConti, riprendi as rimetti } from './fluido.js';
 import { gemella, sciogli } from './lesto.js';
 import { daVedere, daVedereUno, giaVisti, occhiata, occhiate, occhiateVia, occhiateQuante, nuova } from './occhiata.js';
 import { aheadPronti, aheadSolo } from './paesaggi.js';
@@ -1510,8 +1510,8 @@ function whistle(kind) {
   return dur;
 }
 // "Misura fluidità" (Impostazioni): the numbers of the race that has just ended, on the end card
-function paginaFluida() { const e = $('rFlu'), m = misura.on ? misuraConti() : null; e.hidden = !m; if (!m) return; const dove = m.posti.length ? 'Più lento al metro ' + m.posti.map(q => `${q.s} (${q.f})`).join(', ') : 'Uguale dall\'inizio alla fine', ferma = m.quanti ? `${m.quanti} ${m.quanti === 1 ? 'fermata' : 'fermate'}: ` + m.blocchi.map(q => `metro ${q.s}, ${q.ms} ms`).join('; ') : 'Nessuna fermata';
-  e.innerHTML = `<b>${m.media}</b> immagini al secondo, mai meno di <b>${m.minimo}</b><small>${dove}. ${ferma}.</small><small>Ritmo ${Math.round(1000 / m.tempo)}, schermo ${m.schermo}, nitidezza ${String(m.pr).replace('.', ',')} su ${m.punti}, calcolo ${String(m.cpu).replace('.', ',')} ms</small>`; }
+function paginaFluida() { const e = $('rFlu'), m = misura.on ? misuraConti() : null; e.hidden = !m; if (!m) return; const dove = m.posti.length ? 'Più lento al metro ' + m.posti.map(q => `${q.s} (${q.f})`).join(', ') : 'Uguale dall\'inizio alla fine', ferma = m.quanti ? `${m.quanti} ${m.quanti === 1 ? 'fermata' : 'fermate'}: ` + m.blocchi.map(q => `metro ${q.s}, ${q.ms} ms`).join('; ') : 'Nessuna fermata', r = reteConti(), v = x => x.toFixed(1).replace('.', ',');
+  e.innerHTML = `<b>${m.media}</b> immagini al secondo, mai meno di <b>${m.minimo}</b><small>${dove}. ${ferma}.</small><small>Ritmo ${Math.round(1000 / m.tempo)}, schermo ${m.schermo}, nitidezza ${String(m.pr).replace('.', ',')} su ${m.punti}, calcolo ${String(m.cpu).replace('.', ',')} ms</small><small>Rete: ${v(r.mb)} MB, ${r.ora < 0.1 ? 'già tutti in memoria' : `${v(r.ora)} scaricati ora a ${v(r.mbit)} Mbit/s`}. Menu in ${v(r.menu)} s, ${r.gara} file arrivati in gara</small>`; }
 function finish() {
   canto(1); phase = 'finish'; finishT = 0; passoSalva(); paginaFluida(); st.stalled = false; $('manTip').style.display = 'none'; birdsHome = true; cheerT = 3; suona('festa', 0.55, 1, 0, 0.25); if (frenzyT > 0) endFrenzy(); if (music) music.stop();
   flash('Al nido!', '#ffe680'); for (let k = 0; k < 4; k++) setTimeout(chirp, k * 250);
@@ -2314,7 +2314,7 @@ function frame(now) {
   luceTick(dt); if (phase === 'race' || phase === 'count' || phase === 'intro' || phase === 'gioco') vistaTick(scene, camera, vistaSalta, phase === 'race' ? 1.2 : 3);
   semiCura();
   riflessiTick(); apertoTick(dt, T, phase === 'race'); if (phase !== 'menu' || semiVivi()) occhiata(camera, phase === 'race' || phase === 'menu' ? 0 : 2, 6, 16000);
-  const disegna = () => { renderer.render(scene, camera); gocceDisegna(renderer, T); }; disegna(); scattiDopo(disegna); direttaDopo(renderer, camera, car, hemi); if (!acceso && (performance.now() > 14000 || driver.model && passenger.model)) { acceso = true; $('start').classList.add('pronto'); $('toModes').disabled = false; $('toModes').textContent = 'Gioca'; }
+  const disegna = () => { renderer.render(scene, camera); gocceDisegna(renderer, T); }; disegna(); scattiDopo(disegna); direttaDopo(renderer, camera, car, hemi); if (!acceso && (performance.now() > 14000 || driver.model && passenger.model)) { acceso = true; misura.menu = performance.now() / 1000; $('start').classList.add('pronto'); $('toModes').disabled = false; $('toModes').textContent = 'Gioca'; }
 }
 let acceso = false; let concaCam = 0; let nubeCam = 0; let nuoto = 0; // the player is driving through the water
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); rimetti(); });

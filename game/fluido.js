@@ -60,9 +60,12 @@ const NOTA = 'pulli_passo'; try { const q = JSON.parse(localStorage.getItem(NOTA
 export function passoSalva() { try { const [t, g] = passo.prova || [passo.tempo, passo.grado]; localStorage.setItem(NOTA, JSON.stringify({ g: GFX, grado: g, lento: t > 25, t: Date.now() })); } catch { /* never mind */ } }
 
 // ---------- "Misura fluidità": while you race it writes down how long every picture took and where; at the end the numbers are there to be read (they stay on this phone) ----------
-export const misura = { on: localStorage.getItem('pulli_misura') === '1', L: [], cpu: 0, n: 0 };
+export const misura = { on: localStorage.getItem('pulli_misura') === '1', L: [], cpu: 0, n: 0, menu: 0, via: 0 }; try { performance.setResourceTimingBufferSize(1500); } catch { /* the first 250 will do */ }
 export function misuraCambia() { misura.on = !misura.on; localStorage.setItem('pulli_misura', misura.on ? '1' : '0'); }
-export const misuraVia = () => { misura.L = []; misura.cpu = misura.n = 0; misura.da = 0; };
+export const misuraVia = () => { misura.L = []; misura.cpu = misura.n = 0; misura.da = 0; misura.via = performance.now(); };
+// what has come through the network: how big it all is, how much of it travelled this time and how fast, and how many files arrived while racing
+export function reteConti() { let mb = 0, ora = 0, gara = 0; const I = []; for (const e of performance.getEntriesByType('resource')) { const q = e.transferSize || 0; mb += e.decodedBodySize || 0; ora += q; if (q > 2000) I.push([e.responseStart || e.startTime, e.responseEnd]); if (misura.via && e.responseEnd > misura.via) gara++; }
+  I.sort((a, b) => a[0] - b[0]); let t = 0, f = 0; for (const [a, b] of I) { t += Math.max(0, b - Math.max(a, f)); f = Math.max(f, b); } return { mb: mb / 1e6, ora: ora / 1e6, mbit: t ? ora * 8 / t / 1e3 : 0, gara, menu: misura.menu }; }
 
 // at every beat of the screen: true = draw a picture. corre: they are racing; s: where
 let t0 = 0, corsa = false; const fatto = () => { const d = performance.now() - t0; cpu += (d - cpu) * 0.04; if (corsa) { misura.cpu += d; misura.n++; } if (segnale) { gl.deleteSync(segnale); segnale = null; } if (passo.tempo > passo.primo() + 0.1) segnale = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); };

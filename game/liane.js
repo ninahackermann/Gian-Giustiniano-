@@ -1,6 +1,7 @@
 // The grove of the giant willows, on the first climb of the coast (route "costa", balzi 'liane'). Three rows of lianas hang over the road, and on every liana an acrobat
 // monkey waits upside down: she grabs the kart by its bar, swings it up the hill and throws it, and the next one, who is already swinging towards it, catches it. The
-// finger moves the kart sideways and chooses the liana; a second finger makes it somersault in the leap, best of all just when it is let go. The rivals are passed on too.
+// finger moves the kart sideways and chooses the liana. Every throw makes the kart turn over in the air, each monkey in her own way: backwards, round itself like a screw,
+// forwards with a twist. A tap, at any moment, makes it two turns instead of one, best of all just when it is let go. The rivals are passed on, and turn over, too.
 import * as THREE from 'three';
 import { worldAt, pathAt, roadY, clamp, lerp, sstep, rng, isMobile, GFX, scene, balzoDi, balziFra } from './core.js';
 import { timeU, NOISE } from './strade.js'; import { MODO, ALTRI } from './rimbalzi.js'; import { makeMillet } from './actors.js';
@@ -23,16 +24,16 @@ const volo = (s, z) => { if (s < z.a || s > z.b) return 0; const q = misura(z).r
   const r = q[q.length - 1], L = Q.fine - r.s1, x = clamp((s - r.s1) / L, 0, 1), h = r.y1 - roadY(r.s1), m = (Math.tan(r.a1) - (roadY(r.s1 + 3) - roadY(r.s1 - 3)) / 6) * L; return Math.max(0, h + m * x - (h + m) * x * x); }; // the last leap: a plain throw, back to the road
 
 // ---------- the ride of the player ----------
-const K = { su: false, i: -1, sulla: false, uv: 0, q: 0, capr: 0, perf: 0, tot: 0, d: {}, t: 0, l: null, pr: 0 }; let fai = null; 
+const K = { su: false, i: -1, sulla: false, uv: 0, n: 0, x1: 0, lato: 1, perf: 0, tot: 0, d: {}, t: 0, l: null, pr: 0 }; let fai = null; // n: turns of this leap (1, or 2 if asked for), x1: where in the leap the second one began, pr: asked for while hanging
+const GIRI = [[-1, 0], [0, 1], [1, 1]], giro = (x, x1 = 0) => 2 * PI * sstep(x1, 0.95, x); // what each throw does: pitch, roll 
 MODO.liane = { k: 0, max: 0, cima: 2, sosta: 0, affonda: 0, v: [33, 41], tuffo: 0, cade: 1, alto: volo, verso: (s, u) => { const z = balzoDi(s, 5); return !z || s > misura(z).r[2].s1 ? null : clamp(Math.round(u / PL) * PL, -2 * PL, 2 * PL); },
   corri(dt, st, z) {
     if (st.s < z.a) return false; const q = misura(z);
-    if (st.s > q.fine) { if (K.su) { K.su = false; st.hopY = 0.05; st.hopV = -5; st.air = true; st.crest = false; st.tricked = K.capr > 0; fai?.lascia(K.tot); K.capr = 0; } return false; }
-    if (!K.su) { if (st.s > q.r[0].s1 - 2) return false; Object.assign(K, { su: true, i: 0, sulla: true, uv: 0, q: 0, capr: 0, perf: 0, tot: 0, t: 0, pr: 0 }); st.tricked = false; fai?.prendi(0); }
+    if (st.s > q.fine) { if (K.su) { K.su = false; st.hopY = 0.05; st.hopV = -5; st.air = true; st.crest = false; st.tricked = true; fai?.lascia(K.tot); K.n = 0; } return false; }
+    if (!K.su) { if (st.s > q.r[0].s1 - 2) return false; Object.assign(K, { su: true, i: 0, sulla: true, uv: 0, n: 0, perf: 0, tot: 0, t: 0, pr: 0 }); st.tricked = false; fai?.prendi(0); }
     K.t += dt; const d = dove(st.s, z, K.d); st.trick = 0;
-    if (d.sulla !== K.sulla || d.i !== K.i) { if (d.sulla) { fai?.prendi(d.i, K.capr); if (K.capr) st.v += 2.5; K.capr = 0; K.pr = 0; st.tricked = false; } else { fai?.salto(d.i); if (K.pr) { K.pr = 0; K.capr = 1; K.q = 0.001; K.tot++; fai?.giro(K.perf); } } K.sulla = d.sulla; K.i = d.i; }
-    if (st.tricked && !K.capr && !K.pr) { const r = q.r[d.i], perf = d.sulla ? d.a > r.a1 - 0.20 : d.x < 0.32; if (d.sulla && !perf) { if (d.a > 0) K.pr = 1; else st.tricked = false; } else if (d.sulla) { K.pr = 1; K.perf = 1; } else { K.capr = 1; K.q = 0.001; K.tot++; K.perf = perf ? 1 : 0; fai?.giro(perf); } if (K.pr && K.perf) { fai?.pronto(); } } // asked for while going up: it comes with the leap
-    if (!d.sulla) K.perf = 0;
+    if (d.sulla !== K.sulla || d.i !== K.i) { if (d.sulla) { fai?.prendi(d.i, K.n > 1); if (K.n > 1) st.v += 2.5; if (st.tricked && K.n < 2) fai?.pronto(); else K.pr = 0; if (!st.tricked || K.n > 1) K.pr = 0; else K.pr = 1; K.n = 0; K.perf = 0; st.tricked = false; } else { fai?.salto(d.i); K.n = K.pr ? 2 : 1; K.x1 = 0; K.lato = Math.abs(st.steer) > 0.12 ? -Math.sign(st.steer) : d.i % 2 ? 1 : -1; if (K.pr) { K.tot++; fai?.giro(K.perf, d.i); } K.pr = 0; } K.sulla = d.sulla; K.i = d.i; }
+    if (st.tricked && !K.pr && K.n < 2) { if (d.sulla) { K.pr = 1; K.perf = d.a > q.r[d.i].a1 - 0.24 ? 1 : 0; fai?.pronto(); } else if (d.x < 0.62) { K.n = 2; K.x1 = d.x; K.tot++; K.perf = d.x < 0.30 ? 1 : 0; fai?.giro(K.perf, d.i); } } // asked for while hanging: it comes with the throw; at the start of the leap: at once; later: with the next throw. No tap is lost
     // sideways: under a liana the kart hangs from it and the finger only leans it over; in the leap it goes where the finger wants
     const cu = K.l && d.sulla ? K.l.u : null; if (cu !== null) K.uv += ((cu - st.u) * 13 + st.steer * 17 - K.uv * 4.6) * dt; else K.uv += (st.steer * 30 - K.uv * 2.1) * dt; K.uv = clamp(K.uv, -9, 9); st.u += K.uv * dt; if (Math.abs(st.u) > 9.2) { st.u = 9.2 * Math.sign(st.u); K.uv *= -0.2; }
     const vm = d.sulla ? lerp(31.5, 43, sstep(q.r[d.i].a1, 0.05, Math.abs(d.a))) : d.i === 2 ? 35 : 33; st.v = lerp(st.v, vm, 1 - Math.exp(-dt * 4.2)); st.air = true; st.crest = false; st.hopV = 0; st.rampY = 0; st.hopY = volo(st.s, z); st.uv = K.uv; const w = worldAt(st.s, st.u); st.x = w.x; st.z = w.z; return true; } };
@@ -60,6 +61,7 @@ let G = null, X = null; const M = new THREE.Matrix4(), A = V(), B = V(), D = V()
 function crea(z) { const q = misura(z); G = new THREE.Group(); G.userData.keep = true; X = { z, LI: q.r.map((r, i) => { pathAt(r.s, tp); const h = tp.h, Fw = V(Math.sin(h), 0, Math.cos(h)); return Array.from({ length: NL }, (_, j) => { const u = uL(j) + (i === 1 ? 0 : 0), p = worldAt(r.s, u); return { i, j, u, A: V(p.x, r.Y + 0.4, p.z), Fw, h, chi: null, a: 0, w: 0, lat: 0, att: 0, mira: 0, f: (i * 7 + j) * 2.1, col: TINTE[(i * 3 + j) % 5], sal: 0 }; }); }), co: new Corde(NL * 3, G), br: new Branco(NL * 3, G) }; scene.add(G); }
 // the liana that somebody will find in row i: the nearest free one
 function prenota(i, chi, u, fermo) { const L = X.LI[i]; let l = L.find(l => l.chi === chi) || null, m = l; if (fermo && l) return l; for (const q of L) if ((!q.chi || q === l) && (!m || Math.abs(q.u - u) < Math.abs(m.u - u) - (m === l && l ? 0.9 : 0))) m = q; if (m !== l) { if (l) { l.chi = null; l.mira = 0; } if (m) { m.chi = chi; m.att = 0; m.mira = 0; } } return m; }
+const g0 = V(), g1 = V(); function gira(o, x, z) { o.rotation.order = 'YXZ'; g0.set(0, 0.8, 0).applyEuler(o.rotation); o.rotation.x += x; o.rotation.z += z; g1.set(0, 0.8, 0).applyEuler(o.rotation); o.position.add(g0).sub(g1); } // turned round its middle, not round its wheels
 export const barra = { y: 1.12, z: -0.95 }; // where the monkeys take the kart: what is behind the seats
 export function lianeTick(dt, T, st, car, bots, attivo, corre, f, cam) { fai = f; const z = attivo && balziFra(st.s - 60, st.s + 420).find(z => z.tipo === 'liane'); if (!z) { if (G) G.visible = false; K.su = false; K.l = null; return; }
   if (!scimmiePronte()) { scimmieLoad(); return; } if (!G || X.z !== z) { libera(G); crea(z); } G.visible = true; const q = misura(z).r;
@@ -77,9 +79,9 @@ export function lianeTick(dt, T, st, car, bots, attivo, corre, f, cam) { fai = f
     Zz.copy(l.Fw).negate().addScaledVector(Y, l.Fw.dot(Y)).normalize(); Xx.crossVectors(Y, Zz); M.makeBasis(Xx, Y, Zz).scale(A.set(KS, KS, KS)).setPosition(P); dc = P.distanceTo(cam); const k = l.chi ? Math.max(l.att, 0.75 * l.mira) : 0; mescola(po, POSE.testaGiu, POSE.presa, k); const e = Math.sin(T * 3.1 + l.f), v = 1 - k; po[0] += v * (-0.10 + 0.16 * e) - 0.2 * v; po[4] += v * (-0.10 - 0.16 * e) - 0.2 * v; po[1] += v * 0.25 * Math.sin(T * 2.2 + l.f); po[5] -= v * 0.25 * Math.sin(T * 2.2 + l.f + 1); po[12] = v * 0.4 * Math.sin(T * 0.7 + l.f * 1.7); po[15] = Math.min(1, po[15] + l.sal); if (l.sal > 0) { const g = l.sal * 1.1 * Math.sin(T * 13); po[0] -= Math.abs(g); po[4] -= Math.abs(g); } // she claps after a throw
     X.br.metti(M, po, l.col, dc); N0.copy(l.Fw).multiplyScalar(-0.55 * l.w * (l.att > 0 ? 0 : 1) - (tiene ? 0.9 * Math.sin(l.a * 1.6) : 0)); F.copy(P).addScaledVector(Y, 0.30 * KS); X.co.metti(l.A, F, l.h, N0, l.f); }
   X.co.fine(); X.br.fine();
-  // the kart follows the liana: nose up as it rises, nose down as it comes back; in the leap, if asked, a somersault backwards
-  if (K.su && corre) { const d = K.d; let x = -0.60 * d.a; if (K.q) { K.q += dt / 0.52; if (K.q >= 1) K.q = 0; else x = lerp(x, x - 2 * PI, 1) + 2 * PI * (1 - sstep(0, 1, K.q)); } const y0 = 0.75 * (1 - Math.cos(x + 0.6 * d.a)); if (K.q) { car.position.y += y0; } car.rotation.x = x; car.rotation.y = st.h + clamp(K.uv * 0.02, -0.2, 0.2); car.rotation.z = clamp(-K.uv * 0.035, -0.3, 0.3); }
-  for (const [k, c] of chi) if (c.b && c.s > z.a && c.s < z.b) { const o = dove(c.s, z), m = c.b.mesh; m.rotation.x = (c.b.face ? 1 : -1) * 0.55 * o.a; X.pi = (X.pi || new Set()).add(m); } else if (c.b && X.pi?.has(c.b.mesh)) { c.b.mesh.rotation.x = 0; X.pi.delete(c.b.mesh); } }
+  // the kart follows the liana: nose up as it rises, nose down as it comes back; in the leap it turns over, round its middle
+  if (K.su && corre) { const d = K.d; car.rotation.set(-0.60 * d.a, st.h + clamp(K.uv * 0.02, -0.2, 0.2), clamp(-K.uv * 0.035, -0.3, 0.3)); if (!d.sulla && K.n) { const [gx, gz] = GIRI[d.i % 3], a = giro(d.x) + (K.n > 1 ? giro(d.x, K.x1) : 0), c = gx && gz ? giro(d.x) : a; gira(car, gx * a, gz * K.lato * c); } }
+  for (const [k, c] of chi) if (c.b && c.s > z.a && c.s < z.b) { const o = dove(c.s, z), m = c.b.mesh; m.rotation.x = (c.b.face ? 1 : -1) * 0.55 * o.a; if (!o.sulla) { const [gx, gz] = GIRI[o.i % 3], a = giro(o.x), e = c.b.face ? -1 : 1; gira(m, gx * a * e, gz * a * (c.b.k % 2 ? 1 : -1)); X.gz = true; } else m.rotation.z = 0; X.pi = (X.pi || new Set()).add(m); } else if (c.b && X.pi?.has(c.b.mesh)) { c.b.mesh.rotation.x = c.b.mesh.rotation.z = 0; X.pi.delete(c.b.mesh); } }
 export const lianeVista = s => { const z = balzoDi(s, 40); return z && z.tipo === 'liane' ? sstep(z.a - 34, z.a + 4, s) * sstep(z.b, z.b - 26, s) : 0; };
 
 // the ears on the leaps: one side, then the other

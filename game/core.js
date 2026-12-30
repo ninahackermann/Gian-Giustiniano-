@@ -92,6 +92,10 @@ const stradaK = s => leggi(TB.K, s);
 // the lagoon: here the road goes down into the sea and you drive through a palm of clear water, between banks of sand
 export function wadeK(s) { if (!TB) return 0; for (const [a, b] of TB.guado) if (s > a && s < b) return sstep(a, a + 80, s) * sstep(b, b - 80, s); return 0; }
 export const WADE_Y = -0.3;
+// the deep of the lagoon of the coast (delfini.js, salvagente.js): between these two metres the bottom falls away, the karts float and the dolphins come close. The lane keeps its
+// height for whoever drives (roadY); it is the ground one sees that goes down, there (fondale) and at its sides (wadeY)
+export const PROFONDO = [1554, 1834], PROF_Y = -4.8; export const fondoK = (s, u = 0) => { if (THEME !== 'costa' || GIRO || s < PROFONDO[0] - 9 || s > PROFONDO[1] + 9) return 0; const q = s + 9 * (vnoise(u * 0.045 + 3, 5.5) - vnoise(3, 5.5)) * sstep(15.7, 42, Math.abs(u)) /* straight across the lane, ragged outside */; return sstep(PROFONDO[0], PROFONDO[0] + 30, q) * sstep(PROFONDO[1], PROFONDO[1] - 30, q); }; // a slope gentler than the glance of who drives: no step to be seen
+export const fondale = (s, u, y) => { const f = Math.abs(u) < 15.7 ? fondoK(s, u) : 0; return f ? lerp(y, PROF_Y, f) : y; };
 const stradaY = s => { const y = stradaY0(s), k = wadeK(s); return k ? lerp(y, WADE_Y, k) : y; };
 const stradaY0 = s => leggi(TB.Y, s);
 let padS = -1e9; export function setPad(s) { padS = s; } // a level space beside the road for the nest
@@ -137,14 +141,14 @@ const wD = new THREE.Vector3(), RIVA = 88;
 function dunaY(s, u, ry) { const D = TB.dirupo, a = Math.abs(u); if (s >= D[1] - 1 && a < 15.6) return ry - 0.1; worldAt(s, u, wD); let y = dune(wD.x, wD.z);
   if (u > 0) y = lerp(y, -3.4, sstep(RIVA - 26, RIVA + 15, a)); else y = lerp(y, -2, sstep(108, 140, a));
   if (s >= D[1] - 1) return lerp(ry - 0.1 + 0.3 * sstep(16, 19, a), y, sstep(17, 46, a)); // here the road goes on, in the sand
-  const k = sstep(D[1] - 95, D[1] - 5, s) * sstep(58, 17, a); return lerp(Math.min(y, Math.max(ry - 5, 2.5)), ry - 0.1, k); } // the last dune climbs up to it
+  const k = sstep(D[1] - 60, D[1] - 4, s) * sstep(58, 17, a); return lerp(Math.min(y, Math.max(ry - 5, 2.5)), ry - 0.1, k); } // the last dune climbs up to it, only near the end: the balloons float clear of it
 const alto = s => Math.max(0, roadY(s) - 9); // how much higher than a road by the beach: the slopes and the cliffs grow wider with it
 export const shoreU = (s, sd) => { const T = THEME, dn = T === 'costa' ? dunaK(s) : 0; if (dn >= 1) return RIVA; const q = T === 'costa' ? 44 + 9 * vnoise(s * 0.008, 6) : T === 'isola' ? 37 + 13 * vnoise(s * 0.009, sd > 0 ? 5 : 17) : T === 'faro' ? 42 + 6 * vnoise(s * 0.012, 3) : 45 + 8 * vnoise(s * 0.01, 3);
   return Math.min(97, (sd > 0 ? lerp(q, T === 'vulcano' ? 97 : 64, nestK(s)) : q) + alto(s) * (T === 'costa' || T === 'faro' ? 0.34 : 0.72)) * (1 - dn) + RIVA * dn; }; // where the sand meets the water
 function beachY(s, u, ry, n) { const k = wadeK(s); if (!k) return beachY0(s, u, ry, n); const a = Math.abs(u); if (a < 15.6) return ry - 0.1; const l = wadeY(s, u, a); return k >= 1 ? l : lerp(beachY0(s, u, ry, n), l, k); }
 // the bed of the lagoon slopes gently away from the lane; long banks of white sand come up here and there
 function wadeY(s, u, a) { const sd = u > 0 ? 1 : 7, b = vnoise(s * 0.0098 + sd * 31, a * 0.021 + sd * 9) + 0.3 * vnoise(s * 0.041 + sd, a * 0.06), bank = sstep(-0.04, 0.24, b) * sstep(17, 25, a) * sstep(118, 88, a);
-  return lerp(-0.42 - 0.5 * sstep(16, 34, a) - 2.5 * sstep(34, 100, a) + 0.12 * vnoise(s * 0.06, u * 0.08), 0.42 + 0.3 * vnoise(s * 0.03 + 5, a * 0.05), bank); }
+  const y = lerp(-0.42 - 0.5 * sstep(16, 34, a) - 2.5 * sstep(34, 100, a) + 0.12 * vnoise(s * 0.06, u * 0.08), 0.42 + 0.3 * vnoise(s * 0.03 + 5, a * 0.05), bank), f = fondoK(s, u); return f ? lerp(y, PROF_Y, f * sstep(108, 84, a)) : y; }
 function beachY0(s, u, ry, n) { const a = Math.abs(u); if (a < 15.6) return ry - 0.1; const sd = Math.sign(u), sh = shoreU(s, sd), a0 = lerp(16, 49, sd > 0 ? nestK(s) : 0);
   if (a < sh - 5) return lerp(ry - 0.12, 0.6, sstep(a0, sh - 5, a)) + n * 0.22 * sstep(17, 22, a); return a < sh ? 0.6 * (sh - a) / 5 + n * 0.22 * (sh - a) / 5 : -Math.min(3.4, (a - sh) * 0.07); }
 // the botanical garden by the sea: what there is in each 160 m stretch, on the land side

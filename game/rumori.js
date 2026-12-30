@@ -5,7 +5,7 @@ import { ELENCO } from './suoni/elenco.js';
 import * as THREE from 'three';
 import { THEME, GIRO, TOUR, clamp, sstep } from './core.js';
 const pezzi = new Map(), viaggio = new Map(), voci = new Map(), servono = new Set(); // name -> buffer; file -> on its way; the loops that sound now; what this course needs
-let AC = null, BUS = null, suonano = 0, acceso = true; const FORTE = 0.8, LETTO = 0.68; // how loud everything is, and the loops under the rest
+let AC = null, BUS = null, suonano = 0, acceso = true; const FORTE = 0.8, LETTO = 0.5; // how loud everything is, and the loops under the rest
 const caso = L => L[Math.random() * L.length | 0], tra = (s, a, b, m = 70) => sstep(a - m, a, s) * sstep(b + m, b, s);
 
 // ---------- which sounds a course needs
@@ -20,7 +20,7 @@ const DI = {
   deserto: 'vento sterrato pietra',
   roma: 'folla riva campana stoviglie',
   jazz: 'citta folla',
-  vita: 'mare giungla vento lava sterrato tuono_vicino tuono_lontano pietra ruote_acqua',
+  vita: 'mare giungla vento lava sterrato tuono_vicino tuono_lontano pietra ruote_acqua passo_gigante filo guscio guscio_via nascita',
   libro: 'pagina vento mare',
   villa: 'vetri fuoco vento orologio padella strillo rintocco brindisi1 brindisi2 brindisi3 stoviglie porta portone tostapane budino lenzuolo lente indizio tuono_vicino tuono_lontano gufo grilli catena pagina legno schianto goccia1 goccia2 goccia3',
 };
@@ -49,10 +49,10 @@ function prendi() { if (!AC || !acceso) return; for (const n of servono) if (!pe
 export function rumoriVia(ac, uscita, su = true) { AC = ac; acceso = su; BUS = ac.createGain(); BUS.gain.value = FORTE; BUS.connect(uscita); if (!servono.size) for (const n of BASE) servono.add(n); prendi(); }
 export function rumoriAccesi(su) { acceso = su; if (su) prendi(); }
 // a course is about to begin: its sounds come, those of the others go
-export function rumoriPer() { servono.clear(); for (const n of BASE) servono.add(n); for (const t of GIRO ? TOUR.map(q => q[1]) : [THEME]) for (const n of (DI[t] || '').split(' ')) if (n) servono.add(n); for (const n of [...pezzi.keys()]) if (!servono.has(n)) { pezzi.delete(n); spegni(n); } prendi(); }
+export function rumoriPer() { rumoriFermi(false); servono.clear(); for (const n of BASE) servono.add(n); for (const t of GIRO ? TOUR.map(q => q[1]) : [THEME]) for (const n of (DI[t] || '').split(' ')) if (n) servono.add(n); for (const n of [...pezzi.keys()]) if (!servono.has(n)) { pezzi.delete(n); spegni(n); } prendi(); }
 export const rumoriFermi = q => { if (BUS) BUS.gain.setTargetAtTime(q ? 0 : FORTE, AC.currentTime, q ? 0.05 : 0.15); }; // the pause
 export const pronto = n => pezzi.has(n);
-export const rumoriStato = () => ({ pezzi: [...pezzi].map(([n, b]) => [n, b.numberOfChannels, +b.duration.toFixed(3)]), voci: [...voci].map(([n, v]) => [n, +v.q.toFixed(3), +v.r.toFixed(2)]), viaggio: [...viaggio.keys()], suonano });
+export const rumoriStato = () => ({ pezzi: [...pezzi].map(([n, b]) => [n, b.numberOfChannels, +b.duration.toFixed(3), b.sampleRate]), voci: [...voci].map(([n, v]) => [n, +v.q.toFixed(3), +v.r.toFixed(2)]), viaggio: [...viaggio.keys()], suonano });
 
 export function rumore(n, vol = 1, rate = 1, pan = 0, fra = 0) {
   if (Array.isArray(n)) n = caso(n); const b = pezzi.get(n); if (!b || !AC || !acceso) return false; if (AC.state !== 'running' || suonano > 26 || vol < 0.004) return true;
@@ -68,7 +68,7 @@ export function alPosto(f0, f1, dur, vol, tipo) {
   if (Math.abs(f1 / f0 - 1) < 0.035 && dur > 0.09 && dur <= 0.5 && f0 > 190 && (tipo === 'triangle' || tipo === 'sine')) {
     const r = f0 / nota.f; if (t - nota.t < 0.03 && vol < nota.v * 0.7 && r > 1.3) return true; const n = f0 < 450 ? 'tasto1' : f0 < 1300 ? 'tasto2' : 'tasto3', b = n === 'tasto1' ? 261.63 : n === 'tasto2' ? 783.99 : 2093;
     if (!rumore(n, Math.min(0.6, vol * 2.6), f0 / b)) return false; nota = { f: f0, t, v: vol }; return true; }
-  if (f1 <= 74 && f0 <= 200 && f1 < f0 && vol >= 0.075 && dur < 1 && tipo !== 'square') { if (!pezzi.has('tonfo')) return false; if (t - botta > 0.05) { botta = t; rumore('tonfo', Math.min(0.75, vol * 4), clamp(f0 / 115, 0.75, 1.35)); } return tipo === 'sawtooth'; }
+  if (f1 <= 74 && f0 <= 200 && f1 < f0 && vol >= 0.075 && dur < 1 && tipo !== 'square') { if (!pezzi.has('tonfo')) return false; if (t - botta > 0.05) { botta = t; rumore('tonfo', Math.min(0.55, vol * 3), clamp(f0 / 115, 0.75, 1.35)); } return tipo === 'sawtooth'; }
   return tipo === 'sawtooth' && f0 >= 240 && f0 <= 420 && f1 >= 700 && pezzi.has('turbo'); }
 
 function spegni(k) { const v = voci.get(k); if (!v) return; try { v.s.stop(); } catch (e) {} v.u.disconnect(); v.g.disconnect(); voci.delete(k); }
@@ -136,8 +136,8 @@ export function rumoriCura(dt, q) { // q: { st, fase, nuoto, sotto, bots, cam, f
   const ora = { aria: !!(st.air && !st.glide), v: st.hopV || 0, h: st.hopY || 0, boost: st.boost || 0, vela: !!st.glide };
   if (era && gara) {
     if (ora.aria && !era.aria && ora.v > 3) rumore('salto', clamp(0.22 + ora.v * 0.030, 0.2, 0.75), 1.12 - clamp(ora.v, 0, 20) * 0.014);
-    if (!ora.aria && era.aria && !ora.vela) { const c = clamp(-era.v / 16, 0.15, 1.1); if (q.nuoto) rumore('spruzzo', 0.35 + 0.4 * c); else rumore('atterra', 0.30 + 0.55 * c, 1.16 - 0.26 * c); }
-    if (ora.boost > era.boost + 0.25 && ora.boost > 0.3) rumore('turbo', clamp(0.30 + 0.22 * ora.boost, 0.3, 0.72), clamp(0.92 + 0.10 * ora.boost, 0.9, 1.15));
+    if (!ora.aria && era.aria && !ora.vela) { const c = clamp(-era.v / 16, 0.15, 1.1); if (q.nuoto) rumore('spruzzo', 0.35 + 0.4 * c); else rumore('atterra', 0.26 + 0.40 * c, 1.16 - 0.26 * c); }
+    if (ora.boost > era.boost + 0.25 && ora.boost > 0.3) rumore('turbo', clamp(0.26 + 0.18 * ora.boost, 0.26, 0.58), clamp(0.92 + 0.10 * ora.boost, 0.9, 1.15));
     if (ora.vela && !era.vela) rumore('vela', 0.8);
   }
   era = ora; for (const [k, q] of TEMPI) { q.t += dt; const x = q.t / q.sec; if (x >= 1) { TEMPI.delete(k); continue; } anello(q.n, q.vol * Math.min(1, x * 6, (1 - x) * 3.5), { rate: q.da + (q.a - q.da) * x, pan: q.pan, chiave: k }); }

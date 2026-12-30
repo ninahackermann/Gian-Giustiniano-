@@ -1,13 +1,14 @@
 # All the sounds in one go: python tutti.py -> game/suoni/*.mp3 + game/suoni/elenco.js
 import json, base
 from base import *
-import acqua, motore, animali, cose
-for m in (acqua, motore, animali, cose):
+import acqua, motore, animali, cose, origini
+for m in (acqua, motore, animali, cose, origini):
     for f in m.TUTTI: f()
 P = { 'colpi': (96, 'tasto1 tasto2 tasto3 spiga stellina cubo rulletta oggetto lancio uovo colpito carica conto via tocco conferma indietro turbo salto atterra tonfo legno vela tuffo spruzzo cip1 cip2 cip3 trillo richiamo chiacchiera gioia strido festa'),
       'colpi_natura': (96, 'attraverso goccia1 goccia2 goccia3 tuono_vicino tuono_lontano valanga_parte ghiaccio gabbiano1 gabbiano2 delfino1 delfino2 delfino_clic balena1 balena2 pecora1 pecora2 pecora3 cane gufo'),
       'colpi_luoghi': (96, 'fischio sbuffo nave campana campanello clacson schianto pietra vetro ferro catena pagina'),
-      'colpi_villa': (96, 'strillo rintocco brindisi1 brindisi2 brindisi3 stoviglie porta portone tostapane budino lenzuolo lente indizio') }
+      'colpi_villa': (96, 'strillo rintocco brindisi1 brindisi2 brindisi3 stoviglie porta portone tostapane budino lenzuolo lente indizio'),
+      'colpi_origini': (96, 'passo_gigante filo guscio guscio_via nascita') }
 for k, (q, L) in P.items(): raccolta(k, L.split(), q)
 manca = [k for k in base.COLPI if k not in ELENCO]; assert not manca, manca
 # where the first loud sample of each collection is: decoders disagree by a few hundredths of a second

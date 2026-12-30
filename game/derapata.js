@@ -7,7 +7,7 @@
 import { clamp, lerp, sstep } from './core.js';
 
 // ---------- the finger, cleaned (6 px are about a millimetre) ----------
-const GIOCO = 8,        // play of the wheel, px
+const GIOCO = 10,       // play of the wheel, px
   RITORNO = 10,         // how far back from the end of a stroke makes a turn, px
   CORSA_MIN = 28,       // the shortest stroke that counts as rubbing, px
   TEMPO = 0.5,          // the longest time for a stroke, s
@@ -28,13 +28,13 @@ export function leggi(dt, x) {
 }
 
 // ---------- the drift: the finger moves the line that the kart holds ----------
-const CORSA = 4.2,              // metres sideways for a full sweep of the thumb
-  GUINZAGLIO = 2.2,             // metres that the line can be ahead of where the kart would stop
-  LATO = 6.5, FUORI = 0.85,     // top sideways speed into the bend (m/s), and how much of it out of the bend
-  TIENE = 11, SLITTA = 17,      // how quickly that speed can change (m/s2): while the tyres still hold, once they slide
-  CALMA = 3.8, PRONTO = 12,     // how it settles on the line
-  INERZIA = 0.3;                // seconds the kart needs to straighten up: a new line starts from where it is already going
-export const linea = { x: 0, c: 0, u: 0, uP: 0, uvP: 0 }, d = linea;
+const CORSA = 3.2,              // metres sideways for a full sweep of the thumb (about a centimetre and a half)
+  GUINZAGLIO = 0.95,            // metres that the line can be ahead of where the kart would stop: a finger that darts away for some centimetres does not drag the kart along, the tyres hold; one that goes over with purpose does
+  LATO = 5.2, FUORI = 0.88,     // top sideways speed into the bend (m/s), and how much of it out of the bend
+  TIENE = 8.5, SLITTA = 11,     // how quickly that speed can change (m/s2): while the tyres still hold, once they slide
+  CALMA = 4.3, PRONTO = 12,     // how it settles on the line
+  INERZIA = 0.22;               // seconds the kart needs to straighten up: a new line starts from where it is already going
+export const linea = { x: 0, c: 0, u: 0, uP: 0, uvP: 0, vuole: 0 }, d = linea; // vuole: how much the finger is asking for now, -1..1 (+ = left): nose and front wheels answer it at once, the path follows with its weight
 // takes the finger where it is now as the resting place; spinta: metres to go over at once (+ = left)
 export function fissa(st, spinta = 0) { d.x = d.c = m.x; d.u = st.u + (st.uv || 0) * INERZIA + spinta; d.uP = st.u; d.uvP = st.uv || 0; }
 
@@ -52,5 +52,5 @@ export function deriva(dt, st, o) {
   d.u = clamp(d.u + o.curva * dt, -HW, HW);
   const A = lerp(TIENE, SLITTA, st.presa) * forte * (st.air ? 0.5 : 1), n = Math.max(1, Math.ceil(dt / 0.009)), h = dt / n; let u = st.u, w = st.uv;
   for (let i = 0; i < n; i++) { const e = d.u - u, a = Math.abs(e), v = Math.min(a * CALMA * forte, Math.sqrt(1.1 * A * a), LATO * forte * (e * st.dDir > 0 ? 1 : FUORI)) * Math.sign(e) * vk; w += clamp((v - w) * PRONTO, -A, A) * h; u += w * h; }
-  st.uv = w; st.giro = clamp(w * st.dDir / LATO, -0.7, 1); d.uvP = w; d.uP = u;
+  d.vuole = clamp((d.u - u) / GUINZAGLIO, -1, 1); st.uv = w; st.giro = clamp(w * st.dDir / LATO, -0.7, 1); d.uvP = w; d.uP = u;
 }

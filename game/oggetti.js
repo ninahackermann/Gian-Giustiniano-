@@ -10,8 +10,8 @@ import mUovo from './modelli/ogg_uovo.js'; import mRosso from './modelli/ogg_ros
 // peso: how often an object comes out for whoever leads; piu: how much is added (or taken) for whoever is last.
 // In front: things to defend yourself with. Behind: things to catch up with.
 export const ITEMS = [
-  { id: 'uovo', icon: '🥚', name: 'Uovo di calopsita!', aiuto: 'Punta con il muso del kart, poi tocca', peso: 20, piu: -4 },
-  { id: 'rosso', icon: '🔴', name: 'Uovo rosso cercatore!', aiuto: 'Insegue chi hai davanti: tocca!', peso: 5, piu: 17 },
+  { id: 'uovo', icon: '🥚', name: 'Uovo di calopsita!', aiuto: 'Tocca: corre lungo la strada, davanti o dietro', peso: 20, piu: -4 },
+  { id: 'rosso', icon: '🔴', name: 'Uovo rosso cercatore!', aiuto: 'Tocca: insegue chi hai davanti, o chi ti segue se sei in testa', peso: 5, piu: 17 },
   { id: 'speedfly', icon: '🪽', name: 'Speedfly!', aiuto: 'Tocca: 4 secondi in picchiata, nessun colpo ti prende', peso: 12, piu: 6 },
   { id: 'semi', icon: '🌻', name: 'Semi di girasole!', aiuto: 'Tocca: semi dietro di te · scorri in su: davanti', peso: 18, piu: -11 },
   { id: 'cocco', icon: '🥥', name: 'Cocco turbo!', aiuto: 'Tocca: turbo, e cocchi in testa agli altri', peso: 5, piu: 11 },
@@ -24,7 +24,8 @@ export const ITEMS = [
 const PER = Object.fromEntries(ITEMS.map((x, i) => [x.id, i]));
 export const oggetto = id => ITEMS[PER[id]];
 // pos: 1 = first … di = how many are racing
-export function pesca(pos, di = 5) { const k = clamp((pos - 1) / (di - 1), 0, 1), w = ITEMS.map(x => Math.max(0, x.peso + x.piu * k)); let r = Math.random() * w.reduce((a, b) => a + b, 0); for (let i = 0; i < w.length; i++) if ((r -= w[i]) < 0) return ITEMS[i]; return ITEMS[0]; }
+// ab: what the hang glider is good at (abilita.js)
+export function pesca(pos, di = 5, ab = null) { const k = clamp((pos - 1) / (di - 1), 0, 1), w = ITEMS.map(x => Math.max(0, x.peso + x.piu * k) + (ab && ab.oggetto === x.id ? ab.piu : 0)); let r = Math.random() * w.reduce((a, b) => a + b, 0); for (let i = 0; i < w.length; i++) if ((r -= w[i]) < 0) return ITEMS[i]; return ITEMS[0]; }
 
 // ---------- the pictures: one tall strip, so that a reel is a single element whose background slides ----------
 export function icone(el) { const N = ITEMS.length, L = 128, c = document.createElement('canvas'); c.width = L; c.height = L * N; const g = c.getContext('2d');
@@ -65,33 +66,17 @@ const lucM = cartoon(new THREE.MeshPhysicalMaterial({ vertexColors: true, roughn
 const pezzi = { uovo: G(mUovo), rosso: G(mRosso), seme: G(mSeme) };
 export function pezzo(k) { const m = new THREE.Mesh(pezzi[k], lucM); m.castShadow = true; m.userData.keep = true; return m; }
 
-// ---------- a thing that runs straight ahead on the ground and bounces off the edges: { s, u, a (its direction in the world), v } ----------
-const pa = {}, pb = {};
-export function corri(e, dt) { pathAt(e.s, pa); pathAt(e.s + 2, pb); const k = (pb.h - pa.h) / 2, r = e.a - pa.h; e.s += e.v * Math.cos(r) / clamp(1 - k * e.u, 0.6, 1.6) * dt; e.u += e.v * Math.sin(r) * dt;
-  const lim = ROAD_HW - 0.6; if (Math.abs(e.u) > lim) { const era = Math.sin(r) * e.u > 0; e.u = Math.sign(e.u) * lim; if (era) { e.a = 2 * pa.h - e.a; return true; } } return false; }
-
-// ---------- the aim: little arrows on the road, along the way the egg would take if you let it go now ----------
-const NF = 13, freG = (() => { const g = new THREE.BufferGeometry(), p = [], c = [], ix = []; // one long arrowhead, and the same a little larger and dark under it
-  for (const [e, y, k] of [[0.17, 0, 0.12], [0, 0.02, 1]]) { const w = 0.86 + e, l = 1.7 + e * 2.2, t = 1.25 + e * 2.6, o = p.length / 3; for (const [x, z] of [[0, l], [-w, l - 2.1], [-w, l - 2.1 - t], [0, l - t], [w, l - 2.1], [w, l - 2.1 - t]]) { p.push(x, y, z); c.push(k, k, k); } ix.push(o, o + 3, o + 1, o + 1, o + 3, o + 2, o, o + 4, o + 3, o + 3, o + 4, o + 5); }
-  g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.setIndex(ix); return g; })();
-const fre = new THREE.InstancedMesh(freG, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.88, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), NF);
-fre.frustumCulled = false; fre.visible = false; fre.renderOrder = 4; for (let i = 0; i < NF; i++) fre.setColorAt(i, new THREE.Color(1, 1, 1));
+// ---------- the sight: only for the red egg, small, for the moment in which it goes off, on whoever it is going to get ----------
 const mirT = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.translate(64, 64); g.lineCap = 'round'; for (const [w, s] of [[15, 'rgba(60,10,10,.55)'], [8, '#fff']]) { g.lineWidth = w; g.strokeStyle = s; for (let k = 0; k < 4; k++) { g.beginPath(); g.arc(0, 0, 44, k * Math.PI / 2 + 0.28, (k + 1) * Math.PI / 2 - 0.28); g.stroke(); g.beginPath(); g.moveTo(Math.cos(k * Math.PI / 2) * 52, Math.sin(k * Math.PI / 2) * 52); g.lineTo(Math.cos(k * Math.PI / 2) * 30, Math.sin(k * Math.PI / 2) * 30); g.stroke(); } } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
 const mir = new THREE.Sprite(new THREE.SpriteMaterial({ map: mirT, color: 0xff3b30, transparent: true, depthTest: false, depthWrite: false, toneMapped: false })); mir.visible = false; mir.renderOrder = 11;
-export const miraG = new THREE.Group(); miraG.add(fre, mir);
-const oro = new THREE.Color(0xffd23f), chiaro = new THREE.Color(0xffffff), rosso = new THREE.Color(0xff4a2e), cc = new THREE.Color(), sim = {}, pp = new THREE.Vector3();
-// tipo: 'uovo' (arrows, and a golden sight where they lead: it jumps on the rival on the line and turns red), 'rosso' (the sight is always on
-// who is about to be hit) or '' (nothing). Answers the rival on the line of fire
-const LONTANO = 46, dove = new THREE.Vector3(); // how far ahead the sight waits, in metres
-export function mira(tipo, { st, a, v, bots, preda, T, dt, s0, alt }) { const suolo = alt || groundAt; // alt: how high the egg flies, in the courses in the air
-  fre.visible = tipo === 'uovo'; let colto = tipo === 'rosso' ? preda : null;
-  let libero = false; if (tipo === 'uovo') { Object.assign(sim, { s: s0, u: st.u, a, v }); const passo = 5.6, q = (T * 9) % passo; let d = 0, i = 0; const h = 1.4 / v;
-    let sotto = 1e9; for (let k = 0; k < 60 && i < NF; k++) { corri(sim, h); d += 1.4; if (!libero && d >= LONTANO) { libero = true; worldAt(sim.s, sim.u, dove); dove.y = suolo(sim.s, sim.u) + 1.5; } const t = d / v; for (const b of bots) if (b.on && !colto && Math.abs(b.s + b.v * t - sim.s) < 1.6 && Math.abs(b.u - sim.u) < 2.3) { colto = b; sotto = i; }
-      if (d >= i * passo + q + 2) { worldAt(sim.s, sim.u, pp); P.set(pp.x, suolo(sim.s, sim.u) + (alt ? 0.7 : 0.12), pp.z); Q.setFromEuler(E.set(-Math.atan2(suolo(sim.s + 1.5, sim.u) - suolo(sim.s - 1.5, sim.u), 3) * Math.cos(sim.a - pathAt(sim.s, pa).h), sim.a, 0, 'YXZ')); Z.setScalar((1 + i * 0.11) * sstep(0, 3, d - 2) * sstep(NF * passo + 2, NF * passo - 8, d)); M4.compose(P, Q, Z); fre.setMatrixAt(i, M4); i++; } }
-    for (let j = 0; j < NF; j++) { if (j >= i) { M4.makeScale(0, 0, 0); fre.setMatrixAt(j, M4); } fre.setColorAt(j, cc.copy(colto ? rosso : chiaro).lerp(oro, colto ? 0 : j / NF)); } fre.instanceMatrix.needsUpdate = true; fre.instanceColor.needsUpdate = true; }
-  mir.visible = !!colto || libero; if (mir.visible) { const k = 1 - Math.exp(-dt * (colto ? 16 : 11)); if (colto) dove.copy(colto.mesh.position).setY(colto.mesh.position.y + 1.3); if (mir.userData.b === undefined) mir.position.copy(dove); else mir.position.lerp(dove, colto && mir.userData.t > 0.25 ? 1 : k);
-    if (mir.userData.b !== colto) { mir.userData.b = colto; mir.userData.t = 0; } const t = mir.userData.t += dt; mir.scale.setScalar((colto ? 3.1 + 0.25 * Math.sin(T * 9) : 3.3) * (1 + (colto ? 1.5 : 0.4) * Math.exp(-t * 9))); mir.material.rotation = colto ? T * 1.6 : 0; mir.material.color.set(colto ? 0xff3b30 : 0xffd23f); mir.material.opacity = colto ? 1 : 0.92; } else mir.userData.b = undefined;
-  return colto; }
+export const miraG = new THREE.Group(); miraG.add(mir);
+// b: the racer (null: nothing to show), t: seconds since the egg left
+export function mira(b, t) { mir.visible = !!b && t < 0.8; if (!mir.visible) return; mir.position.copy(b.mesh.position).y += 1.3; mir.scale.setScalar(2.1 + 2.2 * Math.exp(-t * 9)); mir.material.rotation = t * 1.8; mir.material.opacity = 0.85 * sstep(0.8, 0.5, t); }
+
+// ---------- the frenzy: the object goes round and round the kart ----------
+export function giostra(n = 5) { const g = new THREE.Group(), tx = new THREE.Texture(), M = new THREE.SpriteMaterial({ map: tx, transparent: true, depthWrite: false, toneMapped: false }), S = Array.from({ length: n }, () => { const s = new THREE.Sprite(M); g.add(s); return s; }); tx.colorSpace = THREE.SRGBColorSpace; g.visible = false; let k = 0;
+  return { g, via(id) { const im = new Image(); im.onload = () => { tx.image = im; tx.needsUpdate = true; g.visible = true; k = 0; }; im.src = ICONE[id]; }, spegni() { g.visible = false; },
+    tick(dt, t, pos, resta) { if (!g.visible) return; k = lerp(k, resta > 0.35 ? 1 : 0, 1 - Math.exp(-dt * 7)); g.position.copy(pos); S.forEach((s, i) => { const a = t * 3.4 + i * 6.2832 / n; s.position.set(Math.cos(a) * 2.35 * k, 1.15 + 0.22 * Math.sin(t * 6 + i * 2), Math.sin(a) * 2.35 * k); s.scale.setScalar(Math.max(0.01, k)); }); } }; }
 
 // ---------- Speedfly: a cockatiel's wings folded back as in a dive, and the wake that runs off their tips ----------
 const sciaT = (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 256; const g = c.getContext('2d'), d = g.createImageData(64, 256); for (let y = 0; y < 256; y++) for (let x = 0; x < 64; x++) { const u = Math.abs(x - 31.5) / 32, a = Math.exp(-u * u * 5.5) * (1 - u) + 0.75 * Math.exp(-u * u * 60), s = 0.72 + 0.28 * Math.sin(y / 256 * Math.PI * 6 + 3 * Math.sin(x * 0.4)), i = (y * 64 + x) * 4; d.data[i] = d.data[i + 1] = d.data[i + 2] = Math.min(255, a * s * 235); d.data[i + 3] = 255; } g.putImageData(d, 0, 0); const t = new THREE.CanvasTexture(c); t.wrapT = THREE.RepeatWrapping; return t; })();

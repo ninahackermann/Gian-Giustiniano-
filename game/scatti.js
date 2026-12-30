@@ -1,0 +1,64 @@
+// Photographs. The little camera is always on the screen, also while racing: one tap takes a picture of what one sees, without the numbers and the
+// buttons, and the race goes on. From the pause one can walk round the kart with a finger, everything standing still, and shoot with calm.
+// The pictures stay in the album on this device (the last 30) and can be saved or sent. Nothing leaves the device by itself.
+import * as THREE from 'three';
+const $ = i => document.getElementById(i), TANTE = 30, IC = { foto: '<path d="M4 8.500h3.500L9 6.500h6l1.500 2H20v9.500H4z"/><circle cx="12" cy="13" r="3"/>', gira: '<path d="M4.500 13.500c0 2.500 3.400 4 7.500 4s7.500-1.500 7.500-4c0-1.900-1.900-3.300-4.500-3.800"/><path d="M12 3.500c1.900 0 2.600 3 2.600 6.500S13.900 16.500 12 16.500"/><path d="M12 14.800l-2.200 2.700L12.600 20"/>', via: '<path d="M6 6l12 12M18 6L6 18"/>', giu: '<path d="M12 4v11M7.500 11L12 15.500 16.500 11M5 19.500h14"/>', cesto: '<path d="M5 7.500h14M10 7V5h4v2M7 7.500l.8 12h8.400l.8-12M10.500 11v5M13.500 11v5"/>', a: '<path d="M14.500 5.500L8 12l6.500 6.500"/>', b: '<path d="M9.500 5.500L16 12l-6.500 6.500"/>' };
+const svg = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
+const CSS = `#hud.racing #tools #bCam{display:block!important}#hud.racing #tools #bVis{display:none!important}
+#tools #bCam:active{transform:scale(.88)}
+#fLampo{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:6}#fLampo.via{animation:fLampo .42s ease-out}@keyframes fLampo{0%{opacity:0}12%{opacity:.85}100%{opacity:0}}
+#fMini{position:fixed;right:12px;top:calc(122px + env(safe-area-inset-top));width:62px;border:3px solid #fff;border-bottom-width:9px;border-radius:4px;box-shadow:0 6px 18px rgba(0,0,0,.4);transform:rotate(5deg);opacity:0;pointer-events:none;z-index:6;aspect-ratio:3/4;object-fit:cover;object-position:50% 62%;background:#fff}
+#fMini.via{animation:fMini 2.6s ease-out;pointer-events:auto}@keyframes fMini{0%{opacity:0;transform:translate(-90px,120px) scale(2.6) rotate(-6deg)}14%{opacity:1;transform:scale(1.06) rotate(6deg)}20%,82%{opacity:1;transform:rotate(5deg)}100%{opacity:0;transform:translateX(90px) rotate(12deg)}}
+body.posa #hud,body.posa #pauseO,body.posa #speedFx{display:none!important}
+#posa,#album{position:fixed;inset:0;z-index:9;display:none;touch-action:none}body.posa #posa{display:block}#album.show{display:grid;place-items:center;background:rgba(18,12,30,.94)}
+.fB{position:absolute;width:52px;height:52px;min-height:0;padding:0;border-radius:50%;background:rgba(24,16,40,.45);border:1.500px solid rgba(255,255,255,.55);box-shadow:none;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}.fB svg{width:26px;height:26px;display:block;margin:auto;fill:none;stroke:#fff;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}.fB[disabled]{opacity:.25}
+.fB.x{right:16px;top:calc(16px + env(safe-area-inset-top))}
+#fScatta{position:absolute;left:50%;bottom:calc(34px + env(safe-area-inset-bottom));width:78px;height:78px;min-height:0;padding:0;margin-left:-39px;border-radius:50%;border:5px solid #fff;background:rgba(255,255,255,.28);box-shadow:0 0 0 2px rgba(24,16,40,.35),inset 0 0 0 5px rgba(24,16,40,.25)}#fScatta:active{background:#fff}
+#fUlt{position:absolute;left:26px;bottom:calc(46px + env(safe-area-inset-bottom));width:54px;height:54px;border-radius:10px;border:2.500px solid #fff;object-fit:cover;object-position:50% 60%;display:none}
+#album img.g{max-width:92vw;max-height:calc(100vh - 230px);border:7px solid #fff;border-radius:6px;box-shadow:0 18px 50px rgba(0,0,0,.5);margin-top:-40px;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto;touch-action:auto}
+#album .nota{position:absolute;left:0;right:0;bottom:calc(112px + env(safe-area-inset-bottom));text-align:center;font:700 14px Nunito,sans-serif;color:#fff;opacity:.85;padding:0 20px}
+#album .riga{position:absolute;left:0;right:0;bottom:calc(36px + env(safe-area-inset-bottom));display:flex;justify-content:center;gap:16px}#album .riga .fB{position:static}#album .cn{position:absolute;left:20px;top:calc(28px + env(safe-area-inset-top));font:800 17px Nunito,sans-serif;color:#fff}
+#rFoto{display:none;justify-content:center;margin:12px 0 2px;cursor:pointer}#rFoto img{width:52px;height:66px;object-fit:cover;object-position:50% 62%;border:3px solid #fff;border-bottom-width:8px;border-radius:3px;box-shadow:0 3px 10px rgba(74,43,26,.35);margin:0 -5px}#rFoto img:nth-child(odd){transform:rotate(-5deg)}#rFoto img:nth-child(even){transform:rotate(4deg) translateY(3px)}`;
+let K = null, chiesta = false, foto = [], i0 = 0, gara = [], db = null, allo = null; const P = { on: false, g: 0, a: 0, d: 0 };
+const su = (tag, o = {}, dove = document.body) => { const e = document.createElement(tag); Object.assign(e, o); dove.appendChild(e); return e; };
+// ---------- the album, kept on the device ----------
+const apri = () => new Promise((ok, no) => { const r = indexedDB.open('pulli_foto', 1); r.onupgradeneeded = () => r.result.createObjectStore('f', { keyPath: 'id' }); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+async function carica() { try { db = await apri(); const q = db.transaction('f').objectStore('f').getAll(); await new Promise((ok, no) => { q.onsuccess = ok; q.onerror = no; }); const L = q.result.filter(f => !foto.some(x => x.id === f.id)); foto = [...L, ...foto].sort((a, b) => a.id - b.id); mostraP(); } catch (e) { db = null; } } // without a store they last as long as the page
+const tieni = f => { try { db && db.transaction('f', 'readwrite').objectStore('f').put(f); } catch (e) { } }, butta = f => { try { db && db.transaction('f', 'readwrite').objectStore('f').delete(f.id); } catch (e) { } };
+const inData = b => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(b); });
+// ---------- taking a picture ----------
+export const scatta = () => { if (chiesta || !K) return; chiesta = true; K.clic(); };
+export const inPosa = () => P.on;
+// right after the scene has been drawn
+export function scattiDopo(disegna) {
+  if (!chiesta) return; chiesta = false; const R = K.renderer, c = R.domElement, pr = R.getPixelRatio(), fino = P.on && devicePixelRatio > pr;
+  if (fino) { R.setPixelRatio(Math.min(3, devicePixelRatio)); disegna(); } // standing still there is time for a sharper one
+  const k = document.createElement('canvas'); k.width = c.width; k.height = c.height; k.getContext('2d').drawImage(c, 0, 0); if (fino) { R.setPixelRatio(pr); disegna(); }
+  const l = $('fLampo'); l.classList.remove('via'); void l.offsetWidth; l.classList.add('via');
+  k.toBlob(async b => { if (!b) return; const f = { id: Date.now(), b, u: await inData(b) }; foto.push(f); gara.push(f); tieni(f); while (foto.length > TANTE) butta(foto.shift());
+    if (P.on) { $('fUlt').src = f.u; $('fUlt').style.display = 'block'; } else { const m = $('fMini'); m.src = f.u; m.classList.remove('via'); void m.offsetWidth; m.classList.add('via'); } mostraP(); }, 'image/jpeg', 0.92); }
+// ---------- walking round the kart, in the pause ----------
+export function posa(si) { if (!K) return; P.on = si; document.body.classList.toggle('posa', si); const c = K.camera; if (si) { P.f = c.fov; P.g = 0.55; P.a = 0.16; P.d = innerWidth < innerHeight ? 7.4 : 5.6; $('fUlt').style.display = 'none'; } else { c.fov = P.f; c.updateProjectionMatrix(); } }
+const g_ = new THREE.Vector3();
+export function posaVista(cam, centro, h, suolo) { if (!P.on) return; const y = centro.y + 0.75, c = Math.cos(P.a); cam.position.set(centro.x + Math.sin(h + P.g) * c * P.d, y + Math.sin(P.a) * P.d, centro.z + Math.cos(h + P.g) * c * P.d); cam.position.y = Math.max(cam.position.y, suolo(cam.position.x, cam.position.z) + 0.35); cam.lookAt(g_.set(centro.x, y, centro.z)); cam.fov = innerWidth < innerHeight ? 58 : 46; cam.updateProjectionMatrix(); }
+// ---------- looking at them ----------
+function album(i = foto.length - 1) { if (!foto.length) return; i0 = Math.max(0, Math.min(foto.length - 1, i)); const f = foto[i0]; $('album').classList.add('show'); allo.img.src = f.u; allo.cn.textContent = `${i0 + 1} / ${foto.length}`; allo.a.disabled = !i0; allo.b.disabled = i0 === foto.length - 1; allo.nota.textContent = navigator.maxTouchPoints ? 'Tieni premuta la foto per salvarla' : ''; }
+async function manda() { const f = foto[i0], F = new File([f.b], `PULLI-${new Date(f.id).toISOString().slice(0, 16).replace(/[:T]/g, '-')}.jpg`, { type: 'image/jpeg' });
+  if (navigator.maxTouchPoints && navigator.canShare && navigator.canShare({ files: [F] })) { try { await navigator.share({ files: [F] }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  if (!navigator.maxTouchPoints) { const a = document.createElement('a'); a.href = f.u; a.download = F.name; a.click(); } else { allo.nota.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.18)' }, { transform: 'scale(1)' }], 500); } }
+function mostraP() { if ($('pAlb')) $('pAlb').style.display = foto.length ? '' : 'none'; const r = $('rFoto'); if (r) { r.style.display = gara.length ? 'flex' : 'none'; r.replaceChildren(...gara.slice(-5).map(f => Object.assign(new Image(), { src: f.u, alt: 'Foto' }))); } }
+export const nuovaGara = () => { gara = []; mostraP(); };
+// clic: the sound; visuale: changes the point of view; pausa(si)
+export function scattiVia(o) { K = o; su('style', { textContent: CSS }, document.head); const tieniFermo = (e, f) => e.addEventListener('pointerdown', x => { x.preventDefault(); x.stopPropagation(); f(x); });
+  su('div', { id: 'fLampo' }); const mini = su('img', { id: 'fMini', alt: '' }); tieniFermo(mini, () => { mini.classList.remove('via'); o.pausa(true); album(); });
+  const c = $('bCam'); c.setAttribute('aria-label', 'Scatta una foto'); c.title = 'Foto (F)'; c.onclick = null; tieniFermo(c, scatta); // the press, not the click: it must work with a second finger too, while the first one drives
+  const v = su('button', { id: 'bVis', innerHTML: svg('gira'), title: 'Visuale (C)', onclick: o.visuale }, $('tools')); v.setAttribute('aria-label', 'Cambia visuale'); c.after(v);
+  const p = su('div', { id: 'posa' }), sc = su('button', { id: 'fScatta' }, p), x = su('button', { className: 'fB x', innerHTML: svg('via') }, p), ul = su('img', { id: 'fUlt', alt: '' }, p); sc.setAttribute('aria-label', 'Scatta'); x.setAttribute('aria-label', 'Chiudi'); tieniFermo(sc, scatta); x.onclick = () => posa(false); ul.onclick = () => album();
+  const D = new Map(); let lar = 0; p.addEventListener('pointerdown', e => { if (e.target !== p) return; D.set(e.pointerId, [e.clientX, e.clientY]); lar = 0; }); for (const k of ['pointerup', 'pointercancel']) addEventListener(k, e => { D.delete(e.pointerId); lar = 0; });
+  p.addEventListener('pointermove', e => { const q = D.get(e.pointerId); if (!q) return; if (D.size === 1) { P.g -= (e.clientX - q[0]) * 0.0085; P.a = Math.max(-0.12, Math.min(1.25, P.a + (e.clientY - q[1]) * 0.006)); } q[0] = e.clientX; q[1] = e.clientY; if (D.size === 2) { const [a, b] = [...D.values()], l = Math.hypot(a[0] - b[0], a[1] - b[1]); if (lar) zoom(lar / l); lar = l; } }); const zoom = k => { P.d = Math.max(2.4, Math.min(16, P.d * k)); }; p.addEventListener('wheel', e => zoom(Math.exp(e.deltaY * 0.001)), { passive: true });
+  const al = su('div', { id: 'album' }); allo = { img: su('img', { className: 'g', alt: 'Foto' }, al), cn: su('div', { className: 'cn' }, al), nota: su('div', { className: 'nota' }, al) }; const r = su('div', { className: 'riga' }, al), bt = (k, t, f, d = r) => { const b = su('button', { className: 'fB', innerHTML: svg(k), onclick: f }, d); b.setAttribute('aria-label', t); return b; };
+  allo.a = bt('a', 'Precedente', () => album(i0 - 1)); bt('giu', 'Salva', manda); bt('cesto', 'Elimina', () => { const f = foto.splice(i0, 1)[0]; butta(f); gara = gara.filter(q => q !== f); mostraP(); if (foto.length) album(i0); else al.classList.remove('show'); }); allo.b = bt('b', 'Successiva', () => album(i0 + 1)); bt('via', 'Chiudi', () => al.classList.remove('show'), al).classList.add('x');
+  for (const e of [al, p]) for (const k of ['pointerdown', 'click', 'touchstart']) e.addEventListener(k, q => q.stopPropagation(), { passive: true });
+  const cam = $('pCam'); if (cam) { const d = document.createElement('div'); d.className = 'due'; cam.parentNode.before(d); su('button', { id: 'pFoto', textContent: 'Foto', onclick: () => posa(true) }, d); su('button', { id: 'pAlb', textContent: 'Album', onclick: () => album() }, d); }
+  const m = $('rMoreB'); if (m) { const d = document.createElement('div'); d.id = 'rFoto'; d.onclick = () => album(); m.before(d); }
+  addEventListener('keydown', e => { if (e.code === 'KeyF' && !e.repeat) scatta(); if (e.code === 'Escape' && P.on) posa(false); }); mostraP(); carica(); }

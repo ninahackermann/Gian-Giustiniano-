@@ -16,7 +16,7 @@ import * as meta from './meta.js';
 import { STEER_MAX, LEAN_MAX } from './ruote.js';
 import { carU, timeU, air, airTick } from './strade.js';
 import { mano, appoggia, leggi, fissa, deriva, linea } from './derapata.js'; import { sagoma, semplifica, fantasmaM, ombraM, soloOmbra, lontanoM, snella, fondi } from './leggero.js';
-import { ITEMS, oggetto, pesca, icone, mostra, rulli, filaCubi, cubiTick, pezzo, mira, miraG, giostra, speedfly } from './oggetti.js'; import { abilita } from './abilita.js'; import { puntiTick, segna, attivo, arriva, dettaglio } from './punti.js';
+import { ITEMS, oggetto, pesca, icone, mostra, rulli, filaCubi, cubiTick, pezzo, mira, miraG, giostra, speedfly } from './oggetti.js'; import { abilita } from './abilita.js'; import { scattiVia, scattiDopo, posaVista, nuovaGara } from './scatti.js'; import { puntiTick, segna, attivo, arriva, dettaglio } from './punti.js';
 import { setKart, vagoneSu, kartMove, kartDritte, dogHead, kartTick, buddyTick, sidecar, LEG_H, loadCharacterModels, bake, bakePassi, poseLegs, chick, plumpCockatiel, cockatiel, RARE_BIRDS, car, body, wheels, steeringWheel, flames, driver, passenger, poseArms, birds, dolphins, emit, updateParts, makeMillet, makePad, padTex, paint, makeGoal, makeNest, extraBirds, RAMP, makeRival, makeGlider, dolphin, makeBot, luccicaT } from './actors.js';
 
 const showErr = m => { const e = $('err'); e.style.display = 'block'; e.textContent = 'Errore: ' + m; };
@@ -101,7 +101,7 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => { keys[e.code] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; for (const k in pad) pad[k] = false; });
 $('slots').addEventListener('pointerdown', e => { e.stopPropagation(); useItem(0); });
-$('bCam').onclick = cycleCam; $('bTime').style.display = 'none'; $('bSnd').onclick = toggleSound;
+$('bTime').style.display = 'none'; $('bSnd').onclick = toggleSound;
 // ---- kart-style start: 3, 2, 1, VIA! — hold during "2" for a rocket start ----
 let phase = 'menu', countT = 0, holdFrom = -1, stall = 0, lastNum = -1;
 const touches = new Set();
@@ -1120,7 +1120,7 @@ function updateFinish(dt) {
   }
   if (fin.verdict && t - fin.vT > (fin.kind === 'sad' ? 8 : fin.kind === 'joy' ? 11 : 7) && !fin.shown) { fin.shown = true; $('verdict').classList.remove('show'); $('result').classList.remove('hide'); $('hud').classList.remove('racing'); }
 }
-function resetRace(toHome) { lavaVia(); stellineVia(scene);
+function resetRace(toHome) { nuovaGara(); lavaVia(); stellineVia(scene);
   volPeopleBack();
   planataEsce(); aereiEsce(); tuttiInAereo(false); setRotta(null); st.volRoll = false;
   for (const [, g] of chunks) { scene.remove(g); g.traverse(o => { if (o.geometry && !o.userData.keep && !o.isSprite) o.geometry.dispose(); }); }
@@ -1398,6 +1398,7 @@ let paused = false, finalCall = false;
 function setPause(on) { if (on && phase !== 'race' && phase !== 'count') return; paused = on; $('pauseO').classList.toggle('show', on); if (music) music.duck(on ? 0.15 : 1); if (on) { touches.clear && touches.clear(); for (const k in keys) keys[k] = false; tp.id = null; tp.steer = 0; } }
 $('bPause').addEventListener('pointerdown', e => { e.stopPropagation(); setPause(true); });
 $('pResume').onclick = () => setPause(false); $('pCam').onclick = () => { cycleCam(); setPause(false); }; $('pSnd').onclick = () => { toggleSound(); $('pSnd').textContent = 'Audio · ' + (soundOn ? 'sì' : 'no'); }; $('pSnd').textContent = 'Audio · ' + (soundOn ? 'sì' : 'no');
+scattiVia({ renderer, camera, visuale: cycleCam, pausa: setPause, clic: () => { beep(2600, 1500, 0.035, 0.07, 'square'); setTimeout(() => beep(1500, 900, 0.05, 0.06, 'square'), 70); buzz(8); } });
 $('pRestart').onclick = () => { setPause(false); resetRace(false); };
 $('pHome').onclick = () => { setPause(false); resetRace(true); };
 document.addEventListener('visibilitychange', () => { if (document.hidden) setPause(true); });
@@ -1797,6 +1798,7 @@ function frame(now) {
   camera.position.copy(camPos); if (st.shake > 0) { st.shake -= dt; if (!inStairs(st.s, 14)) { camera.position.x += (Math.random() - .5) * st.shake; camera.position.y += (Math.random() - .5) * st.shake; } /* on the Roman stairs the view stays still */ } camera.lookAt(camLook);
   { const m = phase !== 'menu' && phase !== 'finish' && innerWidth < innerHeight * 0.8 ? st.glide || st.fly || rotta() ? 0.03 : 0.10 : 0; alzaVista = lerp(alzaVista, m, 1 - Math.exp(-dt * 2.5)); if (alzaVista > 0.001) camera.rotateX(alzaVista); } // on an upright phone the kart sits lower: less asphalt under it, more of the world above
   camera.fov = lerp(camera.fov, 60 + Math.abs(st.v) * 0.2 + (st.boost > 0 ? 8 + 6 * boostKick : speedT > 0 ? 7 + 5 * boostKick : 0), dt * 3); camera.updateProjectionMatrix();
+  posaVista(camera, carW, st.h, (x, z) => { const q = project(x, z, st.s); return Math.max(groundAt(q.s, q.u), roadY(q.s) - 60); }); // the photographer walks round the kart
   { const o = (st.boost > 0 && phase === 'race' ? Math.min(1, st.boost * 1.5) * 0.75 : 0).toFixed(2); if (o !== speedO) { speedO = o; $('speedFx').style.opacity = o; } }
   // ---- world followers ----
   for (const q of [goal, nest]) if (q && q.userData.si) q.visible = phase === 'finish' || Math.hypot(q.position.x - carW.x, q.position.z - carW.z) < 820; // the finish is drawn only when it can be seen
@@ -1835,7 +1837,7 @@ function frame(now) {
   }
   pappagalliTick(dt, st.s, st.v || 0, THEME === 'costa' && phase !== 'menu'); saliciTick(dt, st.s, THEME === 'costa' && phase !== 'menu');
   balziTick(dt, T); giunglaTick(dt, T, st, THEME === 'isola' && phase !== 'menu', waterU, GIUNGLA); if (THEME === 'isola') { luceNubi.uS.value.copy(sun.color).multiplyScalar(1 / Math.max(sun.color.r, sun.color.g, sun.color.b)); luceNubi.uO.value.copy(hemi.color).lerp(luceNubi.uS.value, 0.25).multiplyScalar(0.62); } cuoreCura(dt); lavaTick(dt, st, cuoreQui() ? forma().porta - 12 : sGoal, phase === 'race', LAVA); parataCura(dt); stelleCura(dt); mongoCura(dt); vitaCura(dt); nuoto = acquaTick(dt, carW, st, bots, innerHeight * renderer.getPixelRatio()); { const e = camera.matrixWorld.elements, n = Math.hypot(e[8], e[10]) || 1; depthTick(camera.position.x, camera.position.z, -e[8] / n, -e[10] / n); }
-  riflessiTick(); renderer.render(scene, camera); gocceDisegna(renderer, T);
+  riflessiTick(); const disegna = () => { renderer.render(scene, camera); gocceDisegna(renderer, T); }; disegna(); scattiDopo(disegna);
 }
 let nuoto = 0; // the player is driving through the water
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });

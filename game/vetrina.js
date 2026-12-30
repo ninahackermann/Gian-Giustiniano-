@@ -20,7 +20,7 @@ export function vetrina(camera, camPos, camLook, sc, tab, K) {
   const W = innerWidth, H = innerHeight, fw = Math.max(80, L[2] - L[0]) / H, fh = Math.max(60, L[3] - L[1]) / H; // the free space, in heights of the screen
   let w, a, e = 0.12, k = 0.94, alto, fov = 36; const testa = q => q.head.getWorldPosition(c);
   if (sc === 'garage' && (tab === 'cos' || tab === 'hair')) { testa(K.passenger); c.y -= 0.34; w = 0.62; alto = 0.86; a = h - 0.42 + Math.sin(T * 0.4) * 0.45; e = 0.24; }
-  else if (sc === 'garage' && (tab === 'cosm' || tab === 'hairm')) { testa(K.driver); c.y -= 0.34; w = 0.62; alto = 0.86; a = h + 0.42 + Math.sin(T * 0.4) * 0.45; e = 0.24; }
+  else if (sc === 'garage' && (tab === 'cosm' || tab === 'hairm')) { testa(K.driver); c.y -= 0.36; w = 0.62; alto = 0.86; a = h + 0.52 + Math.sin(T * 0.4) * 0.18; e = 0.38; } // from the side and a little higher: the steering wheel does not cover the drawing on his T-shirt
   else if (sc === 'garage' && tab === 'hat') { testa(K.driver); p.copy(c); testa(K.passenger); c.lerp(p, 0.5); c.y -= 0.12; w = 1.0; alto = 0.72; a = h + Math.sin(T * 0.4) * 0.35; e = 0.1; }
   else if (sc === 'garage' && tab === 'buddy' && K.sidecar.visible) { K.sidecar.getWorldPosition(c); c.y += 0.72; w = 1.15; alto = 1.0; a = h - 0.55 + Math.sin(T * 0.4) * 0.5; e = 0.26; }
   else if (sc === 'garage' && tab === 'glider') { c.copy(K.carW); c.y += 1.75; w = 3.7; alto = 2.5; a = h + 0.6 + T * 0.22; e = 0.2; }

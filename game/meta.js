@@ -222,7 +222,7 @@ function pairKart() { const k = LOOK_KART[P.cosM] || (herKid() ? LOOK_KART.mirti
   if (k && P.kart !== k) { if (!Object.values(LOOK_KART).includes(P.kart)) P.kart0 = P.kart; P.kart = k; } else if (!k && P.kart0) { P.kart = P.kart0; P.kart0 = ''; }
   if (P.kart !== old) applyKart(ok => toast(ok ? 'Kart: ' + KARTS.find(x => x.id === P.kart).name : 'Kart non caricato, riprova', ok ? undefined : '#c8443a')); }
 // the motto under the name
-const PLATE = { impiegato: 'Gli Straordinari li Faccio Dopo il Turno' };
+const PLATE = { base: 'Con bovaro e calopsita', impiegato: 'Gli Straordinari li Faccio Dopo il Turno' };
 export const kartId = () => P.kart;
 export function applyKart(done) { setKart(KARTS.some(k => k.id === P.kart) ? P.kart : 'spider', done); }
 // hang gliders for the big jumps and the flying challenge: only the look changes

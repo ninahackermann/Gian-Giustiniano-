@@ -26,7 +26,27 @@ def crepitio(): # the last sparks: many tiny snaps, thick at first, then fewer a
     n = N_(1.9); r = rng(77); x = np.zeros(n)
     for a in np.sort(r.beta(1.2, 2.3, 170) * 1.6): m = N_(r.uniform(.002, .006)); i = N_(a); x[i:i + m] += (r.normal(size=m) * np.exp(-np.arange(m) / m * 5) * r.uniform(.3, 1) * (1 - a / 1.8))[:n - i]
     colpo('crepitio', coda(filtro(x, 'band', (1300, 6500), 2), 1.0, .5, .02, .3), -27, .002, .4)
-TUTTI = [fischietto, frulla, tuba, fuoco_su, fuoco_1, fuoco_2, crepitio]; NOMI = 'fischietto frulla tuba fuoco_su fuoco_1 fuoco_2 crepitio'
+# the car wash (lavaggio.js): the bell of the entrance, the guns of foam, a brush that rolls along the side, the water, the blowers
+def bancone(): # two strokes on a counter bell, small and round
+    x = np.zeros(N_(1.5))
+    for a, g in ((0, .8), (.17, 1)): y = modi([1568, 1571.5, 4230, 6940, 9900], [1.15, 1.0, .42, .20, .09], [1, .5, .30, .13, .05], 1.3, 4, .05); i = N_(a); x[i:i + len(y)] += (g * y)[:len(x) - i]
+    colpo('bancone', coda(x, .7, .5, .012, .15), -21, .001, .25)
+def schiuma(): # a breath that opens and closes, soft, and thousands of tiny bubbles that burst after it
+    n = N_(1.35); t = np.arange(n) / SR; r = rng(12); s = np.array([scivola(filtro(r.normal(size=n), 'band', (700, 9000), 1), np.interp(t, [0, .16, .55, 1.35], [1300, 3600, 2500, 1500]), .55) for _ in (0, 1)]) * inv(t, [(0, 0), (.05, .8), (.18, 1), (.50, .62), (.80, .16), (1.35, 0)])
+    f = grani(n, 900, (.0012, .005), 2600, 9500, 21, .9, 1.3, lambda k: inv(k, [(0, .1), (.2, 1), (.55, .8), (1, 0)])); b = bolle(n, 90, .0008, .0032, 22, 1.2, .1, 1.6, .8, lambda k: inv(k, [(0, 0), (.25, 1), (.7, .6), (1, 0)]))
+    x = norma(s) + .55 * norma(f) + .40 * norma(b); colpo('schiuma', x * inv(t, [(0, 1), (1.1, 1), (1.35, 0)]), -19, .004, .2)
+def spazzola(): # bristles that go by: a soft rustle in strokes, quicker and louder when it is close, that crosses from one ear to the other
+    n = N_(.86); t = np.arange(n) / SR; r = rng(33); giro_ = fase(np.interp(t, [0, .3, .86], [9, 15, 10])); st = .30 + .70 * np.clip(.5 + .62 * np.sin(giro_), 0, 1) ** 1.4; q = np.interp(t, [0, .30, .86], [900, 2100, 1050]) * (1 + .25 * np.sin(giro_ + .8)); w = r.normal(size=n)
+    x = scivola(filtro(w, 'band', (260, 7000), 1), q, .60) * st; g = grani(n, 420, (.002, .010), 1200, 5200, 34, .7, 1.4); c = filtro(r.normal(size=n), 'band', (110, 420), 2) * st; e = inv(t, [(0, 0), (.10, .5), (.30, 1), (.48, .72), (.86, 0)]); l = np.interp(t, [0, .86], [.72, .34])
+    colpo('spazzola', np.array([(norma(x) + .5 * norma(c)) * l * 1.4, (norma(x) + .5 * norma(c)) * (1 - l) * 1.4]) * e + .42 * norma(g) * e, -17, .004, .12)
+def risciacquo(): # one goes through a wall of fine jets: bright, close, over at once, and the drops that fall off
+    n = N_(1.25); t = np.arange(n) / SR; r = rng(44); e = inv(t, [(0, 0), (.05, .55), (.14, 1), (.30, .60), (.55, .14), (1.25, 0)]); s = np.array([filtro(r.normal(size=n), 'band', (1100, 9500), 1) + .5 * filtro(r.normal(size=n), 'band', (280, 1100), 1) for _ in (0, 1)]) * e
+    d = bolle(n, 150, .0012, .0060, 45, 1.3, .12, 1.7, .85, lambda k: inv(k, [(0, .2), (.12, 1), (.5, .7), (1, .05)])); p = grani(n, 260, (.002, .009), 1800, 7000, 46, .9, 1.6, lambda k: inv(k, [(0, .3), (.12, 1), (.6, .3), (1, 0)]))
+    colpo('risciacquo', norma(s) + .55 * norma(d) + .35 * norma(p), -18, .003, .2)
+def soffiante(): # a fan that throws one out: warm air that swells and a note that climbs with it, the ribbons that flap
+    n = N_(1.3); t = np.arange(n) / SR; r = rng(55); f0 = np.interp(t, [0, .35, 1.3], [150, 330, 260]); nota = sum(a * np.sin(fase(f0 * k)) for k, a in ((1, 1), (2, .55), (3, .28), (5, .10))); w = scivola(filtro(r.normal(size=n), 'band', (180, 6500), 1), np.interp(t, [0, .32, 1.3], [420, 1750, 700]), .6); v = 1 - .35 * np.clip(np.sin(fase(np.interp(t, [0, .3, 1.3], [16, 27, 14]))), 0, 1) ** 3
+    x = (norma(w) + .30 * satura(norma(nota) * .6, 1.4)) * v * inv(t, [(0, 0), (.08, .5), (.24, 1), (.55, .72), (1.3, 0)]); colpo('soffiante', coda(x, .5, .5, .01, .14), -18, .004, .25)
+TUTTI = [fischietto, frulla, tuba, fuoco_su, fuoco_1, fuoco_2, crepitio, bancone, schiuma, spazzola, risciacquo, soffiante]; NOMI = 'fischietto frulla tuba fuoco_su fuoco_1 fuoco_2 crepitio bancone schiuma spazzola risciacquo soffiante'
 if __name__ == '__main__': # only these: the files of the courses are packed again (piste.py; AUD_PROVE is the folder where tutti.py has kept all the others)
     for f in TUTTI: f()
     import piste; piste.scrivi()

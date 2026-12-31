@@ -40,7 +40,17 @@ def fenicotteri(): # the flamingos: a short rough call like that of a goose, and
         m = N_(.13); q = np.arange(m) / SR; y = filtro(r.normal(size=m), 'band', (240, r.uniform(700, 1300)), 1) * np.sin(PI * np.clip(q / .13, 0, 1)) ** 2; posa(t, y / np.abs(y).max(), r.uniform(-.7, .7), r.uniform(.25, .62))
     for k in range(17): t = .25 + 2.7 * (k + r.random()) / 17; y = voc(r.uniform(270, 430), r.uniform(.13, .25), 60 + k); posa(t, filtro(y / np.abs(y).max(), 'low', 2600, 1), r.uniform(-.9, .9), r.uniform(.10, .30)) # far calls
     X = orli(X[:, :n], .01, .5); w = coda(X.mean(0), 1.2, .45, .02, .5); w[:, :n] = w[:, :n] * .45 + X * .8; w[:, n:] *= .45; colpo('stormo', w, -19, .004, .6)
-TUTTI = [cinque, scimmie, liana, fruscio, fenicotteri]; NOMI = 'cinque scimmia1 scimmia2 scimmia3 liana fruscio fenicottero1 fenicottero2 stormo'
+def farfalle(): # a crowd of paper wings that opens all at once: every beat is a very short breath, soft, each wing at its own pace
+    sec = 2.1; n = N_(sec); X = np.zeros((2, n)); r = rng(77)
+    for k in range(30):
+        f = r.uniform(8, 13); t0 = .95 * r.random() ** 1.4; dur = r.uniform(.5, 1.1); g = pan(r.uniform(-.85, .85)); c = 1300 * 2 ** r.uniform(0, 1.5); A = r.uniform(.4, 1); t = t0 + r.random() / f
+        while t < min(t0 + dur, sec - .05):
+            for e, a in ((0, 1), (.42 / f, .45)): # down, then up, more lightly
+                m = N_(r.uniform(.022, .036)); i = N_(t + e); y = filtro(r.normal(size=m), 'band', (c * .55, c * 1.8), 1) * np.hanning(m); h = min(m, n - i); b = A * a * math.sin(PI * (t - t0) / dur) ** .7 * r.uniform(.7, 1) / (np.abs(y).max() + 1e-9)
+                if h > 0: X[0, i:i + h] += b * g[0] * y[:h]; X[1, i:i + h] += b * g[1] * y[:h]
+            t += r.uniform(.92, 1.08) / f
+    t = T_(sec); X += .16 * banda(n, 500, 1500, 5) * inv(t, [(0, 0), (.25, 1), (1.0, .5), (2.0, 0)]); w = coda(X.mean(0), 1.1, .5, .02, .35); w[:, :n] = w[:, :n] * .5 + X * .75; w[:, n:] *= .5; colpo('farfalle', w, -22, .01, .5)
+TUTTI = [cinque, scimmie, liana, fruscio, fenicotteri, farfalle]; NOMI = 'cinque scimmia1 scimmia2 scimmia3 liana fruscio fenicottero1 fenicottero2 stormo farfalle'
 if __name__ == '__main__': # only these, added to the list that is already there
     import ast, base
     for f in TUTTI: f()

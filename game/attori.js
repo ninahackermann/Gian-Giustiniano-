@@ -47,5 +47,6 @@ export function schiera(sc, L, pezzi, { vicino = 58, dietro = 12, balla = false,
     vedi(s) { let a = 0; while (a < n && L[a].s > s + vicino) a++; let b = a; while (b < n && L[b].s > s - dietro) b++; for (const m of lon) { m.count = a; m.visible = a > 0; } for (const m of vic) { m.count = b - a; m.visible = b > a; } if (a === i0 && b === i1) return; i0 = a; i1 = b;
       VM.array.set(LM.array.subarray(a * 16, b * 16)); VC.array.set(LC.array.subarray(a * 3, b * 3)); VM.needsUpdate = VC.needsUpdate = true; if (balla) { VF.array.set(LF.array.subarray(a * 4, b * 4)); VF.needsUpdate = true; } },
     stato(i, x, y, z, w) { LF.setXYZW(i, x, y, z, w); LF.needsUpdate = true; if (i >= i0 && i < i1) { VF.setXYZW(i - i0, x, y, z, w); VF.needsUpdate = true; } },
+    sposta(i, m) { m.toArray(LM.array, i * 16); LM.needsUpdate = true; if (i >= i0 && i < i1) { m.toArray(VM.array, (i - i0) * 16); VM.needsUpdate = true; } }, // one of them is no longer where it was
     nascondi() { for (const m of vic) m.visible = false; for (const m of lon) m.visible = false; } }; }
 export const danzatori = (D, fine, rada) => [{ fine: figura(D, fine), rada: figura(D, rada), mat: pelleFolla(D), tinto: true }];

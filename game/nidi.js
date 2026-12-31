@@ -14,6 +14,7 @@ const TEMI = {
   citta: () => import('./nido_citta.js'),
   vulcano: () => import('./nido_vulcano.js'),
   roma: () => import('./nido_roma.js'),
+  isola: () => import('./nido_isola.js'),
 }, arrivati = {}, viaggio = {};
 export const temaDi = t => TEMI[t] ? t : '';
 export const temaCarica = t => viaggio[t] ||= TEMI[t]().then(async m => { await m.carica(); return arrivati[t] = m; }).catch(e => { delete viaggio[t]; throw e; });

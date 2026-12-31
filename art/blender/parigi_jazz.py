@@ -2,7 +2,10 @@
 # Ogni facciata e' modellata per intero (pietra, finestre, persiane, vetrine, ferri battuti) e fotografata da davanti, di giorno e con le finestre
 # accese: sono le due foto grandi (giorno, notte). I volumi (mansarde, abbaini, comignoli, balconi, torrette, cupole, bow-window) stanno in
 # palazzi_jazz.py, che riveste con queste foto delle forme leggere.
-# blender --background --python parigi_jazz.py -- CARTELLA giorno|notte|ringhiere [lato in pixel] [campioni]
+# I colori sono quelli del Technicolor: blu reale, giallo e rosso, con rosa, celeste, verde e arancio. Gli intonaci si dipingono chiari e neutri: il colore
+# di ogni palazzo lo da' il gioco (palazzi.js), cosi' con una sola foto ogni casa ha il suo. Dove sta l'intonaco lo dice la 'maschera', che foglio_jazz.py
+# mette nella trasparenza della foto di giorno.
+# blender --background --python parigi_jazz.py -- CARTELLA giorno|notte|maschera|ringhiere [lato in pixel] [campioni]
 # blender --background --python parigi_jazz.py -- CARTELLA js USCITA.js giorno.webp notte.webp ringhiere.webp
 import bpy, sys, os, math, random, json
 from mathutils import Vector as V
@@ -41,11 +44,14 @@ json.dump({'lato': LATO, 'posti': {k: [*POSTI[k], *MISURE[k]] for k in MISURE}},
 
 # ---------- materiali ----------
 lin = lambda *c: tuple((x / 255 / 12.92 if x <= 10 else ((x / 255 + .055) / 1.055) ** 2.4) for x in c)
+GI, VE, BL, CE, RO, RS, AR = (239, 201, 2), (48, 161, 131), (47, 89, 163), (135, 173, 196), (236, 142, 156), (127, 7, 17), (201, 113, 41) # la tavolozza
+TINTI = {'pietra_a', 'pietra_b', 'pietra_c', 'pietra_e', 'giallo', 'liberty', 'calce', 'intonaco', 'crema', 'fianco', 'canna'} # gli intonaci che prendono il colore nel gioco
 def nodo(t, k, **q): n = t.nodes.new(k); [setattr(n, a, b) for a, b in q.items()]; return n
 MT = {}
 def mat(nome, c, ruv=.85, met=0., var=.16, scala=.55, conci=None, bump=.25, luce=0., strisce=.0, squame=None):
     if nome in MT: return nome
     m = bpy.data.materials.new(nome); m.use_nodes = True; t = m.node_tree; b = next(n for n in t.nodes if n.type == 'BSDF_PRINCIPLED'); L = t.links.new; c = lin(*c); MT[nome] = m
+    if COSA == 'maschera': k = float(nome in TINTI); b.inputs['Base Color'].default_value = (0, 0, 0, 1); b.inputs['Specular IOR Level'].default_value = 0; b.inputs['Emission Color'].default_value = (k, k, k, 1); b.inputs['Emission Strength'].default_value = 1; return nome
     b.inputs['Roughness'].default_value = ruv; b.inputs['Metallic'].default_value = met
     if luce: b.inputs['Emission Color'].default_value = (*c, 1); b.inputs['Emission Strength'].default_value = luce if NOTTE else 0
     if NOTTE and luce:
@@ -66,11 +72,11 @@ def mat(nome, c, ruv=.85, met=0., var=.16, scala=.55, conci=None, bump=.25, luce
     n3 = nodo(t, 'ShaderNodeTexNoise'); n3.inputs['Scale'].default_value = 16; n3.inputs['Detail'].default_value = 4; L(g.outputs['Position'], n3.inputs['Vector']); bu = nodo(t, 'ShaderNodeBump'); bu.inputs['Strength'].default_value = bump; bu.inputs['Distance'].default_value = .02; L(n3.outputs[0], bu.inputs['Height']); L(bu.outputs[0], b.inputs['Normal']); return nome
 pietra = lambda n, c, w=1.05, h=.42: mat(n, c, conci=(w, h, .012, .74, .035), strisce=.16)
 liscio = lambda n, c: mat(n, c, strisce=.12, var=.10)
-PIETRA, PIETRA2, PIETRA3 = pietra('pietra_a', (226, 208, 174)), pietra('pietra_b', (196, 190, 180)), pietra('pietra_c', (230, 198, 152), 1.3, .5); ORN, ORN2 = liscio('ornato', (238, 224, 198)), liscio('ornato_b', (214, 208, 196)); GIALLO = mat('giallo', (232, 192, 112), strisce=.14, var=.12)
-MATT = mat('mattoni', (176, 92, 66), conci=(.42, .13, .012, 1.45, .16), var=.2); BUIO, FERRO, ORO = mat('buio', (22, 20, 20), var=0), mat('ferro', (34, 36, 38), .45, .5, var=.05), mat('oro', (232, 184, 92), .35, .6, var=.05)
-TELAIO, TELAIO2, TELAIO3 = mat('telaio', (236, 232, 222), .5, var=.03), mat('telaio_verde', (74, 98, 88), .5, var=.05), mat('telaio_noce', (112, 72, 46), .5, var=.1); TENDINA = mat('tendina', (222, 214, 200), var=.12, scala=5)
+PIETRA, PIETRA2, PIETRA3 = pietra('pietra_a', (222, 218, 210)), pietra('pietra_b', (214, 211, 206)), pietra('pietra_c', (222, 217, 208), 1.3, .5); ORN, ORN2 = liscio('ornato', (247, 240, 224)), liscio('ornato_b', (236, 232, 222)); GIALLO = mat('giallo', (222, 218, 210), strisce=.14, var=.12)
+MATT = mat('mattoni', (170, 62, 48), conci=(.42, .13, .012, 1.45, .16), var=.2); BUIO, FERRO, ORO = mat('buio', (22, 20, 20), var=0), mat('ferro', (34, 36, 38), .45, .5, var=.05), mat('oro', (232, 184, 92), .35, .6, var=.05)
+TELAIO, TELAIO2, TELAIO3 = mat('telaio', (244, 240, 230), .5, var=.03), mat('telaio_verde', (38, 104, 88), .5, var=.05), mat('telaio_noce', (128, 58, 40), .5, var=.1); TENDINA = mat('tendina', (222, 214, 200), var=.12, scala=5)
 VETRI = [mat('vetro%d' % i, c, .12, var=.05) for i, c in enumerate(((40, 50, 62), (58, 72, 88), (84, 100, 116), (30, 36, 46)))]; LUCE = [mat('luce%d' % i, c, luce=s) for i, (c, s) in enumerate((((255, 184, 98), .95), ((255, 200, 124), .82), ((255, 158, 76), .80), ((255, 206, 136), 1.02)))]
-LAMPADA = mat('lampada', (255, 208, 140), luce=5.); INSEGNA = mat('insegna', (255, 206, 112), .4, luce=1.25)
+LAMPADA = mat('lampada', (255, 208, 140), luce=5.); INSEGNA = mat('insegna', (255, 214, 96), .4, luce=1.25); BLU = mat('lettere_blu', (24, 46, 104), .4, luce=.3)
 
 # ---------- forme: tutto finisce in un solo oggetto per materiale. x a destra, z in alto, y negativo verso chi guarda ----------
 BUF = {}
@@ -146,8 +152,8 @@ def ringhierina(x, z, w, h=.62, y=-.14, stile=0): # il ferro battuto davanti a u
     for i in range(n + 1): c = x - a + i * w / n; giro([(c, y, z + .06), (c, y, z + h)], .015, FERRO, 4)
 def lampada(x, z): box(x - .015, x + .015, z + .3, z + .5, -.3, -.02, FERRO); lastra([(x - .07, z), (x + .07, z), (x + .11, z + .3), (x - .11, z + .3)], -.36, -.2, LAMPADA); lastra([(x - .15, z + .3), (x + .15, z + .3), (x, z + .46)], -.4, -.16, FERRO)
 def vernice(n, c): return mat('vernice_' + n, c, .42, var=.07)
-def bottega(x0, x1, z1, col, nome, porta=None, h=.62, font=None, tel=None): # vetrina di legno dipinto, con l'insegna in lettere d'oro
-    box(x0, x1, z1 - h, z1, -.17, .3, col); box(x0 - .06, x1 + .06, z1, z1 + .09, -.27, .3, col); box(x0 - .03, x1 + .03, z1 - h - .07, z1 - h, -.22, .3, col); scritta(nome, (x0 + x1) / 2, z1 - h / 2, h * .56, INSEGNA, (x1 - x0) * .86, -.19, *([font] if font else []))
+def bottega(x0, x1, z1, col, nome, porta=None, h=.62, font=None, tel=None, lett=None): # vetrina di legno dipinto, con l'insegna in lettere d'oro (blu sul giallo)
+    box(x0, x1, z1 - h, z1, -.17, .3, col); box(x0 - .06, x1 + .06, z1, z1 + .09, -.27, .3, col); box(x0 - .03, x1 + .03, z1 - h - .07, z1 - h, -.22, .3, col); scritta(nome, (x0 + x1) / 2, z1 - h / 2, h * .56, lett or INSEGNA, (x1 - x0) * .86, -.19, *([font] if font else []))
     n = max(2, round((x1 - x0) / 1.55)); w = (x1 - x0) / n; p = porta if porta is not None else n // 2; z0 = 0; t = z1 - h - .07
     for i in range(n + 1): c = x0 + i * w; box(c - .1, c + .1, z0, t, -.13, .3, col); box(c - .06, c + .06, .75, t - .2, -.16, -.12, col)
     for i in range(n):
@@ -179,7 +185,7 @@ def bugne(x0, x1, z0, z1, m, h=.44, fori=()): # il bugnato: fasce di pietra con 
         for u, v in seg: box(u, v, a, b, -.055, .01, m)
 def foglie(x, z, w, h, n, cols, y=-.12): # un rampicante: tante foglie piccole
     for _ in range(n): t = R.random() ** .8; a, b = x + R.gauss(0, 1) * w * (.35 + .65 * (1 - t)) * .5, z + t * h; r = R.uniform(.05, .1); q = R.random() * TAU; c = R.choice(cols); agg(c, [(a + r * cos(q + k * TAU / 4) * (1.5 if k % 2 else .8), y - R.random() * .12, b + r * sin(q + k * TAU / 4)) for k in range(4)], [(0, 1, 2, 3)])
-def fiori(x, z, w): box(x - w / 2, x + w / 2, z, z + .17, -.3, -.12, vernice('terracotta', (150, 78, 52))); foglie(x, z + .12, w * .55, .2, 70, [mat('foglia', (74, 116, 58)), mat('fiore', (214, 62, 74)), mat('fiore_b', (240, 180, 196))], -.22)
+def fiori(x, z, w): box(x - w / 2, x + w / 2, z, z + .17, -.3, -.12, vernice('terracotta', (150, 78, 52))); foglie(x, z + .12, w * .55, .2, 70, [mat('foglia', (58, 128, 74)), mat('fiore', (206, 34, 44)), mat('fiore_b', (240, 158, 172))], -.22)
 def colonna(x, z0, z1, r, m, y=0, cap=True): box(x - r * 1.35, x + r * 1.35, z0, z0 + r, -r * 1.35 + y, r, m); n = 20; P = [(x + r * (1 - .1 * t) * cos(TAU * k / n), y + r * (1 - .1 * t) * sin(TAU * k / n), z0 + r + (z1 - z0 - r * 2.2) * t) for t in (0, 1) for k in range(n)]; agg(m, P, [(k, (k + 1) % n, n + (k + 1) % n, n + k) for k in range(n)]); box(x - r * 1.4, x + r * 1.4, z1 - r * .5, z1, y - r * 1.4, r, m); [ricciolo(x + v * r * 1.02, z1 - r * .9, r * .42, v, y=y - r * 1.1, sp=r * .12, m=m) for v in (-1, 1)] if cap else None
 def cresta(x, z, k, m, y=-.2): # il ciuffo della calopsita, firma della citta'
     for i, a in enumerate((-.55, -.2, .18, .55)): giro([(x + k * (sin(a) * t + .10 * a * t * t), y, z + k * cos(a) * t * (1.25 - .2 * abs(i - 1.5))) for t in [j / 7 for j in range(8)]], .05 * k + .012, m, 6)
@@ -188,22 +194,22 @@ def lira(x, z, k, m, y=-.25): [giro([(x + v * k * (.16 + .34 * sin(t * pi * .9) 
 
 # ---------- i palazzi, uno per uno ----------
 def haussmann():
-    X = [1.7, 4.35, 7, 9.65, 12.3]; fg = [(3.1, 0, 4.9, 3.5, 0), (7, 0, 1.9, 3.45, 1), (10.9, 0, 4.9, 3.5, 0)]; muro(0, 14, 0, 4.0, fg, PIETRA); bugne(0, 14, 0, 4.0, PIETRA, fori=fg); portone(7, 1.9, 3.45, vernice('verde', (38, 72, 62)))
-    bottega(.65, 5.55, 3.5, vernice('bordo', (104, 30, 38)), 'Boulangerie Mi Fa Miglio', 1); bottega(8.45, 13.35, 3.5, vernice('blu', (30, 52, 92)), 'Dischi Becco Bop', 2); cornice(0, 14, 4.0, .28, .3, ORN); [lampada(x, 2.2) for x in (5.85, 8.15)]
+    X = [1.7, 4.35, 7, 9.65, 12.3]; fg = [(3.1, 0, 4.9, 3.5, 0), (7, 0, 1.9, 3.45, 1), (10.9, 0, 4.9, 3.5, 0)]; muro(0, 14, 0, 4.0, fg, PIETRA); bugne(0, 14, 0, 4.0, PIETRA, fori=fg); portone(7, 1.9, 3.45, vernice('verde', (28, 118, 96)))
+    bottega(.65, 5.55, 3.5, vernice('bordo', (146, 18, 28)), 'Boulangerie Mi Fa Miglio', 1); bottega(8.45, 13.35, 3.5, vernice('blu', (38, 78, 156)), 'Dischi Becco Bop', 2); cornice(0, 14, 4.0, .28, .3, ORN); [lampada(x, 2.2) for x in (5.85, 8.15)]
     fo = [(x, 4.45, 1.2, 2.35, 0) for x in X] + [(x, 7.75, 1.15, 2.05, 0) for x in X] + [(x, 10.55, 1.1, 1.85, .22) for x in X]; muro(0, 14, 4.28, 13.3, fo, PIETRA)
     for i, x in enumerate(X):
         finestra(x, 4.45, 1.2, 2.35); contorno(x, 4.45, 1.2, 2.35, ORN, davanzale=False); cappello(x, 7.06, 1.2, ORN, 'ctctc'[i]); finestra(x, 7.75, 1.15, 2.05); contorno(x, 7.75, 1.15, 2.05, ORN); ringhierina(x, 7.75, 1.3); finestra(x, 10.55, 1.1, 1.85, .22); contorno(x, 10.55, 1.1, 1.85, ORN, .22, davanzale=False)
     for x in (.35, 13.65): [box(x - .3, x + .3, z, z + .36, -.05, .01, ORN) for z in [4.4 + i * .46 for i in range(18)]]
     box(0, 14, 7.42, 7.56, -.09, .01, ORN); box(0, 14, 10.08, 10.3, -.14, .01, ORN); [festone(x, 10.02, 1.0, ORN) for x in (3.02, 5.67, 8.32, 10.97)]; cornice(0, 14, 12.75, .55, .5, ORN, gocce=.66)
 def cupola(): # 0-10 la parte dritta, 10-17 la torretta srotolata
-    X = [1.9, 5, 8.1]; T = [11.3, 13.5, 15.7]; fg = [(3.3, 0, 5.2, 3.5, 0), (8.05, 0, 2.3, 3.5, 0)]; muro(0, 10, 0, 4.0, fg, PIETRA3); bugne(0, 10, 0, 4.0, PIETRA3, .5, fg); c = vernice('nero', (30, 30, 34)); bottega(.7, 5.9, 3.5, c, 'Brasserie Cresta & Swing', 1); bottega(6.9, 9.2, 3.5, c, 'Tabacchi Trillo', 1)
+    X = [1.9, 5, 8.1]; T = [11.3, 13.5, 15.7]; fg = [(3.3, 0, 5.2, 3.5, 0), (8.05, 0, 2.3, 3.5, 0)]; muro(0, 10, 0, 4.0, fg, PIETRA3); bugne(0, 10, 0, 4.0, PIETRA3, .5, fg); c = vernice('nero', (34, 60, 118)); bottega(.7, 5.9, 3.5, vernice('sole', (236, 192, 20)), 'Brasserie Cresta & Swing', 1, lett=BLU); bottega(6.9, 9.2, 3.5, vernice('bordo', 0), 'Tabacchi Trillo', 1)
     fg = [(x, .0 if x == 13.5 else .7, 1.35, 3.2 if x == 13.5 else 2.5, 1) for x in T]; muro(10, 17, 0, 4.0, fg, PIETRA3); bugne(10, 17, 0, 4.0, PIETRA3, .5, fg); [finestra(x, z, w, h, k, vernice('nero', 0), acceso=True, tenda=False) for x, z, w, h, k in fg]; [contorno(x, z, w, h, ORN, k, davanzale=False) for x, z, w, h, k in fg]
     cornice(0, 17, 4.0, .28, .3, ORN); fo = [(x, 4.45, 1.25, 2.4, 1) for x in X] + [(x, 7.8, 1.15, 2.05, 0) for x in X] + [(x, 10.65, 1.1, 1.8, 0) for x in X]; muro(0, 10, 4.28, 13.5, fo, PIETRA3); ft = [(x, z, .95, h, k) for x in T for z, h, k in ((4.45, 2.4, 1), (7.8, 2.05, 0), (10.65, 1.8, 0))]; muro(10, 17, 4.28, 13.5, ft, PIETRA3)
     for x, z, w, h, k in fo + ft: finestra(x, z, w, h, k); contorno(x, z, w, h, ORN, k, davanzale=z > 7); ringhierina(x, z, w + .14) if 7 < z < 9 or w < 1 and z > 5 else None
     for x in (10.15, 12.4, 14.6, 16.85): [colonna(x, 4.4, 10.1, .13, ORN, -.02)]
     [festone(x, 7.45, 1.1, ORN) for x in X]; box(0, 17, 10.12, 10.36, -.16, .01, ORN); box(0, 17, 7.5, 7.62, -.08, .01, ORN); cornice(0, 17, 12.95, .55, .5, ORN, gocce=.7)
 def frontone():
-    X = [1.75, 4.6, 7.5, 10.4, 13.25]; fg = [(x, 0 if i == 2 else .55, 1.7, 3.5 if i == 2 else 2.95, 1) for i, x in enumerate(X)]; muro(0, 15, 0, 4.3, fg, PIETRA2); bugne(0, 15, 0, 4.3, PIETRA2, .48, fg); portone(7.5, 1.7, 3.5, vernice('noce', (92, 54, 32)))
+    X = [1.75, 4.6, 7.5, 10.4, 13.25]; fg = [(x, 0 if i == 2 else .55, 1.7, 3.5 if i == 2 else 2.95, 1) for i, x in enumerate(X)]; muro(0, 15, 0, 4.3, fg, PIETRA2); bugne(0, 15, 0, 4.3, PIETRA2, .48, fg); portone(7.5, 1.7, 3.5, vernice('noce', (132, 20, 26)))
     for i, (x, z, w, h, k) in enumerate(fg):
         if i != 2: finestra(x, z, w, h, k, TELAIO2, acceso=True, tenda=False); contorno(x, z, w, h, ORN2, k)
     cornice(0, 15, 4.3, .3, .32, ORN2); fo = [(x, 4.95, 1.3, 2.6, 0) for x in X] + [(x, 8.6, 1.3, 1.9, 0) for x in X] + [(x, 11.5, 1.15, 1.05, .35) for x in X]; muro(0, 15, 4.6, 14.6, fo, PIETRA2)
@@ -211,15 +217,15 @@ def frontone():
     for x in (.3, 3.17, 6.05, 8.95, 11.83, 14.7): box(x - .3, x + .3, 4.6, 10.55, -.13, .01, ORN2); box(x - .2, x + .2, 5.1, 10.2, -.17, -.12, ORN2); box(x - .4, x + .4, 10.55, 10.85, -.22, .01, ORN2); [ricciolo(x + v * .27, 10.62, .15, v, y=-.24, sp=.045, m=ORN2) for v in (-1, 1)]; box(x - .4, x + .4, 4.6, 5.0, -.2, .01, ORN2)
     cornice(0, 15, 10.85, .42, .4, ORN2); cornice(0, 15, 13.1, .4, .42, ORN2, gocce=.6); [box(x - .24, x + .24, 13.6, 14.4, -.05, .02, ORN2) for x in (.4, 3.2, 11.8, 14.6)]; calopsita(7.5, 13.62, .62, ORN2); [festone(7.5 + v * 1.5, 14.15, 1.5, ORN2) for v in (-1, 1)]
 def teatro():
-    fg = [(x, 0, 2.3, 3.6, 0) for x in (3.6, 6.9, 10.1, 13.4)]; muro(0, 17, 0, 4.4, fg, PIETRA3); bugne(0, 17, 0, 4.4, PIETRA3, .55, fg); r = vernice('rosso', (124, 26, 34))
+    fg = [(x, 0, 2.3, 3.6, 0) for x in (3.6, 6.9, 10.1, 13.4)]; muro(0, 17, 0, 4.4, fg, PIETRA3); bugne(0, 17, 0, 4.4, PIETRA3, .55, fg); r = vernice('rosso', (156, 18, 28))
     for x, *_ in fg: lastra([(x - 1.15, 0), (x + 1.15, 0), (x + 1.15, 3.6), (x - 1.15, 3.6)], .26, .27, LUCE[3] if NOTTE else VETRI[1]); [box(x + q - .07, x + q + .07, 0, 3.6, .1, .26, r) for q in (-1.08, -.02, .02, 1.08)]; [box(x - 1.15, x + 1.15, z, z + .12, .085, .26, r) for z in (0, .9, 2.7, 3.48)]; [palla(x + v * .16, .06, 1.25, .05, ORO, .16) for v in (-1, 1)]
-    for x in (1.2, 15.8): box(x - .62, x + .62, 1.0, 3.3, -.1, .01, ORO); box(x - .54, x + .54, 1.08, 3.22, -.12, -.09, vernice('manifesto', (206, 172, 110))); calopsita(x, 1.65, .8, vernice('blu', 0), -.13); scritta('Stasera', x, 3.0, .24, vernice('rosso', 0), .9, -.13); scritta('Gran Swing', x, 1.3, .2, vernice('rosso', 0), .95, -.13)
+    for x in (1.2, 15.8): box(x - .62, x + .62, 1.0, 3.3, -.1, .01, ORO); box(x - .54, x + .54, 1.08, 3.22, -.12, -.09, vernice('manifesto', (240, 204, 74))); calopsita(x, 1.65, .8, vernice('blu', 0), -.13); scritta('Stasera', x, 3.0, .24, vernice('rosso', 0), .9, -.13); scritta('Gran Swing', x, 1.3, .2, vernice('rosso', 0), .95, -.13)
     cornice(0, 17, 4.4, .35, .4, ORN); X = (5.1, 8.5, 11.9); fo = [(x, 5.15, 2.0, 4.1, 1) for x in X] + [(x, 5.6, 1.1, 2.3, 0) for x in (1.7, 15.3)] + [(x, 8.9, .95, .95, 1) for x in (1.7, 15.3)]; muro(0, 17, 4.75, 13.4, fo, PIETRA3)
     for x, z, w, h, k in fo: finestra(x, z, w, h, k, TELAIO3, acceso=True, ante=2, trav=(.25, .5, .75) if w > 1.5 else (.5,)); contorno(x, z, w, h, ORN, k, l=.24 if w > 1.5 else .16, davanzale=w < 1.5); ringhierina(x, z, w + .2, .8) if w > 1.5 else None
     for x in (3.4, 6.8, 10.2, 13.6): [colonna(x + q, 4.85, 10.2, .21, ORN, -.12) for q in (-.27, .27)]
     cappello(1.7, 8.15, 1.1, ORN, 't'); cappello(15.3, 8.15, 1.1, ORN, 't'); cornice(0, 17, 10.2, .4, .5, ORN); box(2.6, 14.4, 10.68, 11.76, -.1, .02, ORN); box(2.75, 14.25, 10.8, 11.64, -.14, -.1, r); scritta('Teatro Olympiuma', 8.5, 11.22, .66, INSEGNA, 10.6, -.16); cornice(0, 17, 11.85, .5, .55, ORN, gocce=.7); [box(x - .09, x + .09, 12.45, 13.05, -.25, -.05, ORN) for x in [.3 + i * .41 for i in range(41)]]; box(0, 17, 13.05, 13.25, -.32, 0, ORN); box(0, 17, 12.35, 12.47, -.32, 0, ORN); None
 def bovindi(): # due colonne di finestre curve (srotolate): 2.2-6.2 e 8.8-12.8
-    B = [(2.2, 6.2), (8.8, 12.8)]; M = [1.1, 7.5, 13.9]; fg = [(2.6, 0, 4.2, 3.4, 0), (7.5, 0, 1.7, 3.3, 1), (12.4, 0, 4.2, 3.4, 0)]; muro(0, 15, 0, 3.9, fg, GIALLO); bugne(0, 15, 0, 3.9, GIALLO, .43, fg); portone(7.5, 1.7, 3.3, vernice('blu', 0)); bottega(.5, 4.7, 3.4, vernice('petrolio', (24, 74, 84)), 'Libreria Sol-Fa-Piuma', 2); bottega(10.3, 14.5, 3.4, vernice('senape', (150, 104, 34)), 'Liuteria Cantabecco', 0); cornice(0, 15, 3.9, .28, .32, ORN)
+    B = [(2.2, 6.2), (8.8, 12.8)]; M = [1.1, 7.5, 13.9]; fg = [(2.6, 0, 4.2, 3.4, 0), (7.5, 0, 1.7, 3.3, 1), (12.4, 0, 4.2, 3.4, 0)]; muro(0, 15, 0, 3.9, fg, GIALLO); bugne(0, 15, 0, 3.9, GIALLO, .43, fg); portone(7.5, 1.7, 3.3, vernice('blu', 0)); bottega(.5, 4.7, 3.4, vernice('petrolio', (30, 126, 104)), 'Libreria Sol-Fa-Piuma', 2); bottega(10.3, 14.5, 3.4, vernice('senape', (190, 92, 28)), 'Liuteria Cantabecco', 0); cornice(0, 15, 3.9, .28, .32, ORN)
     fo = [(x, z, 1.1, h, k) for x in M for z, h, k in ((4.4, 2.3, 0), (7.6, 2.1, 0), (10.7, 1.9, .3))]
     for a, b in B: fo += [(a + (b - a) * q, z, .95, h, k) for q in (.17, .5, .83) for z, h, k in ((4.4, 2.3, .3), (7.6, 2.1, .3), (10.7, 1.9, 1))]
     muro(0, 15, 4.18, 14.1, fo, GIALLO)
@@ -227,18 +233,18 @@ def bovindi(): # due colonne di finestre curve (srotolate): 2.2-6.2 e 8.8-12.8
     for a, b in B: [box(a, b, z, z + .55, -.13, .01, ORN) for z in (6.9, 9.95)]; [festone(a + (b - a) * q, z + .45, 1.0, ORN) for q in (.17, .5, .83) for z in (6.9, 9.95)]; [colonna(a + (b - a) * q, 4.3, 12.7, .075, ORN, -.03, False) for q in (.02, .335, .665, .98)]
     [cappello(x, 6.98, 1.1, ORN, 'c') for x in M]; box(0, 15, 10.2, 10.36, -.1, .01, ORN); cornice(0, 15, 13.45, .6, .5, ORN, gocce=.6)
 def liberty(): # curve ovunque: arco a omega, bow-window 2.6-8.4 (srotolato), ceramiche con gli iris, cima ondulata
-    P, C, F = liscio('liberty', (222, 214, 190)), mat('ceramica', (88, 142, 132), .3, conci=(.3, .3, .01, .7, .12)), vernice('salvia', (92, 128, 104)); fg = [(5.5, 0, 4.6, 3.5, .62), (1.35, 0, 1.25, 2.9, 1), (9.65, .5, 1.25, 2.4, 1)]; muro(0, 11, 0, 4.0, fg, P)
+    P, C, F = liscio('liberty', (222, 218, 208)), mat('ceramica', (116, 164, 200), .3, conci=(.3, .3, .01, .7, .12)), vernice('salvia', (44, 134, 110)); fg = [(5.5, 0, 4.6, 3.5, .62), (1.35, 0, 1.25, 2.9, 1), (9.65, .5, 1.25, 2.4, 1)]; muro(0, 11, 0, 4.0, fg, P)
     lastra(arco(5.5, 3.5 - 2.3 * .62, 2.3, k=.62) + [(3.2, 0), (7.8, 0)], .24, .25, LUCE[3] if NOTTE else VETRI[1]); giro([(px, -.06, pz) for px, pz in [(3.0, 0), (3.1, 1.2)] + arco(5.5, 2.07, 2.42, k=.66)[::-1] + [(7.9, 1.2), (8.0, 0)]], .13, ORN); vetrina(3.4, 5.0, .1, 2); vetrina(6, 7.6, .1, 2)
-    [giro([(5.5 + q, .15, 0), (5.5 + q * 1.05, .15, 1.6), (5.5 + q * .75, .15, 2.9), (5.5 + q * .2, .15, 3.45)], .045, F) for q in (-1.7, -.75, .75, 1.7)]; giro([(px, .15, pz) for px, pz in arco(5.5, 1.75, 2.25, k=.34)], .045, F); lastra(arco(3.35, 4.17, .33, pi / 2, 1.5 * pi) + arco(7.65, 4.17, .33, -pi / 2, pi / 2), -.27, .01, vernice('smalto', (34, 78, 66))); scritta('Café Bemolle', 5.5, 4.17, .44, INSEGNA, 4.2, -.29, 'C:/Windows/Fonts/HARNGTON.TTF')
+    [giro([(5.5 + q, .15, 0), (5.5 + q * 1.05, .15, 1.6), (5.5 + q * .75, .15, 2.9), (5.5 + q * .2, .15, 3.45)], .045, F) for q in (-1.7, -.75, .75, 1.7)]; giro([(px, .15, pz) for px, pz in arco(5.5, 1.75, 2.25, k=.34)], .045, F); lastra(arco(3.35, 4.17, .33, pi / 2, 1.5 * pi) + arco(7.65, 4.17, .33, -pi / 2, pi / 2), -.27, .01, vernice('smalto', (36, 76, 152))); scritta('Café Bemolle', 5.5, 4.17, .44, INSEGNA, 4.2, -.29, 'C:/Windows/Fonts/HARNGTON.TTF')
     portone(1.35, 1.25, 2.9, F, 1, ORN); finestra(9.65, .5, 1.25, 2.4, 1, F, acceso=True); contorno(9.65, .5, 1.25, 2.4, ORN, 1); box(0, 11, 4.0, 4.22, -.14, .01, ORN); fo = [(x, z, w, h, 1) for z, h in ((4.7, 2.35), (7.75, 2.2), (10.5, 1.75)) for x, w in ((1.35, 1.05), (3.6, 1.15), (5.5, 1.5), (7.4, 1.15), (9.65, 1.05))]; muro(0, 11, 4.22, 13.6, fo, P)
     for x, z, w, h, k in fo: finestra(x, z, w, h, k, F, trav=(.6,)); giro([(x - w * .72, -.05, z - .12), (x - w * .6, -.05, z + h * .4)] + [(px, -.05, pz) for px, pz in arco(x, z + h - w / 2, w * .6, k=1.05)[::-1]] + [(x + w * .6, -.05, z + h * .4), (x + w * .72, -.05, z - .12)], .075, ORN); ringhierina(x, z, w + .25, .55, -.16) if w < 1.4 else None
     for z in (7.2, 10.05):
         box(0, 11, z, z + .42, -.035, .01, C)
-        for i in range(14): x = .4 + i * .785; giro([(x, -.07, z + .02), (x + .05, -.07, z + .22)], .015, F, 4); [palla(x + .05 + q, -.07, z + .27 + abs(q) * .2, .05, mat('iris', (116, 86, 168)), .085, .03, 6) for q in (-.07, 0, .07)]
+        for i in range(14): x = .4 + i * .785; giro([(x, -.07, z + .02), (x + .05, -.07, z + .22)], .015, F, 4); [palla(x + .05 + q, -.07, z + .27 + abs(q) * .2, .05, mat('iris', (236, 120, 142)), .085, .03, 6) for q in (-.07, 0, .07)]
     for v in (-1, 1): giro([(5.5 + v * (2.95 + .25 * sin(t * 5)), -.09, 4.2 + 8.4 * t) for t in [i / 24 for i in range(25)]], .1, ORN); [palla(5.5 + v * 2.95, -.12, z, .2, ORN, .3, .1) for z in (4.5, 12.5)]
     giro([(x, -.12, 12.35 + 1.0 * math.exp(-((x - 5.5) / 2.3) ** 2)) for x in [i * .25 for i in range(45)]], .15, ORN); calopsita(5.5, 12.45, .55, ORN)
 def graticcio(): # casa a graticcio, col timpano verso la strada
-    T, I = mat('trave', (86, 56, 38), .8, var=.25, scala=3), mat('calce', (232, 212, 172), var=.12, strisce=.1); fg = [(3.0, 0, 4.4, 3.1, 0), (6.75, 0, 1.2, 2.7, .3)]; muro(0, 8, 0, 3.4, fg, pietra('pietra_d', (190, 176, 154), .7, .34)); bottega(.8, 5.2, 3.1, vernice('verde', 0), 'Panetteria La Mi Gola', 2); portone(6.75, 1.2, 2.7, vernice('noce', 0), .3)
+    T, I = mat('trave', (104, 48, 34), .8, var=.25, scala=3), mat('calce', (224, 219, 209), var=.12, strisce=.1); fg = [(3.0, 0, 4.4, 3.1, 0), (6.75, 0, 1.2, 2.7, .3)]; muro(0, 8, 0, 3.4, fg, pietra('pietra_d', (212, 204, 190), .7, .34)); bottega(.8, 5.2, 3.1, vernice('verde', 0), 'Panetteria La Mi Gola', 2); portone(6.75, 1.2, 2.7, vernice('noce', 0), .3)
     fo = [(x, z, .95, 1.5, 0) for z in (4.35, 7.2) for x in (1.3, 3.1, 4.9, 6.7)] + [(4, 10.6, .95, 1.4, 0)]; lastra([(0, 3.4), (8, 3.4), (8, 9.6), (4, 14.4), (0, 9.6)], .03, .3, I)
     for x, z, w, h, k in fo: finestra(x, z, w, h, k, TELAIO3, .0, trav=(.25, .5, .75)); [box(a, b, c, d, -.09, .02, T) for a, b, c, d in ((x - w / 2 - .14, x - w / 2, z - .14, z + h + .14), (x + w / 2, x + w / 2 + .14, z - .14, z + h + .14), (x - w / 2, x + w / 2, z - .14, z), (x - w / 2, x + w / 2, z + h, z + h + .14))]; fiori(x, z - .1, .9) if z < 5 or z > 10 else None
     for z in (3.4, 3.62, 6.3, 6.5, 9.4): box(0, 8, z, z + .17, -.13, .02, T)
@@ -257,43 +263,43 @@ def portici(): # mattoni e pietra, con il portico
     for x in (3, 6, 9): [box(x - (.24 if i % 2 else .15), x + (.24 if i % 2 else .15), 4.1 + i * .4, 4.45 + i * .4, -.05, .01, ORN2) for i in range(14)]
     box(0, 12, 7.02, 7.2, -.1, .01, ORN2); cornice(0, 12, 9.6, .5, .42, ORN2)
 def montmartre(): # intonaco chiaro (nel gioco prende la tinta), persiane, glicine
-    I = mat('intonaco', (240, 230, 212), var=.13, strisce=.2, scala=.9); p = vernice('persiana', (96, 128, 146)); fg = [(2.5, 0, 3.6, 2.95, 0), (5.85, 0, 1.1, 2.6, .3)]; muro(0, 7.2, 0, 8.7, fg + [(x, z, 1.0, 1.75, 0) for x in (1.75, 5.4) for z in (3.95, 6.45)], I); bottega(.7, 4.3, 2.95, vernice('celeste', (92, 140, 150)), 'Da Nonna Piuma', 0, .55); portone(5.85, 1.1, 2.6, p, .3)
+    I = mat('intonaco', (226, 222, 213), var=.13, strisce=.2, scala=.9); p = vernice('persiana', (46, 92, 172)); fg = [(2.5, 0, 3.6, 2.95, 0), (5.85, 0, 1.1, 2.6, .3)]; muro(0, 7.2, 0, 8.7, fg + [(x, z, 1.0, 1.75, 0) for x in (1.75, 5.4) for z in (3.95, 6.45)], I); bottega(.7, 4.3, 2.95, vernice('sole', 0), 'Da Nonna Piuma', 0, .55, lett=BLU); portone(5.85, 1.1, 2.6, p, .3)
     for x in (1.75, 5.4):
         for z in (3.95, 6.45): finestra(x, z, 1.0, 1.75, trav=(.3, .62)); persiane(x, z, 1.0, 1.75, p); box(x - .65, x + .65, z - .1, z, -.16, .02, ORN); fiori(x, z, 1.0) if z < 5 else None
-    box(0, 7.2, 3.3, 3.42, -.06, .01, ORN); box(0, 7.2, 0, .5, -.05, .01, ORN2); g = [mat('glicine', (150, 112, 190)), mat('glicine_b', (184, 152, 214)), mat('foglia', 0), mat('foglia_b', (104, 142, 78))]; foglie(3.55, 3.0, 1.0, 5.2, 900, g); foglie(6.9, .2, .8, 6.5, 700, g[2:] + g[:1]); giro([(3.5 + .1 * sin(t * 9), -.06, .2 + 7 * t) for t in [i / 20 for i in range(21)]], .045, mat('trave', 0)); cornice(0, 7.2, 8.4, .3, .3, ORN, False)
+    box(0, 7.2, 3.3, 3.42, -.06, .01, ORN); box(0, 7.2, 0, .5, -.05, .01, ORN2); g = [mat('glicine', (228, 96, 122)), mat('glicine_b', (242, 158, 174)), mat('foglia', 0), mat('foglia_b', (96, 156, 92))]; foglie(3.55, 3.0, 1.0, 5.2, 900, g); foglie(6.9, .2, .8, 6.5, 700, g[2:] + g[:1]); giro([(3.5 + .1 * sin(t * 9), -.06, .2 + 7 * t) for t in [i / 20 for i in range(21)]], .045, mat('trave', 0)); cornice(0, 7.2, 8.4, .3, .3, ORN, False)
 def palazzina():
-    X = (1.7, 4.4, 9.6, 12.3); C = pietra('pietra_e', (226, 196, 172)); fg = [(7, 0, 2.3, 3.6, 1)] + [(x, .7, 1.25, 2.5, .25) for x in X]; muro(0, 14, 0, 4.2, fg, C); portone(7, 2.3, 3.6, vernice('verde', 0)); q = vernice('grigio', (150, 158, 156))
+    X = (1.7, 4.4, 9.6, 12.3); C = pietra('pietra_e', (222, 217, 209)); fg = [(7, 0, 2.3, 3.6, 1)] + [(x, .7, 1.25, 2.5, .25) for x in X]; muro(0, 14, 0, 4.2, fg, C); portone(7, 2.3, 3.6, vernice('blu', 0)); q = vernice('grigio', (56, 150, 124))
     for x in X: finestra(x, .7, 1.25, 2.5, .25); contorno(x, .7, 1.25, 2.5, ORN, .25); persiane(x, .7, 1.25, 2.3, q)
     for x in (.35, 5.5, 8.5, 13.65): [box(x - .27, x + .27, i * .5 + .03, i * .5 + .46, -.07, .01, ORN) for i in range(16)]
     cornice(0, 14, 4.2, .22, .2, ORN, False); fo = [(x, 4.95, 1.2, 2.15, 1) for x in (*X, 7)]; muro(0, 14, 4.42, 8.2, fo, C); [(finestra(*f), contorno(*f[:4], ORN, 1), ringhierina(f[0], 4.95, 1.36)) for f in fo]; [persiane(x, 4.95, 1.2, 1.6, q) for x in X]; cornice(0, 14, 7.65, .52, .42, ORN, gocce=.56); [lampada(x, 2.3) for x in (5.5, 8.5)]; calopsita(7, 7.35, .3, ORN, -.2)
 def bistrot():
-    c = vernice('verde_caffe', (26, 78, 58)); muro(0, 9.5, 0, 3.5, [(4.75, 0, 8.7, 3.2, 0)], liscio('crema', (236, 218, 180))); bottega(.4, 9.1, 3.2, c, 'Bistrot Do Re Miglio', 2, .72); [lampada(x, 2.05) for x in (.4, 9.1)]; X = (1.4, 3.65, 5.85, 8.1); fo = [(x, 4.0, 1.15, 2.05, 1) for x in X]; muro(0, 9.5, 3.5, 7.1, fo, MT and 'crema'); [(finestra(*f, TELAIO2), contorno(*f[:4], ORN, 1), fiori(f[0], 3.92, 1.15)) for f in fo]; box(0, 9.5, 3.42, 3.6, -.12, .01, ORN); [festone(x, 6.25, .8, ORN) for x in (2.52, 4.75, 6.97)]; cornice(0, 9.5, 6.6, .5, .4, ORN)
+    c = vernice('verde_caffe', (168, 24, 34)); muro(0, 9.5, 0, 3.5, [(4.75, 0, 8.7, 3.2, 0)], liscio('crema', (224, 219, 209))); bottega(.4, 9.1, 3.2, c, 'Bistrot Do Re Miglio', 2, .72); [lampada(x, 2.05) for x in (.4, 9.1)]; X = (1.4, 3.65, 5.85, 8.1); fo = [(x, 4.0, 1.15, 2.05, 1) for x in X]; muro(0, 9.5, 3.5, 7.1, fo, MT and 'crema'); [(finestra(*f, TELAIO2), contorno(*f[:4], ORN, 1), fiori(f[0], 3.92, 1.15)) for f in fo]; box(0, 9.5, 3.42, 3.6, -.12, .01, ORN); [festone(x, 6.25, .8, ORN) for x in (2.52, 4.75, 6.97)]; cornice(0, 9.5, 6.6, .5, .4, ORN)
 # ---------- le superfici dei tetti e i pezzi piccoli ----------
 def distesa(k, m): w, h = MISURE[k]; box(-.1, w + .1, -.1, h + .1, 0, .2, m)
 def pezzi(k):
     if k == 'fianco': # il muro di lato, con le finestrelle delle scale e le canne fumarie
-        m = mat('fianco', (206, 192, 166), var=.26, scala=.35, strisce=.32, conci=(1.1, .45, .01, .88, .03)); fo = [(1.5, 1.35, .9, 1.65, 0), (4.0, 1.35, .9, 1.65, .25)]; muro(-.1, 6.1, -.1, 6.1, fo, m, sp=.22); [(finestra(*f, y=.12, acceso=n == 0, trav=(.5,)), contorno(*f[:4], ORN2, f[4], .05, .12, chiave=False)) for n, f in enumerate(fo)]; [box(x, x + .26, -.1, 6.1, -.07, .01, mat('canna', (196, 178, 150), strisce=.3)) for x in (2.62, 5.3)]
+        m = mat('fianco', (208, 203, 195), var=.20, scala=.35, strisce=.32, conci=(1.1, .45, .01, .88, .03)); fo = [(1.5, 1.35, .9, 1.65, 0), (4.0, 1.35, .9, 1.65, .25)]; muro(-.1, 6.1, -.1, 6.1, fo, m, sp=.22); [(finestra(*f, y=.12, acceso=n == 0, trav=(.5,)), contorno(*f[:4], ORN2, f[4], .05, .12, chiave=False)) for n, f in enumerate(fo)]; [box(x, x + .26, -.1, 6.1, -.07, .01, mat('canna', (202, 197, 189), strisce=.3)) for x in (2.62, 5.3)]
     if k == 'murale': # una vecchia pubblicita' dipinta sul muro, un po' mangiata dal tempo
-        distesa(k, 'fianco'); d = lambda n, c: mat('dipinto_' + n, c, .95, var=.42, scala=1.5, strisce=.34); blu, oro, crema, rosso, grigio, nero = d('blu', (52, 92, 122)), d('oro', (228, 176, 78)), d('crema', (234, 220, 190)), d('rosso', (196, 84, 58)), d('grigio', (150, 156, 162)), d('nero', (40, 38, 40)); tondo = lambda x, z, a, b, m, y, g=0: lastra([(x + a * cos(q) * cos(g) - b * sin(q) * sin(g), z + a * cos(q) * sin(g) + b * sin(q) * cos(g)) for q in [TAU * i / 26 for i in range(26)]], y, 0, m)
+        distesa(k, 'fianco'); d = lambda n, c: mat('dipinto_' + n, c, .95, var=.42, scala=1.5, strisce=.34); blu, oro, crema, rosso, grigio, nero = d('blu', (44, 86, 158)), d('oro', (238, 196, 40)), d('crema', (244, 232, 206)), d('rosso', (190, 40, 40)), d('grigio', (150, 156, 162)), d('nero', (40, 38, 40)); tondo = lambda x, z, a, b, m, y, g=0: lastra([(x + a * cos(q) * cos(g) - b * sin(q) * sin(g), z + a * cos(q) * sin(g) + b * sin(q) * cos(g)) for q in [TAU * i / 26 for i in range(26)]], y, 0, m)
         box(.2, 4.8, .2, 6.3, -.012, 0, crema); box(.34, 4.66, .34, 6.16, -.018, 0, blu); tondo(2.5, 3.35, 1.62, 1.62, oro, -.024); tondo(2.5, 3.35, 1.5, 1.5, crema, -.028); lastra([(1.75, 2.6), (2.05, 2.75), (1.25, 1.55), (1.05, 1.62)], -.032, 0, grigio); tondo(2.2, 3.0, .5, .82, grigio, -.036, -.32); tondo(2.02, 2.92, .26, .62, crema, -.040, -.36); tondo(2.55, 3.92, .42, .42, oro, -.044); tondo(2.68, 3.84, .13, .13, rosso, -.050); tondo(2.72, 4.03, .06, .06, nero, -.050); lastra([(2.92, 4.0), (3.12, 3.84), (2.93, 3.74)], -.050, 0, nero)
         [giro([(2.45 + .5 * (sin(a) * q + .3 * a * q * q) - .1 * q, -.04, 4.28 + .72 * cos(a) * q) for q in [i / 7 for i in range(8)]], .05, oro, 5) for a in (-.75, -.4, -.05)]; giro([(3.05, -.055, 3.78), (3.12, -.055, 3.5), (3.1, -.055, 2.9), (3.2, -.055, 2.5), (3.42, -.055, 2.42), (3.58, -.055, 2.62), (3.62, -.055, 2.95)], .075, oro, 6); tondo(3.64, 3.08, .24, .12, rosso, -.12); tondo(3.64, 3.08, .24, .12, oro, -.10, .1)
         scritta("MIGLIO D'ORO", 2.5, 5.55, .62, crema, 4.0, -.03); scritta('lo spuntino che canta', 2.5, .95, .34, oro, 3.9, -.03)
-    if k == 'ardesia': distesa(k, mat('ardesia', (92, 104, 122), .5, conci=(.3, .2, .012, .55, .16), var=.14))
-    if k == 'zinco': distesa(k, mat('zinco', (142, 156, 170), .45, .2, var=.16, strisce=.2)); [box(x - .02, x + .02, -.1, 4.1, -.05, 0, 'zinco') for x in [i * .5 for i in range(9)]]; [box(-.1, 4.1, z, z + .02, -.02, 0, 'zinco') for z in (1.3, 2.7)]
-    if k == 'coccio': distesa(k, mat('coccio', (184, 96, 62), .8, conci=(.26, .3, .02, .6, .18), var=.2)); [giro([(x, 0, -.1), (x, 0, 3.1)], .07, 'coccio', 8) for x in [.13 + i * .26 for i in range(12)]]
-    if k == 'rame': distesa(k, mat('rame', (112, 164, 148), .6, var=.2, strisce=.22)); [box(x - .02, x + .02, -.1, 3.1, -.06, 0, 'rame') for x in [i * .5 for i in range(7)]]
+    if k == 'ardesia': distesa(k, mat('ardesia', (72, 96, 146), .5, conci=(.3, .2, .012, .55, .16), var=.14))
+    if k == 'zinco': distesa(k, mat('zinco', (134, 164, 190), .45, .2, var=.16, strisce=.2)); [box(x - .02, x + .02, -.1, 4.1, -.05, 0, 'zinco') for x in [i * .5 for i in range(9)]]; [box(-.1, 4.1, z, z + .02, -.02, 0, 'zinco') for z in (1.3, 2.7)]
+    if k == 'coccio': distesa(k, mat('coccio', (192, 92, 46), .8, conci=(.26, .3, .02, .6, .18), var=.2)); [giro([(x, 0, -.1), (x, 0, 3.1)], .07, 'coccio', 8) for x in [.13 + i * .26 for i in range(12)]]
+    if k == 'rame': distesa(k, mat('rame', (72, 168, 142), .6, var=.2, strisce=.22)); [box(x - .02, x + .02, -.1, 3.1, -.06, 0, 'rame') for x in [i * .5 for i in range(7)]]
     if k == 'pietra': distesa(k, ORN)
     if k == 'mattone': distesa(k, MATT)
     if k == 'ferro': distesa(k, FERRO)
     if k == 'oro': distesa(k, ORO)
-    if k == 'camino': distesa(k, mat('camino', (188, 160, 128), conci=(.36, .12, .012, .8, .1), var=.2, strisce=.2)); box(-.1, 1.7, 1.35, 1.7, -.08, 0, ORN)
+    if k == 'camino': distesa(k, mat('camino', (204, 158, 128), conci=(.36, .12, .012, .8, .1), var=.2, strisce=.2)); box(-.1, 1.7, 1.35, 1.7, -.08, 0, ORN)
     if k in ('ab_timpano', 'ab_tondo', 'ab_occhio'): # il davanti di un abbaino
         w, h = MISURE[k]; q = {'ab_timpano': (.8, .3, .85, 1.45, 0), 'ab_tondo': (.8, .3, .85, 1.7, 1), 'ab_occhio': (.8, .45, .95, .95, 1)}[k]; muro(0, w, 0, h, [q], ORN, sp=.2); finestra(*q, y=.12, trav=(.5,) if k != 'ab_occhio' else (), acceso=R.random() < .7, tenda=False); contorno(*q[:4], ORN, q[4], .06, .13, davanzale=False)
         if k == 'ab_timpano': lastra([(-.02, 1.88), (1.62, 1.88), (.8, 2.4)], -.1, .01, ORN); [giro([(.8 + v * .84, -.12, 1.9), (.8, -.12, 2.38)], .05, ORN, 5) for v in (-1, 1)]; box(0, 1.6, 1.8, 1.9, -.14, .01, ORN)
         else: giro([(px, -.1, pz) for px, pz in arco(.8, h - .85, .78)], .06, ORN)
         [box(.8 + v * .68 - .1, .8 + v * .68 + .1, 0, h - .85, -.06, .01, ORN) for v in (-1, 1)]; box(0, 1.6, 0, .14, -.12, .01, ORN)
     if k.startswith('tenda'):
-        a, b = {'tenda_rossa': ((150, 34, 42), (150, 34, 42)), 'tenda_verde': ((40, 92, 70), (236, 226, 204)), 'tenda_blu': ((38, 62, 108), (232, 226, 212))}[k]; distesa(k, mat(k, a, .9, var=.08)); mat(k + 'b', b, .9, var=.06)
+        a, b = {'tenda_rossa': ((178, 22, 32), (246, 236, 216)), 'tenda_verde': ((238, 194, 16), (248, 240, 220)), 'tenda_blu': ((42, 84, 162), (244, 238, 222))}[k]; distesa(k, mat(k, a, .9, var=.08)); mat(k + 'b', b, .9, var=.06)
         if a != b: [box(x, x + .3, -.1, 1.7, -.01, 0, k + 'b') for x in [i * .6 for i in range(5)]]
         box(-.1, 3.1, .33, .37, -.02, 0, FERRO)
     if k == 'pensilina': distesa(k, vernice('rosso', 0)); scritta('GRAN BALLO DELLE CALOPSITE', 3, .5, .42, INSEGNA, 5.2, -.03); [palla(x, -.06, z, .055, LAMPADA, n=8) for x in [.12 + i * .24 for i in range(25)] for z in (.1, .9)]
@@ -313,11 +319,12 @@ else:
 for m, (P, F) in BUF.items(): me = bpy.data.meshes.new(m); me.from_pydata(P, [], F); me.update(); o = bpy.data.objects.new(m, me); me.materials.append(MT[m]); sc.collection.objects.link(o)
 print('RISULTATO triangoli', sum(len(f) - 2 for _, F in BUF.values() for f in F), 'materiali', len(BUF))
 # ---------- la fotografia ----------
-w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; bg = next(n for n in w.node_tree.nodes if n.type == 'BACKGROUND'); bg.inputs[0].default_value = (.86, .92, 1, 1); bg.inputs[1].default_value = 0 if NOTTE else 1.0
-if not NOTTE: s = bpy.data.lights.new('sole', 'SUN'); s.energy = 1.9; s.angle = .5; s.color = (1, .95, .86); so = bpy.data.objects.new('sole', s); so.rotation_euler = V((.55, 1.0, -.95)).to_track_quat('-Z', 'Y').to_euler(); sc.collection.objects.link(so)
+w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; bg = next(n for n in w.node_tree.nodes if n.type == 'BACKGROUND'); bg.inputs[0].default_value = (.86, .92, 1, 1); bg.inputs[1].default_value = 1.0 if COSA in ('giorno', 'ringhiere') else 0
+if COSA in ('giorno', 'ringhiere'): s = bpy.data.lights.new('sole', 'SUN'); s.energy = 1.9; s.angle = .5; s.color = (1, .95, .86); so = bpy.data.objects.new('sole', s); so.rotation_euler = V((.55, 1.0, -.95)).to_track_quat('-Z', 'Y').to_euler(); sc.collection.objects.link(so)
 c = bpy.data.cameras.new('c'); c.type = 'ORTHO'; co = bpy.data.objects.new('c', c); sc.collection.objects.link(co); sc.camera = co; co.rotation_euler = (pi / 2, 0, 0); r = sc.render; r.engine = 'CYCLES'; r.resolution_percentage = 100
 if COSA == 'ringhiere': c.ortho_scale = 4; co.location = (2, -20, 1); r.resolution_x, r.resolution_y = 1024, 512; r.film_transparent = True
 else: c.ortho_scale = LATO; co.location = (LATO / 2, -30, LATO / 2); r.resolution_x = r.resolution_y = PX
-sc.cycles.samples = SPP; sc.cycles.use_adaptive_sampling = True; sc.cycles.adaptive_threshold = .03; sc.cycles.use_denoising = True; sc.cycles.max_bounces = 3; sc.view_settings.view_transform = 'Standard'; sc.view_settings.exposure = -.42 if not NOTTE else 0
-f = r.image_settings; f.file_format = 'WEBP'; f.quality = 87; f.color_mode = 'RGBA' if COSA == 'ringhiere' else 'RGB'; r.filepath = os.path.join(W, COSA + '.webp'); bpy.ops.render.render(write_still=True); print('RISULTATO', COSA, os.path.getsize(r.filepath) // 1024, 'KB')
+sc.cycles.samples = SPP; sc.cycles.use_adaptive_sampling = True; sc.cycles.adaptive_threshold = .03; sc.cycles.use_denoising = True; sc.cycles.max_bounces = 3; sc.view_settings.view_transform = 'Standard'; sc.view_settings.exposure = -.42 if COSA in ('giorno', 'ringhiere') else 0
+if COSA == 'maschera': sc.cycles.use_denoising = False; sc.cycles.max_bounces = 0; sc.cycles.pixel_filter_type = 'BOX'; sc.cycles.filter_width = 1.; sc.view_settings.view_transform = 'Raw'
+f = r.image_settings; f.file_format = 'PNG' if COSA == 'maschera' else 'WEBP'; f.quality = 87; f.color_mode = 'RGBA' if COSA == 'ringhiere' else 'RGB'; r.filepath = os.path.join(W, COSA + ('.png' if COSA == 'maschera' else '.webp')); bpy.ops.render.render(write_still=True); print('RISULTATO', COSA, os.path.getsize(r.filepath) // 1024, 'KB')
 if len(A) > 4: f.file_format = 'JPEG'; f.quality = 90; f.color_mode = 'RGB'; bpy.data.images['Render Result'].save_render(os.path.join(W, COSA + '.jpg'))

@@ -57,7 +57,7 @@ def rendi(nome, spp, thr):
 wo = bpy.data.worlds.new('w'); sc.world = wo; wo.use_nodes = True; bg = wo.node_tree.nodes['Background']
 # otto verticali (2x8) sopra, quattro quadrate (4x4) sotto; il foglio e' 16 x 12
 pann = mat('lamiera', (.05, .045, .06), .45, .3, sporco=.3); bordo = mat('bordo', (.45, .30, .12), .35, .9)
-for i, (t, a, b, c) in enumerate((('JAZZ', 'rosso', 'giallo', (.10, .02, .03)), ('SWING', 'ciano', 'rosa', (.02, .05, .12)), ('BEBOP', 'giallo', 'rosso', (.03, .03, .035)), ('BLUES', 'blu', 'ciano', (.02, .03, .10)), ('CLUB', 'verde', 'rosa', (.02, .06, .05)), ('HOTEL', 'rosa', 'bianco', (.09, .02, .06)), ('MIGLIO', 'giallo', 'verde', (.07, .04, .01)), ('BALLO', 'viola', 'giallo', (.05, .02, .09)))):
+for i, (t, a, b, c) in enumerate((('JAZZ', 'rosso', 'giallo', (.10, .02, .03)), ('SWING', 'blu', 'giallo', (.02, .04, .13)), ('BEBOP', 'giallo', 'rosso', (.03, .03, .035)), ('BLUES', 'blu', 'bianco', (.02, .03, .10)), ('CLUB', 'verde', 'giallo', (.02, .06, .05)), ('HOTEL', 'rosa', 'bianco', (.09, .02, .06)), ('MIGLIO', 'giallo', 'blu', (.02, .04, .13)), ('BALLO', 'rosso', 'bianco', (.10, .02, .03)))):
     OX, OZ = i * 2, 4; box(.12, 1.88, .12, 7.88, 0, .2, bordo, .04); box(.2, 1.8, .2, 7.8, -.03, .1, mat('p%d' % i, c, .4)); n = len(t); h = 7.0 / n
     for j, ch in enumerate(t): scritta(ch, 1, -.10, 7.5 - h * (j + .5) - .0, min(1.75, h * 1.12), NEON[a], neon=.055, font=F['deco'], largo=1.25)
     tubo([(.32, -.08, .32), (1.68, -.08, .32), (1.68, -.08, 7.68), (.32, -.08, 7.68)], .03, NEON[b], True)
@@ -67,7 +67,7 @@ def sax(m, n):
     for k in range(4): disco(1.72 + k * .14, -.1, 2.55 - k * .36, .085, n, .05)
 def calopsita(m, n): tubo(liscia([(2.9, -.12, .6), (2.3, -.12, 1.1), (2.55, -.12, 1.9), (2.4, -.12, 2.5), (1.9, -.12, 2.75), (1.45, -.12, 2.45), (1.2, -.12, 2.15), (1.45, -.12, 2.05), (1.4, -.12, 1.5), (1.65, -.12, 1.0), (2.3, -.12, 1.1)]), .055, m); [tubo([(1.9 + k * .12, -.12, 2.74 - k * .03), (2.15 + k * .25, -.12, 3.35 - k * .16)], .05, n) for k in range(3)]; disco(1.85, -.1, 2.25, .15, NEON['rosso'], .05); disco(1.62, -.1, 2.42, .06, NEON['bianco'], .05); tubo([(2.35, -.12, 1.9), (2.0, -.12, 1.4), (2.3, -.12, 1.15)], .045, n)
 def calice(m, n): tubo([(1.0, -.12, 3.0), (3.0, -.12, 3.0), (2.0, -.12, 1.8)], .055, m, True); tubo([(2.0, -.12, 1.8), (2.0, -.12, .8)], .055, m); tubo([(1.4, -.12, .8), (2.6, -.12, .8)], .055, m); disco(2.1, -.12, 2.55, .15, n, .05); tubo([(1.75, -.12, 2.2), (2.75, -.12, 3.45)], .035, n)
-for i, (f, a, b, c) in enumerate(((lambda m, n: note(m), 'rosa', 'ciano', (.03, .02, .07)), (sax, 'giallo', 'rosso', (.07, .02, .02)), (calopsita, 'giallo', 'bianco', (.02, .05, .09)), (calice, 'ciano', 'verde', (.02, .06, .06)))):
+for i, (f, a, b, c) in enumerate(((lambda m, n: note(m), 'rosa', 'blu', (.02, .03, .10)), (sax, 'giallo', 'rosso', (.07, .02, .02)), (calopsita, 'giallo', 'bianco', (.02, .05, .09)), (calice, 'verde', 'giallo', (.02, .06, .06)))):
     OX, OZ = i * 4, 0; box(.12, 3.88, .12, 3.88, 0, .2, bordo, .05); box(.24, 3.76, .24, 3.76, -.03, .1, mat('q%d' % i, c, .4)); tubo([(2 + 1.68 * math.cos(t), -.08, 2 + 1.68 * math.sin(t)) for t in [k / 48 * math.tau for k in range(48)]], .03, NEON[b], True); f(NEON[a], NEON[b])
 bg.inputs[0].default_value = (.8, .85, 1, 1); bg.inputs[1].default_value = .12; camera(16, 12, 1024, 768); rendi('insegne', int(A[2]) if len(A) > 2 else 110, .03)
 bpy.context.preferences.filepaths.save_version = 0; bpy.ops.wm.save_as_mainfile(filepath=W + '/insegne_jazz.blend', compress=True)

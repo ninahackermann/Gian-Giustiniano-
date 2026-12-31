@@ -11,7 +11,7 @@ import { noteLoad, notePosa, noteVia, noteTick } from './note.js';
 import { chitarraLoad, chitarraPosa, chitarraVia, chitarraTick } from './chitarra.js';
 import { gradino } from './strumenti.js'; import { ritmoLoad, ritmoPosa, ritmoVia, ritmoTick } from './ritmo.js'; import { battuta } from './boulevard.js'; import { incontriLoad, incontriPosa, incontriVia, incontriTick } from './incontri.js';
 
-const VOLO = [84, 4]; // the only sign that flies: from which metre, which face of the sheet
+const VOLO = [84]; // the only sign that flies: from which metre
 const ARRIVA = 0.75, RESTA = 1.25, PARTE = 2.6; // seconds: it swoops in, stays just long enough to be read, and flies far away
 export const TROMBE = [1790, 4066]; const V = THREE.Vector3, morbido = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
 const Eu = new THREE.Euler(0, 0, 0, 'YXZ'), Qa = new THREE.Quaternion(), Ma = new THREE.Matrix4(), va = new V(), vb = new V(), nulla = new THREE.Matrix4().makeScale(0, 0, 0), D = {}; let chiesto = null, pronta = false, G = null, X = null, T = 0, foglio = null;
@@ -84,7 +84,7 @@ function mollaTick(dt, o, st, bots, corre, b, fai) { const S = MOLLA.s, L = o.L;
 
 export function bandaPosa(sc) {
   bandaVia(sc); if (!pronta) return false; G = new THREE.Group(); X = { prima: 0, tasto: -1 }; X.p = pianoforte(); G.add(X.p.g); X.tr = TROMBE.map(trombe); for (const t of X.tr) G.add(t.g, ...(t.m ? [t.m.m] : t.c.m)); orchestraPosa(sc); notePosa(sc); chitarraPosa(sc); ritmoPosa(sc); incontriPosa(sc);
-  { const g = build(D.insegna, { shadow: false }), m = new THREE.MeshBasicMaterial({ map: foglio, toneMapped: false }), q = new THREE.PlaneGeometry(8.42, 2.58), a = q.attributes.uv, k = VOLO[1], c = k % 2, r = 3 - (k >> 1); for (let i = 0; i < 4; i++) a.setXY(i, (c + 0.004 + a.getX(i) * 0.992) / 2, (r + 0.012 + a.getY(i) * 0.976) / 4); const f = new THREE.Mesh(q, m), d = new THREE.Mesh(q, m); f.position.z = 0.375; d.position.z = -0.375; d.rotation.y = Math.PI; g.add(f, d); g.scale.setScalar(1.12); g.rotation.order = 'YXZ'; g.visible = false; G.add(g); X.ins = { g, t: 99 }; }
+  { const g = build(D.insegna, { shadow: false }), m = new THREE.MeshBasicMaterial({ map: foglio, toneMapped: false }), q = new THREE.PlaneGeometry(8.42, 2.58), a = q.attributes.uv; for (let i = 0; i < 4; i++) a.setXY(i, 0.004 + a.getX(i) * 0.992, 0.012 + a.getY(i) * 0.976); const f = new THREE.Mesh(q, m), d = new THREE.Mesh(q, m); f.position.z = 0.375; d.position.z = -0.375; d.rotation.y = Math.PI; g.add(f, d); g.scale.setScalar(1.12); g.rotation.order = 'YXZ'; g.visible = false; G.add(g); X.ins = { g, t: 99 }; }
   sc.add(G); return true; }
 
 // fai: { battito, accordo(), piano, chitarra, basso (note, how loud, in how long, for how long), abbassa(how loud the band is), squillo(k), cerchio(where, how many so far, all of them?), insegna(), tic, piatti, dum } sounds, pushes and prizes

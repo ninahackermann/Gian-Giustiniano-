@@ -8,8 +8,8 @@ import { loadModel, materialOf, cartoon } from './modelli.js';
 import { semplifica } from './leggero.js';
 import { schiera, danzatori, battitoU } from './attori.js';
 
-const AUTO = ['berlina', 'gelati'], GENTE = ['tap_lei', 'tap_lui'], TINTE = [0xc8372d, 0x1f7f86, 0xe8a628, 0x2f5fa8, 0x4f9a5a, 0xe9dcc0, 0xd9668a, 0x6a4c9c].map(h => new THREE.Color(h));
-const VESTI = [0xffc21a, 0x1f6fe0, 0xe02a2a, 0x17a35a, 0xff7ab0, 0x7a3fd0].map(h => new THREE.Color(h)); // plain bright colours, one for each car: that is what is seen from far away
+const AUTO = ['berlina', 'gelati'], GENTE = ['tap_lei', 'tap_lui'], TINTE = [0xb01620, 0x2f59a3, 0xefc012, 0x30a183, 0xf0e4ca, 0x86b6d8, 0xec8090, 0xcc7028].map(h => new THREE.Color(h));
+const VESTI = [0xffcc10, 0x2458c4, 0xd01c28, 0x20a482, 0xf47e90, 0x78b4e6].map(h => new THREE.Color(h)); // plain bright colours, one for each car: that is what is seen from far away
 const KA = 1.55, KB = 1.72, FILA = 10.35, PASSO = 10.6, MEZZO = 3.5, OGNI = 44, BPS = 152 / 60;
 // where they stand on a car: metres along it, height, how far they can fall (they lean on the next one)
 const POSTI = { berlina: [[-1.78, 1.03, 1.02], [-0.15, 1.62, 1.42], [1.42, 1.06, 1.30]], gelati: [[-1.95, 2.34, 1.30], [-0.45, 2.34, 1.42], [1.55, 1.17, 1.28]] };

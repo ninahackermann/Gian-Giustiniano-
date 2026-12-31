@@ -326,7 +326,7 @@ const driftLevel = c => c > DRIFT_T[2] ? 3 : c > DRIFT_T[1] ? 2 : c > DRIFT_T[0]
 const peso = (p, c = 0) => p > 0 ? 2.6 * sstep(0.03, 0.20, p) * (1 + 0.5 * sstep(0.004, 0.013, Math.abs(c))) : 7 * sstep(0.015, 0.17, -p) * -1; /* uphill it is only felt, a little more in a bend, and it never becomes slow; downhill it runs */
 const svolta = (a, b) => { pathAt(st.s + b, tmpA); pathAt(st.s + a, tmpB); return tmpA.h - tmpB.h; }; /* how much the road turns between a and b metres ahead, rad (+ = left) */
 const pendenza = s => (roadY(s + 7) - roadY(s - 5)) / 12;
-let alzaVista = 0, prevS = 0, sparkBurst = 0, boostKick = 0, speedO = '', glideCam = 0, sale = 0, salita = 0; // salita: slope of the road under the kart, smoothed
+const alzaM = { x: 0, v: 0 }; let alzaVista = 0, prevS = 0, sparkBurst = 0, boostKick = 0, speedO = '', glideCam = 0, sale = 0, salita = 0; // salita: slope of the road under the kart, smoothed
 const glider = makeGlider(); car.add(glider); meta.applyGlider(); meta.applyBuddy();
 const gliderShow = () => phase === 'menu' && $('start').dataset.screen === 'garage' && meta.garageTab() === 'glider'; // tried on in the garage
 const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
@@ -1368,7 +1368,7 @@ function updateBot(b, dt) {
   if (dolciOn) { const v = dolciVarco(b.s, tu, b.k); if (v != null) { tu = v; via = 3.6; } }
   if (pastaOn) { const v = pastaVarco(b.s, tu, b.k); if (v != null) { tu = v; via = 2.8; } } // round the fusilli and the rolling pins
   { const L = R ? R.largo(b.s + 10) - 1 : concaK(b.s) > 0 ? concaLargo(b.s) - 1 : THEME === 'arena' ? 10.6 : Math.min(ROAD_HW - 1.6, bordo(b.s + 12)); tu = clamp(tu, -L, L); if (R && racing && gap < 1 && gap > -18 && Math.abs(b.u - st.u) < 7.5 && b.s > R.pedana + 30 && b.s < R.nido - 150) { const l = st.u > L - 6 ? -1 : st.u < 6 - L ? 1 : Math.sign(b.u - st.u) || 1; tu = st.u + l * 9; via = 2.6; } // never with its wings between you and your own view
-    if (R && R.aereo && b.s > R.pedana && b.s < R.nido - 180) { const v = corsia(b.s, clamp(tu, -13, 13), R.q(b.s) + (b.dy || 0)); if (v !== tu) { tu = v; via = 3; } } if (R && b.s > R.nido - 150) tu = [-17, 18, -21, 22][b.k % 4]; if (cuoreQui() && b.s > sGoal) tu = [-10, -16, -8, -14, -4][b.k % 5]; if (sulPonte(b.s)) b.u = clamp(b.u, -8.2, 8.2); }
+    if (R && R.aereo && b.s > R.pedana && b.s < R.nido - 180) { const v = corsia(b.s, clamp(tu, -13, 13), R.q(b.s) + (b.dy || 0)); if (v !== tu) { tu = v; via = 3; } } if (R && b.s > R.nido - 150) tu = [-17, 18, -21, 22][b.k % 4]; if (!R && sGoal && b.s > sGoal - 50 && b.s < sGoal + 140 && THEME !== 'arena') { tu = cuoreQui() ? [-10.8, -16, -12, -14, -10.8][b.k % 5] : [-10.6, -11.4][b.k % 2]; via = 3.4; } /* past the line they keep to the right: there the eye looks the other way, and nobody drives through it */ if (sulPonte(b.s)) b.u = clamp(b.u, -8.2, 8.2); }
   { const v = balzoVerso(b.s, tu); if (v !== null) { tu = v; via = 3.4; } b.v = balzoPasso(b.s, b.v); }
   if (ossaOn && racing) { const v = ossaRivale(b, gap); if (v != null) { tu = v; via = 9; } } // one of them takes the short cut through the whale
   const u0 = b.u, lat = b.lat ||= { x: 0, v: 0 }; lat.x = b.u; if (dt > 0) b.u = passetto(lat, tu, via * 1.7, 5 + via * 2.4, 14 + via * 13, dt); // they move across the road as somebody who drives: no darting off sideways
@@ -2062,6 +2062,14 @@ meta.renderProfile();
 let greet = null; let chat = null, chatT = 6, last = performance.now(), T = 0, turnTimer = 6, turnState = null, pTurnTimer = 11, pTurn = null, chirpT = 2, cheerT = 0;
 const GR = {}, fovM = { x: 60, v: 0 }, camV = new THREE.Vector3(), lookV = new THREE.Vector3(), camDa = new THREE.Vector3(), lookDa = new THREE.Vector3(), lookB = new THREE.Vector3(), molleV = k => 120 * (Math.exp(k / 60) - 1); let yawDa = 0; // (molleV: the spring that stays as far behind the kart as the old follower did)
 const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), camTarget = new THREE.Vector3(), lookTarget = new THREE.Vector3();
+// it brakes so as to stop right there: with one even pull of the brakes, the stronger the faster it arrives (a: what it brakes when there is room to spare)
+const frena = (v, m, a, dt) => { m = Math.max(0, m); const g = Math.sqrt(2 * a * m); return v <= g ? v : m > 0.2 ? Math.max(g, v - v * v / (2 * m) * dt) : Math.min(v, g); };
+// The finish. The eye does not stay behind: while the kart slows down it goes round it, always at the same calm pace, and stops with it where the kart stands right in front of its nest, one above the other as an upright phone likes.
+// ARR.o, ARR.l: where the eye was and where it looked in the race, seen from the kart; from there everything starts, so nothing jumps
+const ARR = { su: false, o: new THREE.Vector3(), l: new THREE.Vector3(), r0: 8, r1: 16, f0: 0, f1: 0, y: 4 }, dolce5 = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * t * (t * (6 * t - 15) + 10); };
+function arrivoDa(dt) { if (ARR.su) return; ARR.su = true; const v = st.v * dt; /* (they are one picture old) */ ARR.o.copy(camDa).sub(carW); ARR.l.copy(lookDa).sub(carW); for (const q of [ARR.o, ARR.l]) { q.x += Math.sin(st.h) * v; q.z += Math.cos(st.h) * v; } const a = worldAt(sGoal + 55, -8.6), b = worldAt(sGoal + 58, 8); ARR.r0 = Math.hypot(ARR.o.x, ARR.o.z); ARR.r1 = Math.hypot(a.x - b.x, a.z - b.z); ARR.f0 = Math.atan2(ARR.o.x, ARR.o.z); const d = Math.atan2(a.x - b.x, a.z - b.z) - ARR.f0; ARR.f1 = ARR.f0 + Math.atan2(Math.sin(d), Math.cos(d)); ARR.y = roadY(sGoal + 55) - roadY(sGoal + 58) + 4.6; }
+function arrivoVista(t, dt) { arrivoDa(dt); const k = dolce5(0.1, 4.8, t), f = lerp(ARR.f0, ARR.f1, k), r = lerp(ARR.r0, ARR.r1, k); camTarget.set(carW.x + Math.sin(f) * r, carW.y + lerp(ARR.o.y, ARR.y, k), carW.z + Math.cos(f) * r);
+  lookTarget.set(carW.x + ARR.l.x * (1 - k), carW.y + lerp(ARR.l.y, 1.5, k), carW.z + ARR.l.z * (1 - k)); if (nest) { const nb = nest.userData.base; lookTarget.lerp(tv.set(nb.x, nb.y + 7, nb.z), 0.5 * dolce5(0.8, 4.9, t)); } }
 let camYaw = st.h, camPiega = 0, camAlta = 0, camLato = 0, firstCam = true, tourI = 0, tag = null;
 applyTimeK(0); dayKShown = 0;
 { const t = trackOf(goalSec); if (t !== 'coast') { setTheme(t); applyTheme(THEME); lavaR.value.set(...(GIRO ? [2200, 2500] : [800, 1250])); applyTimeK(0); } }
@@ -2075,7 +2083,7 @@ function frame(now) {
   if (scaldando) { last = now; return; }
   if (!window.__ts && !battuta(now, phase === 'race' && !paused, st.s, phase === 'menu')) return; // the steady step of the pictures (fluido.js)
   lavoriTick(phase === 'race' ? 3 : 8);
-  ritmo = phase === 'race' ? CLASSI[classe] * piroLento() : 1; const dt = paused ? 0 : clamp(regolare(now - last, battito()) / 1000, 0, 0.05) * (window.__ts || 1) * ritmo; last = now; T += dt;
+  ritmo = phase === 'race' ? CLASSI[classe] * piroLento() : phase === 'finish' ? lerp(CLASSI[classe], 1, sstep(0.1, 2.2, finishT)) /* past the line time does not change its pace in one picture */ : 1; const dt = paused ? 0 : clamp(regolare(now - last, battito()) / 1000, 0, 0.05) * (window.__ts || 1) * ritmo; last = now; T += dt;
   if (bangOra) { // the Big Bang has the screen all for itself
     if (bangOn ||= bangParte(BANG)) { if (!bangTick(dt)) { bangDisegna(renderer); return; } bangOn = false; bangFine(); dopoBang = true; introT = 0; firstCam = true; bagliore('#fff3dc', 1.1); vulcaniScoppio(st, VITA); }
     bangOra = false; if (music) music.play('intro'); }
@@ -2133,7 +2141,7 @@ function frame(now) {
   boostKick = Math.max(0, boostKick - dt * 1.5);
   if (st.v > maxV) st.v = lerp(st.v, maxV, dt * (offroad || st.giu > 0.06 || st.molle ? 2.6 : 1.5));
   if (st.stalled) st.v = Math.max(0, st.v - 25 * dt);
-  if (phase === 'finish') st.v = VOLO() ? (volRes && volRes.inNest && st.s < rotta().nido ? Math.min(st.v, Math.sqrt(2 * 14 * Math.max(0, rotta().nido - st.s))) : Math.max(0, st.v - 30 * dt)) : Math.min(st.v, Math.sqrt(2 * 11 * Math.max(0, sGoal + 58 - st.s)));
+  if (phase === 'finish') st.v = VOLO() ? (volRes && volRes.inNest && st.s < rotta().nido ? frena(st.v, rotta().nido - st.s, 14, dt) : Math.max(0, st.v - 30 * dt)) : frena(st.v, sGoal + 58 - st.s, 11, dt);
   if (phase === 'gioco' && THEME === 'arena') st.v = vuoto(st.s) ? Math.max(st.v, 32) : Math.max(0, st.v - 15 * dt); // time is up
   st.v = clamp(st.v, 0, 60);
   if (THEME === 'vita' && !GIRO && racing) st.v = rallenta(st.s, st.v, dt); // in the laboratory of Origini time almost stops
@@ -2162,7 +2170,7 @@ function frame(now) {
   if (sabbiaOn && racing && !st.air) uVel += raffica();
   if (geloN > 0.02 && racing && !st.drift) { slipTo += geloN * (st.steer * 0.24 + clamp(st.uv, -9, 9) * 0.014); if (st.bz && st.bz.posa && st.bz.su) uVel -= (st.bz.su.tilt || 0) * 62; } // the nose turns, the kart follows when it can; a slab that leans pulls it down its slope
   if (st.lancioU && !st.air) st.lancioU = 0; if (racing && !st.drift && !st.fly && !st.glide && concaK(st.s) > 0) uVel += st.air ? st.lancioU || 0 : concaTira(st.s, st.u); // on the curved glass the weight brings the kart back down; off the wall it flies towards the other one
-  if (phase === 'finish') uVel = VOLO() ? (volRes && volRes.inNest ? -st.u * 1.5 : 0) : (8 - st.u) * 1.2;
+  if (phase === 'finish') { const F = st.fly ? 1.45 : 1; if (VOLO() && !(volRes && volRes.inNest)) uVel = st.uv *= Math.exp(-dt * 4); else { const o = { x: st.u, v: st.uv * F }; passetto(o, VOLO() ? 0 : 8, 2.4, 11, 15, dt); uVel = st.uv = o.v / F; } } // over to the side of the nest, gently
   const arco = phase === 'race' && !st.fly && (st.drift || st.freddo < 0.6);
   if (tp.linea) { // over to the line the finger asks for, and there it stays; on the ice the tyres hold much less
     deriva(dt, st, { dito: held, W: innerWidth, R: tpRange(), tasto: held || !st.drift ? 0 : tasti, HW, curva: uVel, manual, presa: st.drift ? 1 : 1 - 0.85 * geloN, passo: mano.passo });
@@ -2400,14 +2408,15 @@ function frame(now) {
   updateChunks(false); tourTick();
   // ---- camera ----
   const loc = (x, y, z, out) => out.copy(carW).addScaledVector(left, x).addScaledVector(fwd, z).add(tv.set(0, y, 0));
-  let stiff = 6;
+  let stiff = 6; if (phase !== 'finish') ARR.su = false;
   // the view turns with the kart, calmly, and looks into the bend before the kart gets there: what comes next is always on the screen
   { let piega = 0; if (phase === 'race' && !rotta() && !st.fly) { pathAt(st.s + 8 + st.v * 0.5, tmpA); pathAt(st.s, tmpB); piega = clamp(tmpA.h - tmpB.h + (ossaOn && st.tg ? ossaA(st.s + 8 + st.v * 0.5) - ossaA(st.s) : 0), -0.5, 0.5); } camPiega = lerp(camPiega, piega, 1 - Math.exp(-dt * 5)); }
   { const y = st.h - (rotta() || st.fly ? 0 : 0.45 * (st.yawOff || 0)) + st.slip * 0.24 + camPiega * 0.8; if (firstCam || Math.abs(y - yawDa) > 0.5) yawDa = y; camYaw = indietro(camYaw, yawDa, y, 3.2, dt); yawDa = y; }
-  if (phase === 'finish' && VOLO() && volNest) { const c = volNest.position; let fx = c.x, fz = c.z, R0 = 19; if (vf) { const m = vf.people[0].p.P.position; const dd = Math.hypot(m.x - c.x, m.z - c.z); fx = lerp(c.x, m.x, 0.3); fz = lerp(c.z, m.z, 0.3); R0 = Math.max(19, dd * 0.9 + 10); if (vf.hatch0 !== undefined) R0 = lerp(R0, 16, sstep(vf.hatch0, vf.hatch0 + 2, finishT)); } const a = (Math.hypot(carW.x - c.x, carW.z - c.z) > 3 ? Math.atan2(carW.x - c.x, carW.z - c.z) : st.h + Math.PI) + 0.55 + 0.35 * Math.sin(finishT * 0.3); camTarget.set(fx + Math.sin(a) * R0, c.y + 7 + R0 * 0.2, fz + Math.cos(a) * R0); lookTarget.set(fx, c.y + 2.8, fz); stiff = 1.6; }
-  else if (phase === 'finish') { const c = worldAt(sGoal + 40, -13); camTarget.set(c.x, roadY(sGoal + 40) + 6.5, c.z); if (finishT < 2.5) { loc(-5, 3.5, -8, camTarget); } const andata = fin && fin.stars === 1 && fin.verdict && nest?.userData.fam && finishT - fin.vT > nest.userData.fam.parte + 3; if (andata) { const c2 = worldAt(st.s + 5, st.u - 4); camTarget.set(c2.x, st.y + 2.6, c2.z); } lookTarget.copy(carW).add(tv.set(0, 1.5, 0)); if (nestW) { const nb = nest.userData.base.clone().add(tv.set(0, 7, 0)); lookTarget.lerp(nb, sstep(0.5, 3, finishT) * 0.7 * (andata ? 0 : 1)); }
-    if (fin && fin.verdict && nest.userData.fam && !(finishT - fin.vT > nest.userData.fam.parte + 3)) { const cw = new THREE.Vector3(), lk = new THREE.Vector3(), kk = nest.userData.fam.cam(cw, lk); nest.localToWorld(cw); nest.localToWorld(lk); const cp2 = project(cw.x, cw.z, sGoal); cw.y = Math.max(cw.y, heightAt(cp2.s, cp2.u) + 2, roadY(cp2.s) + 2.5); camTarget.lerp(cw, kk); lookTarget.lerp(lk, kk); } // diagonally from the road side: the eggs face this way
-    stiff = 1.8; }
+  if (phase === 'finish' && VOLO() && volNest) { const c = volNest.position; let fx = c.x, fz = c.z, R0 = 19; if (vf) { const m = vf.people[0].p.P.position; const dd = Math.hypot(m.x - c.x, m.z - c.z); fx = lerp(c.x, m.x, 0.3); fz = lerp(c.z, m.z, 0.3); R0 = Math.max(19, dd * 0.9 + 10); if (vf.hatch0 !== undefined) R0 = lerp(R0, 16, sstep(vf.hatch0, vf.hatch0 + 2, finishT)); } const a = (Math.hypot(carW.x - c.x, carW.z - c.z) > 3 ? Math.atan2(carW.x - c.x, carW.z - c.z) : st.h + Math.PI) + 0.55 + 0.35 * Math.sin(finishT * 0.3); camTarget.set(fx + Math.sin(a) * R0, c.y + 7 + R0 * 0.2, fz + Math.cos(a) * R0); lookTarget.set(fx, c.y + 2.8, fz); arrivoDa(dt); const q = 1 - dolce5(0, 2.4, finishT); if (q > 0) { camTarget.lerp(tv.copy(carW).add(ARR.o), q); lookTarget.lerp(tv.copy(carW).add(ARR.l), q); } stiff = lerp(9, 1.6, sstep(0.4, 3, finishT)); }
+  else if (phase === 'finish') { arrivoVista(finishT, dt); const andata = fin && fin.stars === 1 && fin.verdict && nest?.userData.fam ? finishT - fin.vT - nest.userData.fam.parte - 3 : -1; /* one star: the mother has flown away, back to the two of them */
+    if (fin && fin.verdict && nest.userData.fam && andata < 3) { const cw = new THREE.Vector3(), lk = new THREE.Vector3(), kk = nest.userData.fam.cam(cw, lk); nest.localToWorld(cw); nest.localToWorld(lk); const cp2 = project(cw.x, cw.z, sGoal); cw.y = Math.max(cw.y, heightAt(cp2.s, cp2.u) + 2, roadY(cp2.s) + 2.5); camTarget.lerp(cw, kk); lookTarget.lerp(lk, kk); } // diagonally from the road side: the eggs face this way
+    if (andata > 0) { const c2 = worldAt(st.s + 5, st.u - 4); camTarget.lerp(tv.set(c2.x, st.y + 2.6, c2.z), dolce5(0.3, 3, andata)); lookTarget.lerp(tv.set(carW.x, carW.y + 1.5, carW.z), dolce5(0, 1.5, andata)); }
+    stiff = lerp(9, 1.8, sstep(2.5, 5.5, finishT)); }
   else if (THEME === 'arena' && phase === 'intro') stiff = arena.cam(introT - 3.4, carW, fwd, left, camTarget, lookTarget);
   else if (THEME === 'arena' && phase === 'gioco') stiff = arena.camFine(carW, st.h, camTarget, lookTarget);
   else if (phase === 'intro') {
@@ -2449,7 +2458,7 @@ function frame(now) {
   if (vitaOn) { const k = sottoScena(cp.s); if (k > 0) camPos.y = Math.min(camPos.y, roadY(cp.s) + lerp(7, 3.3, k)); }
   camera.position.copy(camPos); if (st.shake > 0) st.shake -= dt; { const b = sobbalzo(inStairs(st.s, 14) ? 0 : Math.max(0, st.shake || 0), dt); /* on the Roman stairs the view stays still */ camera.position.y += b; camera.lookAt(lookB.copy(camLook).setY(camLook.y + b)); } // a blow: the eye dips once and comes back, it never trembles
   concaCam = lerp(concaCam, phase === 'race' && !st.fly && camMode === 0 ? concaPiega(st.s, st.u) * (st.air ? 0.5 : 1) : 0, 1 - Math.exp(-dt * 4)); if (Math.abs(concaCam) > 0.002) camera.rotateZ(-0.36 * concaCam); // on the curved walls the view leans with the kart
-  { const m = phase !== 'menu' && phase !== 'finish' && innerWidth < innerHeight * 0.8 ? st.glide || st.fly || rotta() ? 0.03 : 0.10 + (vitaOn ? 0.09 * campoTempo(st.s) : 0) : 0; alzaVista = lerp(alzaVista, m, 1 - Math.exp(-dt * 2.5)); if (alzaVista > 0.001) camera.rotateX(alzaVista); } // on an upright phone the kart sits lower: less asphalt under it, more of the world above
+  { const m = phase !== 'menu' && phase !== 'finish' && innerWidth < innerHeight * 0.8 ? st.glide || st.fly || rotta() ? 0.03 : 0.10 + (vitaOn ? 0.09 * campoTempo(st.s) : 0) : 0; alzaVista = molla(alzaM, m, phase === 'finish' ? 2.2 : 4, dt); if (alzaVista > 0.001) camera.rotateX(alzaVista); } // on an upright phone the kart sits lower: less asphalt under it, more of the world above
   if (phase !== 'menu') { if (Math.abs(camera.fov - fovM.x) > 0.01) { fovM.x = camera.fov; fovM.v = 0; } camera.fov = molla(fovM, 60 + Math.abs(st.v) * 0.2 + (st.boost > 0 ? 8 + 6 * boostKick : speedT > 0 ? 7 + 5 * boostKick : 0) + 4 * geloN, 6, dt); } incornicia(dt); camera.updateProjectionMatrix();
   posaVista(camera, carW, st.h, (x, z) => { const q = project(x, z, st.s); return Math.max(groundAt(q.s, q.u), roadY(q.s) - 60); }); // the photographer walks round the kart
   { const o = (st.boost > 0 && phase === 'race' ? Math.min(1, st.boost * 1.5) * 0.75 : 0).toFixed(2); if (o !== speedO) { speedO = o; $('speedFx').style.opacity = o; } }

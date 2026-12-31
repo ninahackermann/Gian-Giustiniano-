@@ -1160,12 +1160,12 @@ const SABBIA = {
 // what the sand gives back (deserto_due.js): the flying rugs, the giant jar, the vases, the scarab with its ball
 let dueOn = false, strisciaT = 0; const DUE = {
   get sole() { return sunDir; }, polvere,
-  tappeto: () => { suona('vela', 0.5, 0.85) || soffio(0.22, 0.9, 500, 2600); [392, 466, 494, 587].forEach((f, i) => setTimeout(() => beep(f, f * 1.01, 0.22, 0.035, 'triangle'), 80 + i * 90)); },
-  vaso: (x, y, z, oro) => { suona('vetro', oro ? 0.5 : 0.34, 0.60 + 0.14 * Math.random()); suona('pietra', 0.5, 1.4 + 0.4 * Math.random()) || beep(420, 160, 0.09, 0.08, 'triangle'); buzz(oro ? 40 : 14); meta.ev('vaso'); polvere(x, y, z, 3, 3, 3);
+  tappeto: () => { suona('tappeto', 0.6) || suona('vela', 0.5, 0.85) || soffio(0.22, 0.9, 500, 2600); [392, 466, 494, 587].forEach((f, i) => setTimeout(() => beep(f, f * 1.01, 0.22, 0.035, 'triangle'), 80 + i * 90)); },
+  vaso: (x, y, z, oro, r = 0.8) => { suona('coccio' + (r > 0.95 ? 1 : r > 0.7 ? 2 : 3), 0.62, 0.92 + 0.16 * Math.random()) || suona('pietra', 0.5, 1.4 + 0.4 * Math.random()) || beep(420, 160, 0.09, 0.08, 'triangle'); if (oro) suona('vetro', 0.4, 1.3); buzz(oro ? 40 : 14); meta.ev('vaso'); polvere(x, y, z, 3, 3, 3);
     if (oro) { segna('vasoro', 300); spighe(5); st.boost = Math.max(st.boost, 1.1); boostKick = 0.8; cheerT = 2; [784, 988, 1175, 1568].forEach((f, i) => setTimeout(() => beep(f, f * 1.01, 0.2, 0.05, 'triangle'), i * 70)); for (let i = 0; i < 12; i++) emit(new THREE.Vector3(x, y, z), new THREE.Vector3((Math.random() - .5) * 7, 4 + Math.random() * 5, (Math.random() - .5) * 7).addScaledVector(fwd, st.v * 0.75), 0xffd24a, 0.6, 1.1, true, 9, true); return; }
     segna('vaso', 60); const q = Math.random(); if (q < 0.42) { spighe(q < 0.10 ? 3 : 1); suona('stellina', 0.35, 1.1); for (let i = 0; i < (q < 0.10 ? 5 : 2); i++) emit(new THREE.Vector3(x, y, z), new THREE.Vector3((Math.random() - .5) * 4, 4 + Math.random() * 3, (Math.random() - .5) * 4).addScaledVector(fwd, st.v * 0.8), 0xffe27a, 0.6, 0.8, true, 9, true); } else if (q < 0.52) { st.boost = Math.max(st.boost, 0.6); boostKick = 0.5; } },
   luccica: (x, y, z) => emit(new THREE.Vector3(x, y, z), new THREE.Vector3(0, 0.5, 0), 0xffdf7a, 0.62, 0.45, true, 0, true),
-  lontano: (k, x, y, z) => { suona('vetro', 0.13 * k, 0.75); polvere(x, y, z, 2, 3, 3); },
+  lontano: (k, x, y, z) => { suona('coccio2', 0.22 * k, 0.9 + 0.2 * Math.random()); polvere(x, y, z, 2, 3, 3); },
   entra: () => { segna('giara', 120); chirp(); setTimeout(() => suona('cip2', 0.16, 0.96), 190); setTimeout(() => suona('cip2', 0.07, 0.94), 380); soffio(0.16, 1.1, 240, 520); cheerT = Math.max(cheerT, 1.2); },
   striscia: () => { if (T < strisciaT) return; strisciaT = T + 0.28; suona('pietra', 0.22, 0.75 + 0.1 * Math.random()) || beep(180, 120, 0.08, 0.06, 'triangle'); buzz(8); polvere(carW.x, carW.y + 0.4, carW.z, 2, 2, 2); },
   parte: () => { suona('sbuffo', 0.35, 1.2); beep(150, 260, 0.18, 0.07, 'square'); setTimeout(() => beep(190, 330, 0.16, 0.06, 'square'), 170); const n = +localStorage.getItem('pulli_scia') || 0; if (n < 4) { localStorage.setItem('pulli_scia', n + 1); flash('Stai in scia allo scarabeo!', '#ffe0a8', 1700); } },
@@ -1178,7 +1178,7 @@ let ossaOn = false; const OSSE = {
   apre: (x, y, z) => { suona('legno', 0.42, 0.42) || beep(90, 60, 0.4, 0.08, 'triangle'); suona('pietra', 0.30, 0.45); soffio(0.16, 1.1, 260, 90); polvere(x, y + 6, z, 5, 3, -1, 1.4); },
   chiude: (x, y, z, d) => { const k = clamp(1.25 - d / 60, 0.3, 1); suona('tonfo', 0.6 * k, 0.6) || beep(70, 36, 0.4, 0.14, 'sine'); suona('legno', 0.5 * k, 0.5); if (d < 40) st.shake = Math.max(st.shake || 0, 0.18); },
   entra: () => { segna('fossile', 150); meta.ev('balena'); soffio(0.14, 1.3, 200, 420); chirp(); cheerT = Math.max(cheerT, 1.4); buzz(16); },
-  nota: (f, k) => { if (suona('ossa', 0.5 * k, f / 523)) return; beep(f, f * 0.998, 0.26, 0.085 * k, 'sine'); beep(f * 3.93, f * 3.9, 0.06, 0.030 * k, 'sine'); if (k === 1) buzz(5); },
+  nota: (f, k) => { if (suona('ossa', 0.55 * k, f / 392)) { if (k === 1) buzz(5); return; } beep(f, f * 0.998, 0.26, 0.085 * k, 'sine'); beep(f * 3.93, f * 3.9, 0.06, 0.030 * k, 'sine'); if (k === 1) buzz(5); },
 };
 // the living Snow course (ghiaccio.js)
 let neveOn = false, geloN = 0, geloT = 0; const FIOC = [0xffffff, 0xe4f1ff, 0xc8e2ff];
@@ -1273,6 +1273,7 @@ function sabbiaCura(dt) {
   if (st.sabbia) { sabbiaT -= dt; if (sabbiaT <= 0) { sabbiaT = 0.36; beep(74 + Math.random() * 20, 52, 0.30, 0.055, 'sawtooth'); soffio(0.07, 0.34, 900, 300); } for (const e of [-1, 1]) if (Math.random() < dt * 24) emit(carW.clone().addScaledVector(left, e * 0.95).addScaledVector(fwd, -1.3).add(tv.set(0, 0.45, 0)), new THREE.Vector3(0, 2.6 + Math.random() * 2.6, 0).addScaledVector(fwd, -3 - Math.random() * 4 + st.v * 0.5).addScaledVector(left, e * (0.6 + Math.random() * 1.6)), SAB[Math.random() * 3 | 0], 1.15, 0.7, false, 11); }
   if (dueOn) dueTick(dt, st, bots, corre, car, glider, DUE);
   if (ossaOn) ossaTick(dt, st, bots, corre, OSSE);
+  if (dueOn && corre) { const d = Math.abs(st.s - DUNE.giara[0]); if (d < 40 && Math.abs(st.u - DUNE.giara[1]) < 7) anello('giara', 0.42 * sstep(40, 16, d)); } // the jar hums around whoever is in it
   sabbiaTick(dt, st, bots, corre, car, SABBIA); const k = tempestaK(); if (Math.abs(k - bufV) > 0.015 || k === 0 && bufV) { bufV = k; setBufera(k); applyTimeK(dayK); dayKShown = dayK; } if (corre && k > 0.3 && Math.random() < dt * 1.3) soffio(0.10 * k, 1.5, 700, 1900); }
 function mongoCura(dt) { if (THEME !== 'deserto' || GIRO) { if (mongoOn) { mongoVia(scene); mongoOn = false; } return; } if (!mongoOn && mongoPronta()) mongoOn = mongoPosa(scene); if (mongoOn) mongoTick(dt, st, phase === 'race', MONGO); }
 // the end of the volcano course is inside the mountain (cuore.js): the light follows, first the glow of the last climb, then the cavern

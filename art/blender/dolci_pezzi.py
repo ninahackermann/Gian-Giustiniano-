@@ -100,7 +100,7 @@ def savoiardo(): # a lady finger standing in a fence, with sugar on it
 @pezzo
 def marsh(): return dote(tornio([(.01, 0), (.80, 0), (.96, .10), (1.0, .32), (1.0, .95), (.96, 1.18), (.80, 1.28), (.01, 1.30)], 20, 'panna', BIANCO, 180), .45, 0, 1)
 @pezzo
-def briciola(): return dote(tonda(.36, 8, 5, 'biscotto', (1.05, 1, .95), .42, 2.6, 5, .72).t(T(0, .22, 0)))
+def briciola(): return dote(tonda(.44, 9, 6, 'panna', (1.0, .90, .72), .34, 2.4, 5, .80).t(T(0, .30, 0)), .5, .34) + dote(tonda(.475, 9, 3, 'biscotto', (1.5, 1.25, .95), .34, 2.4, 5, .80, .55).t(T(0, .30, 0) @ RZ(.7) @ RX(.35)), .2, .22) # a piece of white bread, with a bit of crust
 @pezzo
 def tavoletta(): # a bar of chocolate stuck in the ground, one corner bitten
     o = cubo(6.2, 9.0, .75, 'cioccolato', (.62, .56, .52), 'XxYyZz', .16)

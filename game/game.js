@@ -1523,7 +1523,7 @@ function placeGoal0() {
   goal = makeGoal(THEME === 'vita' ? striscione() : null); if (VOLO()) goal.visible = false; const p = worldAt(sGoal, 0); pathAt(sGoal, tmp);
   fondi(goal); goal.position.set(p.x, roadY(sGoal), p.z); goal.rotation.y = tmp.h; scene.add(goal); goal.userData.si = goal.visible;
   const sN = sGoal + 62, uN = 26, pn = worldAt(sN, uN), pq = worldAt(sN - 6, 19); isolaGoal(pq.x, pq.z, 25); pathAt(sN, tmp);
-  nest = makeNest(); nest.position.set(pn.x, Math.max(0.2, heightAt(sN, uN)) - 0.5, pn.z); nest.rotation.y = tmp.h; { const co = !GIRO && THEME === 'vulcano' && (forma().porta ? cuoreSfondo() : forma().cono); if (co) nest.rotation.y = Math.atan2(co[0] - pn.x, co[1] - pn.z) + Math.PI + 0.04 - Math.atan2(-8, 6.5); } /* the last picture looks at the nest with the volcano right behind it */ nest.scale.setScalar(2); scene.add(nest);
+  nest = makeNest(); nest.position.set(pn.x, Math.max(0.2, heightAt(sN, uN)) - 0.5, pn.z); nest.rotation.y = tmp.h; { const co = !GIRO && THEME === 'vulcano' && (forma().porta ? cuoreSfondo() : forma().cono); if (co) nest.rotation.y = Math.atan2(co[0] - pn.x, co[1] - pn.z) + Math.PI + 0.04 - Math.atan2(-8, 6.5); } /* the last picture looks at the nest with the volcano right behind it */ if (THEME === 'villa' && !GIRO) nest.position.y = roadY(sN) + 4.35; /* on the velvet cushion of the ballroom (s_ballo.py) */ nest.scale.setScalar(2); scene.add(nest);
   nest.userData.base = nest.position.clone(); if (VOLO()) nest.visible = false; else chiamaFamiglia(); nest.userData.si = nest.visible;
 }
 // ---------- the finish: deliver the millet to the giant mother cockatiel ----------

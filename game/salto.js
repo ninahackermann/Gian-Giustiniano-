@@ -3,7 +3,8 @@
 // The glide ramp has a gate made of two cockatiel wings; beyond it moving rings, a column of rising air and balloons.
 import * as THREE from 'three';
 import { THEME, GIRO, isMobile, isStrada, ROAD_HW, worldAt, pathAt, roadY } from './core.js';
-import { timeU, NOISE, RWS, stradaRoad } from './strade.js'; import { roadMat } from './world.js'; import { fangoMat, eta } from './fango.js';
+import { timeU, NOISE, RWS, stradaRoad } from './strade.js'; import { roadMat } from './world.js'; import { fangoMat, eta } from './fango.js'; import { primaDi } from './lesto.js';
+import { RAMP } from './actors.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), P2 = Math.PI * 2, UP = V(0, 1, 0), q0 = new THREE.Quaternion(), e0 = new THREE.Euler(), cc = new THREE.Color();
 const mx = (x, y, z, ry = 0, sx = 1, sy = 1, sz = 1, rx = 0, rz = 0) => new THREE.Matrix4().compose(V(x, y, z), q0.clone().setFromEuler(e0.set(rx, ry, rz, 'YXZ')), V(sx, sy, sz));
@@ -73,6 +74,8 @@ function porta(S, Lm, h, c) { const bordo = c[2];
   for (const [a, l] of [[-0.55, 2.0], [-0.28, 2.7], [0, 3.1], [0.28, 2.7], [0.55, 2.0]]) for (const f of [0, Math.PI]) S.add(PIUMA, mx(0, Y - 0.1, Z - 0.1, 0, 1, 1, 1, 0, a).multiply(mx(0, 0, 0, f, 0.75, l, 1)), 0xffd84a); S.add(SPH, mx(0, Y - 0.15, Z, 0, 0.85, 0.85, 0.6), 0xffd84a); for (const s of [-1, 1]) S.add(SPH, mx(s * 0.62, Y - 0.25, Z - 0.42, 0, 0.24, 0.24, 0.14), 0xff8a3c);
 }
 export function trampolino(W, L, H, glide = false, s = 0, u = 0) { const c = stile(s), [d, f, l, p] = forma(W, L, H, THEME + fascia(s), c, glide), g = new THREE.Group(), M = (a, b, sh) => { const m = new THREE.Mesh(a, b); m.castShadow = sh; m.receiveShadow = true; g.add(m); return m; }; M(comeStrada(d.clone(), s, u), strada(), true); M(segni(d.clone(), c, L), segnoM, false).renderOrder = 1; M(f, fiancoM, true).userData.keep = true; if (l) { const m = M(l, lampade, false); m.receiveShadow = false; m.userData.keep = true; } if (p) M(p, smalto, true).userData.keep = true; return g; }
+
+for (const k of [91, 92, 98, 100]) primaDi(k, function* () { yield; forma(RAMP.W, 11, 2, THEME + fascia(0), stile(0), true); }); // the ones with the wings are the heaviest: ready before the start
 
 // ---------- in the air ----------
 const luceA = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.3, metalness: 0.08, clearcoat: 0.8, emissive: 0xffd9a0, emissiveIntensity: 0.08 });

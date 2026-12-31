@@ -57,7 +57,7 @@ const MT = [
   { id: 'assolo', k: 'assolo', txt: n => n > 1 ? `Suona ${n} assoli perfetti` : 'Suona un assolo perfetto', n: (f, t) => Math.min(2, 1 + t), only: 'jazz' },
   { id: 'masso', k: 'masso', txt: n => `Spacca ${n} massi`, n: (f, t) => Math.min(5, 2 + t), only: 'vulcano' },
   { id: 'colata', k: 'colata', txt: n => n > 1 ? `Prendi tutte le bolle di ${n} colate` : 'Prendi tutte le bolle di una colata', n: (f, t) => Math.min(3, 1 + t), only: 'vulcano' },
-  { id: 'briciole', k: 'briciola', txt: n => n > 1 ? `Segui fino in fondo ${n} scie di briciole` : 'Segui fino in fondo una scia di briciole', n: (f, t) => Math.min(4, 1 + t), only: 'dolci' },
+  { id: 'briciole', k: 'briciola', txt: n => n > 1 ? `Segui fino in fondo ${n} scie di briciole` : 'Segui fino in fondo una scia di briciole', n: (f, t) => Math.min(2, 1 + t), only: 'dolci' },
   { id: 'gabbia', k: 'gabbia', txt: () => 'Libera le calopsite dalla gabbia', n: () => 1, only: 'dolci' },
   { id: 'vasi', k: 'vaso', txt: n => `Rompi ${n} vasi`, n: (f, t) => Math.min(12, 5 + 2 * t), only: 'deserto' },
   { id: 'scarabeo', k: 'scarabeo', txt: () => 'Resta in scia allo scarabeo', n: () => 1, only: 'deserto' },

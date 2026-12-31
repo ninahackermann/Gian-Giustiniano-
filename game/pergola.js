@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { worldAt, pathAt, roadY, heightAt, clamp, lerp, sstep, rng, isMobile, scene, balzoDi } from './core.js'; import { dipinta } from './core.js';
 import { scimmieLoad, scimmiePronte, Branco, POSE, mescola } from './scimmie.js'; import { Corde } from './liane.js';
 
-const PI = Math.PI, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), KP = 1.6, KB = 0.80, DOVE = [106, 134.5, 163, 191.5, 220, 248.5], VIA = 606, CENTRO = 0.66, SOTTO = 0.36;
+const PI = Math.PI, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), KP = 1.6, KB = 0.80, DOVE = [106, 134.5, 163, 191.5, 220, 248.5], VIA = 612, CENTRO = 0.66, SOTTO = 0.36;
 export const PERGOLA = [96.5, 258]; export const inPergola = () => balzoDi(409, 1)?.tipo === 'liane'; // only on the coast itself, not where the Gran Tour goes through it
 const arco = u => 1.0 + Math.pow(Math.sqrt(Math.max(0, 1 - (u / 16.3) ** 2)), 0.72) * 9.6 - 0.12; // how high the arches are, u metres from the middle (orto.js)
 // a ring of petals on the road, right below each of them: where to pass. They fly up as one does

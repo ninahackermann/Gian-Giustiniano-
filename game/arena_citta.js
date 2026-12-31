@@ -1,7 +1,8 @@
-// The town of the arena of the eggs, a birthday cake of neon with little white towers all round (art/blender/arena: arena.py builds and lights it, modelli/arena.bin). Here: how it is read, its surfaces, the wet road
+// The town of the arena of the eggs, a birthday cake of neon with little white towers all round (art/blender/arena: arena.py builds and lights it, modelli/arena.json). Here: how it is read, its surfaces, the wet road
 // that mirrors the bars of light, the violet sky with its egg for a moon, the glow round the neon. The rules of the game are in arena.js.
 import * as THREE from 'three';
 import { camera, isMobile, GFX, rumoreU, RUMORE } from './core.js';
+import { sacco } from './sacco.js';
 const LOW = GFX === 'risparmio', PI = Math.PI, C3 = (r, g, b) => new THREE.Color(r, g, b);
 export const AU = { uT: { value: 0 }, uB: { value: 0 } /* the beat of the lights, 0..1 */, uP: { value: 0 } /* a wave of light that runs along the road */, uL: { value: new THREE.Vector3(-0.30, 0.17, 0.94).normalize() } /* where the moon is */, uK: { value: 1 } };
 const COLORI = `const vec3 CEL=vec3(.10,.72,1.), MAG=vec3(1.,.07,.52), ORO=vec3(1.,.58,.13);
@@ -90,7 +91,7 @@ void main(){ vec3 d=normalize(vD); vec3 c=cieloB(d.y); vec2 q=d.xz/(max(d.y,0.)+
   citta.name = 'arena_citta'; strada.name = 'arena_strada'; alone.name = 'arena_alone'; cielo.name = 'arena_cielo'; return { citta, strada, alone, cielo }; }
 // ---------- the file ----------
 let H = null, B = null, corsa = null; export const cittaPronta = () => !!H;
-export const cittaLoad = () => corsa ||= fetch('modelli/arena.bin').then(r => { if (!r.ok) throw new Error('arena ' + r.status); return r.arrayBuffer(); }).then(b => { const L = new DataView(b).getUint32(0, true); H = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, L))); B = b; H.o = 4 + L; }).catch(e => { corsa = null; throw e; });
+export const cittaLoad = () => corsa ||= sacco('arena').then(b => { const L = new DataView(b).getUint32(0, true); H = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, L))); B = b; H.o = 4 + L; }).catch(e => { corsa = null; throw e; });
 export const testata = () => H;
 const leggiP = p => { let o = H.o + p.da; const q = (A, n, k) => { const r = new A(B, o, n); o += n * k; return r; }; return { p: q(Int16Array, p.n * 4, 2), n: q(Int8Array, p.n * 4, 1), u: q(Int16Array, p.n * 2, 2), l: q(Uint8Array, p.n * 4, 1), c: q(Uint8Array, p.n * 4, 1), i: q(Uint16Array, p.i, 2) }; };
 const geo = (d, c, k, i = d.i) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(d.p, 4, true)); g.setAttribute('aN', new THREE.BufferAttribute(d.n, 4, true)); g.setAttribute('aU', new THREE.BufferAttribute(d.u, 2)); g.setAttribute('aL', new THREE.BufferAttribute(d.l, 4, true)); g.setAttribute('aC', new THREE.BufferAttribute(d.c, 4, true)); g.setIndex(new THREE.BufferAttribute(i, 1)); g.attributes.position.version = 1; let r = 0; for (let j = 0; j < d.p.length; j += 4) r = Math.max(r, d.p[j] ** 2 + d.p[j + 1] ** 2 + d.p[j + 2] ** 2); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), Math.sqrt(r) / 32767); return g; };

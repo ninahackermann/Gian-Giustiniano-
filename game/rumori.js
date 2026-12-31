@@ -25,6 +25,7 @@ const DI = {
   libro: 'pagina vento mare',
   dolci: 'biscotto cioccolato passetti rotola bosco fuoco vento gelatina caramello sportello strega zucchero omino1 omino2 omino3 crac tuffo tonfo gufo attraverso',
   villa: 'treno ferro pioggia vetri fuoco vento orologio padella strillo rintocco brindisi1 brindisi2 brindisi3 stoviglie porta portone tostapane budino lenzuolo lente indizio tuono_vicino tuono_lontano gufo grilli catena pagina legno schianto goccia1 goccia2 goccia3',
+  arena: 'scoppio oro_su oro_preso in_testa superato uovone sirena nascita guscio_via folla',
 };
 
 // ---------- loading

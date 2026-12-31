@@ -19,6 +19,9 @@ def pezzi(b):
     elif isinstance(h, dict) and 'gruppi' in h and 'i' in h:      # a room
         for k, by in ((4, 2), (4, 1), (2, 2), (2, 2), (4, 1), (4, 1)): F.append((o, h['n'], k, by)); o += h['n'] * k * by
         F.append((o, h['i'], 1, 4))
+    elif isinstance(h, dict) and 'torri' in h and 'aloni' in h:   # the neon town of the battle of the eggs
+        for t in h['pezzi'] + h['torri'] + h['aloni']:
+            q = o + t['da']; F += [(q, t['n'], 4, 2), (q + t['n'] * 8, t['n'], 4, 1), (q + t['n'] * 12, t['n'], 2, 2), (q + t['n'] * 16, t['n'], 4, 1), (q + t['n'] * 20, t['n'], 4, 1), (q + t['n'] * 24, t['i'], 1, 2)]
     F = sorted(f for f in F if f[1]); q = 0
     for o, c, k, by in F:                                         # nothing on top of anything else, nothing outside
         if o < q or o % by or o + c * k * by > len(b): return []

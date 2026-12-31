@@ -351,7 +351,7 @@ export function finishRun({ pos, stars, seeds, time, nested, classe = 150 }) {
 export function rareGot(id) { const isNew = !P.rare[id]; P.rare[id] = (P.rare[id] || 0) + 1; if (isNew) P.piume += 50; save(); return isNew; }
 export const rareHave = () => Object.keys(P.rare);
 // the two games with the eggs (giochi.js)
-export const GIOCHI = { 201: { nome: 'Pallavolo', cosa: 'Due deltaplani, una rete e sempre più uova: rimandale di là col tappeto elastico. Perde chi ne spiaccica 15!' }, 202: { nome: 'Battaglia', cosa: 'Tuorli contro Albumi nella padella gigante: tre uova a testa. Rompi quelle degli altri!' } };
+export const GIOCHI = { 201: { nome: 'Pallavolo', cosa: 'Due deltaplani, una rete e sempre più uova: rimandale di là col tappeto elastico. Perde chi ne spiaccica 15!' }, 202: { nome: 'Battaglia', cosa: 'Tre uova legate al kart, novanta secondi: ogni uovo che rompi agli altri è un pulcino che ti segue. Vince chi ne ha di più!' } };
 export function premio(n) { P.piume += n; save(); } // feathers won in the games with the eggs
 export function goldGot(key, i) { const had = (P.gold[key] || 0) >> i & 1; if (!had) { P.gold[key] = (P.gold[key] || 0) | 1 << i; P.piume += 30; save(); } return !had; }
 export const goldMask = key => P.gold[key] || 0;

@@ -18,6 +18,7 @@ const TEMI = {
   neve: () => import('./nidi_cotti.js').then(m => m.cotto('neve')),
   deserto: () => import('./nidi_cotti.js').then(m => m.cotto('deserto')),
   dolci: () => import('./nidi_cotti.js').then(m => m.cotto('dolci')),
+  libro: () => import('./nido_libro.js'),
 }, arrivati = {}, viaggio = {};
 export const temaDi = t => TEMI[t] ? t : '';
 export const temaCarica = t => viaggio[t] ||= TEMI[t]().then(async m => { await m.carica(); return arrivati[t] = m; }).catch(e => { delete viaggio[t]; throw e; });

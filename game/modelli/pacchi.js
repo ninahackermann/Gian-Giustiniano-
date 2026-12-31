@@ -1,7 +1,6 @@
 // who travels in which pack (written by art/pacchi.py): do not edit by hand
 export default {
   "gio_fritto_1": "gio_fritto_a gio_fritto_b gio_fritto_c",
-  "gio_padella_1": "gio_padella gio_pancetta gio_burro gio_pomodoro gio_portauovo gio_basilico",
   "gio_rete_1": "gio_rete gio_isola gio_tappeto gio_sedia gio_arbitro",
   "jazz_1": "jazz_calopsax jazz_arpa jazz_vinile",
   "jazz_2": "jazz_chitarra jazz_proiettore jazz_chiosco",

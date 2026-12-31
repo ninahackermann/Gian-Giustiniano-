@@ -41,7 +41,7 @@ const ridono = (H, v = 0.5) => { if (H.suona('risatine', v)) return; for (let i 
 const saltello = (H, v) => H.suona('saltello', v, caso(0.94, 1.08));
 const scuoti = (b, f) => { b.v += f; }, posaSiepe = (b, dt) => { const n = Math.max(1, Math.ceil(dt / 0.02)), h = dt / n; for (let i = 0; i < n; i++) { b.v += (-b.x * 170 - b.v * 6.5) * h; b.x += b.v * h; } b.x = clamp(b.x, -0.2, 0.2); b.m.scale.set(b.k * (1 - 0.45 * b.x), b.k * (1 + b.x), b.k * (1 - 0.45 * b.x)); b.m.rotation.z = 0.35 * b.x; };
 const metti = (S, p, dir, k = S.k) => { S.x = p.x; S.y = p.y; S.z = p.z; S.dir = dir; S.k = k; S.pit = S.rol = 0; S.g.visible = true; }, via = () => { for (const S of X.b) { S.g.visible = false; S.mira = null; S.ride = 0; S.pit = S.rol = 0; S.va_('fermo'); su(S, X.g); } };
-const cosa = (n, om = true) => { const m = new THREE.Mesh(pezzo(n), dolceM()); m.castShadow = om; m.receiveShadow = true; m.userData.keep = true; return m; };
+const cosa = (n, om = true) => { const e = pezzo(n); e.attributes.position.version ||= 1; /* (thin things: vista.js must not make them coarser) */ const m = new THREE.Mesh(e, dolceM()); m.castShadow = om; m.receiveShadow = true; m.userData.keep = true; return m; };
 
 // ---------- the acts: { da, a: where the kart is while it goes on, entra(st), tick(dt, T, st, H, corre) } ----------
 const ATTI = {

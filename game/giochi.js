@@ -1,12 +1,11 @@
-// The two games with the eggs, on the sea off the Costa: the volleyball under the hang gliders (pallavolo.js) and the battle in the giant frying pan
-// (battaglia.js). Here is what they share: the place, the models, the board with the eggs that are left, the count, the end
+// The volleyball under the hang gliders, with eggs, on the sea off the Costa (pallavolo.js). Here are the place, the models, the board with the eggs that are left, the count, the end.
+// (The battle of the eggs has its own town now: arena.js)
 import * as THREE from 'three';
 import { worldAt, clamp } from './core.js';
 import { loadModel } from './modelli.js';
 import { Pallavolo } from './pallavolo.js';
-import { Battaglia } from './battaglia.js';
 
-const D = {}, MODELLI = { 201: ['fritto_a', 'fritto_b', 'fritto_c', 'rete', 'tappeto', 'isola', 'sedia', 'arbitro'], 202: ['fritto_a', 'fritto_b', 'fritto_c', 'padella', 'burro', 'pancetta', 'pomodoro', 'portauovo', 'basilico'] }, ALTRI = { 201: ['deltaplano_petali'], 202: [] };
+const D = {}, MODELLI = { 201: ['fritto_a', 'fritto_b', 'fritto_c', 'rete', 'tappeto', 'isola', 'sedia', 'arbitro'] }, ALTRI = { 201: ['deltaplano_petali'] };
 export const giocoLoad = n => Promise.all([...MODELLI[n].map(id => D[id] || loadModel('gio_' + id).then(d => { D[id] = d; })), ...ALTRI[n].map(id => D[id] || loadModel(id).then(d => { D[id] = d; }))]);
 export const DOVE = { s: 2100, u: 215, verso: 2160 }; // off the beach, with the hill of the balloons in front
 
@@ -28,7 +27,7 @@ export const chiudi = () => { document.body.classList.remove('gio'); if (el) { e
 
 // C: what the game lends us (scene, camera, car, glider, bots, sounds…)
 export function giocoVia(n, C) { const p = worldAt(DOVE.s, DOVE.u), q = worldAt(DOVE.verso, 0), G = new THREE.Group(); G.position.set(p.x, 0, p.z); G.rotation.y = Math.atan2(p.x - q.x, p.z - q.z); C.scene.add(G); G.updateMatrixWorld(true); // in here -z looks at the coast
-  const g = new (n === 201 ? Pallavolo : Battaglia)(G, D, C); g.n = n; g.G = G; g.conta = 3.99; g.detto = 4; return g; }
+  const g = new Pallavolo(G, D, C); g.n = n; g.G = G; g.conta = 3.99; g.detto = 4; return g; }
 // the count, the frame, the light that follows
 export function giocoTick(g, dt, C) { if (g.conta > 0) { g.conta -= dt; const k = Math.ceil(g.conta - 0.99); if (k !== g.detto) { g.detto = k; testo('.conta', k > 0 ? String(k) : k === 0 ? 'Via!' : ''); C.beep(k > 0 ? 520 : 1040, k > 0 ? 520 : 1040, k > 0 ? 0.14 : 0.4, 0.09, 'triangle'); } if (g.conta <= 0) testo('.conta', ''); }
   g.via = g.conta < 1 && !g.finito; g.tick(dt); }

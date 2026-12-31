@@ -24,7 +24,7 @@ export const profile = P;
 export const routeKey = (sec, track) => sec === 89 ? 's89' : ['roma', 'citta', 'deserto', 'neve', 'vulcano', 'faro', 'isola', 'giro', 'jazz', 'vita', 'libro', 'villa', 'dolci'].includes(track) ? track : 's' + sec;
 const ROUTE_NAME = { s30: 'Sfida in volo', s89: 'In aereo', s60: 'Costa', s100: 'Costa', roma: 'Roma', citta: 'Città', deserto: 'Deserto', neve: 'Neve', vulcano: 'Vulcano', faro: 'Faro', isola: 'Isola', giro: 'Gran Tour', jazz: 'Jazz', vita: 'Evoluzione', libro: 'Fiabe di Carta', villa: 'Cena con delitto', dolci: 'Marzapane' };
 export const xpNeed = l => 4000 + 3000 * (l - 1);
-const fmtN = n => Math.round(n).toLocaleString('it-IT');
+const NUM = new Intl.NumberFormat('it-IT'), fmtN = n => NUM.format(Math.round(n)); // (one for all: made anew it held the picture still for seven milliseconds)
 
 // ---------- points ----------
 const PTS = { vortex: 150, millet: 20, drift1: 120, drift2: 220, drift3: 380, rocket1: 150, rocket2: 250, rocket3: 450, trick: 180, jump: 120, glide: 250, bounce: 150, hit: 300, bump: 200, coco: 250, box: 60, overtake: 150, monument: 120, gold: 600, frenzy: 300, dodge: 200, coin: 100, magic: 800, cerchio: 100, assolo: 500 };

@@ -71,11 +71,11 @@ fangoMat.onBeforeCompile = sh => { Object.assign(sh.uniforms, U);
 // the strip of one chunk, bank included: a row every two metres, narrow columns where the ground bends
 const COL = [18.4, 17.9, 17.4, 16.9, 16.4, 15.9, 15.4, 14.9, 14.4, 13.8, 13.2, 12.6, 12, 11.4, 10.8, 7.5, 3.8, 0], COLU = [...COL, ...COL.slice(0, -1).reverse().map(u => -u)];
 export const eta = s => { const [i, w] = passaggio(s, 0.6); return i ? i - 1 + w : 0; }; // 3.4 = between the sea and the dinosaurs
-export function fangoStrip(i0, i1) {
+export function* fangoStrip(i0, i1) { // (a few rows for every picture)
   ensure(i1 + 1); const p = [], uv = [], fg = [], rh = [], ix = [], n = COLU.length, S = []; for (let i = i0 * 2; i <= i1 * 2; i++) { const s = i * DS / 2; if (s === BURR[1]) S.push([s, 3]); S.push([s, 0]); if (s === BURR[0]) S.push([s, 3]); }
-  S.forEach(([s, orlo], m) => { const i = Math.min(PH.length - 2, s / DS | 0), h = PH[i] + (PH[i + 1] - PH[i]) * (s / DS - i), y = roadY(s), e = eta(s);
+  for (let m = 0; m < S.length; m++) { if (m && m % 16 === 0) yield; const [s, orlo] = S[m], i = Math.min(PH.length - 2, s / DS | 0), h = PH[i] + (PH[i + 1] - PH[i]) * (s / DS - i), y = roadY(s), e = eta(s);
     for (const u of COLU) { const a = Math.abs(u), q = worldAt(s, u), d = a <= 10.8 ? 0.02 : heightAt(s, u) - y + 0.02, k = Math.max(sstep(9, 1, BURR[0] - s) * (s <= BURR[0] ? 1 : 0), sstep(9, 1, s - BURR[1]) * (s >= BURR[1] ? 1 : 0)) * 0.6; p.push(q.x, y + d - orlo, q.z); uv.push(s, u); fg.push(e, d, k, 1); rh.push(h); }
-    if (!m || (s > BURR[0] + 0.1 && S[m - 1][0] < BURR[1] - 0.1)) return; for (let j = 0; j < n - 1; j++) { const a = (m - 1) * n + j, b = a + 1, c = a + n, d = c + 1; ix.push(a, c, b, b, c, d); } });
+    if (!m || (s > BURR[0] + 0.1 && S[m - 1][0] < BURR[1] - 0.1)) continue; for (let j = 0; j < n - 1; j++) { const a = (m - 1) * n + j, b = a + 1, c = a + n, d = c + 1; ix.push(a, c, b, b, c, d); } } yield;
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('rh', new THREE.Float32BufferAttribute(rh, 1)); g.setIndex(ix); g.computeVertexNormals();
   const N = g.attributes.normal; let su = 0; for (let i = 0; i < N.count; i++) su += N.getY(i); if (su < 0) { const x = g.index.array; for (let i = 0; i < x.length; i += 3) { const t = x[i + 1]; x[i + 1] = x[i + 2]; x[i + 2] = t; } g.computeVertexNormals(); } for (let i = 0; i < N.count; i++) fg[i * 4 + 3] = Math.abs(g.attributes.normal.getY(i));
   g.setAttribute('fg', new THREE.Float32BufferAttribute(fg, 4)); const m = new THREE.Mesh(g, fangoMat); m.receiveShadow = true; return m;

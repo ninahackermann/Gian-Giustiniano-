@@ -19,7 +19,7 @@ const ETA = [[0x3a3230, 0x282221, 0x544844, 0xff7a2e, 1.3], [0x57603c, 0x414a2a,
 const fascia = s => THEME === 'vita' ? Math.max(0, Math.min(7, Math.round(eta(s)))) : 0, stile = s => THEME === 'vita' ? ETA[fascia(s)] : STILE[THEME] || STILE.coast;
 // the coat of paint under the arrows, so that a jump stands out from far away on the grey road
 const MANO = { coast: 0x0f9fb0, roma: 0xb23a26, citta: 0x3a45ff, jazz: 0xa8141e, deserto: 0x0e8f98, neve: 0x1f63d6, vulcano: 0xe8480c, costa: 0x0f9fb0, faro: 0xc92f26, isola: 0xff6240, vita: 0x178a78, libro: 0xc8503a, dolci: 0xd84a6c }, mano = () => MANO[THEME] || MANO.coast;
-const strada = () => THEME === 'vita' ? fangoMat : isStrada() ? stradaRoad(THEME) : roadMat;
+const strada = () => THEME === 'vita' ? fangoMat : isStrada() || THEME === 'roma' ? stradaRoad(THEME) : roadMat;
 // the deck g (x = across, z = metres on, laid at s, u) gets what the surface of the road wants to know of each point
 function comeStrada(g, s, u) { const P = g.attributes.position, n = P.count, t = {}, vt = THEME === 'vita', hw = isStrada() ? RWS : ROAD_HW, uv = new Float32Array(n * 2), rh = new Float32Array(n), fg = vt && new Float32Array(n * 4); for (let i = 0; i < n; i++) { const x = u + P.getX(i), q = s + P.getZ(i); if (vt) { uv[i * 2] = q; uv[i * 2 + 1] = x; fg[i * 4] = eta(q); fg[i * 4 + 1] = 0.02; fg[i * 4 + 3] = 1; } else { uv[i * 2] = 0.5 - x / (2 * hw); uv[i * 2 + 1] = q / 16; } pathAt(q, t); rh[i] = t.h; }
   const F = (a, k) => new THREE.BufferAttribute(a, k); g.setAttribute('uv', F(uv, 2)); g.setAttribute('rh', F(rh, 1)); g.setAttribute('sandK', F(new Float32Array(n), 1)); if (vt) g.setAttribute('fg', F(fg, 4)); return g; }

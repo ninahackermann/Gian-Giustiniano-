@@ -17,8 +17,6 @@ export const film_giallo = { w: 480, h: 204, col: 6, n: 72, src: U('film_giallo.
 export const jazz_insegne_volanti = U('jazz_insegne_volanti.webp');
 // clouds: made by art/blender/isola/nuvole.py
 export const nuvole = U('nuvole.webp');
-// made by blend/script/sampietrini.py
-export const sampietrini = {"c": U('sampietrini_c.webp'), "n": U('sampietrini_n.webp')};
 // made in Blender (blend/script/planata)
 export const valle_mappe = {"normali":U('valle_mappe_normali.webp'),"materiali":U('valle_mappe_materiali.webp')};
 // made in Blender (blend/script/planata)

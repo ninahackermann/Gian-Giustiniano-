@@ -8,15 +8,15 @@ import { inPonte, fiume, fiumeD, PONTE } from './core.js';
 import { facciate, seme, dado, scalaG, serbatoioG, torreG, schermi } from './grattacieli.js';
 const chiuso = (s, m = 0) => nellaVasca(s, m) || inStazione(s, m) || inPonte(s, m + 16); // where a gallery takes the place of the motorway
 import { rng, clamp, lerp, sstep, fbm, vnoise, worldAt, pathAt, squashU, roadY, heightAt, padK, GIRO, quota, forma, chasmK, balzoDi, ensure, PX, PZ, PH, DS, isMobile, GFX, normalFrom, renderer, RUMORE } from './core.js';
-import { ricorda, TOUR } from './core.js'; import { semeDi } from './lesto.js';
+import { ricorda, TOUR } from './core.js'; import { semeDi } from './lesto.js'; import { mantoDi, caldoT, autoU, lavaR, nightU, RWS } from './manto.js';
 
 export const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), C = h => new THREE.Color(h);
 const ANISO = Math.min(isMobile && GFX !== 'hd' ? 6 : 16, renderer.capabilities.getMaxAnisotropy()), LOW = GFX === 'risparmio';
 export const NOISE = 'float h21(vec2 p){ p=fract(p*vec2(.1031,.1030)); p+=dot(p,p.yx+33.33); return fract((p.x+p.y)*p.x*7.31+p.y*3.17); }\n' + RUMORE;
 export function tex(w, h, draw, rep = false, srgb = true) { const t = dipinta(w, h, draw); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = ANISO; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; }
-export const RWS = 14.9, WALL = 15.0, LAMP = 40, ground = { citta: 0, deserto: 0 };
+export { RWS, lavaR }; export const WALL = 15.0, LAMP = 40, ground = { citta: 0, deserto: 0 };
 // shared by every night shader: how dark it is, the time, and where the player's car is (s, u, lights on)
-export const nightU = { value: 1 }, timeU = { value: 0 }, carU = { value: V3() };
+export { nightU }; export const timeU = caldoT, carU = autoU;
 
 // ---------- asphalt ----------
 const asphalt = (base, spread, yellow) => tex(1024, 1024, (g, w, h) => { const r = rng(77), X = u => (0.5 - u / (2 * RWS)) * w; g.fillStyle = base; g.fillRect(0, 0, w, h);
@@ -34,7 +34,6 @@ const cityTex = asphalt('#33343a', [26, 92]), sunTex = asphalt('#6b6460', [70, 1
 export const wetMat = new THREE.MeshStandardMaterial({ map: cityTex, normalMap: normalFrom(cityTex, 2.2), roughness: 0.62, metalness: 0 });
 export const iceMat = new THREE.MeshStandardMaterial({ map: cityTex, normalMap: normalFrom(cityTex, 1.8), color: 0xd8e2f4, roughness: 0.5, metalness: 0 }), ashMat = new THREE.MeshStandardMaterial({ map: cityTex, normalMap: iceMat.normalMap, color: 0xffffff, roughness: 0.55, metalness: 0 });
 iceMat.color.setRGB(1.75, 1.9, 2.2); ashMat.color.setRGB(2.1, 1.75, 1.65);
-export const lavaR = { value: new THREE.Vector2(800, 1250) };
 const CHIARA = { isola: 1 }; // pale roads of coral sand
 const COVER = { deserto: [0xe2bb92, 0.62], neve: [0xe4ebf6, 0.75], vulcano: [0xc9a876, 1], isola: [0xf0e0bd, 0.8], costa: [0xdcc79c, 0.3], faro: [0x6f7048, 0.35] };
 // asphalt with drifts of sand or snow on its ragged edges, and puddles that mirror the sky
@@ -47,11 +46,12 @@ const wildMat = (t, hex, mappa = cityTex) => { const m = new THREE.MeshStandardM
     float pud=smoothstep(.50,.62,vn(vSU*vec2(.055,.13)+7.)*.7+vn(vSU*vec2(.24,.42))*.3)*(1.-cov); vec3 sc=uCv*(.78+.24*n3+.16*n4); ${CHIARA[t] ? 'diffuseColor.rgb=min(diffuseColor.rgb,vec3(.86,.83,.76)); pud*=.45;' : ''} ${t === 'costa' ? 'pud*=.3;' : t === 'deserto' ? 'pud=0.; sc*=.93+.10*sin(vSU.x*5.+n2*9.+n3*3.);' : ''} ${t === 'vulcano' ? 'sc=mix(sc,sc*vec3(.17,.15,.17),smoothstep(uLv.x,uLv.y,vSU.x));' : ''}
     ${t === 'neve' ? NEVICATA : ''} diffuseColor.rgb=mix(diffuseColor.rgb*mix(1.,.5,pud),sc,cov); float roughnessFactor=mix(mix(.72,.07,pud),.95,cov);${t === 'neve' ? ' roughnessFactor=mix(roughnessFactor,.34,sol*.8);' : ''}`)
     .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n normal=normalize(mix(normal,vNormal,max(pud,' + (t === 'deserto' ? 'cov*.9' : '0.') + ')*.93));'); }; m.customProgramCacheKey = () => 'wild' + t; return m; };
-const WILD = { deserto: wildMat('deserto', new THREE.Color(0xffffff), sunTex), neve: wildMat('neve', new THREE.Color().setRGB(3.0, 2.7, 2.3)), vulcano: wildMat('vulcano', new THREE.Color().setRGB(3.0, 2.62, 2.1)), costa: wildMat('costa', new THREE.Color().setRGB(5.4, 4.9, 4.2)), isola: wildMat('isola', new THREE.Color().setRGB(9.4, 8.3, 6.7)), faro: wildMat('faro', new THREE.Color().setRGB(3.0, 2.7, 2.2)) };
+const cittaM = mantoDi('citta'), jazzM = mantoDi('jazz'), romaM = mantoDi('roma'); cittaM.envMapIntensity = 0.7; jazzM.envMapIntensity = 0.4;
+const WILD = { deserto: mantoDi('deserto'), neve: mantoDi('neve'), vulcano: mantoDi('vulcano'), costa: mantoDi('costa'), isola: mantoDi('isola'), faro: mantoDi('faro') };
 // where two landscapes of the Gran Tour meet each road has a second version that leaves holes: part 1 goes away, part 2 comes in
 // the jazz streets: the same asphalt, lighter and a little blue, and DRY: it has not rained. No puddles and no mirrors, only older and newer pieces of it; at night the pools of light under the lamps and the headlights lie on it
 const jazzMat = wetMat.clone(); jazzMat.map = wetMat.map; jazzMat.normalMap = wetMat.normalMap; jazzMat.color.setRGB(2.25, 2.32, 2.55); jazzMat.roughness = 0.95; jazzMat.envMapIntensity = 0.4;
-const ROADS = {}; export const stradaRoad = (t, part = 0) => { if (t === 'libro') return cartaM; if (t === 'dolci') return stradaDolci(); const m = { citta: wetMat, jazz: jazzMat, ...WILD }[t] || dryMat; if (!part) return m; const id = t + part; if (ROADS[id]) return ROADS[id]; const q = m.clone(); q.map = m.map; q.normalMap = m.normalMap;
+const ROADS = {}; export const stradaRoad = (t, part = 0) => { if (t === 'libro') return cartaM; if (t === 'dolci') return stradaDolci(); const m = { citta: cittaM, jazz: jazzM, roma: romaM, ...WILD }[t] || dryMat; if (!part) return m; const id = t + part; if (ROADS[id]) return ROADS[id]; const q = m.clone(); q.map = m.map; q.normalMap = m.normalMap;
   q.onBeforeCompile = sh => { m.onBeforeCompile(sh); sh.vertexShader = 'attribute float tk; varying float vTk; varying vec2 vRu;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n vTk = tk; vRu = vec2(uv.y*16., (0.5-uv.x)*${(2 * RWS).toFixed(2)});`);
     const nz = sh.fragmentShader.includes('float vn(') ? '' : NOISE; sh.fragmentShader = 'varying float vTk; varying vec2 vRu;\n' + nz + sh.fragmentShader.replace('#include <map_fragment>', `{ float q=vn(vRu*vec2(.05,.11)+3.)*.55+vn(vRu*vec2(.21,.34))*.3+vn(vRu*1.7)*.15; bool nw=q<vTk*1.24-.12; if(${part === 1 ? 'nw' : '!nw'}) discard; }\n#include <map_fragment>`); };
   q.customProgramCacheKey = () => 'giro' + id; return ROADS[id] = q; };

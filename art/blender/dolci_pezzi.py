@@ -42,7 +42,7 @@ def filato(): # a tree of candy floss on its striped paper cone
     return o
 @pezzo
 def ciambella(): # it stands upright, its hole along z; the icing is on the +z side
-    o = Pz(); R, r = 2.45, 1.12; a = np.linspace(0, 2 * PI, 37); b = np.linspace(0, 2 * PI, 15); q = R + r * np.cos(b)[:, None] * 1.0; k = 1 + .02 * np.sin(a * 5) + .015 * np.sin(a * 9 + 1); P = np.stack([q * np.cos(a) * k, q * np.sin(a) * k, r * .86 * np.sin(b)[:, None] * np.ones(37)], -1); c = np.array([[(1.02, .80, .60) if abs(math.sin(x)) > .2 else (1.25, 1.22, 1.2)] * 37 for x in b]).reshape(-1, 3); p = pelle(P, 'biscotto', BIANCO); p[0].c = c; o += dote(p)
+    o = Pz(); R, r = 2.45, 1.12; NA = 65; a = np.linspace(0, 2 * PI, NA); b = np.linspace(0, 2 * PI, 15); q = R + r * np.cos(b)[:, None] * 1.0; k = 1 + .02 * np.sin(a * 5) + .015 * np.sin(a * 9 + 1); P = np.stack([q * np.cos(a) * k, q * np.sin(a) * k, r * .86 * np.sin(b)[:, None] * np.ones(NA)], -1); c = np.array([[(1.02, .80, .60) if abs(math.sin(x)) > .2 else (1.25, 1.22, 1.2)] * NA for x in b]).reshape(-1, 3); p = pelle(P, 'biscotto', BIANCO); p[0].c = c; o += dote(p)
     on = lambda s, f: .16 * np.sin(a * 5 + f) + .10 * np.sin(a * 11 + 2 * f) + .05 * np.sin(a * 17); b0, b1 = .06 + on(0, 0), PI - .10 + on(0, 2.1); K = np.linspace(0, 1, 12); s = r * (1.045 + .035 * np.sin(PI * K)); s[0] = s[-1] = r * .99; B = b0[None] + (b1 - b0)[None] * K[:, None]; q = R + s[:, None] * np.cos(B); P = np.stack([q * np.cos(a) * k, q * np.sin(a) * k, s[:, None] * .90 * np.sin(B)], -1); uv = np.stack([np.broadcast_to(a * R, B.shape), B * r], -1); return o + dote(pelle(P, 'zuccherini', BIANCO, uv), .1, 0, 1)
 @pezzo
 def omino(): # a gingerbread man with arms and legs that can move

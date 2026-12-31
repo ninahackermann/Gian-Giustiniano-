@@ -1255,10 +1255,10 @@ const CASA = { // Cena con delitto: the burners of the stove, the sheet from the
   lenzuolo() { cheerT = 2.6; soffio(0.24, 0.9, 500, 2600); beep(300, 700, 0.6, 0.05, 'triangle'); buzz([20, 30, 20]); segna('lenzuolo', 100); },
   // the wake (villa_lutto.js): somebody knocks inside the coffin, the lid flies open, he takes fright; the wardrobe of the attic
   bussa: k => { suona('bussa', 0.8 * k, 0.94 + Math.random() * 0.1) || suona('legno', 0.7 * k, 0.8) || beep(120, 70, 0.10, 0.12 * k, 'square'); buzz(k > 0.7 ? 14 : 8); },
-  apre() { suona('cigolio', 0.8) || suona('portone', 0.7, 1.2); suona('organo', 0.9) || beep(110, 104, 1.2, 0.10, 'sawtooth'); suona('tuono_vicino', 0.45); buzz([30, 40, 60]); },
+  apre() { suona('cigolio', 0.8) || suona('portone', 0.7, 1.2); suona('organo', 0.9) || beep(110, 104, 1.2, 0.10, 'sawtooth'); suona('tuono_vicino', 0.45); setTimeout(() => suona('sussulto', 0.8), 620); buzz([30, 40, 60]); },
   spavento() { suona('strillo', 0.8, 1.1) || squawk(true); buzz(20); },
   armadio() { suona('cigolio', 0.7, 1.25) || suona('porta', 0.7); setTimeout(() => suona('ossa', 0.9) || beep(900, 500, 0.2, 0.05, 'square'), 260); buzz([20, 30, 30]); },
-  scheletro() { segna('scheletro', 60); } };
+  scheletro() { segna('scheletro', 60); }, bubu() { suona(['cip1', 'cip2'], 0.8, 1.15); segna('ombra', 60); } };
 // the battle of the eggs in the neon town (arena.js): what the game lends it
 const UOVA = () => goalSec === 202; let arenaOn = false; const ARENA = { get st() { return st; }, get car() { return car; }, get carW() { return carW; }, get bots() { return bots; }, suona: (n, v, r) => suona(n, v, r) || beep(1100, 320, 0.05, 0.07 * v, 'square'),
   scintille: (p, c) => { for (let k = 0; k < 10; k++) emit(p, new THREE.Vector3((Math.random() - .5) * 7, 1 + Math.random() * 4, (Math.random() - .5) * 7), k % 2 ? c : 0xffffff, 0.5, 0.6, false, 9); },

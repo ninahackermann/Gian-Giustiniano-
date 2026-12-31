@@ -96,7 +96,7 @@ void main(){
   vec3 w=texture2D(tW,vL).rgb; float m=texture2D(tM,vL).r; w=mix(vE.rgb*uLW,w*w*uLF,vF); m=mix(vE.a*uLM,m*m*uLG,vF);
   float o=1.;
   #ifdef OMBRA
-   o=mix(.42,1.,getShadowMask());
+   { float su=normalize(vN).y; if(su>.25) o=mix(1.,mix(.42,1.,getShadowMask()),smoothstep(.25,.6,su)); } // the light of the lamps falls from above: a wall is along it, no shadow of the karts there
   #endif
   vec3 L=occhio(w*uW,m*uM)*o; vec3 c=a*L; float al=1.;
   #ifdef LUCIDO
@@ -119,6 +119,9 @@ void main(){
  #include <colorspace_fragment>
  #include <dithering_fragment>
 }`;
+// Where two rooms share a wall, and where a board lies in the plane of the plaster, two surfaces are in the same place and the picture would jump from one to the other: here is who stays behind. The room the eye is in comes before all the others
+const DIETRO = { bagnate: 3.5, intonaco: 3.5, damasco: 3.5, piastrelle: 3.2, maiolica: 3.2, scacchi: 3.5, parquet: 3.5, assi: 2.6, lastre: 2.2, pietra: 1.6, legno: 0.9, opaco: 0.5 };
+export function davanti(X, qui) { if (X.qui === qui) return; X.qui = qui; for (const k in X.mats) { const m = X.mats[k], r = (DIETRO[k.replace('*', '')] || 0) + (qui ? 0 : 4); m.polygonOffset = r > 0; m.polygonOffsetFactor = r * 0.6; m.polygonOffsetUnits = r * 6; } }
 function materia(X, m, rip) {
   const D = {}, luce = m === 'luce' || m === 'fiamma' || m === 'notte', t = X.tr[m], U = Object.assign(THREE.UniformsUtils.clone(THREE.UniformsLib.lights), CU, X.u, { uRif: { value: new THREE.Vector2(...(RIF[m] || [0, 1])) }, uCa: { value: CALMA[m] || 0 } }); if (rip) D.RIP = 1; if (luce) { D.LUCE = 1; if (m === 'fiamma') D.FIAMMA = 1; if (m === 'notte') { D.NOTTE = 1; if (!LOW) D.LUCIDO = 1; U.tN = { value: X.notte }; } } else { if (t) { D.MAPPA = 1; if (CALMA[m]) D.CALMO = 1; if (m === 'tappeto_b') D.BLU = 1; U.tA = { value: t }; } if (RIF[m] && (!LOW || m === 'metallo' || m === 'acciaio' || m === 'scacchi' || m === 'vetro' || m === 'specchio' || m === 'bagnate')) { D.LUCIDO = 1; if (m === 'metallo' || m === 'acciaio' || m === 'specchio') D.METALLO = 1; if (m === 'vetro') D.VETRO = 1; if (!D.METALLO && !D.VETRO && RIF[m][0] < 0.06) D.PIGRO = 1; } if (OMBRA.has(m) && !rip) D.OMBRA = 1; }
   const q = new THREE.ShaderMaterial({ defines: D, uniforms: U, vertexShader: VS, fragmentShader: FS, lights: true, dithering: true, side: THREE.DoubleSide, transparent: m === 'vetro', depthWrite: m !== 'vetro' }); q.name = 'villa_' + m; return q; }
@@ -153,7 +156,7 @@ export async function stanza(id, s) {
     ob.frustumCulled = !!g.nodo && false; ob.receiveShadow = !!m.defines.OMBRA; ob.userData.vivo = ob.userData.keep = ob.userData.mia = true; ob.renderOrder = g.m === 'vetro' ? 3 : g.m === 'notte' ? 2 : g.rip || g.nodo ? 0 : FONDO[g.m] || 1; }
   X.file = []; for (const r of h.rip) if (X.rip[r.nome] && !FERMI.has(r.nome)) { await fiato(); X.file.push(schiera(RI[r.nome], X.rip[r.nome], h.scala)); } await fiato(0);
   if (h.fuochi?.length) { const g = new THREE.BufferGeometry(), F = h.fuochi; g.setAttribute('position', new THREE.Float32BufferAttribute(F.flatMap(f => f.slice(0, 3)), 3)); g.setAttribute('aS', new THREE.Float32BufferAttribute(F.map(f => f[3] || 7), 1)); X.al = new THREE.Points(g, aloneM()); X.al.frustumCulled = false; X.al.renderOrder = 4; X.al.userData.mia = X.al.userData.keep = true; X.G.add(X.al); }
-  X.G.name = 'villa_' + id; return X; }
+  X.G.name = 'villa_' + id; X.mats = mats; davanti(X, false); return X; }
 // what the shiny things of the karts see: the picture of the room, made into a light all around
 let pm = null; const cieloM = new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { tR: { value: null }, uLW: { value: 1 }, uLM: { value: 1 }, uWb: CU.uWb, uG: CU.uG, uS: CU.uS, uF: CU.uF }, vertexShader: 'varying vec3 vD; void main(){ vD=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: OCCHIO + 'uniform sampler2D tR; uniform float uLW, uLM; varying vec3 vD; void main(){ vec3 D=normalize(vD); vec2 u=vec2(.5+atan(D.x,-D.z)*.1591549,clamp(asin(clamp(D.y,-1.,1.))*.3183099+.5,.01,.99)*.5); vec3 w=textureLod(tR,vec2(u.x,.5+u.y),2.).rgb, m=textureLod(tR,u,2.).rgb; gl_FragColor=vec4(occhio(w*w*uLW,m*m*uLM*vec3(.5,.7,1.)),1.); }' });
 export function riflessi(X) { if (X.env) return X.env.texture; pm ||= new THREE.PMREMGenerator(renderer); cieloM.uniforms.tR.value = X.u.tR.value; cieloM.uniforms.uLW.value = X.h.lw; cieloM.uniforms.uLM.value = X.h.lm; const sc = new THREE.Scene(), o = new THREE.Mesh(new THREE.SphereGeometry(10, 32, 20), cieloM); sc.add(o); X.env = pm.fromScene(sc, 0, 0.1, 40); o.geometry.dispose(); return X.env.texture; }

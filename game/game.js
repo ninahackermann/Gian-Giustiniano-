@@ -97,7 +97,7 @@ import { neveLoad, nevePronta, nevePosa, neveVia, neveTick, neveVarco, neveUovo 
 import './pinguini.js';
 import { dueLoad, duePronta, duePosa, dueVia, dueTick, dueVarco, muroGiara, voloTappeto } from './deserto_due.js'; // the Desert: rugs, jar, vases, scarab
 import { ossaLoad, ossaPronte, ossaPosa, ossaVia, ossaTick, taglio, frenaOssa, ossaRivale, ossaA, ossaK } from './ossa.js'; import { OSSA, ossaU } from './core.js'; // the Desert: the whale
-import { mano, appoggia, posa, stacca, leggi, fissa, deriva, linea, chiede } from './derapata.js'; import { sagoma, semplifica, fantasmaM, ombraM, soloOmbra, lontanoM, snella, fondi } from './leggero.js';
+import { mano, appoggia, posa, stacca, leggi, fissa, deriva, linea, chiede, cambia, muso } from './derapata.js'; import { sagoma, semplifica, fantasmaM, ombraM, soloOmbra, lontanoM, snella, fondi } from './leggero.js';
 import { razzaDi } from './razze.js';
 import { ITEMS, oggetto, pesca, icone, mostra, rulli, filaCubi, cubiTick, apriCubo, apertoTick, pezzo, mira, miraG, giostra, speedfly, fischioG, fischioVia, fischioCorre } from './oggetti.js'; import { abilita } from './abilita.js'; import { scattiVia, scattiDopo, posaVista, nuovaGara } from './scatti.js'; import { puntiTick, segna, attivo, arriva, dettaglio } from './punti.js';
 import { setKart, vagoneSu, kartMove, kartDritte, dogHead, kartTick, buddyTick, sidecar, LEG_H, loadCharacterModels, bake, bakePassi, poseLegs, chick, plumpCockatiel, cockatiel, RARE_BIRDS, car, body, wheels, steeringWheel, flames, driver, passenger, poseArms, birds, dolphins, emit, updateParts, makeMillet, makePad, padTex, paint, makeGoal, makeNest, extraBirds, RAMP, makeRival, makeGlider, dolphin, makeBot, luccicaT } from './actors.js';
@@ -319,14 +319,15 @@ const DRIFT_T = [3, 6, 9]; // seconds of drifting for blue, orange and purple sp
 const driftLevel = c => c > DRIFT_T[2] ? 3 : c > DRIFT_T[1] ? 2 : c > DRIFT_T[0] ? 1 : 0;
 // what a slope does to the top speed: on the steepest climbs the kart loses about a quarter of it, on the way down it gets some back.
 // A turbo kept for the climb pays off. The same rule holds for the rivals.
-const peso = p => p > 0 ? 10 * sstep(0.015, 0.17, p) : 7 * sstep(0.015, 0.17, -p) * -1;
+const peso = p => p > 0 ? 2.5 * sstep(0.03, 0.20, p) : 7 * sstep(0.015, 0.17, -p) * -1; /* uphill it is only felt, it never becomes slow; downhill it runs */
+const svolta = (a, b) => { pathAt(st.s + b, tmpA); pathAt(st.s + a, tmpB); return tmpA.h - tmpB.h; }; /* how much the road turns between a and b metres ahead, rad (+ = left) */
 const pendenza = s => (roadY(s + 7) - roadY(s - 5)) / 12;
 let alzaVista = 0, prevS = 0, sparkBurst = 0, boostKick = 0, speedO = '', glideCam = 0, sale = 0, salita = 0; // salita: slope of the road under the kart, smoothed
 const glider = makeGlider(); car.add(glider); meta.applyGlider(); meta.applyBuddy();
 const gliderShow = () => phase === 'menu' && $('start').dataset.screen === 'garage' && meta.garageTab() === 'glider'; // tried on in the garage
 const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
 function startDrift(dir, spinta = 0) {
-  st.drift = 1; tp.wasDrift = true; st.dDir = dir; st.charge = 0; st.driftT = 0; st.center = 0; st.presa = 0; st.holdT = 0; st.giro = 0; st.dSave = null; if (!tp.linea || spinta) { posa(); fissa(st, dir * spinta); tp.linea = true; } st.attesa = 0; // the line stays where it is: a drift never throws the kart aside by itself. spinta: metres to go over, when the finger was already out while still in the air
+  st.drift = 1; tp.wasDrift = true; st.dDir = dir; st.charge = 0; st.driftT = 0; st.center = 0; st.presa = 0; st.holdT = 0; st.giro = 0; st.dSave = null; if (!tp.linea || spinta) { posa(tp.id === null ? null : tp.x0); fissa(st, dir * spinta); tp.linea = true; } st.attesa = 0; // the line stays where it is: a drift never throws the kart aside by itself. spinta: metres to go over, when the finger was already out while still in the air
   st.hopV = 1.8; st.hopY = 0.001; buzz(14);
   beep(200, 380, 0.09, 0.03, 'triangle');
 }
@@ -1249,7 +1250,7 @@ const CASA = { // Cena con delitto: the burners of the stove, the sheet from the
   caldo() { st.boost = Math.max(st.boost, 0.7); boostKick = 0.7; beep(200, 560, 0.26, 0.07, 'triangle'); soffio(0.14, 0.5, 400, 1900); buzz(14); segna('fornello', 60); },
   cala: k => { suona('catena', 0.45 * k, 1.5) || beep(700, 300, 0.10, 0.03 * k, 'square'); },
   clang: k => { suona('ferro', 0.8 * k, 0.9 + Math.random() * 0.15) || beep(1400, 500, 0.12, 0.05 * k, 'square'); buzz(k > 0.6 ? 12 : 0); },
-  alabarda() { if (invincibile()) return false; if (st.drift) endDrift(); st.v *= 0.58; st.boost = 0; st.shake = 0.22; meta.ev('hurt'); buzz([40, 20, 20]); suona('ferro', 0.9, 1.25) || beep(1800, 700, 0.12, 0.08, 'square'); beep(300, 120, 0.16, 0.08, 'triangle'); squawk(true); flash('Clang!', '#e8eef6'); for (let k = 0; k < 6; k++) emit(carW.clone(), new THREE.Vector3((Math.random() - .5) * 6, 3 + Math.random() * 3, (Math.random() - .5) * 6), 0xfff0c0, 0.5, 0.4, true, 9); return true; },
+  alabarda() { if (invincibile()) return false; if (st.drift) sospendi(); st.v *= 0.76; st.boost = 0; st.shake = 0.22; meta.ev('hurt'); buzz([40, 20, 20]); suona('ferro', 0.9, 1.25) || beep(1800, 700, 0.12, 0.08, 'square'); beep(300, 120, 0.16, 0.08, 'triangle'); squawk(true); flash('Clang!', '#e8eef6'); for (let k = 0; k < 6; k++) emit(carW.clone(), new THREE.Vector3((Math.random() - .5) * 6, 3 + Math.random() * 3, (Math.random() - .5) * 6), 0xfff0c0, 0.5, 0.4, true, 9); return true; },
   schivata(n, tutte) { segna(tutte ? 'armature' : 'alabarda', tutte ? 300 : 40); beep(900 + n * 90, 1300 + n * 90, 0.07, 0.035, 'triangle'); if (tutte) { cheerT = 2.6; st.boost = Math.max(st.boost, 1); boostKick = 1; } },
   lente() { suona('lente', 0.8) || beep(400, 1200, 0.4, 0.07, 'sine'); beep(320, 960, 0.35, 0.06, 'triangle'); cheerT = 2.8; st.boost = Math.max(st.boost, 1.2); boostKick = 1; buzz([15, 20, 30]); segna('lente', 120); },
   lenzuolo() { cheerT = 2.6; soffio(0.24, 0.9, 500, 2600); beep(300, 700, 0.6, 0.05, 'triangle'); buzz([20, 30, 20]); segna('lenzuolo', 100); },
@@ -2070,26 +2071,28 @@ function frame(now) {
   if (held) tpSteer(dt / ritmo); else { mano.colpo = 0; mano.passo = tp.resto || 0; tp.resto = 0; } // a quick flick is a move too: what was left of it is done after the finger has gone
   const tasti = (lf ? 1 : 0) - (rt ? 1 : 0), steerIn = racing ? clamp(tasti + tp.steer, -1, 1) : 0;
   tp.pr = lerp(tp.pr, tp.id === null ? 1 : tp.pq, 1 - Math.exp(-dt * 8));
-  st.steer = lerp(st.steer, st.drift ? st.dDir * Math.max(st.giro, -0.25) : tp.linea ? clamp(linea.vuole * 0.8 + linea.tira * 0.45, -1, 1) : steerIn, 1 - Math.exp(-dt * (st.drift ? 14 : steerIn * st.steer < 0 || !steerIn ? 16 : 13))); // even faster when re-centring or switching side
+  st.steer = lerp(st.steer, st.drift ? st.dDir * st.giro : tp.linea ? clamp(linea.vuole * 0.8 + linea.tira * 0.45, -1, 1) : steerIn, 1 - Math.exp(-dt * (st.drift ? 14 : steerIn * st.steer < 0 || !steerIn ? 16 : 13))); // even faster when re-centring or switching side
   // manual mode: off the asphalt the car slows down (grass a little, deep sand and rocks a lot)
   const offD = manual && !st.air && !st.fly && !st.tg ? Math.abs(st.u) - (THEME === 'arena' ? 12.5 : ROAD_HW) - 4 * concaK(st.s) : -1, offroad = offD > 0.1;
   // ---- drift ----
-  // Rubbing the finger left and right starts it at once and the kart stays on its line; a firm push to one side starts it that way, a small slide only changes lane.
-  // From there the side never changes. Finger still = the line holds: derapata.js. Lifting the finger gives the mini-turbo.
+  // A firm push to one side starts it that way (easily into the bend that is coming, never against it), a small slide only changes lane; rubbing the finger starts it too, into the bend.
+  // The nose goes where the finger goes: when the finger goes well over to the other side, or the road bends the other way, the tail swings across and the tyres stay as hot as they were. Lifting the finger gives the mini-turbo.
   st.freddo += dt;
   if (st.drift) {
     st.driftT += dt; if (held && racing && !st.detto && st.driftT > 0.5) { st.detto = 1; const n = +localStorage.getItem('pulli_strofina') || 0; if (n < 4) { localStorage.setItem('pulli_strofina', n + 1); flash('Strofina il dito: scintille più veloci!', '#7cc8ff', 2600); } }
     if (st.glide && racing) sospendi(); else if (!racing || (!held && !keyDrift)) endDrift();
+    else if (held) { const q = cambia(dt / ritmo, tpRange(), st, manual ? 0 : svolta(0, 12) / 12, manual ? 0 : svolta(0, 42)); if (q) { st.dDir = q; buzz(8); } }
   }
   if (!st.drift) {
     const push = Math.abs(steerIn), dir = Math.sign(steerIn), puo = racing && st.v > 8 && !st.air && !st.sabbia;
     // finger already out to one side while still in the air: the drift is there at the touch-down, and as strong as the finger asks
     if (racing && held && st.air && !st.glide && !st.bz) { st.attesa = push > PARTE ? dir : 0; st.attesaK = clamp((push - PARTE) / 0.7, 0, 1); } else if (!held || st.glide || st.bz) st.attesa = 0;
+    if (puo && st.attesa && svolta(2, 26) * st.attesa < -0.10) st.attesa = 0; /* the road bends the other way */
     if (puo && st.attesa) startDrift(st.attesa, 0.3 + 2.4 * st.attesaK); else if (puo && keyDrift && push > 0.2) startDrift(dir);
-    else if (puo && held && !cloche()) { pathAt(st.s + 16, tmpA); pathAt(st.s + 2, tmpB); const c = (tmpA.h - tmpB.h) / 14, q = chiede(tpRange(), Math.abs(c) > 0.004 ? Math.sign(c) : 0); if (q) startDrift(q); }
+    else if (puo && held && !cloche()) { const q = chiede(tpRange(), svolta(2, 26) / 24); if (q) startDrift(q); }
   }
   // the line of the kart: whoever leads it with a finger is on it all the time, also between one touch and the next; on the keyboard only while drifting
-  { const su = racing && (st.drift ? true : !cloche() && !st.stalled && (held || tp.linea && !tasti)); if (su && !tp.linea) { posa(); fissa(st); } tp.linea = su; if (!su) linea.vuole = linea.tira = 0; }
+  { const su = racing && (st.drift ? true : !cloche() && !st.stalled && (held || tp.linea && !tasti)); if (su && !tp.linea) { posa(held ? tp.x0 : null); fissa(st); } tp.linea = su; if (!su) linea.vuole = linea.tira = 0; }
   // ---- speed ----
   let maxV = 38 * Math.min(1.12, 1 + st.seeds * 0.002);
   if (ibiscoT > 0) ibiscoT -= dt;
@@ -2104,7 +2107,7 @@ function frame(now) {
   if (sabbiaOn && phase === 'race') maxV = frenaSabbia(st, maxV);
   if (ossaOn && phase === 'race') maxV = frenaOssa(st, maxV, st.boost > 0 || speedT > 0 || invincibile()); else st.molle = false; // the soft sand under the ribs
   if (neveOn && phase === 'race') maxV += Math.max(7 * concaK(st.s), 4.5 * geloN); // the run of ice is the fastest place of the course; the lake and the cave are faster than the snow too
-  if (gas) st.v += (st.boost > 0 || speedT > 0 ? 34 + 20 * boostKick : 15) * dt * clamp(1 - st.v / maxV, -1.5, 1);
+  if (gas) st.v += (st.boost > 0 || speedT > 0 ? 34 + 20 * boostKick : racing && raceT > 4 ? 15 + 16 * sstep(0.94, 0.6, st.v / maxV) : 15) * dt * clamp(1 - st.v / maxV, -1.5, 1);
   if (gas && speedT > 0 && st.v < maxV) st.v = Math.min(maxV, st.v + 17 * dt); // the push comes at once, not little by little
   boostKick = Math.max(0, boostKick - dt * 1.5);
   if (st.v > maxV) st.v = lerp(st.v, maxV, dt * (offroad || st.giu > 0.06 || st.molle ? 2.6 : 1.5));
@@ -2119,7 +2122,7 @@ function frame(now) {
   let uVel, slipTo = 0;
   if (st.drift) {
     st.presa = sstep(0, 0.6, st.driftT * (0.8 + 0.5 * Math.max(0, st.giro))); // how much the tyres have given
-    uVel = 0; const vu = linea.vuole * st.dDir; slipTo = st.dDir * (0.40 + (st.giro > 0 ? 0.10 : 0.05) * st.giro + (vu > 0 ? 0.07 : 0.05) * vu); // the kart keeps its pose; the nose leans a little towards the line that is being asked for, before the path does
+    uVel = 0; slipTo = muso(st, svolta(-1, 9) / 10); // the nose well into the bend, lightly on a straight, and towards the line that is being asked for before the path is
     const lv0 = driftLevel(st.charge);
     { const k = (lf ? 1 : 0) - (rt ? 1 : 0); st.tastoT = (st.tastoT ?? 9) + dt; if (k && k !== st.tastoP) { if (st.tastoP && st.tastoT < 0.45) mano.colpo = 60; st.tastoP = k; st.tastoT = 0; } } // on a keyboard: the two arrows in turn
     const colpo = mano.colpo ? 0.34 * clamp(mano.colpo / 60, 0.55, 1.3) : 0; // every stroke of a rubbing finger heats the tyres: at three strokes a second each way the sparks come nearly three times sooner
@@ -2128,7 +2131,7 @@ function frame(now) {
     const lv1 = driftLevel(st.charge);
     if (lv1 > lv0) { buzz(30); suona('carica', 0.44, [1, 1, 1.122, 1.26][lv1]) || beep([0, 1200, 1500, 1800][lv1], [0, 1500, 1900, 2300][lv1], 0.12, 0.05, 'triangle'); sparkBurst = 0.25; }
   } else { uVel = tp.linea ? 0 : st.steer * (RT && st.air ? RT.aereo ? 16 : 14 : st.air || st.glide || st.fly ? 11.5 : 11) * clamp(st.v / 15, 0, 1); st.presa = 0; if (racing && !st.air && !st.glide && !st.fly) slipTo = (tp.linea ? linea.vuole * 0.15 : st.steer * 0.17) * clamp(st.v / 12, 0, 1); } // the nose turns first, the path follows with its weight: the kart steers, it never slides across sideways
-  { const w = st.drift ? 7.8 : st.freddo > 0.45 ? 13 : 8, n = Math.max(1, Math.ceil(dt / 0.012)), h = dt / n; for (let i = 0; i < n; i++) { st.slipV += ((slipTo - st.slip) * w * w - 2 * 0.95 * w * st.slipV) * h; st.slip += st.slipV * h; } } // the tail swings out and back like a weight, without jerks
+  { const w = st.drift ? 10 : st.freddo > 0.45 ? 13 : 8, n = Math.max(1, Math.ceil(dt / 0.012)), h = dt / n; for (let i = 0; i < n; i++) { st.slipV += ((slipTo - st.slip) * w * w - 2 * 0.95 * w * st.slipV) * h; st.slip += st.slipV * h; } } // the tail swings out and back like a weight, without jerks
   if (racing && !st.air) {
     // curves push the car outwards (gently in auto mode, fully in manual); drifting into the curve cancels most of it
     pathAt(st.s + 4, tmpA); pathAt(st.s - 4, tmpB); const curv = (tmpA.h - tmpB.h) / 8;
@@ -2169,7 +2172,6 @@ function frame(now) {
   if (dueOn && phase === 'race') muroGiara(st, dt, DUE); // the wall of the giant jar
   pathAt(st.s, tmp); const roadH = tmp.h, wp0 = worldAt(st.s, st.u); st.x = wp0.x; st.z = wp0.z;
   st.yawOff = lerp(st.yawOff || 0, Math.atan2(st.uv, Math.max(st.v, 4)) * (arco ? 1 : 0.8), 1 - Math.exp(-dt * (arco ? 8 : 6))); // the kart points where it is going
-  if (st.drift) st.yawOff = st.dDir * Math.max(st.yawOff * st.dDir, -0.13); // drifting out, the nose still points into the bend
   st.h = roadH + st.yawOff + (ossaOn ? st.tgA || 0 : 0);
   fwd.set(Math.sin(st.h), 0, Math.cos(st.h));
   // ---- height, hop, attitude ----

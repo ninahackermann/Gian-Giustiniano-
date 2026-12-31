@@ -156,7 +156,8 @@ function wadeY(s, u, a) { const sd = u > 0 ? 1 : 7, b = vnoise(s * 0.0098 + sd *
 function beachY0(s, u, ry, n) { const a = Math.abs(u); if (a < 15.6) return ry - 0.1; const sd = Math.sign(u), sh = shoreU(s, sd), a0 = lerp(16, 49, sd > 0 ? nestK(s) : 0);
   if (a < sh - 5) return lerp(ry - 0.12, 0.6, sstep(a0, sh - 5, a)) + n * 0.22 * sstep(17, 22, a); return a < sh ? 0.6 * (sh - a) / 5 + n * 0.22 * (sh - a) / 5 : -Math.min(3.4, (a - sh) * 0.07); }
 // the botanical garden by the sea: what there is in each 160 m stretch, on the land side
-export const ORTO = { 1: 'pergola', 2: 'voliera', 3: 'serra', 4: 'voliera', 7: 'serra', 8: 'voliera', 12: 'pergola', 13: 'voliera', 14: 'serra', 15: 'stagno', 16: 'voliera', 22: 'pergola', 23: 'voliera', 24: 'serra', 25: 'cascata', 26: 'voliera' };
+export const SERRA = [1084, 1212]; // the great glass house of the butterflies, over the road (farfalle.js)
+export const ORTO = { 1: 'pergola', 2: 'voliera', 3: 'serra', 4: 'voliera', 8: 'voliera', 12: 'pergola', 13: 'voliera', 14: 'serra', 15: 'stagno', 16: 'voliera', 22: 'pergola', 23: 'voliera', 24: 'serra', 25: 'cascata', 26: 'voliera' };
 export const LAGO = { u: 37, rs: 24, ru: 12 }, lagoCi = ci => ORTO[ci] === 'stagno' || ORTO[ci] === 'cascata', lagoY = ci => roadY(ci * 160 + 80) - 0.45;
 function costaY(s, u, ry, n) { const q = dunaK(s); return q <= 0 ? ortoY(s, u, ry, n) : q >= 1 ? dunaY(s, u, ry) : lerp(ortoY(s, u, ry, n), dunaY(s, u, ry), q); }
 function ortoY(s, u, ry, n) { const a = Math.abs(u), k = wadeK(s); if (a < 15.6) return ry - 0.1; let y;

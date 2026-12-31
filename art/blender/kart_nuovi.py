@@ -238,9 +238,10 @@ def ufficio():
     for dx, h in ((-0.045, 0.22), (0.04, 0.28)): T.append(colour(sweep('vapore', [c + V(dx, 0.40, 0), c + V(dx + 0.05, 0.40 + h * 0.35, 0), c + V(dx - 0.03, 0.40 + h * 0.7, 0), c + V(dx + 0.03, 0.40 + h, 0)], lambda t: 0.006 + 0.022 * math.sin(math.pi * (0.1 + 0.85 * t)), None), '#ffffff'))
     seats(T, LE, '#c07a42'); N['column'](T); T.append(colour(box((0, 0.80, 0.62), (1.3, 0.17, 0.22), 0.05), '#7a4524'))
     return P, T, M, []
+def sfuma(a, b, t): return '#%02x%02x%02x' % tuple(round(int(a[i:i + 2], 16) * (1 - t) + int(b[i:i + 2], 16) * t) for i in (1, 3, 5))
 def nocciolina():
-    """il kart nero, oro e rosa di Mirtilla: nocciolina sul cofano, fari accesi, cerchi dorati e impronte"""
-    P, T, M = [], [], []; GO, PK, DK, NU = '#dfae58', '#ff9db1', '#1b1a21', '#dcc09a'
+    """Mirtillo Turbo: il kart blu mirtillo, panna e verde foglia di Mirtilla. Mirtillo sul cofano, fari accesi, impronte di Biscotto e tre mirtilli giganti come bagaglio"""
+    P, T, M = [], [], []; GO, PK, DK, NU = '#fff0d2', '#b9a6ff', '#262348', '#5a63d8'
     P.append(loft([(2.30, 0.46, 0.40, 0.08, 2.6, 2.8), (2.16, 0.50, 0.62, 0.19, 2.6, 2.8), (1.8, 0.57, 0.68, 0.27, 2.6, 3), (1.3, 0.64, 0.70, 0.33, 2.6, 3), (0.86, 0.68, 0.74, 0.33, 2.6, 3), (0.62, 0.50, 0.76, 0.16, 3, 3), (-0.86, 0.50, 0.76, 0.16, 3, 3), (-1.06, 0.66, 0.76, 0.30, 2.6, 3), (-1.6, 0.68, 0.70, 0.30, 2.6, 3), (-2.05, 0.62, 0.60, 0.24, 2.6, 2.8), (-2.28, 0.56, 0.34, 0.10, 2.6, 2.6)], NC=44)); hood = bvh(P[0]); fenders(P)
     top = lambda x, z, off=0.0: (lambda h: V(x, h.z + off, z))(hood.ray_cast(G((x, 3, z)), G((0, -1, 0)))[0])
     for s in SS:
@@ -254,10 +255,14 @@ def nocciolina():
     T.append(colour(box((0, 0.545, 2.275), (0.80, 0.085, 0.07), 0.03), GO)); T.append(colour(box((0, 0.375, 2.31), (1.36, 0.135, 0.15), 0.05), PK)); T.append(colour(tube([(-0.78, 0.36, -2.14), (-0.5, 0.33, -2.30), (0.5, 0.33, -2.30), (0.78, 0.36, -2.14)], 0.075), PK))
     q = 0.75; rot = lambda x, y: (x * math.cos(q) - y * math.sin(q), x * math.sin(q) + y * math.cos(q)); nut = [rot(math.cos(a) * r, math.sin(a) * r) for a, r in ((a, 0.60 + 0.24 * math.cos(2 * a)) for a in (2 * math.pi * i / 72 for i in range(72)))]
     c = top(0, 1.42, 0.006); nz = (top(0, 1.32) - top(0, 1.52)); nr = V(0, 0.20, nz.y).normalized()
-    emblem(T, tuple(c), tuple(nr), 0.40, '#2a2731', PK, [(nut, NU, 0.066)] + [(circ(0.045, *rot(x, y), n=12), '#b98f5c', 0.072) for x, y in ((0.55, 0.10), (0.42, -0.16), (0.66, -0.10), (0.30, 0.10), (0.05, 0.12), (0.06, -0.12), (-0.24, 0.10), (-0.36, -0.14), (-0.50, 0.14), (-0.62, -0.10), (-0.14, -0.02), (0.22, -0.04))])
-    egg = sweep('nocciolina', [(-0.36, 1.10, -1.66), (-0.17, 1.10, -1.66), (0.0, 1.10, -1.66), (0.17, 1.10, -1.66), (0.36, 1.10, -1.66)], lambda t: 0.150 + 0.050 * math.cos(4 * math.pi * (t - 0.25)) if 0.02 < t < 0.98 else 0.125, None, 1, (0, 1, 0), 30, 12); T.append(colour(egg, lambda x, y, z: '#bd9560' if math.sin(x * 46) * math.sin(math.atan2(y - 1.10, z + 1.66) * 9) > 0.62 else NU))      # una nocciolina gigante come bagaglio
-    for x in (-0.18, 0.18): T.append(colour(torus('cinghia', (x, 1.10, -1.66), 0.212, 0.212, 0.018, None, (0, 0, math.pi / 2)), DK))
-    seats(T, '#2a2731', '#2a2731', PK); [T.append(colour(tube([(x - 0.285, 0.72, -0.60), (x - 0.27, 1.16, -0.70), (x - 0.13, 1.33, -0.75), (x + 0.13, 1.33, -0.75), (x + 0.27, 1.16, -0.70), (x + 0.285, 0.72, -0.60)], 0.026), GO)) for x in (-0.42, 0.42)]
+    leaf = lambda q0, L: [(0.0 + math.cos(q0) * t * L - math.sin(q0) * w * math.sin(math.pi * t) * 0.30 * L, 0.30 + math.sin(q0) * t * L + math.cos(q0) * w * math.sin(math.pi * t) * 0.30 * L) for w, tt in ((1, [i / 10 for i in range(11)]), (-1, [i / 10 for i in range(9, 0, -1)])) for t in tt]
+    emblem(T, tuple(c), tuple(nr), 0.40, '#fff0d2', PK, [(leaf(0.55, 0.80), '#57b35a', 0.052), (leaf(math.pi - 0.55, 0.80), '#3f9a4c', 0.054), (circ(0.60, 0, -0.10), NU, 0.066), (circ(0.40, -0.08, -0.02), '#6f79ea', 0.072), ([(math.cos(a) * r, -0.06 + math.sin(a) * r) for a, r in ((math.pi / 2 + math.pi * i / 5, 0.25 if i % 2 == 0 else 0.11) for i in range(10))], DK, 0.080), (circ(0.075, -0.26, 0.20), '#c9d0ff', 0.078)])
+    for x, y, z, r in ((-0.33, 1.08, -1.66, 0.215), (0.33, 1.08, -1.66, 0.215), (0.0, 1.13, -1.62, 0.245)):      # tre mirtilli giganti come bagaglio, con la coroncina
+        b = E((x, y, z), (r, r * 0.92, r), None, seg=30); T.append(colour(b, lambda X, Y, Z, y=y, r=r: sfuma('#3d43b4', '#8f97f2', smooth((Y - y + r * 0.55) / (r * 1.35))))); T.append(colour(ell('buco', (x, y + r * 0.86, z + 0.01), (r * 0.36, r * 0.09, r * 0.36)), DK))
+        for i in range(5): a = 2 * math.pi * i / 5; T.append(colour(sweep('corona', [(x + math.cos(a) * r * 0.30, y + r * 0.85, z + math.sin(a) * r * 0.30), (x + math.cos(a) * r * 0.42, y + r * 1.02, z + math.sin(a) * r * 0.42)], lambda t, r=r: r * 0.13 * (1 - t) + 0.004, None, 1.6, (math.cos(a), 0.4, math.sin(a)), 8, 2), '#4a52c6'))
+    for q in SS: T.append(colour(sweep('foglia', [(q * 0.10, 1.33, -1.60), (q * 0.26, 1.42, -1.58), (q * 0.44, 1.38, -1.56)], lambda t: 0.008 + 0.055 * math.sin(math.pi * min(1, 0.1 + 0.88 * t)), None, 0.22, (0, 1, 0), 10, 4), '#57b35a'))
+    T.append(colour(sweep('cinghia', [(-0.62, 0.90, -1.52), (-0.40, 1.26, -1.55), (0, 1.33, -1.56), (0.40, 1.26, -1.55), (0.62, 0.90, -1.52)], 0.020, None, 2.0, (0, 0.3, 1), 10, 6), GO))
+    seats(T, '#f3e6ff', '#f3e6ff', PK); [T.append(colour(tube([(x - 0.285, 0.72, -0.60), (x - 0.27, 1.16, -0.70), (x - 0.13, 1.33, -0.75), (x + 0.13, 1.33, -0.75), (x + 0.27, 1.16, -0.70), (x + 0.285, 0.72, -0.60)], 0.026), GO)) for x in (-0.42, 0.42)]
     N['column'](T); T.append(colour(box((0, 0.78, 0.62), (1.3, 0.17, 0.24), 0.05), DK)); T.append(colour(tube([(-0.64, 0.885, 0.66), (0, 0.90, 0.68), (0.64, 0.885, 0.66)], 0.022), GO))
     return P, T, M, []
 
@@ -275,11 +280,11 @@ def wheel_new(name, s, z, R0, W):
         for i, (a, r) in enumerate(((0.3, 0.62), (1.5, 0.72), (2.6, 0.55), (3.7, 0.70), (4.8, 0.60), (5.7, 0.74), (0.9, 0.36), (3.0, 0.30), (4.3, 0.34))): put(ell('goccia', (f(h * 0.99), math.cos(a) * R0 * r, math.sin(a) * R0 * r), (0.022, 0.042, 0.042), seg=14), '#4a2010')
         put(ell('mozzo', (f(h * 1.02), 0, 0), (0.05, 0.07, 0.07)), '#ff5470'); put(torus('m', (f(h * 1.0), 0, 0), 0.075, 0.075, 0.02, None, (0, 0, math.pi / 2)), '#fff8ee')
     elif ID == 'nocciolina':      # gomme lisce e cerchi d'oro a sei razze
-        put(lathe('gomma', [(R0 * 0.5, -h * 0.72), (R0 * 0.74, -h * 0.98), (R0 * 0.93, -h * 0.88), (R0, -h * 0.5), (R0, h * 0.5), (R0 * 0.93, h * 0.88), (R0 * 0.74, h * 0.98), (R0 * 0.5, h * 0.72)], axis='x', soft=6), '#1f1e26')
-        for x in (-0.5, 0, 0.5): put(torus('solco', (x * h, 0, 0), R0 * 0.992, R0 * 0.992, 0.010, None, (0, 0, math.pi / 2), 60, 8), '#3a3843')
-        put(lathe('disco', [(0.001, f(h * 0.70)), (R0 * 0.60, f(h * 0.70)), (R0 * 0.66, f(h * 0.60))], axis='x', soft=3), '#8a5f1c'); put(torus('ghiera', (f(h * 0.90), 0, 0), R0 * 0.66, R0 * 0.66, 0.034, None, (0, 0, math.pi / 2)), '#dfae58')
-        for i in range(6): a = 2 * math.pi * i / 6; put(sweep('razza', [V(f(h * 0.88), math.cos(a) * R0 * 0.08, math.sin(a) * R0 * 0.08), V(f(h * 0.84), math.cos(a) * R0 * 0.62, math.sin(a) * R0 * 0.62)], (0.036, 0.046), None, 1.2, (1, 0, 0), 12, 3), '#dfae58')
-        put(ell('mozzo', (f(h * 0.96), 0, 0), (0.045, 0.085, 0.085)), '#ffd672')
+        put(lathe('gomma', [(R0 * 0.5, -h * 0.72), (R0 * 0.74, -h * 0.98), (R0 * 0.93, -h * 0.88), (R0, -h * 0.5), (R0, h * 0.5), (R0 * 0.93, h * 0.88), (R0 * 0.74, h * 0.98), (R0 * 0.5, h * 0.72)], axis='x', soft=6), '#26244a')
+        for x in (-0.5, 0, 0.5): put(torus('solco', (x * h, 0, 0), R0 * 0.992, R0 * 0.992, 0.010, None, (0, 0, math.pi / 2), 60, 8), '#4b4880')
+        put(lathe('disco', [(0.001, f(h * 0.70)), (R0 * 0.60, f(h * 0.70)), (R0 * 0.66, f(h * 0.60))], axis='x', soft=3), '#6a5fd0'); put(torus('ghiera', (f(h * 0.90), 0, 0), R0 * 0.66, R0 * 0.66, 0.034, None, (0, 0, math.pi / 2)), '#fff0d2')
+        for i in range(6): a = 2 * math.pi * i / 6; put(sweep('razza', [V(f(h * 0.88), math.cos(a) * R0 * 0.08, math.sin(a) * R0 * 0.08), V(f(h * 0.84), math.cos(a) * R0 * 0.62, math.sin(a) * R0 * 0.62)], (0.036, 0.046), None, 1.2, (1, 0, 0), 12, 3), '#fff0d2')
+        put(ell('mozzo', (f(h * 0.96), 0, 0), (0.045, 0.085, 0.085)), '#57b35a')
     elif ID in ('ombra', 'ufficio'):
         om = ID == 'ombra'; put(lathe('gomma', [(R0 * 0.5, -h * 0.72), (R0 * 0.74, -h * 0.98), (R0 * 0.93, -h * 0.86), (R0, -h * 0.4), (R0, h * 0.4), (R0 * 0.93, h * 0.86), (R0 * 0.74, h * 0.98), (R0 * 0.5, h * 0.72)], axis='x', soft=6), '#14262b' if om else '#262a3a')
         for i in range(16):

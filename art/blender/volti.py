@@ -46,8 +46,8 @@ VOLTI = {
     # decisa: occhi grigi, sopracciglia basse, bocca seria
     'guerriera': dict(SK='#f5c8ab', zig=.036, masc=.100, lato=.030, mento=.060, naso=.112, nw=.070, nla=-.272, ponte=.072, lar=.970, alt=1.085,
         EA=13.2, EB=8.0, low=.58, tilt=2.4, iris=7.9, iy=.4, I=('#14171d', '#4b5464', '#a9b4c6'), lash='#0d0b10', lid='#b98070', brow='#141016',
-        B=((9.6, 8.0), (11.4, 15), (14.2, 24), (15.0, 32), (12.2, 41)), bt=.0060, coda=(4.2, 2.4), folte=.8, ombra=('#8d6a6a', .28), gote=('#f09a86', .22, -22, 44, 8, 11),
-        W=10.6, YB=-30.6, sor=.9, sto=.2, su=2.8, giu=3.8, col='#bb6a6c', luc=(.35, .5)),
+        B=((11.6, 8.8), (13.2, 15), (15.2, 24), (15.2, 32), (11.8, 41)), bt=.0050, coda=(4.2, 2.4), folte=.8, ombra=('#8d6a6a', .28), gote=('#f09a86', .22, -22, 44, 8, 11),
+        W=11.2, YB=-30.6, sor=2.4, sto=.3, su=2.8, giu=3.8, col='#bb6a6c', luc=(.35, .5)),
     # misteriosa: palpebre basse, neo sotto l'occhio, viso lungo
     'monaca': dict(SK='#f1c9b0', zig=.030, masc=.108, mento=.056, naso=.106, nw=.066, nla=-.275, ponte=.068, lar=.965, alt=1.09,
         EA=13.8, EB=7.5, low=.54, tilt=1.8, iris=7.8, iy=.2, I=('#171022', '#4d3f66', '#a596c2'), lash='#0d0a12', lid='#a0707c', brow='#1b141f',

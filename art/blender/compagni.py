@@ -22,8 +22,8 @@ def flower(c, r, col, mid, d):
     dye(aim(ell('centro', (0, 0, r * 0.14), (r * 0.3, r * 0.3, r * 0.2), None, seg=12), c, d), mid)
 
 def biscotto():
-    """Biscotto (dall'immagine dell'autore): cagnolone bianco e soffice, muso grande, occhi piccoli, zampe con le punte nere e papillon"""
-    WH, SH = hexc('#fbf3e4'), hexc('#dccdb4'); fur = mat('pelo', '#ffffff', 0.55, 0.15, vc=True); ink = mat('scuro', '#17141a', 0.14, 1); H = V(0, 0.500, 0.020)
+    """Biscotto (dall'immagine dell'autore): cagnolone soffice color biscotto con le gocce di cioccolato, muso grande, occhi piccoli, zampe panna e fazzoletto a pois"""
+    WH, SH, CR, CC = hexc('#f0bd7c'), hexc('#c98a4c'), hexc('#ffeed2'), hexc('#5e3521'); fur = mat('pelo', '#ffffff', 0.55, 0.15, vc=True); ink = mat('scuro', '#2a1712', 0.14, 1); H = V(0, 0.500, 0.020)
     tuft = lambda p, d, L, r: sweep('t', [p, p + d * L * 0.55 + V(0, 0.004, 0), p + d * L], lambda t: r * (1 - t) ** 0.7 + 0.004, None, 1.7, (p[0], 0.2, p[2]), 12, 4)
     B = [ell('b', (0, 0.150, -0.030), (0.180, 0.165, 0.172)), ell('b', (0, 0.300, -0.005), (0.142, 0.130, 0.128))]
     for s in SS: B += [ell('c', (s * 0.125, 0.085, 0.030), (0.080, 0.085, 0.115)), sweep('z', [(s * 0.090, 0.275, 0.070), (s * 0.108, 0.200, 0.150), (s * 0.112, 0.165, 0.205)], (0.060, 0.054)), ell('p', (s * 0.112, 0.155, 0.225), (0.060, 0.045, 0.055)), ell('p', (s * 0.135, 0.030, 0.130), (0.055, 0.034, 0.070))]
@@ -32,23 +32,28 @@ def biscotto():
             a = 2 * PI * (i + 0.5 * (y > 0.25)) / n; q = V(math.cos(a), 0, math.sin(a)); p = V(q.x * r * 0.97, y + 0.03, q.z * r * 0.92 - 0.010)
             if q.z > 0.55 and y < 0.30: continue
             B.append(tuft(p, (q * 0.42 + V(0, -1, 0)).normalized(), L, 0.030))
-    b = fuse('corpo', B, 0.007, 2); dye(b, lambda x, y, z: hexc('#26222a') if any(((x - s * 0.112) / 0.066) ** 2 + ((y - 0.142) / 0.052) ** 2 < 1 and z > 0.238 for s in SS) or (z > 0.168 and y < 0.060) else mix(SH, WH, smooth((math.hypot(x, z + 0.02) - 0.11) / 0.07) * 0.6 + 0.4 * smooth((y - 0.02) / 0.10)), fur)
+    panna = lambda x, y, z: max(max(smooth((1.12 - ((x - s * 0.112) / 0.066) ** 2 - ((y - 0.142) / 0.052) ** 2) / 0.30) * smooth((z - 0.216) / 0.016) for s in SS), smooth((z - 0.140) / 0.018) * smooth((0.071 - y) / 0.017), smooth((z - 0.054) / 0.012) * smooth((1.15 - (x / 0.085) ** 2 - ((y - 0.235) / 0.115) ** 2) / 0.30))      # zampe e petto color panna, col bordo morbido
+    base = lambda x, y, z: mix(mix(SH, WH, smooth((math.hypot(x, z + 0.02) - 0.11) / 0.07) * 0.6 + 0.4 * smooth((y - 0.02) / 0.10)), CR, panna(x, y, z))
+    b = fuse('corpo', B, 0.007, 2); GOC = [(0.120, 0.300, -0.110, 0.030), (-0.105, 0.330, -0.100, 0.026), (0.020, 0.355, -0.150, 0.028), (-0.150, 0.225, -0.130, 0.034), (0.165, 0.200, -0.060, 0.030), (0.060, 0.235, -0.205, 0.034), (-0.060, 0.190, -0.215, 0.027), (0.110, 0.130, -0.190, 0.030), (-0.175, 0.120, -0.060, 0.029), (-0.120, 0.075, -0.170, 0.026), (0.190, 0.110, 0.010, 0.026), (-0.165, 0.270, 0.000, 0.025), (0.150, 0.290, 0.020, 0.024)]
+    mk = lambda x, y, z, L, k=1.0: max(1 - smooth((math.dist((x, y, z), q[:3]) - q[3] * k + 0.0055) / 0.011) for q in L); dye(b, lambda x, y, z: mix(base(x, y, z), CC, mk(x, y, z, GOC, 1.25)), fur)
+    HE = [(0.060, H.y + 0.195, 0.060, 0.026), (-0.078, H.y + 0.176, 0.040, 0.030), (0.010, H.y + 0.212, -0.040, 0.030), (-0.120, H.y + 0.120, -0.070, 0.032), (0.125, H.y + 0.060, -0.080, 0.032), (0.030, H.y + 0.080, -0.165, 0.036), (-0.050, H.y + 0.010, -0.160, 0.032)]
     A = [ell('h', H + V(0, 0.040, -0.010), (0.150, 0.170, 0.150)), ell('h', H + V(0, -0.050, 0.000), (0.158, 0.120, 0.140)), ell('m', H + V(0, 0.022, 0.110), (0.100, 0.085, 0.112)), ell('m', H + V(0, -0.045, 0.085), (0.135, 0.090, 0.105)), ell('l', H + V(0, -0.128, 0.090), (0.070, 0.036, 0.075))]
     for s in SS: A += [ell('g', H + V(s * 0.050, -0.036, 0.122), (0.076, 0.088, 0.082))]
-    h = fuse('testa', A, 0.0065, 12); dye(h, lambda x, y, z: mix(SH, WH, smooth((y - H.y + 0.16) / 0.12) * 0.7 + 0.3), fur, 'testa'); T = bvh(h)
+    h = fuse('testa', A, 0.0065, 12); dye(h, lambda x, y, z: mix(mix(WH, CR, smooth((z - 0.055 - 0.55 * max(0, y - H.y - 0.060) - 0.35 * max(0, abs(x) - 0.085)) / 0.040)), CC, mk(x, y, z, HE)), fur, 'testa'); T = bvh(h)
     def on(x, y, off=0.0): p = T.ray_cast(G((H.x + x, H.y + y, 2)), G((0, 0, -1)))[0]; return V(p.x, p.z, -p.y + off)
     put(ell('naso', on(0, 0.070, 0.000), (0.052, 0.034, 0.032), seg=26), ink, 'testa'); E(on(-0.014, 0.086, 0.026), (0.011, 0.006, 0.005), '#8c8794', 'testa', seg=12)
     for s in SS:
         put(ell('occhio', on(s * 0.088, 0.112, 0.002), (0.0135, 0.0165, 0.010), seg=20), ink, 'testa'); put(ell('r', on(s * 0.088 - 0.004, 0.118, 0.0115), (0.004, 0.0045, 0.002), seg=10), mat('riflesso', '#ffffff', 0.2, 0, emit=1.0), 'testa')
-        e0 = H + V(s * 0.125, 0.115, -0.020); o = sweep('orecchio', [e0, e0 + V(s * 0.045, 0.002, 0.002), e0 + V(s * 0.066, -0.036, 0.008), e0 + V(s * 0.066, -0.080, 0.014)], lambda t: 0.015 + 0.014 * math.sin(PI * min(1, 0.1 + 0.7 * t)) * (1 if t < 0.75 else 1 - (t - 0.75) * 1.6), None, 1.8, (s, 0.4, 0), 18); n = 'orecchio_' + ('L' if s > 0 else 'R'); dye(o, lambda x, y, z: mix(SH, WH, smooth((y - e0.y + 0.10) / 0.09)), fur, n); perno(n, e0)
+        e0 = H + V(s * 0.125, 0.115, -0.020); o = sweep('orecchio', [e0, e0 + V(s * 0.045, 0.002, 0.002), e0 + V(s * 0.074, -0.050, 0.010), e0 + V(s * 0.070, -0.118, 0.020)], lambda t: 0.019 + 0.019 * math.sin(PI * min(1, 0.1 + 0.7 * t)) * (1 if t < 0.75 else 1 - (t - 0.75) * 1.6), None, 1.8, (s, 0.4, 0), 18); n = 'orecchio_' + ('L' if s > 0 else 'R'); dye(o, lambda x, y, z: mix(hexc('#8a5230'), SH, smooth((y - e0.y + 0.12) / 0.13)), fur, n); perno(n, e0)
     # bocca aperta e contenta, sotto il muso
     put(ell('bocca', on(0, -0.112, -0.014), (0.056, 0.032, 0.026), seg=22), mat('bocca_cane', '#5a1c2a', 0.4, 0.4), 'testa'); dye(ell('lingua', on(0, -0.124, -0.002), (0.036, 0.016, 0.022), None, seg=18), '#ff8a9a', trim, 'testa')
     for s in SS: put(sweep('muso', [on(0, 0.030, 0.001), on(s * 0.004, -0.030, 0.001), on(s * 0.040, -0.092, 0.001), on(s * 0.092, -0.080, 0.000)], 0.0032, None, n=8), ink, 'testa')
     C = []      # coda
-    dye(fuse('coda', [sweep('c', [(0, 0.110, -0.170), (0.010, 0.170, -0.235), (0.020, 0.250, -0.245), (0.020, 0.310, -0.205)], lambda t: 0.032 + 0.026 * math.sin(PI * min(1, t * 1.05)), None)], 0.007, 2), WH if False else '#fff8ec', fur, 'coda'); perno('coda', (0, 0.110, -0.170)); perno('testa', (0, 0.380, 0.000))
-    put(torus('collare', (0, 0.366, 0.012), 0.142, 0.134, 0.0145, None, (0.10, 0, 0)), ink); K = V(0, 0.330, 0.168)
-    for s in SS: put(fuse('papillon', [ell('f', K + V(s * 0.046, 0, 0), (0.040, 0.034, 0.017), rot=(0, 0, s * 0.10)), ell('f', K + V(s * 0.068, 0, 0), (0.020, 0.040, 0.015))], 0.005, 1), ink)
-    put(ell('nodo', K + V(0, 0, 0.006), (0.017, 0.021, 0.019), seg=18), ink)
+    dye(fuse('coda', [sweep('c', [(0, 0.110, -0.170), (0.010, 0.170, -0.235), (0.020, 0.250, -0.245), (0.020, 0.310, -0.205)], lambda t: 0.032 + 0.026 * math.sin(PI * min(1, t * 1.05)), None)], 0.007, 2), lambda x, y, z: mix(WH, CR, smooth((y - 0.235) / 0.04)), fur, 'coda'); perno('coda', (0, 0.110, -0.170)); perno('testa', (0, 0.380, 0.000))
+    PO = [((i + 0.5 * (j % 2)) * 0.036, 0.386 - 0.031 * j) for j in range(6) for i in range(-6, 7)]; BL = lambda x, y, z: mix(hexc('#fff6e6'), hexc('#e8483f'), smooth((min(math.hypot(x - a, y - b) for a, b in PO) - 0.0062) / 0.0035)); dye(torus('fazzoletto', (0, 0.362, 0.012), 0.146, 0.138, 0.0195, None, (0.10, 0, 0), 160, 24), BL)      # fazzoletto rosso a pois, annodato dietro
+    o = mesh('fazzoletto_punta', *grid([[V(q * w, 0.362 - 0.150 * t, 0.158 + 0.052 * math.sin(math.pi * 0.62 * t) - 1.35 * (q * w) ** 2) for q in (-1 + 2 * j / 64 for j in range(65))] for t, w in ((i / 48, 0.118 * (1 - (i / 48) ** 1.15) + 0.003) for i in range(49))], False)); m_ = o.modifiers.new('s', 'SOLIDIFY'); m_.thickness = 0.008; m_.offset = 0; bake(o); dye(o, BL)
+    for s in SS: dye(sweep('fazzoletto_coda', [(s * 0.010, 0.362, -0.135), (s * 0.050, 0.350, -0.190), (s * 0.075, 0.300, -0.225)], lambda t: 0.012 + 0.020 * t, None, 0.4, (0, 0.6, -1), 12, 6), '#e8483f')
+    dye(ell('fazzoletto_nodo', (0, 0.364, -0.142), (0.020, 0.018, 0.016), None, seg=18), '#e8483f')
 
 # ------------------------------------------------------------ vagoncini: x = 0 e' il centro, il kart e' verso +x
 SX, SZ, Y0, Y1 = 0.42, 0.68, 0.24, 0.66
@@ -171,12 +176,12 @@ def v_ufficio():        # un cassetto della scrivania con le ruote
 
 def zampa(T_, c, r, d, col):          # impronta
     for x, y, k in ((0, -0.30, 0.56), (-0.66, 0.24, 0.23), (-0.25, 0.62, 0.25), (0.25, 0.62, 0.25), (0.66, 0.24, 0.23)): dye(aim(ell('z', (x * r, y * r, 0), (k * r * (1 if k > 0.5 else 0.82), k * r * (0.82 if k > 0.5 else 1.1), r * 0.11), None, seg=18), c, d), col)
-def v_nocciolina():     # la carrozzina nera e oro del cagnolone
-    P = vern('#26232c'); GO, PK = '#dfae58', '#ff9db1'; put(turnt('scocca', OUTER, n=5.0), P); dye(turnt('interno', INNER, n=5.0), '#3a3542'); rim(GO, 0.036, n=5.0); seat(PK)
+def v_nocciolina():     # la carrozzina color mirtillo del cagnolone
+    P = vern('#4a45b8'); GO, PK = '#fff0d2', '#b9a6ff'; put(turnt('scocca', OUTER, n=5.0), P); dye(turnt('interno', INNER, n=5.0), '#6a63c8'); rim(GO, 0.036, n=5.0); seat(PK)
     dye(sweep('fascia', [V(plan(a, 5.0)[0] * SX * 0.93, 0.335, plan(a, 5.0)[1] * SZ * 0.93) for a in (2 * PI * i / 60 for i in range(61))], 0.020, None, 1.8, lambda p: (p[0], 0, p[2]), 12, 2, False), GO)
     for s in SS:
         zampa(None, V(s * 0.420, 0.510, 0.30), 0.135, (s, 0, 0), PK); dye(sweep('parafango', [V(s * 0.455, 0.215 + 0.262 * math.sin(a), -0.04 + 0.275 * math.cos(a)) for a in (PI * (0.08 + 0.84 * i / 12) for i in range(13))], 0.026, None, 2.6, lambda p: (0, p[1] - 0.215, p[2] + 0.04)), GO)
-    zampa(None, V(0, 0.520, -0.685), 0.110, (0, 0, -1), PK); light((0, 0.50, 0.690), (0.075, 0.075, 0.035)); dye(torus('ghiera', (0, 0.50, 0.680), 0.080, 0.080, 0.018, None, (PI / 2, 0, 0)), GO); wheels('#1b1a21', GO, '#ffd672')
+    zampa(None, V(0, 0.520, -0.685), 0.110, (0, 0, -1), PK); light((0, 0.50, 0.690), (0.075, 0.075, 0.035)); dye(torus('ghiera', (0, 0.50, 0.680), 0.080, 0.080, 0.018, None, (PI / 2, 0, 0)), GO); wheels('#26244a', GO, '#57b35a')
 
 chrome = mat('cromature', '#e6ebf5', 0.09, 0.3, metal=1.0)
 if ID == 'biscotto': biscotto(); BG = '#8fdcf0'

@@ -1,4 +1,4 @@
-"""DeLorean volante e Slitta di Babbo Natale. Coordinate del gioco (x sinistra, y alto, z avanti), non accorciate.
+"""Cresta Volante (il kart con l'id delorean: i salvataggi vecchi restano buoni) e Slitta di Babbo Natale. Coordinate del gioco (x sinistra, y alto, z avanti), non accorciate.
 blender --background --python kart_speciali.py -- delorean|slitta  file.blend  cartella_render"""
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -48,87 +48,62 @@ def pivot(objs, part, c):
     e = bpy.data.objects.new('perno_' + part, None); bpy.context.scene.collection.objects.link(e); e.location = G(c)
     for o in objs: o['pezzo'] = part
 
-def delorean():
-    steel = mat('vernice', '#b9bdc0', 0.33, 0.25, metal=0.85); steel['tinta'] = 'vernice'; DK, BK = '#1a1b1e', '#0c0d0f'; blu = luce('luce_blu', '#4fc8ff', 3.2); red = luce('luce_rossa', '#ff2418', 1.6); amb = luce('luce_ambra', '#ff9a28', 1.6); wht = luce('luce_bianca', '#fff3dc', 2.6)
-    W = curve([(-2.36, .90), (-1.9, .95), (-.6, .955), (.8, .95), (1.8, .93), (2.2, .89), (2.36, .86)]); T = curve([(-2.36, .885), (-2.2, .90), (-1.2, .915), (-.98, .90), (.66, .845), (1.4, .765), (2.1, .635), (2.36, .575)]); B = curve([(-2.36, .40), (-1.95, .27), (1.95, .25), (2.36, .30)])
-    ZS = [-2.36, -2.2, -1.9, -1.4, -.98, -.5, 0, .4, .66, 1.0, 1.4, 1.8, 2.1, 2.26, 2.36]
-    def sec(z): w, t, b = W(z), T(z), B(z); m = lerp(b, t, .52); return [(w - .07, b), (w, b + .07), (w + .008, m), (w - .012, m + .02), (w - .045, t - .045), (w - .13, t), (w * .45, t + .018), (0, t + .024)]
-    def shell(zs, top):
-        rows = []
-        for z in zs:
-            s = sec(z); q = s if top else s[:6] + [(.745, T(z) - .005), (.735, .42)]; rows.append([V(x, y, z) for x, y in q])
-        return rows
-    vs, fs = [], []
-    def add(rows, s, caps):
-        k = len(vs); n = len(rows[0]); vs.extend(V(p.x * s, p.y, p.z) for r in rows for p in r)
-        for i in range(len(rows) - 1):
-            for j in range(n - 1): fs.append((k + i * n + j, k + i * n + j + 1, k + (i + 1) * n + j + 1, k + (i + 1) * n + j))
-        for i in caps: fs.append(tuple(k + i * n + j for j in range(n)) + ((len(vs),) if 0 else ()))
-    for s in SS: add(shell([z for z in ZS if z <= -.98], True), s, []); add(shell([z for z in ZS if -.98 <= z <= .66], False), s, []); add(shell([z for z in ZS if z >= .66], True), s, [])
-    M_(hard(mesh('scocca', vs, fs), .010, 20), steel)
-    f = lambda z, e: [V(x * s, y, z + e) for s in (1, -1) for x, y in (sec(z) if s > 0 else sec(z)[::-1])]
-    for z, e in ((2.36, -.004), (-2.36, .004)): p = f(z, e); C(mesh('muso', p, [tuple(range(len(p)))]), DK)
-    C(box((0, .27, 0), (1.72, .05, 4.3)), BK); C(box((0, .40, -.16), (1.46, .04, 1.62)), '#2a2b30', soft)
-    for z in (.655, -.975): C(box((0, .62, z), (1.48, .42, .03)), DK)
-    # paraurti, fascia nera, scritta
-    for s in (1, -1):
-        z = 2.30 * s; bw = .88; C(hard(mesh('par', [V(x, y, z + dz * s) for x, dz in ((-bw - .03, -.22), (-bw + .06, .10), (bw - .06, .10), (bw + .03, -.22)) for y in (.30, .46)] + [V(x, y, z + dz * s) for x, dz in ((-bw - .03, -.30), (-bw + .06, -.02), (bw - .06, -.02), (bw + .03, -.30)) for y in (.30, .46)], [(0, 1, 3, 2), (2, 3, 5, 4), (4, 5, 7, 6), (8, 10, 11, 9), (10, 12, 13, 11), (12, 14, 15, 13), (1, 9, 11, 3), (3, 11, 13, 5), (5, 13, 15, 7), (0, 2, 10, 8), (2, 4, 12, 10), (4, 6, 14, 12), (0, 8, 9, 1), (6, 7, 15, 14)]), .02), '#6d7074' if s > 0 else '#5d6064')
+def cresta():
+    """Cresta Volante: una roadster panciuta coi colori della calopsita. Muso giallo, guance arancio, barra bianca sulle ali, cresta sul parabrezza e coda di penne; in volo apre due ali vere"""
+    gr = mat('vernice', '#8f9ab4', 0.26, 0.9, metal=0.15); gr['tinta'] = 'vernice'; wht = luce('luce_bianca', '#fff3dc', 2.2); amb = luce('luce_ambra', '#ff8a2a', 1.4); GI, AR, BI, GS, GC, DK = '#ffd23c', '#ff8430', '#fbf7ec', '#5d6780', '#aab3c8', '#23252e'
+    W = curve([(-2.44, .30), (-2.32, .56), (-2.05, .78), (-1.5, .90), (-.9, .93), (0, .92), (.8, .92), (1.5, .92), (1.95, .85), (2.22, .68), (2.38, .44), (2.46, .22)]); T = curve([(-2.44, .70), (-2.25, .83), (-1.7, .97), (-1.2, 1.01), (-.98, .97), (-.5, .91), (.3, .89), (.66, .92), (1.0, .93), (1.5, .87), (1.95, .76), (2.25, .66), (2.46, .55)]); B = curve([(-2.44, .56), (-2.2, .40), (-1.8, .30), (-1.0, .26), (1.6, .26), (2.0, .30), (2.3, .39), (2.46, .47)]); N_ = 15
+    def pt(z, a, s=1, off=0.0):      # punto sulla carrozzeria: a da -90 (sotto) a +90 (sopra)
+        w, t, b = W(z), T(z), B(z); q = math.radians(a); c, r = abs(math.cos(q)), math.sin(q); e = 2 / 2.7; return V(s * (w + off) * c ** e, (t + b) / 2 + ((t - b) / 2 + off) * math.copysign(abs(r) ** e, r), z)
+    def nr(z, a, s=1): d = (pt(z, a + 3, s) - pt(z, a - 3, s)).cross(pt(z + .04, a, s) - pt(z - .04, a, s)).normalized(); return d if d.dot(V(s * math.cos(math.radians(a)), math.sin(math.radians(a)), 0)) > 0 else -d
+    def pelle(name, rows, s, m=None): o = mesh(name, *grid(rows if s > 0 else [r[::-1] for r in rows], False)); return M_(o, m) if m else o
+    AA = [-90 + 180 * j / N_ for j in range(N_ + 1)]; ZF = [.66, .8, 1.0, 1.15, 1.3, 1.5, 1.65, 1.8, 1.95, 2.08, 2.18, 2.25, 2.32, 2.38, 2.42, 2.46]
     for s in SS:
-        C(hard(mesh('fascia', [V(s * (W(z) + o), y, z) for z in (-1.95, -.9, .9, 1.95) for o, y in ((.004, .50), (.026, .515), (.026, .565), (.004, .58))], [(i * 4 + j, i * 4 + j + 1, i * 4 + j + 5, i * 4 + j + 4) for i in range(3) for j in range(3)]), .004), BK)
-        M_(sweep('striscia', [(s * (W(z) + .03), .54, z) for z in (-.88, 0, .88)], .011, None, 1.2, (1, 0, 0), 8, 6), blu)
-        for z in (1.4, -1.4): C(sweep('arco', [(s * .955, .355 + .475 * math.sin(a), z + .60 * math.cos(a)) for a in (math.pi * i / 10 for i in range(11))], .028, None, 1.3, (1, 0, 0), 8, 3), BK)
-        # fari quadrati doppi nella mascherina
-        C(box((s * .52, .505, 2.352), (.68, .15, .05), bev=.008), BK)
-        for x in (.37, .66): M_(box((s * x, .507, 2.372), (.25, .128, .04), bev=.01), chrome); M_(box((s * x, .507, 2.388), (.212, .096, .03), bev=.012), wht)
-        M_(box((s * .845, .50, 2.31), (.05, .10, .10), bev=.01), amb); M_(box((s * .52, .385, 2.405), (.42, .035, .02), bev=.006), amb)
-        # fanali a scacchi
-        C(box((s * .54, .69, -2.362), (.62, .245, .04), bev=.008), BK)
-        for i in range(3):
-            for j in range(2): M_(box((s * (.33 + i * .205), .632 + j * .115, -2.384), (.185, .095, .03), bev=.008), wht if (i, j) == (0, 0) else amb if i == 2 and j == 0 else red)
-        # pilastri posteriori inclinati, prese d'aria, specchi
-        M_(plate([(-.90, .89), (-.93, 1.27), (-1.02, 1.30), (-2.02, .92), (-2.02, .89)], s * .70, s * .80, .012), steel); C(plate([(-1.02, .93), (-1.04, 1.19), (-1.55, 1.00), (-1.55, .93)], s * .796, s * .806, 0.001), BK)
-        for i in range(4): M_(box((s * .81, 1.10 - i * .012, -1.10 - i * .10), (.014, .17 - i * .035, .025), (0, 0, 0), .003), chrome)
-        C(box((s * .97, .93, .60), (.17, .10, .07), (0, s * -.12, 0), .02), DK); M_(box((s * .97, .93, .563), (.14, .075, .012), (0, s * -.12, 0), .003), chrome)
-        M_(sweep('montante', [(s * .74, .845, .76), (s * .68, 1.235, .36)], .022, None, 1.5, (0, 0, 1), 10, 6), steel)
-        # ugelli di scarico inclinati con bagliore
-        C(plate([(-1.72, .92), (-1.80, 1.20), (-2.40, 1.30), (-2.46, 1.02), (-2.2, .90)], s * .20, s * .62, .02), '#3a3d42'); C(box((s * .41, 1.165, -2.435), (.34, .20, .03), (.2, 0, 0), .01), BK)
-        for i in range(4): M_(box((s * .41, 1.10 + i * .047, -2.452 + i * .009), (.31, .015, .03), (.2, 0, 0), .003), chrome)
-        M_(box((s * .41, 1.165, -2.446), (.30, .16, .008), (.2, 0, 0), .002), blu)
-        for i in range(3): M_(torus('spira', (s * .69, 1.02 + .02 * i, -1.62 - i * .11), .055, .055, .014, None, (0, 0, math.pi / 2), 20, 8), gold)
-        for k in range(3): C(sweep('cavo', [(s * (.12 + .03 * k), .95, -1.12), (s * (.17 + .05 * k), 1.06 + .03 * k, -1.36), (s * (.22 + .05 * k), 1.10 - .03 * k, -1.62), (s * (.26 + .06 * k), 1.12, -1.80)], .014, None, 1, None, 8, 5), ('#c43c2c', '#d8a93a', '#3b5fa8')[k])
-        M_(sweep('banda', [(s * .80, .935, -2.1), (s * .84, .935, -1.5), (s * .845, .925, -1.0)], .012, None, 1.4, (0, 1, 0), 8, 5), blu); M_(sweep('banda2', [(s * .80, .862, .8), (s * .80, .785, 1.4), (s * .77, .668, 2.05)], .011, None, 1.4, (0, 1, 0), 8, 5), blu)
-        # porta ad ala di gabbiano: si apre in volo
-        A = [(s * .80, .92), (s * .90, 1.42), (s * 1.02, 1.86), (s * 1.10, 1.98)]; D = []
-        def lam(z0, z1, ks, th, m, off=0):
-            Q = [V(A[k][0], A[k][1], z) for z in (z0, z1) for k in ks]; n = len(ks); N_ = V(s, -.22, 0).normalized(); q = [p + N_ * (off + th) for p in Q] + [p + N_ * off for p in Q]; o = hard(mesh('porta', q, [(i, i + 1, i + n + 1, i + n) for i in range(n - 1)] + [(2 * n + i, 3 * n + i, 3 * n + i + 1, 2 * n + i + 1) for i in range(n - 1)] + [(0, n, 3 * n, 2 * n), (n - 1, 3 * n - 1, 4 * n - 1, 2 * n - 1)] + [(i, 2 * n + i, 2 * n + i + 1, i + 1) for i in range(n - 1)] + [(n + i, n + i + 1, 3 * n + i + 1, 3 * n + i) for i in range(n - 1)]), .008); D.append(M_(o, m) if m is not trim else C(o, DK)); return o
-        lam(-.80, .52, (1, 2, 3), .055, steel); lam(-.80, -.62, (0, 1), .045, steel); lam(.36, .52, (0, 1), .045, steel); lam(-.62, .36, (0, 1), .012, glass, .015); lam(-.74, .46, (1, 2), .02, trim, -.02)
-        for z in (-.7, .42): D.append(M_(sweep('pistone', [(s * .78, .90, z), (s * .93, 1.55, z)], .014, None, 1, None, 8, 4), chrome))
-        D.append(M_(sweep('bordo', [(s * 1.125, 2.0, -.78), (s * 1.125, 2.0, .5)], .013, None, 1, None, 8, 4), blu)); pivot(D, 'ali_L' if s > 0 else 'ali_R', (s * .80, .92, 0))
-    M_(sweep('traversa', [(-.68, 1.235, .36), (.68, 1.235, .36)], .022, None, 1.5, (0, 0, 1), 10, 8), steel); M_(mesh('parabrezza', [V(-.73, .85, .755), V(.73, .85, .755), V(.67, 1.225, .368), V(-.67, 1.225, .368)], [(0, 1, 2, 3)]), glass)
-    # mascherina, griglia, scritte
-    C(box((0, .505, 2.352), (.42, .15, .045), bev=.006), DK)
-    for i in range(5): C(box((0, .452 + i * .027, 2.376), (.40, .008, .012), bev=.002), '#3c3e44')
-    M_(text('sigla', 'DMC', .105, (0, .507, 2.386), (math.pi / 2, 0, 0), chrome, .006), chrome); C(box((0, .70, -2.366), (.40, .15, .03), bev=.008), '#e8e4d6'); C(text('targa', 'DeLorean', .083, (0, .70, -2.384), (math.pi / 2, 0, math.pi), trim, .003), '#8a2a1c')
-    C(text('nome', 'DeLorean', .12, (.52, .378, -2.41), (math.pi / 2, 0, math.pi), trim, .003), '#e9e9ea')
-    # griglia sul lunotto e reattore bianco
-    for i in range(6): C(box((0, 1.215 - i * .055, -1.06 - i * .125), (1.34 if i < 4 else .34, .02, .13), (-.30, 0, 0), .005), DK)
-    C(lathe('reattore', [(.001, 1.0), (.115, 1.0), (.12, 1.03), (.12, 1.24), (.10, 1.27), (.075, 1.28), (.075, 1.36), (.06, 1.385), (.001, 1.39)], None, (0, 0, -1.98), n=36, soft=0), '#e9e7e0'); M_(torus('anello', (0, 1.12, -1.98), .122, .122, .012), chrome); M_(torus('anello', (0, 1.225, -1.98), .121, .121, .008), blu)
-    for s in (1, -1): z = 2.42 * s; M_(sweep('luce_bordo', [(-.62, .335, z), (.62, .335, z)], .009, None, 1.6, (0, 1, 0), 8, 6), blu)
-    M_(box((0, .795, 1.36), (.012, .008, 1.2), (.088, 0, 0), .002), chrome)
+        pelle('scocca', [[pt(z, a, s) for a in AA] for z in ZF], s, gr); pelle('scocca', [[pt(z, a, s) for a in AA] for z in (-2.44, -2.38, -2.3, -2.18, -2.05, -1.85, -1.6, -1.35, -1.15, -.98)], s, gr)
+        def lato(z):      # fianco dell'abitacolo, col bordo arrotondato che scende dentro
+            P = [p for p in (pt(z, a, s) for a in AA[:-1]) if abs(p.x) > .70 or p.y < (T(z) + B(z)) / 2]; y = P[-1].y; return P + [V(s * .735, y + .012, z), V(s * .705, y - .012, z), V(s * .700, .42, z)]
+        R = [lato(z) for z in (-.98, -.75, -.5, -.25, 0, .25, .5, .66)]; n = min(len(r) for r in R); pelle('scocca', [r[-n:] for r in R], s, gr)
+        # maschera gialla sul muso, coi bordi a piumetta; guancia arancio; occhi-faro
+        rows = [[pt(lerp(1.74 - .62 * smooth((a + 20) / 110) - .075 * abs(math.sin(math.radians(a - 90) * 3.0)), 2.462, i / 26), a, s, .016 * smooth(i / 1.6)) for a in (-36 + 126 * j / 60 for j in range(61))] for i in range(27)]; C(pelle('maschera', rows, s), GI)
+        for z, a, r, th, k in ((1.985, 8, .150, .020, AR), (1.985, 8, .168, .012, BI)): p, d = pt(z, a, s, .006), nr(z, a, s); o = ell('guancia', (0, 0, 0), (r, r, th), None, (0, 0, 0), 32); o.data.transform(Matrix.Translation(G(p)) @ Vector((0, -1, 0)).rotation_difference(G(d).normalized()).to_matrix().to_4x4()); C(o, k)
+        p = pt(2.20, 38, s, .0); d = (nr(2.20, 38, s) + V(0, -.25, 1.1)).normalized(); o = lathe('faro', [(.001, .050), (.075, .046), (.105, .030), (.118, .0), (.112, -.08)], None, (0, 0, 0), n=36, soft=3); o.data.transform(Matrix.Translation(G(p)) @ Vector((0, 0, 1)).rotation_difference(G(d)).to_matrix().to_4x4()); M_(o, wht); T_ = lambda q: (o_ := q, o_.data.transform(Matrix.Translation(G(p)) @ Vector((0, 0, 1)).rotation_difference(G(d)).to_matrix().to_4x4()))[0]; C(T_(ell('pupilla', (0, .038, 0), (.076, .024, .076), None, (0, 0, 0), 28)), '#1d1712'); C(T_(ell('riflesso', (-.024, .056, -.030), (.022, .009, .022), None, (0, 0, 0), 14)), '#ffffff'); o = torus('ghiera', (0, 0, 0), .122, .122, .019, None, (0, 0, 0), 36, 10); o.data.transform(Matrix.Translation(G(p + d * .006)) @ Vector((0, 0, 1)).rotation_difference(G(d)).to_matrix().to_4x4()); M_(o, chrome)
+        # barra bianca dell'ala sul fianco, parafanghi che sporgono, pedana
+        C(mesh('barra', *grid([[pt(z, a, s, .009 + .004 * math.sin(math.pi * q)) for q, a in ((0, 10 + 5 * u), (.33, 24 + 3 * u), (.66, 37 - 2 * u), (1, 48 - 8 * u))][::s] for u, z in ((abs(2 * i / 20 - 1) ** 3, lerp(-1.02, .74, i / 20)) for i in range(21))], False)), BI)
+        for wz in (1.4, -1.4):
+            q = [V(s * (.90 + .10 * math.sin(math.pi * i / 14)), .36 + .50 * math.sin(math.pi * (i / 14 * 1.04 - .02)), wz + .575 * math.cos(math.pi * i / 14)) for i in range(15)]; M_(sweep('parafango', q, lambda t: .030 + .075 * math.sin(math.pi * t) ** .6, None, 1.9, (s, .25, 0), 14, 3), gr)
+        C(sweep('pedana', [(s * .90, .335, .86), (s * .955, .315, 0), (s * .90, .335, -.86)], .038, None, 1.6, (0, 1, 0), 10, 6), DK)
+        # scarichi come prima, ma piccoli e tondi; fanalini arancio
+        M_(sweep('scarico', [(s * .30, .62, -2.10), (s * .37, .86, -2.32), (s * .41, 1.10, -2.46)], (.050, .058), None, 1, None, 14, 5), chrome); C(ell('buco', (s * .413, 1.122, -2.468), (.044, .012, .040), None, (-.5, 0, 0), 18), DK); p = pt(-2.24, 20, s, .0); M_(ell('stop', p, (.070, .070, .040), None, (0, 0, 0), 24), amb); M_(torus('ghiera2', p + V(0, 0, -.012), .074, .074, .013, None, (math.pi / 2, 0, 0), 30, 8), chrome)
+        # specchietti a goccia
+        M_(sweep('gambo', [(s * .76, .93, .70), (s * .90, 1.02, .74)], .013, None, 1, None, 8, 3), chrome); C(ell('specchio', (s * .95, 1.05, .74), (.085, .058, .050)), GI); M_(ell('vetrino', (s * .95, 1.05, .700), (.066, .043, .012)), chrome)
+        # ALI: si aprono solo in volo. Sette remiganti, copritrici, la barra bianca
+        D = []; A0 = V(s * .86, .86, -.06)
+        for k in range(8):
+            t = k / 7; d = V(s * (1.0 - .62 * t), .46 - .30 * t, .16 - 1.02 * t).normalized(); L = lerp(1.32, .92, t); q0 = A0 + V(s * .10 * (1 - t), .05 * (1 - t), -.62 * t); w = lambda u, L=L: .012 + .122 * math.sin(math.pi * min(1, .10 + .86 * u)) ** .55; pp = [q0, q0 + d * L * .5 + V(0, .10, 0), q0 + d * L + V(0, .05, -.05)]; D.append(C(sweep('remigante', pp, w, None, .16, (0, 1, .15), 12, 8), GS if k % 2 else '#6d7891'))
+            if k < 7: d2 = (d + V(0, .05, .03)).normalized(); D.append(C(sweep('copritrice', [q0 + V(0, .035, .02), q0 + d2 * L * .30 + V(0, .085, .01), q0 + d2 * L * .58 + V(0, .085, -.01)], lambda u: .012 + .118 * math.sin(math.pi * min(1, .12 + .84 * u)) ** .55, None, .16, (0, 1, .15), 12, 6), BI if k < 5 else GC))
+        D.append(M_(sweep('braccio', [A0 + V(-s * .04, 0, -.55), A0, A0 + V(s * .52, .27, .10), A0 + V(s * 1.16, .56, .16)], (.060, .026), None, 1, None, 14, 6), gr)); pivot(D, 'ali_L' if s > 0 else 'ali_R', (s * .80, .86, 0))
+    # becco, targa, stemma-piuma sul cofano
+    C(fuse('becco', [ell('b', (0, .555, 2.440), (.150, .100, .105)), ell('b', (0, .500, 2.520), (.092, .085, .070)), sweep('b', [(0, .54, 2.50), (0, .475, 2.590), (0, .385, 2.575), (0, .345, 2.545)], (.074, .014))], .008, 4), lambda x, y, z: mix(hexc('#8b8276'), hexc('#d9cdb8'), smooth((y - .38) / .18))); [C(ell('narice', (s * .052, .608, 2.520), (.016, .012, .010), None, (0, 0, 0), 12), DK) for s in SS]
+    C(box((0, .275, 2.265), (.46, .115, .03), bev=.012), BI); C(text('targa', 'PULLI', .092, (0, .275, 2.283), (math.pi / 2, 0, 0), trim, .003), '#33405f'); C(box((0, .53, -2.452), (.46, .115, .03), bev=.012), BI); C(text('targa', 'PULLI', .092, (0, .53, -2.470), (math.pi / 2, 0, math.pi), trim, .003), '#33405f')
+    # cresta sul parabrezza: cinque penne che si alzano e si piegano indietro
+    M_(sweep('cornice', [(-.755, .90, .74), (-.735, 1.10, .60), (-.62, 1.255, .46), (-.32, 1.30, .41), (0, 1.31, .40), (.32, 1.30, .41), (.62, 1.255, .46), (.735, 1.10, .60), (.755, .90, .74)], .024, None, 1.2, (0, .5, 1), 12, 6), chrome)
+    gl = [[V(x * lerp(1.0, .90, t), lerp(.90, 1.29 - .055 * abs(x / .74) ** 3 * 1.6, t), lerp(.76 - .05 * abs(x), .42 + .06 * abs(x), t)) for x in (-.74 + 1.48 * j / 12 for j in range(13))] for t in (0, .33, .66, 1)]; M_(mesh('parabrezza', *grid(gl, False)), glass)
+    for k, (a, L) in enumerate(((0, .52), (.20, .45), (-.20, .45), (.42, .34), (-.42, .34))):
+        b = V(.10 * a / .2 if a else 0, 1.315, .40 - .05 * abs(a)); C(sweep('cresta', [b, b + V(a * .32, .56 * L, .06 * L), b + V(a * .62, .98 * L, -.30 * L), b + V(a * .80, 1.10 * L, -.74 * L)], lambda u: .009 + .056 * math.sin(math.pi * min(1, .12 + .84 * u)) ** .7, None, .36, (0, .35, 1), 12, 7), lambda x, y, z, L=L: mix(hexc('#ffc21f'), hexc('#fff0a6'), smooth((y - 1.36) / (.95 * L))))
+    # coda di penne lunghe e copricoda
+    for k, a in enumerate((0, .16, -.16, .33, -.33, .50, -.50)):
+        b = V(a * .75, .800 - .012 * k, -2.02); L = .98 - .30 * abs(a) * 1.4; C(sweep('coda', [b, b + V(a * .16, .12, -L * .48), b + V(a * .30, .30, -L)], lambda u: .012 + .092 * math.sin(math.pi * min(1, .16 + .80 * u)) ** .5, None, .20, (0, 1, .2), 12, 7), (GS, '#7d88a2', '#7d88a2', GC, GC, BI, BI)[k])
+    C(ell('copricoda', (0, .80, -2.06), (.34, .115, .22)), GC)
     # interni
+    C(box((0, .40, -.16), (1.42, .04, 1.66)), '#2a2b30', soft); C(box((0, .62, .655), (1.44, .44, .03)), DK); C(box((0, .62, -.975), (1.44, .44, .03)), DK)
     for x in (-.42, .42):
-        C(cushion((x, .60, -.36), .56, .58, .18, math.pi / 2), '#3a3b40', soft); C(cushion((x, .90, -.70), .56, .64, .18, .22), '#3a3b40', soft); C(cushion((x, .60, -.32), .30, .44, .20, math.pi / 2), '#5a5b61', soft); C(cushion((x, .90, -.66), .30, .42, .17, .22), '#5a5b61', soft); C(cushion((x, 1.22, -.79), .30, .16, .13, .22), '#3a3b40', soft)
-    C(box((0, .74, .54), (1.44, .17, .26), (.15, 0, 0), .04), DK); C(box((0, .60, -.1), (.16, .30, 1.1), bev=.03), '#26272b')
-    for i, c in enumerate(('luce_rossa', 'luce_ambra', 'luce_blu')): M_(box((-.30, .80 - i * .035, .405), (.26, .022, .01), (.15, 0, 0), .002), bpy.data.materials[c])      # tre file di cifre luminose
-    M_(sweep('ipsilon', [(-.0, .52, .46), (0, .60, .455)], .014, None, 1, None, 8, 4), wht)
-    for s in SS: M_(sweep('ipsilon', [(0, .60, .455), (s * .06, .67, .45)], .014, None, 1, None, 8, 4), wht)
-    volante('#1c1d21', '#8d9096')
-    for nm, z, R, h in (('ruota_ant', 1.4, .39, .15), ('ruota_post', -1.4, .41, .18)):
-        L = []; y = (R - .03) / 1.08; c = V(.855, y, z)
-        L.append(M_(lathe('g', [(R * .62, -h), (R * .9, -h), (R, -h * .72), (R, h * .72), (R * .9, h), (R * .62, h)], None, c, axis='x', soft=3, n=44), rub)); L.append(M_(lathe('c', [(R * .67, h * .4), (R * .68, h * 1.03), (R * .62, h * 1.05), (R * .58, h * .62), (R * .2, h * .55), (R * .17, h * .9), (.001, h * .95)], None, c, axis='x', soft=0, n=44), chrome))
-        for i in range(16):
-            a = i / 16 * 2 * math.pi; o = box((h * .78, 0, 0), (.02, R * .40, .030), (0, .5, 0), .004); o.data.transform(Matrix.Rotation(-a, 4, 'X') @ Matrix.Translation(G((0, R * .39, 0)))); o.data.transform(Matrix.Translation(G(c))); L.append(M_(o, chrome))
-        L.append(M_(torus('l', (c.x + h * .98, c.y, c.z), R * .645, R * .645, .008, None, (0, 0, math.pi / 2), 36, 6), blu)); pivot(L, nm + '_L', c)
+        C(cushion((x, .60, -.36), .56, .58, .18, math.pi / 2), GI, soft); C(cushion((x, .92, -.70), .56, .68, .18, .22), GI, soft); C(cushion((x, .60, -.32), .30, .44, .20, math.pi / 2), BI, soft); C(cushion((x, .92, -.655), .30, .46, .17, .22), BI, soft); [C(ell('guancetta', (x + q * .20, 1.20, -.735), (.062, .062, .030), None, (-.22, 0, 0), 20), AR) for q in SS]
+    C(box((0, .79, .56), (1.40, .20, .22), (.15, 0, 0), .05), GS); C(box((0, .60, -.1), (.16, .28, 1.1), bev=.04), DK)
+    for x in (-.14, .14): M_(torus('strumento', (x, .835, .438), .072, .072, .012, None, (math.pi / 2 + .15, 0, 0), 26, 8), chrome); C(ell('quadrante', (x, .835, .440), (.066, .066, .010), None, (.15, 0, 0), 22), BI); C(sweep('lancetta', [(x, .825, .427), (x + .030, .868, .420)], .006, None, 1, None, 6, 2), AR)
+    volante('#3a3f52', GI)
+    for nm, z, R, h in (('ruota_ant', 1.4, .39, .13), ('ruota_post', -1.4, .41, .155)):
+        L = []; y = (R - .03) / 1.08; c = V(.865, y, z); L.append(M_(lathe('g', [(R * .62, -h), (R * .9, -h), (R, -h * .60), (R, h * .60), (R * .9, h), (R * .62, h)], None, c, axis='x', soft=5, n=48), rub)); L.append(C(lathe('fianco', [(R * .60, h * 1.005), (R * .66, h * 1.045), (R * .78, h * 1.045), (R * .84, h * 1.0)], None, c, axis='x', soft=3, n=48), BI)); L.append(M_(lathe('c', [(R * .62, h * .6), (R * .61, h * 1.0), (R * .54, h * .92), (R * .30, h * 1.06), (.001, h * 1.12)], None, c, axis='x', soft=3, n=44), chrome)); L.append(C(ell('mozzo', (c.x + h * 1.08, c.y, c.z), (.030, R * .20, R * .20), None, (0, 0, 0), 24), AR))
+        for i in range(8): a = 2 * math.pi * i / 8; L.append(C(sweep('petalo', [(c.x + h * 1.03, c.y + math.cos(a) * R * .22, c.z + math.sin(a) * R * .22), (c.x + h * 1.02, c.y + math.cos(a) * R * .52, c.z + math.sin(a) * R * .52)], lambda u: .010 + .026 * math.sin(math.pi * min(1, .15 + .75 * u)), None, .35, (1, 0, 0), 10, 3), GI))
+        pivot(L, nm + '_L', c)
 
 def slitta():
     pa = mat('vernice', '#b3121f', 0.22, 1.0, metal=0.1); pa['tinta'] = 'vernice'; warm = luce('luce_calda', '#ffc465', 2.6); nose = luce('luce_naso', '#ff2a1a', 2.2)
@@ -199,7 +174,7 @@ def slitta():
         for e in SS: C(sweep('tirella', [at(e * .165, .90, .22), at(e * .18, .86, -.4), (x0 * .9 + e * .17, .80, 2.45), (x0 * .8 + e * .15, .80, 1.78)], .012, None, 1.6, (1, 0, 0), 8, 6), '#7a1a18')
         C(sweep('redini', [at(0, 1.25, .66), at(-s * .10, 1.16, .2), (x0 * .85, 1.22, 2.5), (x0 * .85, 1.02, 1.2), (.42 if s > 0 else .36, 1.0, .34)], .010, None, 1.5, None, 6, 8), '#7a1a18')
     for k, L in LEG.items(): pivot(L, 'zampe_' + k, (0, .74, 3.42 + (.25 if k.startswith('ant') else -.36)))
-{'delorean': delorean, 'slitta': slitta}[ID]()
+{'delorean': cresta, 'slitta': slitta}[ID]()
 for s in ('_L',):                                # solo per la foto: le altre due ruote
     for o in [o for o in bpy.data.objects if str(o.get('pezzo', '')).startswith('ruota')]: d = o.copy(); d.data = o.data.copy(); d.data.transform(Matrix.Scale(-1, 4, (1, 0, 0))); d.data.flip_normals(); d['pezzo'] = 'scarta'; bpy.context.scene.collection.objects.link(d)
 col, lo, hi = gather('kart_' + ID); c, r, cam = studio(lo, hi, '#8fc7dc'); S_ = bpy.context.scene; S_.eevee.taa_render_samples = 16

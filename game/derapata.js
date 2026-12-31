@@ -5,8 +5,10 @@
 // While the finger goes to and fro the kart HOLDS. A thumb that oscillates, fast or slow, short or long, evenly or not, does not want to go anywhere: the line stays in the middle of its
 // strokes and the strokes heat the tyres (sparks come sooner). If the middle of the strokes moves, the kart moves with it; if the thumb goes well out of them, the kart is with the thumb
 // again; if it stops, the kart stays where it was holding. A thumb at rest has a few millimetres of play, so its trembling changes nothing.
-// The side of a drift is the side the kart is really turning to. It starts with a firm push, better into the bend that is coming; it changes only when the finger goes well over to
-// the other side, or when the road itself bends the other way: then the tail swings across, and nothing of what the tyres have gathered is lost.
+// The side of a drift is chosen by the push that starts it, and it stays the same for as long as the finger is on the glass, whatever the finger and the road do. The finger still takes the
+// kart across, to both sides, but the way it faces does not change: it turns in more when the finger pulls that way, less when it pulls away, and never looks to the other side. To drift the
+// other way one lifts the finger, which gives the turbo, and pushes again. (The player: "if I keep my finger down it does not matter whether I am moving it right and left: the car must
+// move, but the way it faces must stay that one".)
 // The numbers were chosen with thousands of races of simulated players, who see late, tremble, correct in jerks or without a pause, wind up before a turn, and rub unevenly.
 import { clamp, lerp, sstep } from './core.js';
 
@@ -25,9 +27,9 @@ const GIOCO = 8.5,        // play of the wheel around a thumb at rest, px
   MEMORIA = 4.5;          // how quickly a push is forgotten, 1/s
 // p: the finger. a: where it rested (while it moves: the finger itself). quanto: how long it has been on the glass, s. passo: how much it has moved the line in this step, px; resto: what has still to reach it
 // n: quick strokes in a row; k: is it rubbing, 0|1; colpo: length of the stroke that has just ended, or 0; mezzo: how long the strokes are. slancio: how hard it has been pushed to one side lately, px (+ = right); ferma: for how long it has been still, s
-// casa: under the wings the finger is a stick: when the wheels touch the road again it may go back to the middle of that stick (casa) without moving the kart. est: how far out it has been on the side of the drift
+// casa: under the wings the finger is a stick: when the wheels touch the road again it may go back to the middle of that stick (casa) without moving the kart. scelto: the side of the drift this touch has begun, 0 = none yet; primo: which way its first stroke went (+ = left)
 export const mano = {}, m = mano;
-export function appoggia(x) { Object.assign(m, { x, p: x, a: x, v: 0, w: x, q: 0, qs: 0, mosso: false, passo: 0, resto: 0, da: x, fine: x, verso: 0, t: 0, n: 0, k: 0, colpo: 0, mezzo: 0.16, slancio: 0, ferma: 0, quanto: 0, casa: null, casaT: 0, lato: 0, est: x, strada: 0, c1: 0, tipo: 0, cen: x, cc: x, mez: 0, fuori: 0, r: 0, e: 0 }); }
+export function appoggia(x) { Object.assign(m, { x, p: x, a: x, v: 0, w: x, q: 0, qs: 0, mosso: false, passo: 0, resto: 0, da: x, fine: x, verso: 0, t: 0, n: 0, k: 0, colpo: 0, mezzo: 0.16, slancio: 0, ferma: 0, quanto: 0, casa: null, casaT: 0, scelto: 0, primo: 0, c1: 0, tipo: 0, cen: x, cc: x, mez: 0, fuori: 0, r: 0, e: 0 }); }
 appoggia(0);
 export function posa(casa = null) { m.a = m.p; m.passo = m.resto = m.e = m.r = 0; m.casa = casa !== null && Math.abs(casa - m.p) > 14 ? casa : null; m.casaT = 0; } // whatever has been done so far has nothing to do with the line that begins now
 export function stacca(x) { return m.casa !== null ? 0 : m.mosso ? m.resto + (m.k ? 0 : x - m.p - m.e) : Math.abs(x - m.a) > GIOCO * 1.4 ? x - m.a : 0; } // the finger leaves the glass: a flick is a move too, this is what was left of it
@@ -40,7 +42,7 @@ export function leggi(dt, x) {
   else if ((p - m.fine) * m.verso > 0) { if ((p - m.fine) * m.verso > 45 * dt) m.qs = 0; else m.qs += dt; m.fine = p; }
   else { m.qs += dt;
     if ((m.fine - p) * m.verso > RITORNO) { const c = Math.abs(m.fine - m.da);
-      if (c > CORSA_MIN && m.t < TEMPO && m.qs < GIRA) { m.colpo = c;
+      if (c > CORSA_MIN && m.t < TEMPO && m.qs < GIRA) { m.colpo = c; m.primo ||= -m.verso;
         if (m.tipo && c > 1.7 * m.tipo) { m.n = 2; m.mez = m.tipo / 2; m.cen = m.cc = m.fine - m.verso * m.mez; } // a long one among others all alike: the thumb has gone somewhere else, and rubs there
         else { const z = (m.fine + m.da) / 2; if (m.n && c > UGUALI[0] * m.c1 && c < UGUALI[1] * m.c1) { m.n++; const q = (z + m.cc) / 2 - m.cen; if (Math.abs(q) > GIOCO) m.cen += q - Math.sign(q) * GIOCO; m.mez = Math.max(c / 2, (m.mez + c / 2) / 2); m.tipo = m.tipo ? lerp(m.tipo, c, 0.4) : (c + m.c1) / 2; } else { m.n = 1; m.cen = z; m.mez = c / 2; m.tipo = 0; } m.cc = z; }
         m.c1 = c; m.mezzo = clamp(lerp(m.mezzo, m.t * (m.n < 2 ? 1.2 : 1), m.n < 2 ? 1 : 0.4), 0.07, 0.40); } else m.n = m.tipo = 0; m.fuori = 0;
@@ -86,7 +88,7 @@ export function deriva(dt, st, o) {
     const p = d.c - m.a, a = Math.abs(p), sg = o.manual ? Math.sign(p) : m.p < o.W / 2 ? 1 : -1, k = o.manual ? Math.pow(clamp((a - 16) / (R - 16), 0, 1), 1.2) * 8 : m.k ? 0 : sstep(30, 12, Math.min(m.p, o.W - m.p)) * 6;
     if (a > 1.3 * R) d.c = m.a + Math.sign(p) * 1.3 * R; d.u += sg * k * (!dir || sg === dir ? 1 : 0.65) * vk * dt;
   }
-  d.tira = o.dito ? lerp(d.tira, clamp((m.a - m.p - (m.k ? 0 : m.v * 0.05)) / R * 1.6, -1, 1), 1 - Math.exp(-dt * 22)) : d.tira * Math.exp(-dt * 12);
+  d.tira = o.dito ? lerp(d.tira, clamp((m.k ? m.cen - m.p : m.a - m.p - m.v * 0.05) / R * 1.6, -1, 1), 1 - Math.exp(-dt * 22)) : d.tira * Math.exp(-dt * 12);
   d.u = clamp(d.u + o.curva * dt, -HW, HW);
   const A = TIENE[dr] * corsa * forte * (st.air ? 0.6 : 1) * lerp(0.42, 1, tiene), P = PRONTO * lerp(0.2, 1, tiene), L = LATO[dr] * corsa * forte, n = Math.max(1, Math.ceil(dt / 0.009)), h = dt / n; let u = st.u, w = st.uv;
   { const e = d.u - u, sg = Math.abs(e) > 0.25 ? Math.sign(e) : 0; if (sg !== d.sc) { d.sc = sg; d.tc = 0; } else d.tc += dt; } const presto = lerp(PRIMA, 1, sstep(SALE[0], SALE[1], d.tc)); // the friction to win at the start; then it goes by itself
@@ -95,19 +97,17 @@ export function deriva(dt, st, o) {
 }
 
 // ---------- the drift: when it starts, and to which side ----------
-// curva: how the road bends in the next instants, 1/m (+ = left). A push into the bend starts the drift easily; on a straight it takes a longer one (a short one only changes lane); against the bend it never does.
-// A thumb that rubs starts it too, into the bend. Returns -1, 0, 1 (+ = left)
+// curva: how the road bends in the next instants, 1/m (+ = left); poi: which way the next bend goes. A firm push starts the drift to its own side, always: easily into the bend, with a longer push on a straight (a
+// short one only changes lane), with a very long one against the bend. A thumb that rubs starts it too: into the bend, this one or the next. Whoever was drifting a moment
+// ago (freddo, s) with this same touch, and was hit or was in the air, goes on to the same side. Returns -1, 0, 1 (+ = left)
 const CURVA = 0.004, // below this the road is straight (radius 250 m)
-  DRITTO = 0.19, PIEGA = 0.42; // how far the nose turns on a straight and in a bend, rad
-export function chiede(R, curva = 0) {
+  DRITTO = 0.27, PIEGA = 0.43, CONTRO = 0.21, // how far the nose turns on a straight, in a bend, and in a bend that goes the other way, rad
+  SEGUE = 0.12; // how much of the way across is still seen in the nose when the kart slides away from the side it is facing
+export function chiede(R, curva = 0, poi = 0, freddo = 9) {
   if (m.quanto < 0.12) return 0; const lato = -Math.sign(m.slancio), via = Math.abs(m.slancio), c = Math.abs(curva) > CURVA ? Math.sign(curva) : 0;
-  if (m.n > 2) return c || lato || 1; return via > (c === lato ? 0.42 : c ? 9 : 0.72) * R ? lato : 0; }
-// the side of a drift that is already there: the new side, or 0. gira: how much the road turns in the next second, rad (+ = left)
-export function cambia(dt, R, st, curva, gira) {
-  const D = st.dDir; if (m.lato !== D || st.driftT < dt * 1.5) { m.lato = D; m.est = m.p; m.strada = 0; } m.est = D > 0 ? Math.min(m.est, m.p) : Math.max(m.est, m.p); m.est += (m.p - m.est) * (m.casa === null ? 1 - Math.exp(-dt * 0.7) : 1);
-  const via = (m.p - m.est) * D / R, c = Math.abs(curva) > CURVA ? Math.sign(curva) * D : 0; // how far over to the other side; does the road bend our way (1), the other way (-1)
-  if (c > 0) { m.strada = 0; return 0; } // into its own bend a kart that goes wide is still drifting
-  if (c < 0) { m.strada += dt; if (via > 0.40 && !m.k) return -D; if (gira * D < -0.15 && m.strada > 0.16 && m.slancio * D > -0.3 * R) return -D; return 0; } // the road goes the other way: with the finger at once, by itself a moment later
-  m.strada = 0; return !m.k && (via > 0.85 && m.ferma > 0.07 || via > 1.7 || st.driftT < 0.45 && via > 0.55 && m.ferma > 0.03) ? -D : 0; }
-// how far the nose is turned from the way the kart goes, rad (+ = left). Into a bend a lot; on a straight only a little, ready for the next one (but the kick of the start is always seen); and when the finger takes the kart to the other side the nose goes there too
-export const muso = (st, curva) => { const D = st.dDir, g = clamp(0.5 * st.giro + 0.7 * d.vuole * D, -1, 1), k = sstep(0.0015, 0.0075, curva * D), a = Math.max(lerp(DRITTO, PIEGA, k), 0.36 * Math.exp(-st.driftT * 2.4)); return D * a * (1 + g * (g > 0 ? 0.24 : lerp(1.7, 0.95, k))); };
+  if (m.scelto && freddo < 1.2) return m.n > 1 || via > 0.35 * R ? m.scelto : 0;
+  if (m.n > 2) return c || Math.sign(poi) || m.primo || 1; return via > (c === lato ? 0.42 : c ? 0.95 : 0.64) * R ? lato : 0; }
+// how far the nose is turned from the road, rad (+ = left): a lot into a bend, less on a straight and in a bend that goes the other way (the kick of the start is always seen). The finger turns it in or opens it up, never to the other side
+export const muso = (st, curva) => { const D = st.dDir, g = clamp(0.5 * st.giro + 0.6 * d.vuole * D + 0.35 * d.tira * D, -1, 1), a = Math.max(lerp(lerp(DRITTO, CONTRO, sstep(0.0015, 0.0075, -curva * D)), PIEGA, sstep(0.0015, 0.0075, curva * D)), 0.38 * Math.exp(-st.driftT * 2.4)); return D * a * (1 + g * (g > 0 ? 0.26 : 0.36)); };
+// and the way across, which turns the whole kart where it is going: in a drift only towards the side it faces; when the finger takes it to the other side it slides there without looking
+export const prua = st => { const a = Math.atan2(st.uv, Math.max(st.v, 4)); return st.drift && a * st.dDir < 0 ? a * SEGUE : a; };

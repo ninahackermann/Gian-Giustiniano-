@@ -76,7 +76,7 @@ import { ruotaTick } from './ruota.js';
 import { trafficoTick, trafficoVerso } from './traffico.js';
 import { bisarcaTick } from './bisarca.js';
 import { droniTick, reteColpo } from './droni.js';
-import { spettacoloTick } from './spettacolo.js';
+import { spettacoloTick, fuochiTick } from './spettacolo.js';
 import { planataLoad, planataPronta, planataEntra, planataEsce, planataOn, planataTick, correntiVia, quota } from './planata.js'; import { valle, posaValle, deltaplano } from './volo.js'; import { nellaNube, aereiLoad, aereiPronti, arcipelago, aereiEntra, aereiEsce, aereiTick, posaIsole, aeroplano, urto, corsia } from './aerei.js';
 import { romaLayout, romaLoad, romaReady, romaIntorno } from './roma.js';
 import * as meta from './meta.js';
@@ -100,7 +100,7 @@ import './pinguini.js';
 import { dueLoad, duePronta, duePosa, dueVia, dueTick, dueVarco, muroGiara, voloTappeto } from './deserto_due.js'; // the Desert: rugs, jar, vases, scarab
 import { ossaLoad, ossaPronte, ossaPosa, ossaVia, ossaTick, taglio, frenaOssa, ossaRivale } from './ossa.js'; // the Desert: the whale
 import { vieDentro, vieRivale, casaVolo } from './dolci_vie.js'; // the witch's house: up, down, or through the shelf
-import { mano, appoggia, posa, stacca, leggi, fissa, deriva, linea, chiede, cambia, muso } from './derapata.js'; import { sagoma, semplifica, fantasmaM, ombraM, soloOmbra, lontanoM, snella, fondi } from './leggero.js';
+import { mano, appoggia, posa, stacca, leggi, fissa, deriva, linea, chiede, muso, prua } from './derapata.js'; import { sagoma, semplifica, fantasmaM, ombraM, soloOmbra, lontanoM, snella, fondi } from './leggero.js';
 import { razzaDi } from './razze.js';
 import { stormoVola, stormoVia } from './stormo.js';
 import { doniPronti, doniVia, doniTick, doniUsa, portato, doniStato } from './doni.js';
@@ -338,6 +338,7 @@ const extras = { foamMat, makeMillet, makePad, filaCubi, makeRamp: (W = RAMP.W, 
   coralMat: c => coralMats[c] ||= new THREE.MeshStandardMaterial({ color: c, roughness: 0.6, emissive: c, emissiveIntensity: 0.15 }) };
 st.uv = 0; st.presa = 0; st.holdT = 0; st.holdDir = 0; st.slipV = 0; st.freddo = 9; st.driftT = 0; st.center = 0; st.air = false; st.trick = 0; st.tricked = false; st.rampY = 0; st.spin = 0; st.glide = false; st.bolla = 0;
 st.stelle = 0; st.detto = 0; st.wigK = 0; st.tastoT = 9; st.tastoP = 0; const ST0 = { ...st };
+let versoN = +localStorage.getItem('pulli_verso') || 0, versoT = 0; // how many times it has been told how to drift the other way
 const DRIFT_COLS = [null, 0x4fb2ff, 0xff9a1f, 0xd45bff];
 const DRIFT_T = [3, 6, 9]; // seconds of drifting for blue, orange and purple sparks (3 s each; moving the finger while drifting fills them faster)
 const driftLevel = c => c > DRIFT_T[2] ? 3 : c > DRIFT_T[1] ? 2 : c > DRIFT_T[0] ? 1 : 0;
@@ -351,7 +352,7 @@ const glider = makeGlider(); car.add(glider); meta.applyGlider(); meta.applyBudd
 const gliderShow = () => phase === 'menu' && $('start').dataset.screen === 'garage' && meta.garageTab() === 'glider'; // tried on in the garage
 const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
 function startDrift(dir, spinta = 0) {
-  st.drift = 1; tp.wasDrift = true; st.dDir = dir; st.charge = 0; st.driftT = 0; st.center = 0; st.presa = 0; st.holdT = 0; st.giro = 0; st.dSave = null; if (!tp.linea || spinta) { posa(tp.id === null ? null : tp.x0); fissa(st, dir * spinta); tp.linea = true; } st.attesa = 0; // the line stays where it is: a drift never throws the kart aside by itself. spinta: metres to go over, when the finger was already out while still in the air
+  st.drift = 1; tp.wasDrift = true; st.dDir = dir; st.charge = 0; st.driftT = 0; st.center = 0; st.presa = 0; st.holdT = 0; st.giro = 0; st.dSave = null; mano.scelto = tp.id === null ? 0 : dir; if (!tp.linea || spinta) { posa(tp.id === null ? null : tp.x0); fissa(st, dir * spinta); tp.linea = true; } st.attesa = 0; // the line stays where it is: a drift never throws the kart aside by itself. spinta: metres to go over, when the finger was already out while still in the air
   st.hopV = 1.8; st.hopY = 0.001; buzz(14);
   beep(200, 380, 0.09, 0.03, 'triangle');
 }
@@ -407,6 +408,7 @@ const PASTA = {
 // the car transporters of the city (bisarca.js): the engine starts, the deck goes up
 const BISARCA = { parte: () => { beep(46, 78, 1.1, 0.10, 'sawtooth'); beep(92, 150, 1.0, 0.04, 'triangle'); }, sale: () => { soffio(0.16, 0.55, 3800, 900); beep(120, 240, 0.4, 0.05, 'triangle'); } };
 // the drones that draw in the sky of the city (spettacolo.js)
+const FUOCHI = { su: lat => suona('fuoco_su', 0.10, 0.92 + 0.16 * Math.random(), clamp(-lat / 90, -0.6, 0.6)), scoppia: t => { suona(Math.random() < 0.5 ? 'fuoco_1' : 'fuoco_2', t === 'anno' ? 0.34 : 0.24, 0.9 + 0.2 * Math.random()); if (t !== 'palla') suona('crepitio', 0.09, 1, 0, 1.2); } }; // the fireworks of New Year's Eve
 const SPETTACOLO = { pronta: () => { [440, 554, 659, 880, 1109].forEach((f, i) => setTimeout(() => beep(f, f, 0.5, 0.035, 'sine'), i * 110)); cheerT = 2; }, cuore: () => { [880, 1109, 1319].forEach((f, i) => setTimeout(() => beep(f, f * 1.01, 0.6, 0.03, 'sine'), i * 130)); } };
 // the drawbridge of the city (ponte.js): the bell of the signals, the motors of the two halves, the horn of the ship, the landing on the other side
 const PONTILE = { pronta: (g, s) => scopri(Math.floor((s ?? 1984) / 160), g),
@@ -2160,13 +2162,13 @@ function frame(now) {
   // manual mode: off the asphalt the car slows down (grass a little, deep sand and rocks a lot)
   const offD = manual && !st.air && !st.fly && !st.tg ? Math.abs(st.u) - (THEME === 'arena' ? 12.5 : ROAD_HW) - 4 * concaK(st.s) : -1, offroad = offD > 0.1;
   // ---- drift ----
-  // A firm push to one side starts it that way (easily into the bend that is coming, never against it), a small slide only changes lane; rubbing the finger starts it too, into the bend.
-  // The nose goes where the finger goes: when the finger goes well over to the other side, or the road bends the other way, the tail swings across and the tyres stay as hot as they were. Lifting the finger gives the mini-turbo.
+  // A firm push to one side starts it that way (easily into the bend that is coming), a small slide only changes lane; rubbing the finger starts it too, into the bend.
+  // The side is that of the push for as long as the finger is on the glass: the finger takes the kart across, but the way it faces stays. Lifting the finger gives the mini-turbo, and the next push may go the other way.
   st.freddo += dt;
   if (st.drift) {
     st.driftT += dt; if (held && racing && !st.detto && st.driftT > 0.5) { st.detto = 1; const n = +localStorage.getItem('pulli_strofina') || 0; if (n < 4) { localStorage.setItem('pulli_strofina', n + 1); flash('Strofina il dito: scintille più veloci!', '#7cc8ff', 2600); } }
     if (st.glide && racing) sospendi(); else if (!racing || (!held && !keyDrift)) endDrift();
-    else if (held) { const q = cambia(dt / ritmo, tpRange(), st, manual ? 0 : svolta(0, 12) / 12, manual ? 0 : svolta(0, 42)); if (q) { st.dDir = q; buzz(8); } }
+    else if (held && versoN < 3 && svolta(0, 24) * st.dDir < -0.14 && linea.vuole * st.dDir < -0.3) { if ((versoT += dt) > 0.35) { versoT = -30; localStorage.setItem('pulli_verso', ++versoN); flash('Alza il dito per cambiare verso', '#7cc8ff', 1900); } } // the finger asks for the other side: how it is done, said three times in all
   }
   if (!st.drift) {
     const push = Math.abs(steerIn), dir = Math.sign(steerIn), puo = racing && st.v > 8 && !st.air && !st.sabbia;
@@ -2174,7 +2176,7 @@ function frame(now) {
     if (racing && held && st.air && !st.glide && !st.bz) { st.attesa = push > PARTE ? dir : 0; st.attesaK = clamp((push - PARTE) / 0.7, 0, 1); } else if (!held || st.glide || st.bz) st.attesa = 0;
     if (puo && st.attesa && svolta(2, 26) * st.attesa < -0.10) st.attesa = 0; /* the road bends the other way */
     if (puo && st.attesa) startDrift(st.attesa, 0.3 + 2.4 * st.attesaK); else if (puo && keyDrift && push > 0.2) startDrift(dir);
-    else if (puo && held && !cloche()) { const q = chiede(tpRange(), svolta(2, 26) / 24); if (q) startDrift(q); }
+    else if (puo && held && !cloche()) { const q = chiede(tpRange(), svolta(2, 26) / 24, svolta(10, 90), st.freddo); if (q) startDrift(q); }
   }
   // the line of the kart: whoever leads it with a finger is on it all the time, also between one touch and the next; on the keyboard only while drifting
   { const su = racing && (st.drift ? true : !cloche() && !st.stalled && (held || tp.linea && !tasti)); if (su && !tp.linea) { posa(held ? tp.x0 : null); fissa(st); } tp.linea = su; if (!su) linea.vuole = linea.tira = 0; }
@@ -2256,7 +2258,7 @@ function frame(now) {
   st.s += st.v * dt * (tg ? tg.K(st.s) : 1); st.dist += st.v * dt; if (tg) st.u += tg.U(st.s);
   if (dueOn && phase === 'race') muroGiara(st, dt, DUE); // the wall of the giant jar
   pathAt(st.s, tmp); const roadH = tmp.h, wp0 = worldAt(st.s, st.u); st.x = wp0.x; st.z = wp0.z;
-  st.yawOff = lerp(st.yawOff || 0, Math.atan2(st.uv, Math.max(st.v, 4)) * (arco ? 1 : 0.8), 1 - Math.exp(-dt * (arco ? 8 : 6))); // the kart points where it is going
+  st.yawOff = lerp(st.yawOff || 0, prua(st) * (arco ? 1 : 0.8), 1 - Math.exp(-dt * (arco ? 8 : 6))); // the kart points where it is going
   st.h = roadH + st.yawOff + (ossaOn || dolciOn ? st.tgA || 0 : 0);
   fwd.set(Math.sin(st.h), 0, Math.cos(st.h));
   // ---- height, hop, attitude ----
@@ -2585,7 +2587,7 @@ function frame(now) {
   bottigliaTick(dt, T, st, bots, THEME === 'isola' && !GIRO && !VOLO() && phase !== 'menu', phase === 'race', STAPPO, innerHeight * renderer.getPixelRatio());
   ponteTick(dt, T, st, bots, THEME === 'citta' && !GIRO && !VOLO() && phase !== 'menu', phase === 'race', PONTILE);
   semaforiTick(dt, T, st, THEME === 'citta' && !GIRO && !VOLO() && phase !== 'menu', phase === 'race', SEMAFORO);
-  bisarcaTick(st, (THEME === 'citta' || GIRO) && phase !== 'menu', BISARCA); droniTick(dt); spettacoloTick(dt, T, st, THEME === 'citta' && !GIRO && phase !== 'menu', SPETTACOLO, innerHeight * renderer.getPixelRatio()); balziTick(dt, T); granchioTick(dt, T, st, bots, eggs, THEME === 'isola' && !GIRO && phase !== 'menu', phase === 'race', st.boost > 0 || speedT > 0 || ibiscoT > 0 || invincibile(), COCCHI); fascioTick(dt, T, scene, st, car, THEME === 'faro' && !GIRO && phase !== 'menu', phase === 'race', LANTERNA); aquiloniTick(dt, T, st, car, bots, THEME === 'faro' && !GIRO && phase !== 'menu', phase === 'race', VELE, sunDir, innerHeight * renderer.getPixelRatio());
+  bisarcaTick(st, (THEME === 'citta' || GIRO) && phase !== 'menu', BISARCA); droniTick(dt); spettacoloTick(dt, T, st, THEME === 'citta' && !GIRO && phase !== 'menu', SPETTACOLO, innerHeight * renderer.getPixelRatio()); fuochiTick(dt, st, THEME === 'citta' && !GIRO ? phase : '', 3 - countT, innerHeight * renderer.getPixelRatio(), FUOCHI); balziTick(dt, T); granchioTick(dt, T, st, bots, eggs, THEME === 'isola' && !GIRO && phase !== 'menu', phase === 'race', st.boost > 0 || speedT > 0 || ibiscoT > 0 || invincibile(), COCCHI); fascioTick(dt, T, scene, st, car, THEME === 'faro' && !GIRO && phase !== 'menu', phase === 'race', LANTERNA); aquiloniTick(dt, T, st, car, bots, THEME === 'faro' && !GIRO && phase !== 'menu', phase === 'race', VELE, sunDir, innerHeight * renderer.getPixelRatio());
   lianeTick(dt, T, st, car, bots, THEME === 'costa' && !GIRO && phase !== 'menu', phase === 'race', LIANE, camera.position);
   pergolaTick(dt, T, st, { car, body, sidecar, bots }, THEME === 'costa' && !GIRO && phase !== 'menu', phase === 'race', CINQUE, camera.position);
   trenoTick(dt, T, st, THEME === 'faro' && !GIRO && phase !== 'menu', phase === 'race', TRENO); acquarioTick(dt, T, st, bots, camera, THEME === 'citta' && !GIRO && phase !== 'menu', phase === 'race', ACQUA, innerHeight * renderer.getPixelRatio()); trafficoTick(dt, T, st, THEME === 'citta' && !GIRO && phase !== 'menu', phase === 'race', oroT > 0, TRAFFICO); ruotaTick(dt, T, st, car, bots, THEME === 'citta' && !GIRO && phase !== 'menu', phase === 'race', BOLLA); funeTick(dt, T, st, car, bots, THEME === 'faro' && !GIRO && phase !== 'menu', phase === 'race', TELE, innerHeight * renderer.getPixelRatio()); greggeTick(dt, T, st, bots, THEME === 'faro' || GIRO ? phase !== 'menu' : null, phase === 'race', GREGGE);

@@ -23,7 +23,7 @@ const DI = {
   jazz: 'citta folla tom_a tom_b tom_c rullante1 rullante2 rullata cassa_grande piatto_grande badumtss bacchette',
   vita: 'mare giungla vento lava sterrato tuono_vicino tuono_lontano pietra ruote_acqua passo_gigante filo guscio guscio_via nascita',
   libro: 'pagina vento mare drago_toc drago_su singhiozzo coriandoli ali_carta fiammella drago_felice', // (the little paper dragon in its nest)
-  dolci: 'biscotto cioccolato passetti rotola bosco vento gelatina caramello sportello strega zucchero omino1 omino2 omino3 crac tuffo tonfo gufo attraverso saltello gnam cespuglio puff splat paracadute risatine evviva ehi_qui grazie',
+  dolci: 'biscotto cioccolato passetti rotola bosco vento gelatina caramello sportello strega zucchero omino1 omino2 omino3 crac tuffo tonfo scaffale barattoli scivolo monete soffice civetta saltello gnam cespuglio puff splat paracadute risatine evviva ehi_qui grazie',
   villa: 'treno ferro pioggia vetri fuoco vento orologio padella strillo rintocco brindisi1 brindisi2 brindisi3 stoviglie porta portone tostapane budino lenzuolo lente indizio tuono_vicino tuono_lontano gufo grilli catena pagina legno schianto goccia1 goccia2 goccia3 tonfo ossa cigolio sussurro sussulto russo etciu molle folla',
   arena: 'scoppio oro_su oro_preso in_testa superato uovone sirena nascita guscio_via folla',
 };
@@ -57,7 +57,7 @@ export const rumoriFermi = q => { if (BUS) BUS.gain.setTargetAtTime(q ? 0 : FORT
 export const pronto = n => pezzi.has(n);
 export const rumoriStato = () => ({ pezzi: [...pezzi].map(([n, b]) => [n, b.numberOfChannels, +b.duration.toFixed(3), b.sampleRate]), voci: [...voci].map(([n, v]) => [n, +v.q.toFixed(3), +v.r.toFixed(2)]), viaggio: [...viaggio.keys()], suonano });
 
-const ALTRO = { fruscio: 'cespuglio' }; // the same thing, in the collection of another course
+const ALTRO = { fruscio: 'cespuglio', attraverso: 'soffice', gufo: 'civetta' }; // the same thing, in the collection of another course
 export function rumore(n, vol = 1, rate = 1, pan = 0, fra = 0) {
   if (Array.isArray(n)) n = caso(n); const b = pezzi.get(n) || pezzi.get(ALTRO[n]); if (!b || !AC || !acceso) return false; if (AC.state !== 'running' || suonano > 26 || vol < 0.004) return true;
   const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = b; s.playbackRate.value = rate; g.gain.value = vol; s.connect(g); let u = g;
@@ -109,7 +109,7 @@ const OGNI = {
   isola: [[9, 0, 1150, ['gabbiano1', 'gabbiano2'], 0.32], [11, 3450, 4400, ['gabbiano1', 'gabbiano2'], 0.32], [1.5, 1700, 1850, ['goccia1', 'goccia2', 'goccia3'], 0.7], [6, 1950, 2500, ['richiamo', 'trillo', 'chiacchiera'], 0.28]],
   costa: [[5.5, 0, 4400, ['richiamo', 'trillo', 'cip1', 'cip3', 'chiacchiera'], 0.30], [12, 2700, 3560, ['gabbiano1', 'gabbiano2'], 0.30], [7, 40, 760, ['scimmia1', 'scimmia2', 'scimmia3'], 0.20], [4, 3060, 3240, ['fenicottero1', 'fenicottero2'], 0.22]],
   faro: [[8, 200, 1300, ['gabbiano1', 'gabbiano2'], 0.32], [7, 2650, 4400, ['gabbiano1', 'gabbiano2'], 0.32]],
-  dolci: [[9, 20, 380, ['gufo'], 0.30], [8, 420, 760, ['zucchero', 'trillo'], 0.35], [7, 1060, 1500, ['zucchero', 'caramello'], 0.28], [9, 2680, 2900, ['zucchero', 'trillo'], 0.30], [11, 3220, 3430, ['strega', 'gufo'], 0.40]],
+  dolci: [[9, 20, 380, ['civetta'], 0.30], [8, 420, 760, ['zucchero', 'trillo'], 0.35], [7, 1060, 1500, ['zucchero', 'caramello'], 0.28], [9, 2680, 2900, ['zucchero', 'trillo'], 0.30], [11, 3220, 3430, ['strega', 'civetta'], 0.40]],
   villa: [[1.7, 1590, 2560, ['goccia1', 'goccia2', 'goccia3'], 0.45], [9, 2700, 3100, ['pagina', 'legno'], 0.35], [7, 3240, 3690, ['legno', 'gufo'], 0.26], [15, 20, 100, ['gufo'], 0.34], [5, 190, 430, ['chiacchiera', 'trillo'], 0.20], [4, 530, 760, ['stoviglie', 'brindisi2', 'brindisi3'], 0.24], [10, 1660, 2030, ['sussurro', 'catena'], 0.26], [12, 2090, 2540, ['sussurro'], 0.24], [3.5, 3990, 4420, ['brindisi1', 'brindisi2', 'brindisi3', 'chiacchiera', 'trillo'], 0.30]],
   citta: [[13, 650, 1900, ['clacson'], 0.20], [13, 2060, 2900, ['clacson'], 0.18]],
 };

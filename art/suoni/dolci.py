@@ -51,7 +51,27 @@ def crac(): # a biscuit that breaks in two, and its crumbs
     g = grani(n, 240, (.0012, .006), 1500, 6500, 5, .5, 1.6, lambda q: max(0, 1 - q * 1.5)).mean(0); colpo('crac', coda(satura(x / np.abs(x).max(), 1.5) + g / np.abs(g).max() * .35, .35, .4, .006, .18), -14, .0005, .12)
 def rotola(): # a doughnut as big as a house that rolls: soft and heavy, with the sugar that crackles underneath
     n = N_(3); t = np.arange(n) / SR; a = 1 + .75 * np.sin(2 * PI * 5 * t) + .25 * np.sin(2 * PI * 10 * t + 1); X = np.array([satura(rumore(n, [(70, -12), (150, -2), (300, 0), (620, -5), (1300, -20), (4000, -40)], 11 + c) * a, 1.5) for c in (0, 1)]) * .5; giro('rotola', X + grani(n, 150, (.001, .005), 1800, 5600, 21, .8, 1.6, lambda q: .35 + .65 * (math.sin(2 * PI * 15 * q) > 0)) * .5, -20, 48)
-TUTTI = [biscotto, cioccolato, passetti, rotola, gelatina, caramello, sportello, strega, zucchero, omini, crac] + bimbi.TUTTI; NOMI = 'caramello gelatina sportello strega zucchero omino1 omino2 omino3 crac passetti ' + bimbi.NOMI # (the first of the collection begins with a sharp edge: the game finds the start of the file by it)
+def casa(): # inside the witch's house: the shelf that sinks into the floor, one jar that is touched, the slide of icing, the handful of sweets that jumps out of the chest
+    def metti(x, sec, g): i = N_(sec); m = min(len(g), len(x) - i); x[i:i + m] += g[:m]
+    n = N_(1.15); t = np.arange(n) / SR; r = rng(61); a = inv(t, [(0, 0), (.05, 1), (.5, .9), (.74, .75), (.81, 0)]); x = satura(rumore(n, [(80, -16), (190, -3), (340, 0), (640, -4), (1400, -17), (4500, -40)], 62) * (.18 + .8 * np.clip(np.abs(lento(n, 13, 63)), 0, 2) ** 1.7) * a, 1.4) * .34
+    g = grani(n, 150, (.004, .016), 260, 1200, 64, 0, 1.3, lambda q: a[min(n - 1, int(q * n))]).sum(0); x += g / np.abs(g).max() * .45
+    for _ in range(22): f = 2100 * 2 ** (.9 * r.random()); metti(x, .04 + .84 * r.random(), modi([f, f * 2.62, f * 4.7], [.16, .09, .05], [1, .4, .2], .22) * (.08 + .16 * r.random())) # the glasses tremble against each other
+    b = modi([148, 233, 338, 476, 702], [.26, .24, .20, .14, .10], [1, .95, .8, .55, .3], .34, 5, 1.6); metti(x, .80, b / np.abs(b).max() * 1.7); colpo('scaffale', coda(x, .45, .45, .008, .18), -16, .004, .15)
+    g = modi([1318.5, 2790, 3560, 5900], [.34, .21, .13, .06], [1, .42, .20, .14], .4, 7, .35) + modi([465, 730], [.06, .04], [.5, .3], .4); colpo('barattoli', coda(g, .3, .3, .005, .14), -19, .0005, .12)
+    n = N_(1.05); t = np.arange(n) / SR; w = scivola(r.normal(size=n), np.interp(t, [0, .35, .95], [430, 980, 2100]), 1.0); e = inv(t, [(0, 0), (.08, .75), (.5, 1), (.8, .55), (1.05, 0)]); B = bolle(n, 90, .0022, .0075, 65, 1.2, .3, 1.3, .7, lambda k: 1 - k); c = rumore(n, [(140, -8), (300, 0), (720, -5), (1800, -22), (6000, -44)], 66) * (1 + .3 * lento(n, 7, 67))
+    colpo('scivolo', due((w / w.std() * .8 + c * .55) * e) + B / B.std() * .16 * e, -17, .02, .2)
+    n = N_(.8); x = np.zeros(n)
+    for k in range(30): # pearls of sugar, and one in three a coin of chocolate in its gold paper
+        s = .015 + .52 * r.random() ** 1.35; f = (3300 if k % 3 else 1120) * 2 ** (.7 * r.random()); metti(x, s, modi([f, f * 1.93, f * 3.1], [.055, .035, .02], [1, .5, .2], .08, k, .5) * (.18 + .42 * r.random()) if k % 3 else modi([f, f * 2.27, f * 3.7], [.07, .045, .03], [1, .6, .35], .1, k, .9) * (.5 + .4 * r.random()))
+    g = grani(n, 420, (.0008, .0035), 4200, 11000, 68, 0, 1.4, lambda q: max(0, 1 - 1.25 * q)).sum(0); colpo('monete', coda(x + g / np.abs(g).max() * .22, .35, .3, .006, .16), -16, .0005, .15)
+def soffice(): # through the hole of a doughnut, or a curtain of cream: a soft breath, and the sugar that falls
+    n = N_(1.05); t = np.arange(n) / SR; w = scivola(rng(71).normal(size=n), np.interp(t, [0, .2, .5, 1], [330, 1200, 640, 300]), .9); g = np.sin(fase(np.interp(t, [0, .2, .5], [215, 340, 225]))) * inv(t, [(0, 0), (.17, .7), (.42, 0)])
+    Z = grani(n, 520, (.0008, .003), 3800, 11000, 72, .8, 1.3, lambda q: math.exp(-((q - .36) / .2) ** 2)); colpo('soffice', due(satura(w / w.std() * .42 * inv(t, [(0, 0), (.14, .7), (.24, 1), (.5, .4), (1.05, 0)]) + g * .55, 1.2)) + Z / np.abs(Z).max() * .30, -14, .01, .3)
+def civetta(): # the little owl of the wood of sugar canes
+    x = np.zeros(N_(1.25))
+    for d, s, f, k in ((0, .15, 640, .75), (.24, .11, 610, .5), (.39, .11, 625, .6), (.56, .40, 655, 1)): somma(x, d * SR, np.sin(fase(np.interp(T_(s), [0, s * .3, s], [f * .92, f * 1.05, f * .88]))) * np.sin(PI * T_(s) / s) ** .7 * k)
+    colpo('civetta', coda(x + .14 * np.sign(x) * np.abs(x) ** 2, 1.0, .55, .04, .30), -19, .01, .35)
+TUTTI = [biscotto, cioccolato, passetti, rotola, gelatina, caramello, sportello, strega, zucchero, omini, crac, casa, soffice, civetta] + bimbi.TUTTI; NOMI = 'caramello gelatina sportello strega zucchero omino1 omino2 omino3 crac passetti scaffale barattoli scivolo monete soffice civetta ' + bimbi.NOMI # (the first of the collection begins with a sharp edge: the game finds the start of the file by it)
 if __name__ == '__main__': # only these, added to the list that is already there
     import ast, base
     for f in TUTTI: f()

@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { worldAt, roadY, clamp } from './core.js';
 import { loadModel, cartoon } from './modelli.js';
 
-const FORME = ['croma', 'coppia', 'chiave'], N = 9, COLORI = [0xffc93c, 0xff8a6a, 0x86d8ff, 0xfff0c8].map(c => new THREE.Color(c)), V = THREE.Vector3; // at most nine of each shape
+const FORME = ['croma', 'coppia', 'chiave'], N = 9, COLORI = [0xffcf20, 0xff5a50, 0x7cc4f8, 0xfff0c8].map(c => new THREE.Color(c)), V = THREE.Vector3; // at most nine of each shape
 const notaM = cartoon(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.25 }), 0.62, 0.9);
 let chiesto = null, dati = null, G = null, L = [], giro = 0, T = 0;
 export const noteLoad = () => chiesto ||= loadModel('jazz_note').then(d => { dati = d; }).catch(e => { chiesto = null; throw e; });

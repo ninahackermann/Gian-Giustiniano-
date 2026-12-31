@@ -56,7 +56,7 @@ DB = [bordo((p.x, p.y)) for p in vv]; CB = [sum(DB[i] for i in f) / 3 for f in f
 fil = [i for i, c in enumerate(CB) if c < .96]; leg = [i for i, c in enumerate(CB) if c >= .96]; PT = [(p.x, p.y, 0) for p in vv]
 pz(PT, [ff[i] for i in leg], lambda f, v: sole(DB[v]), abete, 'abete'); pz(PT, [ff[i] for i in fil], lambda f, v: CREMA if CB[fil[f]] < .5 else NERO, perla, 'perla')
 # ---------- la rosetta: fili neri e crema, e un mosaico di piccole penne ----------
-AN = [RB, 12.9, 13.25, 13.85, 14.45, 15.05, 15.65, 16.25, 16.6, RR]; TEAL, COR = lin(20, 128, 122), lin(226, 92, 62); MOS2 = [TEAL, TEAL, CREMA, COR, COR, CREMA]; rv = [(x, y, 0) for r in AN for x, y in cer(r)]
+AN = [RB, 12.9, 13.25, 13.85, 14.45, 15.05, 15.65, 16.25, 16.6, RR]; TEAL, COR = lin(20, 128, 122), lin(226, 92, 62); BLU, ROS = lin(47, 89, 163), lin(178, 22, 32); MOS2 = [BLU, BLU, CREMA, ROS, ROS, CREMA]; rv = [(x, y, 0) for r in AN for x, y in cer(r)]
 pz(rv, [(a * NC_ + i, (a + 1) * NC_ + i, (a + 1) * NC_ + (i + 1) % NC_, a * NC_ + (i + 1) % NC_) for a in range(9) for i in range(NC_)], lambda f, v: (lambda a, i: [NERO, CREMA, *[MOS2[(i + abs(k - 2)) % 6] for k in range(5)], CREMA, NERO][a])(f // NC_, f % NC_), perla, 'perla')
 pz([(x, y, z) for z in (0, -.62) for x, y in cer(RB)], [(i, (i + 1) % NC_, NC_ + (i + 1) % NC_, NC_ + i) for i in range(NC_)], lin(226, 176, 112), abete, 'abete')
 # ---------- le fasce, e l'interno acceso ----------

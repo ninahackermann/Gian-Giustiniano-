@@ -24,7 +24,7 @@ const giro = a => Math.atan2(Math.sin(a), Math.cos(a));
 export function indossa(p, q, a = 1) { const c = p.userData.q ||= zero(), o = p.userData.o; for (const v of VOCI) c[v] += (q[v] - c[v]) * a; c.gira += giro(q.gira - c.gira) * a; const est = (x, z, k) => (0.43 * Math.cos(x) + 0.47 * Math.cos(x + k)) * Math.cos(z), h = Math.max(est(c.csx, c.csz, c.ks), est(c.cdx, c.cdz, c.kd)) - 0.90;
   o.braccio_s.rotation.set(c.bsx, 0, c.bsz); o.braccio_d.rotation.set(c.bdx, 0, c.bdz); o.avambraccio_s.rotation.x = c.as; o.avambraccio_d.rotation.x = c.ad; o.coscia_s.rotation.set(c.csx, 0, c.csz); o.coscia_d.rotation.set(c.cdx, 0, c.cdz); o.stinco_s.rotation.x = c.ks; o.stinco_d.rotation.x = c.kd;
   o.corpo.rotation.order = 'YXZ'; o.corpo.rotation.set(c.av, c.gira, c.inc); o.corpo.position.set(c.x, h + c.su + c.y, c.z); if (o.gonna) { o.gonna.scale.set(1 + c.go * 0.55, 1 - c.go * 0.10, 1 + c.go * 0.55); o.gonna.rotation.set((c.csx + c.cdx) * 0.22, -c.go * 0.8, c.inc * -0.6); } }
-const COPPIE = [{ c: 0xff74ae, k: 3.0 }, { c: 0xffc928, k: 3.1 }, { c: 0x58c4ff, k: 3.0 }], NC = COPPIE.length; // colour of the dress, how big
+const COPPIE = [{ c: 0xf4748c, k: 3.0 }, { c: 0xffcc10, k: 3.1 }, { c: 0x66b6f0, k: 3.0 }], NC = COPPIE.length; // colour of the dress, how big
 
 // ---------- the ripples: rings of light that open under the shoes, seen a little from above ----------
 function onde(n) { const g = new THREE.PlaneGeometry(2, 2), N = new THREE.InstancedBufferAttribute(new Float32Array(n).fill(-99), 1); N.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aN', N);

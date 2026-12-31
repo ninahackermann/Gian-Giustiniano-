@@ -1,5 +1,6 @@
 # Lo sfondo del percorso Jazz: i tetti di Parigi tutt'intorno, con la torre di ferro col ciuffo, la collina con la basilica bianca, le cupole,
 # i due campanili e il mulino. E' una fotografia vera a 360 gradi di una citta' costruita con i palazzi di palazzi_jazz.py (versione lieve).
+# Ogni casa ha il suo colore, come lungo la strada (palazzi.js): la foto di giorno e' quella col segno dell'intonaco nella trasparenza (art/foglio_jazz.py).
 # blender --background --python panorama_jazz.py -- CARTELLA(giorno.webp notte.webp) jazz_palazzi.js giorno|notte [larghezza] [campioni]
 # blender --background --python panorama_jazz.py -- CARTELLA USCITA.js js   (mette insieme le due foto: lontano si vede sempre piu' cielo, come nella foschia)
 import bpy, sys, os, math, json, base64, random
@@ -23,13 +24,17 @@ def mat(n, c, ruv=.8, met=0., luce=None):
 # la pelle dei palazzi: la foto di giorno, oppure solo le finestre accese
 fm = bpy.data.materials.new('facciate'); fm.use_nodes = True; t = fm.node_tree; b = next(q for q in t.nodes if q.type == 'BSDF_PRINCIPLED'); im = t.nodes.new('ShaderNodeTexImage'); im.image = bpy.data.images.load(os.path.abspath(W + ('/notte.webp' if NOTTE else '/giorno.webp'))); b.inputs['Roughness'].default_value = .85
 if NOTTE: b.inputs['Base Color'].default_value = (.01, .01, .012, 1); t.links.new(im.outputs[0], b.inputs['Emission Color']); b.inputs['Emission Strength'].default_value = 1.5
-else: t.links.new(im.outputs[0], b.inputs['Base Color'])
+else: # il colore di ogni casa, solo dove c'e' l'intonaco
+    im.image.alpha_mode = 'CHANNEL_PACKED'; L_ = t.links.new; oi = t.nodes.new('ShaderNodeObjectInfo'); k_ = t.nodes.new('ShaderNodeMapRange'); k_.inputs['From Min'].default_value = .5; k_.inputs['From Max'].default_value = 1; L_(im.outputs['Alpha'], k_.inputs['Value'])
+    mx = t.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = 'MULTIPLY'; mx.clamp_result = False; L_(k_.outputs[0], mx.inputs[0]); L_(im.outputs[0], mx.inputs[6]); L_(oi.outputs['Color'], mx.inputs[7]); L_(mx.outputs[2], b.inputs['Base Color'])
+lin_ = lambda c: [(x / 255 / 12.92 if x <= 10 else ((x / 255 + .055) / 1.055) ** 2.4) / .56 for x in c]
+COLORI = [lin_(c) for c in ((246, 241, 230), (246, 228, 192), (240, 172, 180), (152, 192, 216), (242, 206, 92), (112, 186, 162), (232, 166, 122), (84, 118, 184), (166, 56, 58), (246, 241, 230), (240, 172, 180), (152, 192, 216))]; RC = random.Random(21)
 q = open(JS, encoding='utf-8').read(); D = json.loads(q[q.index('{'):q.rindex('}') + 1]); CASE = {}
 for k, c in D['case'].items():
     if k == 'colonna': continue
     nv, ni, s = c['l']; u8 = np.frombuffer(base64.b64decode(s), np.uint8); P = u8[:nv * 6].view('<i2').reshape(-1, 3) / D['passo']; U = u8[nv * 6:nv * 10].view('<u2').reshape(-1, 2) / 65535; I = u8[nv * 10:nv * 10 + ni * 2].view('<u2').reshape(-1, 3)
     me = bpy.data.meshes.new(k); me.from_pydata([(float(x), float(-z), float(y)) for x, y, z in P], [], I.tolist()); l = me.uv_layers.new(); l.data.foreach_set('uv', U[I.ravel()].astype('f4').ravel()); me.materials.append(fm); CASE[k] = (me, c['w']) # la facciata guarda +x
-def casa(k, x, y, z, ang, s): o = link(bpy.data.objects.new(k, CASE[k][0])); o.location = (x, y, z); o.rotation_euler = (0, 0, ang); o.scale = (s, s, s * R.uniform(.92, 1.2)); return o
+def casa(k, x, y, z, ang, s): o = link(bpy.data.objects.new(k, CASE[k][0])); o.color = (*RC.choice(COLORI), 1); o.location = (x, y, z); o.rotation_euler = (0, 0, ang); o.scale = (s, s, s * R.uniform(.92, 1.2)); return o
 # il terreno sale verso la collina: azimut 0 = +y, in senso orario
 AZ = lambda d: (sin(math.radians(d)), cos(math.radians(d))); COLLE = (118, 760, 92, 250) # gradi, distanza, altezza, raggio
 cx, cy = [q * COLLE[1] for q in AZ(COLLE[0])]; alt = lambda x, y: COLLE[2] * math.exp(-((x - cx) ** 2 + (y - cy) ** 2) / (2 * (COLLE[3] * .52) ** 2))
@@ -43,7 +48,7 @@ while r < 1500: # anelli di case, sempre piu' radi e grandi lontano; le strade f
         a += math.degrees(w / r) * R.choice((1.0, 1.0, 1.05, 1.6))
     r += R.uniform(24, 40) * (1 + (r - 250) / 900)
 # ---------- monumenti ----------
-pietra, bianco, rame, ardesia, ferro, oro = mat('pietra', (.62, .52, .38), luce=((1, .62, .28), .16)), mat('bianco', (.86, .83, .76), luce=((1, .82, .58), .5)), mat('rame', (.20, .42, .35), luce=((.45, .9, .7), .06)), mat('ardesia', (.09, .11, .15)), mat('ferro', (.13, .09, .065), .7, .15, ((1, .58, .20), .95)), mat('oro', (.85, .58, .18), .35, .6, ((1, .74, .3), 1.7))
+pietra, bianco, rame, ardesia, ferro, oro = mat('pietra', (.66, .62, .54), luce=((1, .62, .28), .16)), mat('bianco', (.86, .83, .76), luce=((1, .82, .58), .5)), mat('rame', (.13, .40, .31), luce=((.45, .9, .7), .06)), mat('ardesia', (.07, .12, .28)), mat('ferro', (.13, .09, .065), .7, .15, ((1, .58, .20), .95)), mat('oro', (.85, .58, .18), .35, .6, ((1, .74, .3), 1.7))
 def giro(cx, cy, cz, prof, m, n=32): # sagoma (raggio, altezza) che gira
     P = [(cx + r * cos(TAU * i / n), cy + r * sin(TAU * i / n), cz + z) for r, z in prof for i in range(n)]; F = [(j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i) for j in range(len(prof) - 1) for i in range(n)]; me = bpy.data.meshes.new('g'); me.from_pydata(P, [], F); me.materials.append(m); [setattr(p, 'use_smooth', True) for p in me.polygons]; return link(bpy.data.objects.new('g', me))
 def cassa(x, y, z, a, b, h, ang, m): P = [(x + u * cos(ang) - v * sin(ang), y + u * sin(ang) + v * cos(ang), z + w) for w in (0, h) for u, v in ((-a / 2, -b / 2), (a / 2, -b / 2), (a / 2, b / 2), (-a / 2, b / 2))]; me = bpy.data.meshes.new('c'); me.from_pydata(P, [], [(0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7), (4, 5, 6, 7)]); me.materials.append(m); return link(bpy.data.objects.new('c', me))
@@ -79,8 +84,8 @@ x, y = [q * 700 for q in AZ(168)]; a = math.atan2(-y, -x); giro(x, y, 10, [(7, 0
 for i in range(150): # alberi fra le case e sul colle
     a = R.uniform(0, 360) if i < 70 else R.gauss(COLLE[0], 12); d = R.uniform(260, 700) if i < 70 else R.uniform(560, 760); x, y = [q * d for q in AZ(a)]; s = R.uniform(5, 9); giro(x, y, alt(x, y) + 6, [(.1, 0), (s * .8, s * .4), (s, s), (s * .75, s * 1.7), (.1, s * 2.1)], bpy.data.materials.get('verde') or mat('verde', (.10, .17, .07)), 9)
 # ---------- foschia, luce, macchina fotografica a 360 gradi ----------
-w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; bg = next(n for n in w.node_tree.nodes if n.type == 'BACKGROUND'); bg.inputs[0].default_value = (.78, .80, .95, 1); bg.inputs[1].default_value = 0 if NOTTE else .95
-if not NOTTE: s = bpy.data.lights.new('s', 'SUN'); s.energy = 2.4; s.color = (1, .82, .62); s.angle = .05; o = link(bpy.data.objects.new('s', s)); o.rotation_euler = (math.radians(58), 0, math.radians(40))
+w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; bg = next(n for n in w.node_tree.nodes if n.type == 'BACKGROUND'); bg.inputs[0].default_value = (.80, .88, 1, 1); bg.inputs[1].default_value = 0 if NOTTE else .95
+if not NOTTE: s = bpy.data.lights.new('s', 'SUN'); s.energy = 2.4; s.color = (1, .92, .78); s.angle = .05; o = link(bpy.data.objects.new('s', s)); o.rotation_euler = (math.radians(58), 0, math.radians(40))
 c = bpy.data.cameras.new('c'); c.type = 'PANO'; c.panorama_type = 'EQUIRECTANGULAR'; c.latitude_min = math.radians(-1.0); c.latitude_max = math.radians(18.0); c.longitude_min = -pi; c.longitude_max = pi; c.clip_end = 4000; o = link(bpy.data.objects.new('c', c)); o.location = (0, 0, 13); o.rotation_euler = (pi / 2, 0, 0); sc.camera = o
 r = sc.render; r.engine = 'CYCLES'; r.film_transparent = True; r.resolution_x, r.resolution_y, r.resolution_percentage = PX, round(PX * 19 / 360), 100; sc.cycles.samples = SPP; sc.cycles.use_adaptive_sampling = True; sc.cycles.adaptive_threshold = .04; sc.cycles.use_denoising = True; sc.cycles.max_bounces = 2; sc.view_settings.view_transform = 'Standard'; sc.view_settings.exposure = 0 if NOTTE else -.55
 bpy.context.view_layer.use_pass_z = True # la foschia si aggiunge dopo, con la distanza

@@ -85,6 +85,7 @@ import { rumoriVia, rumoriAccesi, rumoriPer, rumoriFermi, rumoriCura, rumoriStat
 import { villaLoad, villaPronta, villaPosa, villaVia, villaTick, villaLuce } from './villa.js'; import { setStanza } from './world.js';
 import './dolci_omini.js'; // the gingerbread men (they hook themselves into dolci.js)
 import './dolci_ciambelle.js'; // the giant doughnuts
+import { hanselFilm, hanselCam, hanselSole } from './hansel.js'; // Hansel and Gretel along the sweets course: the film before its start, the ride on our kart
 import { dolciLoad, dolciPronta, dolciPosa, dolciVia, dolciTick, dolciLuce, dolciVarco } from './dolci.js';
 import { saltiTick as villaSalti, voloLenzuolo } from './villa_salti.js';
 import { indagineTick, armaVerso } from './villa_indagine.js';
@@ -238,10 +239,10 @@ function giocoParti() { const b = $('go'); if (b.disabled || phase !== 'menu') r
 let ancora = false; async function daCapo() { if (ancora || phase === 'menu' || phase === 'gioco' && !UOVA()) return; ancora = true; const d = dailyRun; unlockAudio(); if (music) music.duck(0.15);
   try { await sipChiudi(); $('rMore').classList.add('hide'); setPause(false); resetRace(false); dailyRun = d; $('go').onclick(); await new Promise(ok => { const t0 = performance.now(), guarda = () => { if (!scaldando || performance.now() - t0 > 6000) ok(); else setTimeout(guarda, 30); }; setTimeout(guarda, 60); }); } catch (e) { console.error('Ancora', e); }
   if (phase === 'menu') { document.body.classList.remove('sipario'); ancora = false; } if (music) music.duck(1); sipApri(); }
-let introT = 0;
+let introT = 0; const filmDolci = () => dolciOn && phase === 'intro' && hanselFilm(introT); // the sweets course has a little film of its own before the start
 function updateIntro(dt) {
   introT += dt; if (dopoBang && introT > 1.9) introT = Math.max(introT, 7); // after the Big Bang there is no small talk: down from the sky and ready to go
-  if (introT >= 1.9 && introT < 3 && !greet && !UOVA()) { greet = { t: 0 }; turnState = { t: 0, dur: 2.9 }; const [d, p] = meta.greetings(); $('sayD').textContent = d; $('sayP').textContent = p; } // written greetings only, no voice
+  if (introT >= 1.9 && introT < 3 && !greet && !UOVA() && !filmDolci()) { greet = { t: 0 }; turnState = { t: 0, dur: 2.9 }; const [d, p] = meta.greetings(); $('sayD').textContent = d; $('sayP').textContent = p; } // written greetings only, no voice
   if (introT >= 8.2) { greet = null; $('sayD').style.opacity = $('sayP').style.opacity = 0; startCount(); }
 }
 function startCount() {
@@ -2419,6 +2420,7 @@ function frame(now) {
     stiff = lerp(9, 1.8, sstep(2.5, 5.5, finishT)); }
   else if (THEME === 'arena' && phase === 'intro') stiff = arena.cam(introT - 3.4, carW, fwd, left, camTarget, lookTarget);
   else if (THEME === 'arena' && phase === 'gioco') stiff = arena.camFine(carW, st.h, camTarget, lookTarget);
+  else if (filmDolci()) stiff = hanselCam(introT, carW, camYaw, st.u, camTarget, lookTarget);
   else if (phase === 'intro') {
     const k = introT;
     // 0–2 s: from high above the coast down onto the car; then a close 3/4 shot from behind on Gabri, then on McNugget; then ease into the race camera
@@ -2485,6 +2487,7 @@ function frame(now) {
     if (!underwater && Math.abs(dayK - dayKShown) > 0.003) { applyTimeK(dayK); dayKShown = dayK; } }
   for (const c of clouds) c.position.set(camera.position.x + c.userData.x, c.userData.y, camera.position.z + c.userData.z);
   sun.position.copy(carW).addScaledVector(sunDir, 150); sun.target.position.copy(carW).addScaledVector(fwd, 15); sun.target.updateMatrixWorld();
+  if (dolciOn && phase === 'intro' && hanselSole(tv)) { sun.position.copy(tv).addScaledVector(sunDir, 150); sun.target.position.copy(tv); sun.target.updateMatrixWorld(); }
   if (intorno && intorno.visible) intorno.userData.tick(T); waterU.uTime.value = T; waterU.uCam.value.copy(camera.position); swayU.uTime.value = T; timeU.value = T; luccicaT.value = T; luceNido.value = lerp(luceNido.value, phase === 'finish' ? LUCE_NIDO[THEME] || 0.5 : inStazione(st.s, 40) ? 0.42 : inLucc(st.s, -10) ? 0.52 : inMulino(st.s, -4) ? 0.22 : inCastello(st.s, 90) ? 0.24 : 0.03, 1 - Math.exp(-dt * 1.5)); aheadTick(camera.position, st.s, dayK, innerHeight * renderer.getPixelRatio()); waterU.uPk.value.x = peakAt.x; waterU.uPk.value.y = peakAt.z; /* the volcano mirrored in the sea */ flyFx(dt); trailTick(); airTick(camera.position, innerHeight * renderer.getPixelRatio()); carU.value.set(st.s, st.u, st.air ? 0 : 1);
   if (eng && soundOn) { const f = 40 + Math.abs(st.v) * 2.6 + (st.boost > 0 ? 25 : 0) + (phase === 'count' && holdingStart() ? 55 + 15 * Math.sin(T * 30) : 0); eng.o1.frequency.value = f; eng.o2.frequency.value = f * 0.5; eng.lp.frequency.value = 300 + Math.abs(st.v) * 20; // the tyres are heard: a thin whine while they still hold, then a lower hiss that follows the angle
     const terra = !st.air && !st.glide && st.hopY < 0.3; eng.sg.gain.value = lerp(eng.sg.gain.value, terra && st.drift && !nuoto ? 0.035 + 0.02 * st.presa + 0.02 * Math.min(1, st.wigK || 0) : nuoto ? 0.05 * clamp(st.v / 30, 0, 1) : 0, 1 - Math.exp(-dt * 10));

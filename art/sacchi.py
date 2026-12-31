@@ -16,6 +16,9 @@ def pezzi(b):
         for t in h: F += [(o + t['P'], t['nv'], 3, 2), (o + t['U'], t['nv'], 2, 2), (o + t['N'], t['nv'], 4, 1), (o + t['C'], t['nv'], 4, 1), (o + t['M'], t['nv'], 4, 1), (o + t['I'], t['ni'], 1, 2)]
     elif isinstance(h, dict) and 'tipi' in h and 'nv' in h:       # the guests and the things of the villa
         V = h['nv']; F = [(o, V, 4, 2), (o + V * 8, V, 4, 1), (o + V * 12, V, 4, 1), (o + V * 16, h['ni'], 1, 2)]
+    elif isinstance(h, dict) and 'pelli' in h:                    # Hansel and Gretel: a skin with bones each
+        for t in h['pelli']:
+            q = o + t['da']; V = t['nv']; F += [(q, V, 4, 2)] + [(q + V * (8 + 4 * j), V, 4, 1) for j in range(4)] + [(q + V * 24, t['ni'], 1, 2)]
     elif isinstance(h, dict) and 'gruppi' in h and 'i' in h:      # a room
         for k, by in ((4, 2), (4, 1), (2, 2), (2, 2), (4, 1), (4, 1)): F.append((o, h['n'], k, by)); o += h['n'] * k * by
         F.append((o, h['i'], 1, 4))

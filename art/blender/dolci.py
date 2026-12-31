@@ -4,6 +4,8 @@ import bpy, sys, os, json, struct, time; A = sys.argv[sys.argv.index('--') + 1:]
 from dolci_kit import *; import dolci_pezzi; CAT = dolci_pezzi.CAT; t0 = time.time()
 try: import dolci_casa; CAT.update(dolci_casa.CAT)
 except ImportError as e: print('senza casa:', e)
+try: import dolci_fiaba; CAT.update(dolci_fiaba.CAT)
+except ImportError as e: print('senza fiaba:', e)
 os.makedirs(LAV, exist_ok=True); IN_ARIA = {'gelatina', 'ciambella', 'chioma', 'cialdone', 'perla', 'gabbia_su'}; B2 = lambda v: np.stack([v[:, 0], -v[:, 2], v[:, 1]], 1)
 def scena(): bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.render.threads_mode = 'FIXED'; sc.render.threads = 5; sc.render.bake.target = 'VERTEX_COLORS'; w = bpy.data.worlds.new('w'); sc.world = w; return sc, w
 def mesh(n, V, F): me = bpy.data.meshes.new(n); me.from_pydata(B2(V).tolist(), [], F.tolist()); me.polygons.foreach_set('use_smooth', [True] * len(me.polygons)); o = bpy.data.objects.new(n, me); bpy.context.scene.collection.objects.link(o); return o

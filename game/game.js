@@ -79,6 +79,8 @@ import { STEER_MAX, LEAN_MAX } from './ruote.js';
 import { carU, timeU, air, airTick } from './strade.js';
 import { rumoriVia, rumoriAccesi, rumoriPer, rumoriFermi, rumoriCura, rumoriStato, rumore, anello, durata, alPosto, pronto as sonoro } from './rumori.js';
 import { villaLoad, villaPronta, villaPosa, villaVia, villaTick, villaLuce } from './villa.js'; import { setStanza } from './world.js';
+import './dolci_omini.js'; // the gingerbread men (they hook themselves into dolci.js)
+import './dolci_ciambelle.js'; // the giant doughnuts
 import { dolciLoad, dolciPronta, dolciPosa, dolciVia, dolciTick, dolciLuce, dolciVarco } from './dolci.js';
 import { saltiTick as villaSalti, voloLenzuolo } from './villa_salti.js';
 import { indagineTick, armaVerso } from './villa_indagine.js';

@@ -294,4 +294,4 @@ export function* romaChunk(ci, grp, extras) {
 }
 // the monuments are put together before the start, one at a time (the marble of the Vittoriano is tinted point by point): on the road each of them held the picture still for ten to forty thousandths of a second
 primaDi(90, function* () { for (let i = 0; !ready && i < 900; i++) yield; if (!ready) return; layout(); for (const m of MON) { yield; placeMon(m).clear(); } });
-semeDi(90, () => { const L = []; carbShow().traverse(o => { if (o.material) L.push(o.material); }); return L; });
+semeDi(90, () => { const L = plaque ? [plaque.material] : []; carbShow().traverse(o => { if (o.material) L.push(o.material); }); return L; });

@@ -34,7 +34,8 @@ import { createMusic } from './music.js'; import { createStrumenti, gradino } fr
 import { trampolino, inVolo, LUNGHI } from './salto.js';
 import { salti } from './salti_pista.js';
 import { tamburiVista } from './tamburi.js';
-import { sipChiudi, sipApri } from './sipario.js';
+import { sipChiudi, sipApri, sipDice } from './sipario.js';
+import { ripresaVia, ripresaSegna, ripresaCe, ripresaLeggi } from './ripresa.js';
 import './salti_costa.js';
 import { ondeTick } from './onde.js';
 import { geyserTick } from './geyser.js';
@@ -226,7 +227,7 @@ $('go').onclick = () => {
   phase = 'intro'; introT = ancora ? 7.5 : UOVA() ? 3.4 /* no small talk: the town from above, and three pictures that say what one plays for */ : 0; greet = null; firstCam = true; turnTimer = 99; pTurn = null; pTurnTimer = 99; chat = null; chatT = 20;
   vistaVia(); sgombera(); scalda(); rumoriPer();
   unlockAudio(); if (music) { music.prepara(songOf()); if (bangOra && bangPronto()) music.stop(); else if (ancora) music.stop(); else music.play('intro'); } rivalStart(); sayAloud(' ', 'f', 0); // wakes the speech voice up inside the tap (iPhone)
-  if (!VOLO() && !UOVA()) scuolaVia(meta.profile.stats.races);
+  if (!VOLO() && !UOVA() && !RIP) scuolaVia(meta.profile.stats.races);
   if (UOVA()) { if (meta.run) meta.run.over = true; } /* (a game, not a race: no missions, no records) */ else meta.startRun({ sec: goalSec, track: trackNow(), daily: dailyRun }); preparaLeggero(); stormoLeggero(); stormoConta(); startGhost(); placeGold(); doniPronti(); if (VOLO()) placeSky(); nidiPronti(); if (!UOVA()) meta.showObjectives(!ancora);
   manual = localStorage.getItem('pulli_drive') === 'manual'; st.stalled = false; st.rehold = 0; $('manTip').style.display = 'none';
 };
@@ -241,6 +242,19 @@ function giocoParti() { const b = $('go'); if (b.disabled || phase !== 'menu') r
 let ancora = false; async function daCapo() { if (ancora || phase === 'menu' || phase === 'gioco' && !UOVA()) return; ancora = true; const d = dailyRun; unlockAudio(); if (music) music.duck(0.15);
   try { await sipChiudi(); $('rMore').classList.add('hide'); setPause(false); resetRace(false); dailyRun = d; $('go').onclick(); await new Promise(ok => { const t0 = performance.now(), guarda = () => { if (!scaldando || performance.now() - t0 > 6000) ok(); else setTimeout(guarda, 30); }; setTimeout(guarda, 60); }); } catch (e) { console.error('Ancora', e); }
   if (phase === 'menu') { document.body.classList.remove('sipario'); ancora = false; } if (music) music.duck(1); sipApri(); }
+// a race broken off by a new loading of the page (ripresa.js). What is worth remembering, and how the race is laid again: behind the curtain, at that metre, standing still under the pause. Whoever plays takes it up with a touch, and the countdown goes 3, 2, 1
+let RIP = null; const appunto = () => { const r = meta.run || {}, n = {}; for (const k in r) if (typeof r[k] === 'number') n[k] = r[k];
+  return { c: goalSec, g: dailyRun ? 1 : 0, s: +st.s.toFixed(1), u: +st.u.toFixed(2), t: +raceT.toFixed(2), k: st.seeds, x: st.stelle, o: frenzyT > 0 ? [] : slots.map(q => q ? q.id : 0), b: bots.map(b => [+(b.s - st.s).toFixed(1), +b.u.toFixed(1)]), r: n, l: r.log, m: (r.missions || []).map(q => [q.id, q.done ? 1 : 0]) }; };
+const inStrada = () => !(st.air || st.glide || st.fly || st.crest || st.tg || st.hopY > 0.15 || st.rampY > 0.05 || st.spin > 0) && raceT > 4 && st.s > 120 && st.s < sGoal - 80 && !vuoto(st.s) && !balzoDi(st.s, 25);
+async function ripiglia() { if (window.__ts || VOLO() || meta.GIOCHI[goalSec] || UOVA() || !ripresaCe(goalSec)) return; ancora = true; const dorme = ms => new Promise(ok => setTimeout(ok, ms));
+  try { await sipChiudi(); const R = await ripresaLeggi(goalSec); if (R && phase === 'menu') {
+      chiediPista(); chiamaFamiglia(); const quanta = conta(goalSec); for (const t0 = performance.now(); ;) { const q = performance.now() - t0; if (!inViaggio(goalSec, q < 25000) || q > 20000 && reteFerma() > 20000) break; if (q > 900) { const p = quanta(); sipDice('Riprendo la gara…' + (p ? ' ' + p + '%' : '')); } await dorme(120); }
+      const HB = Math.max(1, bordo(R.s) - 2); Object.assign(st, { s: R.s, u: clamp(R.u, -HB, HB), v: 0, seeds: R.k, stelle: R.x || 0, air: false, glide: false, hopY: 0, hopV: 0 }); st.vrPrev = undefined; { const w = worldAt(st.s, st.u); pathAt(st.s, tmp); st.h = tmp.h; st.x = w.x; st.z = w.z; st.y = roadY(st.s); camYaw = st.h; } firstCam = true; for (const [, g] of chunks) dropChunk(g); chunks.clear(); updateChunks(true);
+      RIP = R; dailyRun = !!R.g; $('go').onclick();
+      bots.forEach((b, i) => { const q = R.b[i]; if (q) { b.s = clamp(st.s + q[0], 30, sGoal - 20); b.u = clamp(q[1], -HB, HB); } }); posNow = 1 + bots.filter(b => b.s > st.s).length; $('posN').textContent = posNow + '°';
+      if (meta.run) { Object.assign(meta.run, R.r, { log: R.l || {} }); for (const q of meta.run.missions) if ((R.m || []).some(z => z[0] === q.id && z[1])) q.done = true; } slots = [0, 1, 2].map(i => R.o[i] ? oggetto(R.o[i]) || null : null); renderSlots(); $('seedN').textContent = st.seeds; renderStars();
+      for (const t0 = performance.now(); performance.now() - t0 < 30000 && (scaldando || phase === 'intro');) await dorme(40); await dorme(600); if (phase === 'count') { RIP.pronta = true; setPause(true); } } } catch (e) { console.error('Ripresa', e); }
+  if (phase === 'menu') { document.body.classList.remove('sipario'); ancora = false; RIP = null; } else if (RIP) RIP.pronta = true; sipApri(); }
 let introT = 0; const filmDolci = () => dolciOn && phase === 'intro' && hanselFilm(introT); // the sweets course has a little film of its own before the start
 function updateIntro(dt) {
   introT += dt; if (dopoBang && introT > 1.9) introT = Math.max(introT, 7); // after the Big Bang there is no small talk: down from the sky and ready to go
@@ -280,7 +294,7 @@ function rocketFlood() {
   for (let k = 0; k < 26; k++) emit(carW.clone().add(new THREE.Vector3(0, 0.6, 0)), new THREE.Vector3((Math.random() - .5) * 3, 1 + Math.random() * 2.5, (Math.random() - .5) * 3), 0x4a4a4a, 1.4, 1.2, false, -0.5);
 }
 function updateCount(dt) {
-  countT += dt;
+  if (RIP && !RIP.pronta) return; /* (behind the curtain the world is settling down) */ countT += dt;
   const h = holdingStart();
   if (h && !rk.prev) { rk.start = countT; rk.rel = -1; }
   if (!h && rk.prev && rk.start >= 0) rk.rel = countT;
@@ -292,7 +306,7 @@ function updateCount(dt) {
   if (countT >= 3) {
     lastNum = 3; showCount('VIA!', '#ffffff'); suona('via', 0.68) || beep(880, 880, 0.45, 0.14, 'square');
     setTimeout(() => $('countWrap').classList.remove('show'), 700);
-    phase = 'race'; started = true; raceT = 0; aColori(); misuraVia();
+    phase = 'race'; started = true; raceT = RIP ? RIP.t : 0; gMezzo = !!RIP; RIP = null; aColori(); misuraVia();
     if (h) rk.pending = true; else rocketJudge();
   }
 }
@@ -1722,7 +1736,7 @@ function whistle(kind) {
 // "Misura fluidità" (Impostazioni): the numbers of the race that has just ended, on the end card
 function paginaFluida() { const e = $('rFlu'), m = misura.on ? misuraConti() : null; e.hidden = !m; if (!m) return; const dove = m.posti.length ? 'Più lento al metro ' + m.posti.map(q => `${q.s} (${q.f})`).join(', ') : 'Uguale dall\'inizio alla fine', ferma = m.quanti ? `${m.quanti} ${m.quanti === 1 ? 'fermata' : 'fermate'}: ` + m.blocchi.map(q => `metro ${q.s}, ${q.ms} ms`).join('; ') : 'Nessuna fermata', r = reteConti(), v = x => x.toFixed(1).replace('.', ',');
   e.innerHTML = `<b>${m.media}</b> immagini al secondo, mai meno di <b>${m.minimo}</b><small>${dove}. ${ferma}.</small><small>Ritmo ${Math.round(1000 / m.tempo)}, schermo ${m.schermo}, nitidezza ${String(m.pr).replace('.', ',')} su ${m.punti}, calcolo ${String(m.cpu).replace('.', ',')} ms</small><small>Rete: ${v(r.mb)} MB, ${r.ora < 0.1 ? 'già tutti in memoria' : `${v(r.ora)} scaricati ora a ${v(r.mbit)} Mbit/s`}. Menu in ${v(r.menu)} s, ${r.gara} file arrivati in gara</small>`; }
-function finish() {
+function finish() { ripresaVia();
   canto(1); phase = 'finish'; finishT = 0; passoSalva(); paginaFluida(); st.stalled = false; $('manTip').style.display = 'none'; birdsHome = true; cheerT = 3; suona('festa', 0.55, 1, 0, 0.25); if (frenzyT > 0) endFrenzy(); if (music) music.stop();
   flash('Al nido!', '#ffe680'); for (let k = 0; k < 4; k++) setTimeout(chirp, k * 250);
   beep(523, 523, 0.15, 0.07, 'square'); setTimeout(() => beep(659, 659, 0.15, 0.07, 'square'), 160); setTimeout(() => beep(784, 784, 0.15, 0.07, 'square'), 320); setTimeout(() => beep(1047, 1047, 0.5, 0.07, 'square'), 480);
@@ -1773,7 +1787,7 @@ function updateFinish(dt) {
   if (F && fin.stars < 5 && since > F.nati + 0.1) mammaFischia();
   if (fin.verdict && (since > (F ? F.dura : 5) || fin.salta) && !fin.shown) { fin.shown = true; mammaFischia(); $('verdict').classList.remove('show'); $('result').classList.remove('hide'); $('hud').classList.remove('racing'); }
 }
-function resetRace(toHome) { arena.via(); canto(0); vistaVia(); ricorda(scene, true); if (gioco) { giocoFine(gioco, GIO); gioco = null; } nuovaGara(); colateVia(); stellineVia(scene);
+function resetRace(toHome) { RIP = null; ripresaVia(); arena.via(); canto(0); vistaVia(); ricorda(scene, true); if (gioco) { giocoFine(gioco, GIO); gioco = null; } nuovaGara(); colateVia(); stellineVia(scene);
   volPeopleBack();
   planataEsce(); aereiEsce(); tuttiInAereo(false); setRotta(null); st.volRoll = false;
   for (const [, g] of chunks) dropChunk(g);
@@ -1789,7 +1803,7 @@ $('rGarage').onclick = () => { resetRace(true); showScreen('garage'); };
 $('rMoreB').onclick = () => { $('rMore').classList.remove('hide'); meta.fillXp(); }; $('rMoreX').onclick = () => $('rMore').classList.add('hide');
 // ---------- ghost of the best time: a see-through copy of the car replays the record run ----------
 // only for who asks for it (Impostazioni): who does not know it takes it for a mistake
-let ghost = null, gRec = [], gPlay = null, gT = 0, gJ = 0, gShown = 0, fantasmaOn = localStorage.getItem('pulli_fantasma') === '1';
+let gMezzo = false, ghost = null, gRec = [], gPlay = null, gT = 0, gJ = 0, gShown = 0, fantasmaOn = localStorage.getItem('pulli_fantasma') === '1';
 $('setMis').onclick = () => { misuraCambia(); renderSettings(); };
 $('setFan').onclick = () => { fantasmaOn = !fantasmaOn; localStorage.setItem('pulli_fantasma', fantasmaOn ? '1' : '0'); renderSettings(); };
 const ghostKey = () => 'pulli_ghost3_' + (goalSec === 30 ? 'valle' : meta.routeKey(goalSec, trackNow())) + ccKey();
@@ -1818,7 +1832,7 @@ function vistaBot(b) { const U = b.mesh.userData, d = Math.abs(b.s - st.s), z = 
 function stormoConta() { birds.forEach((b, i) => { b.visible = !(THEME === 'vita' && !GIRO && i > 2) && THEME !== 'villa' && THEME !== 'arena'; }); } // on the Origini course there is a lot to look at: three of them are enough
 let stormoSnello = false; function stormoLeggero() { if (stormoSnello || !isMobile) return; stormoSnello = true; for (const b of [...birds, ...extraBirds]) { const v = b.visible; b.visible = true; snella(b, b.userData.wings.map(w => w.piv), 0.022)(true); b.visible = v; } }
 function startGhost() { gRec = []; gT = 0; gJ = 0; try { gPlay = fantasmaOn ? JSON.parse(localStorage.getItem(ghostKey()) || 'null') : null; } catch (e) { gPlay = null; } if (ghost && ghost.userData.firma !== leg.firma) { scene.remove(ghost); ghost.children[0].geometry.dispose(); ghost = null; } if (gPlay && !ghost) ghost = makeGhost(); if (ghost) ghost.visible = false; $('ghostD').textContent = ''; }
-function saveGhost(t) { try { localStorage.setItem(ghostKey(), JSON.stringify({ t, d: gRec })); } catch (e) { } }
+function saveGhost(t) { if (gMezzo) return; /* (a race taken up half way has no beginning to show) */ try { localStorage.setItem(ghostKey(), JSON.stringify({ t, d: gRec })); } catch (e) { } }
 const G5 = 5;
 function updateGhost(dt) {
   if (phase !== 'race') { if (ghost && phase !== 'finish') ghost.visible = false; return; }
@@ -2108,6 +2122,7 @@ function frame(now) {
   if (phase === 'intro') updateIntro(dt); else if (phase === 'count') updateCount(dt); else updateRocket(dt);
   const racing = phase === 'race';
   if (racing) raceT += dt / CLASSI[classe]; // the clock is the real one (but it holds its breath with everybody else in a pirouette)
+  if (phase === 'race' && inStrada()) ripresaSegna(appunto);
   if (stall > 0) stall -= dt;
   const gas = racing && stall <= 0 && !st.stalled; // in automatic mode the car never stops
   if (phase === 'finish') finishT += dt;
@@ -2563,5 +2578,5 @@ function frame(now) {
 }
 let acceso = false; let concaCam = 0; let nubeCam = 0; let nuoto = 0; // the player is driving through the water
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); rimetti(); });
-requestAnimationFrame(frame);
+requestAnimationFrame(frame); ripiglia();
 window.__game = { velo: veloStato, rivali: rivaliStato, pos: () => posNow, trucco: doTrick, doni: doniStato, semi: semiStato, golds: () => golds, mano, linea, vista: vistaConta, rumori: rumoriStato, suoni: () => ({ AC, eng }), scorta: async () => { faiScorta(); tuttoNoto(); riflessiPronti(); renderer.compileAsync(gocceScena(), camera).catch(() => {}); await rivaliPronti(); provaTutto(); await occhiate(camera, 9000); return occhiateQuante(); }, gioco: () => gioco, arena: () => arena.stato(), lana: lanaStato, soffioni: soffioniStato, fenicotteri: fenicotteriStato, farfalle: farfalleStato, liane: lianeStato, stelle: stellineProva, dai: (...ids) => { slots = [0, 1, 2].map(i => ids[i] ? oggetto(ids[i]) : null); renderSlots(); }, usa: useItem, gira: startRoll, frenesia: id => { slots = [oggetto(id), oggetto(id), oggetto(id)]; startFrenzy(); }, stato: () => ({ slots: slots.map(x => x && x.id), roll, quasi, frenzyT, speedT, oroT, eggs, semi, bots, posNow }), renderer, camera, tp, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geo: renderer.info.memory.geometries, tex: renderer.info.memory.textures, prog: renderer.info.programs.length }), scene, THREE, groundAt, worldAt, roadY, car, chunksMap: chunks, updateChunks: () => updateChunks(true), sky: () => vortices.map(v => [v.s, v.u, v.top]), rotta, terra: quota, volRes: () => volRes, tour: () => romaLayout(), rv, bots, throwEggAt: b => throwEggAt(b), setIbisco: x => { ibiscoT = x; }, bench: () => { const t0 = performance.now(); for (let c = 40; c < 48; c++) buildChunk(c, extras); return ((performance.now() - t0) / 8).toFixed(1); }, give: id => { slots = [ITEMS.find(x => x.id === id), null, null]; renderSlots(); }, step: d => { if (phase === 'count') updateCount(d); else updateRocket(d); }, countT: () => countT, chunks, audio: () => ({ ac: AC && AC.state, song: music && music.name }), bump: d => { if (phase === 'finish') finishT += d; }, finT: () => finishT, st, keys, tp, useItem, startRoll, startFrenzy: () => { rollRes = [ITEMS[0], ITEMS[0], ITEMS[0]]; startFrenzy(); }, finishNow: () => finish(), arrivo: n => { st.s = sGoal - 2; st.seeds = Math.ceil(expMillet * [0.02, 0.27, 0.52, 0.77, 1.02][n - 1]); }, fin: () => fin, nido: () => nest, tele: s => { st.dSave = null; st.s = s; st.glide = false; st.air = false; st.crest = false; st.hopY = 0; st.hopV = 0; st.vrPrev = undefined; firstCam = true; updateChunks(true); }, rvSet: o => Object.assign(rv, o), setTs: x => { window.__ts = x; }, frenzy: () => frenzyT, slots: () => slots, sGoal: () => sGoal, setGoal: s => { goalSec = s; }, setCam: m => { camMode = m; }, start: () => $('go').click(), phase: () => phase, track: t => switchTrack(t), introT: () => introT, skip: () => { introT = Math.max(introT, 8.1); }, touches, turn: () => { turnTimer = 0; }, driver, passenger };

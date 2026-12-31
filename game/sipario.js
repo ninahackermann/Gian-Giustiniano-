@@ -6,6 +6,7 @@ const CSS = `#sipario{position:fixed;inset:0;z-index:40;width:100%;height:100%;t
 #sipUovo{position:fixed;z-index:41;left:${CX * 100}%;top:${CY * 100}%;width:${R0 * 2}px;height:${(R0 * 2.62).toFixed(1)}px;margin:${(-R0 * 1.4).toFixed(1)}px 0 0 ${-R0}px;transform-origin:50% 88%;animation:sipDondola .9s ease-in-out infinite;pointer-events:none}
 #sipUovo svg{display:block;width:100%;height:100%;overflow:visible}
 @keyframes sipDondola{0%,100%{transform:rotate(-9deg)}50%{transform:rotate(9deg)}}
+#sipDice{position:fixed;z-index:41;left:0;right:0;top:calc(${CY * 100}% + ${R0 * 1.9}px);text-align:center;font:800 17px Nunito,sans-serif;color:${PANNA};pointer-events:none}
 @media (prefers-reduced-motion:reduce){#sipUovo{animation-duration:2.4s}}
 body.sipario #start,body.sipario #result{visibility:hidden}`;
 // half the width of the egg at each height: a is the angle from the tip
@@ -24,6 +25,8 @@ export async function sipChiudi() {
   await corri(aperto, 0, 300); if (!tela) return; const c = tela.getContext('2d'); c.fillStyle = FONDO; c.fillRect(0, 0, tela.width, tela.height); document.body.classList.add('sipario');
   uovo = document.createElement('div'); uovo.id = 'sipUovo'; uovo.innerHTML = guscio(); document.body.appendChild(uovo);
   await new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(ok))); } // (the egg must be on the screen before the hard work begins)
+// a few words under the egg, for when the wait may be long
+let dice = null; export function sipDice(t) { if (!uovo) return; if (!dice) { dice = document.createElement('div'); dice.id = 'sipDice'; document.body.appendChild(dice); } if (dice.textContent !== t) dice.textContent = t; }
 // opens it again on whatever is behind
-export async function sipApri() { if (!tela) return; tela.style.pointerEvents = 'none'; uovo?.remove(); uovo = null; await corri(0, 1, 460); if (tela) { tela.remove(); tela.width = tela.height = 0; tela = null; } setTimeout(() => { if (!tela) document.body.classList.remove('sipario'); }, 700); }
+export async function sipApri() { if (!tela) return; tela.style.pointerEvents = 'none'; uovo?.remove(); uovo = null; dice?.remove(); dice = null; await corri(0, 1, 460); if (tela) { tela.remove(); tela.width = tela.height = 0; tela = null; } setTimeout(() => { if (!tela) document.body.classList.remove('sipario'); }, 700); }
 export const sipChiuso = () => !!uovo;

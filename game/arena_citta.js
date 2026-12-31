@@ -21,7 +21,7 @@ void main(){ vU=aU/16.; vC=aC.rgb; vE=aL.rgb*aL.rgb*9.; vM=aN.w*127.; vS=aC.w; v
   #include <shadowmap_vertex>
  #endif
  vec4 w=modelMatrix*vec4(transformed,1.); vW=w.xyz; vN=aN.xyz; }`;
-const NEBBIA = ` float di=distance(cameraPosition,vW); gl_FragColor.rgb=mix(gl_FragColor.rgb,cieloB(max(0.,(vW.y-cameraPosition.y)/max(di,1.)))*.92,1.-exp(-max(0.,di-60.)*.0021));
+const NEBBIA = ` float di=distance(cameraPosition,vW); gl_FragColor.rgb=mix(gl_FragColor.rgb,cieloB(max(.05*smoothstep(40.,110.,cameraPosition.y),(vW.y-cameraPosition.y)/max(di,1.)))*.92,1.-exp(-max(0.,di-60.)*mix(.0021,.0009,smoothstep(40.,110.,cameraPosition.y)))); /* (thinner when one looks at the town from above) */
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
  #include <dithering_fragment>
@@ -63,13 +63,13 @@ vec3 riflesso(vec2 p, vec3 r, float ro){ // p: metre, metres from the middle; r:
  return o; }
 void main(){ vec2 u=vec2(vU.x,vU.y); float a=abs(u.y), px=fwidth(u.y)+.004; vec3 V=normalize(cameraPosition-vW), n=normalize(vN);
  float g1=vn(vW.xz*.21), g2=vn(vW.xz*1.7+4.), po=smoothstep(.42,.72,vn(vW.xz*.055+9.)*.7+g1*.35); /* where the road is wetter */ float lon=length(cameraPosition-vW);
- vec3 al=vec3(.070,.064,.092)*(.80+.35*g2)*(1.-.35*po);
+ vec3 al=vec3(.128,.114,.160)*(.80+.35*g2)*(1.-.30*po);
  float li=(1.-smoothstep(.10,.10+px,abs(a-11.55)))*.85; float tr=step(.5,fract(u.x/14.))*(1.-smoothstep(.07,.07+px,abs(a-3.9)))*.34; al=mix(al,vec3(.62,.60,.72),(li+tr)*(.75+.25*g2));
  vec3 c=al*vE*1.15; float om=getShadowMask(); c*=mix(.40,1.,om);
  vec2 tg=normalize(vC.xy*2.-1.); vec2 pe=(vec2(vn(vW.xz*vec2(1.1,1.1)),vn(vW.zx*vec2(1.3,1.3)+7.))-.5)*mix(.060,.018,po)*(1.-smoothstep(20.,90.,lon)*.8); vec3 nn=normalize(n+vec3(pe.x,0.,pe.y)), R=reflect(-V,nn); R.y=abs(R.y)+.004;
  vec3 r=vec3(dot(R.xz,tg),R.x*tg.y-R.z*tg.x,R.y); if(abs(r.y)<1e-3) r.y=1e-3; float F=.045+.80*pow(1.-max(0.,dot(nn,V)),3.6), ro=mix(.20,.07,po);
  vec3 R0=reflect(-V,n); vec3 rf=cieloB(abs(R0.y))*.62+riflesso(u,r,ro)*1.9; c+=rf*F*mix(.62,1.,po)*mix(.55,1.,om);
- { float f=pow(.5+.5*sin(u.x*.13-uP),10.); c+=(u.y>0.?CEL:MAG)*exp(-(12.9-a)*.85)*(.10+.22*f+.10*uB); } // the light the rims lay on the road
+ { float f=pow(.5+.5*sin(u.x*.13-uP),10.); c+=(u.y>0.?CEL:MAG)*(exp(-(12.9-a)*.85)*(.10+.22*f+.10*uB)+exp(-(12.9-a)*.20)*(.030+.035*uB)*(.7+.6*g1)); } // the light the rims lay on the road
  gl_FragColor=vec4(c,1.);
 ` + NEBBIA;
 export function materiali() {

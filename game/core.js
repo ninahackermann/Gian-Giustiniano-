@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { FORME, LUNGO, tavole, leggi } from './forme.js';
+import { LA, ORLO, ATTERRA } from './arena_via.js';
 import { lesto } from './lesto.js';
 
 export const $ = id => document.getElementById(id);
@@ -88,7 +89,7 @@ function romaK(s) { s = rw(s); let k = 0;
   for (const [w0, w1, A] of ROMA_WIG) if (s > w0 && s < w1) k += A * Math.sin(2 * Math.PI * (s - w0) / (w1 - w0));
   return k; }
 // the highways (strade.js): long sweeping bends, an even road, no hills and no gaps
-export const isStrada = () => ['citta', 'deserto', 'neve', 'vulcano', 'faro', 'isola', 'costa', 'jazz', 'vita', 'libro', 'villa', 'dolci'].includes(THEME);
+export const isStrada = () => ['citta', 'deserto', 'neve', 'vulcano', 'faro', 'isola', 'costa', 'jazz', 'vita', 'libro', 'villa', 'dolci', 'arena'].includes(THEME);
 // shape and climbs of each of them come from the tables of forme.js
 let TB = null; export const forma = () => RO ? null : TB;
 const stradaK = s => leggi(TB.K, s);
@@ -189,7 +190,7 @@ function fondi() { const n = LUNGO / DS - 20; ensure(n); const S = []; let x0 = 
   MB = { x0, z0, nx, nz, H, D }; }
 export function monteY(x, z) { const f = clamp((x - MB.x0) / CM, 0, MB.nx - 1.001), g = clamp((z - MB.z0) / CM, 0, MB.nz - 1.001), i = f | 0, j = g | 0, k = j * MB.nx + i, H = MB.H; const h = lerp(lerp(H[k], H[k + 1], f - i), lerp(H[k + MB.nx], H[k + MB.nx + 1], f - i), g - j); return THEME === 'deserto' ? gradoni(h) : h; }
 // where the course crosses itself, on two levels: [metre, the other metre]
-let XR = null, XK = ''; export function incroci() { if (!TB) return []; if (XK === trackNow()) return XR; XK = trackNow(); XR = []; const n = LUNGO / DS - 100; ensure(n); for (let i = 0; i < n; i++) for (let j = i + 60; j < n; j++) { const d = Math.abs(PX[i] - PX[j]) + Math.abs(PZ[i] - PZ[j]); if (d > 40) j += (d - 40) / 6 | 0; else if (d < 5.6 && !XR.some(q => Math.abs(q[0] - i * DS) < 40)) XR.push([i * DS, j * DS]); } return XR; }
+let XR = null, XK = ''; export function incroci() { if (!TB || THEME === 'arena') return []; if (XK === trackNow()) return XR; XK = trackNow(); XR = []; const n = LUNGO / DS - 100; ensure(n); for (let i = 0; i < n; i++) for (let j = i + 60; j < n; j++) { const d = Math.abs(PX[i] - PX[j]) + Math.abs(PZ[i] - PZ[j]); if (d > 40) j += (d - 40) / 6 | 0; else if (d < 5.6 && !XR.some(q => Math.abs(q[0] - i * DS) < 40)) XR.push([i * DS, j * DS]); } return XR; }
 const gradoni = h => { const q = h / 13, f = Math.floor(q); return 13 * (f + sstep(0.38, 0.62, q - f)) + 1; }; // the desert falls away in steps of rock
 const wM = new THREE.Vector3(); // the road is re-laid for the new course
 // Sfida in volo: the road climbs onto a high plateau, then a deep canyon opens between the start and the landing
@@ -373,7 +374,7 @@ export function fiumeP(t, c, out = {}) { const F = fiume(), P = PONTE, k = (-P.p
 // how far from the middle a kart can go: up to the ditch, up to the stalls of the market of Rome, and between the plates on the back of the dinosaur
 // the villa (villa.js): how wide the way is in each room, how high its floor lies: [from metre, half width, floor]
 const VIE = [[-1e3, 11, 76], [176, 13.4, 80], [492, 9, 80], [716, 8.3, 80], [1012, 9, 80], [1064, 10, 80], [1572, 7.6, 40], [1776, 11, 8], [2034, 8.2, 8], [2600, 12, 80], [2794, 9.2, 80], [3240, 10.4, 186], [3700, 11, 80], [3990, 14.4, 80]], viaV = (s, k) => { let i = VIE.length - 1; while (i && s < VIE[i][0]) i--; const a = VIE[i], b = VIE[i + 1]; return b ? lerp(a[k], b[k], sstep(b[0] - 16, b[0], s)) : a[k]; };
-export const bordo = s => THEME === 'villa' ? viaV(s, 1) : inBottiglia(s) ? lerp(13.6, 5.2, sstep(BOTT.da + BOTT.spalla, BOTT.da + BOTT.collo, s)) : inCastello(s) ? castB(s - CAST.da) : inStazione(s) ? lerp(11, 8.9, sstep(STAZ.sala - 34, STAZ.sala - 4, s)) : inLucc(s, -8) ? 12.4 : inMulino(s, -1) ? 13.1 : inPonte(s, 14) ? lerp(13.2, 10.9, sstep(PONTE.a, PONTE.a + 24, s) * sstep(PONTE.b, PONTE.b - 24, s)) : THEME === 'jazz' && !GIRO ? 11.9 : THEME === 'roma' && !GIRO && s > 1930 && s < 2264 ? lerp(14.4, 11.2, sstep(1930, 1958, s) * sstep(2264, 2246, s)) : THEME !== 'vita' ? 99 : lerp(lerp(99, 13.4, fossoK(s)), 8.2, sstep(BURR[0] - 46, BURR[0] - 6, s) * sstep(BURR[1] + 26, BURR[1] + 2, s));
+export const bordo = s => THEME === 'villa' ? viaV(s, 1) : THEME === 'arena' ? 12.5 : inBottiglia(s) ? lerp(13.6, 5.2, sstep(BOTT.da + BOTT.spalla, BOTT.da + BOTT.collo, s)) : inCastello(s) ? castB(s - CAST.da) : inStazione(s) ? lerp(11, 8.9, sstep(STAZ.sala - 34, STAZ.sala - 4, s)) : inLucc(s, -8) ? 12.4 : inMulino(s, -1) ? 13.1 : inPonte(s, 14) ? lerp(13.2, 10.9, sstep(PONTE.a, PONTE.a + 24, s) * sstep(PONTE.b, PONTE.b - 24, s)) : THEME === 'jazz' && !GIRO ? 11.9 : THEME === 'roma' && !GIRO && s > 1930 && s < 2264 ? lerp(14.4, 11.2, sstep(1930, 1958, s) * sstep(2264, 2246, s)) : THEME !== 'vita' ? 99 : lerp(lerp(99, 13.4, fossoK(s)), 8.2, sstep(BURR[0] - 46, BURR[0] - 6, s) * sstep(BURR[1] + 26, BURR[1] + 2, s));
 // ---- the volcano ----
 // a sharp ridge made of noise, for the mountains (paesaggi.js) and for the side of the volcano
 export const crinale = (x, y, o = 5) => { let v = 0, a = 0.5, w = 1; for (let i = 0; i < o; i++) { const n = 1 - Math.abs(vnoise(x + i * 13.7, y + i * 7.1)); const q = n * n * w; v += q * a; w = clamp(q * 1.6, 0, 1); x *= 2.07; y *= 2.07; a *= 0.5; } return v; };
@@ -392,11 +393,12 @@ function golaY(s, u, ry, n) { const a = Math.abs(u); if (s >= TB.porta) return d
   const k = golaK(s), nera = neraY(s, u < 0 ? a : a + 50, ry, n); let y = u < 0 ? nera : k >= 1 ? nera : lerp(beachY(s, u, ry, n), nera, k); y = lerp(y, ry - 2 + 0.7 * vnoise(s * 0.06, u * 0.1), sstep(3820, 3890, s) * sstep(16.4, 19.5, a));
   worldAt(s, u, _cv); const m = conoY(_cv.x, _cv.z), v = sstep(3790, 3975, s), g = lerp(56, 30, v) + 3.5 * vnoise(s * 0.045, u > 0 ? 3 : 9); return Math.max(y, lerp(Math.min(y, m), m, sstep(g, g + lerp(30, 9, v), a + 1.6 * vnoise(s * 0.2, u * 0.12)))); }
 // between the gallery and the landing the road is missing: the kart flies over the lake
-export const vuoto = s => THEME === 'villa' ? !GIRO && !!TB && !!TB.dirupo && s > TB.dirupo[0] && s < TB.dirupo[1] /* from the attic down into the ball room, under a sheet */ : THEME === 'vulcano' ? !GIRO && !!TB && !!TB.porta && s > CUORE.da && s < CUORE.a : THEME === 'costa' && !GIRO && !!TB && !!TB.dirupo && s > TB.dirupo[0] && s < TB.dirupo[1]; // and off the cliff of the coast
+export const vuoto = s => THEME === 'arena' ? s % LA > ORLO && s % LA < ATTERRA /* down from the top of the cake: arena_via.js */ : THEME === 'villa' ? !GIRO && !!TB && !!TB.dirupo && s > TB.dirupo[0] && s < TB.dirupo[1] /* from the attic down into the ball room, under a sheet */ : THEME === 'vulcano' ? !GIRO && !!TB && !!TB.porta && s > CUORE.da && s < CUORE.a : THEME === 'costa' && !GIRO && !!TB && !!TB.dirupo && s > TB.dirupo[0] && s < TB.dirupo[1]; // and off the cliff of the coast
 function dentroY(s, u, a, ry) { if (s > CUORE.da && s < CUORE.a) return lagoLava(); if (s < TB.sala) return ry - 0.1 + 1.6 * Math.max(0, a - 15.6); const d = Math.hypot(s - CUORE.is, u - CUORE.iu); if (a < 15.6 && s < CUORE.is || d < CUORE.ir - 3) return ry - 0.1; return lerp(ry - 0.1, lagoLava(), sstep(CUORE.ir - 3, CUORE.ir + 1, d)); }
 function heightAt1(s, u) {
   const ry = roadY(s), n = fbm(s * 0.012, u * 0.03);
   if (THEME === 'vita') return vitaY(s, u, ry);
+  if (THEME === 'arena') return ry + 0.02; // the town has its own ground
   if (THEME === 'villa') return Math.abs(u) < viaV(s, 1) + 1.4 || s > 4000 ? ry - 0.1 : Math.min(ry - 0.1, viaV(s, 2)); // over the edge of the table there is the floor
   if (THEME === 'dolci') return dolciY(s, u, ry, n);
   if (THEME === 'libro') { const a = Math.abs(u); if (a < 15.6) return ry - 0.1; const pk = u > 0 ? padD(s) : 0, k = sstep(44, 78, a + 5 * n), h = (1 - pk) * k * (7 + 17 * vnoise(s * 0.009 + (u > 0 ? 7 : 60), a * 0.013) + 2.5 * n); return lerp(ry - 0.1 + h, 1.7, u > 0 ? sstep(92, 111, a) : sstep(106, 138, a)); } // a flat page, hills of cut paper, then the edge of the sheets down to the desk

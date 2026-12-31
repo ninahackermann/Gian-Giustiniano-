@@ -33,8 +33,9 @@ export default {
   "roma_5": "roma_arco roma_palazzo_c roma_popolo roma_trinita",
   "roma_6": "roma_palazzo_b roma_borghese roma_gemella roma_palazzo_d roma_palazzo_a roma_palazzo_e roma_dietro_a roma_bancarella roma_pino",
   "roma_7": "roma_palazzo_c_l roma_palazzo_b_l roma_lampione roma_limone roma_vaso roma_palazzo_d_l roma_tavolino roma_palazzo_a_l roma_palazzo_e_l roma_pino_l roma_rovina_b roma_pappamobile roma_cesare",
-  "sab_1": "sab_monte sab_mano sab_faraone sab_mostrino sab_coda_cammello",
-  "sab_2": "sab_cammello sab_pupazzo_b sab_pupazzo_a",
+  "sab_1": "sab_monte sab_mano sab_faraone sab_mostrino sab_coda_cammello sab_mandibole sab_coccio sab_zolla",
+  "sab_2": "sab_cammello sab_pupazzo_b sab_pupazzo_a sab_scarabeo sab_cranio sab_palla sab_pinna sab_costole sab_costole_rotte",
   "isola_1": "isola_tribuna isola_calopsita_nel_nido isola_chiosco_gelati isola_casa_1 isola_casa_4 isola_casa_0 isola_casa_2 isola_casa_3 isola_faro isola_mongolfiera_a isola_mongolfiera_b isola_mongolfiera_d isola_mongolfiera_c isola_barca_a isola_barca_b isola_barca_c isola_arancio_albero isola_limone isola_palma_1 isola_palma_2 isola_palma_0 isola_albero_a isola_albero_b isola_ombrellone_0 isola_ombrellone_1 isola_ombrellone_2 isola_ombrellone_3 isola_cespuglio_bianco isola_cespuglio_rosa isola_ibisco isola_margherita_bianca isola_margherita_gialla isola_margherita_rosa isola_margherita_blu",
-  "roma_8": "roma_rovina_a roma_rovina_d roma_guardia roma_rovina_c"
+  "roma_8": "roma_rovina_a roma_rovina_d roma_guardia roma_rovina_c",
+  "sab_3": "sab_giara sab_vaso_a sab_vaso_c sab_vaso_b sab_vertebra"
 };

@@ -57,8 +57,11 @@ const MT = [
   { id: 'assolo', k: 'assolo', txt: n => n > 1 ? `Suona ${n} assoli perfetti` : 'Suona un assolo perfetto', n: (f, t) => Math.min(2, 1 + t), only: 'jazz' },
   { id: 'masso', k: 'masso', txt: n => `Spacca ${n} massi`, n: (f, t) => Math.min(5, 2 + t), only: 'vulcano' },
   { id: 'colata', k: 'colata', txt: n => n > 1 ? `Prendi tutte le bolle di ${n} colate` : 'Prendi tutte le bolle di una colata', n: (f, t) => Math.min(3, 1 + t), only: 'vulcano' },
+  { id: 'briciole', k: 'briciola', txt: n => n > 1 ? `Segui fino in fondo ${n} scie di briciole` : 'Segui fino in fondo una scia di briciole', n: (f, t) => Math.min(4, 1 + t), only: 'dolci' },
+  { id: 'gabbia', k: 'gabbia', txt: () => 'Libera le calopsite dalla gabbia', n: () => 1, only: 'dolci' },
+  { id: 'strega', k: 'strega', txt: () => 'Schiva la pala della strega', n: () => 1, only: 'dolci' },
 ];
-const MIE = ['cinque', 'assolo', 'masso', 'colata'];
+const MIE = ['cinque', 'assolo', 'masso', 'colata', 'briciola', 'gabbia', 'strega'];
 const VOLI = ['s30', 's89'], fOf = key => ({ s30: 0.4, s89: 0.6 })[key] || 0.85;
 function newMission(key, tier, avoid) {
   const VOK = ['score', 'rocket', 'vortex', 'nest', 'coins', 'magic', 'pos', 'millet', 'hits'];

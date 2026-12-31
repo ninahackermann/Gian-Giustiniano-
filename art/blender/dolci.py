@@ -8,6 +8,15 @@ os.makedirs(LAV, exist_ok=True); IN_ARIA = {'gelatina', 'ciambella', 'chioma', '
 def scena(): bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.render.threads_mode = 'FIXED'; sc.render.threads = 5; sc.render.bake.target = 'VERTEX_COLORS'; w = bpy.data.worlds.new('w'); sc.world = w; return sc, w
 def mesh(n, V, F): me = bpy.data.meshes.new(n); me.from_pydata(B2(V).tolist(), [], F.tolist()); me.polygons.foreach_set('use_smooth', [True] * len(me.polygons)); o = bpy.data.objects.new(n, me); bpy.context.scene.collection.objects.link(o); return o
 def cuoci(o, tipo, **k): a = o.data.color_attributes.new('q', 'FLOAT_COLOR', 'POINT'); o.data.color_attributes.active_color = a; o.data.color_attributes.render_color_index = 0; bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o; bpy.ops.object.bake(type=tipo, **k); b = np.empty(len(o.data.vertices) * 4, np.float32); o.data.color_attributes['q'].data.foreach_get('color', b); o.data.color_attributes.remove(o.data.color_attributes['q']); return b.reshape(-1, 4)[:, :3]
+def riempi(V, F, C, buio=.13): # points that lie inside another piece see nothing at all: they take the light of their neighbours, or they would stain the skin around them
+    q = np.round(V * 500).astype(np.int64); _, i = np.unique(q, axis=0, return_inverse=True); i = i.reshape(-1); n = i.max() + 1; s = np.zeros(n); k = np.zeros(n); np.add.at(s, i, C[:, 0]); np.add.at(k, i, 1); s /= k; noto = s > buio; E = np.unique(np.sort(np.concatenate([i[F[:, [0, 1]]], i[F[:, [1, 2]]], i[F[:, [2, 0]]]]), 1), axis=0)
+    for _ in range(9):
+        t = np.zeros(n); k = np.zeros(n)
+        for a, b in ((0, 1), (1, 0)): w = noto[E[:, a]]; np.add.at(t, E[w, b], s[E[w, a]]); np.add.at(k, E[w, b], 1)
+        nuovo = ~noto & (k > 0)
+        if not nuovo.any(): break
+        s[nuovo] = t[nuovo] / k[nuovo]; noto |= nuovo
+    s[~noto] = .5; return s[i][:, None]
 def appiana(V, F, C, giri): # the light is evened out between neighbours that share a place
     _, i = np.unique(np.round(V * 200).astype(np.int64), axis=0, return_inverse=True); i = i.reshape(-1); m = i.max() + 1; q = np.zeros((m, 3)); n = np.zeros(m); np.add.at(q, i, C); np.add.at(n, i, 1); q /= n[:, None]; E = np.unique(np.sort(np.concatenate([i[F[:, [0, 1]]], i[F[:, [1, 2]]], i[F[:, [2, 0]]]]), axis=1), axis=0); d = np.bincount(E.ravel(), minlength=m)[:, None] + 1.
     for _ in range(giri): s = q.copy(); np.add.at(s, E[:, 0], q[E[:, 1]]); np.add.at(s, E[:, 1], q[E[:, 0]]); q = .5 * q + .5 * s / d
@@ -19,7 +28,7 @@ for n in NOMI or list(CAT):
     if not luci:
         ob = mesh('d', v, f); w.light_settings.distance = max(1.2, alto * .30); sc.cycles.samples = 48
         if n not in IN_ARIA: y = max(0., v[:, 1].min()); r = alto * 3; mesh('t', np.array([[-r, y - .01, -r], [r, y - .01, -r], [r, y - .01, r], [-r, y - .01, r]]), np.array([[0, 2, 1], [0, 3, 2]]))
-        s = np.clip(cuoci(ob, 'AO')[:, :1] * 1.12, .06, 1); molle = m[:, 1:2]; e = np.array([.62, .86, 1.04]) * (1 - .35 * molle); k = appiana(v, f, np.repeat(s, 3, 1), 1) ** e; k = np.where(m[:, 2:3] > .5, 1, k); c = c * k
+        s = np.clip(riempi(v, f, cuoci(ob, 'AO')[:, :1]) * 1.12, .06, 1); molle = m[:, 1:2]; e = np.array([.62, .86, 1.04]) * (1 - .35 * molle); k = appiana(v, f, np.repeat(s, 3, 1), 1) ** e; k = np.where(m[:, 2:3] > .5, 1, k); c = c * k
     else: c = luci(bpy, sc, w, mesh, cuoci, appiana, v, f, c, m)
     for p, (i, piv) in D.items(): N, o, l, f_ = K[i]; np.savez_compressed(f'{LAV}/{n}{"." + p if p else ""}.npz', v=V[i] - np.array(piv), n=N, u=U[i], c=c[o:o + l], m=m[o:o + l], f=f_, piv=np.array(piv, float))
     print('%5.0fs' % (time.time() - t0), n, 'triangoli', len(f), 'punti', len(v), 'parti', list(D), 'misure', np.ptp(v, axis=0).round(1), flush=True)

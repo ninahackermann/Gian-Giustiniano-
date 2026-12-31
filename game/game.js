@@ -413,7 +413,7 @@ function launch(it) {
   st.gs = st.s; st.air = true; st.flare = 0; st.tricked = false; st.hopY = st.rampY; st.rampY = 0;
   if (it.glide && rotta()?.aereo) { st.glide = st.glideUp = true; tp.y0 = tp.y; tp.pitch = st.glidePitch = 0; st._py = undefined; st.boost = Math.max(st.boost, 0.8); beep(140, 420, 0.9, 0.05, 'triangle'); cheerT = 2; flash('Decollo!', '#fff4de'); return; }
   if (it.tipo === 'vescicola') { st.glide = true; st.glideUp = false; st.bolla = 1; st.hopV = 12; tp.y0 = tp.y; st.v = Math.max(st.v, 34); VITA.ingoia(); return; } // Origini: no wings here, the first cell of all carries the kart
-  if (it.glide) { st.glide = true; st.glideUp = false; st.hopV = 13; tp.y0 = tp.y; st.v = Math.max(st.v, 36); beep(300, 700, 0.6, 0.06, 'triangle'); setTimeout(() => beep(700, 1100, 0.4, 0.05, 'sine'), 300); cheerT = 2; flash(it.tipo === 'trampolino' ? 'Dal trampolino!' : 'Planata!', '#5fe1ff'); return; }
+  if (it.glide) { st.glide = true; st.glideUp = false; st.hopV = 13; tp.y0 = tp.y; st.v = Math.max(st.v, 36); beep(300, 700, 0.6, 0.06, 'triangle'); setTimeout(() => beep(700, 1100, 0.4, 0.05, 'sine'), 300); cheerT = 2; flash(it.tipo === 'trampolino' ? 'Dal trampolino!' : it.tipo === 'camino' ? 'Su per il camino!' : 'Planata!', '#5fe1ff'); return; }
   st.hopV = (7 + Math.max(st.v, 20) * 0.12) * (it.salto || 1);
   if (it.clear) { st.hopV = Math.max(st.hopV, 10 * (it.clear - st.s) / Math.max(st.v, 20)); st.v = Math.max(st.v, 34); }
   if (LANCI[it.tipo]) LANCI[it.tipo](it); else beep(400, 900, 0.25, 0.06, 'triangle'); cheerT = 1.2; if (it.tipo !== 'batteria') acroAiuto();

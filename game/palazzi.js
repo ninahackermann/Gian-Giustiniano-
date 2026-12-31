@@ -5,7 +5,7 @@
 // neutral, and the transparency of the picture says where it is (art/foglio_jazz.py): the colour is given here, and shops, doors and white cornices keep theirs.
 import * as THREE from 'three';
 import { rng, worldAt, roadY, isMobile } from './core.js';
-import { nightU, tettiU } from './strade.js'; import { segnaposto } from './lesto.js';
+import { nightU, tettiU } from './strade.js'; import { segnaposto } from './lesto.js'; import { cambioDi } from './velo.js';
 
 const vuota = new THREE.DataTexture(new Uint8Array([200, 196, 190, 255]), 1, 1); vuota.needsUpdate = true;
 const U = { g: { value: vuota }, n: { value: vuota } }, CASE = {}; let PASSO = 400;
@@ -70,5 +70,5 @@ export function* palazzi(ci, grp, quartiere, puo, casa) {
     if (!dietro) { const s = S0 + 30 + r() * 100; if (r() < 0.55 && OK[Math.round(s - S0)]) { worldAt(s, sd * 18.6, V); const P = { x: V.x, y: roadY(s) + 0.12, z: V.z, a: r() * 6.28, k: 1, kz: 1 }, t = tinta('colonna', r, 0, []); vicino.metti(CASE.colonna.m, P, t); lontano.metti(CASE.colonna.l, P, t); } } }
   VISTI.set(ci, vista); if (!lontano.L.length) return;
   const M = [yield* vicino.fondi(casaM), yield* lontano.fondi(casaM)]; M[0].castShadow = M[0].receiveShadow = M[1].receiveShadow = true; if (ferri.L.length) M.push(yield* ferri.fondi(ferroM, true)); grp.add(...M); let visto = -1;
-  grp.userData.lod = d => { const v = d >= (isMobile ? 0 : -1) && d <= 1; if (v === visto) return; visto = v; M[0].visible = v; M[1].visible = !v; if (M[2]) M[2].visible = v; }; grp.userData.lod(9);
+  const pieni = M[2] ? [M[0], M[2]] : [M[0]]; grp.userData.lod = d => { const v = d >= -1 && d <= 1; if (v === visto) return; visto = v; if (v) cambioDi(pieni, [M[1]]); else cambioDi([M[1]], pieni); }; grp.userData.lod(9);
 }

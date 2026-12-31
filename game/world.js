@@ -916,7 +916,7 @@ export const farHills = new THREE.Group(); farHills.renderOrder = -1;
 // stars for the Roman evening (they ride along with the far hills, i.e. with the camera)
 const starMat = new THREE.PointsMaterial({ color: 0xfff6e0, size: 2.2, sizeAttenuation: false, transparent: true, opacity: 0, fog: false, depthWrite: false, toneMapped: false });
 const stars = (() => { const p = []; for (let i = 0; i < 900; i++) { const a = rnd(0, 6.283), e = Math.asin(rnd(0.12, 1)), R = 1500; p.push(Math.cos(a) * Math.cos(e) * R, Math.sin(e) * R, Math.sin(a) * Math.cos(e) * R); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); const m = new THREE.Points(g, starMat); m.frustumCulled = false; m.visible = false; farHills.add(m); return m; })();
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); const m = new THREE.Points(g, starMat); m.frustumCulled = false; m.visible = false; m.renderOrder = -3; /* behind everything, the far mountains too */ farHills.add(m); return m; })();
 
 // ---------- switching between the island coast and Rome ----------
 const cobbleTex = canvasTex(1024, 1024, (g, w, h) => { // sampietrini: small dark basalt cubes laid in fans, worn smooth by the wheels

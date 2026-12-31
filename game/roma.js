@@ -12,6 +12,7 @@ import { MP, sopraCarbonara, vivi } from './pasta.js';
 import { alMercato } from './mercato.js';
 import { monumento, campata, busto, panchina, mongolfiera, orizzonte, luceAcqua, altare, luceBandiere } from './monumenti.js';
 import { semeDi } from './lesto.js';
+import { cambioDi, sfuma } from './velo.js';
 import { pappamobile, corona, lontane } from './roma_vivo.js';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z), C = h => new THREE.Color(h);
@@ -283,8 +284,8 @@ export function* romaChunk(ci, grp, extras) {
     const near = [...H.group(G, '', id => K[id + '_l'], (id, k) => k === 'muro')], prop = P.group(G, '', null, (id, k) => id !== 'lampione' && k !== 'acqua');
     yield;
     const far = [...H.group(G, '_l', id => K[id + '_l']), ]; H.group(G, '', id => !K[id + '_l']); T.group(G);
-    const vis = (l, v) => { for (const o of l) o.visible = v; }; let shown = null;
-    grp.userData.lod = d => { const k = d >= 0 && d <= 1 ? 0 : d >= -1 && d <= 2 ? 1 : 2; if (k === shown) return; shown = k; vis(near, k === 0); vis(far, k > 0); vis(prop, k < 2); if (grp.userData.folla) grp.userData.folla.visible = k < (isMobile ? 1 : 2); }; grp.userData.lod(9);
+    const vis = (l, v) => { for (const o of l) { if (v && !o.visible) sfuma(o, 0.8); o.visible = v; } }; let shown = null;
+    grp.userData.lod = d => { const k = d >= -1 && d <= 1 ? 0 : d >= -1 && d <= 2 ? 1 : 2; if (k === shown) return; shown = k; /* (the stretch just left stays whole: with this low sun its shadows still lie on the road ahead) */ if (k) cambioDi(far, near); else cambioDi(near, far); vis(prop, k < 2); if (grp.userData.folla) grp.userData.folla.visible = k < (isMobile ? 1 : 2); }; grp.userData.lod(9);
   }
   for (const [b, m] of [[B.st, MATS.pietra], [B.lf, MATS.foglia]]) { const me = b.mesh(m); if (me) grp.add(me); }
   if (glow.length) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(glow, 3)); grp.add(new THREE.Points(g, glowMat)); }

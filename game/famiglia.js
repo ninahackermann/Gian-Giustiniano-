@@ -236,6 +236,6 @@ export function famiglia(par, te = null) {
       else if (n >= 3) { const b = sstep(0, 2.5, k); pos.lerp(tw.set(-7.0, 4.0, 3.1), b); guarda.lerp(tw.set(-0.2, 2.85, n === 4 ? -0.15 : -0.05), b); }
       else if (n === 2) { const b = sstep(0.6, 3, k), q = sstep(3.9, 5.4, k); pos.lerp(tw.set(-5.3, 4.1, -3.2 + 1.2 * q), b); guarda.lerp(tw.set(0.45, 3.0, -0.25 + 0.5 * q), b); }
       else { const b = sstep(0, 2.0, k), q = sstep(1.8, 3.2, k), f = sstep(0, 2.2, t - S.parte); pos.lerp(tw.set(-4.6, 3.6, 2.6), b).lerp(tw.set(-5.0, 4.3, 3.4), q).lerp(tw.set(-10, 4.2, 7.5), f); guarda.lerp(tw.set(-0.7, 2.7, 0), b).lerp(tw.set(0.5, 3.4, 0.1), q).lerp(tw.set(0, 3.2, 0), f); }
-      return z; },
+      VI?.cam?.(pos, guarda, t, n); return z; },
     togli() { par.remove(g); g.traverse(q => { if (q.isInstancedMesh) q.dispose(); }); } };
   S.tick(0.016, 0); return S; }

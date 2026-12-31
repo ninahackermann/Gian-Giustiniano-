@@ -1,7 +1,7 @@
 // The highways: 'citta' (an elevated road over a neon city, from the night to the dawn) and 'deserto' (red mesas at sunset).
 // Everything is drawn in code: façades, streets and wet asphalt are small shaders, so a whole city costs a handful of draw calls.
 import * as THREE from 'three';
-import { pienoSabbia } from './core.js'; import { stradaM as cartaM } from './carta.js'; import { stradaDolci } from './dolci_materie.js';
+import { pienoSabbia, ossaU } from './core.js'; import { stradaM as cartaM } from './carta.js'; import { stradaDolci } from './dolci_materie.js';
 import { nellaVasca, TUBO } from './core.js'; import { dipinta, granelli } from './core.js';
 import { inStazione } from './core.js';
 import { inPonte, fiume, fiumeD, PONTE } from './core.js';
@@ -224,14 +224,14 @@ export const farFrom = (p, s, d) => { if (forma()) { ensure(1180); const n = Mat
 export const altrove = (p, s) => { let m = 1e12, k = 0; ensure(1180); const n = Math.min(PX.length, 1180); for (let i = 0; i < n; i += 3) { if (Math.abs(i * DS - s) < 230) continue; const x = p.x - PX[i], z = p.z - PZ[i], d = x * x + z * z; if (d < m) { m = d; k = i; } } return { d: Math.sqrt(m), y: roadY(k * DS), s: k * DS }; };
 function flush(grp, by, noCast) { for (const [k, { geo, m }] of Object.entries(by)) { const q = inst(geo, k === 'post' ? railMat : plainMat, m); q.castShadow = !noCast(k); q.receiveShadow = true; grp.add(q); } }
 export function guard(grp, i0, i1, S0, add) { for (const sd of [1, -1]) { const m = sweep([[WALL + 0.12, 0.42], [WALL + 0.02, 0.5], [WALL + 0.12, 0.58], [WALL + 0.02, 0.68], [WALL + 0.12, 0.76]], i0, i1, sd, railMat); m.castShadow = m.receiveShadow = true; grp.add(m); } for (let s = S0; s < S0 + 160; s += 4) for (const sd of [1, -1]) { const p = worldAt(s, sd * (WALL + 0.2)); add('post', postGeo, M4(p.x, roadY(s) - 0.15, p.z)); } }
-const ringhiera = s => GIRO || !(s < 300 || s > 1716 && s < 1996 || s > 3196 && s < 3304 || s > 3752);
+const ringhiera = (s, sd = -1) => GIRO || !(s < 300 || s > 1716 && s < 1996 || s > 3196 && s < 3304 || s > 3752 || sd > 0 && s > 2290 && s < 2532 && Math.abs(ossaU(s) - 15.1) < 5.6); // (on the left it is open where the track of the whale leaves the road and comes back)
 const blocco = (() => { const g = new THREE.BoxGeometry(0.72, 0.95, 2.3, 2, 2, 4), p = g.attributes.position, c = []; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), t = 1 - 0.16 * sstep(0.2, 0.5, Math.abs(y)) - 0.10 * sstep(0.7, 1.2, Math.abs(z)), n = 0.07 * vnoise(x * 4 + z * 2.3, y * 4 + z); p.setXYZ(i, x * t + n, y + 0.45 + n * 0.6, z * (1 - 0.04 * sstep(0.2, 0.5, Math.abs(y)))); const k = strata[(Math.floor((y + 0.5) * 3.2) + 3) % 6]; c.push(k.r * 0.95 + 0.06, k.g * 0.95 + 0.05, k.b * 0.95 + 0.04); } g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.computeVertexNormals(); return g; })();
 export function* desertoChunk(ci, grp, dry) {
   const r = rng(ci * 3571 + 5), i0 = ci * 40, i1 = i0 + 40, S0 = ci * 160, by = {}, add = (key, geo, m) => { (by[key] ||= { geo, m: [] }).m.push(m); };
   // a steel guard rail on both sides where the road climbs, rough blocks of sandstone where it is level; nothing where the sand is alive (sabbia.js)
-  const R = []; for (let i = i0; i < i1; i++) if (ringhiera(i * DS + DS / 2)) { const l = R[R.length - 1]; if (l && l[1] === i) l[1] = i + 1; else R.push([i, i + 1]); }
-  for (const sd of [1, -1]) for (const [a, b] of R) { const m = sweep([[WALL + 0.12, 0.42], [WALL + 0.02, 0.5], [WALL + 0.12, 0.58], [WALL + 0.02, 0.68], [WALL + 0.12, 0.76]], a, b, sd, railMat); m.castShadow = true; m.receiveShadow = true; grp.add(m); }
-  for (let s = S0; s < S0 + 160; s += 8) for (const sd of [1, -1]) { const p = worldAt(s, sd * (WALL + 0.2)); if (ringhiera(s)) add('post', postGeo, M4(p.x, roadY(s) - 0.15, p.z)); else if (!pienoSabbia(s, 16) && !pienoSabbia(s + 2, 16)) { const q = worldAt(s + r() * 1.5, sd * (WALL + 0.75)); pathAt(s, TP); add('blo', blocco, M4(q.x, roadY(s) - 0.2, q.z, (r() - 0.5) * 0.1, TP.h + (r() - 0.5) * 0.24 + (sd > 0 ? Math.PI : 0), (r() - 0.5) * 0.08, 0.9 + r() * 0.3, 0.85 + r() * 0.4, 0.9 + r() * 0.5)); } }
+  for (const sd of [1, -1]) { const R = []; for (let i = i0; i < i1; i++) if (ringhiera(i * DS + DS / 2, sd)) { const l = R[R.length - 1]; if (l && l[1] === i) l[1] = i + 1; else R.push([i, i + 1]); }
+  for (const [a, b] of R) { const m = sweep([[WALL + 0.12, 0.42], [WALL + 0.02, 0.5], [WALL + 0.12, 0.58], [WALL + 0.02, 0.68], [WALL + 0.12, 0.76]], a, b, sd, railMat); m.castShadow = true; m.receiveShadow = true; grp.add(m); } }
+  for (let s = S0; s < S0 + 160; s += 8) for (const sd of [1, -1]) { const p = worldAt(s, sd * (WALL + 0.2)); if (ringhiera(s, sd)) add('post', postGeo, M4(p.x, roadY(s) - 0.15, p.z)); else if (!pienoSabbia(s, 16) && !pienoSabbia(s + 2, 16)) { const q = worldAt(s + r() * 1.5, sd * (WALL + 0.75)); pathAt(s, TP); add('blo', blocco, M4(q.x, roadY(s) - 0.2, q.z, (r() - 0.5) * 0.1, TP.h + (r() - 0.5) * 0.24 + (sd > 0 ? Math.PI : 0), (r() - 0.5) * 0.08, 0.9 + r() * 0.3, 0.85 + r() * 0.4, 0.9 + r() * 0.5)); } }
   yield;
   const put = (key, geo, s, u, sc, sy = sc, dy = 0) => { if (GIRO && r() > quota(s)) return; const p = worldAt(s, u); add(key, geo, M4(p.x, heightAt(s, u) + dy, p.z, 0, r() * 6.28, 0, sc, sy, sc)); }, clear = (s, u) => !(u > 0 && u < 48 && padK(s, 30)) && !pienoSabbia(s, u);
   const N = LOW ? 0.5 : isMobile ? 0.75 : 1;

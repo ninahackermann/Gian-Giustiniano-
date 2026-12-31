@@ -21,7 +21,7 @@ Object.assign(NOMI, { parete: 'Su per il vetro!', mezzotubo: 'Re del mezzo tubo!
 Object.assign(NOMI, { piega: 'Piega di carta!', sigillo: 'Sigillo d’oro!', claudy: 'Tutto CLAUDY!', cadente: 'Stella cadente!' }); // Claudy
 Object.assign(NOMI, { lingua: 'Acchiappato!', fionda: 'Fionda del camaleonte!', piume: 'Tappeto di piume', pavone: 'Inchino del pavone!' }); // Costa: the chameleon, the peacock
 Object.assign(NOMI, { liana: 'Presa al volo!', scimmiadoro: 'La scimmia d’oro!', capriola: 'Doppia perfetta!', doppia: 'Doppia capriola!', trapezio: 'Trapezista!', cinque: 'Batti cinque!', banda: 'Tutta la banda!' }); // Costa: the monkeys
-Object.assign(NOMI, { gobba: 'Sulla gobba!', mostrino: 'Mostriciattolo!', pupazzo: 'Via la testa!', starnuto: 'Etciù!', mano: 'Lancio gigante!', vaso: 'Vaso rotto!', vasoro: 'Il vaso d’oro!', giara: 'Nella giara!', scia: 'In scia!', scarabeo: 'Amico dello scarabeo!' }); // Deserto
+Object.assign(NOMI, { gobba: 'Sulla gobba!', mostrino: 'Mostriciattolo!', pupazzo: 'Via la testa!', starnuto: 'Etciù!', mano: 'Lancio gigante!', vaso: 'Vaso rotto!', vasoro: 'Il vaso d’oro!', giara: 'Nella giara!', scia: 'In scia!', scarabeo: 'Amico dello scarabeo!', fossile: 'Nella balena!' }); // Deserto
 Object.assign(NOMI, { tempo: 'A tempo!', cinema: 'Cinema all’aperto' }); // Jazz
 Object.assign(NOMI, { basalto: 'Onda di basalto!', organo: 'Organo di basalto' }); // Vulcano
 Object.assign(NOMI, { bolla: 'Bolla di lava!', colata: 'Tutte le bolle!', masso: 'Masso in frantumi!', ambra: 'Masso d’ambra!' }); // Vulcano: the lava and the boulders

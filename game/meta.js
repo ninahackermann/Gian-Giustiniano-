@@ -61,9 +61,11 @@ const MT = [
   { id: 'gabbia', k: 'gabbia', txt: () => 'Libera le calopsite dalla gabbia', n: () => 1, only: 'dolci' },
   { id: 'vasi', k: 'vaso', txt: n => `Rompi ${n} vasi`, n: (f, t) => Math.min(12, 5 + 2 * t), only: 'deserto' },
   { id: 'scarabeo', k: 'scarabeo', txt: () => 'Resta in scia allo scarabeo', n: () => 1, only: 'deserto' },
+  { id: 'balena', k: 'balena', txt: () => 'Entra nella bocca della balena', n: () => 1, only: 'deserto' },
+  { id: 'primovolo', k: 'primovolo', txt: () => 'Accompagna il primo volo del fenicottero', n: () => 1, only: 's100' },
   { id: 'strega', k: 'strega', txt: () => 'Schiva la pala della strega', n: () => 1, only: 'dolci' },
 ];
-const MIE = ['cinque', 'assolo', 'masso', 'colata', 'briciola', 'gabbia', 'strega', 'vaso', 'scarabeo'];
+const MIE = ['cinque', 'assolo', 'masso', 'colata', 'briciola', 'gabbia', 'strega', 'vaso', 'scarabeo', 'balena', 'primovolo'];
 const VOLI = ['s30', 's89'], fOf = key => ({ s30: 0.4, s89: 0.6 })[key] || 0.85;
 function newMission(key, tier, avoid) {
   const VOK = ['score', 'rocket', 'vortex', 'nest', 'coins', 'magic', 'pos', 'millet', 'hits'];

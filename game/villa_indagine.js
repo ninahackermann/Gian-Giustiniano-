@@ -7,6 +7,9 @@ import { CU } from './villa_casa.js';
 import { tipo } from './villa_gente.js';
 import { Pezzi, cose, TRS_ } from './villa_salti.js';
 import { rumore } from './rumori.js';
+// the arches of the ball room (s 4197-4202): two of their four pillars stand on the parquet. Where one can go through, for a kart that is at u (the sidecar is on its right)
+export const ARCHI = { da: 4146, a: 4203, u: [-5.0, 4.6] };
+export const passo = (u, destra = 3.05, sinistra = 4.05) => { for (const c of ARCHI.u) { const l = c - destra, h = c + sinistra; if (u > l && u < h) return c < 0 ? (u < c - 1.2 ? l : h) : (u > c + 1.6 ? h : l); } return u; };
 const PI = Math.PI, P = (t, x, y, z, h, k, o = {}) => ({ t, x, y, z, h, k, cosa: 1, ...o }), qui = {}, via_ = s => { pathAt(s, qui); return qui.h; };
 const vivo = o => { o.userData.keep = o.userData.vivo = true; o.frustumCulled = false; return o; };
 // ---------- the armours: metre of the race, side (1 left, -1 right) ----------
@@ -17,7 +20,7 @@ const corre_ = (dt, T, st, corre, K) => { for (const q of ARM) { const d = q.s -
     if (q.giu) { q.w += (9 + 26 * q.a) * dt; q.a += q.w * dt; if (q.a > 1) { q.a = 1; if (q.w > 1.2) K.clang(clamp(1.1 - Math.abs(d) / 95, 0.15, 1)); q.w *= -0.22; if (Math.abs(q.w) < 0.35) q.w = 0; } } else { q.w = 0; q.a += -q.a * (1 - Math.exp(-dt * 2.6)); }
     if (corre && !q.visto && d < 1.6) { if (d > -3 && q.a > 0.55 && q.e * st.u > -0.45 && !(st.hopY > 3.2)) { q.visto = true; q.w = -2.2; bravo = 0; if (K.alabarda()) q.colpo = T; } else if (d < -3) { q.visto = true; if (T - q.colpo > 3) { bravo++; K.schivata(bravo, bravo === ARM.length); } } } } };
 // where a rival has to go so as not to find a halberd on its beak
-export const armaVerso = (s, k, tu) => { if (s < 2030 || s > 2520) return null; for (const q of ARM) { const d = q.s - s; if (d > -2 && d < 46) return q.e * tu > -2.4 ? -q.e * (3.6 + (k % 3)) : null; } return null; };
+export const armaVerso = (s, k, tu) => { if (s > ARCHI.da - 20 && s < ARCHI.a) return passo(tu, 3.1, 3.1); if (s < 2030 || s > 2520) return null; for (const q of ARM) { const d = q.s - s; if (d > -2 && d < 46) return q.e * tu > -2.4 ? -q.e * (3.6 + (k % 3)) : null; } return null; };
 // the prints of flour: they pass where the halberds do not reach. Two toes in front and two behind, as cockatiels have
 const strada = s => { let a = null, b = null; for (const q of ARM) { if (q.s <= s) a = q; else { b = q; break; } } const f = q => q ? -q.e * 4.4 : 0; if (!a) return f(b) * sstep(2040, b.s, s); if (!b) return f(a) * sstep(2590, a.s, s); return lerp(f(a), f(b), sstep(a.s, b.s, s)); };
 let orma = null; const ormaT = () => orma ||= (() => { const c = document.createElement('canvas'); c.width = 128; c.height = 160; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.strokeStyle = '#fff'; x.lineCap = 'round'; const dito = (a, l, w) => { const X = 64 + Math.sin(a) * l, Y = 84 - Math.cos(a) * l; x.lineWidth = w; x.beginPath(); x.moveTo(64, 84); x.lineTo(X, Y); x.stroke(); x.beginPath(); x.arc(X, Y, w * 0.72, 0, 7); x.fill(); x.beginPath(); x.arc(64 + Math.sin(a) * l * 0.55, 84 - Math.cos(a) * l * 0.55, w * 0.66, 0, 7); x.fill(); x.lineWidth = w * 0.4; x.beginPath(); x.moveTo(X, Y); x.lineTo(64 + Math.sin(a) * (l + 13), 84 - Math.cos(a) * (l + 13)); x.stroke(); };

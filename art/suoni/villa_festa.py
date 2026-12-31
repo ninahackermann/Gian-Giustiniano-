@@ -37,9 +37,6 @@ def molle(): # boi-oi-oing: the old springs take the kart and give it back, and 
     m = N_(.30); q = np.arange(m) / m; b = norma(filtro(r.normal(size=m), 'band', (180, 1500), 1)) * np.minimum(1, q * 14) * np.exp(-q * 5.5); x[:m] += .9 * b; m = N_(.16); q = np.arange(m) / SR; x[:m] += 1.1 * np.sin(fase(np.interp(q, [0, .05, .16], [190, 105, 82]))) * np.exp(-q * 20)
     colpo('molle', coda(satura(x / np.abs(x).max(), 1.5), .55, .5, .008, .16), -14, .002, .15)
 TUTTI = [cigolio, sussurro, sussulto, russo, etciu, molle]; NOMI = 'cigolio sussurro sussulto russo etciu molle'
-if __name__ == '__main__': # only these, added to the list that is already there
-    import ast, base
+if __name__ == '__main__': # only these: the files of the courses are packed again (piste.py; AUD_PROVE is the folder where tutti.py has kept all the others)
     for f in TUTTI: f()
-    raccolta('colpi_festa', NOMI.split(), 72); x = np.abs(base.COLPI[NOMI.split()[0]]).max(0); ELENCO['colpi_festa'] = dict(p=round(.1 + int(np.argmax(x > .05)) / SR, 5)); p = base.OUT + 'elenco.js'; s = open(p).read(); i = s.index('{', s.index('ELENCO =')); E = ast.literal_eval(s[i:s.rindex('}') + 1])
-    for k in 'bussa organo risata corvo cuore ululo colpi_lutto'.split(): E.pop(k, None) # (the gloomy ones of the first version are gone)
-    E.update(ELENCO); open(p, 'w').write(s[:i] + str(E).replace(' ', '') + ';\n'); print('elenco:', len(E))
+    import piste; piste.scrivi()

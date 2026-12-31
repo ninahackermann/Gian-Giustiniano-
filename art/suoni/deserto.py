@@ -31,7 +31,6 @@ def ossa(): # one rib, struck with a soft mallet: G4 (392 Hz) when it is played 
     f = 392.; x = modi([f, f * 3.02, f * 6.1, f * 9.9], [.95, .36, .15, .08], [1, .34, .15, .07], 1.1); q = np.arange(len(x)) / SR; r = rng(6); c = N_(.03); x[:c] += .30 * filtro(r.normal(size=c), 'band', (700, 2600), 2) * np.exp(-q[:c] * 260); x += .10 * np.sin(2 * PI * f * .5 * q) * np.exp(-q * 16); colpo('ossa', coda(x, .8, .45, .012, .20), -15, .0008, .3)
 def tutti(): coccio('coccio1', .62, 3, 22, -13); coccio('coccio2', 1.0, 14, 18, -14); coccio('coccio3', 1.55, 25, 13, -15); giara(); tappeto(); ossa()
 TUTTI = [tutti]; NOMI = 'coccio1 coccio2 coccio3 giara tappeto ossa'
-if __name__ == '__main__': # only these, added to the list that is already there
-    import ast, base
+if __name__ == '__main__': # only these: the files of the courses are packed again (piste.py; AUD_PROVE is the folder where tutti.py has kept all the others)
     for f in TUTTI: f()
-    raccolta('colpi_deserto', NOMI.split(), 96); x = np.abs(base.COLPI[NOMI.split()[0]]).max(0); ELENCO['colpi_deserto'] = dict(p=round(.1 + int(np.argmax(x > .05)) / SR, 5)); p = base.OUT + 'elenco.js'; s = open(p).read(); i = s.index('{', s.index('ELENCO =')); E = ast.literal_eval(s[i:s.rindex('}') + 1]); E.update(ELENCO); open(p, 'w').write(s[:i] + str(E).replace(' ', '') + ';\n'); print('elenco:', len(E))
+    import piste; piste.scrivi()

@@ -34,8 +34,6 @@ def badumtss(): # two strokes and the cymbal: the way a drummer says goodbye
 def bacchette(): colpo('bacchette', coda(modi([1480, 2230, 3350, 4700, 6100], [.045, .035, .022, .014, .010], [1, .8, .5, .3, .2], .12, 2, .5), .5, .3, .01, .14), -17, .0002, .05) # the sticks against each other: one, two, three, four
 TUTTI = [tom, rullante, rullata, cassa, piatto, badumtss, bacchette]
 NOMI = 'tom_a tom_b tom_c rullante1 rullante2 rullata cassa_grande piatto_grande badumtss bacchette'
-if __name__ == '__main__': # alone: adds this collection to the list without computing the others again
-    import base, re, json
+if __name__ == '__main__': # only these: the files of the courses are packed again (piste.py; AUD_PROVE is the folder where tutti.py has kept all the others)
     for f in TUTTI: f()
-    raccolta('colpi_batteria', NOMI.split(), 96); x = np.abs(base.COLPI['tom_a']).max(0); ELENCO['colpi_batteria'] = dict(p=round(.1 + int(np.argmax(x > .05)) / SR, 5)); assert set(NOMI.split()) == set(base.COLPI)
-    p = base.OUT + 'elenco.js'; s = open(p, encoding='utf-8').read(); i = s.index('ELENCO = ') + 9; j = s.rindex('}') + 1; D = json.loads(s[i:j].replace("'", '"')); D.update(ELENCO); open(p, 'w', encoding='utf-8').write(s[:i] + json.dumps(D, separators=(',', ':')).replace('"', "'") + s[j:]); print(len(D), 'suoni nell\'elenco')
+    import piste; piste.scrivi()

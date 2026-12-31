@@ -13,7 +13,6 @@ def tuba(): # "cu-cu, curruuu": closed beak, almost only the first note, and a r
         m = N_(l); t = np.arange(m) / m; f = np.interp(t, [0, .22, .7, 1], [f0, f1, (f1 + f2) / 2, f2]) * (1 + .012 * np.sin(2 * PI * 6 * t * l)); p = fase(f); gola = 1 - ro * .62 * np.clip(.5 + .8 * np.sin(2 * PI * 25 * t * l), 0, 1); s = np.sin(p) + .26 * np.sin(2 * p + .7) + .12 * np.sin(3 * p + 1.3) + .05 * np.sin(4 * p); q = filtro(r.normal(size=m), 'band', (350, 1300), 2); x[N_(a):N_(a) + m] += (s + .10 * q / q.std()) * gola * inv(t, [(0, 0), (.14, .9), (.45, 1), (1, 0)]) * g
     colpo('tuba', stanza(satura(x * .7, 1.2), .6, .16), -17, .003, .2)
 TUTTI = [fischietto, frulla, tuba]; NOMI = 'fischietto frulla tuba'
-if __name__ == '__main__': # only these, added to the list that is already there
-    import ast, base
+if __name__ == '__main__': # only these: the files of the courses are packed again (piste.py; AUD_PROVE is the folder where tutti.py has kept all the others)
     for f in TUTTI: f()
-    raccolta('colpi_citta', NOMI.split(), 96); x = np.abs(base.COLPI[NOMI.split()[0]]).max(0); ELENCO['colpi_citta'] = dict(p=round(.1 + int(np.argmax(x > .05)) / SR, 5)); p = base.OUT + 'elenco.js'; s = open(p).read(); i = s.index('{', s.index('ELENCO =')); E = ast.literal_eval(s[i:s.rindex('}') + 1]); E.update(ELENCO); open(p, 'w').write(s[:i] + str(E).replace(' ', '') + s[s.rindex('}') + 1:])
+    import piste; piste.scrivi()

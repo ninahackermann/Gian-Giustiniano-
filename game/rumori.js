@@ -1,11 +1,12 @@
 // The sounds of the race. The files are in suoni/ and are all computed by art/suoni: no recordings of anybody.
 // rumore(name) plays a sound once, anello(name, volume) keeps one going round for as long as somebody asks for it in every frame.
-// Every course loads only its own; until a sound has arrived rumore() answers false and the old little tones of the game play in its place
-import { ELENCO } from './suoni/elenco.js';
+// Every course loads only its own, all in one file (suoni/pista_<course>.mp3), besides those of everybody; until a sound has arrived rumore() answers false and the old little tones of the game play in its place
+import { ELENCO, PISTE } from './suoni/elenco.js';
 import * as THREE from 'three';
 import { THEME, GIRO, TOUR, clamp, sstep } from './core.js';
-const pezzi = new Map(), viaggio = new Map(), voci = new Map(), servono = new Set(); // name -> buffer; file -> on its way; the loops that sound now; what this course needs
-let AC = null, BUS = null, suonano = 0, acceso = true; const FORTE = 0.8, LETTO = 0.5; // how loud everything is, and the loops under the rest
+const pezzi = new Map(), giri = new Map(), viaggio = new Map(), voci = new Map(), servono = new Set(); // name -> buffer; name -> every how many seconds it goes round; file -> on its way; the loops that sound now; what this course needs
+let AC = null, BUS = null, suonano = 0, acceso = true, qui = ''; // (qui: the file of this course)
+const FORTE = 0.8, LETTO = 0.5; // how loud everything is, and the loops under the rest
 const CURVA = Float32Array.from({ length: 2049 }, (_, i) => { const x = (i / 1024 - 1) * 2, a = Math.abs(x); return a < 0.55 ? x : Math.sign(x) * (0.55 + 0.35 * Math.tanh((a - 0.55) / 0.35)); }); // a soft ceiling: many blows together never crackle (its input is halved: it hears up to 2)
 const caso = L => L[Math.random() * L.length | 0], tra = (s, a, b, m = 70) => sstep(a - m, a, s) * sstep(b + m, b, s);
 
@@ -33,8 +34,9 @@ const DI = {
 const laboratori = {}, laboratorio = r => laboratori[r] ??= (() => { try { return new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(2, 128, r); } catch (e) { return AC; } })();
 const apri = (C, b) => new Promise((si, no) => { const p = C.decodeAudioData(b, si, no); if (p && p.then) p.then(si, no); }); // old Safari only knows the two functions
 const decodifica = async (b, r) => { const C = laboratorio(r); if (C === AC) return apri(AC, b); const copia = b.slice(0); try { return await apri(C, b); } catch (e) { laboratori[r] = AC; return apri(AC, copia); } };
+const tavola = f => f.startsWith('pista_') ? PISTE[f.slice(6)] : null, casa = n => PISTE[qui]?.[n] ? 'pista_' + qui : ELENCO[n] ? ELENCO[n].f || n : ''; // what is in the file of a course; in which file a sound is
 // where the file really begins: every browser leaves a little more or less silence in front of an mp3
-function ritardo(B, f) { const p = ELENCO[f]?.p; if (!p) return 0; const S = B.getChannelData(0), D = B.numberOfChannels > 1 ? B.getChannelData(1) : S, n = Math.min(S.length, B.sampleRate * 0.4); for (let i = 0; i < n; i++) if (Math.abs(S[i]) > 0.05 || Math.abs(D[i]) > 0.05) return i / B.sampleRate - p; return 0; }
+function ritardo(B, f) { const p = (tavola(f) || ELENCO[f])?.p; if (!p) return 0; const S = B.getChannelData(0), D = B.numberOfChannels > 1 ? B.getChannelData(1) : S, n = Math.min(S.length, B.sampleRate * 0.4), v = i => Math.max(Math.abs(S[i]), Math.abs(D[i])); let m = 0; for (let i = 0; i < n; i++) m = Math.max(m, v(i)); for (let i = 0; i < n; i++) if (v(i) > m / 2) return i / B.sampleRate - p; return 0; } // (the first one louder than half of the loudest: art/suoni/piste.py writes where it should be)
 function taglia(B, a, l) { // one sound out of a collection, with one channel only when the two are equal
   const r = B.sampleRate, da = clamp(Math.round((a - 0.002) * r), 0, B.length - 2), n = Math.max(1, Math.min(B.length - da, Math.round((l + 0.03) * r))), S = B.getChannelData(0), D = B.numberOfChannels > 1 ? B.getChannelData(1) : S;
   let uno = true; if (D !== S) for (let i = da; i < da + n; i += 5) if (Math.abs(S[i] - D[i]) > 4e-4) { uno = false; break; }
@@ -44,15 +46,16 @@ function porta(f) { if (viaggio.has(f)) return; viaggio.set(f, 1); coda.push(f);
 function avanti() { while (corrono < 2 && coda.length) { const f = coda.shift(); corrono++; una(f).catch(e => console.warn('Suono', f, e)).finally(() => { corrono--; viaggio.delete(f); avanti(); }); } }
 async function una(f, prove = 2) {
   let b; try { const r = await fetch(new URL('./suoni/' + f + '.mp3', import.meta.url)); if (!r.ok) throw new Error(r.status); b = await r.arrayBuffer(); } catch (e) { if (!prove) throw e; await new Promise(k => setTimeout(k, 900)); return una(f, prove - 1); }
-  const B = await decodifica(b, ELENCO[f].g ? 24000 : 32000); if (ELENCO[f].g) { if (servono.has(f)) pezzi.set(f, B); return; }
-  const o = ritardo(B, f); for (const n in ELENCO) { const q = ELENCO[n]; if (q.f === f && servono.has(n) && !pezzi.has(n)) pezzi.set(n, taglia(B, q.a + o, q.l)); } }
-function prendi() { if (!AC || !acceso) return; for (const n of servono) if (!pezzi.has(n) && ELENCO[n]) porta(ELENCO[n].f || n); }
+  const T = tavola(f), g = !T && ELENCO[f].g, B = await decodifica(b, g ? 24000 : 32000); if (g) { if (servono.has(f)) { giri.set(f, g); pezzi.set(f, B); } return; }
+  const o = ritardo(B, f), prende = (n, a, l, g) => { if (!servono.has(n) || pezzi.has(n)) return; if (g) giri.set(n, g); pezzi.set(n, taglia(B, a + o, l)); };
+  if (T) { for (const n in T) if (n !== 'p') prende(n, ...T[n]); } else for (const n in ELENCO) if (ELENCO[n].f === f) prende(n, ELENCO[n].a, ELENCO[n].l); }
+function prendi() { if (!AC || !acceso) return; for (const n of servono) { const f = !pezzi.has(n) && casa(n); if (f) porta(f); } }
 
 // ---------- for the game
 export function rumoriVia(ac, uscita, su = true) { AC = ac; acceso = su; BUS = ac.createGain(); BUS.gain.value = FORTE / 2; const li = ac.createWaveShaper(); li.curve = CURVA; BUS.connect(li); li.connect(uscita); if (!servono.size) for (const n of BASE) servono.add(n); prendi(); }
 export function rumoriAccesi(su) { acceso = su; if (su) prendi(); }
 // a course is about to begin: its sounds come, those of the others go
-export function rumoriPer() { rumoriFermi(false); servono.clear(); for (const n of BASE) servono.add(n); for (const t of GIRO ? TOUR.map(q => q[1]) : [THEME]) for (const n of (DI[t] || '').split(' ')) if (n) servono.add(n); for (const n of [...pezzi.keys()]) if (!servono.has(n)) { pezzi.delete(n); spegni(n); } prendi(); }
+export function rumoriPer() { rumoriFermi(false); qui = GIRO ? 'giro' : THEME; servono.clear(); for (const n of BASE) servono.add(n); for (const t of GIRO ? TOUR.map(q => q[1]) : [THEME]) for (const n of (DI[t] || '').split(' ')) if (n) servono.add(n); for (const n of [...pezzi.keys()]) if (!servono.has(n)) { pezzi.delete(n); spegni(n); } prendi(); }
 export const rumoriFermi = q => { if (BUS) BUS.gain.setTargetAtTime(q ? 0 : FORTE / 2, AC.currentTime, q ? 0.05 : 0.15); }; // the pause
 export const pronto = n => pezzi.has(n);
 export const rumoriStato = () => ({ pezzi: [...pezzi].map(([n, b]) => [n, b.numberOfChannels, +b.duration.toFixed(3), b.sampleRate]), voci: [...voci].map(([n, v]) => [n, +v.q.toFixed(3), +v.r.toFixed(2)]), viaggio: [...viaggio.keys()], suonano });
@@ -78,9 +81,9 @@ export function alPosto(f0, f1, dur, vol, tipo) {
 function spegni(k) { const v = voci.get(k); if (!v) return; try { v.s.stop(); } catch (e) {} v.u.disconnect(); v.g.disconnect(); voci.delete(k); }
 export function anello(n, vol, { rate = 1, lp = 0, pan, chiave = n } = {}) {
   let v = voci.get(chiave); if (!v) { const b = pezzi.get(n); if (!b || !AC || !acceso || vol < 0.004) return false;
-    const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = b; s.loop = true; s.loopStart = 0.25; s.loopEnd = 0.25 + ELENCO[n].g; g.gain.value = 0; s.playbackRate.value = rate; v = { n, s, g, u: g, q: 0, r: rate, m: 0 };
+    const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = b; s.loop = true; s.loopStart = 0.25; s.loopEnd = 0.25 + giri.get(n); g.gain.value = 0; s.playbackRate.value = rate; v = { n, s, g, u: g, q: 0, r: rate, m: 0 };
     if (lp) { v.f = AC.createBiquadFilter(); v.f.type = 'lowpass'; v.f.frequency.value = lp; s.connect(v.f); v.f.connect(g); } else s.connect(g);
-    if (pan !== undefined && AC.createStereoPanner) { v.p = v.u = AC.createStereoPanner(); g.connect(v.p); } v.u.connect(BUS); s.start(0, 0.25 + Math.random() * ELENCO[n].g); voci.set(chiave, v); }
+    if (pan !== undefined && AC.createStereoPanner) { v.p = v.u = AC.createStereoPanner(); g.connect(v.p); } v.u.connect(BUS); s.start(0, 0.25 + Math.random() * giri.get(n)); voci.set(chiave, v); }
   v.vivo = true; v.vol = vol * LETTO; v.rate = rate; if (v.f && lp) v.f.frequency.value = lp; if (v.p && pan !== undefined) v.p.pan.value = clamp(pan, -1, 1); return true; }
 // the volumes follow softly; whoever was not asked for in this frame fades away and stops
 function giraVoci(dt) { for (const [k, v] of voci) { const q = v.vivo ? v.vol : 0; v.q += (q - v.q) * (1 - Math.exp(-dt * (q > v.q ? 9 : 5))); v.g.gain.value = v.q; if (Math.abs(v.rate - v.r) > 0.002) { v.r += (v.rate - v.r) * (1 - Math.exp(-dt * 16)); v.s.playbackRate.value = v.r; } v.vivo = false; v.m = v.q < 0.003 ? v.m + dt : 0; if (v.m > 1.5) spegni(k); } }

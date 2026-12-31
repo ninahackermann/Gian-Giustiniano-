@@ -66,9 +66,11 @@ const MT = [
   { id: 'farfalle', k: 'farfalle', txt: () => 'Fatti sollevare dalle farfalle della serra', n: () => 1, only: 's100' },
   { id: 'strike', k: 'strike', txt: () => 'Fai strike con la lana', n: () => 1, only: 'faro' },
   { id: 'soffioni', k: 'soffioni', txt: () => 'Soffia via tutti e sette i soffioni', n: () => 1, only: 'faro' },
+  { id: 'disegno', k: 'disegno', txt: () => 'Unisci tutti i puntini', n: () => 1, only: 'libro' },
+  { id: 'claudy', k: 'claudy', txt: () => 'Trova tutte le lettere di CLAUDY', n: () => 1, only: 'libro' },
   { id: 'strega', k: 'strega', txt: () => 'Schiva la pala della strega', n: () => 1, only: 'dolci' },
 ];
-const MIE = ['cinque', 'assolo', 'masso', 'colata', 'briciola', 'gabbia', 'strega', 'vaso', 'scarabeo', 'balena', 'primovolo', 'farfalle', 'strike', 'soffioni'];
+const MIE = ['cinque', 'assolo', 'masso', 'colata', 'briciola', 'gabbia', 'strega', 'vaso', 'scarabeo', 'balena', 'primovolo', 'farfalle', 'strike', 'soffioni', 'disegno', 'claudy'];
 const VOLI = ['s30', 's89'], fOf = key => ({ s30: 0.4, s89: 0.6 })[key] || 0.85;
 function newMission(key, tier, avoid) {
   const VOK = ['score', 'rocket', 'vortex', 'nest', 'coins', 'magic', 'pos', 'millet', 'hits'];

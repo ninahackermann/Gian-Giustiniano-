@@ -94,7 +94,7 @@ vec3 aperto(vec3 F,vec3 X0,vec3 q,float k,float md,float le,float be,inout vec3 
  float t=clamp(k/42.,0.,1.); t=t*t*(3.-2.*t); float h=1.5708*t, r=abs(le)>.1?sign(le)*(1.5708-h):0., ch=cos(h), sh=sin(h); vec3 U=U0*cos(r)+X0*sin(r), X=X0*cos(r)-U0*sin(r), P=U*ch+X*g*sh, M=U*sh-X*g*ch;
  if(md<6.5){ N=normalize(P*a*g+M*b+V*c); return P*abs(x)+M*y+V*z; }
  float ct=abs(tan(be)), l=sqrt(ct*ct+ch*ch)+1e-4; vec3 E=F*sin(be)+P*cos(be), C=U*(ct/l)-F*sign(be)*(ch/l), n=normalize(cross(E,C))*g; N=normalize(E*a*g+C*b+n*c); return E*abs(x)+C*y*smoothstep(.04,.5,t)*(1.+.05*sin(t*3.1416)*step(.5,t))+n*z; }\n`;
-const corpoM = (uS, opz = {}) => { const m = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.93, metalness: 0, envMapIntensity: 0.6, ...opz }); m.onBeforeCompile = sh => { sh.uniforms.uS = uS; sh.uniforms.uT = CU.uT; sh.uniforms.uSo = CU.uSo;
+export const corpoM = (uS, opz = {}) => { const m = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.93, metalness: 0, envMapIntensity: 0.6, ...opz }); m.onBeforeCompile = sh => { sh.uniforms.uS = uS; sh.uniforms.uT = CU.uT; sh.uniforms.uSo = CU.uSo;
   sh.vertexShader = MOTO + sh.vertexShader.replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
    float kk=uS-aR.y, mm=molla(kk), sn=sin(aR.x), cs=cos(aR.x), md=floor(aR.z+.5), fa=aR.w; vec3 Fz=vec3(-sn,0.,-cs), Xx=vec3(cs,0.,-sn); vec3 qq=position-aP; vL=vec3(dot(qq,Xx),qq.y,fa); vN=fa;
    float an=md==1.?0.:1.5708*(1.-mm)+.016*sin(uT*1.4+fa*9.)*step(20.,kk); vec3 pp=qq; if(md>5.5) pp=aperto(Fz,Xx,qq,kk,md,aR.z-md,fa,objectNormal); else objectNormal=gira(objectNormal,Fz,an);`)

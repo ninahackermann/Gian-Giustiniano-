@@ -309,7 +309,7 @@ function updateRocket(dt) {
 const P0 = pathAt(30, {});
 const tmpA = {}, tmpB = {};
 const st = { x: P0.x - Math.cos(P0.h) * 4.5, z: P0.z + Math.sin(P0.h) * 4.5, y: P0.y, h: P0.h, v: 0, s: 30, u: -4.5, steer: 0, slip: 0, drift: 0, dDir: 0, charge: 0, boost: 0, hopY: 0, hopV: 0, seeds: 0, dist: 0, wheelA: 0 };
-const tmp = {}, fwd = new THREE.Vector3(), left = new THREE.Vector3(), carW = new THREE.Vector3(), tv = new THREE.Vector3();
+const tmp = {}, soleV = new THREE.Vector3(0, 1, 0), fwd = new THREE.Vector3(), left = new THREE.Vector3(), carW = new THREE.Vector3(), tv = new THREE.Vector3();
 const coralMats = {};
 const extras = { foamMat, makeMillet, makePad, filaCubi, makeRamp: (W = RAMP.W, L = RAMP.L, H = RAMP.H, glide = false, s = 0, u = 0) => trampolino(W, L, H, glide, s, u), inVolo, salti, LUNGHI, RAMP, tmp: {},
   rockMat: new THREE.MeshStandardMaterial({ color: 0x8a6a4a, roughness: 1 }),
@@ -556,7 +556,7 @@ const segno = n => performance.mark('via ' + n); let scaldando = false; function
 const inTheme = (c, f) => { if (!GIRO) return f(); const o = useTheme(TOUR[tourSeg(c * 160 + 1)][1]); try { return f(); } finally { useTheme(o); } };
 let tourSh = -1e9;
 function tourTick() { // the landscapes melt into each other: ground, road, plants, sky and light change little by little along the way
-  if (!GIRO) return; setTourS(st.s); const t = TOUR[tourSeg(st.s)][1]; if (THEME !== t) { useTheme(t); applyTheme(t); dayK = 0; dayKShown = 0; applyTimeK(0); tourSh = st.s; } else if (Math.abs(st.s - tourSh) > 2) { applyTimeK(dayK); dayKShown = dayK; tourSh = st.s; } }
+  if (!GIRO) return; setTourS(st.s); const t = TOUR[tourSeg(st.s)][1]; if (THEME !== t) { useTheme(t); applyTheme(t, phase === 'race'); dayK = 0; dayKShown = 0; applyTimeK(0); tourSh = st.s; } else if (Math.abs(st.s - tourSh) > 2) { applyTimeK(dayK); dayKShown = dayK; tourSh = st.s; } }
 // a road that bends back on itself brings near, as the crow flies, stretches that are still far along the way: a hill three hundred metres off must not arrive while one is looking at it
 const vicino = { k: '', L: [] }; function vicini(c0, da) { const k = goalSec + '|' + c0 + '|' + da; if (vicino.k === k) return vicino.L; vicino.k = k; const L = vicino.L = []; if (THEME === 'villa' || THEME === 'arena') return L; const e = worldAt(c0 * 160 + 80, 0), h = pathAt(c0 * 160 + 80, {}).h; for (let c = c0 + da + 1; c <= c0 + da + 3 && c < 29; c++) for (let s = c * 160; s <= c * 160 + 160; s += 32) { const q = worldAt(s, 0), x = q.x - e.x, z = q.z - e.z; if (Math.hypot(x, z) < 560 && Math.cos(Math.atan2(x, z) - h) > 0.3) { L.push(c); break; } } return L; }
 function updateChunks(buildAll) {
@@ -2502,7 +2502,9 @@ function frame(now) {
     if (THEME === 'vita' && !GIRO) { dayK = want; setTourS(phase === 'menu' ? 0 : st.s); const q = lucePasso(st.s); if (q !== luceV) { luceV = q; dayKShown = -1; } } // every age has its light
     if (!underwater && Math.abs(dayK - dayKShown) > 0.003) { applyTimeK(dayK); dayKShown = dayK; } }
   for (const c of clouds) c.position.set(camera.position.x + c.userData.x, c.userData.y, camera.position.z + c.userData.z);
-  sun.position.copy(carW).addScaledVector(sunDir, 150); sun.target.position.copy(carW).addScaledVector(fwd, 15); sun.target.updateMatrixWorld();
+  /* the light comes from where the sun is, whichever way the kart is turned (the place it looks at is a little ahead of the kart, and the light moves along with it), and follows the sun across the sky without steps: the shadows must not slide about while one steers */
+  if (phase !== 'race' || soleV.dot(sunDir) < 0.99) soleV.copy(sunDir); else soleV.lerp(sunDir, 1 - Math.exp(-dt * 2.5)).normalize();
+  sun.target.position.copy(carW).addScaledVector(fwd, 15); sun.position.copy(sun.target.position).addScaledVector(soleV, 150); sun.target.updateMatrixWorld();
   if (dolciOn && phase === 'intro' && hanselSole(tv)) { sun.position.copy(tv).addScaledVector(sunDir, 150); sun.target.position.copy(tv); sun.target.updateMatrixWorld(); }
   if (intorno && intorno.visible) intorno.userData.tick(T); waterU.uTime.value = T; waterU.uCam.value.copy(camera.position); swayU.uTime.value = T; timeU.value = T; luccicaT.value = T; luceNido.value = lerp(luceNido.value, phase === 'finish' ? LUCE_NIDO[THEME] || 0.5 : inStazione(st.s, 40) ? 0.42 : inLucc(st.s, -10) ? 0.52 : inMulino(st.s, -4) ? 0.22 : inCastello(st.s, 90) ? 0.24 : 0.03, 1 - Math.exp(-dt * 1.5)); aheadTick(camera.position, st.s, dayK, innerHeight * renderer.getPixelRatio()); waterU.uPk.value.x = peakAt.x; waterU.uPk.value.y = peakAt.z; /* the volcano mirrored in the sea */ flyFx(dt); trailTick(); airTick(camera.position, innerHeight * renderer.getPixelRatio()); carU.value.set(st.s, st.u, st.air ? 0 : 1);
   if (eng && soundOn) { const f = 40 + Math.abs(st.v) * 2.6 + (st.boost > 0 ? 25 : 0) + (phase === 'count' && holdingStart() ? 55 + 15 * Math.sin(T * 30) : 0); eng.o1.frequency.value = f; eng.o2.frequency.value = f * 0.5; eng.lp.frequency.value = 300 + Math.abs(st.v) * 20; // the tyres are heard: a thin whine while they still hold, then a lower hiss that follows the angle

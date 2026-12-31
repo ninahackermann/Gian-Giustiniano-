@@ -24,7 +24,7 @@ const DI = {
   vita: 'mare giungla vento lava sterrato tuono_vicino tuono_lontano pietra ruote_acqua passo_gigante filo guscio guscio_via nascita',
   libro: 'pagina vento mare drago_toc drago_su singhiozzo coriandoli ali_carta fiammella drago_felice', // (the little paper dragon in its nest)
   dolci: 'biscotto cioccolato passetti rotola bosco fuoco vento gelatina caramello sportello strega zucchero omino1 omino2 omino3 crac tuffo tonfo gufo attraverso',
-  villa: 'treno ferro pioggia vetri fuoco vento orologio padella strillo rintocco brindisi1 brindisi2 brindisi3 stoviglie porta portone tostapane budino lenzuolo lente indizio tuono_vicino tuono_lontano gufo grilli catena pagina legno schianto goccia1 goccia2 goccia3 tonfo ossa bussa cigolio organo sussurro risata sussulto corvo cuore ululo',
+  villa: 'treno ferro pioggia vetri fuoco vento orologio padella strillo rintocco brindisi1 brindisi2 brindisi3 stoviglie porta portone tostapane budino lenzuolo lente indizio tuono_vicino tuono_lontano gufo grilli catena pagina legno schianto goccia1 goccia2 goccia3 tonfo ossa cigolio sussurro sussulto russo etciu molle folla',
   arena: 'scoppio oro_su oro_preso in_testa superato uovone sirena nascita guscio_via folla',
 };
 
@@ -101,7 +101,7 @@ const LETTI = {
   vita: s => ({ lava: 0.65 * tra(s, -80, 540), mare: 0.28 * tra(s, 680, 1860) + 0.62 * tra(s, 1920, 2480), giungla: 0.80 * tra(s, 2600, 3110) + 0.62 * tra(s, 3680, 4070), vento: 0.42 * tra(s, 4170, 5200) }), // the newborn Earth, the microbes, the sea, the dinosaurs, the laboratory, the first apes, us
   libro: s => ({}),
   dolci: s => ({ bosco: 0.55 * tra(s, -200, 420, 120), cioccolato: 0.85 * tra(s, 780, 1040, 70), vento: 0.34 * tra(s, 2060, 2680, 120), fuoco: 0.80 * tra(s, 3560, 3720, 40) }),
-  villa: s => ({ pioggia: 0.55 * tra(s, -300, 96, 40) + 0.10 * tra(s, 96, 1000, 60), orologio: 0.30 * tra(s, 130, 470, 60) + 0.22 * tra(s, 2650, 3000, 60) + 0.30 * tra(s, 3712, 3960, 60), fuoco: 0.26 * tra(s, 520, 980, 80) + 0.20 * tra(s, 2060, 2560, 60), padella: 0.34 * tra(s, 1120, 1420, 70), vento: 0.30 * tra(s, 1590, 1780, 50) + 0.26 * tra(s, 2050, 2560, 60) + 0.42 * tra(s, 3240, 3710, 60), ululo: 0.36 * tra(s, 120, 480, 60) + 0.24 * tra(s, 1600, 2036, 60) + 0.42 * tra(s, 2060, 2560, 80) + 0.50 * tra(s, 3240, 3710, 60), cuore: 0.75 * tra(s, 765, 920, 25) + 0.45 * tra(s, 1790, 2010, 50) + 0.60 * tra(s, 4010, 4150, 40) }),
+  villa: s => ({ pioggia: 0.55 * tra(s, -300, 96, 40) + 0.10 * tra(s, 96, 1000, 60), orologio: 0.30 * tra(s, 130, 470, 60) + 0.22 * tra(s, 2650, 3000, 60) + 0.30 * tra(s, 3712, 3960, 60), fuoco: 0.26 * tra(s, 520, 980, 80) + 0.20 * tra(s, 2060, 2560, 60), padella: 0.34 * tra(s, 1120, 1420, 70), vento: 0.26 * tra(s, 1590, 1780, 50) + 0.24 * tra(s, 2050, 2560, 60) + 0.34 * tra(s, 3240, 3710, 60), folla: 0.20 * tra(s, 180, 430, 60) + 0.30 * tra(s, 520, 760, 60) + 0.42 * tra(s, 3990, 4420, 60) }), // (the guests who chat: in the hall, at table until the light goes out, at the party)
 };
 // what passes by now and then: [every how many seconds, from, to, names, how loud, how fast]
 const OGNI = {
@@ -109,7 +109,7 @@ const OGNI = {
   costa: [[5.5, 0, 4400, ['richiamo', 'trillo', 'cip1', 'cip3', 'chiacchiera'], 0.30], [12, 2700, 3560, ['gabbiano1', 'gabbiano2'], 0.30], [7, 40, 760, ['scimmia1', 'scimmia2', 'scimmia3'], 0.20], [4, 3060, 3240, ['fenicottero1', 'fenicottero2'], 0.22]],
   faro: [[8, 200, 1300, ['gabbiano1', 'gabbiano2'], 0.32], [7, 2650, 4400, ['gabbiano1', 'gabbiano2'], 0.32]],
   dolci: [[9, 20, 380, ['gufo'], 0.30], [8, 420, 760, ['zucchero', 'trillo'], 0.35], [7, 1060, 1500, ['zucchero', 'caramello'], 0.28], [9, 2680, 2900, ['zucchero', 'trillo'], 0.30], [11, 3220, 3430, ['strega', 'gufo'], 0.40]],
-  villa: [[1.7, 1590, 2560, ['goccia1', 'goccia2', 'goccia3'], 0.45], [9, 2700, 3100, ['pagina', 'legno'], 0.35], [6, 3240, 3690, ['legno', 'gufo', 'catena'], 0.28], [15, 20, 100, ['gufo', 'corvo'], 0.4], [12, 170, 440, ['sussurro'], 0.36], [10, 1660, 2030, ['sussurro', 'catena'], 0.32], [8, 2090, 2540, ['risata', 'sussurro'], 0.36], [9, 2900, 3220, ['sussurro'], 0.32], [8, 3260, 3440, ['corvo', 'risata'], 0.34]],
+  villa: [[1.7, 1590, 2560, ['goccia1', 'goccia2', 'goccia3'], 0.45], [9, 2700, 3100, ['pagina', 'legno'], 0.35], [7, 3240, 3690, ['legno', 'gufo'], 0.26], [15, 20, 100, ['gufo'], 0.34], [5, 190, 430, ['chiacchiera', 'trillo'], 0.20], [4, 530, 760, ['stoviglie', 'brindisi2', 'brindisi3'], 0.24], [10, 1660, 2030, ['sussurro', 'catena'], 0.26], [12, 2090, 2540, ['sussurro'], 0.24], [3.5, 3990, 4420, ['brindisi1', 'brindisi2', 'brindisi3', 'chiacchiera', 'trillo'], 0.30]],
   citta: [[13, 650, 1900, ['clacson'], 0.20], [13, 2060, 2900, ['clacson'], 0.18]],
 };
 const SCADE = new Map(), TEMPI = new Map();

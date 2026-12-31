@@ -13,7 +13,7 @@ P = { 'colpi': (80, 'tasto1 tasto2 tasto3 spiga stellina cubo rulletta oggetto l
       'colpi_villa': (96, 'strillo rintocco brindisi1 brindisi2 brindisi3 stoviglie porta portone tostapane budino lenzuolo lente indizio'),
       'colpi_origini': (96, 'passo_gigante filo guscio guscio_via nascita'),
       'colpi_batteria': (96, batteria.NOMI),
-      'colpi_costa': (96, costa.NOMI), 'colpi_citta': (96, citta.NOMI), 'colpi_dolci': (96, dolci.NOMI), 'colpi_arena': (96, arena.NOMI), 'colpi_deserto': (96, deserto.NOMI), 'colpi_festa': (72, villa_festa.NOMI), 'colpi_drago': (72, draghetto.NOMI) }
+      'colpi_costa': (96, costa.NOMI), 'colpi_citta': (96, citta.NOMI), 'colpi_dolci': (80, dolci.NOMI), 'colpi_arena': (96, arena.NOMI), 'colpi_deserto': (96, deserto.NOMI), 'colpi_festa': (72, villa_festa.NOMI), 'colpi_drago': (72, draghetto.NOMI) }
 for k, (q, L) in P.items(): raccolta(k, L.split(), q)
 manca = [k for k in base.COLPI if k not in ELENCO]; assert not manca, manca
 # where the first loud sample of each collection is: decoders disagree by a few hundredths of a second

@@ -1,6 +1,7 @@
 # The country of sweets: biscuit under the wheels, the river of chocolate, the jelly that throws the karts up, the witch who laughs, and the gingerbread men who run away.
 from base import *
 from animali import voce, stanza
+import bimbi # Hansel and Gretel: their voices and their little noises live in the same file
 lerp = lambda a, b, t: a + (b - a) * t
 def biscotto(): # dry crust that breaks under the wheels: snaps in crowds, bigger pieces now and then, crumbs that rub
     n = N_(5); L = np.clip(.62 + .42 * lento(n, 9, 5), .08, 1.6); q = lambda k: min(1, L[int(k * n) % n] * .75)
@@ -35,8 +36,8 @@ def passetti(): # dozens of little biscuit feet that run on a biscuit road
     for k in range(5): # five who run, each with his own pace; at the end of the loop everybody has made a whole number of steps
         N = 24 + 2 * k; p = (k - 2) * .34
         for i in range(N): f = (820 + 90 * k) * (1.12 if i % 2 else 1) * (1 + .05 * r.normal()); g = modi([f, f * 2.08, f * 3.3], [.045, .03, .02], [1, .55, .3], .06, None, .5) * (.65 + .35 * r.random()); l, d = pan(p + .1 * r.normal()); j = ((i + .12 * r.normal()) / N + k * .013) * n; somma(X[0], j, g * l); somma(X[1], j, g * d)
-    giro('passetti', X + grani(n, 90, (.001, .004), 2400, 6500, 3, .7, 1.6) * .25, -22, 48)
-def risatine(): # the gingerbread men: small, high, very pleased with themselves; and one who is surprised
+    giro_dentro('passetti', X + grani(n, 90, (.001, .004), 2400, 6500, 3, .7, 1.6) * .25, -22)
+def omini(): # the gingerbread men: small, high, very pleased with themselves; and one who is surprised
     def r_(nome, note, db, seme):
         n = N_(max(a + l for a, l, *_ in note) + .05); x = np.zeros(n)
         for k, (a, l, f0, f1, f2, ap, g) in enumerate(note): m = N_(l); t = np.arange(m) / m; F = [(lerp(480, 980, ap), 220, 1), (lerp(2300, 1750, ap), 380, .7), (3500, 600, .4)]; y = voce(np.interp(t, [0, .3, 1], [f0, f1, f2]), l, F, 12, .75, .25, inv(t, [(0, 0), (.12, 1), (.6, .8), (1, 0)]), .06, seme + k); x[N_(a):N_(a) + m] += y / (np.abs(y).max() + 1e-9) * g
@@ -50,8 +51,8 @@ def crac(): # a biscuit that breaks in two, and its crumbs
     g = grani(n, 240, (.0012, .006), 1500, 6500, 5, .5, 1.6, lambda q: max(0, 1 - q * 1.5)).mean(0); colpo('crac', coda(satura(x / np.abs(x).max(), 1.5) + g / np.abs(g).max() * .35, .35, .4, .006, .18), -14, .0005, .12)
 def rotola(): # a doughnut as big as a house that rolls: soft and heavy, with the sugar that crackles underneath
     n = N_(3); t = np.arange(n) / SR; a = 1 + .75 * np.sin(2 * PI * 5 * t) + .25 * np.sin(2 * PI * 10 * t + 1); X = np.array([satura(rumore(n, [(70, -12), (150, -2), (300, 0), (620, -5), (1300, -20), (4000, -40)], 11 + c) * a, 1.5) for c in (0, 1)]) * .5; giro('rotola', X + grani(n, 150, (.001, .005), 1800, 5600, 21, .8, 1.6, lambda q: .35 + .65 * (math.sin(2 * PI * 15 * q) > 0)) * .5, -20, 48)
-TUTTI = [biscotto, cioccolato, passetti, rotola, gelatina, caramello, sportello, strega, zucchero, risatine, crac]; NOMI = 'caramello gelatina sportello strega zucchero omino1 omino2 omino3 crac' # (the first of the collection begins with a sharp edge: the game finds the start of the file by it)
+TUTTI = [biscotto, cioccolato, passetti, rotola, gelatina, caramello, sportello, strega, zucchero, omini, crac] + bimbi.TUTTI; NOMI = 'caramello gelatina sportello strega zucchero omino1 omino2 omino3 crac passetti ' + bimbi.NOMI # (the first of the collection begins with a sharp edge: the game finds the start of the file by it)
 if __name__ == '__main__': # only these, added to the list that is already there
     import ast, base
     for f in TUTTI: f()
-    raccolta('colpi_dolci', NOMI.split(), 96); x = np.abs(base.COLPI[NOMI.split()[0]]).max(0); ELENCO['colpi_dolci'] = dict(p=round(.1 + int(np.argmax(x > .05)) / SR, 5)); p = base.OUT + 'elenco.js'; s = open(p).read(); i = s.index('{', s.index('ELENCO =')); E = ast.literal_eval(s[i:s.rindex('}') + 1]); E.update(ELENCO); open(p, 'w').write(s[:i] + str(E).replace(' ', '') + s[s.rindex('}') + 1:])
+    raccolta('colpi_dolci', NOMI.split(), 80); x = np.abs(base.COLPI[NOMI.split()[0]]).max(0); ELENCO['colpi_dolci'] = dict(p=round(.1 + int(np.argmax(x > .05)) / SR, 5)); p = base.OUT + 'elenco.js'; s = open(p).read(); i = s.index('{', s.index('ELENCO =')); E = ast.literal_eval(s[i:s.rindex('}') + 1]); E.update(ELENCO); open(p, 'w').write(s[:i] + str(E).replace(' ', '') + s[s.rindex('}') + 1:])

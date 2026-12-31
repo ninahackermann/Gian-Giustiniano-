@@ -23,7 +23,7 @@ const DI = {
   jazz: 'citta folla tom_a tom_b tom_c rullante1 rullante2 rullata cassa_grande piatto_grande badumtss bacchette',
   vita: 'mare giungla vento lava sterrato tuono_vicino tuono_lontano pietra ruote_acqua passo_gigante filo guscio guscio_via nascita',
   libro: 'pagina vento mare drago_toc drago_su singhiozzo coriandoli ali_carta fiammella drago_felice', // (the little paper dragon in its nest)
-  dolci: 'biscotto cioccolato passetti rotola bosco fuoco vento gelatina caramello sportello strega zucchero omino1 omino2 omino3 crac tuffo tonfo gufo attraverso',
+  dolci: 'biscotto cioccolato passetti rotola bosco fuoco vento gelatina caramello sportello strega zucchero omino1 omino2 omino3 crac tuffo tonfo gufo attraverso saltello gnam cespuglio puff splat paracadute risatine evviva ehi_qui grazie',
   villa: 'treno ferro pioggia vetri fuoco vento orologio padella strillo rintocco brindisi1 brindisi2 brindisi3 stoviglie porta portone tostapane budino lenzuolo lente indizio tuono_vicino tuono_lontano gufo grilli catena pagina legno schianto goccia1 goccia2 goccia3 tonfo ossa cigolio sussurro sussulto russo etciu molle folla',
   arena: 'scoppio oro_su oro_preso in_testa superato uovone sirena nascita guscio_via folla',
 };
@@ -57,8 +57,9 @@ export const rumoriFermi = q => { if (BUS) BUS.gain.setTargetAtTime(q ? 0 : FORT
 export const pronto = n => pezzi.has(n);
 export const rumoriStato = () => ({ pezzi: [...pezzi].map(([n, b]) => [n, b.numberOfChannels, +b.duration.toFixed(3), b.sampleRate]), voci: [...voci].map(([n, v]) => [n, +v.q.toFixed(3), +v.r.toFixed(2)]), viaggio: [...viaggio.keys()], suonano });
 
+const ALTRO = { fruscio: 'cespuglio' }; // the same thing, in the collection of another course
 export function rumore(n, vol = 1, rate = 1, pan = 0, fra = 0) {
-  if (Array.isArray(n)) n = caso(n); const b = pezzi.get(n); if (!b || !AC || !acceso) return false; if (AC.state !== 'running' || suonano > 26 || vol < 0.004) return true;
+  if (Array.isArray(n)) n = caso(n); const b = pezzi.get(n) || pezzi.get(ALTRO[n]); if (!b || !AC || !acceso) return false; if (AC.state !== 'running' || suonano > 26 || vol < 0.004) return true;
   const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = b; s.playbackRate.value = rate; g.gain.value = vol; s.connect(g); let u = g;
   if (pan && AC.createStereoPanner) { u = AC.createStereoPanner(); u.pan.value = clamp(pan, -1, 1); g.connect(u); }
   u.connect(BUS); suonano++; s.onended = () => { suonano--; u.disconnect(); g.disconnect(); }; s.start(AC.currentTime + fra); return true; }

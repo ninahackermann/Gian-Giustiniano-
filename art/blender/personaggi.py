@@ -5,7 +5,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from comune import *
 WHO, OUT, RD = sys.argv[sys.argv.index('--') + 1:][:3]; V1 = sys.argv[-1]
 HERE = os.path.dirname(os.path.abspath(__file__)); HIS = ('gabri', 'comandante', 'impiegato', 'stregone', 'elfo', 'laguna'); KID = WHO == 'mirtilla'; BASE = WHO in ('gabri', 'lei')
-HAIR = {'gabri': 'corto', 'lei': 'lisci', 'comandante': 'corto', 'laguna': 'mosso', 'mezzanotte': 'chignon', 'mirtilla': 'bimba', 'impiegato': 'indietro', 'stregone': 'punte', 'elfo': 'lisci', 'guerriera': 'caschetto', 'monaca': 'chignon', 'astronauta': 'codini'}.get(WHO, 'lunghi')
+HAIR = {'gabri': 'corto', 'lei': 'lisci', 'comandante': 'corto', 'laguna': 'mosso', 'mezzanotte': 'chignon', 'mirtilla': 'bimba', 'impiegato': 'indietro', 'stregone': 'lisci', 'elfo': 'lisci', 'guerriera': 'treccia', 'monaca': 'velo', 'astronauta': 'codini'}.get(WHO, 'lunghi')
 PILOTA = os.environ.get('PILOTA') == '1'      # Mirtilla: PILOTA=1 -> modello intero che guida (personaggio_mirtilla), altrimenti la bimba del vagoncino
 exec(compile(open(os.path.join(HERE, 'volti.py'), encoding='utf-8').read(), 'volti.py', 'exec'))      # la scheda del viso di ognuno
 VO = dict(LUI if WHO in HIS else LEI, **VOLTI.get(WHO, {})) if BASE or WHO in VOLTI else None; VERO = VO is not None
@@ -88,7 +88,7 @@ def patch(name, la, lo, a, b, off, m, bulge=0.0, col=None, nr=14, na=48):
     return o
 # ------------------------------------------------------------ occhi a mandorla, lucidi
 EA, EB, EL, EO = 15.8 if KID else 14.6, 9.6 if STERN else 18.6 if KID else 15.8 if ME else 16.6, -3.0, 26.0 if KID else 25.0
-I0, I1, I2 = (hexc(h) for h in (('#18222e', '#4a6072', '#a9c0cf') if STERN else ('#234a2c', '#4f9458', '#b4dc9a') if KID else ('#0b2f86', '#1f86ff', '#8ff0ff') if ME else ('#4a1a08', '#b85c1a', '#ffc46a')))
+I0, I1, I2 = (hexc(h) for h in (('#0f2f3a', '#2f7f8c', '#a6dfe0') if WHO == 'laguna' else ('#18222e', '#4a6072', '#a9c0cf') if STERN else ('#241f5e', '#5a54bd', '#bdb8f6') if KID else ('#0b2f86', '#1f86ff', '#8ff0ff') if ME else ('#4a1a08', '#b85c1a', '#ffc46a')))
 wet = mat('iride', '#ffffff', 0.12, 1.0, vc=True); eyew = mat('occhio_bianco', '#ffffff', 0.12, 1.0); glint = mat('riflesso', '#ffffff', 0.2, 0, emit=1.0)
 TILT = 3.0 if STERN else 1.6 if ME else 3.4
 def almond(ph, k=1.0):
@@ -127,9 +127,9 @@ for s in (() if VERO or WHO in ('stregone', 'impiegato') else (-1, 1)):
         for a, l in ((30, 1.40), (47, 1.34), (64, 1.27)): sweep('ciglio' + n, [edge(a, 0.98), edge(a - 3, 1.16, 0.013), edge(a - 7, l, 0.026)], lambda t: 0.0068 * (1 - t) ** 0.8 + 0.0008, lash)
         sweep('ciglia_sotto' + n, [edge(a, 1.0, 0.002) for a in range(-140, -4, 17)], lambda t: 0.0006 + 0.0028 * t, lash)
     by = 22.5 if ME else 23.5
-    if not STERN: sweep('sopracciglio' + n, [surf(by + d_, s * l_, 0.005) for d_, l_ in (((0.0, 17), (2.6, 23), (3.2, 30), (0.6, 38)) if KID else ((-2.0, 12), (2.4, 21), (3.2, 29), (-1.0, 39)))], lambda t: 0.0028 + (0.0040 if KID else 0.0098 if ME else 0.0066) * max(0, math.sin(math.pi * (0.2 + 0.78 * t))) ** 0.8, mat('sopracciglia', '#c2566e' if KID else '#c57a1d' if ME else '#1d1224', 0.4, 0.5), wide=0.75, normal=out)
+    if not STERN: sweep('sopracciglio' + n, [surf(by + d_, s * l_, 0.005) for d_, l_ in (((0.0, 17), (2.6, 23), (3.2, 30), (0.6, 38)) if KID else ((-2.0, 12), (2.4, 21), (3.2, 29), (-1.0, 39)))], lambda t: 0.0028 + (0.0040 if KID else 0.0098 if ME else 0.0066) * max(0, math.sin(math.pi * (0.2 + 0.78 * t))) ** 0.8, mat('sopracciglia', ('#c2566e' if os.environ.get('MIR') == 'rosa' else '#6a55b8') if KID else '#c57a1d' if ME else '#1d1224', 0.4, 0.5), wide=0.75, normal=out)
 if STERN:
-    for s in (-1, 1): sweep('sopracciglio' + ('_L' if s > 0 else '_R'), [surf(11.5, s * 8, 0.006), surf(15.0, s * 18, 0.009), surf(19.5, s * 30, 0.009), surf(19.0, s * 41, 0.004)], lambda t: 0.003 + 0.0085 * max(0, math.sin(math.pi * (0.22 + 0.76 * t))) ** 0.8, mat('sopracciglia', '#9a6c2c', 0.4, 0.5), wide=0.75, normal=out)
+    for s in (-1, 1): sweep('sopracciglio' + ('_L' if s > 0 else '_R'), [surf(11.5, s * 8, 0.006), surf(15.0, s * 18, 0.009), surf(19.5, s * 30, 0.009), surf(19.0, s * 41, 0.004)], lambda t: 0.003 + 0.0085 * max(0, math.sin(math.pi * (0.22 + 0.76 * t))) ** 0.8, mat('sopracciglia', '#e9e4d4' if WHO == 'impiegato' else '#4a2f1c', 0.4, 0.5), wide=0.75, normal=out)
 # ------------------------------------------------------------ bocca
 if VERO: exec(compile(open(os.path.join(HERE, 'ritratti.py'), encoding='utf-8').read(), 'ritratti.py', 'exec'))
 elif STERN:   # bocca chiusa e seria
@@ -169,7 +169,7 @@ def arm(s, m=skin):
         A.append(sweep('d', [b, b + D * L * 0.6, b + D * L * 0.95 + I * 0.018, b + D * L * 0.9 + I * 0.034], (0.0165, 0.0145), n=12))
     b = W + D * 0.02 + F * 0.036; A.append(sweep('d', [b, b + F * 0.026 + D * 0.02 + I * 0.006, b + F * 0.03 + D * 0.05 + I * 0.014], (0.0185, 0.0155), n=12))
     return fuse('braccio' + sd(s), A, 0.005, 9, m)
-for s in (-1, 1): arm(s, mat('tuta_lucida', '#15131c', 0.16, 1.0) if WHO in ('felina', 'diavoletta') else mat('tuta_bianca', '#f7f9ff', 0.25, 0.8) if WHO == 'astronauta' else mat('guanti_neri', '#1b1a20', 0.35, 0.6) if WHO == 'laguna' else skin)
+for s in (-1, 1): arm(s, mat('tuta_lucida', '#2f2560' if WHO == 'felina' else '#15131c', 0.16, 1.0) if WHO in ('felina', 'diavoletta') else mat('tuta_bianca', '#f7f9ff', 0.25, 0.8) if WHO == 'astronauta' else mat('guanti_lana', '#dbe8f7', 0.75, 0.1) if WHO == 'impiegato' else skin)
 def cuff(name, c, r, th, m, d): # anello orientato lungo la direzione d
     q = V(0, 1, 0).rotation_difference(V(*d).normalized()).to_euler(); return torus(name, c, r, r, th, m, q)
 
@@ -249,7 +249,7 @@ else:
 
 CLOTH = ('maglia', 'pantaloncini', 'pantaloni', 'abito', 'culotte', 'giacca', 'busto', 'camicia', 'tunica', 'vestito', 'kimono', 'tonaca', 'casacca', 'corpetto', 'gilet', 'mantello', 'tuta', 'manica', 'gonna')
 for o in list(bpy.context.scene.objects):
-    if o.type == 'MESH' and o.name.startswith(CLOTH) and not o.name.startswith('gonna_') and len(o.data.vertices) > 2500: folds(o, 0.006, len(o.name))
+    if o.type == 'MESH' and o.name.startswith(CLOTH) and not o.name.startswith('gonna_') and not o.get('liscio') and len(o.data.vertices) > 2500: folds(o, 0.006, len(o.name))
 if KID and not PILOTA:        # bimba: corpo piu' piccolo sotto una testa grande; i pezzi che si muovono nel gioco hanno il loro perno
     kk = 0.74; mid = lambda o: sum((v.co.z for v in o.data.vertices), 0) / len(o.data.vertices)
     for o in list(bpy.context.scene.objects):
@@ -262,6 +262,7 @@ if KID and not PILOTA:        # bimba: corpo piu' piccolo sotto una testa grande
     for n, p in (('testa', (0, 0.985 + dy, 0)), ('occhi', (0, C.y + dy - 0.012, 0.2)), ('braccio_L', (0.135 * kk, 0.89 * kk, 0)), ('braccio_R', (-0.135 * kk, 0.89 * kk, 0)), ('gambe', (0, 0.5 * kk, 0))): e = bpy.data.objects.new('perno_' + n, None); e.empty_display_size = 0.02; e.location = G(p); bpy.context.scene.collection.objects.link(e)
 col, lo, hi = gather('modello_mirtilla' if KID and not PILOTA else 'personaggio_' + WHO)
 c, r, cam = studio(lo, hi, {'maga': '#ffc84a', 'gattina': '#5fd3e8', 'piratessa': '#3fc9d6', 'kimono': '#8fd6a8', 'fata': '#ffa6cf', 'astronauta': '#5a6cf0', 'guerriera': '#8fd0a0', 'monaca': '#ffc36b', 'felina': '#ffb43a', 'diavoletta': '#ffc0a0', 'dama': '#d8a0e0', 'mezzanotte': '#b9b4ec', 'mirtilla': '#9fd4f2', 'comandante': '#ffd27a', 'impiegato': '#6fc6e8', 'stregone': '#ff9f6b', 'elfo': '#ffd98a', 'laguna': '#ffc58a'}.get(WHO, '#35b6f2' if ME else '#ff8fb8'))
+bpy.context.scene.render.resolution_percentage = int(os.environ.get('PERC', '100'))
 if os.environ.get('RENDER') != '0':
     if os.environ.get('RENDER') != 'volto':      # RENDER=volto: solo il viso, per provare in fretta
         shot(cam, c, (0.5, 1, 0.2), r * 4.5, os.path.join(RD, WHO + '_retro.png'), (1000, 1400))

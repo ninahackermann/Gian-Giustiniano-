@@ -64,9 +64,9 @@ VL.append(colour(ell2(at(0, 0, -0.01), (0.055, 0.055, 0.035)), '#ffcf1f')); vol 
 if ID in ('cocco', 'banana', 'spider', 'gelato'):   # assali: prima le ruote sembravano staccate
     for z in (1.4, -1.4): M.append(tube([(-0.92, 0.36, z), (0.92, 0.36, z)], 0.05))
 
-PAINT = {'spider': '#f0142f', 'freccia': '#0a8dff', 'cocco': '#ff4f6d', 'gelato': '#ff7fb6', 'banana': '#2fc552', 'torta': '#ff86b4', 'luna': '#3a2fb0', 'glitter': '#ffffff', 'ombra': '#0f7f86', 'ufficio': '#2f5fc4', 'nocciolina': '#26232c'}[ID]
+PAINT = {'spider': '#f0142f', 'freccia': '#0a8dff', 'cocco': '#ff4f6d', 'gelato': '#ff7fb6', 'banana': '#2fc552', 'torta': '#ff86b4', 'luna': '#3a2fb0', 'glitter': '#ffffff', 'ombra': '#0f7f86', 'ufficio': '#2f5fc4', 'nocciolina': '#4a45b8'}[ID]
 RIM = {'spider': ('#ffc21c', '#fff3dc'), 'freccia': ('#ff7a1a', '#19e0cf'), 'cocco': ('#ffb347', '#ff4f6d'), 'gelato': ('#6ff0cf', '#fffaf0'), 'banana': ('#fff0b8', '#2fc552')}.get(ID, ('#ffffff', '#ffffff'))
-BG = {'spider': '#ffb92e', 'freccia': '#ff9a4d', 'cocco': '#33cfc4', 'gelato': '#7fdcc4', 'banana': '#8f7bff', 'torta': '#8fdcf0', 'luna': '#2b2f7a', 'glitter': '#ffb3e0', 'ombra': '#ffc58a', 'ufficio': '#8fd8e8', 'nocciolina': '#ffc2d0'}[ID]
+BG = {'spider': '#ffb92e', 'freccia': '#ff9a4d', 'cocco': '#33cfc4', 'gelato': '#7fdcc4', 'banana': '#8f7bff', 'torta': '#8fdcf0', 'luna': '#2b2f7a', 'glitter': '#ffb3e0', 'ombra': '#ffc58a', 'ufficio': '#8fd8e8', 'nocciolina': '#ffd9a8'}[ID]
 paintm = mat('vernice', PAINT, 0.24, 1.0, metal=0.12); paintm['tinta'] = 'vernice'; chrome = mat('cromature', '#e6ebf5', 0.09, 0.3, metal=1.0); glass = mat('vetro', '#bfeaff', 0.03, 1.0, glass=True)
 
 ZK, YK = 0.78, 1.08

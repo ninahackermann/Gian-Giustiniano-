@@ -1,5 +1,5 @@
 # Acconciature (eseguito dentro personaggi.py: usa surf, lock, cap, fuse...)
-PAL = {'comandante': ('#eba02a', '#fdb832', '#ffdf74'), 'gabri': ('#d8b28a', '#edcfa2', '#fdeccb'), 'lei': ('#07060b', '#0f0d14', '#1c1927'), 'mirtilla': ('#c9486a', '#f27f98', '#ffb3c1'), 'elfo': ('#c79f58', '#ebcd88', '#fbecc0'), 'stregone': ('#b9c6e6', '#eef3ff', '#ffffff'), 'impiegato': ('#c0954a', '#ddb563', '#f5dda0'), 'laguna': ('#bd9550', '#d9b468', '#f5dfa6')}.get(WHO, ('#e58a12', '#ffb92e', '#ffdf6e') if ME else ('#07060b', '#120f1a', '#332a5c'))
+PAL = {'comandante': ('#eba02a', '#fdb832', '#ffdf74'), 'gabri': ('#d8b28a', '#edcfa2', '#fdeccb'), 'lei': ('#07060b', '#0f0d14', '#1c1927'), 'mirtilla': ('#c9486a', '#f27f98', '#ffb3c1') if os.environ.get('MIR') == 'rosa' else ('#6f5cc0', '#a493ea', '#d6ccff'), 'elfo': ('#c79f58', '#ebcd88', '#fbecc0'), 'stregone': ('#7f93c8', '#b9c8ee', '#eef3ff'), 'impiegato': ('#a98d5c', '#dcc897', '#ffffff'), 'laguna': ('#2e1b10', '#5a3820', '#946239')}.get(WHO, ('#e58a12', '#ffb92e', '#ffdf6e') if ME else ('#07060b', '#120f1a', '#332a5c'))
 def finish(S, vox=0.006, it=4, tips=False):
     h = fuse('capelli', S, vox, it, hairm); a, b, c3 = (hexc(q) for q in PAL)
     if tips: paint(h, lambda x, y, z: mix(mix(a, b, smooth((out((x, y, z)).length - 0.31) / 0.05)), c3, 0.75 * smooth((0.80 - y) / 0.28)))
@@ -10,7 +10,7 @@ MHL = [(0, 40), (45, 33), (68, 10), (84, 0), (104, 6), (130, -22), (180, -30)]
 if HAIR == 'spazzola':      # Gabri: ciocche separate e opache, pettinate in su, indietro e verso la sua sinistra; lati corti e sfumati
     exec(compile(open(os.path.join(HERE, 'ciuffo_gabri.py'), encoding='utf-8').read(), 'ciuffo_gabri.py', 'exec'))
 elif HAIR == 'lisci':       # Lei: neri, lisci e lunghissimi, riga in mezzo; davanti scendono sul petto
-    elf = WHO == 'elfo'      # l'elfo: gli stessi capelli lisci, ma passano dietro le orecchie e scendono sulla schiena
+    elf = WHO in ('elfo', 'stregone')      # l'elfo (e lo stregone, coi capelli color luna): gli stessi capelli lisci, ma passano dietro le orecchie e scendono sulla schiena
     S = [cap(hl([(0, 50), (24, 44), (48, 27), (70, 15), (95, 8), (120, -30), (180, -38)] if elf else [(0, 50), (24, 43), (48, 24), (68, -10), (95, -34), (180, -38)]), 0.034 if elf else 0.04)]
     giu = lambda y: 0.79 + 0.21 * smooth((y - 0.48) / 0.52)      # verso le punte la chioma si raccoglie
     P_ = lambda a, rx, rz, y, z0: V(rx * giu(y) * math.sin(a), y, z0 + rz * giu(y) * math.cos(a)); str_ = lambda t: 1.0 if t < 0.96 else 0.86      # taglio pari, netto
@@ -135,6 +135,31 @@ elif HAIR == 'bimba':       # rosa, alle spalle: frangia a punte, ciocche che si
     t0 = surf(88, 0, 0.05); S.append(sweep('l', [t0, t0 + V(-0.012, 0.055, 0.004), t0 + V(-0.004, 0.115, 0.012), t0 + V(0.036, 0.140, 0.022), t0 + V(0.058, 0.118, 0.028)], lambda t: 0.024 * (1 - t) ** 0.6 + 0.006, None, 1.2, (0, 0, 1)))
     h = finish(S, 0.0055, 2); a, b, c3 = (hexc(q) for q in PAL); rr = lambda q: math.hypot(q.x, max(0, q.y), q.z)
     h.data.color_attributes.remove(h.data.color_attributes[0]); paint(h, lambda x, y, z: mix(mix(a, b, smooth((rr(out((x, y, z))) - 0.335) / 0.038)), c3, 0.85 * smooth((rr(out((x, y, z))) - 0.378) / 0.045)))      # solchi scuri, ciocche chiare
+elif HAIR == 'treccia':     # la guerriera: riga di lato, capelli tirati dietro e una grossa treccia che gira sulla spalla sinistra e scende sul petto
+    S = [cap(hl([(0, 49), (28, 42), (52, 25), (70, 4), (92, -18), (125, -34), (180, -40)]), 0.036)]; RG = 13.0
+    for s in (-1, 1):
+        for k in range(7):      # dalla riga alla nuca, tesi, uno sotto l'altro
+            la = 50 + 6.2 * k; S.append(sweep('l', [surf(la, RG + s * 1.5, 0.018), surf(min(86, la + 3) - 2.0 * k, RG + s * (24 + 7 * k), 0.050), surf(30 - 4.5 * k, s * (68 + 10 * k), 0.052), surf(-4 - 3.2 * k, s * (104 + 8.5 * k), 0.052), surf(-33, s * (146 + 4 * k), 0.040)], lambda t: 0.040 * (0.75 + 0.35 * math.sin(math.pi * min(1, 0.15 + t))) * (1 - 0.35 * t), None, 1.55, out))
+    for lo in range(122, 239, 13): S.append(sweep('l', [surf(88, lo, 0.030), surf(62, lo, 0.052), surf(22, lo, 0.056), surf(-14, 180 + (lo - 180) * 0.8, 0.052), surf(-36, 180 + (lo - 180) * 0.45, 0.042)], lambda t: 0.036 * (1 - 0.25 * t), None, 1.6, out))
+    for k in range(4):          # la frangia passa sulla fronte e si infila dietro la tempia destra
+        S.append(lock([surf(56 + 5 * k, RG + 2, 0.020), surf(50 + 5 * k, -2 - 2 * k, 0.062 + 0.006 * k), surf(35 + 6 * k, -26 - 4 * k, 0.060 + 0.004 * k), surf(17 + 7 * k, -52 - 3 * k, 0.046), surf(4 + 6 * k, -78 - 3 * k, 0.040)], 0.034, 1.5, 0.12))
+    S.append(lock([surf(54, RG + 3, 0.020), surf(43, 34, 0.056), surf(18, 55, 0.045), surf(-12, 62, 0.036), surf(-34, 60, 0.040)], 0.024, 1.4, 0.05))
+    TR = catmull([(0.0, 1.035, -0.225), (0.10, 1.000, -0.225), (0.205, 0.965, -0.140), (0.240, 0.930, -0.010), (0.222, 0.880, 0.105), (0.196, 0.800, 0.160), (0.184, 0.700, 0.176), (0.180, 0.610, 0.178)], 12); NT = 15
+    S.append(ell('b', (0.0, 1.050, -0.215), (0.070, 0.055, 0.052)))
+    for i in range(NT):         # la treccia: ciocche a V, una a destra e una a sinistra, sempre piu' piccole
+        f = i / (NT - 1) * (len(TR) - 2); j = int(f); p = TR[j].lerp(TR[j + 1], f - j); d = (TR[j + 1] - TR[max(0, j - 1)]).normalized(); fuori = V(p.x, 0, p.z + 0.02).normalized(); lato = d.cross(fuori).normalized(); g = 1.06 - 0.40 * i / NT; k = 1 if i % 2 else -1
+        S.append(sweep('l', [p - d * 0.040 * g + lato * 0.034 * g * k, p - d * 0.004 + lato * 0.021 * g * k + fuori * 0.016 * g, p + d * 0.034 * g - lato * 0.012 * g * k + fuori * 0.004], lambda t: 0.0285 * g * math.sin(math.pi * (0.16 + 0.70 * t)) ** 0.7, None, 1.25, fuori))
+    finish(S, 0.0052, 2)
+    e = TR[-1]; torus('nastro_treccia', e + V(0, -0.010, 0), 0.026, 0.026, 0.0105, mat('nastro_rosso', '#d81e36', 0.35, 0.6))
+    pc = fuse('capelli_punta', [sweep('l', [e + V(0, -0.010, 0), e + V(0.006 * k, -0.055, 0.004), e + V(0.016 * k, -0.100, 0.0)], lambda t: 0.017 * (1 - 0.8 * t), None, 1.3, (0, 0, 1)) for k in (-1, 0, 1)], 0.0045, 2, hairm); paint(pc, lambda x, y, z: hexc(PAL[1]))
+elif HAIR == 'velo':        # la monaca: sotto il cappuccio si vedono la riga in mezzo e due ciocche lunghe che scendono sul petto
+    S = [cap(hl([(0, 50), (24, 43), (48, 24), (66, -8), (92, -30), (180, -36)]), 0.028)]
+    for s in (-1, 1):
+        for k, (pl, lo) in enumerate(((54, 54), (64, 68), (75, 84), (85, 104))):
+            S.append(lock([surf(pl, s * 2.0, 0.016), surf(52 - 3 * k, s * (23 + 12 * k), 0.042), surf(15, s * lo, 0.046), surf(-24, s * (lo + 3), 0.040)], 0.040, 1.6, 0.35))
+        for k in range(3):
+            x, z = ((0.196, 0.168), (0.226, 0.146), (0.250, 0.112))[k]; S.append(sweep('l', [surf(6, s * (54 + 10 * k), 0.036), surf(-24, s * (57 + 10 * k), 0.036), V(s * (x + 0.006), 1.02, z), V(s * (x - 0.012), 0.92, z + 0.014), V(s * (x - 0.026), 0.82, z + 0.020), V(s * (x - 0.030), 0.735 + 0.025 * k, z + 0.012)], lambda t: 0.028 * (0.8 + 0.2 * smooth(t * 3)) * max(0.10, (1 - smooth((t - 0.70) / 0.30)) ** 0.8), None, 1.5, (s * 0.45, 0, 0.9)))
+    finish(S, 0.0052, 2)
 elif HAIR in ('caschetto', 'codini'):
     S = [cap(hl([(0, 46), (28, 38), (52, 18), (72, -12), (95, -34), (180, -38)]), 0.04)]
     for s in (-1, 1):

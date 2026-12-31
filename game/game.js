@@ -25,7 +25,7 @@ import { rallenta, campoTempo, sottoScena } from './rianima.js'; // Origini: the
 import { edenVarco } from './eden.js'; // Origini: round the mammoths that cross the road
 import { giocoLoad, giocoVia, giocoTick, giocoFine } from './giochi.js';
 import { scuolaVia, scuolaTick, scuolaPrima, scuolaAccesa } from './scuola.js'; // the first race, guided
-import { cinemaLoad, cinemaPronto, cinemaPosa, cinemaVia, cinemaTick, cinemaBuio, metroGira } from './film.js';
+import { cinemaLoad, cinemaPronto, cinemaPosa, cinemaVia, cinemaTick, cinemaBuio } from './film.js';
 import { aggira } from './ritmo.js'; import { striscione } from './valle.js'; import { mongoLoad, mongoPronta, mongoPosa, mongoVia, mongoTick } from './mongolfiere.js'; import { cade, dona, stellineTick, stellineVia, stellineSpegni, stellineProva, VALE } from './stelline.js'; import { bandaLoad, bandaPronta, bandaPosa, bandaVia, bandaTick } from './banda.js'; import { sognoLoad, sognoPronto, sognoPosa, sognoVia, sognoTick } from './sogno.js'; import { parataLoad, parataPronta, parataPosa, parataVia, parataTick, varco } from './parata.js'; import { vitaLoad, vitaPronto, vitaPosa, vitaVia, vitaTick, largo } from './vita.js'; import { balloLoad, balloPronto, balloPosa, balloVia, balloTick } from './ballo.js';
 import { isolaLoad, isolaReady, isolaGoal } from './isola.js';
 import { acquaTick } from './acqua.js';
@@ -1052,9 +1052,9 @@ const LAVA = { // what burns, and the notes of the basalt (lava.js, basalto.js)
 let parataOn = false, balloOn = false, sognoOn = false, bandaOn = false, notteV = 0; const NOTE = [523, 587, 659, 784, 880, 1047]; let notaI = 0;
 const PARATA = {
   battito: () => music && music.battito(),
-  striscio(o, lato, d) { beep(330, 300, 0.10, 0.05, 'square'); st.u = clamp(o.u + lato * d, -ROAD_HW + 1, ROAD_HW - 1); if (!invincibile()) st.v *= 0.90; st.shake = Math.max(st.shake || 0, 0.15); },
+  striscio() { beep(330, 300, 0.10, 0.05, 'square'); if (!invincibile()) st.v *= 0.95; st.shake = Math.max(st.shake || 0, 0.10); }, // the car leans away on its springs
   nota(i) { BANDA.piano(gradino(i % 8, 72, BANDA.accordo()), 0.5, 0, 0.16); },
-  auto(o, lato, d = 2.05) { beep(392, 392, 0.22, 0.05, 'square'); beep(494, 494, 0.22, 0.05, 'square'); for (let k = 0; k < 10; k++) emit(car.position, new THREE.Vector3((Math.random() - .5) * 6, 2 + Math.random() * 3, (Math.random() - .5) * 6), [0xffe08a, 0xffffff][k & 1], 0.4, 0.5, true, 6); if (invincibile()) return; if (st.drift) endDrift(); st.v *= 0.5; st.boost = 0; st.shake = 0.3; st.u = clamp(o.u + lato * d, -ROAD_HW + 1, ROAD_HW - 1); },
+  auto() { beep(392, 392, 0.22, 0.05, 'square'); beep(494, 494, 0.22, 0.05, 'square'); suona('strido', 0.5) || soffio(0.10, 0.3, 1800, 600); st.shake = Math.max(st.shake || 0, 0.18); if (navigator.vibrate) navigator.vibrate(18); if (!invincibile()) st.v *= 0.88; }, // it blows its horn and slides out of the way
   gente(n) { st.v *= 0.985; for (let i = 0; i < Math.min(n, 2); i++) { const f = NOTE[notaI++ % NOTE.length]; beep(f, f * 1.01, 0.16, 0.06, 'triangle'); } },
   fila(n) { flash('Domino x' + n + '!', '#ffcf5a'); beep(784, 1568, 0.35, 0.07, 'triangle'); },
   polvere(o) { if (Math.abs(o.s - st.s) > 45 || Math.random() > 0.45) return; const e = o.m.elements; emit(new THREE.Vector3(e[12], e[13] + 1.2, e[14]), new THREE.Vector3((Math.random() - .5) * 3, 3 + Math.random() * 2, (Math.random() - .5) * 3), o.c.getHex(), 0.45, 0.7, true, 5); } };
@@ -1098,7 +1098,11 @@ const BANDA = { battito: PARATA.battito,
   rimbalza(h, v) { st.rampY = h; launch({ salto: v / (7 + Math.max(st.v, 20) * 0.12) }); },
   giradischi() { soffio(0.12, 0.35, 900, 5200); beep(520, 1500, 0.16, 0.04, 'sawtooth'); beep(1500, 640, 0.12, 0.03, 'sawtooth'); st.boost = Math.max(st.boost, 0.9); boostKick = Math.max(boostKick, 0.6); flash('Il disco ti lancia!', '#ffd45a'); },
   cordolo() { beep(330, 300, 0.10, 0.05, 'square'); beep(495, 440, 0.12, 0.04, 'triangle'); if (!invincibile()) st.v *= 0.93; st.shake = Math.max(st.shake || 0, 0.12); if (navigator.vibrate) navigator.vibrate(14); },
-  insegna() { beep(300, 900, 0.35, 0.035, 'sine'); beep(700, 1500, 0.25, 0.025, 'triangle'); } };
+  insegna() { beep(300, 900, 0.35, 0.035, 'sine'); beep(700, 1500, 0.25, 0.025, 'triangle'); },
+  // the bandstand that jumps (0 it crouches, 1 up it goes, 2 it is down again), the stage that opens (1) and closes (0), the singer who leaps over us
+  chiosco(n) { if (!n) { suona('rullata', 0.55) || beep(150, 95, 0.16, 0.07, 'sine'); return; } if (n === 1) { suona('cassa_grande', 0.8) || beep(95, 400, 0.3, 0.12, 'sine'); const ac = BANDA.accordo(); [0, 1, 2, 3].forEach(k => BANDA.suona('sax', gradino(k * 2, 53, ac), 0.5, 0.05 * k, k < 3 ? 0.06 : 0.4)); return; } suona('piatto_grande', 0.75) || beep(2600, 900, 0.3, 0.04, 'square'); suona('cassa_grande', 0.7, 0.85); st.shake = Math.max(st.shake || 0, 0.10); },
+  palco(n) { suona('legno', n ? 0.55 : 0.35, 0.7); const ac = BANDA.accordo(); [0, 1, 2].forEach(k => BANDA.suona('tromba', gradino(n ? k + 2 : 4 - k, 58, ac), 0.38, 0.07 * k, k < 2 ? 0.06 : 0.24)); },
+  salto() { const ac = BANDA.accordo(); suona('salto', 0.5); [2, 3, 4].forEach((k, i) => BANDA.suona('ua', gradino(k, 65, ac), 0.7 - 0.1 * i, 0.02 + 0.05 * i, 0.9)); if (navigator.vibrate) navigator.vibrate([12, 40, 18]); } };
 const nottePosa = n => { if (n === notteV || n > 0 && Math.abs(n - notteV) < 0.012) return; notteV = n; setNotte(n); applyTimeK(dayK); dayKShown = dayK; };
 // the history of life (vita.js): the bacteria that split, the roar, the great asteroid
 let vitaOn = false, luceV = 0, campoR = 1; const VITA = {
@@ -1296,8 +1300,9 @@ let cineOn = false, cineSuona = false; const CINE = {
     const s = 4.27; [59, 62, 65, 68, 71].forEach((m, i) => { BANDA.suona('tromba', m, 0.5, s, 0.62); BANDA.piano(m, 0.9, s + i * 0.012, 0.9); }); BANDA.basso(35, 1, s, 0.9); setTimeout(() => { soffio(0.26, 1.5, 150, 50); beep(70, 38, 0.8, 0.16, 'sine'); }, s * 1000); // the fright, with its thunder
     [48, 55, 60, 63].forEach((m, i) => BANDA.piano(m, 0.7, 5.25 + i * 0.03, 0.35)); BANDA.basso(36, 1, 5.25, 0.3); BANDA.piano(79, 0.6, 5.52, 0.12); BANDA.piano(83, 0.75, 5.72, 0.5); BANDA.piano(71, 0.4, 5.72, 0.5); },
   fine() { cineSuona = false; segna('cinema', 150); cheerT = 1; }, tic() { beep(2300, 900, 0.010, 0.010, 'square'); },
-  tac(e, n) { beep(e > 0 ? 1150 : 860, e > 0 ? 700 : 520, 0.05, 0.02 + 0.09 * n, 'square'); beep(180, 90, 0.05, 0.10 * n, 'sine'); }, tempo() { spighe(3); segna('tempo', 150); BANDA.fanfara(0.45); st.boost = Math.max(st.boost, 0.7); cheerT = 1; buzz(14); }, urto() { beep(210, 90, 0.16, 0.12, 'triangle'); st.v *= 0.9; st.shake = 0.2; buzz(20); } };
-function cinemaCura(dt) { if (THEME !== 'jazz' || GIRO) { if (cineOn) { cinemaVia(scene); cineOn = cineSuona = false; } return; } if (!cineOn && cinemaPronto()) cineOn = cinemaPosa(scene); if (phase !== 'race') cineSuona = false; if (cineOn) cinemaTick(dt, dt / ritmo, st.v * ritmo, st, phase === 'race', PARATA.battito() || T * 152 / 60, CINE); }
+  tac(e, n) { beep(e > 0 ? 1150 : 860, e > 0 ? 700 : 520, 0.05, 0.02 + 0.09 * n, 'square'); beep(180, 90, 0.05, 0.10 * n, 'sine'); }, tempo() { spighe(3); segna('tempo', 150); BANDA.fanfara(0.45); st.boost = Math.max(st.boost, 0.7); cheerT = 1; buzz(14); }, urto() { beep(210, 90, 0.16, 0.12, 'triangle'); st.v *= 0.9; st.shake = 0.2; buzz(20); },
+  toc(n) { if (n > 0.02) { suona('legno', 0.8 * n, 0.72) || beep(150, 80, 0.12, 0.12 * n, 'sine'); beep(980, 620, 0.05, 0.05 * n, 'square'); } } }; // the metronome lands on its four feet
+function cinemaCura(dt) { if (THEME !== 'jazz' || GIRO) { if (cineOn) { cinemaVia(scene); cineOn = cineSuona = false; } return; } if (!cineOn && cinemaPronto()) cineOn = cinemaPosa(scene); if (phase !== 'race') cineSuona = false; if (cineOn) cinemaTick(dt, dt / ritmo, st.v * ritmo, st, phase === 'race', PARATA.battito() || T * 152 / 60, CINE, bots); }
 function stelleCura(dt) { stellineTick(dt, phase === 'race' ? { s: st.s, u: st.u, p: carW, tira: magnetT > 0 ? 17 : 0, presa: prendiStella } : null); }
 function updateBot(b, dt) {
   if (!b.on) return;
@@ -1330,7 +1335,7 @@ function updateBot(b, dt) {
   if (racing && Math.abs(gap) < 2.8 && Math.abs(b.u - st.u) < 2.1 && accanto(b) && !(b.hit > 0)) bumpBot(b, gap);
   let via = 1.2; if (THEME === 'vulcano' || GIRO) { const v = colateVerso(b.s, b.k, tu); if (v != null) { tu = v; via = 2.6; } } // they too go for the bubbles of lava and for the boulders
   if (THEME === 'vita') { const m = edenVarco(b.s, tu), v = m ?? (b.k % 3 ? largo(b.s, tu) : null); if (v != null) { tu = v; via = m != null ? 3.2 : 2.2; } } // one rival in three cannot be bothered to steer round the bacteria
-  if (THEME === 'jazz') { const v = varco(b.s) ?? null, c = aggira(b.s, tu, b.k) ?? metroGira(b.s, tu, b.k); if (v != null) { tu = v + (b.k % 3 - 1) * 0.8; via = 3; } else if (c != null) { tu = c; via = 2.6; } } // in the traffic they follow the way through, and knock the dancers over too
+  if (THEME === 'jazz') { const v = varco(b.s) ?? null, c = aggira(b.s, tu, b.k); if (v != null) { tu = v + (b.k % 3 - 1) * 0.8; via = 3; } else if (c != null) { tu = c; via = 2.6; } } // in the traffic they follow the way through, and knock the dancers over too
   if (THEME === 'citta') { const v = ponteVerso(b.s, tu) ?? stazioneVerso(b.s, b.k, tu) ?? trafficoVerso(b.s, tu) ?? acquarioVerso(b.s, b.k) ?? calonaVerso(b.s, b.k, tu) ?? semaforiVerso(b.s, b.k, tu); if (v != null) { tu = v; via = 2.8; } }
   if (THEME === 'faro') { const v = dominoVerso(b.s, b.k, tu); if (v != null) { tu = v; via = 3; } }
   if (THEME === 'faro' && !GIRO) { const v = mulinoVerso(b.s, b.k, tu) ?? lanaVerso(b.s, b.k, tu) ?? soffioniVerso(b.s, b.k, tu); if (v != null) { tu = v; via = 3; } }

@@ -2,7 +2,8 @@
 // their tap steps on the white line, each in the light of a lamp, as if the street were theirs. The rivals go round them; when they see your kart they jump,
 // run away in front of you with the light behind them, dive one to each side, and go on dancing on the pavement, waving. And at the head of the
 // traffic jam of the parade there is the reason why everybody has stopped: a round stage under a shell of bulbs, and three singers, "Le Ciuffette", around
-// one microphone. They sing "du ba, du ba, du ua" in the harmony that the band is playing in that very moment, and the road goes round them.
+// one microphone. They sing "du ba, du ba, du ua" in the harmony that the band is playing in that very moment. When somebody comes the stage opens like a
+// curtain, half to each side with a singer on it, and the one in the middle, who has stayed on the road with the microphone, leaps over whoever passes under her.
 // Models: art/blender/ballo_jazz.py (the dancers), cantanti_jazz.py (the singers, the stage); voices: art/blender/fiati_jazz.py
 import * as THREE from 'three';
 import { worldAt, pathAt, roadY, isMobile, lerp, clamp, sstep } from './core.js';
@@ -33,9 +34,9 @@ export function incontriPosa(sc) {
   incontriVia(sc); if (!pronto) return false; G = new THREE.Group(); X = { p: 0, via: 0, da: -9, colpo: -1, sil: null, urto: -9 };
   X.tip = [['tap_lei', 1, 0xff4f5e], ['tap_lui', -1, 0xffffff]].map(([id, sd, tinta]) => { const m = pupazzo(D[id], { tinta, cella: isMobile ? 0.014 : 0, own: 0.42, rim: 0.8, k: KT }), l = new THREE.Mesh(lampo(), luceM); m.visible = l.visible = false; m.rotation.order = 'YXZ'; l.frustumCulled = false; l.renderOrder = 3; G.add(m, l); return { m, l, sd, q: zero(), r: Math.PI, lp: null }; });
   // the stage, on a red carpet as long as two karts, turned towards who is coming
-  const c = X.coro = new THREE.Group(), p = worldAt(CORO.s, 0); c.position.set(p.x, roadY(CORO.s) + 0.02, p.z); c.rotation.set(Math.atan((roadY(CORO.s + 4) - roadY(CORO.s - 4)) / 8), hA(CORO.s) + Math.PI, 0, 'YXZ'); c.add(build(D.canto_palco, { shadow: false }));
-  X.trio = TRIO.map(([id, x, y, g, tinta, f], i) => { const m = pupazzo(D[id], { tinta, cella: isMobile ? 0.012 : 0, own: 0.46, rim: 0.8, k: K }); m.position.set(x, 0.57, -y); m.rotation.y = g * RAD; c.add(m); return { m, q: zero(), f, i: i - 1, x, r: g * RAD }; });
-  const { A, B } = CORO, P = (x, u, y) => { const q = worldAt(CORO.s + x, u); q.y = roadY(CORO.s + x) + y; return q; }, L = x => B * (1 - (x / A) ** 2), t = X.tap = new THREE.Group(); for (const [y, bordo, mat] of [[0.045, 0, orloM], [0.060, 0.22, tappetoM]]) t.add(nastro(36, k => { const x = (-A + 2 * A * k) * (1 - bordo * 0.05), u = Math.max(0, L(x) - bordo); return [[P(x, u, y), x, 0], [P(x, -u, y), x, 1]]; }, mat));
+  const c = X.coro = new THREE.Group(), p = worldAt(CORO.s, 0); c.position.set(p.x, roadY(CORO.s) + 0.02, p.z); c.rotation.set(Math.atan((roadY(CORO.s + 4) - roadY(CORO.s - 4)) / 8), hA(CORO.s) + Math.PI, 0, 'YXZ'); const pa = build(D.canto_palco, { shadow: false }), P_ = X.pa = pa.userData.parts; c.add(pa); X.ap = 0; X.av = 0; X.sa = { y: 0, v: 0, t: 0, n: 0 }; for (const k of ['meta_s', 'meta_d']) P_[k].userData.x0 = P_[k].position.x; P_.microfono.userData.y0 = P_.microfono.position.y;
+  X.trio = TRIO.map(([id, x, y, g, tinta, f], i) => { const m = pupazzo(D[id], { tinta, cella: isMobile ? 0.012 : 0, own: 0.46, rim: 0.8, k: K }); m.position.set(x, 0.57, -y); m.rotation.y = g * RAD; c.add(m); const lato = x < 0 ? P_.meta_s : x > 0 ? P_.meta_d : null; if (lato) { m.position.x -= lato.position.x; m.position.y -= lato.position.y; m.position.z -= lato.position.z; lato.add(m); } return { m, q: zero(), f, i: i - 1, x, r: g * RAD }; });
+  const { A, B } = CORO, P = (x, u, y) => { const q = worldAt(CORO.s + x, u); q.y = roadY(CORO.s + x) + y; return q; }, L = x => { const e = Math.abs(x) - A + 1.7; return B - 0.6 - (e > 0 ? 1.7 - Math.sqrt(Math.max(0, 1.7 * 1.7 - e * e)) : 0); }, t = X.tap = new THREE.Group(); /* a long red carpet with round corners */ for (const [y, bordo, mat] of [[0.045, 0, orloM], [0.060, 0.22, tappetoM]]) t.add(nastro(52, k => { const q = A * Math.sin(Math.PI * (k - 0.5)), x = q * (1 - bordo / A), u = Math.max(0, L(q) - bordo); return [[P(x, u, y), x, 0], [P(x, -u, y), x, 1]]; }, mat));
   G.add(c, t); c.visible = t.visible = false; sc.add(G); return true;
 }
 
@@ -60,18 +61,30 @@ function ballerini(dt, st, bots, corre, b, fai) {
 
 // ---------- the three who sing ----------
 const SILL = [[0, 'du', 0.55], [0.66, 'ba', 0.30], [1, 'du', 0.55], [1.66, 'ba', 0.30], [2, 'du', 0.55], [2.66, 'ua', 1.95], [5, 'du', 0.50], [5.66, 'du', 0.28], [6, 'ba', 0.95]], bocca = { du: x => 0.34 * arco(x) ** 0.5, ba: x => x < 0.18 ? x / 0.18 : 1 - 0.75 * (x - 0.18) / 0.82, ua: x => x < 0.16 ? 0.30 : 0.30 + 0.70 * morbido((x - 0.16) / 0.16) * (1 - morbido((x - 0.82) / 0.18)) }; // beat, syllable, how long
-function cantanti(dt, st, corre, b, fai) {
+const SPAZIO = 10.7; // how far each half goes: the whole road is free
+function scena(dt, st, bots, corre, fai, d) {
+  const S = CORO.s, P = X.pa, o = X.sa; let q = false; const vede = (s, v) => { const z = S - s; if (z > -20 && z < Math.max(34, v * 2.2 + 12)) q = true; }; if (corre) { vede(st.s, st.v); for (const w of bots) if (w.on) vede(w.s, w.v); }
+  if (q && !X.av) { X.av = 1; if (Math.abs(d) < 160) fai.palco(1); } else if (!q && X.av) { X.av = 0; if (Math.abs(d) < 160) fai.palco(0); } const p0 = X.ap; X.ap = clamp(X.ap + (X.av ? dt / 1.15 : -dt / 1.9), 0, 1);
+  const e = morbido(X.ap), va = (X.ap - p0) / Math.max(dt, 1e-3) * Math.sin(Math.PI * X.ap); for (const [k, l] of [['meta_s', -1], ['meta_d', 1]]) { const m = P[k]; m.position.x = m.userData.x0 + l * SPAZIO * e; m.rotation.z = l * va * 0.045; m.rotation.y = -l * 0.34 * e; } X.piega = va;
+  // she stays in the middle: down from the stage with a hop, and up over the kart that is coming
+  const a = X.ap; let y = a < 0.42 ? 0.57 * (1 - morbido(a / 0.42)) + 0.55 * arco(a / 0.42) : 0; if (o.y > 0 || o.v > 0) { o.v -= 31 * dt; o.y += o.v * dt; o.t += dt; if (o.y <= 0) { o.y = 0; o.v = 0; } }
+  if (corre && a > 0.42 && !o.y && !st.fly && !st.air && Math.abs(st.u) < 3.8 && d > -2 && d < Math.max(5.5, st.v * 0.56)) { o.v = 19.4; o.y = 0.01; o.t = 0; o.n++; fai.salto(); }
+  const f = o.y > 0 ? clamp(o.t / 1.25, 0, 1) : -1; X.trio[1].m.position.y = 0.02 * a + y + o.y; P.microfono.position.y = P.microfono.userData.y0 - 0.57 + y + o.y; P.microfono.rotation.set(f >= 0 ? -0.30 * arco(f) : 0, 0, f >= 0 ? 0.42 * arco(f) : 0);
+  if (corre && Math.abs(d) < 4.6 && !st.fly && (st.hopY || 0) + (st.rampY || 0) < 1.2) { const m = SPAZIO * e - 0.4; if (e > 0.5 && Math.abs(st.u) > m) { st.u = Math.sign(st.u) * m; if (T - X.urto > 0.7) { X.urto = T; fai.cordolo(); } } }
+  return f; }
+function cantanti(dt, st, bots, corre, b, fai) {
   const S = CORO.s, d = S - st.s, v = d < 340 && d > -60; X.coro.visible = X.tap.visible = v; if (!v) { X.sil = null; return; } const b8 = ((b % 8) + 8) % 8, A = 1 - Math.exp(-dt * 16);
   // each syllable is asked for a moment before its time, so that it falls exactly on the beat of the band
   if (corre && d < 170 && d > -45) { const g = Math.floor(b / 8); if (X.sil === null) X.sil = g * 16 + SILL.findIndex(z => z[0] > b8); if (X.sil < g * 16) X.sil = Math.ceil(g) * 16; let i = X.sil % 16, z = SILL[i]; if (i < 0 || !z) { X.sil = (g + 1) * 16; } else { const q = Math.floor(X.sil / 16) * 8 + z[0] - b; if (q < -0.3 || q > 9) X.sil = null; else if (q < 0.13) { X.sil++; const tra = Math.max(0, q / BPS), ac = fai.accordo(), k = clamp((175 - Math.abs(d)) / 120, 0, 1) * 0.62, su = z[1] === 'ua' ? 1 : 0; for (let j = 0; j < 3; j++) fai.suona(z[1], gradino(j + su, 63, ac), k * (j === 1 ? 1 : 0.8), tra, z[2] / BPS); if (su && d < 90) { nota(S, -1.6, 4.4, { v: 10, verso: -9, su: 11, k: 1.3 }); nota(S, 1.6, 4.4, { v: 10, verso: 9, su: 12, k: 1.3 }); } } } }
+  const sm = scena(dt, st, bots, corre, fai, d);
   let op = 0, tondo = 0; for (const [t, s, l] of SILL) if (b8 >= t && b8 < t + l) { op = bocca[s]((b8 - t) / l); tondo = s === 'du' ? 1 : 0; }
   const w = Math.sin(Math.PI * b / 2), ua = morbido((b8 - 2.5) / 0.7) * (1 - morbido((b8 - 4.3) / 0.8)), sch = Math.max(0, Math.cos(Math.PI * (b8 % 2 - 1))) ** 8, guarda = clamp((60 - Math.abs(d)) / 40, 0, 1) * clamp(st.u * -0.07, -0.6, 0.6); // they move together, and open their arms on the long note
   for (const o of X.trio) { const q = pulita(o.q), i = o.i; q.x = 0.09 * w; q.inc = 0.055 * w; q.gira = 0.16 * Math.sin(Math.PI * b / 4 + 0.4) + guarda * 0.5; q.av = -0.10 * ua + 0.05 * (1 - ua); q.go = 0.10 + 0.05 * Math.abs(w) + 0.10 * ua;
     q.bsx = lerp(-0.30 - 0.14 * w, -0.25, ua); q.bdx = lerp(-0.30 + 0.14 * w, -0.25, ua); q.bsz = lerp(0.40, 1.95 + 0.12 * Math.sin(b * 2 + o.f * 6), ua); q.bdz = -lerp(0.40, 1.95 + 0.12 * Math.sin(b * 2.2 + o.f * 6), ua); q.as = lerp(-1.55 - 0.30 * sch, -0.22, ua); q.ad = lerp(-1.55 - 0.30 * sch, -0.22, ua); if (!i) { q.bdx = lerp(-0.75, q.bdx, ua); q.ad = lerp(-1.95, q.ad, ua); }
-    indossa(o.m, q, A); const B = o.m.userData.o; B.testa.rotation.set(-0.24 * ua - 0.05 * op, 0.16 * Math.sin(Math.PI * b / 4 + o.f * 5) + guarda * 0.6, 0.10 * w + 0.05 * i); B.bocca.scale.set(1.12 - 0.40 * op * tondo - 0.12 * op, 0.20 + 0.95 * op, 1); }
-  // the stage is solid: who touches it slides along its side
-  const a = CORO.A + 1.2; if (corre && Math.abs(d) < a && (st.hopY || 0) + (st.rampY || 0) < 1.2 && !st.fly) { const m = (CORO.B + 1.1) * (1 - (d / a) ** 2); if (Math.abs(st.u) < m) { const e = Math.sign(st.u) || Math.sign(st.uv) || 1; st.u = e * m; st.uv = e * Math.max(3, Math.abs(st.uv || 0) * 0.5); if (T - X.urto > 0.7) { X.urto = T; fai.cordolo(); } } }
+    if (i) { q.inc -= i * clamp(X.piega * 0.10, -0.22, 0.22); if (sm >= 0) { const g = arco(sm * 1.2); q.bsz = lerp(q.bsz, 2.6, g); q.bdz = lerp(q.bdz, -2.6, g); } } // those on the two halves lean with the push, and throw their arms up when she leaps
+    else if (sm >= 0) { const g = arco(Math.min(1, sm * 1.04)) ** 0.7; q.csx = lerp(q.csx, -1.42, g); q.cdx = lerp(q.cdx, 1.18, g); q.csz = 0; q.cdz = 0; q.ks = lerp(q.ks, 0.10, g); q.kd = lerp(q.kd, 0.42, g); q.bsz = lerp(q.bsz, 2.15, g); q.bsx = lerp(q.bsx, -0.2, g); q.as = lerp(q.as, -0.1, g); q.av = lerp(q.av, -0.16, g); q.go = 0.10 + 0.75 * g; q.gira = lerp(q.gira, 0.62, g); q.x = 0; } // the split in the air, the skirt wide open
+    indossa(o.m, q, sm >= 0 && !i ? 1 - Math.exp(-dt * 26) : A); const B = o.m.userData.o; B.testa.rotation.set(-0.24 * ua - 0.05 * op, 0.16 * Math.sin(Math.PI * b / 4 + o.f * 5) + guarda * 0.6, 0.10 * w + 0.05 * i); B.bocca.scale.set(1.12 - 0.40 * op * tondo - 0.12 * op, 0.20 + 0.95 * op, 1); }
 }
-// fai: suona(instrument, note, how loud, in how long, for how long), accordo(), ops() they have seen us, tac(which foot, how loud), cordolo() we have touched the stage
-export function incontriTick(dt, st, bots, corre, fai, b) { if (!G) return; T += dt; ballerini(dt, st, bots, corre, b, fai); cantanti(dt, st, corre, b, fai); }
-export const incontriProva = () => X && { p: X.p, via: X.via, sil: X.sil };
+// fai: suona(instrument, note, how loud, in how long, for how long), accordo(), ops() they have seen us, tac(which foot, how loud), cordolo() we have touched the stage, palco(1 it opens, 0 it closes), salto() she leaps over us
+export function incontriTick(dt, st, bots, corre, fai, b) { if (!G) return; T += dt; ballerini(dt, st, bots, corre, b, fai); cantanti(dt, st, bots, corre, b, fai); }
+export const incontriProva = () => X && { p: X.p, via: X.via, sil: X.sil, ap: X.ap, salto: X.sa.n };

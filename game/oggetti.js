@@ -18,7 +18,7 @@ export const ITEMS = [
   { id: 'speedfly', name: 'Speedfly!', aiuto: 'Tocca: 4 secondi in picchiata, nessun colpo ti prende', peso: 12, piu: 6 },
   { id: 'semi', name: 'Semi di girasole!', aiuto: 'Tocca: tre semi dietro di te, chi ci passa scivola', peso: 18, piu: -11 },
   { id: 'cocco', name: 'Cocco turbo!', aiuto: 'Tocca: un turbo lungo, e cocchi in testa agli altri', peso: 5, piu: 11 },
-  { id: 'calamita', name: 'Calamita!', aiuto: 'Tocca: per 9 secondi tutte le spighe vengono da te', peso: 11, piu: -4 },
+  { id: 'calamita', name: 'Calamita!', aiuto: 'Tocca: per 9 secondi tutte le spighe vengono da te', arena: 'Tocca: per 9 secondi rubi i pulcini a chi ti è vicino', peso: 11, piu: -4 },
   { id: 'ibisco', name: 'Scudo di petali!', aiuto: 'Tocca: per 9 secondi le uova tornano a chi le ha tirate', peso: 14, piu: -5 },
   { id: 'spiga', name: "Piuma d'oro!", aiuto: 'Tocca: 6 secondi invincibile, travolgi chi tocchi', peso: 2, piu: 10 },
   { id: 'stormo', name: 'Stormo!', aiuto: 'Tocca: le calopsite piombano su chi hai davanti', peso: 0, piu: 10 },

@@ -6,6 +6,7 @@ import { CU } from './villa_casa.js';
 import { Gente, genteLoad, guarda, quantoBuio } from './villa_gente.js';
 import { sstep, lerp, clamp, project, roadY, worldAt } from './core.js';
 import { rumore } from './rumori.js';
+import { semeDi, segnaposto } from './lesto.js';
 import { fornelli, saltiVia } from './villa_salti.js';
 import { armature, biblioteca, scena, indagine, indagineVia, FARE } from './villa_indagine.js';
 const PI = Math.PI, ROSSO = [0.86, 0.20, 0.24], BLU = [0.24, 0.42, 0.80], VERDE = [0.28, 0.62, 0.44], VIOLA = [0.56, 0.30, 0.70], ORO = [0.92, 0.70, 0.28], ROSA = [0.95, 0.56, 0.66], AVORIO = [0.95, 0.90, 0.80], ACQUA = [0.36, 0.74, 0.78];
@@ -45,15 +46,17 @@ function dondola(dt, forza, T) { const L = lamp; if (!L) return; let moto = forz
 // the night train (foto/villa_treno.webp, made by art/blender/villa_treno.py): it is painted on the panes of the windows, each point where the eye sees it outside, in the garden. Three carriages, and in every compartment somebody
 let fotoT = null; const trenoFoto = () => fotoT ||= new THREE.TextureLoader().loadAsync('foto/villa_treno.webp').then(t => { t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.anisotropy = 2; return t; });
 const LT = 600, HT = 120, YT = 66, XT = -396; // one carriage of the picture, in metres of the game; how high it starts; where the rails are
-async function trenoDi(X) { const F = (X.rip.finestra || []).filter(m => /notte|luce/.test(m.material.name)); if (!F.length) return; const t = await trenoFoto(), u = { uZ: { value: -1e5 }, uL: { value: 0 }, uT: CU.uT, tT: { value: t } };
-  const m = new THREE.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, vertexShader: 'varying vec3 vW; void main(){ vec4 p=vec4(position,1.);\n#ifdef USE_INSTANCING\n p=instanceMatrix*p;\n#endif\n p=modelMatrix*p; vW=p.xyz; gl_Position=projectionMatrix*viewMatrix*p; }',
+const trenoM = u => { const m = new THREE.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, vertexShader: 'varying vec3 vW; void main(){ vec4 p=vec4(position,1.);\n#ifdef USE_INSTANCING\n p=instanceMatrix*p;\n#endif\n p=modelMatrix*p; vW=p.xyz; gl_Position=projectionMatrix*viewMatrix*p; }',
     fragmentShader: `varying vec3 vW; uniform float uZ, uL, uT; uniform sampler2D tT;
 void main(){ vec3 D=vW-cameraPosition; float t=(${XT.toFixed(1)}-cameraPosition.x)/min(-.001,D.x); vec2 p=(cameraPosition+D*t).zy; float q=uZ-p.x, y=(p.y-${YT.toFixed(1)}-.35*sin(uT*21.))/${HT.toFixed(1)}; if(q<0.||q>${(LT * 3).toFixed(1)}||y<0.||y>1.) discard;
  vec4 c=texture2D(tT,vec2(q/${LT.toFixed(1)},y)); float cal=smoothstep(.05,.30,c.r-c.b); c.rgb*=mix(1.5,2.7+.5*sin(uT*19.+floor(q/60.)*2.),cal); float a=mod(q,${LT.toFixed(1)}); c.rgb*=smoothstep(0.,7.,a)*smoothstep(${LT.toFixed(1)},${(LT - 7).toFixed(1)},a);
  gl_FragColor=vec4(c.rgb,c.a*uL);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
-}` }); m.name = 'villa_treno'; const L = F.map(f => { const g = new THREE.BufferGeometry(); g.setAttribute('position', f.geometry.attributes.position); g.setIndex(f.geometry.index); const o = new THREE.InstancedMesh(g, m, f.count); o.instanceMatrix = f.instanceMatrix; o.frustumCulled = false; o.renderOrder = 2; o.userData.keep = o.userData.vivo = true; o.visible = true; X.G.add(o); return o; }); treno = { u, L }; }
+}` }); m.name = 'villa_treno'; return m; };
+semeDi(102, () => [trenoM({ uZ: { value: -1e5 }, uL: { value: 0 }, uT: CU.uT, tT: { value: segnaposto } })]); // (made ready before the start, not when the train comes)
+async function trenoDi(X) { const F = (X.rip.finestra || []).filter(m => /notte|luce/.test(m.material.name)); if (!F.length) return; const t = await trenoFoto(), u = { uZ: { value: -1e5 }, uL: { value: 0 }, uT: CU.uT, tT: { value: t } };
+  const m = trenoM(u); const L = F.map(f => { const g = new THREE.BufferGeometry(); g.setAttribute('position', f.geometry.attributes.position); g.setIndex(f.geometry.index); const o = new THREE.InstancedMesh(g, m, f.count); o.instanceMatrix = f.instanceMatrix; o.frustumCulled = false; o.renderOrder = 2; o.userData.keep = o.userData.vivo = true; o.visible = true; X.G.add(o); return o; }); treno = { u, L }; }
 // ---------- how each one behaves ----------
 const FA = { ...FARE,
   singhiozza(p, C) { p.pit = 0.45; p.lean = 0.16; p.sq = 1 - 0.035 * Math.abs(Math.sin(C.T * 5.5)); p.yaw = 0.2 * Math.sin(C.T * 0.8); },

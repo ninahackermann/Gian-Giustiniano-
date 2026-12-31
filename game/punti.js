@@ -19,6 +19,7 @@ Object.assign(NOMI, { verde: 'Semaforo verde', verdi: 'Onda verde!' }); // Citt�
 Object.assign(NOMI, { biglia: 'Biglia!', biglie: 'Tutte le biglie!', paletta: 'Dalla paletta!' }); // Isola: the sandcastle
 Object.assign(NOMI, { parete: 'Su per il vetro!', mezzotubo: 'Re del mezzo tubo!', doccia: 'Che doccia!', tonfo: 'Che tonfo!', dito: 'Salto sul ditone!', zampe: 'Fra le zampe!' }); // Città: the aquarium, the giant cockatiel
 Object.assign(NOMI, { piega: 'Piega di carta!', sigillo: 'Sigillo d’oro!', claudy: 'Tutto CLAUDY!', cadente: 'Stella cadente!' }); // Claudy
+Object.assign(NOMI, { puntino: 'Unisci i puntini', disegno: 'Disegno finito!', capolavoro: 'Disegno perfetto!' }); // Fiabe di Carta: the last page
 Object.assign(NOMI, { lingua: 'Acchiappato!', fionda: 'Fionda del camaleonte!', piume: 'Tappeto di piume', pavone: 'Inchino del pavone!' }); // Costa: the chameleon, the peacock
 Object.assign(NOMI, { liana: 'Presa al volo!', scimmiadoro: 'La scimmia d’oro!', capriola: 'Doppia perfetta!', doppia: 'Doppia capriola!', trapezio: 'Trapezista!', cinque: 'Batti cinque!', banda: 'Tutta la banda!' }); // Costa: the monkeys
 Object.assign(NOMI, { gobba: 'Sulla gobba!', mostrino: 'Mostriciattolo!', pupazzo: 'Via la testa!', starnuto: 'Etciù!', mano: 'Lancio gigante!', vaso: 'Vaso rotto!', vasoro: 'Il vaso d’oro!', giara: 'Nella giara!', scia: 'In scia!', scarabeo: 'Amico dello scarabeo!', fossile: 'Nella balena!' }); // Deserto

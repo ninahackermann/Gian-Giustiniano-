@@ -82,15 +82,25 @@ stradaM.customProgramCacheKey = () => 'stradaCarta';
 // ---------- the cut-outs ----------
 // aP: where the sheet is hinged. aR: which way it faces, the metre at which it opens, how it moves, its own number
 // 0 stands up from the page, 1 hangs from a thread, 2 slides to and fro like the waves of a theatre, 3 leaps on its stick, 4 turns like a pinwheel, 5 bobs
+// 6 and 7 are the pop-up books (libro_popup.js): 6 a page or a cover that turns on the spine, 7 a sheet folded in two over the spine, which rises by itself when the pages open:
+// the crease stays at a right angle with both feet of the sheet (aR.w: how much the feet lean away from who is coming). The fraction of the mode says on which side the closed book lies
+// 8 is a tree that opens like a fan: half silhouettes around the trunk. 9 is half of a cover that opens like a door, towards who is coming (aR.w: how far the hinge is from the middle)
 const MOTO = `attribute vec3 aP; attribute vec4 aR; uniform float uS,uT; varying vec3 vL; varying float vN;
 vec3 gira(vec3 v,vec3 F,float a){ float f=dot(v,F),y=v.y,c=cos(a),s=sin(a); return v-F*f-vec3(0.,y,0.)+vec3(0.,y*c-f*s,0.)+F*(f*c+y*s); }
-float molla(float k){ return k<=0.?0.:1.-exp(-.105*k)*cos(.17*k); }\n`;
-const corpoM = (uS, opz = {}) => { const m = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.93, metalness: 0, envMapIntensity: 0.6, ...opz }); m.onBeforeCompile = sh => { sh.uniforms.uS = uS; sh.uniforms.uT = CU.uT; sh.uniforms.uSo = CU.uSo;
+float molla(float k){ return k<=0.?0.:1.-exp(-.105*k)*cos(.17*k); }
+vec3 aperto(vec3 F,vec3 X0,vec3 q,float k,float md,float le,float be,inout vec3 N){ float x=dot(q,X0),y=q.y,z=-dot(q,F),g=x<0.?-1.:1.,a=dot(N,X0),b=N.y,c=-dot(N,F); vec3 V=-F,U0=vec3(0.,1.,0.);
+ if(md>8.5){ float w=clamp(k/112.,0.,1.); w=w*w*(3.-2.*w)*1.95; g=sign(le); vec3 G=X0*g; float co=cos(w), si=sin(w); vec3 eG=G*co-V*si, eV=V*co+G*si; N=normalize(eG*a*g+U0*b+eV*c); return G*be+eG*(x*g-be)+U0*y+eV*z; }
+ if(md>7.5){ float o=clamp((k-8.)/24.,0.,1.); o=1.-pow(1.-o,3.)*cos(o*5.); float z0=atan(z,x), t=(z0-(x>=0.?0.:z<0.?-3.14159:3.14159))*(o-1.), co=cos(t), si=sin(t), an=1.5708*(1.-clamp(molla(k),0.,1.1)); N=gira(X0*(a*co-c*si)+U0*b+V*(a*si+c*co),F,an); return gira(X0*(x*co-z*si)+U0*y+V*(x*si+z*co),F,an); }
+ float t=clamp(k/42.,0.,1.); t=t*t*(3.-2.*t); float h=1.5708*t, r=abs(le)>.1?sign(le)*(1.5708-h):0., ch=cos(h), sh=sin(h); vec3 U=U0*cos(r)+X0*sin(r), X=X0*cos(r)-U0*sin(r), P=U*ch+X*g*sh, M=U*sh-X*g*ch;
+ if(md<6.5){ N=normalize(P*a*g+M*b+V*c); return P*abs(x)+M*y+V*z; }
+ float ct=abs(tan(be)), l=sqrt(ct*ct+ch*ch)+1e-4; vec3 E=F*sin(be)+P*cos(be), C=U*(ct/l)-F*sign(be)*(ch/l), n=normalize(cross(E,C))*g; N=normalize(E*a*g+C*b+n*c); return E*abs(x)+C*y*smoothstep(.04,.5,t)*(1.+.05*sin(t*3.1416)*step(.5,t))+n*z; }\n`;
+export const corpoM = (uS, opz = {}) => { const m = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.93, metalness: 0, envMapIntensity: 0.6, ...opz }); m.onBeforeCompile = sh => { sh.uniforms.uS = uS; sh.uniforms.uT = CU.uT; sh.uniforms.uSo = CU.uSo;
   sh.vertexShader = MOTO + sh.vertexShader.replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
    float kk=uS-aR.y, mm=molla(kk), sn=sin(aR.x), cs=cos(aR.x), md=floor(aR.z+.5), fa=aR.w; vec3 Fz=vec3(-sn,0.,-cs), Xx=vec3(cs,0.,-sn); vec3 qq=position-aP; vL=vec3(dot(qq,Xx),qq.y,fa); vN=fa;
-   float an=md==1.?0.:1.5708*(1.-mm)+.016*sin(uT*1.4+fa*9.)*step(20.,kk); objectNormal=gira(objectNormal,Fz,an);`)
+   float an=md==1.?0.:1.5708*(1.-mm)+.016*sin(uT*1.4+fa*9.)*step(20.,kk); vec3 pp=qq; if(md>5.5) pp=aperto(Fz,Xx,qq,kk,md,aR.z-md,fa,objectNormal); else objectNormal=gira(objectNormal,Fz,an);`)
    .replace('#include <begin_vertex>', `vec3 transformed=vec3(0.);
-   { vec3 v=qq; float ap=step(0.001,kk);
+   { vec3 v=qq; float ap=md==6.||md==9.?1.:step(0.001,kk);
+     if(md>5.5) v=pp; else
      if(md==4.){ float x=dot(v,Xx), z=dot(v,Fz), r=uT*(.35+.5*fract(fa*3.1))*(fract(fa*7.7)>.5?1.:-1.), c=cos(r), s=sin(r); v=(Xx*(x*c-v.y*s)+vec3(0.,x*s+v.y*c,0.))*clamp(mm,0.,1.3)+Fz*z; }
      else if(md==1.){ v.y+=(1.-mm)*46.; v+=Xx*(sin(uT*.8+fa*11.)*.45+sin(uT*2.1+fa*5.)*.12); }
      else { v=gira(v,Fz,an); if(md==2.) v+=Xx*2.6*sin(uT*(.7+.3*fract(fa*5.3))+fa*13.); if(md==3.) v.y+=max(0.,sin(uT*1.7+fa*17.))*5.2-1.2; if(md==5.) v.y+=.35*sin(uT*1.3+fa*7.); }
@@ -117,6 +127,16 @@ export class Fogli {
     if (t > 0) { cC.set(taglio); for (const P of [A, ...H]) { const n = P.length, w0 = this.p.length / 3; for (let i = 0; i < n; i++) { const [px, py] = P[(i + n - 1) % n], [x, y] = P[i], [qx, qy] = P[(i + 1) % n]; let nx = (y - py) + (qy - y), ny = -(x - px) - (qx - x); const l = Math.hypot(nx, ny) || 1; for (const q of [z, z - t]) { this.punto(x, y, q, nx / l, ny / l, 0); this.c.push(cC.r, cC.g, cC.b); } } for (let i = 0; i < n; i++) { const a = w0 + i * 2, b = w0 + ((i + 1) % n) * 2; this.i.push(a, a + 1, b, b, a + 1, b + 1); } } }
     return this; }
   punto(x, y, z, nx, ny, nz) { const { o, k, x: X, z: Z } = this; this.p.push(o[0] + (X[0] * x + Z[0] * z) * k, o[1] + y * k, o[2] + (X[1] * x + Z[1] * z) * k); this.n.push(X[0] * nx + Z[0] * nz, ny, X[1] * nx + Z[1] * nz); this.b.push(...o); this.r.push(...this.rr); }
+  // half a shape (x from 0 outwards) and its mirror image: a sheet folded in two over the spine of a book
+  meta(C, col, o = {}) { this.forma(C, col, { ...o, kx: (o.kx ?? 1) }); return this.forma(C, col, { ...o, kx: -(o.kx ?? 1), dx: -(o.dx || 0), gira: -(o.gira || 0) }); }
+  // a flat board on the ground, from x0 to x1 (outwards) and from z0 to z1 (towards who is coming), as thick as t, its upper face at y
+  tavola(x0, x1, z0, z1, y, t, col, taglio = BIANCO) { cC.set(col); const f = (P, n, c) => { const v = this.p.length / 3; for (const q of P) { this.punto(...q, ...n); this.c.push(c.r, c.g, c.b); } this.i.push(v, v + 1, v + 2, v, v + 2, v + 3); }, su = cC.clone(), lato = cA.set(taglio).clone(), g = x1 > x0 ? 1 : -1, q = y - t;
+    f([[x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0]], [0, 1, 0], su); f([[x0, q, z0], [x1, q, z0], [x1, q, z1], [x0, q, z1]], [0, -1, 0], su); f([[x0, q, z1], [x1, q, z1], [x1, y, z1], [x0, y, z1]], [0, 0, 1], lato); f([[x1, q, z1], [x1, q, z0], [x1, y, z0], [x1, y, z1]], [g, 0, 0], lato); f([[x0, q, z0], [x1, q, z0], [x1, y, z0], [x0, y, z0]], [0, 0, -1], lato); return this; }
+  // a tree of n half silhouettes around the trunk; P = [[height, how wide], ...] from the foot to the top; the inside is darker, every sheet has its white cut edge
+  ventaglio(P, n, c1, c2, { scuro = 0.55, y0 = P[0][0], y1 = P[P.length - 1][0] } = {}) { cA.set(c1); cB.set(c2); const bi = new THREE.Color(BIANCO); for (let i = 0; i < n; i++) { const a = (i + 0.5) / n * Math.PI * 2, X = Math.cos(a), Z = Math.sin(a), k = i % 2 ? 1 : 0.86, v0 = this.p.length / 3, m = P.length; for (const [y, w] of P) { cC.copy(cA).lerp(cB, (y - y0) / (y1 - y0 || 1)); for (const [q, l] of [[0.02, scuro], [w * 0.6, 0.86], [w, 1.08]]) { this.punto(X * q, y, Z * q, -Z, 0, X); this.c.push(Math.min(1, cC.r * l * k), Math.min(1, cC.g * l * k), Math.min(1, cC.b * l * k)); } for (const q of [w, w + 0.09]) { this.punto(X * q, y, Z * q, -Z, 0, X); this.c.push(bi.r, bi.g, bi.b); } }
+      for (let j = 0; j + 1 < m; j++) for (const q of [0, 1, 3]) { const A = v0 + j * 5 + q, B = A + 5; this.i.push(A, A + 1, B, B, A + 1, B + 1); } } return this; }
+  // a rosette of folded paper, as on a present: pleats one light and one dark
+  rosetta(R, c1, c2, { n = 24, dx = 0, dy = 0, z = 0, r0 = 0.12, onda = 0.04 } = {}) { cA.set(c1); cB.set(c2); for (let i = 0; i < n * 2; i++) { const a = i / (n * 2) * Math.PI * 2, b = (i + 1) / (n * 2) * Math.PI * 2, q = i % 2 ? cB : cA, v = this.p.length / 3, s = i % 2 ? 0.55 : -0.55, m = (a + b) / 2; for (const [t, r] of [[a, r0 * R], [b, r0 * R], [b, R * (1 - (i % 2 ? onda : 0))], [a, R * (1 - (i % 2 ? 0 : onda))]]) { this.punto(dx + Math.cos(t) * r, dy + Math.sin(t) * r, z, -Math.sin(m) * s, Math.cos(m) * s, 0.8); const l = r > r0 * R + 0.01 ? 1 : 0.72; this.c.push(q.r * l, q.g * l, q.b * l); } this.i.push(v, v + 2, v + 1, v, v + 3, v + 2); } return this; }
   mesh(mat = ritaglioM) { if (!this.i.length) return null; const g = new THREE.BufferGeometry(); for (const [n, v, d] of [['position', this.p, 3], ['normal', this.n, 3], ['color', this.c, 3], ['aP', this.b, 3], ['aR', this.r, 4]]) g.setAttribute(n, new THREE.Float32BufferAttribute(v, d)); g.setIndex(this.i); g.computeBoundingSphere(); g.boundingSphere.radius += 14; const m = new THREE.Mesh(g, mat); m.castShadow = true; m.userData.vivo = 1; return m; }
 }
 

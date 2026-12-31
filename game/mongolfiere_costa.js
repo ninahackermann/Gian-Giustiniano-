@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { worldAt, pathAt, roadY, heightAt, rng, lerp, clamp, sstep, isMobile, GFX, scene, dirupo, dune, colata, shoreU, vnoise, PX, PZ, PH, DS, ensure, THEME, GIRO, dipinta } from './core.js';
 import { timeU, M4, inst, basalt, ashStone, plainMat, merge } from './strade.js'; import { Set2, foam, QN } from './paesaggi.js'; import { tuftG, tuftMat } from './alberi.js';
-import { luceNubi } from './nubi.js';
+import { luceNubi } from './nubi.js'; import { primaDi } from './lesto.js';
 import { SCENE } from './core.js';
 
 const PI = Math.PI, V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), LOW = GFX === 'risparmio', K = h => new THREE.Color(h);
@@ -63,14 +63,17 @@ let camp = null; const bersagli = [], BER = [[74, -5.4, 3.2], [116, 5.2, 5.2], [
 export const TELO = [3086, 0, 6.6];
 export const strisceVolo = () => { const D = dirupo(), o = []; BER.forEach(([d, u, h], i) => { const n = BER[i + 1] || [TELO[0] - D[0], TELO[1], 0]; if (n) for (const k of [0.40, 0.58, 0.76]) o.push([D[0] + lerp(d, n[0], k), lerp(u, n[1], sstep(0.05, 0.85, k)), lerp(h, n[2], k) + 1.2 + 3.4 * 4 * k * (1 - k) * 0.9]); }); return o; };
 const MZ = new THREE.Matrix4(), dove = V3();
-function crea() { const D = dirupo(), N = LOW ? 70 : isMobile ? 124 : 170, r = rng(4242), via = []; ensure(1120); for (let i = 480; i < 1110; i += 2) via.push([PX[i], PZ[i], roadY(i * DS), i * DS, Math.sin(PH[i]), Math.cos(PH[i])]);
+let cielo = null; function* posti() { const D = dirupo(), N = LOW ? 70 : isMobile ? 124 : 170, r = rng(4242), via = []; ensure(1120); for (let i = 480; i < 1110; i += 2) via.push([PX[i], PZ[i], roadY(i * DS), i * DS, Math.sin(PH[i]), Math.cos(PH[i])]);
   // how high the ground is under a point: no balloon may stand in it
   const suolo = (x, z) => { let g = 0; for (const [px, pz, , s, a, c] of via) { const dx = x - px, dz = z - pz, av = dx * a + dz * c, u = dx * c - dz * a; if (Math.abs(av) <= 5 && u > -138 && u < 110) for (const q of [-7, 0, 7]) g = Math.max(g, heightAt(s + av, u + q)); } return g; };
-  const L = []; for (const [ds, u, h] of BER) { const s = D[0] + ds, w = worldAt(s, u), R = 15.5; L.push({ x: w.x, y: roadY(s) + h - R * ALT, z: w.z, R, f: 0, giu: 0, t: 7, s, u, h, ry: pathAt(s, {}).h + PI }); bersagli.push({ i: L.length - 1, s, u, h, R, t: -9 }); }
+  const L = []; for (const [ds, u, h] of BER) { const s = D[0] + ds, w = worldAt(s, u), R = 15.5; L.push({ x: w.x, y: roadY(s) + h - R * ALT, z: w.z, R, f: 0, giu: 0, t: 7, s, u, h, ry: pathAt(s, {}).h + PI }); }
   const libero = (x, y, z, R) => { for (const [px, pz, py, s] of via) { const d = Math.hypot(x - px, z - pz); if (d < R * 0.5 + 21 && y - R * 0.2 < py + 26 && y + R * 1.12 > py - (s > D[0] && s < D[1] ? 9 : 40)) return false; } for (const q of L) if (Math.hypot(x - q.x, z - q.z, (y - q.y) * 0.8) < (R + q.R) * 0.72) return false; return true; };
   // three skies: in front of the cliff, over the sea to the left while one climbs, over the lagoon after the landing
   const campi = [[pathAt(D[0] + 30, {}), 176, 0.40, 46, 1050, 0.62], [pathAt(D[0] - 290, {}), 214, 0.36, 170, 980, 0.21], [pathAt(D[1] + 130, {}), 117, 0.42, 130, 900, 0.17]];
-  for (const [A, gr, ap, da, a, q] of campi) { const n = Math.round((N - BER.length) * q), h = gr * PI / 180; let k = 0; for (let t = 0; t < n * 60 && k < n; t++) { const d = da + (a - da) * Math.pow(r(), 0.86), l = (r() - 0.5) * 2 * (16 + d * ap), R = 13.5 + r() * 7.5, x = A.x + Math.sin(h) * d + Math.cos(h) * l, z = A.z + Math.cos(h) * d - Math.sin(h) * l, y = Math.max(16 + Math.pow(r(), 1.15) * (104 + d * 0.27), suolo(x, z) + 0.2 * R + 5); if (!libero(x, y, z, R)) continue; const sc = r(); L.push({ x, y, z, R, f: r(), giu: 1, t: sc < 0.07 ? 6 : [0, 0, 1, 1, 2, 2, 3, 4, 5, 5][(r() * 10) | 0], ry: Math.atan2(A.x - x, A.z - z) + (r() - 0.5) * 0.7 }); k++; } }
+  for (const [A, gr, ap, da, a, q] of campi) { const n = Math.round((N - BER.length) * q), h = gr * PI / 180; let k = 0; for (let t = 0; t < n * 60 && k < n; t++) { if (t % 24 === 23) yield; const d = da + (a - da) * Math.pow(r(), 0.86), l = (r() - 0.5) * 2 * (16 + d * ap), R = 13.5 + r() * 7.5, x = A.x + Math.sin(h) * d + Math.cos(h) * l, z = A.z + Math.cos(h) * d - Math.sin(h) * l, y = Math.max(16 + Math.pow(r(), 1.15) * (104 + d * 0.27), suolo(x, z) + 0.2 * R + 5); if (!libero(x, y, z, R)) continue; const sc = r(); L.push({ x, y, z, R, f: r(), giu: 1, t: sc < 0.07 ? 6 : [0, 0, 1, 1, 2, 2, 3, 4, 5, 5][(r() * 10) | 0], ry: Math.atan2(A.x - x, A.z - z) + (r() - 0.5) * 0.7 }); k++; } }
+  return cielo = { L, r }; }
+primaDi(100, function* () { yield* posti(); });
+function crea() { if (!cielo) for (const _ of posti()); const { L } = cielo, r = rng(77); L.slice(0, BER.length).forEach((q, i) => bersagli.push({ i, s: q.s, u: q.u, h: q.h, R: q.R, t: -9 }));
   // the ones on the way are seen from very near: finer
   const G = new THREE.Group(); G.L = L; G.name = 'mongolfiere'; G.add(branco(L.slice(0, BER.length), 44, r, true), branco(L.slice(BER.length), LOW ? 14 : isMobile ? 16 : 22, r, false)); G.vicine = G.children[0]; G.add(stendi()); scene.add(G); return G; }
 function branco(L, SG, r, mia) { const base = palla(SG), g = new THREE.InstancedBufferGeometry(); for (const k in base.attributes) g.setAttribute(k, base.attributes[k]); g.setIndex(base.index); const n = L.length, c = [0, 1, 2].map(() => new Float32Array(n * 3)), P = new Float32Array(n * 4), F = new Float32Array(n).fill(-99), m = new THREE.InstancedMesh(g, telo, n); g.instanceCount = n;

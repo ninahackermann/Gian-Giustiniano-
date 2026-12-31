@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { worldAt, pathAt, roadY, heightAt, sstep, lerp, clamp, rng, vnoise, isMobile, DOLCI, cioccoY, sciroppoY, cascataK } from './core.js';
 import { chunks, sun, sunDir } from './world.js';
-import { gemella } from './lesto.js';
+import { gemella, semeDi } from './lesto.js';
 import { DU, materieLoad, materiePronte, pezzo, parti, dolceM, tortaM, liquidoM, cadutaM, mareM, casaM } from './dolci_materie.js';
 import { ALTRI, MODO } from './rimbalzi.js'; import { aggiungi } from './salti_pista.js'; import { fuocoM } from './cuore.js'; import { calopsita, calopsitaVolo } from './calopsite.js';
 
@@ -93,8 +93,9 @@ class Stormo { constructor(o, n, g) { this.o = o; this.n = n; this.pz = []; o.tr
 const batte = (o, a) => { for (const w of o.userData.wings) w.piv.rotation.z = w.sx * a; };
 
 // ---------- the trails of crumbs: the line that pays, and the art of this course ----------
-// [first metre, last, how far they swing, how many bends, where they start in the bend]
-const FILI = [[72, 176, 5.4, 1.5, 0], [232, 336, 6.0, 1.25, 2.2], [500, 604, 6.2, 1.5, 0.6], [664, 748, 5.0, 1, 3.4], [806, 910, 6.4, 1.25, 1.1], [1420, 1512, 5.6, 1, 0], [2690, 2790, 6.2, 1.5, 2.6], [3226, 3330, 5.6, 1.25, 0.4], [4090, 4194, 5.2, 1.5, 3.1]], PASSO = 6.9, SCALA = [523, 587, 659, 698, 784, 880, 988, 1047, 1175, 1319, 1397, 1568, 1760, 1976, 2093, 2349];
+// One trail at the start of the race, on ground that is a little darker there (dolci_materie.js), so that one sees it; then only two more, that come up out of the ground one crumb after the other as the kart gets near.
+// [first metre, last, how far they swing, how many bends, where they start in the bend, 1: they come up out of the ground]
+const FILI = [[70, 158, 5.2, 1.25, 0], [1424, 1512, 5.4, 1, 0, 1], [3232, 3320, 5.4, 1.25, 0.4, 1]], PASSO = 11, SCALA = [523, 587, 659, 698, 784, 880, 988, 1047, 1175, 1319, 1397, 1568, 1760, 1976, 2093, 2349];
 const filoU = (f, s) => f[2] * Math.sin((s - f[0]) / (f[1] - f[0]) * f[3] * 6.283 + f[4]), BRI = FILI.flatMap((f, k) => Array.from({ length: Math.floor((f[1] - f[0]) / PASSO) + 1 }, (_, i) => ({ k, i, s: f[0] + i * PASSO, u: filoU(f, f[0] + i * PASSO), t: -1 }))), QUANTE = FILI.map((_, k) => BRI.filter(b => b.k === k).length);
 // ---------- the birthday candles on the way up: one brushes past and blows them out ----------
 const CAND = Array.from({ length: 12 }, (_, i) => ({ i, s: 1898 + i * 38, u: [5.6, -5.2, 0.4, -6.4, 4.4, -2.6, 6.6, -5.8, 1.8, -4.4, 6.0, -1.2][i], t: -1, b: 0, v: 0, l: 1 })), AUGURI = [392, 392, 440, 392, 523, 494, 392, 392, 440, 392, 587, 523];
@@ -117,13 +118,19 @@ aggiungi('camino', 44, function* (grp, items, s) { items.push({ kind: 'ramp', ti
 
 // everything goes back to its place: before a race, and when one starts again
 let sv = 0, filo = { k: -1, n: 0 }, spente = 0;
-function daCapo() { if (!G) return; for (const b of BRI) b.t = -1; for (const c of CAND) { c.t = -1; c.b = c.v = 0; c.l = 1; } filo = { k: -1, n: 0 }; spente = 0; const X = G.casa; X.rotta = -1; X.p = { t: -1, u: 0 }; X.fatta = false; X.buona = Math.random() < 1 / 6; X.piatto = 0; X.volo = false; X.riso = false; G.levate = -1; gusto = Math.random() < 0.12 ? 3 : (Math.random() * 3) | 0; const [, a, b] = OGGI[gusto]; DU.uGu.value.set(a); cioM.userData.U.uCh.value.set(b); }
+function daCapo() { if (!G) return; for (const b of BRI) { b.t = -1; b.n = 0; } for (const c of CAND) { c.t = -1; c.b = c.v = 0; c.l = 1; } filo = { k: -1, n: 0 }; spente = 0; const X = G.casa; X.rotta = -1; X.p = { t: -1, u: 0 }; X.fatta = false; X.buona = Math.random() < 1 / 6; X.piatto = 0; X.volo = false; X.riso = false; G.levate = -1; gusto = Math.random() < 0.12 ? 3 : (Math.random() * 3) | 0; const [, a, b] = OGGI[gusto]; DU.uGu.value.set(a); cioM.userData.U.uCh.value.set(b); }
 const chiArriva = (s, st, bots) => { let m = -1e9; if (st.s < s + 60) m = st.s; for (const b of bots) if (b.on && b.s < s + 60) m = Math.max(m, b.s); return m; };
-function briciole(dt, T, st, bots, corre, H) { const I = G.bri; let n = 0; for (const b of BRI) { if (Math.abs(b.s - st.s) > 230 || b.t >= 0.3) continue;
+function briciole(dt, T, st, bots, corre, H) { const I = G.bri; let n = 0; for (const b of BRI) { if (Math.abs(b.s - st.s) > 230 || b.t >= 0.3) continue; let su = 1, salto = 0; if (FILI[b.k][5]) { if (b.s - st.s > 84 || !corre && !b.n) continue; b.n = (b.n || 0) + dt; const q = b.n / 0.42; if (q < 1) { su = q < 0.5 ? sstep(0, 0.5, q) * 1.25 : 1.25 - 0.25 * sstep(0.5, 1, q); salto = 1.5 * Math.sin(PI * q); } }
     if (b.t < 0 && corre && st.s >= b.s && st.s - b.s < 5) { if (Math.abs(st.u - b.u) < 2.3 && st.hopY < 2.4) { b.t = 0; if (filo.k !== b.k) filo = { k: b.k, n: 0 }; filo.n++; H.nota(SCALA[Math.min(15, b.i)], 0.16, 0.05); H.buzz(6); punto(b.s, b.u, 0.8, wa); for (let i = 0; i < 4; i++) H.emit(wa, wb.set((Math.random() - 0.5) * 5, 2 + Math.random() * 3, (Math.random() - 0.5) * 5), 0xe8b46a, 0.34, 0.5, false, 11);
         if (filo.n === QUANTE[b.k]) { H.segna('briciole', 250); H.evento('briciola'); H.turbo(1.5); H.spighe(3); [784, 988, 1175, 1568].forEach((f, i) => H.nota(f, 0.3, 0.05, 90 + i * 85)); } } else b.t = 9; }
-    if (b.t >= 0) b.t += dt; const k = b.t < 0 ? 1 : Math.max(0, 1 - b.t / 0.22) * 1.3; if (k <= 0) continue; punto(b.s, b.u, 0.16 + (b.t >= 0 ? b.t * 9 : 0.10 * Math.abs(Math.sin(T * 2.6 + b.i * 0.5))), wa); I.setMatrixAt(n++, comp(wa.x, wa.y, wa.z, 0.3 * Math.sin(b.i * 5), b.i * 2.4, 0.3 * Math.cos(b.i * 3), 1.25 * k)); }
-  I.count = n; I.visible = n > 0; if (n) I.instanceMatrix.needsUpdate = true; }
+    if (b.t >= 0) b.t += dt; const k = b.t < 0 ? 1 : Math.max(0, 1 - b.t / 0.22) * 1.3; if (k <= 0) continue; punto(b.s, b.u, 0.16 + (b.t >= 0 ? b.t * 9 : 0.10 * Math.abs(Math.sin(T * 2.6 + b.i * 0.5))) + salto, wa); I.setMatrixAt(n++, comp(wa.x, wa.y, wa.z, 0.3 * Math.sin(b.i * 5), b.i * 2.4 + salto, 0.3 * Math.cos(b.i * 3), (FILI[b.k][5] ? 1.55 : 1.25) * k * su)); }
+  I.count = n; I.visible = n > 0; if (n) I.instanceMatrix.needsUpdate = true;
+  // the ones that come out of the ground leave a patch of cocoa: dark, so that they are seen on the pale biscuit too
+  const J = G.cac; n = 0; for (const b of BRI) if (FILI[b.k][5] && b.n && b.s - st.s < 86 && b.s - st.s > -18 && n < 12) { punto(b.s, b.u, 0.035, wa); Q.setFromEuler(E.set(-Math.atan((roadY(b.s + 1) - roadY(b.s - 1)) / 2), pathAt(b.s, wp).h + b.i, 0, 'YXZ')); E.order = 'XYZ'; const k = 1.5 * sstep(0, 0.3, b.n); J.setMatrixAt(n++, M.compose(wa, Q, S.set(k, 1, k))); }
+  J.count = n; J.visible = n > 0; if (n) J.instanceMatrix.needsUpdate = true; }
+const cacaoM = new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), wp = {}; semeDi('103', () => [cacaoM]);
+// a dusting of cocoa: soft at the edge, never a hole
+function cacao() { const N = 26, onda = i => 1 + 0.10 * Math.sin(i / N * 4 * PI + 0.6) + 0.07 * Math.sin(i / N * 10 * PI + 2), p = [0, 0, 0], c = [0.085, 0.030, 0.011, 0.86], ix = []; for (const [q, a] of [[0.50, 0.80], [0.74, 0.42], [1, 0]]) for (let i = 0; i < N; i++) { const t = i / N * 2 * PI, k = q * onda(i); p.push(k * Math.cos(t), 0, k * Math.sin(t)); c.push(0.10, 0.038, 0.014, a); } for (let i = 0; i < N; i++) { const j = (i + 1) % N; ix.push(0, 1 + j, 1 + i); for (let r = 0; r < 2; r++) { const a = 1 + r * N + i, b = 1 + r * N + j; ix.push(a, b, a + N, b, b + N, a + N); } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 4)); g.setIndex(ix); g.computeVertexNormals(); return g; }
 // the cockatiels that are eating the crumbs in the wood, and fly up when somebody comes
 const BECCA = [[96, 0.9], [101, -2.2], [108, 1.6], [114, -0.6], [121, 2.4], [127, -1.8], [134, 0.4], [141, 2.0]].map(([s, d], i) => ({ s, u: filoU(FILI[0], s) + d, i, t: -1 }));
 function uccelli(dt, T, st, bots, corre, H) { const qui = st.s < 300, X = G.casa, inCasa = st.s > CZ - 90 && st.s < CZ + 330; if (!qui && !inCasa) { G.fermi.fine(false); G.volano.fine(false); return; } const A = G.fermi, B = G.volano, o = A.o, v = B.o; let vola = false, sta = false;
@@ -168,7 +175,7 @@ const BOSCO_C = { sH: 0x8a7a98, sZ: 0x2c3a66, fog: 0x4a4a62, sg: 0xffb884, cA: 0
 const CASA_C = { fog: 0x6a4028, sun: 0xffd2a0, h: 0xffd8b4, g: 0xb87a50 }, CASA_N = { exp: 0.76, si: 1.2, hi: 1.25, env: 0.34, d: 0.0016 }; for (const c in CASA_C) CASA_C[c] = new THREE.Color(CASA_C[c]);
 export const dolciLuce = () => [LUCE, 0.35 * L];
 export function dolciPosa(scene) { if (!materiePronte()) return false; G = { g: new THREE.Group() }; G.torta = torta(); G.lontano = lontano(); G.g.add(G.torta, G.lontano); G.casa = casa(); G.g.add(G.casa.g); const I = (g, m, n, om = false) => { const q = new THREE.InstancedMesh(g, m, n); q.instanceMatrix.setUsage(THREE.DynamicDrawUsage); q.frustumCulled = false; q.castShadow = om; q.receiveShadow = true; q.userData.keep = true; G.g.add(q); return q; };
-  G.bri = I(pezzo('briciola'), dolceM(), 90, true); { const [a, b] = spezza(pezzo('candela')); G.cand = I(a, dolceM(), CAND.length, true); G.fiam = I(b, dolceM(), CAND.length); } G.fermi = new Stormo(calopsita({ v: 'lutino' }), 8, G.g); G.volano = new Stormo(calopsitaVolo('lutino'), 8, G.g); sv = 900; daCapo(); scene.add(G.g); for (const q of SCENE) q.posa?.(G.g); lucev = -1; return true; }
+  G.bri = I(pezzo('briciola'), dolceM(), 90, true); G.cac = I(cacao(), cacaoM, 12); G.cac.count = 0; { const [a, b] = spezza(pezzo('candela')); G.cand = I(a, dolceM(), CAND.length, true); G.fiam = I(b, dolceM(), CAND.length); } G.fermi = new Stormo(calopsita({ v: 'lutino' }), 8, G.g); G.volano = new Stormo(calopsitaVolo('lutino'), 8, G.g); sv = 900; daCapo(); scene.add(G.g); for (const q of SCENE) q.posa?.(G.g); lucev = -1; return true; }
 export function dolciVia(scene) { if (!G) return; for (const q of SCENE) q.via?.(); scene.remove(G.g); G.g.traverse(o => { if (o.isInstancedMesh) o.dispose(); else if (o.isMesh && !o.geometry.attributes.aM) o.geometry.dispose(); }); G = null; }
 // scenes made elsewhere push themselves in here: { posa(g), via(), tick(dt, T, st, bots, fase, car, cam, H), varco(s, tu, k) → u or null, chunk(ci, grp, C, r): a generator }
 export const SCENE = []; export { Cesto, comp, punto };

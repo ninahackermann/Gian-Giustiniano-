@@ -22,7 +22,7 @@ const DI = {
   roma: 'folla riva campana stoviglie',
   jazz: 'citta folla tom_a tom_b tom_c rullante1 rullante2 rullata cassa_grande piatto_grande badumtss bacchette',
   vita: 'mare giungla vento lava sterrato tuono_vicino tuono_lontano pietra ruote_acqua passo_gigante filo guscio guscio_via nascita',
-  libro: 'pagina vento mare',
+  libro: 'pagina vento mare drago_toc drago_su singhiozzo coriandoli ali_carta fiammella drago_felice', // (the little paper dragon in its nest)
   dolci: 'biscotto cioccolato passetti rotola bosco fuoco vento gelatina caramello sportello strega zucchero omino1 omino2 omino3 crac tuffo tonfo gufo attraverso',
   villa: 'treno ferro pioggia vetri fuoco vento orologio padella strillo rintocco brindisi1 brindisi2 brindisi3 stoviglie porta portone tostapane budino lenzuolo lente indizio tuono_vicino tuono_lontano gufo grilli catena pagina legno schianto goccia1 goccia2 goccia3 tonfo ossa bussa cigolio organo sussurro risata sussulto corvo cuore ululo',
   arena: 'scoppio oro_su oro_preso in_testa superato uovone sirena nascita guscio_via folla',

@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { worldAt, pathAt, project, roadY, clamp, lerp, sstep } from './core.js';
 // what they travel with: a point that goes along the road with the kart, calmly. s, v: its metre and its speed; u: a hint of the kart's side; alto: how high over the road they keep, when the kart flies
-const R = { s: 0, v: 0, u: 0, alto: 0, kart: 0, ok: false }, W = new THREE.Vector3(), Q = {};
+const R = { s: 0, v: 0, u: 0, alto: 0, kart: 0, ok: false }, W = new THREE.Vector3(), N = new THREE.Vector3(), Q = {};
 const COPPIE = [[15, 7.5, 5.2, 0.13, 0.4], [7, -7.0, 4.4, 0.10, 2.1], [23, 5.5, 6.8, 0.09, 4.0], [11, -6.0, 6.0, 0.15, 5.3], [4, 8.0, 5.0, 0.11, 1.2], [19, -8.0, 5.6, 0.12, 3.1], [9, 6.5, 6.5, 0.14, 0.9]]; // where each pair flies: metres ahead, to the side, over the road; how slowly it changes side, and when
 export function stormoVia() { R.ok = false; } // a new race: each one starts again from its place
 const posto = (i, T, r, o) => { // where the i-th wants to be, along the road. r: 0 the kart stands still (they circle over it), 1 it races
@@ -13,7 +13,7 @@ const posto = (i, T, r, o) => { // where the i-th wants to be, along the road. r
   o.du = lerp(10 * Math.sin(g), Math.abs(L) * 1.25 * lato * Math.sign(L) + 1.1 * Math.sin(T * 0.9 + f * 5) + R.u, r);
   o.h = H + 0.9 * Math.sin(T * 0.57 + f * 4) + 1.6 * (1 - Math.abs(lato)) * r; // (higher when it crosses the road: the way ahead stays free)
   if (i & 1) { const b = T * 0.23 + f; o.ds -= 1.7 + 0.5 * Math.sin(b); o.du += 1.9 * Math.cos(b * 0.8); o.h += 0.5 * Math.sin(b * 1.7); } return o; };
-// L: the birds. o: { s, u, alto: how high the kart is over the road, vola: the kart is on the wing (0..1: they open in a V), scena: 0..1 somebody is on stage ahead (they keep beside and behind), casa: Vector3 | null, quanto: 0..1 how much they have gone to the nest }
+// L: the birds. o: { s, u, alto: how high the kart is over the road, vola: the kart is on the wing (0..1: they open in a V), scena: 0..1 somebody is on stage ahead (they keep beside and behind), casa: the nest (Vector3) or null, quanto: 0..1 how much they have gone to the nest }
 const D = { ds: 0, du: 0, h: 0 };
 export function stormoVola(dt, T, L, o) { if (!(dt > 0)) return;
   if (!R.ok || Math.abs(o.s - R.s) > 45) { Object.assign(R, { s: o.s, v: 0, u: 0, alto: o.alto, kart: o.s, ok: true }); for (const b of L) b.userData.volo = null; }
@@ -26,7 +26,7 @@ export function stormoVola(dt, T, L, o) { if (!(dt > 0)) return;
       if (b.userData.arriva) { b.userData.arriva = false; const q = project(b.position.x, b.position.z, o.s); V.ds = clamp(q.s - R.s, -40, 60); V.du = clamp(q.u, -40, 40); V.h = b.position.y - roadY(q.s) - R.alto; } } // (one that comes from somewhere else flies in from there)
     // it goes there by itself: never faster than its wings
     const k = 1.55 + 0.9 * Math.max(o.vola, o.scena), F = (e, v, m) => clamp(k * k * e - 1.8 * k * v, -m, m); V.a += F(D.ds - V.ds, V.a, 13) * dt; V.b += F(D.du - V.du, V.b, 9) * dt; const su = F(D.h - V.h, V.c, 8); V.c += su * dt; V.ds += V.a * dt; V.du += V.b * dt; V.h += V.c * dt;
-    const s = R.s + V.ds; worldAt(s, V.du, W); W.y = roadY(s) + R.alto + V.h; if (o.casa && o.quanto > 0) { const a = T * 0.5 * (0.7 + 0.4 * (p.fl % 1)) + p.ph; W.lerp(o.casa.w.set(o.casa.x + Math.cos(a) * (9 + p.R * 0.5), o.casa.y + 6 + p.hy * 0.6 + Math.sin(T * 1.6 + p.ph), o.casa.z + Math.sin(a) * (9 + p.R * 0.5)), o.quanto); }
+    const s = R.s + V.ds; worldAt(s, V.du, W); W.y = roadY(s) + R.alto + V.h; if (o.casa && o.quanto > 0) { const a = T * 0.5 * (0.7 + 0.4 * (p.fl % 1)) + p.ph; W.lerp(N.set(o.casa.x + Math.cos(a) * (9 + p.R * 0.5), o.casa.y + 6 + p.hy * 0.6 + Math.sin(T * 1.6 + p.ph), o.casa.z + Math.sin(a) * (9 + p.R * 0.5)), o.quanto); }
     // the way it goes: the nose there, and it leans into the turn
     if (V.primo) { V.primo = false; pathAt(s, Q); V.dir = Q.h; V.x = W.x; V.y = W.y; V.z = W.z; } const vx = (W.x - V.x) / dt, vy = (W.y - V.y) / dt, vz = (W.z - V.z) / dt, vo = Math.hypot(vx, vz); V.x = W.x; V.y = W.y; V.z = W.z; b.position.copy(W);
     if (vo > 1) { let g = Math.atan2(vx, vz) - V.dir; g = Math.atan2(Math.sin(g), Math.cos(g)); const d = g * (1 - Math.exp(-dt * 7)); V.dir += d; V.giro += (Math.atan(clamp(d / dt * vo / 9.8, -2.2, 2.2)) - V.giro) * (1 - Math.exp(-dt * 4)); }

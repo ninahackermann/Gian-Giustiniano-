@@ -392,7 +392,7 @@ function golaY(s, u, ry, n) { const a = Math.abs(u); if (s >= TB.porta) return d
   const k = golaK(s), nera = neraY(s, u < 0 ? a : a + 50, ry, n); let y = u < 0 ? nera : k >= 1 ? nera : lerp(beachY(s, u, ry, n), nera, k); y = lerp(y, ry - 2 + 0.7 * vnoise(s * 0.06, u * 0.1), sstep(3820, 3890, s) * sstep(16.4, 19.5, a));
   worldAt(s, u, _cv); const m = conoY(_cv.x, _cv.z), v = sstep(3790, 3975, s), g = lerp(56, 30, v) + 3.5 * vnoise(s * 0.045, u > 0 ? 3 : 9); return Math.max(y, lerp(Math.min(y, m), m, sstep(g, g + lerp(30, 9, v), a + 1.6 * vnoise(s * 0.2, u * 0.12)))); }
 // between the gallery and the landing the road is missing: the kart flies over the lake
-export const vuoto = s => THEME === 'vulcano' ? !GIRO && !!TB && !!TB.porta && s > CUORE.da && s < CUORE.a : THEME === 'costa' && !GIRO && !!TB && !!TB.dirupo && s > TB.dirupo[0] && s < TB.dirupo[1]; // and off the cliff of the coast
+export const vuoto = s => THEME === 'villa' ? !GIRO && !!TB && !!TB.dirupo && s > TB.dirupo[0] && s < TB.dirupo[1] /* from the attic down into the ball room, under a sheet */ : THEME === 'vulcano' ? !GIRO && !!TB && !!TB.porta && s > CUORE.da && s < CUORE.a : THEME === 'costa' && !GIRO && !!TB && !!TB.dirupo && s > TB.dirupo[0] && s < TB.dirupo[1]; // and off the cliff of the coast
 function dentroY(s, u, a, ry) { if (s > CUORE.da && s < CUORE.a) return lagoLava(); if (s < TB.sala) return ry - 0.1 + 1.6 * Math.max(0, a - 15.6); const d = Math.hypot(s - CUORE.is, u - CUORE.iu); if (a < 15.6 && s < CUORE.is || d < CUORE.ir - 3) return ry - 0.1; return lerp(ry - 0.1, lagoLava(), sstep(CUORE.ir - 3, CUORE.ir + 1, d)); }
 function heightAt1(s, u) {
   const ry = roadY(s), n = fbm(s * 0.012, u * 0.03);

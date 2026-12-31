@@ -6,6 +6,7 @@ import { CU } from './villa_casa.js';
 import { Gente, genteLoad, guarda, quantoBuio } from './villa_gente.js';
 import { sstep, lerp, clamp, project, roadY, worldAt } from './core.js';
 import { rumore } from './rumori.js';
+import { fornelli, saltiVia } from './villa_salti.js';
 const PI = Math.PI, ROSSO = [0.86, 0.20, 0.24], BLU = [0.24, 0.42, 0.80], VERDE = [0.28, 0.62, 0.44], VIOLA = [0.56, 0.30, 0.70], ORO = [0.92, 0.70, 0.28], ROSA = [0.95, 0.56, 0.66], AVORIO = [0.95, 0.90, 0.80], ACQUA = [0.36, 0.74, 0.78];
 const P = (t, x, y, z, h, k = 40, o = {}) => ({ t, x, y, z, h, k, ...o });
 // ---------- who is where. h: 0 looks towards +z, PI/2 towards +x ----------
@@ -25,34 +26,30 @@ const CHI = {
     for (const [x, z, c] of [[-42, 508, ROSSO], [40, 566, ORO], [-41, 622, BLU], [40, 700, ROSA], [-42, 736, VERDE]]) L.push(P('signore', x, 80, z, 0, 38, { c, fa: 'valzer', gx: x, gz: z, lato: 1 }), P('dama', x, 80, z, 0, 37, { c, fa: 'valzer', gx: x, gz: z, lato: -1 }));
     L.push(P('conte', -21, 80, 846, PI - 0.25, 42, { fa: 'sveglio' }), P('detective', -27, 80, 872, PI - 0.4, 42, { fa: 'applaude' }), P('baffi', -21, 80, 898, PI - 0.45, 42, { fa: 'applaude' })); return L; } };
 // ---------- what goes on: the train, the three seconds, the dark ----------
-const E = { terr: -1, treno: -1, buio: -1, urlo: 0, cadde: 0, luce: 1, brivido: 0, T: 0, scossa: 0, sx: 0, sy: 0, sr: 0 }; export const scossa = () => E;
-const S0 = { treno: 452, terr: 500, buio: 726 }; let G = {}, lamp = null, treno = null;
-export const vitaLoad = () => genteLoad();
-export function vitaVia() { G = {}; lamp = null; treno = null; Object.assign(E, { terr: -1, treno: -1, buio: -1, urlo: 0, cadde: 0, luce: 1, brivido: 0, scossa: 0, sx: 0, sy: 0, sr: 0 }); quantoBuio(0); CU.uW.value = 1; }
-export function vitaStanza(id, giro, X) { const k = id === 'salone' && giro ? 'salone2' : id; if (!CHI[k]) return; try { const L = CHI[k](X); if (L.length) { for (const p of L) { p.s = 0; p.x0 = p.x; p.z0 = p.z; p.y0 = p.y; p.h0 = p.h; const q = project(p.x, p.z, X.s); p.s = q ? q.s : X.s; } const g = new Gente(L); X.G.add(g.G); G[k] = g; g.X = X; } if (id === 'sala') { lampadari(X); trenoDi(X); } } catch (e) { console.warn('Villa vita', k, e); } }
+const E = { terr: -1, treno: -1, buio: -1, urlo: 0, cadde: 0, luce: 1, brivido: 0, T: 0, scossa: 0 }; export const scossa = () => E;
+const S0 = { treno: 436, terr: 446, buio: 726 }; let G = {}, lamp = null, treno = null;
+export const prova = () => lamp && [lamp.n, lamp.I.length, lamp.F.length, lamp.a.map(x => +x.toFixed(2)), lamp.fermo]; // (for the tests)
+export const vitaLoad = () => Promise.all([genteLoad(), trenoFoto()]);
+export function vitaVia() { saltiVia(); G = {}; lamp = null; treno = null; Object.assign(E, { terr: -1, treno: -1, buio: -1, urlo: 0, cadde: 0, luce: 1, brivido: 0, scossa: 0 }); quantoBuio(0); CU.uW.value = 1; }
+export function vitaStanza(id, giro, X) { const k = id === 'salone' && giro ? 'salone2' : id; if (!CHI[k]) return; try { const L = CHI[k](X); if (L.length) { for (const p of L) { p.s = 0; p.x0 = p.x; p.z0 = p.z; p.y0 = p.y; p.h0 = p.h; const q = project(p.x, p.z, X.s); p.s = q ? q.s : X.s; } const g = new Gente(L); X.G.add(g.G); G[k] = g; g.X = X; } if (id === 'cucina') fornelli(X); if (id === 'sala') { lampadari(X); trenoDi(X).catch(e => console.warn('Villa treno', e)); } } catch (e) { console.warn('Villa vita', k, e); } }
 export function vitaToglie(id, giro) { delete G[id === 'salone' && giro ? 'salone2' : id]; if (id === 'sala') lamp = treno = null; }
 // the chandeliers of the dining room hang from the ceiling: when the house shakes each one swings on its hook, with the flames of its candles
 const M = new THREE.Matrix4(), M2 = new THREE.Matrix4(), V = new THREE.Vector3(), R = new THREE.Euler();
 function lampadari(X) { const I = X.rip.lampadario || [], D = X.h.dati?.lampadari || []; if (!I.length) return; const Y = X.h.box[4], n = I[0].count, base = I.map(m => Array.from({ length: n }, (_, i) => { const q = new THREE.Matrix4(); m.getMatrixAt(i, q); return q; })), perni = base[0].map(q => new THREE.Vector3().setFromMatrixPosition(q).setY(Y)); const al = X.al?.geometry.attributes.position, F = []; if (al) { const a = al.array.slice(); for (let i = 0; i < al.count; i++) for (let j = 0; j < n; j++) if (Math.hypot(a[i * 3] - perni[j].x, a[i * 3 + 2] - perni[j].z) < 17 && a[i * 3 + 1] > 112) F.push([i, j, a[i * 3], a[i * 3 + 1], a[i * 3 + 2]]); } lamp = { I, base, perni, n, al, F, a: Array(n).fill(0), b: Array(n).fill(0), w: Array(n).fill(0), u: Array(n).fill(0), fermo: true }; }
-function dondola(dt, forza, T) { const L = lamp; if (!L) return; let moto = forza > 0; for (let j = 0; j < L.n; j++) { const f = 2.3 + 0.25 * ((j * 0.618) % 1); L.w[j] += (-f * f * L.a[j] - 0.34 * L.w[j] + forza * 2.6 * Math.sin(T * f * 1.02 + j * 1.9)) * dt; L.a[j] += L.w[j] * dt; L.u[j] += (-f * f * L.b[j] - 0.34 * L.u[j] + forza * 1.5 * Math.sin(T * f * 0.97 + j * 2.7 + 1)) * dt; L.b[j] += L.u[j] * dt; if (Math.abs(L.a[j]) + Math.abs(L.b[j]) + Math.abs(L.w[j]) > 0.004) moto = true; }
+function dondola(dt, forza, T) { const L = lamp; if (!L) return; let moto = forza > 0; for (let j = 0; j < L.n; j++) { const f = 2.3 + 0.25 * ((j * 0.618) % 1); L.w[j] += (-f * f * L.a[j] - 0.26 * L.w[j] + forza * 0.95 * Math.sin(T * f * 1.02 + j * 1.9)) * dt; L.a[j] += L.w[j] * dt; L.u[j] += (-f * f * L.b[j] - 0.26 * L.u[j] + forza * 0.60 * Math.sin(T * f * 0.97 + j * 2.7 + 1)) * dt; L.b[j] += L.u[j] * dt; if (Math.abs(L.a[j]) + Math.abs(L.b[j]) + Math.abs(L.w[j]) > 0.004) moto = true; }
   if (!moto && L.fermo) return; L.fermo = !moto; const K = []; for (let j = 0; j < L.n; j++) { const p = L.perni[j]; M.makeRotationFromEuler(R.set(moto ? L.a[j] : 0, 0, moto ? L.b[j] : 0)); M.setPosition(p); M2.makeTranslation(-p.x, -p.y, -p.z); K.push(M.clone().multiply(M2)); } L.I.forEach((m, k) => { for (let j = 0; j < L.n; j++) m.setMatrixAt(j, M.copy(K[j]).multiply(L.base[k][j])); m.instanceMatrix.needsUpdate = true; }); if (L.al) { for (const [i, j, x, y, z] of L.F) { V.set(x, y, z).applyMatrix4(K[j]); L.al.setXYZ(i, V.x, V.y, V.z); } L.al.needsUpdate = true; } }
-// the night train: it is painted on the panes of the windows, each point where the eye sees it far outside; carriages with their lit windows, and somebody in a hat behind each of them
-function trenoDi(X) { const F = (X.rip.finestra || []).filter(m => /notte/.test(m.material.name)); if (!F.length) return; const u = { uZ: { value: -1e5 }, uL: { value: 0 }, uT: CU.uT };
+// the night train (foto/villa_treno.webp, made by art/blender/villa_treno.py): it is painted on the panes of the windows, each point where the eye sees it outside, in the garden. Three carriages, and in every compartment somebody
+let fotoT = null; const trenoFoto = () => fotoT ||= new THREE.TextureLoader().loadAsync('foto/villa_treno.webp').then(t => { t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.anisotropy = 2; return t; });
+const LT = 600, HT = 120, YT = 66, XT = -396; // one carriage of the picture, in metres of the game; how high it starts; where the rails are
+async function trenoDi(X) { const F = (X.rip.finestra || []).filter(m => /notte|luce/.test(m.material.name)); if (!F.length) return; const t = await trenoFoto(), u = { uZ: { value: -1e5 }, uL: { value: 0 }, uT: CU.uT, tT: { value: t } };
   const m = new THREE.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, vertexShader: 'varying vec3 vW; void main(){ vec4 p=vec4(position,1.);\n#ifdef USE_INSTANCING\n p=instanceMatrix*p;\n#endif\n p=modelMatrix*p; vW=p.xyz; gl_Position=projectionMatrix*viewMatrix*p; }',
-    fragmentShader: `varying vec3 vW; uniform float uZ, uL, uT; float h1(float n){ return fract(sin(n*127.1)*43758.5453); }
-void main(){ vec3 D=vW-cameraPosition; float t=(-452.-cameraPosition.x)/min(-.001,D.x); vec2 p=(cameraPosition+D*t).zy; float q=uZ-p.x; if(q<0.||q>1500.||p.y>176.||p.y<76.) discard;
- float car=floor(q/500.), a=mod(q,500.), giunto=smoothstep(0.,6.,a)*smoothstep(500.,494.,a); vec3 c=vec3(.030,.018,.040); float al=.96;
- float tetto=smoothstep(172.,150.,p.y); c*=.5+.5*tetto; if(p.y>168.-(abs(a-250.)*abs(a-250.))*.00006) al=0.;
- c+=vec3(.50,.30,.10)*(smoothstep(1.2,.4,abs(p.y-108.))+smoothstep(1.2,.4,abs(p.y-146.)))*.55; // two golden lines
- float i=floor((a-18.)/46.), x=mod(a-18.,46.)-23., k=h1(i+car*17.); vec2 d=abs(vec2(x,p.y-128.))-vec2(13.,12.5); float fin=1.-smoothstep(-.6,1.4,length(max(d,0.))+min(max(d.x,d.y),0.)-1.5); if(a<18.||a>478.) fin=0.;
- vec3 luce=mix(vec3(1.45,.86,.36),vec3(1.25,.60,.24),k)*(.85+.15*sin(uT*23.+i*3.)); luce*=.75+.35*smoothstep(112.,140.,p.y);
- // the traveller: head, shoulders and one of three hats
- vec2 b=vec2(x-(k-.5)*10.,p.y-117.); float om=max(1.-smoothstep(3.4,3.9,length(b-vec2(0.,5.2))),1.-smoothstep(0.,.8,abs(b.x)-mix(6.5,3.,smoothstep(-6.,2.,b.y))-step(2.,b.y)*20.)); float ca=k<.33?max(step(abs(b.x),6.2)*step(abs(b.y-8.6),.6),step(abs(b.x),3.6)*step(abs(b.y-11.),2.8)):k<.66?1.-smoothstep(3.6,4.1,length((b-vec2(0.,9.))*vec2(1.,1.4))):step(abs(b.x-.4*(b.y-9.)),.9)*step(abs(b.y-11.),3.); om=max(om,ca); if(k>.86) om=0.; luce=mix(luce,vec3(.03,.015,.012),clamp(om,0.,1.)*.93);
- luce=mix(luce,luce*vec3(.75,.16,.12),smoothstep(9.6,10.4,abs(x))*.8); c=mix(c,luce*1.35,fin); c*=giunto; if(p.y<92.) al*=step(.35,fract(a/38.))*.9;
- gl_FragColor=vec4(c*uL,al*uL);
+    fragmentShader: `varying vec3 vW; uniform float uZ, uL, uT; uniform sampler2D tT;
+void main(){ vec3 D=vW-cameraPosition; float t=(${XT.toFixed(1)}-cameraPosition.x)/min(-.001,D.x); vec2 p=(cameraPosition+D*t).zy; float q=uZ-p.x, y=(p.y-${YT.toFixed(1)}-.35*sin(uT*21.))/${HT.toFixed(1)}; if(q<0.||q>${(LT * 3).toFixed(1)}||y<0.||y>1.) discard;
+ vec4 c=texture2D(tT,vec2(q/${LT.toFixed(1)},y)); float cal=smoothstep(.05,.30,c.r-c.b); c.rgb*=mix(1.5,2.7+.5*sin(uT*19.+floor(q/60.)*2.),cal); float a=mod(q,${LT.toFixed(1)}); c.rgb*=smoothstep(0.,7.,a)*smoothstep(${LT.toFixed(1)},${(LT - 7).toFixed(1)},a);
+ gl_FragColor=vec4(c.rgb,c.a*uL);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
-}` }); m.name = 'villa_treno'; const L = F.map(f => { const g = new THREE.BufferGeometry(); g.setAttribute('position', f.geometry.attributes.position); g.setIndex(f.geometry.index); const o = new THREE.InstancedMesh(g, m, f.count); o.instanceMatrix = f.instanceMatrix; o.frustumCulled = false; o.renderOrder = 2; o.userData.keep = o.userData.vivo = o.userData.mia = true; o.visible = true; X.G.add(o); return o; }); treno = { u, L }; }
+}` }); m.name = 'villa_treno'; const L = F.map(f => { const g = new THREE.BufferGeometry(); g.setAttribute('position', f.geometry.attributes.position); g.setIndex(f.geometry.index); const o = new THREE.InstancedMesh(g, m, f.count); o.instanceMatrix = f.instanceMatrix; o.frustumCulled = false; o.renderOrder = 2; o.userData.keep = o.userData.vivo = true; o.visible = true; X.G.add(o); return o; }); treno = { u, L }; }
 // ---------- how each one behaves ----------
 const FA = {
   inchino(p, C) { const d = p.s - C.s, k = sstep(95, 60, d) * sstep(-20, 10, d); p.lean = 0.42 * k; p.pit += (0.35 * k - p.pit) * 0.2; },
@@ -77,8 +74,8 @@ function muovi(k, dt, T, st, C) { const g = G[k]; if (!g) return; const K = C.K;
 const KP = new THREE.Vector3(), qui = st => { worldAt(st.s, st.u, KP); KP.y = roadY(st.s) + 3 + (st.hopY || 0); return KP; }; // where the kart is
 export function vitaTick(dt, T, st, visibile) { const s = st.s, e = E; e.T = T; if (!dt) return;
   // the train and the three seconds
-  if (e.treno < 0 && s > S0.treno && s < 640) { e.treno = 0; rumore('treno', 0.55, 0.9); } if (e.treno >= 0) { e.treno += dt; if (treno) { const t = e.treno, k = sstep(0, 0.5, t) * sstep(9.5, 8.6, t); treno.u.uZ.value = 180 + t * 300; treno.u.uL.value = k; for (const o of treno.L) o.visible = k > 0.001; } }
-  if (e.terr < 0 && s > S0.terr && s < 700) { e.terr = 0; rumore('vetri', 0.6); rumore('stoviglie', 0.5); } let sc = 0; if (e.terr >= 0 && e.terr < 3.2) { e.terr += dt; sc = sstep(0, 0.4, e.terr) * sstep(3.2, 2.3, e.terr); } e.scossa = sc; dondola(dt, sc, T); e.sx = sc * 0.10 * Math.sin(T * 31); e.sy = sc * 0.07 * Math.sin(T * 37 + 1); e.sr = sc * 0.006 * Math.sin(T * 17);
+  if (e.treno < 0 && s > S0.treno && s < 640) { e.treno = 0; rumore('treno', 0.55, 0.9); } if (e.treno >= 0) { e.treno += dt; if (treno) { const t = e.treno, z = 260 + t * 190, k = sstep(12.5, 11.8, t), v = k * sstep(330, 420, z) * sstep(2700, 2200, z); treno.u.uZ.value = z; treno.u.uL.value = k; for (const o of treno.L) o.visible = k > 0.001 && t < 12.5; CU.uM.value.r += v * (0.75 + 0.55 * Math.sin(t * 19.9)); CU.uM.value.g += v * (0.42 + 0.30 * Math.sin(t * 19.9)); CU.uM.value.b += v * 0.10; } }
+  if (e.terr < 0 && s > S0.terr && s < 700) { e.terr = 0; rumore('vetri', 0.6); rumore('stoviglie', 0.5); } let sc = 0; if (e.terr >= 0 && e.terr < 3.2) { e.terr += dt; sc = sstep(0, 0.4, e.terr) * sstep(3.2, 2.3, e.terr); } e.scossa = sc; dondola(dt, sc, T); if (sc > 0) st.shake = Math.max(st.shake || 0, 0.13 * sc);
   // the dark: a flash, the candles go out, a scream, the light again; and the Count is no longer awake
   if (e.buio < 0 && s > S0.buio && s < 900) { e.buio = 0; rumore('tuono_vicino', 0.8); } let w = 1; if (e.buio >= 0) { const t0 = e.buio, t = e.buio += dt; w = t < 0.28 ? 1 : t < 0.40 ? lerp(1, 0.05, (t - 0.28) / 0.12) : t < 1.75 ? 0.05 : lerp(0.05, 1, sstep(1.75, 2.35, t)); if (t0 < 0.85 && t >= 0.85) rumore('strillo', 0.75); if (t0 < 1.35 && t >= 1.35) rumore('stoviglie', 0.7, 0.8); e.cadde = sstep(1.0, 1.35, t); e.paura = sstep(1.7, 1.9, t) * sstep(4.6, 3.4, t); } else e.paura = 0;
   if (sc) w *= 1 - 0.38 * sc * (0.5 + 0.5 * Math.sin(T * 27) * Math.sin(T * 11.3)); e.luce = w; CU.uW.value = w; quantoBuio(sstep(0.35, 0.10, w));

@@ -7,6 +7,7 @@ import { Gente, genteLoad, guarda, quantoBuio } from './villa_gente.js';
 import { sstep, lerp, clamp, project, roadY, worldAt } from './core.js';
 import { rumore } from './rumori.js';
 import { fornelli, saltiVia } from './villa_salti.js';
+import { armature, biblioteca, scena, indagine, indagineVia, FARE } from './villa_indagine.js';
 const PI = Math.PI, ROSSO = [0.86, 0.20, 0.24], BLU = [0.24, 0.42, 0.80], VERDE = [0.28, 0.62, 0.44], VIOLA = [0.56, 0.30, 0.70], ORO = [0.92, 0.70, 0.28], ROSA = [0.95, 0.56, 0.66], AVORIO = [0.95, 0.90, 0.80], ACQUA = [0.36, 0.74, 0.78];
 const P = (t, x, y, z, h, k = 40, o = {}) => ({ t, x, y, z, h, k, ...o });
 // ---------- who is where. h: 0 looks towards +z, PI/2 towards +x ----------
@@ -17,11 +18,11 @@ const CHI = {
   salone: () => [P('maggiordomo', 20, 80, 250, PI + 0.35, 40, { fa: 'inchino' }), P('mago', -38, 80, 416, PI - 0.10), P('pittrice', -19, 80, 421, PI - 0.04), P('cantante', 0, 80, 418, PI, 42, { fa: 'canta' }), P('capitano', 19, 80, 421, PI + 0.04), P('giardiniera', 38, 80, 416, PI + 0.10), P('dama', -24, 80, 286, PI - 0.5, 38, { c: ACQUA }), P('signore', -26, 80, 302, PI - 0.9, 40, { c: ACQUA }), P('maggiordomo', -157, 80, 412, PI / 2 + 0.35, 40, { fa: 'inchino' }), P('maggiordomo', -157, 80, 350, PI / 2 - 0.35, 40, { fa: 'inchino' })],
   sala: X => { const L = [], Q = X.h.dati?.posti || []; A_TAVOLA.forEach((c, j) => c.forEach((t, i) => { const q = Q[j * 2 + i]; if (!t || !q) return; const e = q[3]; L.push(P(t, q[0] + e * (t === 'conte' ? 4.5 : 0.6), q[1], q[2], -e * (PI / 2 + 0.62), 33 + 3 * ((j * 0.618 + i * 0.4) % 1), { c: TINTE[(j * 3 + i * 5) % 8], fa: t === 'conte' ? 'conte' : 'tavola', senza: true })); })); L.push(P('maggiordomo', -236, 80, 470, PI, 42, { fa: 'inchino' }), P('maggiordomo', -308, 80, 600, PI / 2 + 0.7, 42)); return L; },
   cucina: () => [P('cuoco', 66, 88, 902, -PI / 2 - 0.15, 46, { fa: 'cuoco' }), P('giardiniera', -66, 86, 958, PI + 0.6, 44)],
-  cantina: () => [P('mago', 452, 8, 1071, -PI / 2 - 0.5, 36, { fa: 'trama', con: 1 }), P('capitano', 462, 8, 1086, -PI / 2 + 0.2, 36, { fa: 'trama', con: -1 })],
-  passaggio: () => [],
-  biblioteca: () => [P('detective', 334, 80, 672, 0.35, 40, { fa: 'cerca' }), P('signore', 372, 80, 628, 0.4, 38, { c: VERDE }), P('dama', 333, 80, 560, 0.2, 38, { c: VIOLA }), P('baffi', 371, 80, 520, 0.1, 40, { fa: 'pensa' })],
+  cantina: X => { const c = X.h.dati?.cospiratori; return c ? [P('mago', ...c[0], 0.12, 33, { fa: 'trama', con: 0 }), P('capitano', ...c[1], PI - 0.05, 33, { fa: 'trama', con: 0 })] : [P('mago', 452, 8, 1071, -PI / 2 - 0.5, 36, { fa: 'trama', con: 1 }), P('capitano', 462, 8, 1086, -PI / 2 + 0.2, 36, { fa: 'trama', con: -1 })]; },
+  passaggio: () => armature(),
+  biblioteca: X => { const q = X.h.dati?.investigatore || [369, 80, 566]; return [...biblioteca(), P('detective', 335.5, 80, 619, 0.62, 42, { fa: 'cerca' }), P('baffi', q[0], q[1], q[2], 0.15, 42, { fa: 'pensa' }), P('dama', 333, 80, 548, 0.2, 38, { c: VIOLA }), P('signore', 371, 80, 520, 0.1, 40, { c: VERDE })]; },
   soffitta: () => [[262, 98], [212, 34], [176, 100], [128, 36], [96, 92], [300, 104]].map(([x, z], i) => P('fantasma', x, 186, z, PI / 2 + (z > 65 ? 0.5 : -0.5) + 0.4, 40 + 6 * (i % 3), { fa: 'fantasma' })),
-  salone2: () => [P('dama', -30, 80, 392, -0.3, 38, { c: ROSSO }), P('signore', 30, 80, 392, 0.3, 40, { c: BLU }), P('maggiordomo', -22, 80, 424, PI, 40), P('maggiordomo', 22, 80, 424, PI, 40)],
+  salone2: () => [...scena(), P('detective', 31, 80, 374, -PI / 2 + 0.25, 42, { fa: 'cerca' }), P('baffi', -20, 80, 408, PI / 2 + 0.7, 42, { fa: 'pensa' }), P('dama', -33, 80, 378, PI / 2, 38, { c: ROSSO, fa: 'singhiozza' }), P('signore', -36, 80, 392, PI / 2 + 0.2, 40, { c: BLU }), P('nonna', 30, 80, 402, -PI / 2 - 0.4, 36), P('maggiordomo', -22, 80, 426, PI, 40), P('maggiordomo', 22, 80, 426, PI, 40)],
   ballo: () => { const L = [], T = ['dama', 'signore', 'pittrice', 'dama', 'capitano', 'signore', 'mago', 'dama', 'giardiniera', 'signore', 'dama', 'maggiordomo', 'signore', 'dama', 'cantante', 'signore', 'dama', 'signore']; for (let i = 0; i < 9; i++) for (const e of [-1, 1]) L.push(P(T[(i * 2 + (e > 0 ? 1 : 0)) % T.length], e * 23 - 1, 80, 481 + 38 * i, e > 0 ? -PI / 2 - 0.75 : PI / 2 + 0.75, 38, { c: TINTE[(i * 3 + (e > 0 ? 4 : 0)) % 8], fa: 'applaude' }));
     for (const [x, z, c] of [[-42, 508, ROSSO], [40, 566, ORO], [-41, 622, BLU], [40, 700, ROSA], [-42, 736, VERDE]]) L.push(P('signore', x, 80, z, 0, 38, { c, fa: 'valzer', gx: x, gz: z, lato: 1 }), P('dama', x, 80, z, 0, 37, { c, fa: 'valzer', gx: x, gz: z, lato: -1 }));
     L.push(P('conte', -21, 80, 846, PI - 0.25, 42, { fa: 'sveglio' }), P('detective', -27, 80, 872, PI - 0.4, 42, { fa: 'applaude' }), P('baffi', -21, 80, 898, PI - 0.45, 42, { fa: 'applaude' })); return L; } };
@@ -30,8 +31,8 @@ const E = { terr: -1, treno: -1, buio: -1, urlo: 0, cadde: 0, luce: 1, brivido: 
 const S0 = { treno: 436, terr: 446, buio: 726 }; let G = {}, lamp = null, treno = null;
 export const prova = () => lamp && [lamp.n, lamp.I.length, lamp.F.length, lamp.a.map(x => +x.toFixed(2)), lamp.fermo]; // (for the tests)
 export const vitaLoad = () => Promise.all([genteLoad(), trenoFoto()]);
-export function vitaVia() { saltiVia(); G = {}; lamp = null; treno = null; Object.assign(E, { terr: -1, treno: -1, buio: -1, urlo: 0, cadde: 0, luce: 1, brivido: 0, scossa: 0 }); quantoBuio(0); CU.uW.value = 1; }
-export function vitaStanza(id, giro, X) { const k = id === 'salone' && giro ? 'salone2' : id; if (!CHI[k]) return; try { const L = CHI[k](X); if (L.length) { for (const p of L) { p.s = 0; p.x0 = p.x; p.z0 = p.z; p.y0 = p.y; p.h0 = p.h; const q = project(p.x, p.z, X.s); p.s = q ? q.s : X.s; } const g = new Gente(L); X.G.add(g.G); G[k] = g; g.X = X; } if (id === 'cucina') fornelli(X); if (id === 'sala') { lampadari(X); trenoDi(X).catch(e => console.warn('Villa treno', e)); } } catch (e) { console.warn('Villa vita', k, e); } }
+export function vitaVia() { saltiVia(); indagineVia(); G = {}; lamp = null; treno = null; Object.assign(E, { terr: -1, treno: -1, buio: -1, urlo: 0, cadde: 0, luce: 1, brivido: 0, scossa: 0 }); quantoBuio(0); CU.uW.value = 1; }
+export function vitaStanza(id, giro, X) { const k = id === 'salone' && giro ? 'salone2' : id; if (!CHI[k]) return; try { const L = CHI[k](X); if (L.length) { for (const p of L) { p.s = 0; p.x0 = p.x; p.z0 = p.z; p.y0 = p.y; p.h0 = p.h; const q = project(p.x, p.z, X.s); p.s = q ? q.s : X.s; } const g = new Gente(L); X.G.add(g.G); G[k] = g; g.X = X; } indagine(id, giro, X); if (id === 'cucina') fornelli(X); if (id === 'sala') { lampadari(X); trenoDi(X).catch(e => console.warn('Villa treno', e)); } } catch (e) { console.warn('Villa vita', k, e); } }
 export function vitaToglie(id, giro) { delete G[id === 'salone' && giro ? 'salone2' : id]; if (id === 'sala') lamp = treno = null; }
 // the chandeliers of the dining room hang from the ceiling: when the house shakes each one swings on its hook, with the flames of its candles
 const M = new THREE.Matrix4(), M2 = new THREE.Matrix4(), V = new THREE.Vector3(), R = new THREE.Euler();
@@ -51,7 +52,8 @@ void main(){ vec3 D=vW-cameraPosition; float t=(${XT.toFixed(1)}-cameraPosition.
  #include <colorspace_fragment>
 }` }); m.name = 'villa_treno'; const L = F.map(f => { const g = new THREE.BufferGeometry(); g.setAttribute('position', f.geometry.attributes.position); g.setIndex(f.geometry.index); const o = new THREE.InstancedMesh(g, m, f.count); o.instanceMatrix = f.instanceMatrix; o.frustumCulled = false; o.renderOrder = 2; o.userData.keep = o.userData.vivo = true; o.visible = true; X.G.add(o); return o; }); treno = { u, L }; }
 // ---------- how each one behaves ----------
-const FA = {
+const FA = { ...FARE,
+  singhiozza(p, C) { p.pit = 0.45; p.lean = 0.16; p.sq = 1 - 0.035 * Math.abs(Math.sin(C.T * 5.5)); p.yaw = 0.2 * Math.sin(C.T * 0.8); },
   inchino(p, C) { const d = p.s - C.s, k = sstep(95, 60, d) * sstep(-20, 10, d); p.lean = 0.42 * k; p.pit += (0.35 * k - p.pit) * 0.2; },
   canta(p, C) { p.pit = -0.32 + 0.10 * Math.sin(C.T * 2.1); p.ad = 0.5 + 0.35 * Math.sin(C.T * 1.05); p.as = 0.25 + 0.2 * Math.sin(C.T * 1.05 + 1); p.sq = 1 + 0.03 * Math.sin(C.T * 4.2); p.yaw = 0.25 * Math.sin(C.T * 0.7); },
   tavola(p, C) { const d = p.s - C.s, k = sstep(120, 70, d) * sstep(-8, 12, d) * (1 - C.paura); p.as = Math.max(p.as, 0.52 * k * (0.8 + 0.2 * Math.sin(C.T * 3 + p.f * 9))); p.lean = -0.06 * k; },
@@ -64,7 +66,7 @@ const FA = {
   applaude(p, C) { const d = p.s - C.s, k = sstep(150, 90, d) * sstep(-30, 0, d); p.ad = Math.max(p.ad, k * (0.75 + 0.45 * Math.sin(C.T * 11 + p.f * 20))); p.as = Math.max(p.as, k * 0.4 * (1 + Math.sin(C.T * 11 + p.f * 20))); p.hop += k * 2.2 * Math.abs(Math.sin(C.T * 5.5 + p.f * 11)); },
   valzer(p, C) { const a = C.T * 1.9 + p.gx, b = C.T * 0.42 + p.gz; const cx = p.gx + 9 * Math.sin(b), cz = p.gz + 14 * Math.cos(b * 0.8), r = 5.2 * p.lato; p.x = cx + r * Math.sin(a); p.z = cz + r * Math.cos(a); p.h = a + (p.lato > 0 ? PI : 0); p.yaw = 0.5; p.pit = -0.05; p.ad = 0.55; p.as = 0.35; p.sway = 0.10 * Math.sin(C.T * 5.7); p.hop = 1.1 * Math.abs(Math.sin(C.T * 5.7)); },
   sveglio(p, C) { FA.applaude(p, C); p.sway = 0.08 * Math.sin(C.T * 2); } };
-function muovi(k, dt, T, st, C) { const g = G[k]; if (!g) return; const K = C.K; for (const p of g.L) { // what everybody does: breathes, looks at the kart that comes, jumps if it passes near
+function muovi(k, dt, T, st, C) { const g = G[k]; if (!g) return; const K = C.K; for (const p of g.L) { if (p.cosa) { if (p.fa) FA[p.fa](p, C); continue; } // what everybody does: breathes, looks at the kart that comes, jumps if it passes near
     p.sq = 1 + 0.012 * Math.sin(T * 1.8 + p.f * 6.3); p.sway = 0.022 * Math.sin(T * 0.9 + p.f * 9); p.lean = 0; const q = 1 - Math.exp(-dt * 6); p.ad += (0 - p.ad) * q; p.as += (0 - p.as) * q; p.hop = 0; const d = p.s - st.s;
     if (C.paura > 0.02 && p.fa !== 'conte' && C.conte) guarda(p, C.conte.x, C.conte.y, C.conte.z, dt, 7); else if (d > -40 && d < 170) guarda(p, K.x, K.y, K.z, dt, 5); else { p.yaw += (0.55 * Math.sin(T * 0.4 + p.f * 20) - p.yaw) * 0.04; p.pit += (0.05 - p.pit) * 0.05; }
     if (!p.w && Math.abs(d) < 12) p.w = T; if (p.w) { const t = T - p.w, e = t < 1.1 ? Math.sin(Math.min(1, t / 1.1) * PI) : 0; p.ad = Math.max(p.ad, 1.15 * e); p.hop += 3.2 * e * Math.abs(Math.sin(t * 9)); if (Math.abs(d) > 90) p.w = 0; }

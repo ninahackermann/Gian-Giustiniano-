@@ -23,7 +23,8 @@ const DI = {
   jazz: 'citta folla tom_a tom_b tom_c rullante1 rullante2 rullata cassa_grande piatto_grande badumtss bacchette',
   vita: 'mare giungla vento lava sterrato tuono_vicino tuono_lontano pietra ruote_acqua passo_gigante filo guscio guscio_via nascita',
   libro: 'pagina vento mare',
-  villa: 'vetri fuoco vento orologio padella strillo rintocco brindisi1 brindisi2 brindisi3 stoviglie porta portone tostapane budino lenzuolo lente indizio tuono_vicino tuono_lontano gufo grilli catena pagina legno schianto goccia1 goccia2 goccia3',
+  dolci: 'biscotto cioccolato passetti rotola bosco fuoco vento gelatina caramello sportello strega zucchero omino1 omino2 omino3 crac tuffo tonfo gufo attraverso',
+  villa: 'treno ferro pioggia vetri fuoco vento orologio padella strillo rintocco brindisi1 brindisi2 brindisi3 stoviglie porta portone tostapane budino lenzuolo lente indizio tuono_vicino tuono_lontano gufo grilli catena pagina legno schianto goccia1 goccia2 goccia3',
 };
 
 // ---------- loading
@@ -98,20 +99,23 @@ const LETTI = {
   jazz: s => ({ citta: 0.30 }),
   vita: s => ({ lava: 0.65 * tra(s, -80, 540), mare: 0.28 * tra(s, 680, 1860) + 0.62 * tra(s, 1920, 2480), giungla: 0.80 * tra(s, 2600, 3110) + 0.62 * tra(s, 3680, 4070), vento: 0.42 * tra(s, 4170, 5200) }), // the newborn Earth, the microbes, the sea, the dinosaurs, the laboratory, the first apes, us
   libro: s => ({}),
-  villa: s => ({}),
+  dolci: s => ({ bosco: 0.55 * tra(s, -200, 420, 120), cioccolato: 0.85 * tra(s, 780, 1040, 70), vento: 0.34 * tra(s, 2060, 2680, 120), fuoco: 0.80 * tra(s, 3560, 3720, 40) }),
+  villa: s => ({ pioggia: 0.55 * tra(s, -300, 96, 40) + 0.10 * tra(s, 96, 1000, 60), orologio: 0.30 * tra(s, 130, 470, 60) + 0.22 * tra(s, 2650, 3000, 60) + 0.30 * tra(s, 3712, 3960, 60), fuoco: 0.26 * tra(s, 520, 980, 80) + 0.20 * tra(s, 2060, 2560, 60), padella: 0.34 * tra(s, 1120, 1420, 70), vento: 0.30 * tra(s, 1590, 1780, 50) + 0.26 * tra(s, 2050, 2560, 60) + 0.42 * tra(s, 3240, 3710, 60) }),
 };
 // what passes by now and then: [every how many seconds, from, to, names, how loud, how fast]
 const OGNI = {
   isola: [[9, 0, 1150, ['gabbiano1', 'gabbiano2'], 0.32], [11, 3450, 4400, ['gabbiano1', 'gabbiano2'], 0.32], [1.5, 1700, 1850, ['goccia1', 'goccia2', 'goccia3'], 0.7], [6, 1950, 2500, ['richiamo', 'trillo', 'chiacchiera'], 0.28]],
   costa: [[5.5, 0, 4400, ['richiamo', 'trillo', 'cip1', 'cip3', 'chiacchiera'], 0.30], [12, 2700, 3560, ['gabbiano1', 'gabbiano2'], 0.30], [7, 40, 760, ['scimmia1', 'scimmia2', 'scimmia3'], 0.20]],
   faro: [[8, 200, 1300, ['gabbiano1', 'gabbiano2'], 0.32], [7, 2650, 4400, ['gabbiano1', 'gabbiano2'], 0.32]],
+  dolci: [[9, 20, 380, ['gufo'], 0.30], [8, 420, 760, ['zucchero', 'trillo'], 0.35], [7, 1060, 1500, ['zucchero', 'caramello'], 0.28], [9, 2680, 2900, ['zucchero', 'trillo'], 0.30], [11, 3220, 3430, ['strega', 'gufo'], 0.40]],
+  villa: [[1.7, 1590, 2560, ['goccia1', 'goccia2', 'goccia3'], 0.45], [9, 2700, 3100, ['pagina', 'legno'], 0.35], [6, 3240, 3690, ['legno', 'gufo', 'catena'], 0.28], [15, 20, 100, ['gufo'], 0.4]],
   citta: [[13, 650, 1900, ['clacson'], 0.20], [13, 2060, 2900, ['clacson'], 0.18]],
 };
 const SCADE = new Map(), TEMPI = new Map();
 // a loop that lasts only a while: the gears of the bridge, the train that leaves
 export function durata(n, sec, vol, { da = 1, a = 1, pan, chiave = n } = {}) { if (!pezzi.has(n) || !acceso) return false; TEMPI.set(chiave, { n, sec, vol, da, a, pan, t: 0 }); return true; }
 // ---------- the kart and its surroundings, once per frame
-const TERRA = { neve: 'neve_ruote', deserto: 'sterrato', vita: 'sterrato', vulcano: 'sterrato' };
+const TERRA = { neve: 'neve_ruote', deserto: 'sterrato', vita: 'sterrato', vulcano: 'sterrato', dolci: 'biscotto' };
 let era = null;
 export function rumoriCura(dt, q) { // q: { st, fase, nuoto, sotto, bots, cam, folle }
   if (!AC) return; const { st, fase } = q, v = Math.abs(st.v || 0), corre = fase === 'race' || fase === 'finish' || fase === 'gioco', gara = fase === 'race';

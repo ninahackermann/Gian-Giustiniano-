@@ -13,7 +13,7 @@ const caso = L => L[Math.random() * L.length | 0], tra = (s, a, b, m = 70) => ss
 const BASE = 'tasto1 tasto2 tasto3 spiga stellina cubo rulletta oggetto lancio uovo colpito carica conto via tocco conferma indietro turbo salto atterra legno vela tuffo spruzzo tonfo strido cip1 cip2 cip3 trillo richiamo chiacchiera gioia festa motore_basso motore_alto corsa gomme'.split(' ');
 const DI = {
   isola: 'cascata mare riva giungla ruote_acqua attraverso goccia1 goccia2 goccia3 gabbiano1 gabbiano2 vento schianto pietra delfino1 delfino2 delfino_clic sbuffo',
-  costa: 'mare bosco giungla ruote_acqua gabbiano1 gabbiano2 delfino1 delfino2 delfino_clic vento fuoco cinque scimmia1 scimmia2 scimmia3 liana fruscio',
+  costa: 'mare bosco giungla ruote_acqua gabbiano1 gabbiano2 delfino1 delfino2 delfino_clic vento fuoco cinque scimmia1 scimmia2 scimmia3 liana fruscio fenicottero1 fenicottero2 stormo',
   faro: 'vento mare fuoco pecora1 pecora2 pecora3 cane campanello balena1 balena2 gabbiano1 gabbiano2 fischio sbuffo treno catena ferro pietra nave ingranaggi campana',
   citta: 'citta metro folla ingranaggi campana nave clacson vetro ferro catena fischietto frulla tuba',
   neve: 'vento bufera valanga valanga_parte ghiaccio neve_ruote pietra',
@@ -106,7 +106,7 @@ const LETTI = {
 // what passes by now and then: [every how many seconds, from, to, names, how loud, how fast]
 const OGNI = {
   isola: [[9, 0, 1150, ['gabbiano1', 'gabbiano2'], 0.32], [11, 3450, 4400, ['gabbiano1', 'gabbiano2'], 0.32], [1.5, 1700, 1850, ['goccia1', 'goccia2', 'goccia3'], 0.7], [6, 1950, 2500, ['richiamo', 'trillo', 'chiacchiera'], 0.28]],
-  costa: [[5.5, 0, 4400, ['richiamo', 'trillo', 'cip1', 'cip3', 'chiacchiera'], 0.30], [12, 2700, 3560, ['gabbiano1', 'gabbiano2'], 0.30], [7, 40, 760, ['scimmia1', 'scimmia2', 'scimmia3'], 0.20]],
+  costa: [[5.5, 0, 4400, ['richiamo', 'trillo', 'cip1', 'cip3', 'chiacchiera'], 0.30], [12, 2700, 3560, ['gabbiano1', 'gabbiano2'], 0.30], [7, 40, 760, ['scimmia1', 'scimmia2', 'scimmia3'], 0.20], [4, 3060, 3240, ['fenicottero1', 'fenicottero2'], 0.22]],
   faro: [[8, 200, 1300, ['gabbiano1', 'gabbiano2'], 0.32], [7, 2650, 4400, ['gabbiano1', 'gabbiano2'], 0.32]],
   dolci: [[9, 20, 380, ['gufo'], 0.30], [8, 420, 760, ['zucchero', 'trillo'], 0.35], [7, 1060, 1500, ['zucchero', 'caramello'], 0.28], [9, 2680, 2900, ['zucchero', 'trillo'], 0.30], [11, 3220, 3430, ['strega', 'gufo'], 0.40]],
   villa: [[1.7, 1590, 2560, ['goccia1', 'goccia2', 'goccia3'], 0.45], [9, 2700, 3100, ['pagina', 'legno'], 0.35], [6, 3240, 3690, ['legno', 'gufo', 'catena'], 0.28], [15, 20, 100, ['gufo'], 0.4]],

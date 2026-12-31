@@ -1,4 +1,5 @@
-# The party in the villa: the hinge that has not been oiled for a century, somebody who whispers a secret, everybody who says «oh!», the Count who snores in his feather bed, his sneeze, the springs of the mattress.
+# The party in the villa: the hinge that has not been oiled for a century, somebody who whispers a secret, everybody who says «oh!», the Count who snores in his feather bed, his sneeze, the springs of the mattress;
+# and the lost jewel (the nest): the precious egg that opens with its little music box, and the lockets that spring open one by one.
 from base import *
 from animali import voce, tiel
 def cigolio(): # stick and slip: a train of little jerks, now slow now fast, that makes wood and iron ring
@@ -36,7 +37,20 @@ def molle(): # boi-oi-oing: the old springs take the kart and give it back, and 
     for k, (a, d) in enumerate(((640, .9), (1010, .7), (1530, .5), (2240, .35))): x = x + .30 / (k + 1) * np.sin(fase(a * (1 + .035 * np.sin(2 * PI * 7.4 * t + k)))) * np.exp(-6.9 * t / d)
     m = N_(.30); q = np.arange(m) / m; b = norma(filtro(r.normal(size=m), 'band', (180, 1500), 1)) * np.minimum(1, q * 14) * np.exp(-q * 5.5); x[:m] += .9 * b; m = N_(.16); q = np.arange(m) / SR; x[:m] += 1.1 * np.sin(fase(np.interp(q, [0, .05, .16], [190, 105, 82]))) * np.exp(-q * 20)
     colpo('molle', coda(satura(x / np.abs(x).max(), 1.5), .55, .5, .008, .16), -14, .002, .15)
-TUTTI = [cigolio, sussurro, sussulto, russo, etciu, molle]; NOMI = 'cigolio sussurro sussulto russo etciu molle'
+def gioiello(): # the egg: a small latch, a clockwork that runs quietly, seven notes of a music box (ours) that slows down, the two leaves that come to rest
+    sec = 3.6; n = N_(sec); X = np.zeros((2, n)); r = rng(31)
+    def metti(t, y, p): g = pan(p); i = N_(t); y = y[:n - i]; X[0, i:i + len(y)] += y * g[0]; X[1, i:i + len(y)] += y * g[1]
+    metti(.0, modi([1740, 2930, 4410, 6800], [.05, .04, .03, .02], [.8, .7, .4, .2], .09, 3, .5) * .55, -.1); metti(.055, modi([1180, 2210, 3650], [.07, .05, .03], [.8, .5, .3], .10, 4, .3) * .45, .1)
+    t = .12
+    while t < 2.02: q = (t - .12) / 1.9; metti(t, modi([2350 * (1 + .05 * r.normal()), 3900, 6100], [.022, .016, .010], [.7, .5, .3], .035, int(t * 1000), .45) * (.10 + .05 * r.random()) * min(1, (1 - q) * 5 + .2), .25 * math.sin(t * 9)); t += .046 + .034 * abs(2 * q - 1) ** 2
+    s = N_(1.95); q = np.arange(s) / s; w = norma(scivola(r.normal(size=s), 620 + 520 * np.sin(PI * q), 4.5)) * np.sin(PI * q) ** 1.4; metti(.08, w * .045, 0)
+    for k, (t, m, v) in enumerate(((.16, 79, .55), (.38, 84, .6), (.60, 88, .72), (.83, 86, .62), (1.08, 83, .55), (1.36, 86, .62), (1.80, 88, .75), (1.83, 79, .5), (1.86, 72, .5))): # a comb of steel: the note, a fast glassy tone above it, the pin that lets it go
+        f = 440 * 2 ** ((m - 69) / 12); d = 1.25 * (72 / m) ** 1.2; metti(t, modi([f, f * 2.003, f * 6.27], [d, d * .45, .10], [1, .13, .16], d * 1.05, 40 + k, .05) * v * .62, -.35 + .09 * k)
+    for t, a in ((2.03, 1.), (2.10, .55)): metti(t, modi([236, 415, 780, 1490], [.13, .10, .06, .04], [1, .7, .35, .2], .18, 60, .12) * .42 * a, .12)
+    z = coda(X.mean(0), 1.1, .45, .012, .16); z[:, :n] = z[:, :n] * .7 + X; colpo('gioiello', z, -19, .001, .4)
+def scatto(): # a locket: the little spring, and the gold that rings for a moment
+    sec = .62; n = N_(sec); x = np.zeros(n); somma(x, 0, modi([1960, 3320, 5150], [.030, .024, .016], [.9, .7, .4], .06, 7, .6) * .7); somma(x, N_(.045), modi([2093, 3136, 5588, 8300], [.42, .30, .14, .06], [.55, .34, .22, .10], .52, 8, .10) * .55); colpo('scatto', coda(x, .6, .4, .008, .14), -20, .0008, .2)
+TUTTI = [cigolio, sussurro, sussulto, russo, etciu, molle, gioiello, scatto]; NOMI = 'cigolio sussurro sussulto russo etciu molle gioiello scatto'
 if __name__ == '__main__': # only these: the files of the courses are packed again (piste.py; AUD_PROVE is the folder where tutti.py has kept all the others)
     for f in TUTTI: f()
     import piste; piste.scrivi()

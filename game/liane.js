@@ -4,7 +4,7 @@
 // forwards with a twist. A tap, at any moment, makes it two turns instead of one, best of all just when it is let go. The rivals are passed on, and turn over, too.
 // In every race one monkey is of gold, on a liana drawn by lot, always on the side where the ears are not: she throws the kart much higher, with one turn more, and gives it her ears. She waits only for the player.
 import * as THREE from 'three';
-import { worldAt, pathAt, roadY, clamp, lerp, sstep, rng, isMobile, GFX, scene, balzoDi, balziFra } from './core.js';
+import { worldAt, pathAt, roadY, clamp, lerp, sstep, rng, isMobile, GFX, scene, camera, balzoDi, balziFra } from './core.js';
 import { timeU, NOISE } from './strade.js'; import { MODO, ALTRI } from './rimbalzi.js'; import { makeMillet } from './actors.js';
 import { scimmieLoad, scimmiePronte, Branco, POSE, mescola, sciolto } from './scimmie.js';
 import { libera } from './core.js';
@@ -54,8 +54,9 @@ const cordaM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0
 void tendi(inout vec3 p, inout vec3 n){ vec3 d=aGiu.xyz-aSu.xyz; float l=max(length(d),.01); d/=l; vec3 s=vec3(cos(aSu.w),0.,-sin(aSu.w)), e1=normalize(cross(d,cross(s,d))), e2=cross(e1,d); float w=.05*sin(uT*2.1+aGiu.w+aT*9.+p.x*5.)*length(p.xz); vCo=vec3(atan(p.z,p.x),aT*l+p.y,length(p.xz)); vOr=vec2(aPan.w,uT); vec3 q=aSu.xyz+d*(aT*l+p.y)+aPan.xyz*4.*aT*(1.-aT)+e1*(p.x+w)+e2*p.z; n=normalize(e1*n.x-d*n.y+e2*n.z); p=q; }
 ` + sh.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n vec3 pTe=position; tendi(pTe,objectNormal);').replace('#include <begin_vertex>', 'vec3 transformed=pTe;');
   sh.fragmentShader = 'varying vec3 vCo; varying vec2 vOr;\n' + NOISE + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n if(vCo.z<.16){ float a=sin(vCo.x*2.+vCo.y*5.2), n=vn(vec2(vCo.x*3.,vCo.y*2.2))*.6+vn(vec2(vCo.x*7.,vCo.y*9.))*.4; diffuseColor.rgb*=(.42+.62*smoothstep(-.9,.5,a))*(.68+.62*n); }\n if(vOr.x>.5) diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,.66,.14)*(.35+1.5*dot(diffuseColor.rgb,vec3(.4,.5,.1))),.86);').replace(...sciolto(1.9, 1.7)).replace('#include <opaque_fragment>', 'outgoingLight+=diffuseColor.rgb*(.10+.55*vOr.x)+vOr.x*vec3(1.,.82,.40)*.7*smoothstep(.93,1.,sin(vCo.y*2.1-vOr.y*4.6));\n#include <opaque_fragment>'); }; cordaM.customProgramCacheKey = () => 'liana'; //
+const guardo = new THREE.Vector3();
 export class Corde { constructor(n, padre) { const g = new THREE.InstancedBufferGeometry(); for (const k in cordaG.attributes) g.setAttribute(k, cordaG.attributes[k]); g.setIndex(cordaG.index); for (const [k, d] of [['aSu', 4], ['aGiu', 4], ['aPan', 4]]) { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * d), d); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); } g.instanceCount = 0; this.g = g; this.n = n; const m = this.m = new THREE.Mesh(g, cordaM); m.frustumCulled = false; m.userData.keep = true; m.userData.vivo = true; padre.add(m); }
-  begin() { this.k = 0; } metti(A, B, h, pan, seme, oro = 0) { if (this.k >= this.n) return; const i = this.k++, a = this.g.attributes; a.aSu.setXYZW(i, A.x, A.y, A.z, h); a.aGiu.setXYZW(i, B.x, B.y, B.z, seme); a.aPan.setXYZW(i, pan.x, pan.y, pan.z, oro); }
+  begin() { this.k = 0; camera.getWorldDirection(guardo); } metti(A, B, h, pan, seme, oro = 0) { if (this.k >= this.n) return; const c = camera.position; if ((A.x - c.x) * guardo.x + (A.z - c.z) * guardo.z < -9 && (B.x - c.x) * guardo.x + (B.z - c.z) * guardo.z < -9) return; /* (left behind) */ const i = this.k++, a = this.g.attributes; a.aSu.setXYZW(i, A.x, A.y, A.z, h); a.aGiu.setXYZW(i, B.x, B.y, B.z, seme); a.aPan.setXYZW(i, pan.x, pan.y, pan.z, oro); }
   fine() { const n = this.g.instanceCount = Math.min(this.n, this.k); this.m.visible = n > 0; for (const k of ['aSu', 'aGiu', 'aPan']) this.g.attributes[k].needsUpdate = true; } }
 
 // ---------- the monkeys on their lianas ----------

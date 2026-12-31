@@ -1,14 +1,128 @@
 // The story at the nest of the coast. Four white eggs open one after the other; when the mother stands up there was a fifth one under her, painted like the tail of a
-// peacock: out of it comes a chick of every colour that opens its wheel (pavoncino.js). Then the mother pulls an ear of panico from under her wing (panico.js), lays it in
+// peacock: out of it comes a chick of every colour that opens its wheel. Then the mother pulls an ear of panico from under her wing (panico.js), lays it in
 // the middle and whistles, while they all eat it to the beat until only the stalk is left. With four or three stars the painted egg stays closed: somebody knocks from inside.
 import * as THREE from 'three';
-import { clamp, lerp, sstep, isMobile } from './core.js';
+import { clamp, lerp, sstep, isMobile, rng } from './core.js';
 import { petalTex } from './actors.js';
 import { Branco, POSE, mescola, scimmieLoad } from './scimmie.js';
-import { spiga, LUNGA } from './panico.js';
-import { uovoPavone, vestiPavone, uLuce } from './pavoncino.js';
-import { D0, R0, pos, tempo, arcoA, Legno, legnoM } from './nido_costa.js';
+import { D0, R0, pos, tempo, arcoA, Legno, legnoM, uFo, uT, RITAGLIO, CAS } from './nido_costa.js';
+import { conLuce, pelleM } from './calopsite.js';
 
+// ---------- the ear of panico (it was a file of its own) ----------
+// An ear of foxtail millet (panico), full of tiny seeds: the mother carries it in her beak and the chicks eat it. It hangs, swings and lies down by itself: four knots
+// held together like a string that is a little stiff, and the whole ear bends along the curve that passes through them. The seeds go one by one, the stalk stays.
+const { LUNGA, spiga } = (() => {
+const P2 = Math.PI * 2, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+const LUNGA = 2.65; const GAMBO = 0.13; // its length; how much of it is bare stalk
+// uC: the curve · uSu: a direction that is never along it · uX: how much has come out of the wing, how much has been eaten
+const PIEGA = `attribute vec4 aD; attribute vec2 aK; uniform vec3 uC0; uniform vec3 uC1; uniform vec3 uC2; uniform vec3 uC3; uniform vec3 uSu; uniform vec2 uX; varying vec3 vQ;
+vec3 cur(float t){ float s = 1.0 - t; return s*s*s*uC0 + 3.0*s*s*t*uC1 + 3.0*s*t*t*uC2 + t*t*t*uC3; }
+vec3 dir(float t){ float s = 1.0 - t; return normalize(3.0*s*s*(uC1-uC0) + 6.0*s*t*(uC2-uC1) + 3.0*t*t*(uC3-uC2)); }\n`;
+// aD = place along the ear, side, side, when it is eaten (2 = never); aK = the size of the seed (0 = it is not a seed), 1 = the body under the seeds. A seed is a small square that always
+// looks at the eye and is lit like a ball: a thousand of them cost less than one chick
+const CORPO = `float vi = step(aD.x, uX.x) * (aK.y > 0.5 ? 1.0 - smoothstep(aD.w - 0.30, aD.w + 0.06, uX.y) : step(uX.y, aD.w)); vec3 tT = dir(aD.x), tN = normalize(cross(tT, uSu)), tB = cross(tN, tT); mat3 tM = mat3(tN, tT, tB);`,
+  PUNTO = 'vec3 transformed = cur(aD.x) + tM * (vec3(aD.y, 0.0, aD.z) + position * (aK.x > 0.0 ? 0.0 : vi)); vQ = vec3(position.xy, aK.x > 0.0 ? 1.0 : 0.0);',
+  FACCIA = `#include <project_vertex>
+  if (aK.x > 0.0) { vec2 ax = (modelViewMatrix * vec4(tT, 0.0)).xy; ax = normalize(ax + vec2(1e-4, 2e-4)); mvPosition.xyz += vec3(ax * position.y * 1.22 + vec2(-ax.y, ax.x) * position.x, 0.0) * aK.x * vi; mvPosition.z += aK.x * vi * 0.4; gl_Position = projectionMatrix * mvPosition; vQ.xy = ax * position.y + vec2(-ax.y, ax.x) * position.x; }`;
+let G = null, M = null, Mo = null;
+function forma() { if (G) return G; const r = rng(17), p = [], n = [], c = [], d = [], k = [], ix = [], col = h => new THREE.Color(h).toArray(), SEMI = ['#d8b06a', '#c99c52', '#e3c283', '#b98a42', '#dcb873'].map(col), PELO = col('#d8b878'), VERDE = [col('#8d9a58'), col('#b7a468')];
+  const metti = (P, N, C, D, K) => { p.push(...P); n.push(...N); c.push(...C); d.push(...D); k.push(...K); };
+  const seme = (t, x, z, R, C, quando) => { const b = p.length / 3; for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) metti([u, v, 0], [0, 0, 1], C, [t, x, z, quando], [R, 0]); ix.push(b, b + 1, b + 2, b, b + 2, b + 3); };
+  const grosso = x => 0.205 * Math.pow(Math.sin(Math.PI * Math.pow(clamp(0.05 + 0.95 * x, 0, 1), 0.70)), 0.60) + 0.012, FILE = isMobile ? 29 : 31;
+  // little bunches all round the stalk, each one a knob of tiny seeds: smaller and smaller towards the tip
+  for (let j = 0; j < FILE; j++) { const x = j / (FILE - 1), R = grosso(x), m = Math.max(3, Math.round(R * 38)), t0 = GAMBO + (1 - GAMBO) * (0.01 + 0.98 * x); for (let i = 0; i < m; i++) { const a = i / m * P2 + j * 2.4 + 0.3 * r(), K = (0.060 + 0.022 * r()) * (1 - 0.35 * x), cx = Math.cos(a) * R * 0.74, cz = Math.sin(a) * R * 0.74, q0 = 0.05 + 0.80 * (0.70 * r() + 0.30 * (1 - x)), n1 = isMobile ? 13 : 14, to = SEMI[r() * 5 | 0];
+      for (let q = 0; q < n1; q++) { const h = 1 - 2 * (q + 0.5) / n1, f = q * 2.4 + j + i, w = Math.sqrt(1 - h * h), dx = w * Math.cos(f), dz = w * Math.sin(f), o = (dx * Math.cos(a) + dz * Math.sin(a)), al = SEMI[r() * 5 | 0], lu = r(), C = to.map((v, z) => (v * 0.6 + al[z] * 0.4) * (0.50 + 0.40 * clamp(o * 0.6 + 0.6, 0, 1) + 0.16 * lu)); if (o < -0.45) continue; seme(clamp(t0 + h * K * 1.15 / LUNGA, 0, 1), cx + dx * K, cz + dz * K, (0.0245 + 0.0055 * r()) * (1 - 0.2 * x), C, q0 + 0.12 * r()); } } }
+  // the body under the seeds: it is what makes the ear solid. It wastes away as they are eaten
+  { const L = 8, N = 34, b = p.length / 3, B = col('#a58a5a'); for (let j = 0; j <= N; j++) { const x = j / N, R = grosso(x) * 0.80 * (j % 2 ? 1 : 0.88), t = GAMBO + (1 - GAMBO) * (0.01 + 0.98 * x), w = 0.10 + 0.74 * (0.5 + 0.30 * (1 - x) + 0.20 * Math.sin(j * 1.9)); for (let i = 0; i < L; i++) { const a = i / L * P2 + (j % 2) * 0.39, l = 0.62 + 0.30 * r(); metti([Math.cos(a) * R, 0, Math.sin(a) * R], [Math.cos(a), 0, Math.sin(a)], B.map(v => v * l), [t, 0, 0, w], [0, 1]); } } for (let j = 0; j < N; j++) for (let i = 0; i < L; i++) { const a = b + j * L + i, e = b + j * L + (i + 1) % L; ix.push(a, a + L, e, e, a + L, e + L); } }
+  // the stalk, which stays when the seeds have gone
+  const L = 5, N = 26; { const b = p.length / 3; for (let j = 0; j <= N; j++) { const t = j / N, R = 0.042 * (1 - 0.62 * t) * (1 + 0.22 * (j % 2) * (t > GAMBO ? 1 : 0)); for (let i = 0; i < L; i++) { const a = i / L * P2, l = 0.75 + 0.25 * Math.sin(j * 2.1 + i); metti([Math.cos(a) * R, 0, Math.sin(a) * R], [Math.cos(a), 0, Math.sin(a)], VERDE[t < GAMBO ? 0 : 1].map(v => v * l), [t, 0, 0, 2], [0, 0]); } } for (let j = 0; j < N; j++) for (let i = 0; i < L; i++) { const a = b + j * L + i, e = b + j * L + (i + 1) % L; ix.push(a, a + L, e, e, a + L, e + L); } }
+  // thin golden bristles between the seeds
+  for (let i = 0; i < (isMobile ? 170 : 260); i++) { const x = r(), t = GAMBO + (1 - GAMBO) * x, a = r() * P2, R = grosso(x), b = p.length / 3, l = 0.10 + 0.07 * r(), w = 0.0045, ca = Math.cos(a), sa = Math.sin(a), q = 0.6 + 0.5 * r(), D = [t, ca * R * 0.9, sa * R * 0.9, 0.12 + 0.8 * r()]; for (const [u, v] of [[-w, 0], [w, 0], [0, 1]]) metti([ca * v * l - sa * u, v * l * q, sa * v * l + ca * u], [ca, 0.3, sa], PELO, D, [0, 0]); ix.push(b, b + 1, b + 2); }
+  G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); G.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); G.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); G.setAttribute('aD', new THREE.Float32BufferAttribute(d, 4)); G.setAttribute('aK', new THREE.Float32BufferAttribute(k, 2)); G.setIndex(ix); return G; }
+const U = { uC0: { value: V() }, uC1: { value: V(0, 1, 0) }, uC2: { value: V(0, 2, 0) }, uC3: { value: V(0, 3, 0) }, uSu: { value: V(0, 0, 1) }, uX: { value: new THREE.Vector2(0, 0) } };
+const panicoM = () => M ||= (() => { const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, side: THREE.DoubleSide }); m.onBeforeCompile = sh => { Object.assign(sh.uniforms, U); sh.vertexShader = PIEGA + sh.vertexShader.replace('#include <beginnormal_vertex>', `${CORPO}\n vec3 objectNormal = tM * normal;`).replace('#include <begin_vertex>', PUNTO).replace('#include <project_vertex>', FACCIA);
+  sh.fragmentShader = 'varying vec3 vQ;\n' + sh.fragmentShader.replace('#include <clipping_planes_fragment>', 'float rq = dot(vQ.xy, vQ.xy); if (vQ.z > 0.5 && rq > 1.0) discard;\n#include <clipping_planes_fragment>').replace('#include <normal_fragment_maps>', 'if (vQ.z > 0.5) { normal = vec3(vQ.xy, sqrt(max(0.0, 1.0 - rq))); diffuseColor.rgb *= 1.0 - 0.42 * rq * rq; }')
+    .replace('#include <opaque_fragment>', `outgoingLight += diffuseColor.rgb * 0.12;\n#include <opaque_fragment>`); conLuce(sh); }; m.customProgramCacheKey = () => 'panico'; return m; })();
+const ombraP = () => Mo ||= (() => { const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }); m.onBeforeCompile = sh => { Object.assign(sh.uniforms, U); sh.vertexShader = PIEGA + sh.vertexShader.replace('#include <begin_vertex>', `${CORPO}\n ${PUNTO}`).replace('#include <project_vertex>', FACCIA); }; m.customProgramCacheKey = () => 'panico-ombra'; return m; })();
+
+// letto(x, z): the height of the bed it lies on. tieni: where the beak holds it (null = let go)
+function spiga(par, letto) {
+  const m = new THREE.Mesh(forma(), panicoM()); m.customDepthMaterial = ombraP(); m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; m.userData.keep = m.userData.vivo = true; par.add(m);
+  // crumbs: the seeds that jump away when somebody pecks
+  const B = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.034, 0), new THREE.MeshStandardMaterial({ color: 0xe3ab45, roughness: 0.6 }), 26); B.frustumCulled = false; B.userData.keep = true; B.castShadow = false; par.add(B); const br = Array.from({ length: 26 }, () => ({ p: V(), v: V(), t: 9 })), M4 = new THREE.Matrix4(), Z = new THREE.Matrix4().makeScale(0, 0, 0); for (let i = 0; i < 26; i++) B.setMatrixAt(i, Z); B.visible = false; let ib = 0;
+  const N = [V(), V(), V(), V()], Q = N.map(() => V()), T = LUNGA / 3, a = V(), b = V(), su = V(0, 0, 1);
+  const S = { m, N, Q, tieni: null, fuori: 0, mangiata: 0, vista: false, fermo: false, // (fermo: somebody else is moving the knots)
+    // it begins at the beak, hanging
+    nasce(p, d) { N.forEach((q, i) => { q.copy(p).addScaledVector(d, T * i); Q[i].copy(q); }); S.vista = m.visible = true; S.mangiata = 0; S.fuori = 0; },
+    via() { S.vista = B.visible = false; S.tieni = null; S.fermo = false; S.mangiata = S.fuori = 0; U.uX.value.set(0, 0); }, // (nothing of it is seen, but it stays among the things to draw: its surface is ready before the start)
+    // a point along the ear: 0 the stalk, 1 the tip
+    punto(t, o) { const s = 1 - t; return o.set(0, 0, 0).addScaledVector(U.uC0.value, s * s * s).addScaledVector(U.uC1.value, 3 * s * s * t).addScaledVector(U.uC2.value, 3 * s * t * t).addScaledVector(U.uC3.value, t * t * t); },
+    becca(t, k = 2) { B.visible = true; S.punto(t, a); for (let i = 0; i < k; i++) { const q = br[ib = (ib + 1) % 26]; q.t = 0; q.p.copy(a).add(b.set((Math.random() - 0.5) * 0.2, 0.18, (Math.random() - 0.5) * 0.2)); q.v.set((Math.random() - 0.5) * 2.2, 1.4 + Math.random() * 1.3, (Math.random() - 0.5) * 2.2); } },
+    tick(dt) { if (!S.vista) return; dt = Math.min(dt, 0.033);
+      for (let i = 0; i < 4; i++) { if (!i && S.tieni) { Q[0].copy(N[0]); N[0].copy(S.tieni); continue; } const p = N[i], q = Q[i], terra = p.y < letto(p.x, p.z) + 0.24, f = Math.exp(-dt * (terra ? 9 : 1.1)); a.copy(p).sub(q).multiplyScalar(f); q.copy(p); p.add(a); p.y -= 13 * dt * dt; }
+      for (let k = 0; k < 9; k++) { const lega = (i, j, l, w) => { a.copy(N[j]).sub(N[i]); const d = a.length() || 1, e = (d - l) / d * w, fi = !i && S.tieni ? 0 : 0.5, fj = 1 - fi; N[i].addScaledVector(a, e * fi); N[j].addScaledVector(a, -e * fj); }; for (let i = 0; i < 3; i++) lega(i, i + 1, T, 1); for (let i = 0; i < 2; i++) { a.copy(N[i + 2]).sub(N[i]); if (a.length() < T * 1.93) lega(i, i + 2, T * 1.93, 0.30); } /* (stiff: it bows, it does not fold) */
+        for (let i = S.tieni ? 1 : 0; i < 4; i++) { const y = letto(N[i].x, N[i].z) + (i ? i === 3 ? 0.10 : 0.21 : 0.13); if (N[i].y < y) N[i].y = y; } }
+      S.mostra(dt); },
+    // the curve through the knots, and the crumbs
+    mostra(dt) { if (!S.vista) return; const [p0, p1, p2, p3] = N; U.uC0.value.copy(p0); U.uC3.value.copy(p3); U.uC1.value.set(0, 0, 0).addScaledVector(p0, -5 / 6).addScaledVector(p1, 3).addScaledVector(p2, -1.5).addScaledVector(p3, 1 / 3); U.uC2.value.set(0, 0, 0).addScaledVector(p0, 1 / 3).addScaledVector(p1, -1.5).addScaledVector(p2, 3).addScaledVector(p3, -5 / 6);
+      a.copy(p1).sub(p0); b.copy(p3).sub(p1); a.cross(b); if (a.length() > 0.12) { a.normalize(); if (a.dot(su) < 0) a.negate(); su.lerp(a, 0.2).normalize(); } else { b.copy(p3).sub(p0).normalize(); su.addScaledVector(b, -su.dot(b)).normalize(); } U.uSu.value.copy(su); const m = S.mangiata; U.uX.value.set(S.fuori * 1.05, m > 0 ? 0.10 + 0.62 * m + 0.32 * m ** 6 : 0); /* (so that it goes evenly: the last seeds with the last notes) */
+      if (B.visible) { let vivi = 0; br.forEach((q, i) => { if (q.t > 1.6) { B.setMatrixAt(i, Z); return; } vivi++; q.t += dt; q.v.y -= 9 * dt; q.p.addScaledVector(q.v, dt); const y = letto(q.p.x, q.p.z) + 0.05; if (q.p.y < y) { q.p.y = y; q.v.y *= -0.35; q.v.x *= 0.5; q.v.z *= 0.5; } const k = clamp((1.6 - q.t) * 4, 0, 1); M4.makeScale(k, k, k).setPosition(q.p); B.setMatrixAt(i, M4); }); B.instanceMatrix.needsUpdate = true; if (!vivi) B.visible = false; } } };
+  return S; }
+return { LUNGA, spiga }; })();
+
+// ---------- the egg and the chick of every colour (they were a file of their own) ----------
+// The surprise of the coast: the fifth egg, painted like the tail of a peacock, and who comes out of it: a chick of every colour, with a little crown and a wheel of its
+// own. Here is how the three of them are made; what they do is in nido_costa_storia.js. The eyes on the feathers are a picture (nido_costa.webp), those on the egg are worked out.
+const { uovoPavone, vestiPavone, uLuce } = (() => {
+const P2 = Math.PI * 2, c3 = h => { const c = new THREE.Color(h); return `vec3(${c.r.toFixed(4)}, ${c.g.toFixed(4)}, ${c.b.toFixed(4)})`; };
+
+// ---------- the egg: rows of eyes, each one a ring in another; light goes through the shell when somebody inside stirs ----------
+const uLuce = { value: 0 }; let UM = null;
+const OCCHI = `varying vec3 vE; varying vec2 vSp; uniform float uLuce;
+vec3 dipinto(vec3 e) { float v = clamp((e.y + 0.466) / 1.05, 0.0, 0.999), r = floor(v * 6.0), vr = (r + 0.5) / 6.0, n = max(1.0, floor(9.0 * pow(sin(3.14159 * clamp(vr * 0.94 + 0.02, 0.0, 1.0)), 0.75) + 0.5)), a = (atan(e.z, e.x) / 6.28318 + 0.5) * n + 0.5 * mod(r, 2.0), c = fract(a) - 0.5;
+  vec2 d = vec2(c / n * 6.28318 * max(length(e.xz), 0.04), (v - vr) * 1.05); float q = length(d * vec2(1.0, 0.84)) / 0.086, z = length((d + vec2(0.0, 0.012)) * vec2(1.0, 1.1)) / 0.086, w = max(fwidth(d.x) + fwidth(d.y), 1e-4) / 0.086 * 0.7; w = min(w, 0.5);
+  float g = fract(sin(dot(floor(e * 46.0), vec3(12.9898, 78.233, 37.719))) * 43758.5453); vec3 k = mix(${c3('#0f9d9b')}, ${c3('#2cc0a4')}, 0.5 + 0.5 * sin(e.y * 9.0 + e.x * 5.0)); k = mix(k, ${c3('#e2b64a')}, step(0.955, g) * 0.8);
+  k = mix(k, ${c3('#e8b63c')}, 1.0 - smoothstep(1.0 - w, 1.0 + w, q)); k = mix(k, ${c3('#1f8a3e')}, 1.0 - smoothstep(0.86 - w, 0.86 + w, q)); k = mix(k, ${c3('#b5651d')}, 1.0 - smoothstep(0.62 - w, 0.62 + w, q)); k = mix(k, ${c3('#19b6d8')}, 1.0 - smoothstep(0.45 - w, 0.45 + w, z)); return mix(k, ${c3('#1b1f8f')}, 1.0 - smoothstep(0.25 - w, 0.25 + w, z)); }\n`;
+// g: the material of the white eggs, which stays the same for the other four; pz: the nine pieces (one crowd each)
+function uovoPavone(g, pz) { for (const m of pz) { const q = m.geometry; if (!q.attributes.aE) { const p = q.attributes.position, o = q.userData.o, A = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { A[i * 3] = p.getX(i) + o[0]; A[i * 3 + 1] = p.getY(i) + o[1]; A[i * 3 + 2] = p.getZ(i) + o[2]; } q.setAttribute('aE', new THREE.BufferAttribute(A, 3)); } }
+  UM ||= (() => { const m = g.clone(); m.onBeforeCompile = sh => { sh.uniforms.uLuce = uLuce; sh.vertexShader = 'attribute vec3 aE; varying vec3 vE; varying vec2 vSp;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    vE = aE; vSp = vec2(gl_InstanceID == 4 ? 1.0 : 0.0, dot(normal, normalize(aE - vec3(0.0, 0.04, 0.0))));`);
+    sh.fragmentShader = OCCHI + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+    float fu = vSp.x * smoothstep(0.05, 0.35, vSp.y); if (vSp.x > 0.5) { float lu = clamp(dot(diffuseColor.rgb, vec3(0.34)) * 1.25, 0.0, 1.0); diffuseColor.rgb = mix(diffuseColor.rgb * ${c3('#dff3ea')}, dipinto(vE) * (0.45 + 0.62 * lu), fu); }`)
+      .replace('#include <opaque_fragment>', `outgoingLight += fu * uLuce * (diffuseColor.rgb * 1.3 + vec3(0.02, 0.20, 0.17)) * (0.55 + 0.45 * smoothstep(0.5, -0.2, vE.y));\n#include <opaque_fragment>`); g.onBeforeCompile(sh); }; m.customProgramCacheKey = () => 'guscio-pavone'; return m; })(); for (const m of pz) m.material = UM; }
+
+// ---------- the down: gold at the bottom, then green, turquoise, blue; the face with the white mask of a peacock and the orange cheeks of a cockatiel ----------
+const PAVO = `varying vec3 vPv; uniform float uOf;
+vec3 pavo(vec3 p, vec3 b) { float h = p.y + uOf + 0.025 * sin(p.x * 23.0) * sin(p.z * 19.0 + p.y * 11.0), l = 0.52 + 0.62 * smoothstep(0.08, 0.85, dot(b, vec3(0.30, 0.52, 0.18)));
+  vec3 k = mix(${c3('#f2c53a')}, ${c3('#a5cf3b')}, smoothstep(0.05, 0.15, h)); k = mix(k, ${c3('#23b36b')}, smoothstep(0.14, 0.25, h)); k = mix(k, ${c3('#10b3ad')}, smoothstep(0.25, 0.39, h)); k = mix(k, ${c3('#1486e0')}, smoothstep(0.40, 0.54, h)); k = mix(k, ${c3('#2c55e6')}, smoothstep(0.58, 0.74, h)); k = mix(k, ${c3('#5b3fd6')}, smoothstep(0.78, 0.92, h));
+  if (uOf > 0.1) { vec3 q = vec3(abs(p.x), p.yz) - vec3(0.145, 0.162, 0.128); float e = length(q * vec3(1.0, 1.35, 0.95)); k = mix(k, vec3(0.92, 0.94, 0.95), (1.0 - smoothstep(0.076, 0.100, e)) * 0.94); vec3 g = vec3(abs(p.x), p.yz) - vec3(0.168, 0.070, 0.055); k = mix(k, ${c3('#ff7a1e')}, 1.0 - smoothstep(0.046, 0.070, length(g))); }
+  return k * l; }\n`;
+function colora(m, of) { const n = m.clone(), prima = m.onBeforeCompile, k = m.customProgramCacheKey(), uOf = { value: of }; n.color.set(0xffffff); n.onBeforeCompile = sh => { sh.uniforms.uOf = uOf; sh.vertexShader = 'varying vec3 vPv;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n    vPv = position;'); sh.fragmentShader = PAVO + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n    diffuseColor.rgb = pavo(vPv, diffuseColor.rgb);'); prima(sh); }; n.customProgramCacheKey = () => 'pavo-' + k; return n; }
+
+// ---------- the crown: five stalks with a small fan at the tip ----------
+let CO = null; function corona() { if (CO) return CO; const p = [], n = [], c = [], ix = [], v = new THREE.Vector3(), metti = (g, M, col) => { const b = p.length / 3, N = new THREE.Matrix3().getNormalMatrix(M), a = g.attributes; for (let i = 0; i < a.position.count; i++) { v.fromBufferAttribute(a.position, i).applyMatrix4(M); p.push(v.x, v.y, v.z); const h = g.tipo ? a.position.getY(i) : 0; v.fromBufferAttribute(a.normal, i).applyMatrix3(N).normalize(); n.push(v.x, v.y, v.z); c.push(...col(h)); } const I = g.index; for (let i = 0; i < (I ? I.count : a.position.count); i++) ix.push(b + (I ? I.getX(i) : i)); };
+  const G = new THREE.CylinderGeometry(0.0045, 0.0065, 1, 4, 1, true), S = new THREE.SphereGeometry(1, 10, 7); S.tipo = 1; const oro = new THREE.Color('#ecd9a0').toArray(), blu = new THREE.Color('#1c3fd0').toArray(), tur = new THREE.Color('#17c3cf').toArray(), M = new THREE.Matrix4(), R = new THREE.Matrix4(), T = new THREE.Matrix4(), Z = new THREE.Matrix4();
+  for (let i = -2; i <= 2; i++) { const l = 0.175 - 0.012 * i * i; R.makeRotationZ(-i * 0.30).premultiply(T.makeRotationX(-0.16)); metti(G, M.copy(R).multiply(T.makeTranslation(0, l / 2, 0)).multiply(Z.makeScale(1, l, 1)), () => oro); metti(S, M.copy(R).multiply(T.makeTranslation(0, l + 0.022, 0)).multiply(Z.makeScale(0.031, 0.043, 0.013)), h => h > 0.1 ? tur : h > -0.35 ? blu : oro); }
+  CO = new THREE.BufferGeometry(); CO.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); CO.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); CO.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); CO.setIndex(ix); return CO; }
+
+// ---------- the wheel: three rows of feathers that turn round the same point. uR: how open, how long, how much it trembles ----------
+let RG = null, RM = null; const uR = { value: new THREE.Vector3(0, 0, 0) };
+function ruota() { if (RG) return RG; const p = [], n = [], f = [], a = [], ix = [], [x, y, w, h] = CAS.piuma, NU = 2, NV = 5; for (const [quante, lungo, z, ap] of [[15, 1.02, -0.035, 1], [12, 0.82, -0.012, 0.95], [9, 0.60, 0.012, 0.90]]) for (let i = 0; i < quante; i++) { const b = p.length / 3, an = (i / (quante - 1) * 2 - 1) * ap, l = lungo * (1 - 0.10 * Math.abs(an) ** 2); for (let j = 0; j <= NV; j++) for (let q = 0; q <= NU; q++) { const u = q / NU * 2 - 1, v = j / NV; p.push(u * l * 0.182, v * l, 0); n.push(0.25 * u, 0, 1); f.push((x + 2 + (w - 4) * (u + 1) / 2) / 1024, 1 - (y + 2 + (h - 4) * (1 - v)) / 1024); a.push(an, z + 0.0012 * (i % 2 ? 1 : -1), i * 1.7 + quante); } for (let j = 0; j < NV; j++) for (let q = 0; q < NU; q++) { const k = b + j * (NU + 1) + q, e = k + NU + 1; ix.push(k, k + 1, e, k + 1, e + 1, e); } }
+  RG = new THREE.BufferGeometry(); RG.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); RG.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); RG.setAttribute('aF', new THREE.Float32BufferAttribute(f, 2)); RG.setAttribute('aA', new THREE.Float32BufferAttribute(a, 3)); RG.setIndex(ix); return RG; }
+const ruotaM = () => RM ||= (() => { const m = new THREE.MeshStandardMaterial({ roughness: 0.50, side: THREE.DoubleSide }); m.onBeforeCompile = sh => { Object.assign(sh.uniforms, { uT, uR, tFo: uFo }); sh.vertexShader = 'attribute vec2 aF; attribute vec3 aA; uniform float uT; uniform vec3 uR; varying vec2 vF;\n' + sh.vertexShader.replace('#include <beginnormal_vertex>', `float ap = uR.x, an = aA.x * mix(0.10, 1.62, ap) + uR.z * 0.030 * sin(uT * 43.0 + aA.z * 5.0), ti = mix(-1.66, -0.24, ap); mat3 gi = mat3(1.0, 0.0, 0.0, 0.0, cos(ti), sin(ti), 0.0, -sin(ti), cos(ti)) * mat3(cos(an), -sin(an), 0.0, sin(an), cos(an), 0.0, 0.0, 0.0, 1.0); vec3 objectNormal = gi * normal;`)
+    .replace('#include <begin_vertex>', `vF = aF; vec3 transformed = gi * vec3(position.x * mix(0.42, 1.0, ap) * uR.y, position.y * uR.y, aA.y + (0.16 * ap - 0.10 * (1.0 - ap)) * position.y * position.y);`);
+  sh.fragmentShader = 'uniform sampler2D tFo; varying vec2 vF;\n' + sh.fragmentShader.replace('#include <color_fragment>', `${RITAGLIO}\n    diffuseColor.rgb = te.rgb * 1.08;`).replace('#include <opaque_fragment>', `{ float nv = abs(dot(normal, normalize(vViewPosition))); outgoingLight += diffuseColor.rgb * (0.16 + 0.35 * (1.0 - nv)) + te.rgb * te.b * 0.20; }\n#include <opaque_fragment>`); conLuce(sh); }; m.customProgramCacheKey = () => 'ruota-pavone'; return m; })();
+
+// p: one of the chicks of famiglia.js. It gives back the levers: apre (0…1), lungo (0…1: the tail grows after it is born), trema
+function vestiPavone(p) { const N = new Map(), nuovo = (m, of) => { const k = m.uuid + of; if (!N.has(k)) N.set(k, colora(m, of)); return N.get(k); }; const semi = [];
+  p.g.traverse(o => { if (!o.isMesh) return; const k = o.material.customProgramCacheKey(); if (k === 'pullo' || k === 'piumino') { o.material = nuovo(o.material, o.parent === p.testa ? 0.555 : 0); semi.push(o); } }); for (const o of [...p.testa.children]) if (o.isMesh && !semi.includes(o) && o.geometry.attributes.uv && o.material.map && !o.material.transparent && o.position.lengthSq() === 0) o.visible = false; /* (the yellow tuft leaves its place to the crown) */
+  p.g.traverse(o => { if (o.isMesh && o.parent !== p.testa && o.parent !== p.c && o.parent.parent === p.c && o.material.map) { o.material.color.setRGB(1.10, 0.66, 0.26); } }); // wings the colour of cinnamon
+  const cr = new THREE.Mesh(corona(), pelleM); cr.position.set(0, 0.318, 0.012); cr.castShadow = cr.receiveShadow = true; cr.userData.keep = true; p.testa.add(cr); const ru = new THREE.Mesh(ruota(), ruotaM()); ru.position.set(0, 0.185, -0.235); ru.receiveShadow = true; ru.frustumCulled = false; ru.userData.keep = true; p.c.add(ru); semi.push(ru, cr);
+  const S = { apre: 0, apreT: 0, lungo: 0, trema: 0, v: 0, ru, cr, semi, zero() { S.apre = S.apreT = S.lungo = S.trema = S.v = 0; S.tick(0.016); },
+    tick(dt) { dt = Math.min(dt, 0.05); S.v += ((S.apreT - S.apre) * 62 - S.v * 9.5) * dt; S.apre += S.v * dt; uR.value.set(clamp(S.apre, -0.03, 1.10), S.lungo, S.trema); cr.scale.setScalar(0.25 + 0.75 * S.lungo); ru.visible = S.lungo > 0.01; } }; S.zero(); return S; }
+return { uovoPavone, vestiPavone, uLuce }; })();
+
+// ---------- the story ----------
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), P2 = Math.PI * 2, at = (lat, dep) => [lat * R0[0] + dep * D0[0], lat * R0[1] + dep * D0[1]], QUI = Math.atan2(D0[0], D0[1]); // lat: to the right in the picture, dep: towards who looks. QUI: they look at you
 export const guscio = uovoPavone;
 

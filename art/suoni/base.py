@@ -78,7 +78,10 @@ def giro(nome, x, db=-20, kbps=None): # a sound that goes round (never above 64:
 COLPI = {}
 def colpo(nome, x, db=-14, a=.002, b=.03): # a sound that happens once
     x = np.atleast_2d(livello(x, db)); f = np.flatnonzero(np.abs(x).max(0) > np.abs(x).max() * .0022); x = x[:, :min(x.shape[1], f[-1] + N_(.02))]; x = np.atleast_2d(orli(x, a, min(b, x.shape[1] / SR * .5))); COLPI[nome] = x; print(f'{nome:14s} colpo {x.shape[1] / SR:5.2f}s {len(x)}ch picco {np.abs(x).max():.2f} forza {peso(x):.1f}'); prova(nome, x)
+GIRI = {}
+def giro_dentro(nome, x, db=-20): # a sound that goes round, kept inside a collection (no file of its own)
+    x = livello(np.atleast_2d(x), db); n = x.shape[1]; k = N_(CORSA); COLPI[nome] = np.concatenate([x[:, -k:], x, x[:, :k + N_(.05)]], 1); GIRI[nome] = round(n / SR, 5); print(f'{nome:14s} giro {n / SR:5.1f}s {len(x)}ch dentro la raccolta, forza {peso(x):.1f}'); prova(nome, x)
 def raccolta(file, nomi, kbps=80): # many short sounds one after the other in a single file
     ch = max(len(COLPI[k]) for k in nomi); t = .1; L = [np.zeros((ch, N_(.1)))]
-    for k in nomi: x = COLPI[k]; x = np.repeat(x, ch // len(x), 0) if len(x) < ch else x; ELENCO[k] = dict(f=file, a=round(t, 4), l=round(x.shape[1] / SR, 4)); L += [x, np.zeros((ch, N_(.08)))]; t += (x.shape[1] + N_(.08)) / SR
+    for k in nomi: x = COLPI[k]; x = np.repeat(x, ch // len(x), 0) if len(x) < ch else x; ELENCO[k] = dict(f=file, a=round(t, 4), l=round(x.shape[1] / SR, 4), **({'g': GIRI[k]} if k in GIRI else {})); L += [x, np.zeros((ch, N_(.08)))]; t += (x.shape[1] + N_(.08)) / SR
     b = mp3(file, np.concatenate(L, 1), kbps); print(f'== {file}: {len(nomi)} suoni, {t:.1f}s, {b / 1024:.0f} KB')

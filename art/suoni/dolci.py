@@ -72,7 +72,6 @@ def civetta(): # the little owl of the wood of sugar canes
     for d, s, f, k in ((0, .15, 640, .75), (.24, .11, 610, .5), (.39, .11, 625, .6), (.56, .40, 655, 1)): somma(x, d * SR, np.sin(fase(np.interp(T_(s), [0, s * .3, s], [f * .92, f * 1.05, f * .88]))) * np.sin(PI * T_(s) / s) ** .7 * k)
     colpo('civetta', coda(x + .14 * np.sign(x) * np.abs(x) ** 2, 1.0, .55, .04, .30), -19, .01, .35)
 TUTTI = [biscotto, cioccolato, passetti, rotola, gelatina, caramello, sportello, strega, zucchero, omini, crac, casa, soffice, civetta] + bimbi.TUTTI; NOMI = 'caramello gelatina sportello strega zucchero omino1 omino2 omino3 crac passetti scaffale barattoli scivolo monete soffice civetta ' + bimbi.NOMI # (the first of the collection begins with a sharp edge: the game finds the start of the file by it)
-if __name__ == '__main__': # only these, added to the list that is already there
-    import ast, base
+if __name__ == '__main__': # only these: the files of the courses are packed again (piste.py; AUD_PROVE is the folder where tutti.py has kept all the others)
     for f in TUTTI: f()
-    raccolta('colpi_dolci', NOMI.split(), 80); x = np.abs(base.COLPI[NOMI.split()[0]]).max(0); ELENCO['colpi_dolci'] = dict(p=round(.1 + int(np.argmax(x > .05)) / SR, 5)); p = base.OUT + 'elenco.js'; s = open(p).read(); i = s.index('{', s.index('ELENCO =')); E = ast.literal_eval(s[i:s.rindex('}') + 1]); E.update(ELENCO); open(p, 'w').write(s[:i] + str(E).replace(' ', '') + s[s.rindex('}') + 1:])
+    import piste; piste.scrivi()

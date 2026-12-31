@@ -28,21 +28,23 @@ const nudaM = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }); function 
   if (ombra) { o.customDepthMaterial = m; o.castShadow = true; } else o.receiveShadow = true; o.frustumCulled = false; o.layers.set(28); return o; }
 
 // ---------- the work, a little in every frame of the menu ----------
-const X = { k: null, t: 0, G: null, it: null, fatto: false };
+const X = { k: null, t: 0, G: null, it: null, poi: null, pianta: null, fatto: false };
 function* semina(C, scopri) { yield* nomina(); const mie = new Map(), G = C.G = new THREE.Group(); G.name = 'semi'; G.visible = false; let manca = (TAVOLA[C.k] || '').split(' ').filter(Boolean).map(i => ELENCO[parseInt(i, 36)].split(' '));
   const pianta = L => { for (const m of L) { const q = firma(m); if (!mie.has(q)) mie.set(q, m); } const N = []; manca = manca.filter(r => { const m = nomi.get(r[0]) || mie.get(r[0]), o = m && speck(r, m); if (o) N.push(o); return !o; }); return N; };
   const metti = N => { if (!N.length) return; const g = new THREE.Group(); g.name = 'semi'; g.add(...N); G.add(g); if (!G.parent) scene.add(G); scopri(g, G); };
-  const L = chiedi(C.k); yield; metti(pianta(L)); yield;
+  const L = chiedi(C.k); C.pianta = L => metti(pianta(L)); yield; metti(pianta(L)); yield;
   // what is better painted or loaded before the start; then whoever was still missing is asked for once more
-  C.poi = (prima[C.k] || []).map(f => f()); while (C.poi.length) { let r; try { r = C.poi[0].next(); } catch (e) { console.warn('Semi', C.k, e); r = { done: true }; } if (r.done) { C.poi.shift(); if (r.value?.isMaterial) metti(pianta([r.value])); } yield; }
+  C.poi ||= (prima[C.k] || []).map(f => f()); while (C.poi.length) { let r; try { r = C.poi[0].next(); } catch (e) { console.warn('Semi', C.k, e); r = { done: true }; } if (r.done) { C.poi.shift(); if (r.value?.isMaterial) metti(pianta([r.value])); } yield; }
   if (manca.length && prima[C.k]) { for (let i = 0; i < 90; i++) yield; metti(pianta(chiedi(C.k))); } C.manca = manca;
   // somebody whose program was not ready yet has been passed over: once more
   for (let i = 0; i < 60; i++) { const F = []; G.traverse(o => { if (o.geometry && o.layers.mask === 1 << 28 && nuova(o.geometry)) F.push(o); }); if (!F.length && i > 3) break; for (const o of F) daVedereUno(o); for (let j = 0; j < 12; j++) yield; } C.fatto = true; }
 // another course: what was made for the one before is given back (butta: game.js knows how)
-export function semiVia(butta) { const G = X.G; X.k = X.G = X.it = null; X.fatto = false; if (G) { G.removeFromParent(); butta(G); } }
+export function semiVia(butta) { const G = X.G; X.k = X.G = X.it = X.poi = X.pianta = null; X.fatto = false; if (G) { G.removeFromParent(); butta(G); } }
 // k: the course being looked at; pronta: its own scenes are already standing (with their lamps); scopri: the guard of game.js, who works the surfaces out in the background
 export function semiTick(k, pronta, scopri, butta) { const t = performance.now(); if (X.k !== k) { semiVia(butta); X.k = k; X.t = t; } if (X.fatto || !pronta || t - X.t < 900) return; X.it ||= semina(X, scopri); X.it.next(); }
 // the button has been pressed: the specks that are still missing are made at once, and are worked out together with the rest behind the words
 export function semiOra(k, butta) { if (X.k !== k) { semiVia(butta); X.k = k; } if (X.fatto) return; X.it ||= semina(X, () => {}); for (let i = 0; i < 4000 && !(X.G?.parent && X.G.children.length); i++) if (X.it.next().done) break; }
+// and what is better painted or put together before the start, if whoever plays was quicker than us: game.js has it done behind the words «Si parte…», so that nobody has to do it on the road
+export function* semiResto() { X.poi ||= (prima[X.k] || []).map(f => f()); const L = X.poi; while (L.length) { let r; try { r = L[0].next(); } catch (e) { console.warn('Semi', X.k, e); r = { done: true }; } if (r.done) { L.shift(); if (r.value?.isMaterial) X.pianta?.([r.value]); } yield; } }
 export const semiVivi = () => !!X.G && !X.fatto;
 export const semiStato = tutto => ({ righe: tutto ? X.manca : undefined, k: X.k, fatto: X.fatto, tutti: X.G ? X.G.children.reduce((n, g) => n + g.children.length, 0) : 0, manca: X.manca?.length, poi: X.poi?.length });

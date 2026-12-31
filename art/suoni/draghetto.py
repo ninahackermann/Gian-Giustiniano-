@@ -36,7 +36,6 @@ def drago_felice(): # it purrs, and over the purr it sings to itself
     sec = .95; n = N_(sec); t = np.arange(n) / SR; f = 128 * (1 + .05 * np.sin(2 * PI * 1.5 * t)); p = norma(voce(f, sec, [(330, 150, 1.), (760, 220, .8), (1500, 420, .35)], 26, .8, .5, None, .12, 21)) * erre(n, 25, 27, .85, 4) * inv(t, [(0, 0), (.07, .8), (.70, .9), (.95, 0)])
     w = tiel([(0, 1150), (.16, 1180), (.25, 1660), (.33, 1390), (.43, 1880), (.52, 1520), (.64, 2140), (.74, 1840), (.90, 2050), (.95, 2010)], [(0, 0), (.14, 0), (.20, .8), (.31, .45), (.41, .9), (.50, .45), (.61, 1), (.74, .6), (.86, .35), (.95, 0)], (1, .13, .04), .018, 24, 8); colpo('drago_felice', coda(.95 * p / np.abs(p).max() + .42 * w, .5, .5, .012, .18), -17, .01, .1)
 TUTTI = [drago_toc, drago_su, singhiozzo, coriandoli, ali_carta, fiammella, drago_felice]; NOMI = 'drago_toc drago_su singhiozzo coriandoli ali_carta fiammella drago_felice'
-if __name__ == '__main__': # only these, added to the list that is already there
-    import ast, base
+if __name__ == '__main__': # only these: the files of the courses are packed again (piste.py; AUD_PROVE is the folder where tutti.py has kept all the others)
     for f in TUTTI: f()
-    raccolta('colpi_drago', NOMI.split(), 72); x = np.abs(base.COLPI[NOMI.split()[0]]).max(0); ELENCO['colpi_drago'] = dict(p=round(.1 + int(np.argmax(x > .05)) / SR, 5)); p = base.OUT + 'elenco.js'; s = open(p).read(); i = s.index('{', s.index('ELENCO =')); E = ast.literal_eval(s[i:s.rindex('}') + 1]); E.update(ELENCO); open(p, 'w').write(s[:i] + str(E).replace(' ', '') + ';\n'); print('elenco:', len(E))
+    import piste; piste.scrivi()

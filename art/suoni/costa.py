@@ -51,7 +51,6 @@ def farfalle(): # a crowd of paper wings that opens all at once: every beat is a
             t += r.uniform(.92, 1.08) / f
     t = T_(sec); X += .16 * banda(n, 500, 1500, 5) * inv(t, [(0, 0), (.25, 1), (1.0, .5), (2.0, 0)]); w = coda(X.mean(0), 1.1, .5, .02, .35); w[:, :n] = w[:, :n] * .5 + X * .75; w[:, n:] *= .5; colpo('farfalle', w, -22, .01, .5)
 TUTTI = [cinque, scimmie, liana, fruscio, fenicotteri, farfalle]; NOMI = 'cinque scimmia1 scimmia2 scimmia3 liana fruscio fenicottero1 fenicottero2 stormo farfalle'
-if __name__ == '__main__': # only these, added to the list that is already there
-    import ast, base
+if __name__ == '__main__': # only these: the files of the courses are packed again (piste.py; AUD_PROVE is the folder where tutti.py has kept all the others)
     for f in TUTTI: f()
-    raccolta('colpi_costa', NOMI.split(), 96); x = np.abs(base.COLPI[NOMI.split()[0]]).max(0); ELENCO['colpi_costa'] = dict(p=round(.1 + int(np.argmax(x > .05)) / SR, 5)); p = base.OUT + 'elenco.js'; s = open(p).read(); i = s.index('{', s.index('ELENCO =')); E = ast.literal_eval(s[i:s.rindex('}') + 1]); E.update(ELENCO); open(p, 'w').write(s[:i] + str(E).replace(' ', '') + s[s.rindex('}') + 1:])
+    import piste; piste.scrivi()

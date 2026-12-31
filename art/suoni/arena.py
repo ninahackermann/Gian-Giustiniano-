@@ -44,7 +44,6 @@ def sirena(): # the horn of the end: a big chord that slides down a little and l
             for h in range(1, int(min(30, 9000 / nota(m))) + 1): x += g * np.sin(p * h + r.random() * 6.28) / h / np.sqrt(1 + (nota(m) * h / fc) ** 5)
     x *= inv(t, [(0, 0), (.012, 1), (.35, .85), (.90, .75), (1.32, 0)]); colpo('sirena', coda(satura(x / np.abs(x).max(), 1.8), 1.8, .6, .02, .34), -14, .003, .6)
 TUTTI = [scoppio, oro_su, oro_preso, in_testa, superato, uovone, sirena]; NOMI = 'scoppio oro_su oro_preso in_testa superato uovone sirena' # (the first of the collection begins with a sharp edge: the game finds the start of the file by it)
-if __name__ == '__main__': # only these, added to the list that is already there
-    import ast, base
+if __name__ == '__main__': # only these: the files of the courses are packed again (piste.py; AUD_PROVE is the folder where tutti.py has kept all the others)
     for f in TUTTI: f()
-    raccolta('colpi_arena', NOMI.split(), 96); x = np.abs(base.COLPI[NOMI.split()[0]]).max(0); ELENCO['colpi_arena'] = dict(p=round(.1 + int(np.argmax(x > .05)) / SR, 5)); p = base.OUT + 'elenco.js'; s = open(p).read(); i = s.index('{', s.index('ELENCO =')); E = ast.literal_eval(s[i:s.rindex('}') + 1]); E.update(ELENCO); open(p, 'w').write(s[:i] + str(E).replace(' ', '') + s[s.rindex('}') + 1:])
+    import piste; piste.scrivi()

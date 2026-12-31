@@ -1,6 +1,6 @@
 """Il draghetto delle Fiabe di Carta (game/draghetto.js): nasce per ultimo, tra i pulcini, da un uovo a scaglie di carta posato su un libricino. Disegno nostro: pelle verdemare a
 grani, pancia crema, guance arancioni e ciuffo giallo come le calopsite di casa, ali fatte con una pagina di libro piegata a ventaglio (le muove il gioco, qui c'e' la pagina).
-Una pelle sola con le ossa (corpo, testa, coda in due, braccia), la mandibola e il ciuffo a parte.
+Una pelle sola con le ossa (corpo, testa, coda in due); le braccia, la mandibola e il ciuffo a parte.
 blender --background --python draghetto.py -- cartella_uscita [campioni] [prova]
 Scrive draghetto.json (forme e pesi), draghetto.webp (colore) e draghetto_n.webp (rilievo)."""
 import os
@@ -42,11 +42,13 @@ def tronco(X, Y, Z): x = np.abs(X); d = ell_(x, Y, Z, (0, .360, -.020), (.232, .
 def pancia_(X, Y, Z): return np.clip(1 - np.abs(X) / (.150 - .10 * np.clip((Y - .46) / .34, 0, 1) ** 1.2 + .02 * np.clip((.25 - Y) / .2, 0, 1)), 0, 1) * (Z > -.05) # quanto si e' in mezzo alla pancia
 def artigli(X, Y, Z):
     x = np.abs(X); d = np.full(x.shape, 9., x.dtype)
-    for a, b, r in (((.152, .040, .258), (.150, .022, .292), .014), ((.204, .041, .277), (.206, .022, .312), .015), ((.252, .040, .252), (.258, .022, .284), .014), ((.108, .402, .350), (.103, .388, .370), .0085), ((.138, .396, .359), (.137, .381, .379), .0085), ((.167, .402, .348), (.171, .388, .367), .0085), ((.084, .808, .3155), (.0855, .772, .3285), .0125)): d = np.minimum(d, cap_(x, Y, Z, a, b, r, .003)) # le ultime: due dentini che sporgono
+    for a, b, r in (((.152, .040, .258), (.150, .022, .292), .014), ((.204, .041, .277), (.206, .022, .312), .015), ((.252, .040, .252), (.258, .022, .284), .014), ((.084, .808, .3155), (.0855, .772, .3285), .0125)): d = np.minimum(d, cap_(x, Y, Z, a, b, r, .003)) # le ultime: due dentini che sporgono
     return d
-def pelle(X, Y, Z): # tutto tranne la mandibola
+def unghie(X, Y, Z): return np.minimum.reduce([cap_(np.abs(X), Y, Z, a, b, .0085, .003) for a, b in (((.108, .402, .350), (.103, .388, .370)), ((.138, .396, .359), (.137, .381, .379)), ((.167, .402, .348), (.171, .388, .367)))])
+def braccio(X, Y, Z): return np.minimum(braccia(X, Y, Z), unghie(X, Y, Z)) # uno solo, quello con x > 0: gira intorno alla spalla
+def pelle(X, Y, Z): # tutto tranne la mandibola e le braccia
     t = tag(muso(X, Y, Z), -dentro_bocca(X, Y, Z), .003); t = fus(t, palpebre(X, Y, Z), .020); t = fus(t, orecchie(X, Y, Z), .022); t = fus(t, corna(X, Y, Z), .010); c = tronco(X, Y, Z); p = pancia_(X, Y, Z); onda = np.abs((Y + .28 * X * X) / .056 % 1 - .5) * 2; c = c + .0050 * sm(.72, 1., onda) * sm(0, .25, p)
-    c = fus(c, gambe(X, Y, Z), .045); c = fus(c, coda(X, Y, Z), .08); c = fus(c, braccia(X, Y, Z), .022); d = fus(c, t, .045); d = fus(d, cresta(X, Y, Z), .012); return np.minimum(d, artigli(X, Y, Z))
+    c = fus(c, gambe(X, Y, Z), .045); c = fus(c, coda(X, Y, Z), .08); d = fus(c, t, .045); d = fus(d, cresta(X, Y, Z), .012); return np.minimum(d, artigli(X, Y, Z))
 def mandibola(X, Y, Z): m = muso(X, Y, Z); g = Y - bocca_(X, Z) + .0035; d = np.minimum(tag(m, np.maximum(g, ZB + .0005 - Z), .004), np.maximum(m + .007, np.maximum(g + .006, ZB - .035 - Z))); return fus(d, ell_(X, Y, Z, (0, .7955, .215), (.058, .013, .100)), .008)
 def rete_(f, lo, hi, h): # la superficie dove f = 0: un punto per casella, tutto in numpy
     lo, hi = A3(*lo), A3(*hi); n = np.ceil((hi - lo) / h).astype(int) + 1; ax = [(lo[i] + h * np.arange(n[i])).astype(np.float32) for i in range(3)]; F = np.empty(n, np.float32)
@@ -73,13 +75,14 @@ def colori(P, quale): # colore, e quanto sono grandi i grani della pelle (0 = li
         p = pancia_(X, Y, Z) * (tronco(X, Y, Z) < .02) * sm(.80, .74, Y); onda = np.abs((Y + .28 * X * X) / .056 % 1 - .5) * 2; c = mx(c, 'pancia', sm(.02, .22, p)); c = mx(c, 'solco', .8 * sm(.60, 1., onda) * sm(.05, .3, p)); so = sm(.03, .0, coda(X, Y, Z)) * sm(-.22, -.30, Z) * sm(.02, -.05, Y - np.interp(-Z, [.14, .31, .47, .60, .70], [.13, .07, .045, .055, .11])); c = mx(c, 'pancia', .8 * so)
         for (a, b, r) in ((.206, .846, .066),): d = np.sqrt((x - a) ** 2 + (Y - b) ** 2 + (Z - .112) ** 2); c = mx(c, 'guancia', .92 * sm(r * 1.45, r * .45, d + .008 * (n2 - .5)))
         k = orecchie(X, Y, Z); q = np.stack([x, Y, Z], 1) - A3(.292, .948, -.090); a = vN(A3(.80, .34, -.50)); n = vN(np.cross(a, (0, 1, .15))); b = np.cross(n, a); c = mx(c, 'orecchio', .85 * sm(.012, .0, k) * sm(.0, .006, q @ n) * sm(.80, .35, ((q @ a - .02) / .100) ** 2 + ((q @ b) / .050) ** 2)); k = corna(X, Y, Z); c = mx(c, 'corno', sm(.006, .0, k)); c = mx(c, 'punta', .7 * sm(.004, .0, k) * sm(.5, 1., np.abs((Y * 1.0 - 1.08) / .034 % 1 - .5) * 2)); c = mx(c, 'cresta', sm(.010, .002, cresta(X, Y, Z)) * .9); c = mx(c, 'artiglio', sm(.004, .001, artigli(X, Y, Z)))
-        q = -dentro_bocca(X, Y, Z); m = muso(X, Y, Z); k = (np.abs(q) < .010) & (m < -.010) & (Z > .06); k = k & (m < -.014); c = np.where(k[:, None], T_['dentro'] + (T_['gola'] - T_['dentro']) * sm(-.02, -.07, m)[:, None], c); l = palpebre(X, Y, Z); c = mx(c, 'scura', .55 * sm(.008, .0, l)); na = np.sqrt((x - .050) ** 2 + (Y - .899) ** 2 + (Z - .357) ** 2); c = mx(c, 'gola', .85 * sm(.018, .009, na))
+        q = -dentro_bocca(X, Y, Z); m = muso(X, Y, Z); k = (np.abs(q) < .010) & (m < -.014 - .032 * sm(ZB + .014, ZB + .004, Z)) & (Z > .06); c = np.where(k[:, None], T_['dentro'] + (T_['gola'] - T_['dentro']) * sm(-.02, -.07, m)[:, None], c); l = palpebre(X, Y, Z); c = mx(c, 'scura', .55 * sm(.008, .0, l)); na = np.sqrt((x - .050) ** 2 + (Y - .899) ** 2 + (Z - .357) ** 2); c = mx(c, 'gola', .85 * sm(.018, .009, na))
         g = sm(.0, .02, orecchie(X, Y, Z)) * sm(.0, .01, corna(X, Y, Z)) * sm(.0, .008, cresta(X, Y, Z)) * sm(.0, .006, artigli(X, Y, Z)) * (1 - sm(.02, .2, p) * .85) * (1 - k * 1.) * (1 - .62 * sm(.70, .80, Y) * sm(-.10, .12, Z)); return np.clip(c, 0, 1), g
-    c = mx(c, 'chiara', .4); c = mx(c, 'pancia', .85 * sm(.10, .04, x) * sm(.79, .75, Y)); m = muso(X, Y, Z); k = m < -.010; c = np.where(k[:, None], T_['dentro'], c); li = ell_(X, Y, Z, (0, .7955, .215), (.058, .013, .100)); c = np.where((li < .004)[:, None] & k[:, None], T_['lingua'], c); return np.clip(c, 0, 1), .38 * (1. - k * 1.)
+    if quale == 'bra': u = unghie(X, Y, Z); return np.clip(mx(mx(c, 'chiara', .45 * sm(.18, .30, Z)), 'artiglio', sm(.004, .001, u)), 0, 1), sm(.0, .006, u) * (1 - .5 * sm(.26, .32, Z))
+    c = mx(c, 'chiara', .4); d = np.sqrt((x - .206) ** 2 + (Y - .846) ** 2 + (Z - .112) ** 2); c = mx(c, 'guancia', .92 * sm(.066 * 1.45, .066 * .45, d + .008 * (n2 - .5))); c = mx(c, 'pancia', .85 * sm(.10, .04, x) * sm(.79, .75, Y)); m = muso(X, Y, Z); k = m < -.010; c = np.where(k[:, None], T_['dentro'], c); li = ell_(X, Y, Z, (0, .7955, .215), (.058, .013, .100)); c = np.where((li < .004)[:, None] & k[:, None], T_['lingua'], c); return np.clip(c, 0, 1), .38 * (1. - k * 1.)
 # ================= LE OSSA =================
 OSSA = [('corpo', -1, (0, 0, 0)), ('testa', 0, (0, .665, -.005)), ('coda1', 0, (0, .185, -.185)), ('coda2', 2, (.050, .085, -.470)), ('braL', 0, (.170, .525, .058)), ('braR', 0, (-.170, .525, .058))]
 def pesi_(P): # quanto ogni punto segue ogni osso
-    X, Y, Z = P.T; t = sm(.615, .765, Y + .10 * Z); c1 = sm(-.17, -.33, Z) * sm(.34, .24, Y); c2 = sm(-.40, -.55, Z) * c1; b, c = np.maximum(braccia(X, Y, Z), 0) + .002, np.maximum(np.minimum(tronco(X, Y, Z), gambe(X, Y, Z)), 0) + .002; sp, go = A3(.168, .528, .058), A3(.240, .440, .122); lu = ((np.stack([np.abs(X), Y, Z], 1) - sp) @ (go - sp)) / ((go - sp) @ (go - sp)); a = sm(.45, .75, c / (b + c)) * sm(.02, .62, lu) * (np.abs(X) > .06) * (b < .03); W_ = np.stack([0 * t, t * (1 - c1), c1 - c2, c2, a * (X > 0) * (1 - t), a * (X < 0) * (1 - t)], 1); W_[:, 0] = np.clip(1 - W_.sum(1), 0, 1); return W_ / W_.sum(1, keepdims=True)
+    X, Y, Z = P.T; t = sm(.615, .765, Y + .10 * Z); c1 = sm(-.17, -.33, Z) * sm(.34, .24, Y); c2 = sm(-.40, -.55, Z) * c1; W_ = np.stack([0 * t, t * (1 - c1), c1 - c2, c2, 0 * t, 0 * t], 1); W_[:, 0] = np.clip(1 - W_.sum(1), 0, 1); return W_ / W_.sum(1, keepdims=True)
 # ================= DALLA FORMA FINE A QUELLA DEL GIOCO, E IL FORNO =================
 def oggetto_(nome, P, F, C=None, G=None):
     me = bpy.data.meshes.new(nome); me.from_pydata([(p[0], -p[2], p[1]) for p in P.tolist()], [], [tuple(q) for q in F.tolist()]); me.polygons.foreach_set('use_smooth', [True] * len(me.polygons)); me.update(); o = bpy.data.objects.new(nome, me); bpy.context.collection.objects.link(o)
@@ -95,7 +98,7 @@ def pelle_mat(): # grani irregolari come quelli di una lucertola: piu' grandi su
     usa('luce'); return m, usa
 def magra(o, tri): q = o.copy(); q.data = o.data.copy(); q.name = o.name + '_m'; bpy.context.collection.objects.link(q); d = q.modifiers.new('d', 'DECIMATE'); d.ratio = tri / max(1, sum(len(p.vertices) - 2 for p in q.data.polygons)); d.use_symmetry = False; bpy.context.view_layer.objects.active = q; q.select_set(True); bpy.ops.object.modifier_apply(modifier='d'); q.select_set(False); return q
 sc = pulito(1.); sc.cycles.max_bounces = 3; M_, usa = pelle_mat(); ALTI, BASSI = [], []
-for nome, f, lo, hi, tri in (('pelle', pelle, (-.44, -.03, -.74), (.44, 1.27, .42), 2900), ('giu', mandibola, (-.22, .66, .05), (.22, .86, .40), 240)):
+for nome, f, lo, hi, tri in (('pelle', pelle, (-.44, -.03, -.74), (.44, 1.27, .42), 2900), ('giu', mandibola, (-.27, .64, .05), (.27, .90, .40), 260), ('bra', braccio, (.06, .33, -.03), (.34, .62, .42), 300)):
     P, F = rete_(f, lo, hi, PASSO if nome == 'pelle' else .005); C, G = colori(P, nome); o = oggetto_(nome, P, F, C, G); o.data.materials.append(M_); ALTI.append(o); b = magra(o, tri); b.data.materials.clear(); BASSI.append(b); dice(nome, len(P), 'punti fini', len(b.data.polygons), 'facce')
 # le pieghe del foglio: isole larghe, poi tutte insieme nella meta' sinistra
 for o in bpy.context.scene.objects: o.select_set(False)
@@ -162,7 +165,7 @@ def uscita(b, ossa=False): # triangoli con i punti divisi dove il foglio e' tagl
     if ossa: W_ = pesi_(g.p); j = np.argsort(-W_, 1)[:, :4]; w = np.take_along_axis(W_, j, 1); w /= w.sum(1, keepdims=True); w8 = np.round(w * 255).astype(int); w8[:, 0] += 255 - w8.sum(1); d['b'], d['w'] = b64(j.astype(np.uint8)), b64(w8.astype(np.uint8))
     return d, len(ix)
 
-for b, q in zip(BASSI, (True, False)): k = 'pelle' if q else 'giu'; FORME[k], NV[k] = uscita(b, q)
+for b, k in zip(BASSI, ('pelle', 'giu', 'bra')): FORME[k], NV[k] = uscita(b, k == 'pelle')
 json.dump(dict(ossa=[[n, p, list(q)] for n, p, q in OSSA], ciuffo=PC.tolist(), **{k: [round((q + (1 if i < 2 else -2)) / (FW, FH)[i % 2], 5) for i, q in enumerate(quadro[k])] for k in ('ala', 'verde')}, occhi=[dict(p=[s * OC[0], OC[1], OC[2]], d=[s * OD[0], OD[1], OD[2]], r=OR) for s in (1, -1)], forme=FORME), open(os.path.join(OUT, 'draghetto.json'), 'w'), separators=(',', ':')); r = sc.render.image_settings
 for n, a, q in (('', FOG, 88), ('_n', NF_, 88)): im = bpy.data.images.new('f' + n, FW, FH, alpha=False); im.colorspace_settings.name = 'Non-Color'; im.pixels.foreach_set(np.concatenate([np.clip(a, 0, 1), np.ones((FH, FW, 1))], -1).astype(np.float32).ravel()); im.update(); im.filepath_raw = os.path.join(OUT, f'draghetto{n}.png'); im.file_format = 'PNG'; im.save(); sc.view_settings.view_transform = 'Raw'; r.file_format = 'WEBP'; r.color_mode = 'RGB'; r.quality = q; im.save_render(os.path.join(OUT, f'draghetto{n}.webp'), scene=sc)
 dice('punti', NV, {k: q['n'] for k, q in FORME.items()}, os.path.getsize(os.path.join(OUT, 'draghetto.json')) // 1024, 'KB', [os.path.getsize(os.path.join(OUT, f'draghetto{n}.webp')) // 1024 for n in ('', '_n')])

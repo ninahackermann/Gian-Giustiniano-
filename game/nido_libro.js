@@ -6,9 +6,9 @@ import * as THREE from 'three';
 import * as drago from './draghetto.js';
 import { cosaCotta, nidoCotto } from './nido_cotto.js';
 
-const PI = Math.PI, DE = [-0.902, 0.432], LA = [0.432, 0.902], GIRO = Math.atan2(DE[0], DE[1]); // towards who looks, and to the right of who looks (as in Blender)
-export const LIBRI = cosaCotta('scrivania', { oro: 1 }); const CARTA = cosaCotta('castello');
-const PILA = [-3.0, -12.5, 0.25], CIMA = 5.02 + 0.30, K = 0.64; // the pile: to the right, towards who looks, height; the pages of the open book on it; how big the castle is
+const PI = Math.PI, DE = [-0.902, 0.432], LA = [0.432, 0.902]; export const GIRO = Math.atan2(DE[0], DE[1]); // towards who looks, and to the right of who looks (as in Blender)
+export const LIBRI = cosaCotta('scrivania', { oro: 1 }), TAVOLO = cosaCotta('tavolo', { oro: 1 }); const CARTA = cosaCotta('castello');
+const PILA = [-3.0, -12.5, 0.25], CIMA = 5.02 + 0.30, K = 0.61; // the pile: to the right, towards who looks, height; the pages of the open book on it; how big the castle is
 // the pieces in the order in which they rise: to the right, towards who looks (from the middle of the pile)
 const PEZZI = [[0, 1.25], [-1.92, 0.90], [2.00, 0.84], [-0.22, 0.45], [-0.93, 0.05]]; let torri = [];
 const posto = (o, la, de, y) => { o.position.set(DE[0] * de + LA[0] * la, y, DE[1] * de + LA[1] * la); return o; };

@@ -568,8 +568,8 @@ const milletGeo = (() => {
   const b = new Builder(), r = rng(99), seed = isMobile ? new THREE.SphereGeometry(1, 5, 4) : new THREE.SphereGeometry(1, 6, 5), NG = isMobile ? 52 : 70;
   b.geo(new THREE.CylinderGeometry(0.012, 0.02, 0.9, 5), mat4(0, -0.05, 0), C('#b89a5a'));
   for (let i = 0; i < NG; i++) { const t = i / NG, y = -0.25 + t * 0.75, rad = 0.07 * Math.sin(Math.PI * (0.15 + t * 0.85)) + 0.02, a = i * 2.4; b.geo(seed, mat4(Math.cos(a) * rad + Math.sin(t * 3) * 0.03, y, Math.sin(a) * rad, 0, (0.035 + r() * 0.012) * (isMobile ? 1.13 : 1)), C(r() < 0.5 ? '#e8c35a' : '#d4a840')); }
-  return b.build();
-})();
+  const n = b.p.length / 3; /* (after n there is a little spindle: only the shadow is made with it) */ b.geo(new THREE.CylinderGeometry(0.055, 0.075, 0.74, 5, 1, true), mat4(0.01, 0.12, 0), C('#d4a840')); b.geo(new THREE.CylinderGeometry(0.018, 0.022, 0.4, 3, 1, true), mat4(0, -0.36, 0), C('#b89a5a')); const g = b.build(); g.userData.n = n; g.setDrawRange(0, n); return g;
+})(), spigaOmbra = () => milletGeo.setDrawRange(milletGeo.userData.n, Infinity), spigaVera = () => milletGeo.setDrawRange(0, milletGeo.userData.n);
 const milletMat = std(0xffffff, 0.5, { vertexColors: true, emissive: 0x6a4a00, emissiveIntensity: 0.35 });
 // the shine of an ear: the halo and three sparkles in one single drawing, always turned towards the camera
 export const luccicaT = { value: 0 }; const luccicaM = new THREE.ShaderMaterial({ uniforms: { uT: luccicaT, tA: { value: dotTex }, tB: { value: starTex } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
@@ -577,7 +577,7 @@ export const luccicaT = { value: 0 }; const luccicaM = new THREE.ShaderMaterial(
   fragmentShader: 'uniform sampler2D tA,tB; varying vec2 vU; varying float vK; void main(){ vec4 a=vK<.5?texture2D(tA,vU)*vec4(1.,.74,.195,.55):texture2D(tB,vU)*vec4(1.,.905,.53,1.); if(a.a<.004) discard; gl_FragColor=a;\n#include <colorspace_fragment>\n}' });
 const luccicaG = (() => { const p = [], q = [], ix = []; for (let j = 0; j < 4; j++) { for (const [x, y] of [[-.5, -.5], [.5, -.5], [.5, .5], [-.5, .5]]) { p.push(...(j ? [Math.cos(j * 2.1 - 2.1) * 0.35, j * 0.25 - 0.4, Math.sin(j * 2.1 - 2.1) * 0.35] : [0, 0, 0])); q.push(x, y, j); } ix.push(j * 4, j * 4 + 1, j * 4 + 2, j * 4, j * 4 + 2, j * 4 + 3); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('aQ', new THREE.Float32BufferAttribute(q, 3)); g.setIndex(ix); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1.4); return g; })();
 export function makeMillet(noShadow) {
-  const g = new THREE.Group(); const m = new THREE.Mesh(milletGeo, milletMat); m.castShadow = !noShadow; m.userData.keep = true; m.userData.fino = 1; m.scale.setScalar(1.5); g.add(m);
+  const g = new THREE.Group(); const m = new THREE.Mesh(milletGeo, milletMat); m.castShadow = !noShadow; m.userData.keep = true; m.userData.fino = 1; m.scale.setScalar(1.5); m.onBeforeShadow = spigaOmbra; m.onAfterShadow = spigaVera; g.add(m);
   const s = new THREE.Mesh(luccicaG, luccicaM); s.userData.keep = true; s.renderOrder = 2; g.add(s); return g;
 }
 export const padTex = canvasTex(256, 320, (g, w, h) => {

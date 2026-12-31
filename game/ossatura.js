@@ -1,0 +1,26 @@
+// Many small stiff pieces with the same surface (the four wheels, the steering wheel, the ears of the dog in the wagon; the wings and the body of a cockatiel) were one order to the card each.
+// Here they are one single thing with bones, drawn in one go: every piece is a bone of its own, so it turns, beats and hides exactly as before, and whoever moves it does not have to know
+import * as THREE from 'three';
+const UNO = new THREE.Matrix4(), NULLA = new THREE.Matrix4().makeScale(0, 0, 0), aggiorna = THREE.Skeleton.prototype.update, semplice = THREE.Object3D.prototype.onBeforeRender;
+const indici = g => g.index ? g.index.array : Uint32Array.from({ length: g.attributes.position.count }, (_, i) => i);
+const adatto = (o, g) => o.isMesh && !o.isSkinnedMesh && !o.isInstancedMesh && !!g?.attributes.position && !Array.isArray(o.material) && !o.material.transparent && g.drawRange.count === Infinity && !g.morphAttributes.position && o.onBeforeRender === semplice;
+
+// L: [[piece, its shape]...] → one shape, each point tied to its piece
+function cuci(L) { let n = 0, k = 0; for (const [, g] of L) { n += g.attributes.position.count; k += (g.index || g.attributes.position).count; }
+  const G = new THREE.BufferGeometry(), A = L[0][1].attributes, I = new (n > 65535 ? Uint32Array : Uint16Array)(k), si = new Uint8Array(n * 4), sw = new Uint8Array(n * 4); let v = 0, i = 0;
+  for (const a in A) { const z = A[a].itemSize, T = A[a].array?.constructor, pari = L.every(([, g]) => { const q = g.attributes[a]; return q.array && !q.isInterleavedBufferAttribute && q.array.constructor === T && q.normalized === A[a].normalized && q.itemSize === z; }), O = new THREE.BufferAttribute(new (pari ? T : Float32Array)(n * z), z, pari && A[a].normalized); let da = 0;
+    for (const [, g] of L) { const q = g.attributes[a], c = q.count; if (pari) O.array.set(q.array.length > c * z ? q.array.subarray(0, c * z) : q.array, da * z); else for (let p = 0; p < c; p++) for (let j = 0; j < z; j++) O.array[(da + p) * z + j] = q.getComponent(p, j); da += c; } G.setAttribute(a, O); }
+  L.forEach(([o, g], b) => { const ix = indici(g), c = g.attributes.position.count, giu = o.matrixWorld.determinant() < 0; /* (a piece seen in a mirror has its triangles turned the other way) */ for (let t = 0; t < ix.length; t += 3) { I[i++] = ix[t] + v; I[i++] = ix[t + (giu ? 2 : 1)] + v; I[i++] = ix[t + (giu ? 1 : 2)] + v; } for (let p = v; p < v + c; p++) { si[p * 4] = b; sw[p * 4] = 255; } v += c; });
+  G.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); G.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4, true)); G.setIndex(new THREE.BufferAttribute(I, 1)); G.attributes.position.version = 1; /* (vista.js leaves it whole) */ return G; }
+
+function una(dove, L, sempre) { const G = cuci(L), P = L.map(([o]) => o), inv = P.map(() => UNO), S = new THREE.SkinnedMesh(G, P[0].material), sk = new THREE.Skeleton(P, inv);
+  // just before it is drawn: whoever is hidden is gathered in a point, and the surface is the one its pieces have now
+  sk.update = function () { const I = this.boneInverses; for (let i = 0; i < P.length; i++) { let p = P[i]; while (p && p !== dove && p.visible) p = p.parent; I[i] = p && p !== dove ? NULLA : UNO; } if (S.material !== P[0].material) S.material = P[0].material; aggiorna.call(this); };
+  S.bind(sk, UNO); const B = new THREE.Box3(), b = new THREE.Box3(), su = new THREE.Matrix4().copy(dove.matrixWorld).invert(), m = new THREE.Matrix4(); for (const [o, g] of L) { if (!g.boundingBox) g.computeBoundingBox(); B.union(b.copy(g.boundingBox).applyMatrix4(m.multiplyMatrices(su, o.matrixWorld))); }
+  S.boundingSphere = B.getBoundingSphere(new THREE.Sphere()); S.boundingSphere.radius *= 1.35; G.boundingSphere = S.boundingSphere; S.frustumCulled = !sempre; S.receiveShadow = P[0].receiveShadow; S.renderOrder = P[0].renderOrder; S.visible = false; Object.assign(S.userData, { ossa: true, keep: true, pezzi: P, strati: null }); dove.add(S); return S; }
+// the pieces of this list that have the same surface, together: one thing for each surface (those that are alone stay alone). forma(o): the shape to use. They are shown with ossa(S, true)
+export function ossature(dove, pezzi, { forma = o => o.geometry, sempre = false } = {}) { const M = new Map(), S = []; dove.updateWorldMatrix(true, false); for (const o of pezzi) { const g = forma(o); if (!adatto(o, g)) continue; o.updateWorldMatrix(true, false); const k = [o.material.uuid, Object.keys(g.attributes).sort(), o.receiveShadow, o.renderOrder].join('|'); (M.get(k) || M.set(k, []).get(k)).push([o, g]); }
+  for (const L of M.values()) if (L.length > 1 && L.length < 256) S.push(una(dove, L, sempre)); return S; }
+// all together (true), or each piece drawn by itself again
+export function ossa(S, si) { for (const s of S) { const U = s.userData; s.visible = si; if (si === !!U.strati) continue; if (si) { U.strati = U.pezzi.map(o => o.layers.mask); for (const o of U.pezzi) o.layers.mask = 0; } else { U.pezzi.forEach((o, i) => { o.layers.mask = U.strati[i]; }); U.strati = null; } } }
+export function ossatureVia(S) { ossa(S, false); for (const s of S) { s.removeFromParent(); s.geometry.dispose(); s.skeleton.dispose(); } S.length = 0; }

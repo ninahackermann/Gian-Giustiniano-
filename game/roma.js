@@ -11,7 +11,7 @@ import { Botteghe, insegneNotte } from './botteghe.js';
 import { MP, sopraCarbonara, vivi } from './pasta.js';
 import { alMercato } from './mercato.js';
 import { monumento, campata, busto, panchina, mongolfiera, orizzonte, luceAcqua, altare, luceBandiere } from './monumenti.js';
-import { semeDi } from './lesto.js';
+import { semeDi, primaDi } from './lesto.js';
 import { cambioDi, sfuma } from './velo.js';
 import { pappamobile, corona, lontane } from './roma_vivo.js';
 
@@ -206,9 +206,9 @@ let cielo = null; export function romaIntorno() {
   const dentro = (x, z) => davanti(x, z) || BB.some(([m, a0, a1, c0, c1]) => { const dx = x - m.pos.x, dz = z - m.pos.z, a = Math.cos(m.rot) * dx - Math.sin(m.rot) * dz, c = Math.sin(m.rot) * dx + Math.cos(m.rot) * dz; return a > a0 && a < a1 && c > c0 && c < c1; });
   const fissi = corona({ lungo: ROMA_L, cleared, parco: romaPark, dentro, vicino: (x, z) => near(x, z)[0] });
   for (const b of [[x0, xm, z0, zm], [xm, x1, z0, zm], [x0, xm, zm, z1], [xm, x1, zm, z1]]) { const g = orizzonte(MATS, dist, b, yAt, casa, fissi); g.traverse(o => { o.castShadow = o.receiveShadow = false; }); cielo.add(g); }
-  cielo.add(CL.monta()); cielo.userData.case = CL;
+  cielo.add(CL.monta());
   cielo.userData.palloni = [[150, 90, 48, 0xd8323c, 0xffd9a0], [1010, -90, 62, 0xf2a71b, 0xb3202e], [1690, 60, 58, 0x3f8fd0, 0xfff3d8], [2330, 95, 60, 0x3fa58a, 0xfff0c8]].map(([s, u, h, a, b], i) => { s = rs(s); const m = mongolfiera(MATS, a, b), p = worldAt(s, u); m.position.set(p.x, roadY(s) + h, p.z); m.userData = { y: m.position.y, k: i * 1.7 }; m.traverse(o => { o.castShadow = false; }); cielo.add(m); return m; });
-  cielo.userData.tick = T => { CL.tick(T, camera); for (const m of cielo.userData.palloni) { m.position.y = m.userData.y + Math.sin(T * 0.35 + m.userData.k) * 2.2; m.rotation.y = T * 0.06 + m.userData.k; } };
+  cielo.userData.tick = T => { for (const m of cielo.userData.palloni) { m.position.y = m.userData.y + Math.sin(T * 0.35 + m.userData.k) * 2.2; m.rotation.y = T * 0.06 + m.userData.k; } };
   return cielo;
 }
 
@@ -244,7 +244,7 @@ export function* romaChunk(ci, grp, extras) {
     // street life on the pavement: a little drinking fountain, flower pots and lemon trees, scooters, café tables, market stalls
     const free = (s, side, m = 8) => !cleared(s, side) && !inStairs(s, m) && !romaPark(s) && !inTunnel(s, m + 2), used = [];
     // the houses are shops: trattorie, gelaterie, fresh pasta. Two or three in each stretch have their tables and people outside
-    { const F = new Botteghe(ci * 53 + 11), T3 = ['trattoria', 'gelateria', 'trattoria', 'pasta']; let k = ci, n = 0; for (const [sm, side, u0, y0, w, piano] of fronti) { const pieno = piano && n < (isMobile ? 2 : 3) && !alMercato(sm, side * 17, w / 2 + 2) && !inTunnel(sm, 12) && !nearNest(sm, side * u0) && (n === 0 || side !== used[used.length - 1][1] || Math.abs(sm - used[used.length - 1][0]) > 40); F.bottega(at(sm, side, u0, y0), w, T3[k++ % 4], pieno); if (pieno) { n++; used.push([sm, side, w]); yield; } } const [folla, ins] = F.meshes(); if (ins) grp.add(ins); if (folla) { grp.add(folla); grp.userData.folla = folla; } if (folla && !ins) grp.userData.folla = null; }
+    { const F = new Botteghe(ci * 53 + 11), T3 = ['trattoria', 'gelateria', 'trattoria', 'pasta']; let k = ci, n = 0; for (const [sm, side, u0, y0, w, piano] of fronti) { const pieno = piano && n < (isMobile ? 2 : 3) && !alMercato(sm, side * 17, w / 2 + 2) && !inTunnel(sm, 12) && !nearNest(sm, side * u0) && (n === 0 || side !== used[used.length - 1][1] || Math.abs(sm - used[used.length - 1][0]) > 40); yield* F.bottega(at(sm, side, u0, y0), w, T3[k++ % 4], pieno); if (pieno) { n++; used.push([sm, side, w]); yield; } } const [folla, ins] = F.meshes(); yield; if (ins) grp.add(ins); if (folla) { grp.add(folla); grp.userData.folla = folla; } if (folla && !ins) grp.userData.folla = null; }
     const spot = L => { for (let k = 0; k < 6; k++) { const s = S0 + 6 + r() * 146, side = r() < 0.5 ? -1 : 1; if (free(s, side) && !used.some(q => q[1] === side && Math.abs(q[0] - s) < (L + q[2]) / 2 + 1.5)) { used.push([s, side, L]); return [s, side]; } } return null; };
     const VC = [0x7fe0c6, 0xff6a5a, 0xfff0c8, 0x7ec8f0, 0xffd23f].map(C); let q;
     occupato = used.slice();
@@ -258,7 +258,7 @@ export function* romaChunk(ci, grp, extras) {
   grp.userData.people ||= [];
   for (let i = 0; i < (isMobile ? 4 : 7); i++) { const s = S0 + r() * 160, side = r() < 0.5 ? -1 : 1, u = side * (16.2 + r() * 1.2);
     if (inStairs(s, 4) || inTunnel(s, 12) || nearNest(s, u) || alMercato(s, u, 0.8) || (s > 160 && s < 180) || romaPark(s) && r() < 0.35 || MON.some(m => m.id === 'barcaccia' && s > m.s - 26 && s < m.s + 26 && side < 0) || occupato.some(q => q[1] === side && Math.abs(q[0] - s) < q[2] / 2 + 1)) continue;
-    const pp = makePerson(r), q = worldAt(s, u); pathAt(s, B.tmp); pp.position.set(q.x, heightAt(s, u) - 0.05, q.z); pp.rotation.y = facingRoad(B.tmp.h, side) + (r() - 0.5) * 0.6; pp.userData.s = s; grp.add(pp); grp.userData.people.push(pp); }
+    const pp = makePerson(r), q = worldAt(s, u); pathAt(s, B.tmp); pp.position.set(q.x, heightAt(s, u) - 0.05, q.z); pp.rotation.y = facingRoad(B.tmp.h, side) + (r() - 0.5) * 0.6; pp.userData.s = s; grp.add(pp); grp.userData.people.push(pp); if (i % 2) yield; }
   // washing lines strung across the street
   for (let s = Math.max(S0, rs(1010 * RQ)) + 4; s < Math.min(S1, rs(1130 * RQ)); s += 27) {
     if (cleared(s, 1) || cleared(s, -1) || s < 1410) continue; // not in front of the two rigatoni
@@ -275,13 +275,13 @@ export function* romaChunk(ci, grp, extras) {
       const s = S0 + r() * 160, side = r() < 0.5 ? -1 : 1, u = side * (ROAD_HW + 6.5 + r() * (park ? 70 : 30));
       if (!park && !cleared(s, side) || Math.abs(u) < 52 && accanto(s, u, 13) || nearNest(s, u) || alMercato(s, u, 3) || inStairs(s, 3) && Math.abs(u) < 16 || Math.abs(u) < 26 && inTunnel(s, 8)) continue;
       const p = worldAt(s, u); if (davanti(p.x, p.z) || MON.some(m => !m.span && Math.hypot(p.x - m.pos.x, p.z - m.pos.z) < (m.spazio || (m.small ? 14 : m.big ? 120 : 72)))) continue;
-      tree(s, u, 0.8 + r() * 0.45);
+      tree(s, u, 0.8 + r() * 0.45); if (i % 12 === 11) yield;
     }
     if (ci >= 2 && ci <= 5) { const m = MON.find(q => q.id === 'foro'), cs = Math.cos(m.rot), sn = Math.sin(m.rot); for (const [x, z, k] of [[45, -4, 1], [60, -4, 1.15], [70, -66, 1.2], [46, 52, 0.9], [58, 76, 1.2], [24, 66, 0.8], [40, -70, 0.9], [72, -34, 1.1], [82, -8, 1.2], [9, 24, 0.6], [25, 40, 0.55], [24, -76, 0.8]]) { const X = m.pos.x + cs * x + sn * z, Z = m.pos.z - sn * x + cs * z, p = project(X, Z, m.s); if (Math.floor(p.s / 160) === ci) tree(p.s, p.u, k); } }
     if (ci === 0) for (let i = 0; i < 7; i++) tree(i === 3 ? 160 : 40 + i * 17, 58 + (i % 3) * 7, 0.9 + (i % 2) * 0.2); // a green backdrop far behind the nest
     // near the car the full models, further away the light ones
     const G = new THREE.Group(); grp.add(G);
-    const near = [...H.group(G, '', id => K[id + '_l'], (id, k) => k === 'muro')], prop = P.group(G, '', null, (id, k) => id !== 'lampione' && k !== 'acqua');
+    yield; const near = [...H.group(G, '', id => K[id + '_l'], (id, k) => k === 'muro')]; yield; const prop = P.group(G, '', null, (id, k) => id !== 'lampione' && k !== 'acqua');
     yield;
     const far = [...H.group(G, '_l', id => K[id + '_l']), ]; H.group(G, '', id => !K[id + '_l']); T.group(G);
     const vis = (l, v) => { for (const o of l) { if (v && !o.visible) sfuma(o, 0.8); o.visible = v; } }; let shown = null;
@@ -292,4 +292,6 @@ export function* romaChunk(ci, grp, extras) {
   yield;
   if (ready) for (const m of MON) if (m.s >= S0 && m.s < S1) { grp.add(placeMon(m)); yield; }
 }
+// the monuments are put together before the start, one at a time (the marble of the Vittoriano is tinted point by point): on the road each of them held the picture still for ten to forty thousandths of a second
+primaDi(90, function* () { for (let i = 0; !ready && i < 900; i++) yield; if (!ready) return; layout(); for (const m of MON) { yield; placeMon(m).clear(); } });
 semeDi(90, () => { const L = []; carbShow().traverse(o => { if (o.material) L.push(o.material); }); return L; });

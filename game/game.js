@@ -104,6 +104,8 @@ import { razzaDi } from './razze.js';
 import { stormoVola, stormoVia } from './stormo.js';
 import { doniPronti, doniVia, doniTick, doniUsa, portato, doniStato } from './doni.js';
 import { sfuma, svanisce, resta, scambia, veloMare, veloTick, veloStato } from './velo.js';
+import { compagnieTick, compagnieVia, compagnieConta, compagnieAccese } from './compagnie.js';
+import { ossature, ossa, ossatureVia } from './ossatura.js';
 import { molla, passetto, segue, indietro, scalino, giravolta, sobbalzo, assetto, assettoVia, regolare } from './moto.js';
 import { rivaliVia, rivaliEsito, rivalePasso, rivaleScatta, rivaleCubo, rivaleCorsia, rivalePiastra, rivalePosa, rivaleVeste, rivaliPrima, rivaliDopo, rivaliNiente, rivaleTurbo, rivaliStato } from './rivali.js';
 import { ITEMS, oggetto, pesca, icone, mostra, rulli, filaCubi, cubiTick, apriCubo, apertoTick, pezzo, mira, miraG, giostra, speedfly, fischioG, fischioVia, fischioCorre } from './oggetti.js'; import { abilita } from './abilita.js'; import { scattiVia, scattiDopo, posaVista, nuovaGara } from './scatti.js'; import { puntiTick, segna, attivo, arriva, dettaglio } from './punti.js';
@@ -224,6 +226,7 @@ $('go').onclick = () => {
   placeGoal(); $('result').classList.add('hide');
   // cinematic intro first: a crane shot from above, the two turn round and introduce themselves, a little pre-race tune
   phase = 'intro'; introT = ancora ? 7.5 : UOVA() ? 3.4 /* no small talk: the town from above, and three pictures that say what one plays for */ : 0; greet = null; firstCam = true; turnTimer = 99; pTurn = null; pTurnTimer = 99; chat = null; chatT = 20;
+  compagnieVia();
   vistaVia(); sgombera(); scalda(); rumoriPer();
   unlockAudio(); if (music) { music.prepara(songOf()); if (bangOra && bangPronto()) music.stop(); else if (ancora) music.stop(); else music.play('intro'); } rivalStart(); sayAloud(' ', 'f', 0); // wakes the speech voice up inside the tap (iPhone)
   if (!VOLO() && !UOVA()) scuolaVia(meta.profile.stats.races);
@@ -542,7 +545,7 @@ let scorta = null; function faiScorta() { if (scorta) { scene.add(scorta); retur
 function provaTutto() { const L = []; scene.traverse(o => { if (o.frustumCulled && (o.isMesh || o.isPoints || o.isSprite || o.isLine)) { o.frustumCulled = false; L.push(o); } }); try { for (const k of [0, 1]) renderer.render(scene, camera); const ac = renderer.autoClear; renderer.autoClear = false; renderer.render(gocceScena(), camera); renderer.autoClear = ac; /* (the drops on the lens too: nothing of them shows, but their programs are ready) */ } finally { for (const o of L) o.frustumCulled = true; scene.remove(scorta); } giaVisti(scene); occhiateVia(); daVedere(scene); }
 // another course: what the one before has left in the hands of the phone, and is not in this scene, gives its place back. Twelve courses one after the other would be a gigabyte, and the phone would close the page. (Whatever is needed again is drawn and sent again by itself.)
 veloMare(water);
-const vistaSalta = g => g.name === 'semi' || g.name === 'veli' || g === car || g === ghost || g === nest || g === volNest || bots.some(b => b.mesh === g) || [...chunks.values()].includes(g);
+const vistaSalta = g => g.name === 'semi' || g.name === 'veli' || g.name === 'compagnie' || g === car || g === ghost || g === nest || g === volNest || bots.some(b => b.mesh === g) || [...chunks.values()].includes(g);
 // the seeds of the course that is being looked at: all the surfaces it will need are made ready while somebody is choosing (semi.js)
 function buttaSemi(G) { const M = new Set(), T = new Set(); scene.traverse(o => { for (const m of [].concat(o.material || [], o.customDepthMaterial || [])) M.add(m); }); for (const m of M) figure(m, T); G.traverse(o => { if (!o.geometry) return; o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); const m = o.customDepthMaterial || o.material; if (M.has(m)) return; M.add(m); const S = new Set(); figure(m, S); for (const t of S) if (!T.has(t) && !t.isRenderTargetTexture && !t.isVideoTexture) rendi(t); m.dispose(); }); }
 const semiPronti = () => acceso && !pend && !inViaggio(goalSec, false) && !(THEME === 'vita' && !GIRO && !vitaOn) && !(THEME === 'jazz' && !GIRO && !parataOn), semiCura = () => { if (phase === 'menu') semiTick(goalSec, semiPronti(), (g, G) => { notati.add(G); scopri(1e6, g); }, buttaSemi); };
@@ -1773,7 +1776,7 @@ function updateFinish(dt) {
   if (F && fin.stars < 5 && since > F.nati + 0.1) mammaFischia();
   if (fin.verdict && (since > (F ? F.dura : 5) || fin.salta) && !fin.shown) { fin.shown = true; mammaFischia(); $('verdict').classList.remove('show'); $('result').classList.remove('hide'); $('hud').classList.remove('racing'); }
 }
-function resetRace(toHome) { arena.via(); canto(0); vistaVia(); ricorda(scene, true); if (gioco) { giocoFine(gioco, GIO); gioco = null; } nuovaGara(); colateVia(); stellineVia(scene);
+function resetRace(toHome) { arena.via(); canto(0); compagnieVia(); vistaVia(); ricorda(scene, true); if (gioco) { giocoFine(gioco, GIO); gioco = null; } nuovaGara(); colateVia(); stellineVia(scene);
   volPeopleBack();
   planataEsce(); aereiEsce(); tuttiInAereo(false); setRotta(null); st.volRoll = false;
   for (const [, g] of chunks) dropChunk(g);
@@ -1796,17 +1799,19 @@ const ghostKey = () => 'pulli_ghost3_' + (goalSec === 30 ? 'valle' : meta.routeK
 function makeGhost() { const g = new THREE.Group(), m = new THREE.Mesh(sagoma(car, isMobile ? 0.11 : 0.07, { colori: false, salta: o => o === glider }), fantasmaM); m.renderOrder = 2; g.add(m); g.userData.firma = leg.firma; scene.add(g); return g; }
 // ---------- the light car: while it runs it is seen from behind, so the details smaller than a pixel leave and one simple shape casts the shadow (leggero.js);
 // in the garage, in the intro and at the finish everything is there ----------
-const CELLA = GFX === 'hd' ? 0 : isMobile ? 0.015 : 0.008, leg = { firma: '', ombra: null, scambi: [], buie: [], on: false }, ridotte = new Map();
+const CELLA = GFX === 'hd' ? 0 : isMobile ? 0.015 : 0.008, leg = { firma: '', ombra: null, scambi: [], buie: [], ossa: [], on: false }, ridotte = new Map();
 function preparaLeggero() {
-  alleggerisci(false); let n = 0, t = 0; car.traverse(o => { if (o.isMesh && o !== leg.ombra) { n++; t += (o.geometry.index || o.geometry.attributes.position).count * (o.visible ? 1 : 2); } }); const f = n + '/' + t; if (f === leg.firma) return; leg.firma = f;
-  if (leg.ombra) { car.remove(leg.ombra); leg.ombra.geometry.dispose(); } for (const g of ridotte.values()) if (g) g.dispose(); ridotte.clear(); leg.scambi = []; car.updateWorldMatrix(true, true);
+  alleggerisci(false); let n = 0, t = 0; car.traverse(o => { if (o.isMesh && o !== leg.ombra && !o.userData.ossa) { n++; t += (o.geometry.index || o.geometry.attributes.position).count * (o.visible ? 1 : 2); } }); const f = n + '/' + t; if (f === leg.firma) return; leg.firma = f;
+  if (leg.ombra) { car.remove(leg.ombra); leg.ombra.geometry.dispose(); } for (const g of ridotte.values()) if (g) g.dispose(); ridotte.clear(); leg.scambi = []; ossatureVia(leg.ossa); car.updateWorldMatrix(true, true);
   leg.ombra = soloOmbra(new THREE.Mesh(sagoma(car, isMobile ? 0.1 : 0.075, { colori: false, salta: o => o === glider }), ombraM)); leg.ombra.visible = false;
   const troppi = isMobile ? 4000 : 15000, quanti = g => (g.index || g.attributes.position).count / 3; // the heaviest pieces (hands, hair, paint) take a coarser grid
   if (CELLA) car.traverseVisible(o => { if (!o.isMesh || o.isInstancedMesh || !o.geometry.attributes.normal) return; const e = o.matrixWorld.elements, k = Math.hypot(e[0], e[1], e[2]) || 1, id = o.geometry.uuid + k.toFixed(2); if (!ridotte.has(id)) { const targhe = o.isSkinnedMesh ? 0 : 0.17 / k; let g = semplifica(o.geometry, CELLA / k, !!o.material.map, 0.8, targhe); const lim = troppi * (o.material.isMeshPhysicalMaterial && !o.isSkinnedMesh ? isMobile ? 4.2 : 2.2 : 1), ecc = quanti(g) / lim; if (ecc > 1.15) { const q = semplifica(o.geometry, CELLA / k * Math.min(2.4, Math.sqrt(ecc) * 1.08), !!o.material.map, 0.8, targhe); if (q !== o.geometry && quanti(q) < quanti(g)) { if (g !== o.geometry) g.dispose(); g = q; } } ridotte.set(id, g === o.geometry ? null : g); } const g = ridotte.get(id); if (g) leg.scambi.push([o, o.geometry, g]); });
   car.add(leg.ombra);
+  // wheels, steering wheel, wagon, dog: what has the same surface is one thing, whose pieces go on moving by themselves (ossatura.js)
+  const poca = new Map(leg.scambi.map(([o, , g]) => [o, g])), pezzi = []; car.traverseVisible(o => { if (o.isMesh && o.layers.mask & 1 && o !== leg.ombra) pezzi.push(o); }); leg.ossa = ossature(car, pezzi, { forma: o => poca.get(o) || o.geometry, sempre: true });
 }
 function alleggerisci(on) {
-  if (on === leg.on || !leg.ombra) return; leg.on = on; for (const [o, piena, poca] of leg.scambi) o.geometry = on ? poca : piena; leg.ombra.visible = on;
+  if (on === leg.on || !leg.ombra) return; leg.on = on; for (const [o, piena, poca] of leg.scambi) o.geometry = on ? poca : piena; leg.ombra.visible = on; ossa(leg.ossa, on);
   if (on) { const vai = o => { if (o === glider || o === leg.ombra || !o.visible) return; if (o.isMesh && o.castShadow) { leg.buie.push(o); o.castShadow = false; } for (const f of o.children) vai(f); }; vai(car); } else { for (const o of leg.buie) o.castShadow = true; leg.buie = []; }
 }
 // a rival: everything when it is beside you, one mesh for each moving part a little further, one single small mesh far away
@@ -1816,7 +1821,7 @@ function vistaBot(b) { const U = b.mesh.userData, d = Math.abs(b.s - st.s), z = 
   if (v === z && U.messo) return; U.messo = true; U.vista = v; U.snello(false); U.vicino?.(v < 2); U.snello(v === 1); if (v === 2 || z === 2) for (const o of U.tutto) if (!o.isMesh) o.visible = v < 2; U.lod.visible = v === 2; }
 // the flock that flies with you is small on the screen: on a phone each cockatiel is a body and two wings
 function stormoConta() { birds.forEach((b, i) => { b.visible = !(THEME === 'vita' && !GIRO && i > 2) && THEME !== 'villa' && THEME !== 'arena'; }); } // on the Origini course there is a lot to look at: three of them are enough
-let stormoSnello = false; function stormoLeggero() { if (stormoSnello || !isMobile) return; stormoSnello = true; for (const b of [...birds, ...extraBirds]) { const v = b.visible; b.visible = true; snella(b, b.userData.wings.map(w => w.piv), 0.022)(true); b.visible = v; } }
+let stormoSnello = false; function stormoLeggero() { if (stormoSnello || !isMobile) return; stormoSnello = true; const L = []; for (const b of [...birds, ...extraBirds]) { const v = b.visible, suo = birds.includes(b); b.visible = true; const f = snella(b, b.userData.wings.map(w => w.piv), 0.022, false, null, false, suo); f(true); if (suo) L.push(...f.pezzi); b.visible = v; } const G = new THREE.Group(); G.name = 'stormo'; scene.add(G); ossa(ossature(G, L, { sempre: true }), true); } /* (the seven that always travel with you are drawn all together) */
 function startGhost() { gRec = []; gT = 0; gJ = 0; try { gPlay = fantasmaOn ? JSON.parse(localStorage.getItem(ghostKey()) || 'null') : null; } catch (e) { gPlay = null; } if (ghost && ghost.userData.firma !== leg.firma) { scene.remove(ghost); ghost.children[0].geometry.dispose(); ghost = null; } if (gPlay && !ghost) ghost = makeGhost(); if (ghost) ghost.visible = false; $('ghostD').textContent = ''; }
 function saveGhost(t) { try { localStorage.setItem(ghostKey(), JSON.stringify({ t, d: gRec })); } catch (e) { } }
 const G5 = 5;
@@ -2285,7 +2290,7 @@ function frame(now) {
     if (fuma && !offroad && !underwater && Math.random() < fuma) emit(wp, new THREE.Vector3((Math.random() - .5) * 1.2, 0.3 + Math.random() * 0.5, (Math.random() - .5) * 1.2).addScaledVector(fwd, st.v * 0.3).addScaledVector(left, -st.dDir * 1.4), 0xf0eee9, 1.15, 0.9, false, -0.25, 'fumo');
     if (offroad && st.v > 8 && Math.random() < 0.5) emit(wp, new THREE.Vector3(Math.random() - .5, 0.6 + Math.random(), Math.random() - .5).addScaledVector(fwd, -1), 0xd9c9a0, 0.9, 0.9, false, -0.5);
   }
-  for (const f of flames) { const s = st.boost > 0 || speedT > 0 || frenzyT > 0 ? 1 + Math.random() * 0.4 : 0.001; f.scale.set(s, s, s * (1.2 + Math.random() * 0.6)); }
+  for (const f of flames) { const s = st.boost > 0 || speedT > 0 || frenzyT > 0 ? 1 + Math.random() * 0.4 : 0.001; f.visible = s > 0.5 || phase !== 'race'; f.scale.set(s, s, s * (1.2 + Math.random() * 0.6)); }
   if (sparkBurst > 0) sparkBurst -= dt;
   // ---- items ----
   let onRamp = false, assiY = 0, assiA = 0; // assiY, assiA: how high and how tilted the kart is with its two axles on a ramp (the front one gets there first, and leaves first)
@@ -2410,15 +2415,16 @@ function frame(now) {
   for (const b of extraBirds) if (b.userData.caccia) caccia(b, dt);
   VOLO_.s = st.s; VOLO_.u = st.u; VOLO_.alto = carW.y - roadY(st.s); VOLO_.vola = volaV; VOLO_.scena = scenaV; VOLO_.casa = nestW; VOLO_.quanto = nestW ? sstep(0, 3, finishT) : 0; stormoVola(dt, T, TUTTE, VOLO_); // (stormo.js: they fly with the kart, they are not tied to it)
   chirpT -= dt; if (chirpT < 0) { if (started) chirp(); chirpT = frenzyT > 0 ? 0.8 + Math.random() : 2 + Math.random() * 5; }
-  // ---- dolphins ----
-  for (const pod of [0, 1]) if (dolphins.filter(d => d.userData.st.pod === pod).every(d => d.userData.st.s < st.s - 60 || d.userData.st.s > st.s + 900)) respawnPod(pod, st.s);
-  for (const d of dolphins) {
+  // ---- dolphins (only where they can be seen: under the seaplane; the other courses have theirs, or no sea) ----
+  const delfini = !!rotta()?.aereo; if (!delfini) for (const d of dolphins) d.visible = false;
+  if (delfini) for (const pod of [0, 1]) if (dolphins.filter(d => d.userData.st.pod === pod).every(d => d.userData.st.s < st.s - 60 || d.userData.st.s > st.s + 900)) respawnPod(pod, st.s);
+  if (delfini) for (const d of dolphins) {
     const q = d.userData.st; q.s += q.spd * dt; q.t += dt;
     const ph = ((q.t % q.period) + q.period) % q.period, jt = 1.25, p = worldAt(q.s, q.u); pathAt(q.s, tmp);
     let y, pit;
     if (q.t >= 0 && ph < jt) { const k = ph / jt; y = 9.2 * k * (1 - k) - 0.4; pit = Math.atan2((1 - 2 * k) * 9.2 / jt, q.spd); if (!q.inAir) { q.inAir = true; splash(p); } }
     else { if (q.inAir) { q.inAir = false; splash(p); } y = -1.4; pit = 0; }
-    d.visible = y > -1.2 && q.t >= 0 && (!isStrada() || rotta()?.aereo); d.position.set(p.x, y, p.z); d.rotation.set(-pit, tmp.h, 0, 'YXZ'); d.userData.tail.rotation.x = Math.sin(T * 8 + q.k) * 0.3;
+    d.visible = y > -1.2 && q.t >= 0; d.position.set(p.x, y, p.z); d.rotation.set(-pit, tmp.h, 0, 'YXZ'); d.userData.tail.rotation.x = Math.sin(T * 8 + q.k) * 0.3;
   }
   updateParts(dt);
   for (const b of boats) { b.position.y = Math.sin(T * 1.2 + b.userData.ph) * 0.12; b.rotation.z = Math.sin(T * 0.9 + b.userData.ph) * 0.05; }
@@ -2559,9 +2565,10 @@ function frame(now) {
   semiCura();
   riflessiTick(); apertoTick(dt, T, phase === 'race'); if (phase !== 'menu' || semiVivi()) occhiata(camera, phase === 'race' || phase === 'menu' ? 0 : 2, 6, 16000);
   veloTick(phase !== 'menu' && !window.__ts);
+  compagnieTick(chunks, Math.floor(st.s / 160)); // (compagnie.js: the same things of different stretches are drawn together)
   const disegna = () => { renderer.render(scene, camera); gocceDisegna(renderer, T); }; disegna(); scattiDopo(disegna); direttaDopo(renderer, camera, car, hemi); if (!acceso && (performance.now() > 14000 || driver.model && passenger.model)) { acceso = true; misura.menu = performance.now() / 1000; $('start').classList.add('pronto'); $('toModes').disabled = false; $('toModes').textContent = 'Gioca'; $('toModes').classList.remove('arriva'); Promise.race([Promise.all(chiamate('menu')), new Promise(ok => setTimeout(ok, 3000))]).then(chiediPista, chiediPista); }
 }
 let acceso = false; let concaCam = 0; let nubeCam = 0; let nuoto = 0; // the player is driving through the water
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); rimetti(); });
 requestAnimationFrame(frame);
-window.__game = { velo: veloStato, rivali: rivaliStato, pos: () => posNow, trucco: doTrick, doni: doniStato, semi: semiStato, golds: () => golds, mano, linea, vista: vistaConta, rumori: rumoriStato, suoni: () => ({ AC, eng }), scorta: async () => { faiScorta(); tuttoNoto(); riflessiPronti(); renderer.compileAsync(gocceScena(), camera).catch(() => {}); await rivaliPronti(); provaTutto(); await occhiate(camera, 9000); return occhiateQuante(); }, gioco: () => gioco, arena: () => arena.stato(), lana: lanaStato, soffioni: soffioniStato, fenicotteri: fenicotteriStato, farfalle: farfalleStato, liane: lianeStato, stelle: stellineProva, dai: (...ids) => { slots = [0, 1, 2].map(i => ids[i] ? oggetto(ids[i]) : null); renderSlots(); }, usa: useItem, gira: startRoll, frenesia: id => { slots = [oggetto(id), oggetto(id), oggetto(id)]; startFrenzy(); }, stato: () => ({ slots: slots.map(x => x && x.id), roll, quasi, frenzyT, speedT, oroT, eggs, semi, bots, posNow }), renderer, camera, tp, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geo: renderer.info.memory.geometries, tex: renderer.info.memory.textures, prog: renderer.info.programs.length }), scene, THREE, groundAt, worldAt, roadY, car, chunksMap: chunks, updateChunks: () => updateChunks(true), sky: () => vortices.map(v => [v.s, v.u, v.top]), rotta, terra: quota, volRes: () => volRes, tour: () => romaLayout(), rv, bots, throwEggAt: b => throwEggAt(b), setIbisco: x => { ibiscoT = x; }, bench: () => { const t0 = performance.now(); for (let c = 40; c < 48; c++) buildChunk(c, extras); return ((performance.now() - t0) / 8).toFixed(1); }, give: id => { slots = [ITEMS.find(x => x.id === id), null, null]; renderSlots(); }, step: d => { if (phase === 'count') updateCount(d); else updateRocket(d); }, countT: () => countT, chunks, audio: () => ({ ac: AC && AC.state, song: music && music.name }), bump: d => { if (phase === 'finish') finishT += d; }, finT: () => finishT, st, keys, tp, useItem, startRoll, startFrenzy: () => { rollRes = [ITEMS[0], ITEMS[0], ITEMS[0]]; startFrenzy(); }, finishNow: () => finish(), arrivo: n => { st.s = sGoal - 2; st.seeds = Math.ceil(expMillet * [0.02, 0.27, 0.52, 0.77, 1.02][n - 1]); }, fin: () => fin, nido: () => nest, tele: s => { st.dSave = null; st.s = s; st.glide = false; st.air = false; st.crest = false; st.hopY = 0; st.hopV = 0; st.vrPrev = undefined; firstCam = true; updateChunks(true); }, rvSet: o => Object.assign(rv, o), setTs: x => { window.__ts = x; }, frenzy: () => frenzyT, slots: () => slots, sGoal: () => sGoal, setGoal: s => { goalSec = s; }, setCam: m => { camMode = m; }, start: () => $('go').click(), phase: () => phase, track: t => switchTrack(t), introT: () => introT, skip: () => { introT = Math.max(introT, 8.1); }, touches, turn: () => { turnTimer = 0; }, driver, passenger };
+window.__game = { velo: veloStato, compagnie: compagnieConta, compagnieAccese, extras, rivali: rivaliStato, pos: () => posNow, trucco: doTrick, doni: doniStato, semi: semiStato, golds: () => golds, mano, linea, vista: vistaConta, rumori: rumoriStato, suoni: () => ({ AC, eng }), scorta: async () => { faiScorta(); tuttoNoto(); riflessiPronti(); renderer.compileAsync(gocceScena(), camera).catch(() => {}); await rivaliPronti(); provaTutto(); await occhiate(camera, 9000); return occhiateQuante(); }, gioco: () => gioco, arena: () => arena.stato(), lana: lanaStato, soffioni: soffioniStato, fenicotteri: fenicotteriStato, farfalle: farfalleStato, liane: lianeStato, stelle: stellineProva, dai: (...ids) => { slots = [0, 1, 2].map(i => ids[i] ? oggetto(ids[i]) : null); renderSlots(); }, usa: useItem, gira: startRoll, frenesia: id => { slots = [oggetto(id), oggetto(id), oggetto(id)]; startFrenzy(); }, stato: () => ({ slots: slots.map(x => x && x.id), roll, quasi, frenzyT, speedT, oroT, eggs, semi, bots, posNow }), renderer, camera, tp, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geo: renderer.info.memory.geometries, tex: renderer.info.memory.textures, prog: renderer.info.programs.length }), scene, THREE, groundAt, worldAt, roadY, car, chunksMap: chunks, updateChunks: () => updateChunks(true), sky: () => vortices.map(v => [v.s, v.u, v.top]), rotta, terra: quota, volRes: () => volRes, tour: () => romaLayout(), rv, bots, throwEggAt: b => throwEggAt(b), setIbisco: x => { ibiscoT = x; }, bench: () => { const t0 = performance.now(); for (let c = 40; c < 48; c++) buildChunk(c, extras); return ((performance.now() - t0) / 8).toFixed(1); }, give: id => { slots = [ITEMS.find(x => x.id === id), null, null]; renderSlots(); }, step: d => { if (phase === 'count') updateCount(d); else updateRocket(d); }, countT: () => countT, chunks, audio: () => ({ ac: AC && AC.state, song: music && music.name }), bump: d => { if (phase === 'finish') finishT += d; }, finT: () => finishT, st, keys, tp, useItem, startRoll, startFrenzy: () => { rollRes = [ITEMS[0], ITEMS[0], ITEMS[0]]; startFrenzy(); }, finishNow: () => finish(), arrivo: n => { st.s = sGoal - 2; st.seeds = Math.ceil(expMillet * [0.02, 0.27, 0.52, 0.77, 1.02][n - 1]); }, fin: () => fin, nido: () => nest, tele: s => { st.dSave = null; st.s = s; st.glide = false; st.air = false; st.crest = false; st.hopY = 0; st.hopV = 0; st.vrPrev = undefined; firstCam = true; updateChunks(true); }, rvSet: o => Object.assign(rv, o), setTs: x => { window.__ts = x; }, frenzy: () => frenzyT, slots: () => slots, sGoal: () => sGoal, setGoal: s => { goalSec = s; }, setCam: m => { camMode = m; }, start: () => $('go').click(), phase: () => phase, track: t => switchTrack(t), introT: () => introT, skip: () => { introT = Math.max(introT, 8.1); }, touches, turn: () => { turnTimer = 0; }, driver, passenger };

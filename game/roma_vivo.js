@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { worldAt, pathAt, roadY, heightAt, sstep, lerp, isMobile } from './core.js';
 import { build } from './modelli.js';
 import { vivi, PAPPA } from './pasta.js';
-import { gemella } from './lesto.js';
+import { fissa } from './compagnie.js';
 
 const PI = Math.PI, tp = {}, SC = 2.25, DA = 3500, A = 3596, U = -10.6, MEZZO = -5.4, GUARDIE = [[3588, -13.6], [3588, 13.6]];
 const intere = g => { g.traverse(o => { if (o.isMesh) { o.geometry.attributes.position.version ||= 1; o.castShadow = true; } }); return g; };
@@ -25,20 +25,11 @@ export function pappamobile(K, mats) {
     if (corre && d < 46 && d > 0 && T - ult > 20) { ult = T; fai.campane(); } });
 }
 
-// The houses that close the view: hundreds of them, all around. Only those in front of you are drawn, and which ones they are is looked at
-// again a few times a second, so that the town is full wherever you look and light all the same
-const DOVE = new THREE.Vector3();
+// The houses that close the view: hundreds of them, all around. Only those in front of you are drawn, together with the far palaces of the road, which have the same shape (compagnie.js),
+// so that the town is full wherever you look and light all the same
 export function lontane(K, PAL, mats) {
-  const g = new THREE.Group(), H = PAL.map(() => []), Q = [], R = isMobile ? 440 : 600; let t0 = -9, px = 1e9, pz = 1e9, ph = 9;
-  return { g, add(i, m, c) { H[i].push([m, c, m.elements[12], m.elements[14]]); },
-    monta() { PAL.forEach(([id], i) => { const L = H[i], q = { L, me: [], im: null, ic: null }; if (!L.length) return;
-        for (const x of K[id + '_l'].groups) { if (x.k === 'foglia') continue; const me = new THREE.InstancedMesh(x.geo, mats[x.k] || mats.pietra, L.length); me.geometry = gemella(x.geo, me); if (q.im) me.instanceMatrix = q.im; else { q.im = me.instanceMatrix; q.im.setUsage(THREE.DynamicDrawUsage); } if (x.k === 'muro') { if (q.ic) me.instanceColor = q.ic; else { me.setColorAt(0, L[0][1]); q.ic = me.instanceColor; q.ic.setUsage(THREE.DynamicDrawUsage); } } me.setMatrixAt(0, L[0][0]); me.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5); me.frustumCulled = false; me.userData.keep = true; g.add(me); q.me.push(me); } Q.push(q); }); return g; },
-    tick(t, cam) { cam.getWorldDirection(DOVE); const p = cam.position, l = Math.hypot(DOVE.x, DOVE.z) || 1, fx = DOVE.x / l, fz = DOVE.z / l, h = Math.atan2(fx, fz);
-      if (Math.abs(t - t0) < 0.3 && Math.hypot(p.x - px, p.z - pz) < 14 && Math.abs(Math.sin((h - ph) / 2)) < 0.05) return; t0 = t; px = p.x; pz = p.z; ph = h;
-      const lato = Math.tan(Math.min(1.35, Math.atan(Math.tan(cam.fov * PI / 360) * cam.aspect) + 0.24));
-      for (const q of Q) { let n = 0; const A = q.im.array, C = q.ic?.array; for (const [m, c, x, z] of q.L) { const vx = x - p.x, vz = z - p.z, d = vx * vx + vz * vz; if (d > R * R) continue; if (d > 1200) { const f = vx * fx + vz * fz; if (f < -16 || Math.abs(vx * fz - vz * fx) > Math.max(0, f) * lato + 22) continue; } m.toArray(A, n * 16); if (C) c.toArray(C, n * 3); n++; }
-        for (const a of [q.im, q.ic]) if (a && n) { a.clearUpdateRanges(); a.addUpdateRange(0, n * a.itemSize); a.needsUpdate = true; } for (const me of q.me) { me.count = n; me.visible = n > 0; } } },
-    quante: () => Q.reduce((a, q) => a + q.me[0].count, 0) + '/' + Q.reduce((a, q) => a + q.L.length, 0) };
+  const g = new THREE.Group(), H = PAL.map(() => []), R = isMobile ? 440 : 600;
+  return { g, add(i, m, c) { H[i].push([m, c]); }, monta() { PAL.forEach(([id], i) => { if (H[i].length) for (const x of K[id + '_l'].groups) if (x.k !== 'foglia') fissa(g, x.geo, mats[x.k] || mats.pietra, H[i].map(([m, c]) => [m, x.k === 'muro' ? c : null]), R); }); return g; } };
 }
 
 // two rows of houses, the second one taller, as if it stood on its hill: [x, z, turn, height, which palazzo]

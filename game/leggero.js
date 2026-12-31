@@ -3,6 +3,7 @@
 // Here the points of a model are gathered on a fine grid: what is smaller than a pixel goes away, the rest looks the same.
 import * as THREE from 'three';
 import { cartoon } from './modelli.js';
+import { ossature, ossa } from './ossatura.js';
 
 const nuova = (nome, arr, n) => [nome, new THREE.BufferAttribute(new Float32Array(arr), n)];
 // core: V = { p:[x,y,z..], n, c, uv, si, sw } plain arrays, I = indices → light geometry, or null if there is nothing to gain
@@ -58,7 +59,7 @@ const medie = new Map(); function media(t) { if (medie.has(t)) return medie.get(
 // everything that is visible in a group, in one single light mesh (in the coordinates of the group); salta(o): what to leave out
 export function sagoma(root, cella, { colori = true, salta = null } = {}) {
   root.updateWorldMatrix(true, true); const inv = root.matrixWorld.clone().invert(), M = new THREE.Matrix4(), N3 = new THREE.Matrix3(), v = new THREE.Vector3(), V = { p: [], n: [], c: colori ? [] : null }, I = [];
-  const giro = o => { if (!o.visible || salta && salta(o)) return; const m = Array.isArray(o.material) ? o.material[0] : o.material, g = o.geometry;
+  const giro = o => { if (!o.visible || o.userData.ossa || salta && salta(o)) return; const m = Array.isArray(o.material) ? o.material[0] : o.material, g = o.geometry;
     if (o.isMesh && !o.isInstancedMesh && m && m !== ombraM && m.visible !== false && !(m.transparent && m.opacity < 0.7) && !(m.transmission > 0.3) && g.attributes.normal) {
       const A = g.attributes, b = V.p.length / 3, n = A.position.count; M.multiplyMatrices(inv, o.matrixWorld); N3.getNormalMatrix(M); const col = colori ? m.map ? media(m.map).clone().multiply(m.color || new THREE.Color(1, 1, 1)) : (m.color || new THREE.Color(0.8, 0.8, 0.8)).clone() : null; if (col && m.emissive && m.emissiveIntensity) col.add(m.emissive.clone().multiplyScalar(0.35 * Math.min(1.5, m.emissiveIntensity)));
       for (let i = 0; i < n; i++) { if (o.isSkinnedMesh) { o.getVertexPosition(i, v); v.applyMatrix4(M); } else v.fromBufferAttribute(A.position, i).applyMatrix4(M); V.p.push(v.x, v.y, v.z); v.fromBufferAttribute(A.normal, i).applyMatrix3(N3).normalize(); V.n.push(v.x, v.y, v.z); if (colori) { const k = m.vertexColors && A.color; V.c.push(Math.min(1, col.r * (k ? A.color.getX(i) : 1)), Math.min(1, col.g * (k ? A.color.getY(i) : 1)), Math.min(1, col.b * (k ? A.color.getZ(i) : 1))); } }
@@ -84,9 +85,10 @@ export const lontanoM = cartoon(new THREE.MeshStandardMaterial({ vertexColors: t
 const snelloM = cartoon(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, side: THREE.DoubleSide }), 0.13, 0.4);
 // close to the eye (lucido) what shines keeps shining: the paint and the chrome go in a mesh of their own
 const lustro = o => { const m = Array.isArray(o.material) ? o.material[0] : o.material; return m.clearcoat > 0.2 || m.metalness > 0.5 || m.roughness < 0.3; }, lucidoM = cartoon(new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.25, clearcoat: 0.8, clearcoatRoughness: 0.12, side: THREE.DoubleSide }), 0.13, 0.4);
-export function snella(root, parti, cella, ombra = false, tieni = null, lucido = false) { // tieni(o): a piece that stays as it is (what shines)
+export function snella(root, parti, cella, ombra = false, tieni = null, lucido = false, sciolta = false) { // tieni(o): a piece that stays as it is (what shines); sciolta: whoever asks joins the pieces himself (.pezzi)
   root.updateWorldMatrix(true, true); const P = [root, ...parti.filter(Boolean)], prima = [], dopo = [], v = new THREE.Vector3(); root.traverse(o => { if ((o.isMesh || o.isSprite) && o.visible && !(tieni && tieni(o))) prima.push(o); });
   for (const g of P) for (const L of lucido && g === root ? [0, 1] : [0]) { const q = sagoma(g, cella / (g.getWorldScale(v).x || 1), { salta: o => P.includes(o) || tieni && o.isMesh && tieni(o) || lucido && g === root && o.isMesh && !o.children.length && +lustro(o) !== L }); if (!q.index.count) { q.dispose(); continue; } const m = new THREE.Mesh(q, L ? lucidoM : snelloM); m.visible = false; m.userData.keep = true; dopo.push([g, m]); if (ombra && g === root && !L) { const o = soloOmbra(new THREE.Mesh(sagoma(g, cella * 3.6 / (g.getWorldScale(v).x || 1), { colori: false, salta: o => P.includes(o) || tieni && o.isMesh && tieni(o) }), ombraM)); o.visible = false; dopo.push([g, o]); } } for (const [g, m] of dopo) g.add(m);
-  let su = false; return on => { if (on === su) return; su = on; for (const o of prima) o.visible = !on; for (const [, m] of dopo) m.visible = on; };
+  const J = sciolta ? [] : ossature(root, dopo.map(([, m]) => m).filter(m => m.material !== ombraM)); ossa(J, true); for (const s of J) s.visible = false; // (body, wings and head in one order: ossatura.js)
+  let su = false; const f = on => { if (on === su) return; su = on; for (const o of prima) o.visible = !on; for (const [, m] of dopo) m.visible = on; for (const s of J) s.visible = on; }; f.pezzi = dopo.map(([, m]) => m); return f;
 }
 export const brilla = o => { const m = Array.isArray(o.material) ? o.material[0] : o.material; return m.transparent || m.isMeshBasicMaterial || m.isShaderMaterial || m.emissive && m.emissiveIntensity * Math.max(m.emissive.r, m.emissive.g, m.emissive.b) > 0.12; };

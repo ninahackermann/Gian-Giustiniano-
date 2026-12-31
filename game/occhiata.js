@@ -21,7 +21,7 @@ export const occhiateQuante = () => coda.length;
 // one glance: a handful of things, with one new program at most
 function una(camera, quante, punti) {
   const G = []; let p = 0, n = 0; while (coda.length && G.length < quante && p < punti && n < 1) {
-    const o = coda.pop(); let r = o; while (r.parent) r = r.parent; if (r !== scene || o.layers.mask === 1 << 30 || !o.geometry?.attributes.position) continue; /* (it has gone, or the guard is still looking after it) */
+    const o = coda.pop(); let r = o; while (r.parent) r = r.parent; if (r !== scene || o.layers.mask === 1 << 30 || !o.layers.mask || !o.geometry?.attributes.position) continue; /* (it has gone, or the guard is still looking after it, or somebody else is drawn in its place) */
     const K = modi(o); if (K.some(k => !k)) continue; const nu = K.filter(k => !note.has(k)); if (!nu.length && !nuova(o.geometry)) continue; for (const k of nu) note.add(k); n += nu.length; p += o.geometry.attributes.position.count; G.push(o); }
   if (!G.length) return false;
   const O = G.map(o => [o, o.frustumCulled, o.layers.mask, o.count]), V = [], R = new Set(), L = []; for (const o of G) { o.frustumCulled = false; o.layers.enable(STRATO); if (o.isInstancedMesh && !o.count && o.instanceMatrix.count) o.count = 1; for (let q = o; q !== scene; q = q.parent) { if (!q.visible && !V.includes(q)) V.push(q); if (q.parent === scene) R.add(q); } }

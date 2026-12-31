@@ -17,7 +17,7 @@ export const rallenta = (s, v, dt, q = 3.4) => { const k = campoTempo(s); return
 export const sottoScena = s => sstep(SCENA - 24, SCENA - 7, s) * sstep(SCENA + 9, SCENA + 4, s); // the camera stoops to go under it
 // in the half light of the tunnel the actors have a light of their own
 const chiari = {}, chiaro = (own, rim) => chiari[own] ||= cartoon(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 }), own, rim);
-const attore = (D, own, cella) => { const g = build(D, { shadow: false }); g.traverse(o => { if (!o.isMesh) return; if (!(o.userData.g.e > 0) && o.userData.g.a > 0.98) o.material = chiaro(own, 0.6); if (isMobile && cella) o.geometry = semplifica(o.geometry, cella, false, 0.9); }); return g; };
+const attore = (D, own, cella, intero = false) => { const g = build(D, { shadow: false }); g.traverse(o => { if (!o.isMesh) return; if (!(o.userData.g.e > 0) && o.userData.g.a > 0.98) o.material = chiaro(own, 0.6); if (isMobile && cella && !intero) o.geometry = semplifica(o.geometry, cella, false, 0.9); if (intero) o.geometry.attributes.position.version ||= 1; /* (vista.js leaves it whole: a coarser shape would tear the stitches and the buttons) */ }); return g; };
 export const nuvola = (a, b, c = '#12161f') => { const m = new THREE.SpriteMaterial({ transparent: true, depthWrite: false, depthTest: false, toneMapped: false, fog: false, map: tex(720, 260, (g, w, h) => { g.fillStyle = '#fffdf4'; g.strokeStyle = '#12161f'; g.lineWidth = 11; g.beginPath(); g.roundRect(12, 12, w - 24, h - 74, 54); g.fill(); g.stroke(); g.beginPath(); g.moveTo(w / 2 - 38, h - 64); g.lineTo(w / 2 - 6, h - 10); g.lineTo(w / 2 + 30, h - 64); g.fill(); g.stroke(); g.fillRect(w / 2 - 33, h - 78, 58, 16);
   g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = c; const L = b ? [[a, 74], [b, 146]] : [[a, 104]]; for (const [t, y] of L) { let q = b ? 70 : 104; do g.font = `900 ${q}px Nunito, "Trebuchet MS", sans-serif`; while (g.measureText(t).width > w - 90 && --q > 20); g.fillText(t, w / 2, y); } }) }); const s = new THREE.Sprite(m); s.center.set(0.5, 0); s.renderOrder = 9; s.visible = false; return s; };
 // the heart on the screen: a flat line, and then it beats
@@ -33,7 +33,7 @@ const pellicola = () => new THREE.ShaderMaterial({ transparent: true, depthWrite
   float a=.11+.26*bo+.15*an+.55*max(0.,on); gl_FragColor=vec4(mix(c,vec3(.75,.97,1.),.35+.4*an),a*uA);\n#include <colorspace_fragment>\n}` });
 
 export function rianimaPosa(G, D, fulmine) {
-  const g = new THREE.Group(), att = new THREE.Group(), pedana = attore(D.lab_pedana, 0.30, 0.09), tavolo = attore(D.lab_tavolo, 0.30, 0.08), mostro = attore(D.lab_mostro, 0.40, 0.026), prof = attore(D.lab_prof, 0.52, 0.020), o = {};
+  const g = new THREE.Group(), att = new THREE.Group(), pedana = attore(D.lab_pedana, 0.30, 0.09), tavolo = attore(D.lab_tavolo, 0.30, 0.08), mostro = attore(D.lab_mostro, 0.40, 0.026, true), prof = attore(D.lab_prof, 0.52, 0.020, true), o = {};
   tavolo.position.set(2.7, Y, -0.95); tavolo.scale.setScalar(KT); mostro.scale.setScalar(KM); prof.scale.setScalar(KP); att.add(tavolo, mostro, prof); g.add(pedana, att);
   { const p = worldAt(SCENA, 0); pathAt(SCENA, o); g.position.set(p.x, roadY(SCENA) + ALZA, p.z); g.rotation.y = o.h + Math.PI; }
   // the gallery: two walkways from the walls, their posts and rails, and four cables up to the vault

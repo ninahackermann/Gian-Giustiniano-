@@ -8,10 +8,11 @@ import { vero, grana } from './vero.js';
 import { timeU } from './strade.js';
 import { PLANTS } from './alberi.js';
 import { Botteghe, insegneNotte } from './botteghe.js';
-import { MP, sopraCarbonara } from './pasta.js';
+import { MP, sopraCarbonara, vivi } from './pasta.js';
 import { alMercato } from './mercato.js';
 import { monumento, campata, busto, panchina, mongolfiera, orizzonte, luceAcqua, altare, luceBandiere } from './monumenti.js';
 import { semeDi } from './lesto.js';
+import { pappamobile, corona } from './roma_vivo.js';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z), C = h => new THREE.Color(h);
 const q0 = new THREE.Quaternion(), e0 = new THREE.Euler();
@@ -29,6 +30,7 @@ const vittoriano = () => { const g = build(K.vittoriano, { mats: BIANCO }); g.tr
     for (let i = 0; i < P.count; i++) { const R = K0.getX(i), g0 = K0.getY(i), b = K0.getZ(i), x = P.getX(i), y = P.getY(i), z = Math.abs(P.getZ(i)); if (g0 > R * 1.5) K0.setXYZ(i, 0.030, 0.062, 0.050); // dark bronze: horses, chariots, the king
       else if (b < R * 0.42 && y > 19) K0.setXYZ(i, 0.13, 0.065, 0.032); else { let k = 1; if (x > 29 && z < 37 && y > 19 && y < 37.6) k = 0.42 + 0.25 * (y - 19) / 18; else if (y < 1) k = 0.86; if (N.getY(i) < -0.5) k *= 0.7; K0.setXYZ(i, R * k, g0 * k, b * k); } } K0.needsUpdate = true; }); return g; }; // the portico behind the columns is in the shade
 // the giant carbonara keeps its appetizing, glossy look
+const TEMPIO = real('marmo', { roughness: 0.7, color: new THREE.Color(1.08, 1.10, 1.14), emissive: 0xfff4e2, emissiveIntensity: 0.06 });
 const CIBO = Object.fromEntries(['pietra', 'muro', 'lucido', 'foglia', 'finestra', 'luce', 'acqua'].map(k => [k, mat({ roughness: k === 'lucido' ? 0.16 : 0.42 }, 0.16, 0.22)]));
 const glowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,236,170,1)'); gr.addColorStop(0.22, 'rgba(255,196,96,.55)'); gr.addColorStop(1, 'rgba(255,150,40,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
 const glowMat = new THREE.PointsMaterial({ map: glowTex, size: 5, sizeAttenuation: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0, toneMapped: false });
@@ -44,10 +46,11 @@ export function romaNight(n) {
 // ---------- the models ----------
 const PAL = [['palazzo_a', 14.5, 15], ['palazzo_b', 19, 16], ['palazzo_c', 23.5, 17], ['palazzo_d', 18, 16], ['palazzo_e', 15, 14]], BACK = [['dietro_a', 17, 15], ['dietro_b', 20, 16]];
 const PROPS = ['lampione', 'nasone', 'vaso', 'limone', 'vespa', 'tavolino', 'bancarella'];
+const NUOVI = ['cesare', 'pappamobile', 'guardia', 'rovina_a', 'rovina_b', 'rovina_c', 'rovina_d'];
 const K = {}; let ready = false, asked = null; // decoded models by id
 // loads all of Rome once; the course can be driven meanwhile, and the caller rebuilds the road when it answers
 export function romaLoad() {
-  return asked ||= Promise.all([...new Set([...MON.filter(m => !m.mio).map(m => m.id), ...PAL.flatMap(p => [p[0], p[0] + '_l']), ...BACK.map(p => p[0]), ...PROPS, 'pino', 'pino_l', 'cipresso'])].map(id => loadModel('roma_' + id).then(d => { K[id] = d; })))
+  return asked ||= Promise.all([...new Set([...MON.filter(m => !m.mio).map(m => m.id), ...PAL.flatMap(p => [p[0], p[0] + '_l']), ...BACK.map(p => p[0]), ...PROPS, ...NUOVI, 'pino', 'pino_l', 'cipresso'])].map(id => loadModel('roma_' + id).then(d => { K[id] = d; })))
     .then(() => { ready = true; }).catch(e => { asked = null; throw e; });
 }
 export const romaReady = () => ready;
@@ -87,9 +90,9 @@ export const MON = [
   { s: 426, u: 13, id: 'foro', mio: true, name: 'Fori Imperiali', fact: 'Templi, archi e la Basilica di Massenzio', h: 30, dopo: 60, clear: [336, 513, 1] },
   { bend: 1, L: 121, id: 'vittoriano', dopo: 90, name: 'Il Vittoriano', fact: "L'Altare della Patria, tutto di marmo bianco", h: 80 },
   { bend: 2, L: 108, sc: 3.5, id: 'carbonara', big: true, name: 'Carbonara Gigante', fact: 'Guanciale, uovo, pecorino e pepe!', h: 76 },
-  { s: 1192, u: 25, id: 'tritone', mio: true, small: true },
+  { s: 1192, u: 25, id: 'tritone', mio: true, small: true, clear: [1174, 1210, 1] },
   { s: 1204, u: -77, id: 'castello', mio: true, name: "Castel Sant'Angelo", fact: "Il ponte degli angeli e l'angelo in cima", h: 58, clear: [1156, 1246, -1] },
-  { bend: 3, L: 103.5, sc: 2, id: 'barcaccia', dopo: 105, mio: true, small: true, spazio: 48, name: 'La Barcaccia', fact: 'La barca di pietra di Bernini, ai piedi della scalinata', h: 9 },
+  { bend: 3, L: 97, sc: 3.1, id: 'barcaccia', dopo: 105, mio: true, small: true, spazio: 48, name: 'La Barcaccia', fact: 'La barca di pietra di Bernini, ai piedi della scalinata', h: 9 },
   { bend: 3, L: 134, id: 'trinita', name: 'Trinità dei Monti', fact: 'In cima alla Scalinata di piazza di Spagna', h: 40 },
   { s: 1706, u: 26, id: 'borghese', dopo: 40, small: true, name: 'Villa Borghese', fact: 'Il parco dei pini: plana!', h: 14 },
   { s: 1652, u: -38, id: 'esculapio', mio: true, small: true, spazio: 24, name: 'Laghetto di Villa Borghese', fact: 'Il tempio di Esculapio sull\'acqua', h: 15 },
@@ -109,9 +112,12 @@ export const MON = [
 // the cockatiels' nest sits just after the start/finish line on the left (s ≈ 92, u = 26): keep that corner open so it is always in view
 // the monuments along the straights are placed on the plan (rs takes them to the road); the space around them keeps its size
 for (const m of MON) if (m.bend === undefined && !m.fisso) { const d = rs(m.s) - m.s; m.s += d; if (m.clear) m.clear = [m.clear[0] + d, m.clear[1] + d, m.clear[2]]; }
-const CLEAR = [[130, 210, 0], [rs(1400 * RQ), rs(2170 * RQ), 0], [18, 168, 1]];
+const CLEAR = [[130, 210, 0], [2236, rs(2170 * RQ), 0], [18, 168, 1]];
 const nearNest = (s, u) => s > 20 && s < 165 && u > 8;
-const PARKS = [[rs(1530 * RQ), rs(2170 * RQ)]];
+const PARKS = [[2236, rs(2170 * RQ)]];
+// the ruins of the forums are everywhere in Rome: [metre of road, metres to the side (+ = left), model, size, turn]
+const FORI = [[438, 33, 'rovina_a', 1.25, 0.2], [492, 30, 'rovina_d', 1.1, -0.2], [1572, -27, 'rovina_d', 1.1, 0], [1690, 25, 'rovina_c', 1.15, 0.1], [2262, 31, 'rovina_a', 1.3, 0.1], [2296, -27, 'rovina_b', 1.2, 0], [2352, 29, 'rovina_d', 1.25, 0], [2398, -30, 'rovina_c', 1.35, -0.1], [2452, 30, 'rovina_b', 1.25, 0.1], [2560, 28, 'rovina_c', 1.3, 0], [2598, -29, 'rovina_a', 1.35, 0], [2662, 31, 'rovina_b', 1.3, 0], [2716, -28, 'rovina_d', 1.2, 0], [2768, 28, 'rovina_a', 1.2, 0], [3092, 31, 'rovina_a', 1.2, 0], [3186, 29, 'rovina_d', 1.1, 0], [3236, -34, 'rovina_b', 1.3, 0.15], [3662, -28, 'rovina_a', 1.2, 0], [3752, 30, 'rovina_b', 1.2, 0], [4100, 27, 'rovina_c', 1.2, 0], [4182, 26, 'rovina_a', 1.15, 0]];
+const accanto = (s, u, m) => FORI.some(f => Math.sign(f[1]) === Math.sign(u) && Math.abs(f[0] - s) < m * f[3]);
 export const romaPark = s => PARKS.some(([a, b]) => s > a && s < b);
 const cleared = (s, side) => CLEAR.some(([a, b, sd]) => s > a && s < b && (sd === 0 || sd === side));
 // place everything once the Roman road exists (it is laid when the course is chosen)
@@ -139,7 +145,9 @@ function layout() {
 }
 export function romaLayout() { layout(); return TOUR; }
 
-const plaqueTex = () => { const c = document.createElement('canvas'); c.width = 512; c.height = 144; const g = c.getContext('2d'); g.fillStyle = '#fff3dc'; g.fillRect(0, 0, 512, 144); g.fillStyle = '#d9682f'; g.font = '900 72px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('CARBONARA', 256, 76); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
+// the name, in bronze letters along the frieze of the temple
+const scritta = () => { const c = document.createElement('canvas'); c.width = 2048; c.height = 144; const g = c.getContext('2d'); g.font = '700 104px Georgia, "Times New Roman", serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; const T = 'C A R B O N A R A   M A X I M A'; g.fillStyle = 'rgba(255,248,230,.9)'; g.fillText(T, 1026, 78); g.fillStyle = '#5a3f1c'; g.fillText(T, 1023, 74); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  const R = 13.02, W = 1.30, G = new THREE.CylinderGeometry(R, R, 0.90, 40, 1, true, -W / 2 - Math.PI / 2, W).translate(16, 7.31, 0); return new THREE.Mesh(G, new THREE.MeshStandardMaterial({ map: t, transparent: true, alphaTest: 0.3, roughness: 0.5, metalness: 0.3, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); };
 let plaque = null;
 // steam rising from the giant plate and two warm searchlights crossing above it, so that it can be seen from far away
 let show = null; const carbShow = () => { if (!show) { show = new THREE.Group(); const n = 14, p = new Float32Array(n * 3); for (let i = 0; i < n; i++) { p[i * 3] = i / n; p[i * 3 + 1] = (i * 0.618) % 1; p[i * 3 + 2] = (i * 0.377) % 1; }
@@ -148,8 +156,8 @@ let show = null; const carbShow = () => { if (!show) { show = new THREE.Group();
   return show.clone(); };
 function placeMon(m) {
   if (m.id === 'vittoriano') { const g = new THREE.Group(), v = vittoriano(); v.scale.setScalar(VIT); v.position.y = VIT_H; g.add(v, altare(MATS, VIT_H)); g.position.copy(m.pos); g.rotation.y = m.rot; return g; }
-  const g = m.mio ? monumento(m.id, MATS) : build(K[m.id], { mats: m.id === 'carbonara' ? { ...CIBO, ...MP } : MATS }); if (m.lontano) g.traverse(o => { o.castShadow = false; }); g.position.copy(m.pos); g.rotation.y = m.rot; if (m.sc) g.scale.setScalar(m.sc);
-  if (m.id === 'carbonara') { plaque ||= new THREE.Mesh(new THREE.PlaneGeometry(8.6, 2.3), new THREE.MeshStandardMaterial({ map: plaqueTex(), roughness: 0.6 })); const p = plaque.clone(); p.userData.keep = true; p.position.set(16 - 9.98, 3.4, 0); p.rotation.y = -Math.PI / 2; g.add(p); g.add(carbShow(), sopraCarbonara()); }
+  const g = m.mio ? monumento(m.id, MATS) : build(K[m.id], { mats: m.id === 'carbonara' ? { ...MATS, ...MP, marmo: TEMPIO } : MATS }); if (m.lontano) g.traverse(o => { o.castShadow = false; }); g.position.copy(m.pos); g.rotation.y = m.rot; if (m.sc) g.scale.setScalar(m.sc);
+  if (m.id === 'carbonara') { plaque ||= scritta(); const p = plaque.clone(); p.userData.keep = true; g.add(p); g.add(carbShow(), sopraCarbonara(K.cesare, { ...MATS, ...MP })); }
   return g;
 }
 
@@ -192,7 +200,11 @@ let cielo = null; export function romaIntorno() {
   // the houses of the skyline are the palazzi modelled in Blender, in their light version, with the front towards the road
   const casa = (B, i, x, y, z, a, k, c) => { const [id, , dep] = PAL[i], d = K[id + '_l'], m = mtx(x, y - 0.3, z, a, 1, k, 1).multiply(mtx(-dep / 2, 0, 0)); for (const q of d.groups) if (q.k !== 'foglia') B.add(q.geo, m, q.k === 'muro' ? c : 0xffffff, q.k); };
   const x0 = Math.min(...X) - 260, x1 = Math.max(...X) + 260, z0 = Math.min(...Z) - 260, z1 = Math.max(...Z) + 260, xm = (x0 + x1) / 2, zm = (z0 + z1) / 2;
-  for (const b of [[x0, xm, z0, zm], [xm, x1, z0, zm], [x0, xm, zm, z1], [xm, x1, zm, z1]]) { const g = orizzonte(MATS, dist, b, yAt, casa); g.traverse(o => { o.castShadow = o.receiveShadow = false; }); cielo.add(g); }
+  // where a monument stands: the box of its model (or its clear space), with some air around
+  const BB = MON.filter(m => !m.lontano && !m.span).map(m => { const d = K[m.id], k = m.sc || (m.id === 'vittoriano' ? VIT : 1); if (!d || m.mio) { const r0 = m.spazio || (m.small ? 15 : 50); return [m, -r0, r0, -r0, r0]; } const b = new THREE.Box3(); for (const q of d.groups) { if (!q.geo.boundingBox) q.geo.computeBoundingBox(); b.union(q.geo.boundingBox); } return [m, b.min.x * k - 10, b.max.x * k + (m.id === 'carbonara' ? 24 : 10), b.min.z * k - 10, b.max.z * k + 10]; });
+  const dentro = (x, z) => davanti(x, z) || BB.some(([m, a0, a1, c0, c1]) => { const dx = x - m.pos.x, dz = z - m.pos.z, a = Math.cos(m.rot) * dx - Math.sin(m.rot) * dz, c = Math.sin(m.rot) * dx + Math.cos(m.rot) * dz; return a > a0 && a < a1 && c > c0 && c < c1; });
+  const fissi = corona({ lungo: ROMA_L, cleared, parco: romaPark, dentro, vicino: (x, z) => near(x, z)[0] });
+  for (const b of [[x0, xm, z0, zm], [xm, x1, z0, zm], [x0, xm, zm, z1], [xm, x1, zm, z1]]) { const g = orizzonte(MATS, dist, b, yAt, casa, fissi); g.traverse(o => { o.castShadow = o.receiveShadow = false; }); cielo.add(g); }
   cielo.userData.palloni = [[150, 90, 48, 0xd8323c, 0xffd9a0], [1010, -90, 62, 0xf2a71b, 0xb3202e], [1690, 60, 58, 0x3f8fd0, 0xfff3d8], [2330, 95, 60, 0x3fa58a, 0xfff0c8]].map(([s, u, h, a, b], i) => { s = rs(s); const m = mongolfiera(MATS, a, b), p = worldAt(s, u); m.position.set(p.x, roadY(s) + h, p.z); m.userData = { y: m.position.y, k: i * 1.7 }; m.traverse(o => { o.castShadow = false; }); cielo.add(m); return m; });
   cielo.userData.tick = T => { for (const m of cielo.userData.palloni) { m.position.y = m.userData.y + Math.sin(T * 0.35 + m.userData.k) * 2.2; m.rotation.y = T * 0.06 + m.userData.k; } };
   return cielo;
@@ -208,13 +220,15 @@ export function* romaChunk(ci, grp, extras) {
   let occupato = [];
   if (ready) {
     // palazzi: a continuous street front, with a second, taller row behind
+    if (ci === 22) grp.add(pappamobile(K, { ...MATS, ...MP }));
+    for (const [s, u, id, k, giro] of FORI) if (s >= S0 && s < S1) P.add(id, at(s, Math.sign(u), Math.abs(u), null, [k, k, k], giro));
     let last = -1; const fronti = [];
     for (const side of [-1, 1]) {
       let s = S0 + r() * 3, prev = -1;
       while (s < S1 - 8) {
         let i = (r() * PAL.length) | 0; if (i === prev) i = (i + 1) % PAL.length; if (s + PAL[i][1] > S1 + 1) i = 0; if (s + PAL[i][1] > S1 + 4) break; prev = i;
         const [id, w0, dep] = PAL[i], kz = 0.95 + r() * 0.1, w = w0 * kz, sm = s + w / 2; s += w + 0.5 + (r() < 0.12 ? 6 + r() * 5 : 0);
-        if (cleared(sm, side) || cleared(sm - w / 2, side) || cleared(sm + w / 2, side)) continue;
+        if (cleared(sm, side) || cleared(sm - w / 2, side) || cleared(sm + w / 2, side) || accanto(sm, side, 9 + w / 2)) continue;
         let c = (r() * WALLS.length) | 0; if (c === last) c = (c + 3) % WALLS.length; last = c; const u0 = 19.6 + r() * 1.6, y0 = Math.min(heightAt(sm - w / 3, side * u0), heightAt(sm + w / 3, side * u0)) - 0.02;
         H.add(id, at(sm, side, u0, y0, [1, 0.94 + r() * 0.14, kz]), WALLS[c]); fronti.push([sm, side, u0, y0, w, Math.abs(heightAt(sm - w / 2, side * 17) - heightAt(sm + w / 2, side * 17)) < 0.5 && !inStairs(sm, w / 2 + 2)]);
         if (r() < 0.6) { const [bid] = BACK[r() < 0.7 ? 0 : 1]; H.add(bid, at(sm, side, 43 + r() * 5, null, [1, 0.95 + r() * 0.25, 1]), WALLS[(c + 2 + ((r() * 3) | 0)) % WALLS.length]); }
@@ -228,7 +242,7 @@ export function* romaChunk(ci, grp, extras) {
     // street life on the pavement: a little drinking fountain, flower pots and lemon trees, scooters, café tables, market stalls
     const free = (s, side, m = 8) => !cleared(s, side) && !inStairs(s, m) && !romaPark(s) && !inTunnel(s, m + 2), used = [];
     // the houses are shops: trattorie, gelaterie, fresh pasta. Two or three in each stretch have their tables and people outside
-    { const F = new Botteghe(ci * 53 + 11), T3 = ['trattoria', 'gelateria', 'trattoria', 'pasta']; let k = ci, n = 0; for (const [sm, side, u0, y0, w, piano] of fronti) { const pieno = piano && n < (isMobile ? 2 : 3) && !inTunnel(sm, 12) && !nearNest(sm, side * u0) && (n === 0 || side !== used[used.length - 1][1] || Math.abs(sm - used[used.length - 1][0]) > 40); F.bottega(at(sm, side, u0, y0), w, T3[k++ % 4], pieno); if (pieno) { n++; used.push([sm, side, w]); yield; } } const [folla, ins] = F.meshes(); if (ins) grp.add(ins); if (folla) { grp.add(folla); grp.userData.folla = folla; } if (folla && !ins) grp.userData.folla = null; }
+    { const F = new Botteghe(ci * 53 + 11), T3 = ['trattoria', 'gelateria', 'trattoria', 'pasta']; let k = ci, n = 0; for (const [sm, side, u0, y0, w, piano] of fronti) { const pieno = piano && n < (isMobile ? 2 : 3) && !alMercato(sm, side * 17, w / 2 + 2) && !inTunnel(sm, 12) && !nearNest(sm, side * u0) && (n === 0 || side !== used[used.length - 1][1] || Math.abs(sm - used[used.length - 1][0]) > 40); F.bottega(at(sm, side, u0, y0), w, T3[k++ % 4], pieno); if (pieno) { n++; used.push([sm, side, w]); yield; } } const [folla, ins] = F.meshes(); if (ins) grp.add(ins); if (folla) { grp.add(folla); grp.userData.folla = folla; } if (folla && !ins) grp.userData.folla = null; }
     const spot = L => { for (let k = 0; k < 6; k++) { const s = S0 + 6 + r() * 146, side = r() < 0.5 ? -1 : 1; if (free(s, side) && !used.some(q => q[1] === side && Math.abs(q[0] - s) < (L + q[2]) / 2 + 1.5)) { used.push([s, side, L]); return [s, side]; } } return null; };
     const VC = [0x7fe0c6, 0xff6a5a, 0xfff0c8, 0x7ec8f0, 0xffd23f].map(C); let q;
     occupato = used.slice();
@@ -257,7 +271,7 @@ export function* romaChunk(ci, grp, extras) {
     const tree = (s, u, k) => { const p = worldAt(s, u), y = heightAt(s, u) - 0.1, a = r() * 6.28, q = r(); if (q < 0.55) { const h = k * 2 * (0.9 + r() * 0.3); T.add('v_pino' + (r() * 2 | 0), mtx(p.x, y, p.z, a, h, h * 1.08, h)); } else if (q < 0.8) { const h = k * (1 + r() * 0.35); T.add('v_cipresso', mtx(p.x, y, p.z, a, k * 1.1, h * 1.1, k * 1.1)); } else { const h = k * 1.5; T.add('v_quercia' + (r() * 3 | 0), mtx(p.x, y, p.z, a, h, h, h)); } };
     for (let i = 0; i < n; i++) {
       const s = S0 + r() * 160, side = r() < 0.5 ? -1 : 1, u = side * (ROAD_HW + 6.5 + r() * (park ? 70 : 30));
-      if (!park && !cleared(s, side) || nearNest(s, u) || alMercato(s, u, 3) || inStairs(s, 3) && Math.abs(u) < 16 || Math.abs(u) < 26 && inTunnel(s, 8)) continue;
+      if (!park && !cleared(s, side) || Math.abs(u) < 52 && accanto(s, u, 13) || nearNest(s, u) || alMercato(s, u, 3) || inStairs(s, 3) && Math.abs(u) < 16 || Math.abs(u) < 26 && inTunnel(s, 8)) continue;
       const p = worldAt(s, u); if (davanti(p.x, p.z) || MON.some(m => !m.span && Math.hypot(p.x - m.pos.x, p.z - m.pos.z) < (m.spazio || (m.small ? 14 : m.big ? 120 : 72)))) continue;
       tree(s, u, 0.8 + r() * 0.45);
     }

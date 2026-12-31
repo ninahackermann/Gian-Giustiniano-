@@ -1434,7 +1434,7 @@ const recKey = sec => 'pulli_best_' + (sec === 30 ? 'valle' : sec) + ccKey(); //
 function bestOf(sec) { return +localStorage.getItem(recKey(sec)) || 0; }
 // stars come from the millet brought to the mother cockatiel. STELLE5: how much of it five stars are worth, course by course: about three quarters of what a very good race can bring home there (on some courses
 // there is far more of it than on others), so five stars are for the races that went really well
-const STELLE5 = { costa: 90, jazz: 84, vita: 78, faro: 70, neve: 66, roma: 58, libro: 58, isola: 52, citta: 50, deserto: 50, vulcano: 44, villa: 50, dolci: 56 }, cinqueQui = () => GIRO ? 62 : STELLE5[THEME] || 54;
+const STELLE5 = { costa: 60, jazz: 76, vita: 78, faro: 68, neve: 56, roma: 62, libro: 62, isola: 64, citta: 48, deserto: 56, vulcano: 44, villa: 50, dolci: 56 }, cinqueQui = () => GIRO ? 66 : STELLE5[THEME] || 54;
 const starsFor = n => { const r = n / expMillet; return r >= 1 ? 5 : r >= 0.75 ? 4 : r >= 0.5 ? 3 : r >= 0.25 ? 2 : 1; };
 const starStr = k => '★'.repeat(k) + '☆'.repeat(5 - k);
 function renderStars() { $('seedStars').textContent = starStr(starsFor(st.seeds)); }

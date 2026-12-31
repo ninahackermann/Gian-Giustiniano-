@@ -572,7 +572,7 @@ export function* buildChunkSteps(ci, extras) {
       if (D) for (const [s, u, h] of strisceVolo()) if (s >= S0 && s < S0 + 160) { const m = extras.makeMillet(), q = worldAt(s, u); m.position.set(q.x, roadY(s) + h, q.z); grp.add(m); grp.userData.items.push({ kind: 'millet', m, s, u, air: h }); } } // off the cliff of the coast, among the balloons: the millet leads from one crown to the next
     if (!inVoid && glideHere && (strada || flatAt(S0 + 110))) {
       const glide = glideHere, sci = THEME === 'neve' && !GIRO, s = S0 + 100 + (sci ? 0 : r() * 30), L = sci ? SCI.L : glide ? 11 : extras.RAMP.L, H = sci ? SCI.H : glide ? 2.0 : extras.RAMP.H; pathAt(s, extras.tmp); const p = worldAt(s, 0);
-      if (sci) { saltoSci(grp, s); grp.userData.items.push({ kind: 'ramp', tipo: 'trampolino', s, u: 0, L, H, W: 26.8, glide: true, viva: 1, prof: sciY }); } else { // the ski jump of the Snow course (ghiaccio.js)
+      if (sci) { saltoSci(grp, s); grp.userData.items.push({ kind: 'ramp', tipo: 'trampolino', s, u: 0, L, H, W: 26.8, glide: true, viva: 1, prof: sciY }); } else if (THEME === 'deserto' && !GIRO) yield* extras.salti(grp, grp.userData.items, 'tappeto', s, 1); /* the flying rug (deserto_due.js) */ else { // the ski jump of the Snow course (ghiaccio.js)
       const m = extras.makeRamp(extras.RAMP.W, L, H, glide, s, 0); m.position.set(p.x, roadY(s) - 0.02, p.z); m.rotation.y = extras.tmp.h; grp.add(m);
       grp.userData.items.push({ kind: 'ramp', m, s, u: 0, L, H, W: extras.RAMP.W, glide }); }
       if (glide) {

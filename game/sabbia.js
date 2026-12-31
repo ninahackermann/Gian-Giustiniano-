@@ -32,7 +32,8 @@ const viva = (k, scorre = 1, mista = false) => { const m = new THREE.MeshStandar
     float ond=sin(q.y*3.4+4.*vn(q*.55)+1.3*vn(q*1.9)), sc=vn(vec2(q.x*2.1+.6*vn(q*.7),q.y*.24+uT*${(0.9 * scorre).toFixed(2)})), s2=vn(vec2(q.x*5.3,q.y*.55+uT*${(1.7 * scorre).toFixed(2)})), gr=vn(q*21.)*.6+vn(q*47.)*.4; float fi=smoothstep(.56,.86,sc*.65+s2*.35)*er;
     diffuseColor.rgb*=(.90+.09*ond*med*(1.-er*.6))*(1.+.34*fi*med)*(.93+.15*(gr-.5)*2.*vic+.05); diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.10,1.02,.90),fi); diffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.4,.5,.1))),diffuseColor.rgb,.66)*1.34; diffuseColor.rgb=mix(base,diffuseColor.rgb,sab); altS=(.030*ond*(1.-er*.5)+.035*sc*er+.010*gr*vic)*med*sab/${k.toFixed(2)}; }`)
     .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n { vec3 dx=dFdx(-vViewPosition), dy=dFdy(-vViewPosition); vec3 r1=cross(dy,normal), r2=cross(normal,dx); float de=dot(dx,r1); vec3 gr=sign(de)*(dFdx(altS)*r1+dFdy(altS)*r2); normal=normalize(abs(de)*normal-gr); }'); }; m.customProgramCacheKey = () => 'sabbia' + k + scorre + mista; return m; };
-const vivaM = viva(1.0), vivaG = viva(0.62), vivaP = viva(3.2, 0.7), mistaP = viva(3.2, 0.7, true), mistaM = viva(1.0, 1, true);
+export const vivaM = viva(1.0), riparo = { k: 0 }; // riparo: how much one is sheltered from the wind (behind the ball of the scarab: deserto_due.js)
+const vivaG = viva(0.62), vivaP = viva(3.2, 0.7), mistaP = viva(3.2, 0.7, true), mistaM = viva(1.0, 1, true);
 // a model whose sand becomes alive
 const insabbia = (g, m, soglia = 0.915) => { const mi = m === vivaP ? mistaP : m === vivaM ? mistaM : null; g.traverse(o => { if (!o.isMesh || !o.geometry.attributes.color || !o.userData.g || o.userData.g.e > 0) return; if (o.userData.g.r >= soglia) o.material = m; else if (mi && o.userData.g.r > 0.6) o.material = mi; }); return g; };
 // many copies of a model with moving parts: one draw for each piece, however many they are
@@ -202,7 +203,7 @@ function manoTick(dt, st, bots, corre, fai) {
   const t = T - manoT; manoA = t < 0.24 ? 0.36 * sstep(0, 0.24, t) : t < 1 ? 0.36 * (1 - sstep(0.34, 1, t)) : 0; m.position.y = roadY(MANO) - 0.02 - 34 * (1 - su); const ritta = -manoG / 1.5; m.rotation.order = 'YXZ'; m.rotation.x = manoG - manoA - Math.atan((roadY(MANO + 26) - roadY(MANO)) / 26) * (1 - ritta); m.rotation.z = 0.26 * ritta * Math.sin(T * 2.6); const inv = su * Math.max(ritta, 0.3 * sstep(26, 60, d)), c = t < 1 ? 0.5 * sstep(0.18, 0.4, t) * sstep(1, 0.6, t) : 0; for (let i = 1; i < 5; i++) A['dito_' + i].rotation.x = -(0.55 * Math.max(0, Math.sin(T * 4.6 - i * 0.55)) * inv + c * 0.5); A.pollice.rotation.set(-0.12 * inv * Math.sin(T * 4.6), 0, 0.25 * c); if (corre && !X.mv && su > 0.05 && d > 60) { X.mv = 1; fai.tuona(1.2); } if (d > 320) X.mv = 0;
 }
 const s0 = d => d > -30 && d < 62; // someone is on it, or about to be
-export const tempestaK = () => X ? X.tk || 0 : 0, raffica = () => X && X.tk ? -2.3 * X.tk * Math.max(0, 0.45 + 0.75 * Math.sin(T * 1.35)) : 0; // the gusts push towards the right
+export const tempestaK = () => X ? X.tk || 0 : 0, raffica = () => X && X.tk ? -2.3 * (1 - riparo.k) * X.tk * Math.max(0, 0.45 + 0.75 * Math.sin(T * 1.35)) : 0; // the gusts push towards the right
 // how fast one can go on the quicksand, and against the breath of the mountain
 export const frenaSabbia = (st, vMax) => { if (st.giu > 0.05) vMax = Math.min(vMax, st.boost > 0 ? 29 : lerp(vMax, 22, sstep(0.05, 0.3, st.giu))); if (X && X.monteT > 1.2) { const d = MONTE - st.s; if (d > 14 && d < 128) vMax = Math.min(vMax, lerp(vMax, 25, sstep(128, 100, d))); } return vMax; };
 // an egg against a sandman or a little monster

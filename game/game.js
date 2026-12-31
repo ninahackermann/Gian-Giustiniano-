@@ -591,8 +591,8 @@ function* ripassa(R) { const M = R.M; for (let c = 0; c < 30; c++) { if (chunks.
 function ripassoTick(ms) { const k = trackNow() + goalSec; if (ripasso && ripasso.k !== k) ripassoVia(); if (ripassate.has(k) || pend || VOLO() || meta.GIOCHI[goalSec] || inViaggio(goalSec, false)) return false; if (!ripasso) { ripasso = { k, M: new Set(), it: null }; ripasso.it = ripassa(ripasso); }
   const t0 = performance.now(); do { let r; try { r = ripasso.it.next(); } catch (e) { console.warn('Ripasso', e); r = { done: true }; } if (r.done) { ripassate.set(k, ripasso.M); return false; } } while (performance.now() - t0 < ms); return true; }
 function ripassoVia() { const R = ripasso; ripasso = null; if (R) R.it.return(); }
-// a little in every picture of the menu, once the seeds are done; what is left during the presentation; when the race starts there is a real course to build
-const ripassoCura = () => { if (phase === 'menu') { if (semiPronti() && semiStato().fatto) ripassoTick(3); } else if (phase === 'intro') ripassoTick(1.5); else if (phase !== 'count' && ripasso) ripassoVia(); };
+// a little in every picture of the menu, once the seeds are done, and the rest behind the words. What was not in time is left alone: the presentation must run smooth, and then there is a real course to build
+const ripassoCura = () => { if (phase === 'menu') { if (semiPronti() && semiStato().fatto) ripassoTick(3); } else if (ripasso) ripassoVia(); };
 const smetti = () => { if (!pend) return; if (pend.g) dropChunk(pend.g); else pend.it.return(); pend = null; }; // a stretch half built that nobody needs any more
 function updateChunks(buildAll) {
   if (rotta()) { svelaTick(-9); return; } // the courses that are flown are one piece: no road, no chunks (but whatever the guard has hidden must come back there too)

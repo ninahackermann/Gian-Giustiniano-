@@ -5,6 +5,7 @@
 // hang-glider ramp, on the brow of a hill. guado: where the road runs through the water. salti: the stretches of jumps, on level
 // ground, and which kind (salto.js). No two climbs are alike: some rise steadily, some have a terrace half way, some end (or begin) with a wall.
 // cubi: the rows of boxes; where two are far apart others are added in between (riempi), away from the jumps and the flights
+import { K as AK, Y as AY, LA } from './arena_via.js';
 export const FINE = 4350;
 export const FORME = {
   // a figure of eight: the motorway climbs over itself
@@ -46,6 +47,7 @@ export const FORME = {
   // curve, liscio: here bends and slopes are sharper than outdoors
   villa: { vero: true, alza: 1, curve: [28, 20], liscio: [36, 24], via: [[0, 60], [0, 440, 75], [270, 440, 75], [270, 980, 78], [-60, 980, 75], [-60, 1140, 75], [-440, 1140, 78], [-440, 980, 78], [-350, 890, 78], [-350, 700, 65], [-220, 700, 65], [-220, 830, 65], [-350, 830, 65], [-350, 120, 80], [0, 120, 80], [0, 834]],
     quote: [[0, 76], [110, 76], [165, 80], [560, 80], [690, 95], [1034, 95], [1072, 98], [1575, 98], [1775, 8], [2030, 8], [2560, 80], [2790, 80], [3000, 125], [3070, 125], [3270, 186], [3700, 186], [4020, 80], [5400, 80]], dirupo: [3712, 4012], salti: [[880, 'budino'], [1330, 'tostapane'], [3690, 'lenzuolo']], cubi: [420, 1200, 1900, 2700, 3400], balzi: [] },
+  arena: {}, // (its lap is in arena_via.js)
   // the Gran Tour: a snail, one great bend for each landscape
   giro: { alza: 1.15, via: [[800, -160], [810, 200, 160], [600, 480, 150], [430, 790, 140], [40, 720, 140], [-300, 850, 140], [-620, 610, 140], [-600, 230, 140], [-840, -80, 140], [-680, -470, 140], [-320, -500, 140], [-60, -790, 140], [310, -690, 140], [400, -330, 140], [280, 40, 150], [330, 330]],
     quote: [[0, 12], [320, 12], [600, 42], [900, 42], [1030, 60], [1160, 60], [1500, 3.6], [1900, 3.6], [2140, 30], [2220, 31], [2440, 58], [2720, 58], [3010, 12], [3340, 12], [3660, 58], [3800, 58], [4110, 26], [5400, 24]], volo: [6], salti: [[180, 'bisarca'], [646, 'gregge'], [1580, 'onda'], [2424, 'basalto'], [3030, 'duna'], [3872, 'cunette']], cubi: [470, 1960, 2660, 3480], guado: [[1500, 1890]] },
@@ -69,7 +71,10 @@ function liscia(a, w) { const n = a.length, h = Math.round(w / PASSO / 2), o = n
 function riempi(F) { const c = [...(F.cubi || [])]; if (!c.length) return c; const libero = x => !(F.salti || []).some(([s]) => x > s - 60 && x < s + 175) && !(F.volo || []).some(v => x > v * 160 - 60 && x < v * 160 + 480) && !(F.guado || []).some(([a, b]) => x > a - 20 && x < b + 20) && !(F.parata && x > F.parata[0] - 40 && x < F.parata[1] + 40) && !(F.quieto && x > F.quieto[0] && x < F.quieto[1]) && !(F.balzi || []).map(balzo).some(z => x > z.a - 60 && x < z.b + 50) && !(F.dirupo && x > F.dirupo[0] - 170 && x < F.dirupo[1] + 80) && !(F.burrone && x > F.burrone[0] - 230 && x < F.burrone[1] + 40), o = [...c], P = [...c, (F.lungo || FINE) - 120];
   for (let i = 0; i < P.length - 1; i++) { const a = P[i], b = P[i + 1], n = Math.floor((b - a) / 380); for (let k = 1; k < n; k++) { const m = a + (b - a) * k / n; for (let d = 0; d <= 140; d += 10) { const x = [m + d, m - d].find(x => libero(x) && o.every(q => Math.abs(q - x) > 300)); if (x) { o.push(Math.round(x)); break; } } } } return o.sort((a, b) => a - b); }
 const T = {};
-export function tavole(id) { if (T[id]) return T[id]; const F = FORME[id]; let K = new Float64Array(N), Y = new Float64Array(N), a = 0.5, b = 2; for (let i = 0; i < 40; i++) { const m = (a + b) / 2; if (tratti(F.via, m).len < (F.lungo || FINE)) a = m; else b = m; }
+// the arena of the eggs is a closed lap (arena_via.js), laid five times one after the other: nobody drives further than that in a minute and a half
+const anello = () => { const n = 5 * AK.length - 4, K = new Float64Array(n), Y = new Float64Array(n), m = AK.length - 1; for (let i = 0; i < n; i++) { K[i] = AK[i % m]; Y[i] = AY[i % m]; } const cubi = []; for (let g = 0; g < 5; g++) for (const s of [120, 440, 780, 1080, 1520]) cubi.push(s + g * LA);
+  return { K, Y, volo: [], salti: [], cubi, balzi: [], giungla: null, guado: [], parata: null, quieto: null, burrone: null, dirupo: null, porta: null, sala: null, fine: 5 * LA, scala: 1, corto: 20, cono: null }; };
+export function tavole(id) { if (T[id]) return T[id]; if (id === 'arena') return T[id] = anello(); const F = FORME[id]; let K = new Float64Array(N), Y = new Float64Array(N), a = 0.5, b = 2; for (let i = 0; i < 40; i++) { const m = (a + b) / 2; if (tratti(F.via, m).len < (F.lungo || FINE)) a = m; else b = m; }
   if (F.vero) a = 1; // vero: the drawing is already in metres, and every bend turns by exactly its angle (the rooms of the villa stand square to the road)
   let s = 0; const { o } = tratti(F.via, a); for (const [L, k] of o) { const i0 = Math.max(0, Math.ceil(s / PASSO)), i1 = Math.min(N, Math.ceil((s + L) / PASSO)), q = F.vero && k ? k * L / Math.max(1, i1 - i0) / PASSO : k; for (let i = i0; i < i1; i++) K[i] = q; s += L; }
   { const [c, d] = F.curve || [56, 40]; K = liscia(liscia(K, c), d); }

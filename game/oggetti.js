@@ -29,7 +29,7 @@ const PER = Object.fromEntries(ITEMS.map((x, i) => [x.id, i]));
 export const oggetto = id => ITEMS[PER[id]];
 // pos: 1 = first … di = how many are racing
 // ab: what the hang glider is good at (abilita.js)
-export function pesca(pos, di = 5, ab = null) { const k = clamp((pos - 1) / (di - 1), 0, 1), w = ITEMS.map(x => Math.max(0, x.peso + x.piu * k) + (ab && ab.oggetto === x.id ? ab.piu : 0)); let r = Math.random() * w.reduce((a, b) => a + b, 0); for (let i = 0; i < w.length; i++) if ((r -= w[i]) < 0) return ITEMS[i]; return ITEMS[0]; }
+export function pesca(pos, di = 5, ab = null, pesi = null) { const k = clamp((pos - 1) / (di - 1), 0, 1), w = ITEMS.map(x => (pesi ? (pesi[x.id] || 0) * 8 : Math.max(0, x.peso + x.piu * k)) + (ab && ab.oggetto === x.id && (!pesi || pesi[x.id]) ? ab.piu : 0)); /* (pesi: a game with weights of its own, arena.js) */ let r = Math.random() * w.reduce((a, b) => a + b, 0); for (let i = 0; i < w.length; i++) if ((r -= w[i]) < 0) return ITEMS[i]; return ITEMS[0]; }
 
 // ---------- the pictures: one tall strip, so that a reel is a single element whose background slides ----------
 export function icone(el) { const N = ITEMS.length, L = 128, c = document.createElement('canvas'); c.width = L; c.height = L * N; const g = c.getContext('2d');

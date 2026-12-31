@@ -75,7 +75,8 @@ const aspetta = ms => new Promise(k => setTimeout(k, ms));
 async function scarica(url, prove) { for (let i = 0; ; i++) { try { const r = await fetch(new URL(url, import.meta.url)); if (!r.ok) throw new Error(r.status); return await r.arrayBuffer(); } catch (e) { if (i >= prove) throw e; await aspetta(500 * (i + 1)); } } }
 const DISCHI = { jazz: { l: 101.0526304, bpm: 152, v: 0.86, dati: () => scarica('./suoni/jazz.mp3', 2).catch(() => import('./suoni/jazz.js').then(({ default: d }) => { const s = atob(d.b), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u.buffer; })) },
   // «Passi nel corridoio» (art/suoni/villa_musica.py) and «Il forno che ride» (art/suoni/dolci_musica.py); al: what is played when the disc does not arrive
-  villa: { l: 80, bpm: 144, v: 0.84, al: 'spy3', dati: () => scarica('./suoni/villa.mp3', 2) }, dolci: { l: 83.4782609, bpm: 138, v: 0.84, al: 'libro2', dati: () => scarica('./suoni/dolci.mp3', 2) } };
+  villa: { l: 80, bpm: 144, v: 0.84, al: 'spy3', dati: () => scarica('./suoni/villa.mp3', 2) }, dolci: { l: 83.4782609, bpm: 138, v: 0.84, al: 'libro2', dati: () => scarica('./suoni/dolci.mp3', 2) },
+  arena: { l: 87.2727273, bpm: 132, v: 0.84, al: 'space', dati: () => scarica('./suoni/arena.mp3', 2) } }; // «Neon e gusci» (art/suoni/arena_musica.py)
 // opened at 32 kHz it takes a third less memory (26 MB instead of 39) and on a phone nothing is lost
 const leggero = matchMedia?.('(pointer: coarse)').matches;
 import { accordoDi } from './strumenti.js';

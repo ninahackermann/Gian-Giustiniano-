@@ -84,6 +84,8 @@ import './dolci_ciambelle.js'; // the giant doughnuts
 import { dolciLoad, dolciPronta, dolciPosa, dolciVia, dolciTick, dolciLuce, dolciVarco } from './dolci.js';
 import { saltiTick as villaSalti, voloLenzuolo } from './villa_salti.js';
 import { indagineTick, armaVerso } from './villa_indagine.js';
+import { cittaLoad, cittaPronta } from './arena_citta.js';
+import { arena, PESI as PESI_ARENA } from './arena.js'; // the battle of the eggs
 import { libroLoad, libroPronto, libroPosa, libroVia, libroTick, libroLuce, libroVarco } from './libro.js'; import { setFiaba } from './world.js';
 import { sabbiaLoad, sabbiaPronta, sabbiaPosa, sabbiaVia, sabbiaTick, frenaSabbia, sabbiaUovo, sabbiaVarco, tempestaK, raffica } from './sabbia.js'; import { sabbieK, SABBIE, DUNE } from './core.js'; import { setBufera } from './world.js';
 import { neveLoad, nevePronta, nevePosa, neveVia, neveTick, neveVarco, neveUovo } from './ghiaccio.js'; import { geloK } from './core.js';
@@ -105,7 +107,7 @@ function silentWav() { const n = 4410, b = new ArrayBuffer(44 + n * 2), v = new 
   w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 44100, true); v.setUint32(28, 88200, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
   return URL.createObjectURL(new Blob([b], { type: 'audio/wav' })); }
 // the song follows who is in the car; with nobody special, it follows the landscape
-const songOf = () => AEREI() ? 'cine' : THEME === 'jazz' && !GIRO ? 'jazz' : THEME === 'libro' ? 'libro' : (THEME === 'villa' || THEME === 'dolci') && !GIRO ? THEME : meta.musicTheme() || ({ citta: 'space', deserto: 'mystic', neve: 'magic', vulcano: 'hero', faro: 'celtic', isola: 'funky', costa: 'fiesta', jazz: 'jazz', vita: 'vita', dolci: 'dolci' })[THEME] || '';
+const songOf = () => AEREI() ? 'cine' : THEME === 'jazz' && !GIRO ? 'jazz' : THEME === 'libro' ? 'libro' : (THEME === 'villa' || THEME === 'dolci' || THEME === 'arena') && !GIRO ? THEME : meta.musicTheme() || ({ citta: 'space', deserto: 'mystic', neve: 'magic', vulcano: 'hero', faro: 'celtic', isola: 'funky', costa: 'fiesta', jazz: 'jazz', vita: 'vita', dolci: 'dolci' })[THEME] || '';
 function unlockAudio() {
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
   if (!silentEl) { try { silentEl = new Audio(silentWav()); silentEl.loop = true; silentEl.setAttribute('playsinline', ''); silentEl.volume = 0.01; } catch (e) {} }
@@ -194,22 +196,23 @@ function aspettaPista() { const b = $('go'), A = attende = { t: b.textContent, n
     A.n = inViaggio(goalSec, da < 25000) ? 0 : A.n + 1; if (A.n > 1 || morta) { lasciaPista(); if (morta) meta.toast('Internet non risponde: si parte con quello che è già qui'); prontaRete = true; $('go').onclick(); return; } /* (after half a minute the nest can come by itself: it is needed at the end) */
     const p = A.conta(); b.textContent = 'Scarico la pista…' + (p ? ' ' + p + '%' : ''); b.style.setProperty('--p', p + '%'); A.id = setTimeout(guarda, 120); }; guarda(); }
 // everything the chosen course needs, asked for together
-function chiediPista() { const k = goalSec, S = (p, n) => { segui(p, k); p.catch(e => console.warn(n, e)); }; if (VOLO()) S(AEREI() ? aereiLoad() : planataLoad(), 'Volo'); if (meta.GIOCHI[k]) S(giocoLoad(k), 'Gioco'); chiamate('sempre'); chiamate(k); fetchRoma(); if (THEME === 'jazz' && !GIRO && music) for (const p of [music.prepara('jazz'), strum && strum.prepara()]) if (p) segui(p, k, true); }
+function chiediPista() { const k = goalSec, S = (p, n) => { segui(p, k); p.catch(e => console.warn(n, e)); }; if (VOLO()) S(AEREI() ? aereiLoad() : planataLoad(), 'Volo'); if (meta.GIOCHI[k] && !UOVA()) S(giocoLoad(k), 'Gioco'); chiamate('sempre'); chiamate(k); fetchRoma(); if (THEME === 'jazz' && !GIRO && music) for (const p of [music.prepara('jazz'), strum && strum.prepara()]) if (p) segui(p, k, true); }
 $('go').onclick = () => {
   if (phase !== 'menu') return;
   if (!ancora && !prontaRete && !window.__ts) { chiediPista(); if (!VOLO() && !meta.GIOCHI[goalSec]) chiamaFamiglia(); if (inViaggio(goalSec)) { aspettaPista(); return; } } prontaRete = false;
-  if (meta.GIOCHI[goalSec]) { giocoParti(); return; }
+  if (meta.GIOCHI[goalSec] && !UOVA()) { giocoParti(); return; }
+  if (UOVA()) { if (!cittaPronta()) { const b = $('go'); if (b.disabled) return; const t = b.textContent; b.disabled = true; b.textContent = 'Accendo la città…'; unlockAudio(); cittaLoad().then(() => { b.disabled = false; b.textContent = t; if (UOVA() && phase === 'menu') $('go').onclick(); }).catch(e => { console.error('Arena', e); b.disabled = false; b.textContent = t; meta.toast('La città non si è caricata: riprova', 'rgba(224,53,43,.92)'); }); return; } arenaCura(0.001); arena.finisci(); arena.inizia(ARENA); posNow = 1; $('posN').textContent = '1°'; }
   if (VOLO() && !(AEREI() ? aereiPronti() : planataPronta())) { const b = $('go'); if (b.disabled) return; const t = b.textContent; b.disabled = true; b.textContent = AEREI() ? 'Scaldo i motori…' : 'Preparo la valle…'; unlockAudio(); (AEREI() ? aereiLoad() : planataLoad()).then(() => { b.disabled = false; b.textContent = t; if (VOLO() && phase === 'menu') $('go').onclick(); }).catch(e => { console.error('Planata', e); b.disabled = false; b.textContent = t; meta.toast((AEREI() ? 'La pista' : 'La valle') + ' non si è caricata: riprova', 'rgba(224,53,43,.92)'); }); return; }
   bangOra = THEME === 'vita' && !GIRO && !VOLO() && !ancora; dopoBang = false;
   if (bangOra && !bangPronto() && !bangAtteso) { const b = $('go'); if (b.disabled) return; const t = b.textContent, va = () => { if (bangAtteso) return; bangAtteso = true; b.disabled = false; b.textContent = t; if (phase === 'menu') $('go').onclick(); }; b.disabled = true; b.textContent = 'Accendo il Big Bang…'; unlockAudio(); bangLoad().then(va, va); setTimeout(va, 7000); return; } bangAtteso = false; if (bangOra) bangPrepara(renderer);
   st.volRoll = false; if (VOLO()) { setRotta(AEREI() ? arcipelago() : valle()); if (AEREI()) { aereiEntra(); tuttiInAereo(true); } else planataEntra([water, floor, farHills]); for (const [, g] of chunks) dropChunk(g); chunks.clear(); boats.length = 0; pathAt(st.s, tmp); const w = worldAt(st.s, st.u); st.h = tmp.h; st.x = w.x; st.z = w.z; st.y = roadY(st.s); camYaw = st.h; }
   placeGoal(); $('result').classList.add('hide');
   // cinematic intro first: a crane shot from above, the two turn round and introduce themselves, a little pre-race tune
-  phase = 'intro'; introT = ancora ? 7.5 : 0; greet = null; firstCam = true; turnTimer = 99; pTurn = null; pTurnTimer = 99; chat = null; chatT = 20;
+  phase = 'intro'; introT = ancora ? 7.5 : UOVA() ? 3.4 /* no small talk: the town from above, and three pictures that say what one plays for */ : 0; greet = null; firstCam = true; turnTimer = 99; pTurn = null; pTurnTimer = 99; chat = null; chatT = 20;
   vistaVia(); sgombera(); scalda(); rumoriPer();
   unlockAudio(); if (music) { music.prepara(songOf()); if (bangOra && bangPronto()) music.stop(); else if (ancora) music.stop(); else music.play('intro'); } rivalStart(); sayAloud(' ', 'f', 0); // wakes the speech voice up inside the tap (iPhone)
-  if (!VOLO()) scuolaVia(meta.profile.stats.races);
-  meta.startRun({ sec: goalSec, track: trackNow(), daily: dailyRun }); preparaLeggero(); stormoLeggero(); stormoConta(); startGhost(); placeGold(); if (VOLO()) placeSky(); nidiPronti(); meta.showObjectives(!ancora);
+  if (!VOLO() && !UOVA()) scuolaVia(meta.profile.stats.races);
+  if (UOVA()) { if (meta.run) meta.run.over = true; } /* (a game, not a race: no missions, no records) */ else meta.startRun({ sec: goalSec, track: trackNow(), daily: dailyRun }); preparaLeggero(); stormoLeggero(); stormoConta(); startGhost(); placeGold(); if (VOLO()) placeSky(); nidiPronti(); if (!UOVA()) meta.showObjectives(!ancora);
   manual = localStorage.getItem('pulli_drive') === 'manual'; st.stalled = false; st.rehold = 0; $('manTip').style.display = 'none';
 };
 // the two games with the eggs (giochi.js): out at sea, off the Costa. The race stands still, everything else goes on living
@@ -220,13 +223,13 @@ function giocoParti() { const b = $('go'); if (b.disabled || phase !== 'menu') r
   giocoLoad(n).then(() => { su(); if (phase !== 'menu' || goalSec !== n) return; for (const [, g] of chunks) dropChunk(g); chunks.clear(); boats.length = 0; $('result').classList.add('hide');
     st.s = 2100; st.u = 0; pathAt(st.s, tmp); const w = worldAt(st.s, 0); st.h = tmp.h; st.x = w.x; st.z = w.z; st.y = roadY(st.s); phase = 'gioco'; updateChunks(true); gioco = giocoVia(n, GIO); firstCam = true; giocoTick(gioco, 0.001, GIO); sgombera(); scalda(); rumoriPer(); if (music) music.play('race', songOf()); }).catch(e => { console.error('Gioco', e); su(); meta.toast('Il gioco non si è caricato: riprova', 'rgba(224,53,43,.92)'); }); }
 // the same course once more, at once: the picture closes, the course is laid again behind it, and it opens a moment before the countdown. No menu and no small talk
-let ancora = false; async function daCapo() { if (ancora || phase === 'menu' || phase === 'gioco') return; ancora = true; const d = dailyRun; unlockAudio(); if (music) music.duck(0.15);
+let ancora = false; async function daCapo() { if (ancora || phase === 'menu' || phase === 'gioco' && !UOVA()) return; ancora = true; const d = dailyRun; unlockAudio(); if (music) music.duck(0.15);
   try { await sipChiudi(); $('rMore').classList.add('hide'); setPause(false); resetRace(false); dailyRun = d; $('go').onclick(); await new Promise(ok => { const t0 = performance.now(), guarda = () => { if (!scaldando || performance.now() - t0 > 6000) ok(); else setTimeout(guarda, 30); }; setTimeout(guarda, 60); }); } catch (e) { console.error('Ancora', e); }
   if (phase === 'menu') { document.body.classList.remove('sipario'); ancora = false; } if (music) music.duck(1); sipApri(); }
 let introT = 0;
 function updateIntro(dt) {
   introT += dt; if (dopoBang && introT > 1.9) introT = Math.max(introT, 7); // after the Big Bang there is no small talk: down from the sky and ready to go
-  if (introT >= 1.9 && introT < 3 && !greet) { greet = { t: 0 }; turnState = { t: 0, dur: 2.9 }; const [d, p] = meta.greetings(); $('sayD').textContent = d; $('sayP').textContent = p; } // written greetings only, no voice
+  if (introT >= 1.9 && introT < 3 && !greet && !UOVA()) { greet = { t: 0 }; turnState = { t: 0, dur: 2.9 }; const [d, p] = meta.greetings(); $('sayD').textContent = d; $('sayP').textContent = p; } // written greetings only, no voice
   if (introT >= 8.2) { greet = null; $('sayD').style.opacity = $('sayP').style.opacity = 0; startCount(); }
 }
 function startCount() {
@@ -480,7 +483,7 @@ function trailTick() { trM.visible = phase !== 'menu' && !rotta(); if (!trM.visi
   for (let i = 0; i < TN; i++) { const e = trL[Math.min(i, trL.length - 1)], f = i >= trL.length ? 0 : Math.min(1, i / 25); trP.set(e.w, i * 12); trC.set(e.c, i * 12); for (let q = 0; q < 4; q++) trA[i * 4 + q] = e.a[q] * f; } trG.attributes.position.needsUpdate = trG.attributes.al.needsUpdate = trG.attributes.col.needsUpdate = true; }
 // only the messages that matter; everything else is told by the picture and the sound
 const ZITTO = /^(Decollo|Volo perfetto|Planata|Acrobazia|Atterraggio|Salto turbo|Super salto|Rimbalzo|Sott|Combo|Vortice|Turbo!|Sportellata|Travolta|Colpita|Bum|Cocco in testa|Tempesta|Salta il)/;
-function flash(text, color, ms = 900) { if (phase === 'race' && ZITTO.test(text)) return; const d = $('drift'); d.textContent = text.replace(/[\u{1F000}-\u{1FAFF}\u2600-\u27BF\uFE0F]/gu, '').replace(/ {2,}/g, ' ').trim(); d.style.color = color; d.style.opacity = 1; clearTimeout(flash.t); flash.t = setTimeout(() => d.style.opacity = 0, ms); }
+function flash(text, color, ms = 900) { if ((phase === 'race' || phase === 'gioco' && UOVA()) && ZITTO.test(text)) return; const d = $('drift'); d.textContent = text.replace(/[\u{1F000}-\u{1FAFF}\u2600-\u27BF\uFE0F]/gu, '').replace(/ {2,}/g, ' ').trim(); d.style.color = color; d.style.opacity = 1; clearTimeout(flash.t); flash.t = setTimeout(() => d.style.opacity = 0, ms); }
 
 // (each crowd has a shape of its own: lesto.js)
 const folle = g => g.traverse(o => { if (o.isInstancedMesh) o.geometry = gemella(o.geometry, o); });
@@ -633,7 +636,7 @@ const pronto = () => { for (let i = 0; i < 3; i++) if (slots[i] && !(roll > 0 &&
 const visti = (() => { try { return JSON.parse(localStorage.getItem('pulli_ogg') || '{}'); } catch (e) { return {}; } })(); let aiutoT = 0, aiutoIt = null;
 function renderHint() { const h = $('useHint'); if (!h) return; const i = phase === 'race' && frenzyT <= 0 ? pronto() : -1, it = i < 0 ? null : slots[i];
   if (it !== aiutoIt) { aiutoIt = it; aiutoT = 0; if (it && (visti[it.id] || 0) < 2) { visti[it.id] = (visti[it.id] || 0) + 1; try { localStorage.setItem('pulli_ogg', JSON.stringify(visti)); } catch (e) { } aiutoT = T + 4.5; h.textContent = it.aiuto; } }
-  const on = T < aiutoT, altro = on && +$('drift').style.opacity > 0; /* one line of words at a time: this one waits for the other */ if (altro) aiutoT = Math.max(aiutoT, T + 1.2); h.classList.toggle('prima', on); h.style.opacity = on && !altro ? 1 : 0; }
+  const on = T < aiutoT, altro = on && THEME !== 'arena' && +$('drift').style.opacity > 0; /* one line of words at a time: this one waits for the other */ if (altro) aiutoT = Math.max(aiutoT, T + 1.2); h.classList.toggle('prima', on); h.style.opacity = on && !altro ? 1 : 0; }
 function renderSlots() { slots.forEach((it, i) => { const e = slotEls[i], giro = roll > 0 && rollEmpty.includes(i); if (giro) return; if (it) mostra(slotIc[i], it); e.classList.toggle('full', !!it); e.classList.toggle('dieci', !!it && it.id === 'dieci'); e.classList.toggle('primo', i === pronto()); }); $('slots').classList.toggle('empty', slots.every(x => !x) && roll <= 0 && frenzyT <= 0); } // the item slots only show while you hold something
 // the reels turn together and stop one at a time, like a slot machine: a second between one and the next. When the ones already still are
 // equal the last trembles, but it takes no longer than the others: three of a kind and the frenzy is on at once
@@ -642,8 +645,8 @@ function startRoll() {
   if (roll > 0 || frenzyT > 0) return;
   const empty = [0, 1, 2].filter(i => !slots[i]); if (!empty.length) return;
   const held = slots.filter(Boolean), res = [...slots]; const ab = abilita(meta.profile.glider), fame = Math.min(4, digiuno++); let prev = held.length === 1 || held.length === 2 && held[0] === held[1] ? held[0] : null;
-  empty.forEach((i, n) => { const gia = held.length + n; const same = prev && Math.random() < (gia === 2 ? 0.3 + 0.1 * fame : 0.24 + 0.04 * fame) + (ab && ab.oggetto === prev.id ? 0.08 : 0); res[i] = same ? prev : pesca(posNow, 1 + bots.length, ab); prev = gia === 0 || res[i] === prev ? res[i] : null; });
-  const ult = empty[empty.length - 1], altri = [0, 1, 2].filter(i => i !== ult).map(i => res[i]), lento = altri[0] === altri[1], tempi = { 3: [2.1, 3, 3.9], 2: [2.3, 3.3], 1: [3] }[empty.length];
+  empty.forEach((i, n) => { const gia = held.length + n; const same = prev && Math.random() < ((gia === 2 ? 0.3 + 0.1 * fame : 0.24 + 0.04 * fame) + (ab && ab.oggetto === prev.id ? 0.08 : 0)) * (THEME === 'arena' ? 0.45 : 1); res[i] = same ? prev : pesca(posNow, 1 + bots.length, ab, THEME === 'arena' ? PESI_ARENA : null); prev = gia === 0 || res[i] === prev ? res[i] : null; });
+  const ult = empty[empty.length - 1], altri = [0, 1, 2].filter(i => i !== ult).map(i => res[i]), lento = altri[0] === altri[1], tempi = { 3: [2.1, 3, 3.9], 2: [2.3, 3.3], 1: [3] }[empty.length].map(t => THEME === 'arena' ? t * 0.6 : t);
   rollRes = res; rollEmpty = [...empty]; quasi = false; RU.avvia(empty.map((i, n) => ({ i, it: res[i], T: tempi[n], lento: i === ult && lento }))); roll = tempi[empty.length - 1]; rollRes.lento = lento; rollRes.ult = ult;
   if (empty.length === 1 && lento) attesa(); for (const i of empty) { slotEls[i].classList.remove('full', 'dieci', 'primo', 'ferma'); slotEls[i].classList.add('gira'); } $('slots').classList.remove('empty'); $('slots').classList.add('rolling');
   beep(520, 1040, 0.16, 0.05, 'triangle');
@@ -680,7 +683,7 @@ function effetto(it, dir, fr) {
   const usual = it.id === 'semi' ? -1 : 1, d = dir === 0 ? usual : dir === 2 ? -usual : dir;
   if (it.id === 'cocco') { st.boost = Math.max(st.boost, fr ? 0.8 : 1.9); boostKick = 1; beep(300, 1000, 0.35, 0.08, 'sawtooth'); cheerT = 1.2; bots.forEach((b, i) => { if (b.on && Math.abs(b.gap) < 170 && !(b.stun > 0)) setTimeout(() => spawnCoco(b), 250 + i * 220); }); }
   if (it.id === 'calamita') { magnetT = 9; beep(400, 800, 0.4, 0.05, 'sine'); const v = bots.filter(b => b.on && Math.abs(b.gap) < 70).sort((a, c) => Math.abs(a.gap) - Math.abs(c.gap))[0]; // the only object that draws the millet, also out of the pockets of whoever is near
-    if (v) { v.slow = Math.max(v.slow || 0, 1.6); v.mad = 2; squawk(true); for (let k = 0; k < (fr ? 2 : 5); k++) setTimeout(() => ruba(v), k * 130); } }
+    if (v) { v.slow = Math.max(v.slow || 0, 1.6); v.mad = 2; squawk(true); if (THEME === 'arena') arena.ruba(v); else for (let k = 0; k < (fr ? 2 : 5); k++) setTimeout(() => ruba(v), k * 130); } }
   if (it.id === 'ibisco') { ibiscoT = 9; beep(600, 1200, 0.5, 0.05, 'triangle'); cheerT = 1.2; for (let k = 0; k < (fr ? 4 : 12); k++) emit(carW.clone().add(new THREE.Vector3(0, 1, 0)), new THREE.Vector3((Math.random() - .5) * 10, 2 + Math.random() * 5, (Math.random() - .5) * 10), [0xff5fa2, 0xff9ac4, 0xffd1e3, 0xff3b7a][k % 4], 0.8, 1.6, false, 2, 'petal');
     for (const b of bots) if (b.on && Math.abs(b.gap) < 11 && !(b.hit > 0)) { b.push = (b.u >= st.u ? 1 : -1) * 9; b.stun = 0.8; b.slow = 2; b.mad = 2; squawk(true); } } // the petals open and push away whoever is beside you
   if (it.id === 'spiga') { cheerT = 1.2; oroT = Math.max(oroT, fr ? 3 : 6); boostKick = Math.max(boostKick, 0.4); beep(784, 1568, 0.5, 0.06, 'triangle'); beep(1175, 2349, 0.4, 0.03, 'sine'); }
@@ -688,7 +691,7 @@ function effetto(it, dir, fr) {
   if (it.id === 'uovo') throwEgg(dir, false, fr);
   if (it.id === 'rosso') throwEgg(dir, true, fr);
   if (it.id === 'semi') spargiSemi(null, d);
-  if (it.id === 'stormo') stormo(fr ? 1 : 3);
+  if (it.id === 'stormo') stormo(fr ? 1 : THEME === 'arena' ? 2 : 3);
   if (it.id === 'speedfly') { speedT = 4; boostKick = Math.max(boostKick, 0.5); cheerT = 1.5; beep(240, 1500, 0.55, 0.07, 'sawtooth'); beep(900, 2100, 0.4, 0.03, 'sine'); chirp(); for (let k = 0; k < 16; k++) emit(carW.clone().add(new THREE.Vector3(0, 1.3, 0)), new THREE.Vector3((Math.random() - .5) * 7, 1 + Math.random() * 3, (Math.random() - .5) * 7).addScaledVector(fwd, st.v * 0.4), [0xffffff, 0xaeb4c0, 0xffd23f][k % 3], 0.55, 1.3, false, 1.5, 'petal'); }
   if (it.id === 'dieci') { for (let k = 0; k < (fr ? 3 : 10); k++) setTimeout(() => collectMillet(carW.clone().add(new THREE.Vector3((Math.random() - .5) * 2, 1.5, (Math.random() - .5) * 2))), k * 90); cheerT = 1.5; }
 }
@@ -709,12 +712,12 @@ function fischioTick(dt) { const r = fischioCorre(dt); if (r <= 0 || !fischioDa 
   for (const b of bots) if (b.on && !uditi.has(b) && !(b.hit > 0) && Math.hypot(b.s - s, b.u - u) < r) { uditi.add(b); b.push = (b.u >= u ? 1 : -1) * 10; b.stun = Math.max(b.stun || 0, 1.3); b.slow = 2.6; b.mad = 2.5; hitPop(b); meta.ev('hit'); squawk(true); perde(b, 2); segna('fischio', 100); }
   for (let i = eggs.length - 1; i >= 0; i--) { const e = eggs[i]; if (!e.atMe || Math.hypot(e.s - s, e.u - u) > r) continue; segna('para', 150); scoppio(e.m.position, 16, [0xffd21f, 0xffffff], 7, 0.5, 0.7); beep(320, 140, 0.12, 0.07, 'square'); scene.remove(e.m); eggs.splice(i, 1); }
   for (let i = semi.length - 1; i >= 0; i--) { const q = semi[i]; if (!q.bot || Math.hypot(q.s - s, q.u - u) > r) continue; scoppio(q.m.position, 10, [0x2a2628, 0xe8dcc4], 6, 0.35, 0.6); scene.remove(q.m); semi.splice(i, 1); } }
-function colpito(testo, giro, resta) { if (phase !== 'race' || parato()) return; if (st.drift) endDrift(); meta.ev('hurt'); st.spin = giro; st.v *= resta; st.boost = 0; st.shake = 0.4; flash(testo, '#ff6b5a'); suona('colpito', 0.72) || beep(400, 120, 0.3, 0.1, 'sawtooth'); }
+function colpito(testo, giro, resta, da) { if (phase !== 'race' || THEME === 'arena' && arena.nudo() || parato()) return; if (THEME === 'arena') { if (!arena.colpo(0, da ? da.k + 1 : null, carW)) return; testo = arena.uova(0) ? 'Uovo rotto!' : 'Senza uova!'; giro = 0.8; resta = 0.62; } if (st.drift) endDrift(); meta.ev('hurt'); st.spin = giro; st.v *= resta; st.boost = 0; st.shake = 0.4; flash(testo, '#ff6b5a'); suona('colpito', 0.72) || beep(400, 120, 0.3, 0.1, 'sawtooth'); }
 // a rival is knocked over by something of yours
-function stendi(b, dove) { meta.ev('hit'); b.hit = 1.6; b.stun = 2; b.slow = 3; b.mad = 3; squawk(true); flash('Colpita! ' + b.def.name, '#ffd23f'); cheerT = 2; hitPop(b); st.shake = 0.2; perde(b, 3);
+function stendi(b, dove, da) { if (THEME === 'arena') { if (!arena.colpo(b.k + 1, da ? da.k + 1 : 0, dove)) return; b.hit = 1.2; b.stun = 0.9; b.slow = 0.8; b.mad = 2; if (!da) { squawk(true); cheerT = 2; hitPop(b); st.shake = 0.15; } return; } /* (da: another rival threw it) */ meta.ev('hit'); b.hit = 1.6; b.stun = 2; b.slow = 3; b.mad = 3; squawk(true); flash('Colpita! ' + b.def.name, '#ffd23f'); cheerT = 2; hitPop(b); st.shake = 0.2; perde(b, 3);
   for (let k = 0; k < 18; k++) emit(dove, new THREE.Vector3((Math.random() - .5) * 6, 2 + Math.random() * 5, (Math.random() - .5) * 6), k % 2 ? 0xffb300 : 0xfff3c4, 0.9, 1.0, false, 14); }
 // whoever is knocked over loses some ears of millet: they fall a little further on, and they are of whoever drives over them
-function perde(b, n) { const p = b.mesh.position, L = rotta() ? 12 : ROAD_HW - 2; for (let k = 0; k < n; k++) { let m = loose.find(x => !x.m.visible); if (!m) { if (loose.length > 17) return; m = { m: makeMillet(true) }; scene.add(m.m); loose.push(m); } m.s = b.s + 5 + k * 5 + Math.random() * 2; m.u = clamp(b.u + (k - (n - 1) / 2) * 2.6 + (Math.random() - .5), -L, L); const w = worldAt(m.s, m.u); m.a = (m.a || new THREE.Vector3()).set(w.x, rotta() ? quotaTiro(m.s) + 1.1 : roadY(m.s) + 1.1 + concaY(m.s, m.u), w.z); m.da = (m.da || new THREE.Vector3()).copy(p); m.da.y += 1.5; m.t = 0; m.via = false; m.m.visible = true; m.m.scale.setScalar(0.001); m.m.position.copy(m.da); } }
+function perde(b, n) { if (THEME === 'arena') return; /* (there one loses eggs) */ const p = b.mesh.position, L = rotta() ? 12 : ROAD_HW - 2; for (let k = 0; k < n; k++) { let m = loose.find(x => !x.m.visible); if (!m) { if (loose.length > 17) return; m = { m: makeMillet(true) }; scene.add(m.m); loose.push(m); } m.s = b.s + 5 + k * 5 + Math.random() * 2; m.u = clamp(b.u + (k - (n - 1) / 2) * 2.6 + (Math.random() - .5), -L, L); const w = worldAt(m.s, m.u); m.a = (m.a || new THREE.Vector3()).set(w.x, rotta() ? quotaTiro(m.s) + 1.1 : roadY(m.s) + 1.1 + concaY(m.s, m.u), w.z); m.da = (m.da || new THREE.Vector3()).copy(p); m.da.y += 1.5; m.t = 0; m.via = false; m.m.visible = true; m.m.scale.setScalar(0.001); m.m.position.copy(m.da); } }
 // an ear of millet that flies from a rival to you
 const rubate = [];
 function ruba(b) { if (phase !== 'race') return; let f = rubate.find(x => !x.visible); if (!f) { if (rubate.length > 11) { collectMillet(carW.clone().setY(carW.y + 1.4)); return; } f = makeMillet(true); f.scale.setScalar(0.8); scene.add(f); rubate.push(f); } f.visible = true; f.position.copy(b.mesh.position).y += 1.4; f.userData.t = 0; f.userData.da = f.position.clone(); }
@@ -722,11 +725,11 @@ function updateRubate(dt) { for (const f of rubate) { if (!f.visible) continue; 
 // ---- sunflower seeds: three on the road, whoever runs over them slips; they also stop the eggs ----
 const semi = [];
 function spargiSemi(bot, dir) { const s = bot ? bot.s : st.s, u = bot ? bot.u : st.u; for (const k of [-1, 0, 1]) { const m = pezzo('seme'); scene.add(m); m.rotation.y = Math.random() * 6; semi.push({ m, bot, s0: s + dir * 2, s1: s + (dir > 0 ? 34 + Math.random() * 6 : -4 - Math.random() * 2), u0: u, u1: clamp(u + k * 2.3, 1 - ROAD_HW, ROAD_HW - 1), t: 0, d: dir > 0 ? 0.75 : 0.3, h: dir > 0 ? 5 : 1.5, vita: 24, giro: m.rotation.y, y: rotta() && (bot ? bot.mesh.position.y : carW.y) + 0.6 }); }
-  while (semi.length > 24) { scene.remove(semi[0].m); semi.shift(); } if (bot) { squawk(false); flash(bot.def.name + ' lascia dei semi!', '#ff6b5a'); } else beep(700, 350, 0.16, 0.06, 'triangle'); }
+  while (semi.length > 24) { scene.remove(semi[0].m); semi.shift(); } if (bot) { if (THEME !== 'arena') { squawk(false); flash(bot.def.name + ' lascia dei semi!', '#ff6b5a'); } } else beep(700, 350, 0.16, 0.06, 'triangle'); }
 function updateSemi(dt) { for (let i = semi.length - 1; i >= 0; i--) { const q = semi[i]; q.t += dt; q.vita -= dt; const k = Math.min(1, q.t / q.d); q.s = lerp(q.s0, q.s1, k); q.u = lerp(q.u0, q.u1, k); const p = worldAt(q.s, q.u), z = Math.min(1, q.vita * 2); q.m.position.set(p.x, q.y ? q.y + 0.25 * Math.sin(T * 1.7 + i * 2) : groundAt(q.s, q.u) + q.h * 4 * k * (1 - k), p.z); q.m.rotation.set(k < 1 ? q.t * 9 : 0, q.giro + T * 0.8, 0); q.m.scale.setScalar(z * (1 + 0.05 * Math.sin(T * 5 + i)));
     let via = q.vita <= 0 || q.s < st.s - 220; const terra = k >= 1;
-    if (!via && terra) for (const b of bots) if (b !== q.bot && b.on && !(b.hit > 0) && !(b.hy > 1) && (!q.y || Math.abs(b.mesh.position.y - q.y) < 3) && Math.abs(b.s - q.s) < 1.7 + b.v * dt * 0.6 && Math.abs(b.u - q.u) < 1.6) { if (q.bot) { b.stun = 1; b.slow = 2; b.mad = 2; } else stendi(b, q.m.position); via = true; break; }
-    if (!via && terra && q.bot && phase === 'race' && (q.y ? Math.abs(carW.y - q.y) < 2.2 : !st.glide && st.hopY + st.rampY < 1) && Math.abs(st.s - q.s) < 1.4 + st.v * dt * 0.6 && Math.abs(st.u - q.u) < 1.5) { colpito('Che scivolata!', 0.9, 0.55); via = true; }
+    if (!via && terra) for (const b of bots) if (b !== q.bot && b.on && !(b.hit > 0) && !(b.hy > 1) && (!q.y || Math.abs(b.mesh.position.y - q.y) < 3) && Math.abs(b.s - q.s) < 1.7 + b.v * dt * 0.6 && Math.abs(b.u - q.u) < 1.6) { if (q.bot && THEME !== 'arena') { b.stun = 1; b.slow = 2; b.mad = 2; } else stendi(b, q.m.position, q.bot); via = true; break; }
+    if (!via && terra && q.bot && phase === 'race' && (q.y ? Math.abs(carW.y - q.y) < 2.2 : !st.glide && st.hopY + st.rampY < 1) && Math.abs(st.s - q.s) < 1.4 + st.v * dt * 0.6 && Math.abs(st.u - q.u) < 1.5) { colpito('Che scivolata!', 0.9, 0.55, q.bot); via = true; }
     if (via) { if (q.vita > 0 && q.s > st.s - 60) scoppio(q.m.position, 12, [0x2a2628, 0xe8dcc4], 6, 0.35, 0.6); scene.remove(q.m); semi.splice(i, 1); } } }
 // ---- the flock: up to three cockatiels leave you and dive on whoever is ahead (or, if you lead, on whoever is closest) ----
 function stormo(n) { const v = bots.filter(b => b.on && !(b.hit > 0)).sort((a, c) => (a.gap < 0) - (c.gap < 0) || Math.abs(a.gap) - Math.abs(c.gap)).slice(0, n); chirp(); squawk(false); beep(1200, 2000, 0.3, 0.05, 'triangle'); cheerT = 1.5;
@@ -740,7 +743,7 @@ function updateOggetti(dt) {
   updateSemi(dt); updateRubate(dt); fischioTick(dt); frenzyCd -= dt; if (frenzyT > 0 && frenzyCd < 0.3 - OGNI[frenzyIt.id]) useItem(0); // in a frenzy they go off by themselves, so that the thumb can keep driving; every tap adds one
   if (speedT > 0) { speedT = Math.max(0, speedT - dt / ritmo); if (phase !== 'race') speedT = 0; } SF.tick(dt, speedT, camera.position);
   if (oroT > 0) { oroT -= dt; if (phase !== 'race') oroT = 0; if (frenzyT <= 0) { const q = 0.5 + 0.5 * Math.sin(T * 14); paint.emissive.setRGB(0.55 * q + 0.2, 0.34 * q + 0.1, 0.02); if (oroT <= 0) paint.emissive.setHex(0); } if (Math.random() < 0.5) emit(tv.copy(carW).add(new THREE.Vector3((Math.random() - .5) * 2.4, 0.4 + Math.random() * 1.4, (Math.random() - .5) * 2.4)), new THREE.Vector3(0, 1, 0).addScaledVector(fwd, st.v * 0.6), 0xffd23f, 0.45, 0.6, true, 0, true); }
-  { const e = eggs.find(e => e.red && e.target && !e.atMe && e.t < 0.8); mira(e ? e.target : null, e ? e.t : 0); }
+  { const e = eggs.find(e => e.red && e.target && !e.atMe && !e.da && e.t < 0.8); mira(e ? e.target : null, e ? e.t : 0); }
   GI.tick(dt, T, carW, frenzyT); puntiTick(dt, frenzyT);
   if (phase !== 'race') { attivo(null); arriva(null); sciaP = 0; return; }
   if (speedT > 0) attivo('speedfly', speedT / 4); else if (oroT > 0) attivo('spiga', Math.min(1, oroT / 6)); else if (ibiscoT > 0) attivo('ibisco', Math.min(1, ibiscoT / 9)); else if (magnetT > 0) attivo('calamita', Math.min(1, magnetT / 9)); else attivo(null);
@@ -770,12 +773,12 @@ function sayAloud(text, who, vol = 1, tono = null) { try { if (!('speechSynthesi
 if ('speechSynthesis' in window) speechSynthesis.getVoices();
 function startFrenzy() {
   meta.ev('frenzy');
-  digiuno = 0; frenzyIt = slots[0]; frenzyT = FREN; frenzyCd = 0; GI.via(frenzyIt.id); slots = [null, null, null]; if (music) { music.setEnergy(1.5); music.setRate(1.08); }
+  digiuno = 0; frenzyIt = slots[0]; frenzyT = THEME === 'arena' ? 6.5 : FREN; frenzyCd = 0; GI.via(frenzyIt.id); slots = [null, null, null]; if (music) { music.setEnergy(1.5); music.setRate(1.08); }
   slotEls.forEach((e, i) => { mostra(slotIc[i], frenzyIt); e.classList.add('full'); e.classList.remove('dieci'); }); beep(523, 1047, 0.3, 0.08, 'square'); setTimeout(() => beep(784, 1568, 0.5, 0.08, 'square'), 180); scoppio(carW.clone().setY(carW.y + 1.6), 8, [0xff4d6d, 0xffb13b, 0xffe14d, 0x5ee07a, 0x4db8ff, 0xb46bff], 9, 0.55, 0.7, true);
   $('slots').classList.add('frenzy'); flash('FRENESIA!', '#ff7ad9'); cheerT = 2; useItem(0); // the first one goes off right away. Nothing else flies around: the kart in all its colours and the object that turns say it all
 }
 function endFrenzy() {
-  frenzyT = 0; if (music) { music.setEnergy(1); music.setRate(1); } meta.applyPaint(); paint.emissive.setHex(0); renderSlots();
+  frenzyT = 0; if (music) { music.setEnergy(1); music.setRate(arena.ritmo()); } meta.applyPaint(); paint.emissive.setHex(0); renderSlots();
   $('slots').classList.remove('frenzy'); frenzyIt = null; GI.spegni(); for (const b of extraBirds) if (!b.userData.caccia) b.visible = false;
 }
 const flies = [];
@@ -800,7 +803,7 @@ function spawnCoco(bot) {
 function updateEffects(dt) {
   for (const c of cocos) { if (!c.visible) continue; const u = c.userData; u.vy -= 24 * dt; c.position.y += u.vy * dt; c.rotation.x += u.spin.x * dt * 8; c.rotation.z += u.spin.z * dt * 8;
     { /* it follows her and bonks her on the head */ const b = u.bot, bp = b.mesh.position; c.position.x = bp.x; c.position.z = bp.z; const top = bp.y + 1.9;
-      if (c.position.y <= top) { c.visible = false; if (b.on && !(b.stun > 0)) { b.stun = 2.2; hitPop(b); perde(b, 2); meta.ev('coco'); b.mad = 3; squawk(true); beep(260, 120, 0.18, 0.1, 'square'); if (Math.abs(b.gap) < 60) flash('Cocco in testa! ' + b.def.name, '#ffe680'); cheerT = 1.5; }
+      if (c.position.y <= top) { c.visible = false; if (THEME === 'arena') { if (b.on) stendi(b, c.position); } else if (b.on && !(b.stun > 0)) { b.stun = 2.2; hitPop(b); perde(b, 2); meta.ev('coco'); b.mad = 3; squawk(true); beep(260, 120, 0.18, 0.1, 'square'); if (Math.abs(b.gap) < 60) flash('Cocco in testa! ' + b.def.name, '#ffe680'); cheerT = 1.5; }
         for (let k = 0; k < 14; k++) emit(c.position, new THREE.Vector3((Math.random() - .5) * 6, 2 + Math.random() * 3, (Math.random() - .5) * 6), k % 2 ? 0xffffff : 0x8a5a2b, 0.5, 0.7, false, 12); }
     } }
   for (const m of loose) { if (!m.m.visible) continue; m.t += dt; const k = Math.min(1, m.t / 0.6), P = m.m.position; m.m.scale.setScalar(Math.min(1, m.t * 4)); m.m.rotation.y += dt * 3; const d = P.distanceTo(carW);
@@ -833,7 +836,7 @@ const accanto = b => rotta() ? Math.abs(b.mesh.position.y - carW.y) < 2.4 : st.h
 function quotaBot(b, R, dt) { const q = R.q(b.s), t = roadY(b.s) + 0.02; if (b.s < R.pedana) { b.dy = t - q; return t; } const g = 1 - sstep(R.nido - 230, R.nido - 90, b.s); b.dy = lerp(b.dy || 0, ([2.6, -3.4, 5, -1.6][b.k % 4] + 2 * Math.sin(b.s * 0.013 + b.k * 2)) * g, 1 - Math.exp(-dt * 1.2)); return Math.max(t, q + b.dy); }
 function alaBot(b, R, dt) { if (R.aereo) { const su = b.s > R.pedana && b.mesh.position.y > roadY(b.s) + 0.4 ? 1 : 0; b.ap = lerp(b.ap || 0, su, 1 - Math.exp(-dt * 6)); const e = b.aereo.userData.elica; e.rotation.z -= dt * (14 + b.v * 0.8); return; } const A = b.ala ||= (() => { const m = deltaplano(b.def.kart || 0x8a5cff); m.visible = false; scene.add(m); return m; })(), M = b.mesh, su = b.s > R.pedana && M.position.y > roadY(b.s) + 0.4 ? 1 : 0; b.ap = lerp(b.ap || 0, su, 1 - Math.exp(-dt * (su ? 7 : 5))); A.visible = M.visible && b.ap > 0.03; if (!A.visible) return;
   A.position.set(0, 3.55, -0.1).applyMatrix4(M.matrixWorld); A.quaternion.copy(M.quaternion); A.scale.set(0.86 * b.ap, 0.86, 0.86 * (0.4 + 0.6 * b.ap)); }
-function rivalStart() { for (const b of bots) { Object.assign(b, { on: true, s: st.s + 10 + b.k * 7, u: b.def.lane * 0.8, v: 0, mad: 0, taunt: 0, hit: 0, stun: 0, slow: 0, push: 0, atk: undefined, wasAhead: true, arr: false, urlo: 0 }); botAtkT = 0; b.mesh.visible = true; } }
+function rivalStart() { const qui = THEME === 'arena'; for (const b of bots) { Object.assign(b, { on: true, s: st.s + (qui ? [17, 32, -13, -24][b.k] : 10 + b.k * 7), u: b.def.lane * 0.8, v: 0, mad: 0, taunt: 0, hit: 0, stun: 0, slow: 0, push: 0, atk: undefined, wasAhead: !qui || b.k < 2, arr: false, urlo: 0 }); botAtkT = 0; b.mesh.visible = true; } }
 function squawk(angry) { if (!AC || suona(angry ? 'strido' : ['gioia', 'trillo'], angry ? 0.42 : 0.34, 0.92 + 0.18 * Math.random())) return; const t = AC.currentTime; for (let k = 0; k < (angry ? 3 : 2); k++) { const o = AC.createOscillator(), g = AC.createGain(); o.type = angry ? 'sawtooth' : 'square'; const f = angry ? 900 : 1500; o.frequency.setValueAtTime(f, t + k * 0.16); o.frequency.exponentialRampToValueAtTime(angry ? f * 0.45 : f * 1.4, t + k * 0.16 + 0.13); g.gain.setValueAtTime(0.0001, t + k * 0.16); g.gain.linearRampToValueAtTime(0.06, t + k * 0.16 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + k * 0.16 + 0.14); o.connect(g); g.connect(eng.fx); o.start(t + k * 0.16); o.stop(t + k * 0.16 + 0.16); } }
 function botHop(s) { const z = balzoAlto(s); if (z !== null) return z; if (cuoreQui()) { const d = (s - CUORE.da + 6) / (CUORE.a - CUORE.da + 14); return d > 0 && d < 1 ? 26 * d * (1 - d) : 0; } const ci = Math.floor(s / 160); if (!chasmChunk(ci)) return 0; const d = (s - ci * 160 - CHASM.off + 10) / (CHASM.len + 20); return d > 0 && d < 1 ? 28 * d * (1 - d) : 0; }
 // ramps and bridges carry the rivals too: up along the deck, then a jump
@@ -1184,6 +1187,17 @@ const CASA = { // Cena con delitto: the burners of the stove, the sheet from the
   schivata(n, tutte) { segna(tutte ? 'armature' : 'alabarda', tutte ? 300 : 40); beep(900 + n * 90, 1300 + n * 90, 0.07, 0.035, 'triangle'); if (tutte) { cheerT = 2.6; st.boost = Math.max(st.boost, 1); boostKick = 1; } },
   lente() { suona('lente', 0.8) || beep(400, 1200, 0.4, 0.07, 'sine'); beep(320, 960, 0.35, 0.06, 'triangle'); cheerT = 2.8; st.boost = Math.max(st.boost, 1.2); boostKick = 1; buzz([15, 20, 30]); segna('lente', 120); },
   lenzuolo() { cheerT = 2.6; soffio(0.24, 0.9, 500, 2600); beep(300, 700, 0.6, 0.05, 'triangle'); buzz([20, 30, 20]); segna('lenzuolo', 100); } };
+// the battle of the eggs in the neon town (arena.js): what the game lends it
+const UOVA = () => goalSec === 202; let arenaOn = false; const ARENA = { get st() { return st; }, get car() { return car; }, get carW() { return carW; }, get bots() { return bots; }, suona: (n, v, r) => suona(n, v, r) || beep(1100, 320, 0.05, 0.07 * v, 'square'),
+  scintille: (p, c) => { for (let k = 0; k < 10; k++) emit(p, new THREE.Vector3((Math.random() - .5) * 7, 1 + Math.random() * 4, (Math.random() - .5) * 7), k % 2 ? c : 0xffffff, 0.5, 0.6, false, 9); },
+  preso: n => { cheerT = Math.max(cheerT, 1.6); buzz(16); beep(660 + 40 * Math.min(n, 10), 990 + 60 * Math.min(n, 10), 0.14, 0.06, 'triangle'); }, arrivato: () => { chirp(); }, uovo: () => { suona('nascita', 0.5, 1.2) || beep(500, 900, 0.18, 0.06, 'triangle'); beep(784, 1175, 0.2, 0.05, 'triangle'); buzz(12); },
+  spinta: () => { st.boost = Math.max(st.boost, 0.8); boostKick = 0.8; suona('turbo', 0.6, 1.1) || beep(400, 1200, 0.3, 0.06, 'triangle'); buzz(12); }, senza: () => { suona('strido', 0.6); buzz([30, 30, 60]); }, dorato: () => { flash("L'uovo d'oro: due pulcini!", '#ffd23f', 1300); cheerT = 2.4; suona('oro_preso', 0.9) || [784, 988, 1319, 1568].forEach((f, i) => setTimeout(() => beep(f, f, 0.18, 0.06, 'triangle'), i * 80)); buzz([20, 30, 40]); },
+  oro: () => { flash("L'uovo d'oro è in cima!", '#ffd23f', 1700); if (!suona('oro_su', 0.8)) { beep(523, 1047, 0.5, 0.05, 'triangle'); setTimeout(() => beep(784, 1568, 0.6, 0.04, 'sine'), 160); } }, capo: mio => { flash(mio ? 'Sei in testa!' : 'Ti hanno superato!', mio ? '#ffd23f' : '#ff9a8a', 1200); if (mio) { suona('in_testa', 0.8) || beep(660, 1320, 0.3, 0.05, 'triangle'); durata('folla', 1.6, 0.4); } else suona('superato', 0.7); },
+  ultimi: () => { flash('Ultimi 20 secondi!', '#ffb347', 1500); if (music) music.setRate(1.1); beep(880, 880, 0.12, 0.06, 'square'); setTimeout(() => beep(880, 880, 0.12, 0.06, 'square'), 180); }, tic: n => beep(n > 3 ? 740 : 988, n > 3 ? 740 : 988, 0.10, 0.07, 'square'),
+  tiraMe: b => throwEggAt(b), semina: b => spargiSemi(b, -1), tira: (b, q, rosso, dir = 1) => { const m = pezzo(rosso ? 'rosso' : 'uovo'); scene.add(m); eggs.push({ m, da: b, s: b.s + dir * 3, u: b.u, uV: 0, t: 0, corsia: !rosso, v: dir > 0 ? b.v + 30 : -24, y: 1.4, vy: 3, h: b.mesh.position.y + 0.7, life: rosso ? 6 : 3.5, dir, target: rosso ? q : null, red: rosso, trail: 0 }); },
+  fine: posto => { phase = 'gioco'; if (st.drift) endDrift(); if (frenzyT > 0) endFrenzy(); st.boost = speedT = magnetT = ibiscoT = 0; $('hud').classList.remove('racing'); suona('sirena', 0.9) || beep(988, 494, 0.7, 0.10, 'square'); durata('folla', 5, 0.7); if (music) { music.setRate(1); music.duck(0.6); } cheerT = posto < 3 ? 4 : 1; if (posto === 1) [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, f, 0.24, 0.09, 'triangle'), 400 + i * 130)); },
+  premio: n => meta.premio(n), ancora: () => { if (music) music.duck(1); daCapo(); }, menu: () => { if (music) music.duck(1); resetRace(false); } };
+function arenaCura(dt) { const qui = THEME === 'arena' && !GIRO; if (!qui && !arenaOn) return; const su = arena.cura(dt, T, qui); if (qui && su) { arena.tick(dt, phase, introT - 3.4, raceT); if (!arenaOn) { setStanza(arena.luce()); applyTimeK(dayK); dayKShown = dayK; } } if (arenaOn && !su) setStanza(null); arenaOn = su; }
 let villaOn = false; function villaCura(dt) { if (THEME !== 'villa' || GIRO) { if (villaOn) { villaVia(); villaOn = false; setStanza(null); } return; } if (!villaOn && villaPronta()) villaOn = villaPosa(scene); if (villaOn) { villaTick(dt, T, st, bots); setStanza(villaLuce()); applyTimeK(dayK); dayKShown = dayK; } }
 // the sweets course «Marzapane» (dolci.js)
 const DOLCE = { nota, suona, anello, soffio, beep, emit, segna, spighe, flash, buzz, fumo, voce: t => sayAloud(t, 'f', 0.9), sposta: d => { st.u += d; }, evento: n => meta.ev?.(n), scotta: () => LIB.scotta(), protetta: () => invincibile() || speedT > 0,
@@ -1228,19 +1242,21 @@ function updateBot(b, dt) {
     // where this racer wants to be relative to you; it drifts over time so they overtake you and each other
     const want = b.def.pref + 22 * Math.sin(T * 0.045 + b.k * 1.9) + (manual ? 6 : 0) - (scuolaPrima() ? 9 : 0); // gentler with whoever has never raced before
     target = clamp(37 + (want - gap) * 0.16, 28, 50) + 1.5 * Math.sin(T * 0.4 + b.k);
+    if (THEME === 'arena') target = clamp(37 + (arena.voglia(b, T) - gap) * 0.3, 25, gap < -30 ? 64 : 56); // in the battle they come and go round you all the time
     if (!R) target -= peso(pendenza(b.s)); // the climbs tire them too
     if (b.slow > 0) { b.slow -= dt; target = Math.min(target, 31); } // still shaken after a hit
     if (b.mad > 0) target += 3; if (speedT > 0) target = Math.min(target, 36); // nobody keeps up with the Speedfly
     if (gap < -170) { b.s = st.s - 60 - b.k * 12; b.v = Math.max(b.v, st.v); }
     if (gap > 260) { b.s = st.s + 110 + b.k * 14; }
-  } else if (phase === 'finish') target = 33;
+    if (THEME === 'arena' && arena.guscio(b.k + 1)) target = Math.min(target, 23);
+  } else if (phase === 'finish') target = 33; else if (phase === 'gioco' && THEME === 'arena' && vuoto(b.s)) target = 36;
   if (b.hit > 0) { b.hit -= dt; target = 0; }
   if (b.stun > 0) { b.stun -= dt; target = 0; }
-  b.v = b.stun > 0 || b.hit > 0 ? lerp(b.v, 0, 1 - Math.exp(-dt * 7)) : lerp(b.v, target, 1 - Math.exp(-dt * (racing && b.v < 20 ? 1.6 : 0.8)));
+  b.v = b.stun > 0 || b.hit > 0 ? lerp(b.v, THEME === 'arena' && racing ? 22 : 0, 1 - Math.exp(-dt * 7)) : lerp(b.v, target, 1 - Math.exp(-dt * (racing && b.v < 20 || THEME === 'arena' ? 1.6 : 0.8)));
   if (THEME === 'vita' && racing) b.v = rallenta(b.s, b.v, dt, 4.6);
   if (sabbiaOn) { const k = b.ry || b.hy ? 0 : sprofonda(b.s, b.u), d = DUNE.monte - b.s; b.giu = lerp(b.giu || 0, 0.42 * k, 1 - Math.exp(-dt * (k ? 3 : 10))); if (b.giu > 0.08) b.v = lerp(b.v, Math.min(b.v, 21.5), 1 - Math.exp(-dt * 4)); if (d > 14 && d < 122) b.v = lerp(b.v, Math.min(b.v, 25), 1 - Math.exp(-dt * 3)); } else b.giu = 0; // they sink too, and the mountain blows on them as well
   // they fight back: now and then a racer just behind you throws an egg at you
-  if (racing && raceT > (scuolaPrima() ? 75 : 12)) { b.atk = (b.atk ?? 14 + Math.random() * 14) - dt; if (b.atk <= 0) { b.atk = 18 + Math.random() * 14; if (T > botAtkT && speedT <= 0 && !(b.stun > 0) && !(b.hit > 0) && Math.random() < 0.7) { if (gap < -8 && gap > -50) { botAtkT = T + 13; throwEggAt(b); } else if (gap > 30 && gap < 90 && !b.hy) { botAtkT = T + 10; spargiSemi(b, -1); } } } }
+  if (THEME === 'arena') { if (racing) arena.bot(b, dt); } else if (racing && raceT > (scuolaPrima() ? 75 : 12)) { b.atk = (b.atk ?? 14 + Math.random() * 14) - dt; if (b.atk <= 0) { b.atk = 18 + Math.random() * 14; if (T > botAtkT && speedT <= 0 && !(b.stun > 0) && !(b.hit > 0) && Math.random() < 0.7) { if (gap < -8 && gap > -50) { botAtkT = T + 13; throwEggAt(b); } else if (gap > 30 && gap < 90 && !b.hy) { botAtkT = T + 10; spargiSemi(b, -1); } } } }
   if (cuoreQui() && b.s > sGoal - 40) b.v = Math.min(b.v, Math.sqrt(24 * Math.max(0, sGoal + [68, 74, 80, 86, 91][b.k % 5] - b.s))); // they stop on the island too
   if (R && b.s > R.nido - 60) b.v = Math.min(b.v, Math.sqrt(26 * Math.max(0, R.nido + [15, 21, 27, 18][b.k % 4] - b.s))); // they land beside the nest
   b.s += b.v * dt;
@@ -1259,26 +1275,27 @@ function updateBot(b, dt) {
   if (neveOn) { const v = neveVarco(b.s, tu, b.k); if (v != null) { tu = v; via = concaK(b.s) > 0.4 ? 2.2 : 3; } via *= 1 - 0.45 * geloK(b.s); } // on the ice they too take longer to change side
   if (libroOn) { const v = libroVarco(b.s, tu, b.k); if (v != null) { tu = v; via = 3.6; } }
   if (THEME === 'villa') { const v = armaVerso(b.s, b.k, tu); if (v != null) { tu = v; via = 3.4; } }
+  if (THEME === 'arena') { tu *= 1.4; const v = arena.verso(b, tu); if (v != null) { tu = v; via = 2.6; } }
   if (dolciOn) { const v = dolciVarco(b.s, tu, b.k); if (v != null) { tu = v; via = 3.6; } }
   if (pastaOn) { const v = pastaVarco(b.s, tu, b.k); if (v != null) { tu = v; via = 2.8; } } // round the fusilli and the rolling pins
-  { const L = R ? R.largo(b.s + 10) - 1 : concaK(b.s) > 0 ? concaLargo(b.s) - 1 : Math.min(ROAD_HW - 1.6, bordo(b.s + 12)); tu = clamp(tu, -L, L); if (R && racing && gap < 1 && gap > -18 && Math.abs(b.u - st.u) < 7.5 && b.s > R.pedana + 30 && b.s < R.nido - 150) { const l = st.u > L - 6 ? -1 : st.u < 6 - L ? 1 : Math.sign(b.u - st.u) || 1; tu = st.u + l * 9; via = 2.6; } // never with its wings between you and your own view
+  { const L = R ? R.largo(b.s + 10) - 1 : concaK(b.s) > 0 ? concaLargo(b.s) - 1 : THEME === 'arena' ? 10.6 : Math.min(ROAD_HW - 1.6, bordo(b.s + 12)); tu = clamp(tu, -L, L); if (R && racing && gap < 1 && gap > -18 && Math.abs(b.u - st.u) < 7.5 && b.s > R.pedana + 30 && b.s < R.nido - 150) { const l = st.u > L - 6 ? -1 : st.u < 6 - L ? 1 : Math.sign(b.u - st.u) || 1; tu = st.u + l * 9; via = 2.6; } // never with its wings between you and your own view
     if (R && R.aereo && b.s > R.pedana && b.s < R.nido - 180) { const v = corsia(b.s, clamp(tu, -13, 13), R.q(b.s) + (b.dy || 0)); if (v !== tu) { tu = v; via = 3; } } if (R && b.s > R.nido - 150) tu = [-17, 18, -21, 22][b.k % 4]; if (cuoreQui() && b.s > sGoal) tu = [-10, -16, -8, -14, -4][b.k % 5]; if (sulPonte(b.s)) b.u = clamp(b.u, -8.2, 8.2); }
   { const v = balzoVerso(b.s, tu); if (v !== null) { tu = v; via = 3.4; } b.v = balzoPasso(b.s, b.v); }
   const u0 = b.u; b.u = lerp(b.u, tu, 1 - Math.exp(-dt * via));
-  pathAt(b.s, b.tmp); const p = worldAt(b.s, b.u), hop = dirupo() && voloBot(b.s, b.k) || THEME === 'villa' && voloLenzuolo(b.s, b.k) || botHop(b.s), m3 = b.mesh;
+  pathAt(b.s, b.tmp); const p = worldAt(b.s, b.u), hop = dirupo() && voloBot(b.s, b.k) || THEME === 'villa' && voloLenzuolo(b.s, b.k) || THEME === 'arena' && arena.volo(b.s) || botHop(b.s), m3 = b.mesh;
   m3.position.set(p.x, R ? quotaBot(b, R, dt) : (hop ? roadY(b.s) + 0.02 : groundAt(b.s, b.u)) + hop + botSalto(b, dt) - (b.giu || 0), p.z);
   m3.rotation.y = b.tmp.h + Math.atan2((b.u - u0) / Math.max(dt, 1e-3), Math.max(b.v, 4)) * 0.8;
   if (b.face) m3.rotation.y += Math.PI;
   if (b.hit > 0) m3.rotation.y += (1 - b.hit / 1.6) * Math.PI * 4;
   if (b.stun > 0) { m3.rotation.z = Math.sin(T * 14) * 0.08; if (Math.random() < 0.5) { const a = T * 8 + Math.random(); emit(m3.position.clone().add(new THREE.Vector3(Math.cos(a) * 1.1, 3.1, Math.sin(a) * 1.1)), new THREE.Vector3(0, 0.3, 0), [0xffe14d, 0xffffff][Math.random() * 2 | 0], 0.45, 0.35, true, 0, true); } } else m3.rotation.z = 0; if (concaK(b.s) > 0) m3.rotation.z += concaPiega(b.s, b.u) * (b.face ? -1 : 1) * Math.exp(-(b.hy || 0) * 0.22);
-  if (R) { m3.rotation.order = 'YXZ'; const su = b.ap || 0, sl = (R.q(b.s + 6) - R.q(b.s - 2)) / 8; m3.rotation.x = -Math.atan(sl) * 0.6 * su - 0.05 * su; m3.rotation.z += -clamp((b.u - u0) / Math.max(dt, 1e-3) * 0.05, -0.4, 0.4) * su; m3.updateMatrixWorld(); alaBot(b, R, dt); } else if (m3.rotation.x) m3.rotation.x = 0; { const D = dirupo(); if (D && (b.ap > 0.01 || vuoto(b.s))) { m3.updateMatrixWorld(); alaBot(b, { pedana: D[0] }, dt); } } // off the cliff they open their wings too
+  if (R) { m3.rotation.order = 'YXZ'; const su = b.ap || 0, sl = (R.q(b.s + 6) - R.q(b.s - 2)) / 8; m3.rotation.x = -Math.atan(sl) * 0.6 * su - 0.05 * su; m3.rotation.z += -clamp((b.u - u0) / Math.max(dt, 1e-3) * 0.05, -0.4, 0.4) * su; m3.updateMatrixWorld(); alaBot(b, R, dt); } else if (m3.rotation.x) m3.rotation.x = 0; { const D = THEME === 'arena' ? [0] : dirupo(); if (D && (b.ap > 0.01 || vuoto(b.s))) { m3.updateMatrixWorld(); alaBot(b, { pedana: D[0] }, dt); } } // off the cliff they open their wings too
   if (b.giu > 0.04) { m3.rotation.x = -b.giu * (0.28 + 0.13 * Math.sin(T * 8 + b.k)); m3.rotation.z += b.giu * 0.18 * Math.sin(T * 6.3 + b.k * 2); }
   for (const w of m3.userData.wheels) w.rotation.x += b.v * dt / 0.35;
   if (phase === 'finish' && Math.abs(gap) > 90) { m3.visible = false; b.on = false; }
   // overtaking: they get cross when you pass them and smug when they pass you
   const ahead = gap > 0;
-  if (racing && b.wasAhead && !ahead) { b.mad = 3; squawk(true); if (b.def.anc && scenaV < 0.3 && !inCastello(st.s, 50) && !inStazione(st.s, 50) && !inLucc(st.s, 60) && !inMulino(st.s, 230) && raceT > (b.urlo || 0)) { b.urlo = raceT + 50; flash('Calopsita Ancestrale furiosa!', '#ff6b5a'); } }
-  if (racing && !b.wasAhead && ahead) { b.taunt = 1.6; squawk(false); }
+  if (racing && b.wasAhead && !ahead && THEME !== 'arena') { b.mad = 3; squawk(true); if (b.def.anc && scenaV < 0.3 && !inCastello(st.s, 50) && !inStazione(st.s, 50) && !inLucc(st.s, 60) && !inMulino(st.s, 230) && raceT > (b.urlo || 0)) { b.urlo = raceT + 50; flash('Calopsita Ancestrale furiosa!', '#ff6b5a'); } }
+  if (racing && !b.wasAhead && ahead && THEME !== 'arena') { b.taunt = 1.6; squawk(false); }
   b.wasAhead = ahead; b.gap = gap; if (R && b.s > R.nido && st.s < R.nido) b.arr = true; // already down: it stays ahead even if you land further on
   b.mad = Math.max(0, b.mad - dt); b.taunt = Math.max(0, b.taunt - dt);
   const ud = m3.userData, bd = ud.bird, m = Math.min(1, b.mad), tz = Math.min(1, b.taunt);
@@ -1321,7 +1338,7 @@ function updateRival(dt) {
   lodFatti = 0; for (const b of bots) { updateBot(b, dt); if (b.on) vistaBot(b); }
   if (phase !== 'race' || st.volRoll) return;
   const ahead = bots.filter(b => b.on && (b.gap > 0 || b.arr)).sort((a, c) => a.gap - c.gap);
-  const pos = 1 + ahead.length; if (pos < posNow && phase === 'race' && raceT > 3) meta.ev('overtake', posNow - pos); if (pos !== posNow) { posNow = pos; $('posN').classList.remove('pop'); void $('posN').offsetWidth; $('posN').classList.add('pop'); }
+  const pos = THEME === 'arena' ? arena.posto() : 1 + ahead.length; if (pos < posNow && phase === 'race' && raceT > 3) meta.ev('overtake', posNow - pos); if (pos !== posNow) { posNow = pos; $('posN').classList.remove('pop'); void $('posN').offsetWidth; $('posN').classList.add('pop'); }
   $('posN').textContent = pos + '°'; $('posTip').textContent = ahead.length ? ahead[0].def.name + ' davanti' : 'In testa!';
 }
 
@@ -1352,6 +1369,7 @@ function hitPop(b) { let p = pops.find(x => !x.s.visible); if (!p) { p = { s: ne
 function updatePops(dt) { for (const p of pops) { if (!p.s.visible) continue; p.t += dt; const k = Math.min(1, p.t * 6), sc = (p.t < 0.15 ? k * 1.25 : 1) * 1.8; p.s.scale.set(sc * 2.67, sc, 1); p.s.position.copy(p.b.mesh.position).add(new THREE.Vector3(0, 3.6 + p.t * 1.0, 0)); p.s.material.opacity = Math.min(1, (1.6 - p.t) * 3); if (p.t > 1.6) p.s.visible = false; } }
 function bumpBot(b, gap) {
   const side = b.u >= st.u ? 1 : -1;
+  if (THEME === 'arena' && (invincibile() || speedT > 0 || st.boost > 0.6 && st.v > b.v + 8 && !(b.slow > 0))) { b.push = side * 6; if (arena.colpo(b.k + 1, 0)) { b.hit = 1.2; b.stun = 0.9; b.slow = 0.8; b.mad = 2; squawk(true); suona('tonfo', 0.6, 1.2) || beep(220, 90, 0.25, 0.12, 'square'); st.shake = 0.2; cheerT = 1.5; hitPop(b); } return; } // with a good push behind you, a bump breaks an egg too
   if (invincibile() || st.boost > 0.6 && st.v > b.v + 8) { // Frenzy (or a strong turbo): you run them over like a shell would
     meta.ev('bump'); b.hit = 1.6; b.stun = 1.8; b.slow = 3; b.mad = 3; b.push = side * 5; squawk(true); suona('tonfo', 0.6, 1.2) || beep(220, 90, 0.25, 0.12, 'square'); st.shake = 0.25; cheerT = 1.5;
     flash((invincibile() ? 'Travolta! ' : 'Sportellata! ') + b.def.name, '#ffd23f'); hitPop(b);
@@ -1373,13 +1391,13 @@ function updateEggs(dt) {
     if (e.atMe) { // chasing the player
       if (speedT > 0 && !e.wild) { e.wild = true; flash('Seminato!', '#9fe8ff'); } // the Speedfly shakes it off
       if (!e.wild) { e.v = lerp(e.v, st.v + 9, 1 - Math.exp(-dt * 1.5)); e.uV = clamp((st.u - e.u) * 1.8, -6, 6); } else if (speedT > 0) { e.v = lerp(e.v, 22, 1 - Math.exp(-dt * 2)); e.uV *= 0.98; }
-      if (Math.abs(e.s - st.s) < 2.6 && Math.abs(e.u - st.u) < 2 && (rotta() ? Math.abs(e.h - carW.y - 0.7) < 2.6 : st.hopY < 1.5) && !e.passa) { if (speedT > 0) e.passa = true; else if (!rimanda(e)) { colpito('Colpiti!', 1.3, 0.4); scoppio(e.m.position, 20, [0xffd21f, 0xffffff], 7, 0.55, 0.8); e.life = 0; } }
+      if (Math.abs(e.s - st.s) < 2.6 && Math.abs(e.u - st.u) < 2 && (rotta() ? Math.abs(e.h - carW.y - 0.7) < 2.6 : st.hopY < 1.5) && !e.passa) { if (speedT > 0) e.passa = true; else if (!rimanda(e)) { colpito('Colpiti!', 1.3, 0.4, e.da); scoppio(e.m.position, 20, [0xffd21f, 0xffffff], 7, 0.55, 0.8); e.life = 0; } }
     }
     if (e.target && e.target.on) { // red egg: speed up to catch its target and steer onto its lane
       const t = e.target; if (e.dir < 0) e.v = lerp(e.v, e.s > t.s - 1 ? t.v - 34 : t.v + 18, 1 - Math.exp(-dt * 5)); else e.v = t.hit > 0 && t.s - e.s < 14 ? Math.min(e.v, Math.max(t.v, 2)) : lerp(e.v, Math.max(t.v + 26, 55), 1 - Math.exp(-dt * 2.5)); e.uV = clamp((t.u - e.u) * 6, -20, 20); e.life = Math.max(e.life, 1); // it never gives up until it hits
     }
     if (e.corsia) pende(e, dt); e.s += e.v * dt; e.u += e.uV * dt;
-    const lim = ROAD_HW - 0.6; if (Math.abs(e.u) > lim) { e.u = Math.sign(e.u) * lim; e.uV = -e.uV * 0.9; beep(700, 500, 0.05, 0.03, 'square'); } // bounce off the barriers
+    const lim = THEME === 'arena' ? 12 : ROAD_HW - 0.6; if (Math.abs(e.u) > lim) { e.u = Math.sign(e.u) * lim; e.uV = -e.uV * 0.9; beep(700, 500, 0.05, 0.03, 'square'); } // bounce off the barriers
     e.vy -= 24 * dt; e.y += e.vy * dt; if (e.y < 0.5) { e.y = 0.5; e.vy = Math.abs(e.vy) * 0.5 + 1.8; }
     const p = worldAt(e.s, e.u); if (rotta()) quotaUovo(e, dt); e.m.position.set(p.x, rotta() ? e.h : (chasmK(e.s) ? roadY(e.s) : groundAt(e.s, e.u) + ponteQ(e.s)) + e.y, p.z); if (e.red) { pathAt(e.s, e.tmp ||= {}); e.m.rotation.set(Math.sin(T * 22) * 0.12, e.tmp.h + Math.atan2(e.uV, e.v), Math.sin(T * 17) * 0.16, 'YXZ'); } else e.m.rotation.x += dt * 14;
     e.m.visible = e.m.position.distanceToSquared(camera.position) > 30; // one thrown back does not fill the whole screen
@@ -1390,8 +1408,8 @@ function updateEggs(dt) {
     for (const b of bots) {
       if (e.atMe || e.life <= 0) break;
       const sure = e.target === b && Math.abs(b.s - e.s) < 4; // the red egg always gets the one it chases
-      if (!b.on || b.hit > 0 || !sure && (Math.abs(b.s - e.s) > 2.6 + Math.abs(e.v - b.v) * dt * 0.6 || Math.abs(b.u - e.u) > 2.7)) continue;
-      stendi(b, e.m.position); scoppio(e.m.position, 26, [0xffd21f, 0xffd21f, 0xffffff], 7, 0.55, 0.8);
+      if (!b.on || b === e.da || b.hit > 0 || !sure && (Math.abs(b.s - e.s) > 2.6 + Math.abs(e.v - b.v) * dt * 0.6 || Math.abs(b.u - e.u) > 2.7)) continue;
+      stendi(b, e.m.position, e.da); scoppio(e.m.position, 26, [0xffd21f, 0xffd21f, 0xffffff], 7, 0.55, 0.8);
       e.life = 0; break;
     }
     if (e.life <= 0 || Math.abs(e.s - st.s) > 320) { scene.remove(e.m); eggs.splice(i, 1); }
@@ -1475,7 +1493,7 @@ const STELLE5 = { costa: 60, jazz: 76, vita: 78, faro: 68, neve: 56, roma: 62, l
 const starsFor = n => { const r = n / expMillet; return r >= 1 ? 5 : r >= 0.75 ? 4 : r >= 0.5 ? 3 : r >= 0.25 ? 2 : 1; };
 const starStr = k => '★'.repeat(k) + '☆'.repeat(5 - k);
 function renderStars() { $('seedStars').textContent = starStr(starsFor(st.seeds)); }
-const trackOf = sec => ({ 89: 'isola', 90: 'roma', 91: 'jazz', 99: 'vita', 95: 'citta', 96: 'deserto', 97: 'neve', 98: 'vulcano', 93: 'faro', 94: 'isola', 92: 'giro', 100: 'costa', 101: 'libro', 102: 'villa', 103: 'dolci', 201: 'costa', 202: 'costa' })[sec] || 'coast'; // every route has its own landscape
+const trackOf = sec => ({ 89: 'isola', 90: 'roma', 91: 'jazz', 99: 'vita', 95: 'citta', 96: 'deserto', 97: 'neve', 98: 'vulcano', 93: 'faro', 94: 'isola', 92: 'giro', 100: 'costa', 101: 'libro', 102: 'villa', 103: 'dolci', 201: 'costa', 202: 'arena' })[sec] || 'coast'; // every route has its own landscape
 function renderDist() { renderClasse(); gruppo(gruppoDi(goalSec)); $('go').parentNode.classList.toggle('solo', !!meta.GIOCHI[goalSec]); meta.renderRouteInfo(goalSec, trackOf(goalSec)); for (const b of document.querySelectorAll('#dist button')) { const sec = +b.dataset.sec, best = bestOf(sec); b.classList.toggle('sel', sec === goalSec); const bs = +localStorage.getItem('pulli_stars_' + sec) || 0; b.querySelector('small').textContent = best ? '★'.repeat(bs) + '☆'.repeat(5 - bs) : ''; } }
 for (const b of document.querySelectorAll('#cc button')) b.onclick = () => { classe = +b.dataset.cc; localStorage.setItem('pulli_cc', classe); renderDist(); };
 for (const b of document.querySelectorAll('#dist button')) b.onclick = () => { lasciaPista(); goalSec = +b.dataset.sec; localStorage.setItem('pulli_sec', goalSec); renderDist(); switchTrack(trackOf(goalSec)); chiediPista(); };
@@ -1489,14 +1507,14 @@ scene.add(air);
 let intorno = null; // the skyline and the balloons of Rome
 function rebuildRoad() { if (THEME === 'roma' && !GIRO && !intorno && romaReady()) try { intorno = romaIntorno(); scene.add(intorno); } catch (e) { console.error('Intorno', e); } if (intorno) { intorno.visible = THEME === 'roma' && !GIRO; if (intorno.visible) scene.add(intorno); } for (const [, g] of chunks) dropChunk(g); chunks.clear(); boats.length = 0; updateChunks(true); }
 // Rome's models are downloaded when the course is chosen; the road is rebuilt with them as soon as they arrive
-function fetchRoma() { const S = (p, n) => { segui(p, goalSec); p.catch(e => console.warn(n, e)); }; famigliaPresto(); if (THEME === 'villa' && !villaPronta()) S(villaLoad(), 'Villa'); if (THEME === 'jazz' && !GIRO && !cinemaPronto()) S(cinemaLoad(), 'Cinema'); if (THEME === 'neve' && !GIRO && !nevePronta()) S(neveLoad(), 'Neve'); if (THEME === 'libro' && !libroPronto()) S(libroLoad(), 'Claudy'); if (THEME === 'dolci' && !dolciPronta()) S(dolciLoad().then(() => { if (THEME === 'dolci') rebuildRoad(); }), 'Marzapane'); if (THEME === 'roma' && !GIRO && !pastaPronta()) S(pastaLoad(), 'Pasta'); if (cuoreQui()) S(cuoreLoad(), 'Vulcano'); if (THEME === 'vita' && !GIRO && !bangPronto()) S(bangLoad(), 'Big Bang'); if (THEME === 'deserto' && !GIRO && !mongoPronta()) S(mongoLoad(), 'Mongolfiere'); if (THEME === 'deserto' && !GIRO && !sabbiaPronta()) S(sabbiaLoad(), 'Sabbia'); if (THEME === 'vita' && !GIRO && !vitaPronto()) S(vitaLoad().then(() => { if (THEME === 'vita') rebuildRoad(); }), 'Origini'); if (THEME === 'jazz' && !GIRO) { if (!jazzPronto()) S(jazzLoad().then(() => { if (THEME === 'jazz') rebuildRoad(); }), 'Jazz'); if (!parataPronta()) S(parataLoad(), 'Parata'); if (!balloPronto()) S(balloLoad(), 'Ballo'); if (!bandaPronta()) S(bandaLoad(), 'Banda'); if (!sognoPronto()) S(sognoLoad(), 'Sogno'); } if (trackNow() === 'coast' && !isolaReady()) S(isolaLoad().then(() => { if (trackNow() === 'coast' && ['menu', 'intro', 'count'].includes(phase)) rebuildRoad(); }), 'Isola'); if (THEME === 'roma' && !romaReady()) S(romaLoad().then(() => { if (THEME === 'roma') rebuildRoad(); }), 'Roma'); }
+function fetchRoma() { const S = (p, n) => { segui(p, goalSec); p.catch(e => console.warn(n, e)); }; if (THEME === 'arena') { if (!cittaPronta()) S(cittaLoad(), 'Arena'); return; } famigliaPresto(); if (THEME === 'villa' && !villaPronta()) S(villaLoad(), 'Villa'); if (THEME === 'jazz' && !GIRO && !cinemaPronto()) S(cinemaLoad(), 'Cinema'); if (THEME === 'neve' && !GIRO && !nevePronta()) S(neveLoad(), 'Neve'); if (THEME === 'libro' && !libroPronto()) S(libroLoad(), 'Claudy'); if (THEME === 'dolci' && !dolciPronta()) S(dolciLoad().then(() => { if (THEME === 'dolci') rebuildRoad(); }), 'Marzapane'); if (THEME === 'roma' && !GIRO && !pastaPronta()) S(pastaLoad(), 'Pasta'); if (cuoreQui()) S(cuoreLoad(), 'Vulcano'); if (THEME === 'vita' && !GIRO && !bangPronto()) S(bangLoad(), 'Big Bang'); if (THEME === 'deserto' && !GIRO && !mongoPronta()) S(mongoLoad(), 'Mongolfiere'); if (THEME === 'deserto' && !GIRO && !sabbiaPronta()) S(sabbiaLoad(), 'Sabbia'); if (THEME === 'vita' && !GIRO && !vitaPronto()) S(vitaLoad().then(() => { if (THEME === 'vita') rebuildRoad(); }), 'Origini'); if (THEME === 'jazz' && !GIRO) { if (!jazzPronto()) S(jazzLoad().then(() => { if (THEME === 'jazz') rebuildRoad(); }), 'Jazz'); if (!parataPronta()) S(parataLoad(), 'Parata'); if (!balloPronto()) S(balloLoad(), 'Ballo'); if (!bandaPronta()) S(bandaLoad(), 'Banda'); if (!sognoPronto()) S(sognoLoad(), 'Sogno'); } if (trackNow() === 'coast' && !isolaReady()) S(isolaLoad().then(() => { if (trackNow() === 'coast' && ['menu', 'intro', 'count'].includes(phase)) rebuildRoad(); }), 'Isola'); if (THEME === 'roma' && !romaReady()) S(romaLoad().then(() => { if (THEME === 'roma') rebuildRoad(); }), 'Roma'); }
 renderDist();
 // ---- minimap (Mario Kart Tour style: the whole course outline at the middle of the right edge) ----
 const mmC = $('mmap'), mmX = mmC.getContext('2d'), mmBg = document.createElement('canvas'), mm = { s0: 0, s1: 1, ca: 1, sa: 0, cx: 0, cz: 0, k: 1, t: 0 };
 const MMW = 112, MMH = 150, MMR = 2;
 function mmP(x, z) { const dx = x - mm.cx, dz = z - mm.cz; return [MMW / 2 + (dx * mm.ca - dz * mm.sa) * mm.k, MMH / 2 - (dx * mm.sa + dz * mm.ca) * mm.k]; }
 function buildMap() {
-  mm.s0 = Math.max(0, st.s - 20); mm.s1 = rotta() ? rotta().nido + 12 : sGoal + 40; const n = 120, P = [];
+  mm.s0 = Math.max(0, st.s - 20); mm.s1 = rotta() ? rotta().nido + 12 : sGoal + 40; if (THEME === 'arena') { mm.s0 = 0; mm.s1 = 1600; } const n = 120, P = [];
   for (let i = 0; i <= n; i++) { const p = pathAt(mm.s0 + (mm.s1 - mm.s0) * i / n, {}); P.push([p.x, p.z]); }
   // rotate so the start→finish direction points up the screen, then fit the box; the courses with a shape of their own turn the way that shows them largest
   let a = Math.atan2(P[n][0] - P[0][0], P[n][1] - P[0][1]); if (isStrada() || rotta()) { let best = 0; for (let i = 0; i < 24; i++) { const q = i / 24 * Math.PI * 2, c = Math.cos(q), d = Math.sin(q); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const [x, z] of P) { const rx = x * c - z * d, ry = x * d + z * c; x0 = Math.min(x0, rx); x1 = Math.max(x1, rx); y0 = Math.min(y0, ry); y1 = Math.max(y1, ry); } const k = Math.min((MMW - 22) / (x1 - x0), (MMH - 22) / (y1 - y0)) * (1 + 0.06 * Math.cos(q)); if (k > best) { best = k; a = q; } } }
@@ -1507,20 +1525,21 @@ function buildMap() {
   const mx = (x0 + x1) / 2, my = (y0 + y1) / 2; mm.cx = mx * mm.ca + my * mm.sa; mm.cz = -mx * mm.sa + my * mm.ca;
   mmBg.width = MMW * MMR; mmBg.height = MMH * MMR; const g = mmBg.getContext('2d'); g.setTransform(MMR, 0, 0, MMR, 0, 0); g.lineCap = g.lineJoin = 'round';
   const line = (w, c) => { g.beginPath(); P.forEach(([x, z], i) => { const [u, v] = mmP(x, z); i ? g.lineTo(u, v) : g.moveTo(u, v); }); g.lineWidth = w; g.strokeStyle = c; g.stroke(); };
-  line(11, 'rgba(59,31,79,.35)'); line(8, '#fff4de'); line(4.5, THEME === 'roma' ? '#c9a57a' : THEME === 'deserto' ? '#c9764a' : THEME === 'citta' ? '#6a4fa8' : THEME === 'jazz' ? '#d08a2c' : THEME === 'vita' ? '#3fae8c' : THEME === 'libro' ? '#cf7a4a' : THEME === 'dolci' ? '#c8793e' : THEME === 'neve' ? '#8fb4dc' : THEME === 'vulcano' ? '#8a3324' : THEME === 'faro' ? '#5f8a94' : THEME === 'costa' ? '#58a860' : THEME === 'isola' ? '#4fb8b4' : rotta() ? '#6d9a4a' : '#5a6f7a');
-  const [gx, gy] = mmP(...(p => [p.x, p.z])(pathAt(rotta() ? rotta().nido : sGoal, {})));
-  g.fillStyle = '#fff'; g.beginPath(); g.arc(gx, gy, 6.5, 0, 7); g.fill();
-  for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { g.fillStyle = (i + j) % 2 ? '#fff' : '#111'; g.fillRect(gx - 4 + i * 2, gy - 4 + j * 2, 2, 2); }
+  line(11, 'rgba(59,31,79,.35)'); line(8, '#fff4de'); line(4.5, THEME === 'roma' ? '#c9a57a' : THEME === 'deserto' ? '#c9764a' : THEME === 'citta' ? '#6a4fa8' : THEME === 'jazz' ? '#d08a2c' : THEME === 'vita' ? '#3fae8c' : THEME === 'libro' ? '#cf7a4a' : THEME === 'dolci' ? '#c8793e' : THEME === 'arena' ? '#7a4dff' : THEME === 'neve' ? '#8fb4dc' : THEME === 'vulcano' ? '#8a3324' : THEME === 'faro' ? '#5f8a94' : THEME === 'costa' ? '#58a860' : THEME === 'isola' ? '#4fb8b4' : rotta() ? '#6d9a4a' : '#5a6f7a');
+  const giro = THEME === 'arena', [gx, gy] = giro ? [0, 0] : mmP(...(p => [p.x, p.z])(pathAt(rotta() ? rotta().nido : sGoal, {})));
+  if (!giro) { g.fillStyle = '#fff'; g.beginPath(); g.arc(gx, gy, 6.5, 0, 7); g.fill(); }
+  if (!giro) for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { g.fillStyle = (i + j) % 2 ? '#fff' : '#111'; g.fillRect(gx - 4 + i * 2, gy - 4 + j * 2, 2, 2); }
   mmC.width = MMW * MMR; mmC.height = MMH * MMR; mm.t = 9;
 }
 function drawMap(dt) {
   if ((mm.t += dt) < 1 / 15 || mmC.classList.contains('off')) return; mm.t = 0; // 15 updates a second is plenty
   mmX.setTransform(1, 0, 0, 1, 0, 0); mmX.clearRect(0, 0, mmC.width, mmC.height); mmX.drawImage(mmBg, 0, 0); mmX.setTransform(MMR, 0, 0, MMR, 0, 0);
-  const dot = (s, u, r, c) => { const w = worldAt(clamp(s, mm.s0, mm.s1), u), [x, y] = mmP(w.x, w.z); mmX.beginPath(); mmX.arc(x, y, r, 0, 7); mmX.fillStyle = c; mmX.fill(); mmX.lineWidth = 1.6; mmX.strokeStyle = '#fff'; mmX.stroke(); };
+  const dot = (s, u, r, c) => { const w = worldAt(THEME === 'arena' ? s % 1600 : clamp(s, mm.s0, mm.s1), u), [x, y] = mmP(w.x, w.z); mmX.beginPath(); mmX.arc(x, y, r, 0, 7); mmX.fillStyle = c; mmX.fill(); mmX.lineWidth = 1.6; mmX.strokeStyle = '#fff'; mmX.stroke(); };
   for (const b of bots) if (b.on) dot(b.s, b.u, 3.6, b.def.anc ? '#8a5cff' : '#' + b.def.kart.toString(16).padStart(6, '0'));
+  if (THEME === 'arena') arena.mappa(dot);
   dot(st.s, st.u, 5, '#e8553f');
 }
-function placeGoal() { if (!GIRO) return placeGoal0(); const o = useTheme(TOUR[TOUR.length - 1][1]); placeGoal0(); useTheme(o); }
+function placeGoal() { if (THEME === 'arena') { libera(goal, nest); goal = nest = null; setPad(-1e9); sGoal = goalLen = 1e9; buildMap(); return; } /* (round and round: there is no finish) */ if (!GIRO) return placeGoal0(); const o = useTheme(TOUR[TOUR.length - 1][1]); placeGoal0(); useTheme(o); }
 function placeGoal0() {
   libera(goal, nest);
   sGoal = st.s + RACE_SEC * AVG; setPad(-1e9); if (isStrada()) setPad(sGoal); if (THEME === 'vita' && !GIRO) { sGoal = 4790; setPad(sGoal); } if (THEME === 'roma') { sGoal = st.s + ROMA_L; /* one lap: the finish is back at the start line */ } else if (VOLO()) sGoal = rotta().nido + 60; else if (!isStrada()) {
@@ -1626,7 +1645,7 @@ function updateFinish(dt) {
   else mom.position.y = 2.25 + 0.04 * Math.sin(T * 1.5);
   if (fin.verdict && (since > (F ? F.dura : 5) || fin.salta) && !fin.shown) { fin.shown = true; $('verdict').classList.remove('show'); $('result').classList.remove('hide'); $('hud').classList.remove('racing'); }
 }
-function resetRace(toHome) { canto(0); vistaVia(); ricorda(scene, true); if (gioco) { giocoFine(gioco, GIO); gioco = null; } nuovaGara(); colateVia(); stellineVia(scene);
+function resetRace(toHome) { arena.via(); canto(0); vistaVia(); ricorda(scene, true); if (gioco) { giocoFine(gioco, GIO); gioco = null; } nuovaGara(); colateVia(); stellineVia(scene);
   volPeopleBack();
   planataEsce(); aereiEsce(); tuttiInAereo(false); setRotta(null); st.volRoll = false;
   for (const [, g] of chunks) dropChunk(g);
@@ -1668,7 +1687,7 @@ function vistaBot(b) { const U = b.mesh.userData, d = Math.abs(b.s - st.s), z = 
   if (!U.lod) { if (lodFatti) return; lodFatti = 1; U.tutto = b.mesh.children.filter(o => o.visible); if (isMobile && GFX !== 'hd') { U.vicino = snella(b.mesh, [...U.wings.map(w => w.piv), U.head || U.bird?.userData.head, ...(U.wheels || [])], 0.014, true, null, true); U.vicino(true); } /* on a phone a rival beside you is five or six meshes instead of two hundred; the farther shapes start from that one */ const q = new THREE.Mesh(sagoma(b.mesh, 0.1), lontanoM); q.visible = false; q.userData.keep = true; U.snello = snella(b.mesh, [...U.wings.map(w => w.piv), U.head || U.bird?.userData.head], isMobile ? 0.028 : 0.024, true); U.tutto.push(...b.mesh.children.filter(o => !U.tutto.includes(o))); U.lod = q; b.mesh.add(q); renderer.compileAsync?.(b.mesh, camera, scene).catch(() => {}); }
   if (v === z && U.messo) return; U.messo = true; U.vista = v; U.snello(false); U.vicino?.(v < 2); U.snello(v === 1); if (v === 2 || z === 2) for (const o of U.tutto) if (!o.isMesh) o.visible = v < 2; U.lod.visible = v === 2; }
 // the flock that flies with you is small on the screen: on a phone each cockatiel is a body and two wings
-function stormoConta() { birds.forEach((b, i) => { b.visible = !(THEME === 'vita' && !GIRO && i > 2) && THEME !== 'villa'; }); } // on the Origini course there is a lot to look at: three of them are enough
+function stormoConta() { birds.forEach((b, i) => { b.visible = !(THEME === 'vita' && !GIRO && i > 2) && THEME !== 'villa' && THEME !== 'arena'; }); } // on the Origini course there is a lot to look at: three of them are enough
 let stormoSnello = false; function stormoLeggero() { if (stormoSnello || !isMobile) return; stormoSnello = true; for (const b of [...birds, ...extraBirds]) { const v = b.visible; b.visible = true; snella(b, b.userData.wings.map(w => w.piv), 0.022)(true); b.visible = v; } }
 function startGhost() { gRec = []; gT = 0; gJ = 0; try { gPlay = fantasmaOn ? JSON.parse(localStorage.getItem(ghostKey()) || 'null') : null; } catch (e) { gPlay = null; } if (ghost && ghost.userData.firma !== leg.firma) { scene.remove(ghost); ghost.children[0].geometry.dispose(); ghost = null; } if (gPlay && !ghost) ghost = makeGhost(); if (ghost) ghost.visible = false; $('ghostD').textContent = ''; }
 function saveGhost(t) { try { localStorage.setItem(ghostKey(), JSON.stringify({ t, d: gRec })); } catch (e) { } }
@@ -1691,7 +1710,7 @@ const goldGhostMat = new THREE.MeshStandardMaterial({ color: 0xffe9a0, transpare
 let golds = [];
 function clearGold() { for (const g of golds) scene.remove(g.m); golds = []; }
 function placeGold() {
-  clearGold(); if (VOLO()) return; const key = meta.routeKey(goalSec, trackNow()), mask = meta.goldMask(key);
+  clearGold(); if (VOLO() || UOVA()) return; const key = meta.routeKey(goalSec, trackNow()), mask = meta.goldMask(key);
   for (let i = 0; i < 3; i++) { let s = sGoal * (0.2 + 0.28 * i) + 37 * i; while (chasmK(s) > 0 || inTunnel(s, 20) || chasmK(s + 15) > 0 || chasmK(s - 15) > 0) s += 25;
     const u = (i % 2 ? 1 : -1) * (ROAD_HW - 1.6), m = new THREE.Mesh(featherGeo, mask >> i & 1 ? goldGhostMat : goldMat); m.scale.setScalar(1.25); m.castShadow = true;
     const w = worldAt(s, u); m.position.set(w.x, groundAt(s, u) + 1.9, w.z); m.rotation.z = 0.35; scene.add(m); golds.push({ m, s, u, i, y0: m.position.y, had: mask >> i & 1 }); }
@@ -1962,7 +1981,7 @@ function frame(now) {
   tp.pr = lerp(tp.pr, tp.id === null ? 1 : tp.pq, 1 - Math.exp(-dt * 8));
   st.steer = lerp(st.steer, st.drift ? st.dDir * Math.max(st.giro, -0.25) : tp.linea ? clamp(linea.vuole * 0.8 + linea.tira * 0.45, -1, 1) : steerIn, 1 - Math.exp(-dt * (st.drift ? 14 : steerIn * st.steer < 0 || !steerIn ? 16 : 13))); // even faster when re-centring or switching side
   // manual mode: off the asphalt the car slows down (grass a little, deep sand and rocks a lot)
-  const offD = manual && !st.air && !st.fly ? Math.abs(st.u) - ROAD_HW - 4 * concaK(st.s) : -1, offroad = offD > 0.1;
+  const offD = manual && !st.air && !st.fly ? Math.abs(st.u) - (THEME === 'arena' ? 12.5 : ROAD_HW) - 4 * concaK(st.s) : -1, offroad = offD > 0.1;
   // ---- drift ----
   // Rubbing the finger left and right starts it at once and the kart stays on its line; a firm push to one side starts it that way, a small slide only changes lane.
   // From there the side never changes. Finger still = the line holds: derapata.js. Lifting the finger gives the mini-turbo.
@@ -1985,6 +2004,7 @@ function frame(now) {
   if (ibiscoT > 0) ibiscoT -= dt;
   if (invincibile()) maxV = Math.max(maxV, frenzyT > 0 ? 50 : 46);
   if (magnetT > 0) magnetT -= dt;
+  if (THEME === 'arena' && arena.nudo()) maxV = Math.min(maxV, 24); // rolling about in the giant egg
   if (speedT > 0) maxV = Math.max(maxV, 38) + 30 * 38 / classe; // Speedfly: 30 km/h more than it would do
   if (st.boost > 0) { maxV = Math.max(maxV, 54); st.boost -= dt; }
   if (isStrada()) salita = lerp(salita, pendenza(st.s), 1 - Math.exp(-dt * 6)); else salita = 0;
@@ -1998,10 +2018,11 @@ function frame(now) {
   if (st.v > maxV) st.v = lerp(st.v, maxV, dt * (offroad || st.giu > 0.06 ? 2.6 : 1.5));
   if (st.stalled) st.v = Math.max(0, st.v - 25 * dt);
   if (phase === 'finish') st.v = VOLO() ? (volRes && volRes.inNest && st.s < rotta().nido ? Math.min(st.v, Math.sqrt(2 * 14 * Math.max(0, rotta().nido - st.s))) : Math.max(0, st.v - 30 * dt)) : Math.min(st.v, Math.sqrt(2 * 11 * Math.max(0, sGoal + 58 - st.s)));
+  if (phase === 'gioco' && THEME === 'arena') st.v = vuoto(st.s) ? Math.max(st.v, 32) : Math.max(0, st.v - 15 * dt); // time is up
   st.v = clamp(st.v, 0, 60);
   if (THEME === 'vita' && !GIRO && racing) st.v = rallenta(st.s, st.v, dt); // in the laboratory of Origini time almost stops
   // ---- smart steering: the car follows the road by itself; the finger only moves it across the lanes ----
-  const RT = rotta(), HW = RT ? RT.largo(st.s) : concaLargo(st.s) || Math.min(ROAD_HW - 1.2, bordo(st.s));
+  const RT = rotta(), HW = RT ? RT.largo(st.s) : concaLargo(st.s) || (THEME === 'arena' ? 10.5 : Math.min(ROAD_HW - 1.2, bordo(st.s)));
   let uVel, slipTo = 0;
   if (st.drift) {
     st.presa = sstep(0, 0.6, st.driftT * (0.8 + 0.5 * Math.max(0, st.giro))); // how much the tyres have given
@@ -2279,6 +2300,8 @@ function frame(now) {
   else if (phase === 'finish') { const c = worldAt(sGoal + 40, -13); camTarget.set(c.x, roadY(sGoal + 40) + 6.5, c.z); if (finishT < 2.5) { loc(-5, 3.5, -8, camTarget); } const andata = fin && fin.stars === 1 && fin.verdict && nest?.userData.fam && finishT - fin.vT > nest.userData.fam.parte + 3; if (andata) { const c2 = worldAt(st.s + 5, st.u - 4); camTarget.set(c2.x, st.y + 2.6, c2.z); } lookTarget.copy(carW).add(tv.set(0, 1.5, 0)); if (nestW) { const nb = nest.userData.base.clone().add(tv.set(0, 7, 0)); lookTarget.lerp(nb, sstep(0.5, 3, finishT) * 0.7 * (andata ? 0 : 1)); }
     if (fin && fin.verdict && nest.userData.fam && !(finishT - fin.vT > nest.userData.fam.parte + 3)) { const cw = new THREE.Vector3(), lk = new THREE.Vector3(), kk = nest.userData.fam.cam(cw, lk); nest.localToWorld(cw); nest.localToWorld(lk); const cp2 = project(cw.x, cw.z, sGoal); cw.y = Math.max(cw.y, heightAt(cp2.s, cp2.u) + 2, roadY(cp2.s) + 2.5); camTarget.lerp(cw, kk); lookTarget.lerp(lk, kk); } // diagonally from the road side: the eggs face this way
     stiff = 1.8; }
+  else if (THEME === 'arena' && phase === 'intro') stiff = arena.cam(introT - 3.4, carW, fwd, left, camTarget, lookTarget);
+  else if (THEME === 'arena' && phase === 'gioco') stiff = arena.camFine(carW, st.h, camTarget, lookTarget);
   else if (phase === 'intro') {
     const k = introT;
     // 0–2 s: from high above the coast down onto the car; then a close 3/4 shot from behind on Gabri, then on McNugget; then ease into the race camera
@@ -2300,6 +2323,7 @@ function frame(now) {
     camAlta = lerp(camAlta, rotta() || st.fly || st.glide ? 0 : innerWidth < innerHeight * 0.8 ? 1 : 0.55, 1 - Math.exp(-dt * 2.2)); camTarget.addScaledVector(cf, -0.3 * camAlta).add(tv.set(0, 1.05 * camAlta, 0)); lookTarget.add(tv.set(0, -0.12 * camAlta, 0));
     camLato = lerp(camLato, phase === 'race' && !rotta() && !st.fly ? -st.u * (st.u < 0 && sidecar.visible ? 0.045 : 0.09) : 0, 1 - Math.exp(-dt * 5)); camTarget.addScaledVector(cl, camLato); lookTarget.addScaledVector(cl, camLato);
     { const z = !GIRO && balzoDi(st.s, 30); nubeCam = lerp(nubeCam, z && phase === 'race' ? z.tipo === 'nuvole' ? 1 : z.tipo === 'balene' ? 0.7 : z.tipo === 'ninfee' ? 0.6 : z.tipo === 'fune' && st.s > z.a - 6 ? 1.15 : z.tipo === 'bolla' && st.s > z.a && st.s < z.b ? 1.0 : z.tipo === 'aquilone' && st.s > z.a && st.s < z.b ? 0.45 : 0 : 0, 1 - Math.exp(-dt * 1.6)); if (nubeCam > 0.01) { camTarget.addScaledVector(cf, -2.4 * nubeCam).add(tv.set(0, 1.4 * nubeCam, 0)); lookTarget.addScaledVector(cf, 5 * nubeCam).add(tv.set(0, -0.5 * nubeCam, 0)); stiff = lerp(9, 4.5, nubeCam); } } // among the clouds the view draws back and follows calmly, to let one look round
+    if (THEME === 'arena') { const q = project(camTarget.x, camTarget.z, st.s - 7); if (Math.abs(q.u) > 10.4) { const w = worldAt(q.s, Math.sign(q.u) * 10.4); camTarget.x = w.x; camTarget.z = w.z; } } // the eye never goes beyond the lines of light
     if (THEME === 'jazz' && !GIRO && !voloOn) { const c = st.s - CHITARRA.s, k = glideCam * sstep(-105, -62, c) * sstep(52, 12, c); if (k > 0) { camTarget.addScaledVector(cf, -3 * k).add(tv.set(0, 5.6 * k, 0)); lookTarget.addScaledVector(cf, 13 * k).add(tv.set(0, -3.4 * k, 0)); } } // gliding towards the giant guitar the view rises and looks down, to show the whole of it
     if (THEME === 'jazz' && !GIRO && phase === 'race') { const k = tamburiVista(st.s); if (k > 0) { camTarget.addScaledVector(cf, -2.2 * k).add(tv.set(0, 1.3 * k, 0)); lookTarget.addScaledVector(cf, 7 * k).add(tv.set(0, 0.2 * k, 0)); stiff = lerp(stiff, 5.5, k); } } // on the giant drums it follows calmly, and shows the next one
     if (THEME === 'costa' && !GIRO && phase === 'race' && !st.fly) { const k = lianeVista(st.s); if (k > 0) { camTarget.addScaledVector(cf, 1.5 * k).add(tv.set(0, -2.0 * k, 0)); lookTarget.addScaledVector(cf, 5 * k).add(tv.set(0, 2.1 * k, 0)); stiff = lerp(stiff, 6.5, k); } } // from liana to liana the eye is low, and looks up at the next monkey
@@ -2353,7 +2377,7 @@ function frame(now) {
     const left = Math.max(0, (rotta() ? rotta().nido : sGoal) - st.s), k = clamp(1 - left / goalLen, 0, 1);
     hudT($('km'), 'textContent', left > 3 ? (left / 1000).toFixed(1).replace('.', ',') + ' km al nido' : 'Arrivato!');
     const kp = (k * 100).toFixed(1) + '%'; hudT($('fill').style, 'width', kp); hudT($('pcar').style, 'left', kp);
-    hudT($('time'), 'textContent', fmt(raceT)); drawMap(dt); if (rotta()) hudT($('mmap').style, 'opacity', phase === 'finish' ? '0' : '1');
+    if (THEME === 'arena') { hudT($('time'), 'textContent', arena.orologio()); $('time').classList.toggle('poco', arena.poco()); } else hudT($('time'), 'textContent', fmt(raceT)); drawMap(dt); if (rotta()) hudT($('mmap').style, 'opacity', phase === 'finish' ? '0' : '1');
     { const gira = rolling(), emp = slots.every(x => !x) && !gira && frenzyT <= 0; if (emp !== slotsEmpty) { slotsEmpty = emp; $('slots').classList.toggle('empty', emp); } $('slots').classList.toggle('rolling', gira || frenzyT > 0); }
   }
   pappagalliTick(dt, st.s, st.v || 0, THEME === 'costa' && phase !== 'menu'); saliciTick(dt, st.s, THEME === 'costa' && phase !== 'menu');
@@ -2365,6 +2389,7 @@ function frame(now) {
   libroCura(dt);
   dolciCura(dt);
   villaCura(dt);
+  arenaCura(dt);
   villaSalti(dt, T, st, bots, car, glider, villaOn && phase !== 'menu', phase === 'race', CASA);
   indagineTick(dt, T, st, car, villaOn && phase !== 'menu', phase === 'race', CASA);
   if (scuolaAccesa) scuolaTick(dt / ritmo, phase === 'race' && frenzyT <= 0 && !rotta() ? { t: raceT, st, tp, livello: st.drift ? driftLevel(st.charge) : 0, oggetto: roll <= 0 && pronto() >= 0, naso: keys.ArrowUp || keys.ArrowDown } : null, () => { beep(660, 662, 0.12, 0.045, 'triangle'); setTimeout(() => beep(990, 992, 0.2, 0.045, 'triangle'), 110); });
@@ -2392,4 +2417,4 @@ function frame(now) {
 let acceso = false; let concaCam = 0; let nubeCam = 0; let nuoto = 0; // the player is driving through the water
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); rimetti(); });
 requestAnimationFrame(frame);
-window.__game = { semi: semiStato, golds: () => golds, mano, linea, vista: vistaConta, rumori: rumoriStato, suoni: () => ({ AC, eng }), scorta: async () => { faiScorta(); tuttoNoto(); riflessiPronti(); renderer.compileAsync(gocceScena(), camera).catch(() => {}); await rivaliPronti(); provaTutto(); await occhiate(camera, 9000); return occhiateQuante(); }, gioco: () => gioco, stelle: stellineProva, dai: (...ids) => { slots = [0, 1, 2].map(i => ids[i] ? oggetto(ids[i]) : null); renderSlots(); }, usa: useItem, gira: startRoll, frenesia: id => { slots = [oggetto(id), oggetto(id), oggetto(id)]; startFrenzy(); }, stato: () => ({ slots: slots.map(x => x && x.id), roll, quasi, frenzyT, speedT, oroT, eggs, semi, bots, posNow }), renderer, camera, tp, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geo: renderer.info.memory.geometries, tex: renderer.info.memory.textures, prog: renderer.info.programs.length }), scene, THREE, groundAt, worldAt, roadY, car, chunksMap: chunks, updateChunks: () => updateChunks(true), sky: () => vortices.map(v => [v.s, v.u, v.top]), rotta, terra: quota, volRes: () => volRes, tour: () => romaLayout(), rv, bots, throwEggAt: b => throwEggAt(b), setIbisco: x => { ibiscoT = x; }, bench: () => { const t0 = performance.now(); for (let c = 40; c < 48; c++) buildChunk(c, extras); return ((performance.now() - t0) / 8).toFixed(1); }, give: id => { slots = [ITEMS.find(x => x.id === id), null, null]; renderSlots(); }, step: d => { if (phase === 'count') updateCount(d); else updateRocket(d); }, countT: () => countT, chunks, audio: () => ({ ac: AC && AC.state, song: music && music.name }), bump: d => { if (phase === 'finish') finishT += d; }, finT: () => finishT, st, keys, tp, useItem, startRoll, startFrenzy: () => { rollRes = [ITEMS[0], ITEMS[0], ITEMS[0]]; startFrenzy(); }, finishNow: () => finish(), arrivo: n => { st.s = sGoal - 2; st.seeds = Math.ceil(expMillet * [0.02, 0.27, 0.52, 0.77, 1.02][n - 1]); }, fin: () => fin, nido: () => nest, tele: s => { st.dSave = null; st.s = s; st.glide = false; st.air = false; st.crest = false; st.hopY = 0; st.hopV = 0; st.vrPrev = undefined; firstCam = true; updateChunks(true); }, rvSet: o => Object.assign(rv, o), setTs: x => { window.__ts = x; }, frenzy: () => frenzyT, slots: () => slots, sGoal: () => sGoal, setGoal: s => { goalSec = s; }, setCam: m => { camMode = m; }, start: () => $('go').click(), phase: () => phase, track: t => switchTrack(t), introT: () => introT, skip: () => { introT = Math.max(introT, 8.1); }, touches, turn: () => { turnTimer = 0; }, driver, passenger };
+window.__game = { semi: semiStato, golds: () => golds, mano, linea, vista: vistaConta, rumori: rumoriStato, suoni: () => ({ AC, eng }), scorta: async () => { faiScorta(); tuttoNoto(); riflessiPronti(); renderer.compileAsync(gocceScena(), camera).catch(() => {}); await rivaliPronti(); provaTutto(); await occhiate(camera, 9000); return occhiateQuante(); }, gioco: () => gioco, arena: () => arena.stato(), stelle: stellineProva, dai: (...ids) => { slots = [0, 1, 2].map(i => ids[i] ? oggetto(ids[i]) : null); renderSlots(); }, usa: useItem, gira: startRoll, frenesia: id => { slots = [oggetto(id), oggetto(id), oggetto(id)]; startFrenzy(); }, stato: () => ({ slots: slots.map(x => x && x.id), roll, quasi, frenzyT, speedT, oroT, eggs, semi, bots, posNow }), renderer, camera, tp, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geo: renderer.info.memory.geometries, tex: renderer.info.memory.textures, prog: renderer.info.programs.length }), scene, THREE, groundAt, worldAt, roadY, car, chunksMap: chunks, updateChunks: () => updateChunks(true), sky: () => vortices.map(v => [v.s, v.u, v.top]), rotta, terra: quota, volRes: () => volRes, tour: () => romaLayout(), rv, bots, throwEggAt: b => throwEggAt(b), setIbisco: x => { ibiscoT = x; }, bench: () => { const t0 = performance.now(); for (let c = 40; c < 48; c++) buildChunk(c, extras); return ((performance.now() - t0) / 8).toFixed(1); }, give: id => { slots = [ITEMS.find(x => x.id === id), null, null]; renderSlots(); }, step: d => { if (phase === 'count') updateCount(d); else updateRocket(d); }, countT: () => countT, chunks, audio: () => ({ ac: AC && AC.state, song: music && music.name }), bump: d => { if (phase === 'finish') finishT += d; }, finT: () => finishT, st, keys, tp, useItem, startRoll, startFrenzy: () => { rollRes = [ITEMS[0], ITEMS[0], ITEMS[0]]; startFrenzy(); }, finishNow: () => finish(), arrivo: n => { st.s = sGoal - 2; st.seeds = Math.ceil(expMillet * [0.02, 0.27, 0.52, 0.77, 1.02][n - 1]); }, fin: () => fin, nido: () => nest, tele: s => { st.dSave = null; st.s = s; st.glide = false; st.air = false; st.crest = false; st.hopY = 0; st.hopV = 0; st.vrPrev = undefined; firstCam = true; updateChunks(true); }, rvSet: o => Object.assign(rv, o), setTs: x => { window.__ts = x; }, frenzy: () => frenzyT, slots: () => slots, sGoal: () => sGoal, setGoal: s => { goalSec = s; }, setCam: m => { camMode = m; }, start: () => $('go').click(), phase: () => phase, track: t => switchTrack(t), introT: () => introT, skip: () => { introT = Math.max(introT, 8.1); }, touches, turn: () => { turnTimer = 0; }, driver, passenger };

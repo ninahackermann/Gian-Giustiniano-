@@ -12,7 +12,7 @@ export default {
   "mercato_1": "pasta_treruote pasta_banco_c pasta_fioraia pasta_pomodoro",
   "mercato_2": "pasta_banco_a pasta_banco_b pasta_ortolano",
   "mongolfiere_1": "ori_mongolfiera_d ori_mongolfiera_a ori_mongolfiera_b ori_mongolfiera_c",
-  "nev_1": "nev_baita nev_pupazzo nev_porta nev_pattina nev_palla nev_seggiola nev_lanterna",
+  "nev_1": "nev_baita nev_pupazzo nev_porta nev_pattina nev_palla nev_seggiola nev_lanterna nev_pinguino nev_pesce",
   "ori_1": "ori_eden ori_gigante ori_boa_coda ori_ossicino",
   "ori_2": "ori_ponte ori_rex ori_bacillo",
   "ori_3": "ori_lab_portale ori_lab_pedana ori_lab_mostro ori_guglia",

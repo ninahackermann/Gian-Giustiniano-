@@ -102,7 +102,18 @@ for i in range(330):
     o = sfera(c, gr[i % 3], q + n * math.cos(a) * rr + V((0, 1, 0)) * math.sin(a) * rr, (.062, .062, .078), 16)
     if i % 7 == 0: e = q + n * math.cos(a) * rr * 1.75 + V((0, 1, 0)) * math.sin(a) * rr * 1.7 + d * .20; ob('re', tubo([q + n * math.cos(a) * rr, e], [.012, .003], 5), gr[1], c)
 for x, a, L in ((-.60, -.75, .95), (-.52, .95, .8)): p = penna(c, mat('foglia', (.20, .50, .06), .45), L, .10, .30); p.location = (x, 0, -.92); p.rotation_euler = (0, a, 0)
-# 10 speedfly: due ali di calopsita raccolte in picchiata
+# 10 fischio: una calopsita che fischia a becco aperto, e il suono che corre via in archi d'oro
+c = nuova('fischio'); gial2, chiaro_, grigio_ = mat('muso', (1, .70, .10), .42, 0, .25, sss=.12), mat('collo', (.86, .85, .84), .5, 0, .15), mat('beccoG', (.34, .30, .31), .28)
+sfera(c, chiaro_, (-.62, .12, -.86), (.60, .52, .62), 40); sfera(c, gial2, (-.50, 0, -.06), (.70, .62, .68), 48)
+sfera(c, arancio, (-.50, -.56, -.20), (.23, .12, .22), 28); sfera(c, mat('nero2', (.012, .012, .014), .06, 0, 1), (-.20, -.54, .16), (.125, .09, .135), 28); sfera(c, mat('luce2', (1, 1, 1), .2, 0, 0, 1.4), (-.165, -.632, .215), (.034, .022, .036), 14)
+for i, (L_, a_) in enumerate(((1.02, -.62), (.98, -.40), (.86, -.18), (.70, .05), (.54, .28))):
+    p = penna(c, giallo, L_, .085, -.30, .03); p.location = (-.62 + .085 * i, .03 * (i % 2), .50 + .05 * math.sin(i)); p.rotation_euler = (0, a_, math.pi / 2)
+SU_ = [(.10, -.16, .10), (.26, -.18, .12), (.37, -.18, .04), (.40, -.18, -.08), (.37, -.18, -.17)]; ob('bs', tubo(SU_, [.17, .145, .105, .06, .012], 20), grigio_, c)
+GI_ = [(.02, -.16, -.24), (.14, -.18, -.36), (.23, -.18, -.40), (.29, -.18, -.38)]; ob('bg', tubo(GI_, [.13, .105, .06, .012], 18), grigio_, c); sfera(c, mat('gola', (.30, .02, .03), .5, 0, .2), (.09, -.16, -.10), (.15, .10, .17), 20)
+sfera(c, mat('narice', (.62, .56, .55), .5), (.12, -.29, .19), (.07, .05, .06), 16)
+for k_, (r_, w_) in enumerate(((.40, .062), (.66, .070), (.92, .076))):
+    A_ = [(-.80 + 1.60 * i / 26) * (1 - .10 * k_) for i in range(27)]; ob('arco', tubo([(.24 + r_ * math.cos(a), -.30, -.12 + r_ * math.sin(a)) for a in A_], [w_ * max(.16, math.cos(a / (.80 * (1 - .10 * k_)) * 1.45)) for a in A_], 16), mat('suono%d' % k_, (1, .62, .10), .2, .85, .4, .25), c)
+# 11 speedfly: due ali di calopsita raccolte in picchiata
 def verniciato(n, r=.45, m=0, coat=.3, em=0):
     k = mat(n, (1, 1, 1), r, m, coat, 0); q = k.node_tree; b = q.nodes['Principled BSDF']; a = q.nodes.new('ShaderNodeVertexColor'); a.layer_name = 'Col'; q.links.new(a.outputs['Color'], b.inputs['Base Color'])
     if em: q.links.new(a.outputs['Color'], b.inputs['Emission Color']); b.inputs['Emission Strength'].default_value = em

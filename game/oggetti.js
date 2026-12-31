@@ -9,19 +9,21 @@ import ICONE from './modelli/oggetti.js'; import CUBO from './modelli/cubo_vetro
 import mUovo from './modelli/ogg_uovo.js'; import mRosso from './modelli/ogg_rosso.js'; import mSeme from './modelli/ogg_seme.js'; import mAli from './modelli/ogg_ali.js';
 import { anticipa, seguiFoto } from './rete.js';
 
+// Every object has one job of its own, and only the magnet draws the millet to you.
 // peso: how often an object comes out for whoever leads; piu: how much is added (or taken) for whoever is last.
 // In front: things to defend yourself with. Behind: things to catch up with.
 export const ITEMS = [
-  { id: 'uovo', name: 'Uovo di calopsita!', aiuto: 'Tocca: corre lungo la strada, davanti o dietro', peso: 20, piu: -4 },
-  { id: 'rosso', name: 'Uovo rosso cercatore!', aiuto: 'Tocca: insegue chi hai davanti, o chi ti segue se sei in testa', peso: 5, piu: 17 },
+  { id: 'uovo', name: 'Uovo di calopsita!', aiuto: 'Tocca: tira dritto, e rimbalza sui bordi', peso: 20, piu: -4 },
+  { id: 'rosso', name: 'Uovo rosso cercatore!', aiuto: 'Tocca: insegue chi hai davanti, e non sbaglia mai', peso: 5, piu: 17 },
   { id: 'speedfly', name: 'Speedfly!', aiuto: 'Tocca: 4 secondi in picchiata, nessun colpo ti prende', peso: 12, piu: 6 },
-  { id: 'semi', name: 'Semi di girasole!', aiuto: 'Tocca: semi dietro di te · scorri in su: davanti', peso: 18, piu: -11 },
-  { id: 'cocco', name: 'Cocco turbo!', aiuto: 'Tocca: turbo, e cocchi in testa agli altri', peso: 5, piu: 11 },
-  { id: 'calamita', name: 'Calamita!', aiuto: 'Tocca: tira a te il miglio, anche quello degli altri', peso: 13, piu: -5 },
-  { id: 'ibisco', name: 'Scudo di petali!', aiuto: 'Tocca: per 9 secondi i colpi rimbalzano', peso: 14, piu: -5 },
+  { id: 'semi', name: 'Semi di girasole!', aiuto: 'Tocca: tre semi dietro di te, chi ci passa scivola', peso: 18, piu: -11 },
+  { id: 'cocco', name: 'Cocco turbo!', aiuto: 'Tocca: un turbo lungo, e cocchi in testa agli altri', peso: 5, piu: 11 },
+  { id: 'calamita', name: 'Calamita!', aiuto: 'Tocca: per 9 secondi tutte le spighe vengono da te', peso: 11, piu: -4 },
+  { id: 'ibisco', name: 'Scudo di petali!', aiuto: 'Tocca: per 9 secondi le uova tornano a chi le ha tirate', peso: 14, piu: -5 },
   { id: 'spiga', name: "Piuma d'oro!", aiuto: 'Tocca: 6 secondi invincibile, travolgi chi tocchi', peso: 2, piu: 10 },
   { id: 'stormo', name: 'Stormo!', aiuto: 'Tocca: le calopsite piombano su chi hai davanti', peso: 0, piu: 10 },
-  { id: 'dieci', name: '+10 spighe di miglio!', aiuto: 'Tocca: dieci spighe tutte tue', peso: 13, piu: -8 },
+  { id: 'fischio', name: 'Fischio!', aiuto: 'Tocca: un fischio che spazza via tutto intorno a te', peso: 11, piu: -4 },
+  { id: 'dieci', name: '+10 spighe di miglio!', aiuto: 'Tocca: dieci spighe in regalo', peso: 9, piu: -5 },
 ];
 const PER = Object.fromEntries(ITEMS.map((x, i) => [x.id, i]));
 export const oggetto = id => ITEMS[PER[id]];
@@ -84,6 +86,15 @@ const mir = new THREE.Sprite(new THREE.SpriteMaterial({ map: mirT, color: 0xff3b
 export const miraG = new THREE.Group(); miraG.add(mir);
 // b: the racer (null: nothing to show), t: seconds since the egg left
 export function mira(b, t) { mir.visible = !!b && t < 0.8; if (!mir.visible) return; mir.position.copy(b.mesh.position).y += 1.3; mir.scale.setScalar(2.1 + 2.2 * Math.exp(-t * 9)); mir.material.rotation = t * 1.8; mir.material.opacity = 0.85 * sstep(0.8, 0.5, t); }
+
+// ---------- the whistle: rings of sound that run away over the road from where the kart was ----------
+export const FISCHIO = { R: 24, dura: 0.7 }; // how far it is heard (m), and in how many seconds it gets there
+const fiU = { value: 9 }, fiM = new THREE.ShaderMaterial({ uniforms: { t: fiU }, transparent: true, depthWrite: false, side: THREE.DoubleSide, vertexShader: 'varying vec2 vP; void main() { vP = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: 'varying vec2 vP; uniform float t; void main() { float r = length(vP), a = 0.0; for (int i = 0; i < 4; i++) { float q = t * 1.06 - float(i) * 0.11, k = clamp(q, 0.0, 1.0); float d = abs(r - q); a += (smoothstep(0.030, 0.0, d) + 0.16 * smoothstep(0.10, 0.0, d)) * smoothstep(0.02, 0.20, q) * (1.0 - k * k) * (1.0 - 0.17 * float(i)); } gl_FragColor = vec4(mix(vec3(1.0, 0.70, 0.16), vec3(1.0, 0.92, 0.58), clamp(a, 0.0, 1.0)), min(a * 0.85, 0.85)); }' }); /* (golden also over snow and pale sand: no additive light) */
+export const fischioG = new THREE.Mesh(new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2), fiM); fischioG.visible = false; fischioG.frustumCulled = false; fischioG.renderOrder = 4; fischioG.userData.keep = true;
+export function fischioVia(p, q) { fiU.value = 0; fischioG.visible = true; fischioG.position.copy(p).y += 0.55; fischioG.quaternion.copy(q); fischioG.scale.setScalar(FISCHIO.R); }
+// how far the sound has got by now (0: nothing in the air)
+export function fischioCorre(dt) { if (!fischioG.visible) return 0; fiU.value += dt / FISCHIO.dura; if (fiU.value > 1.35) { fischioG.visible = false; return 0; } return Math.min(1, fiU.value * 1.06) * FISCHIO.R; }
 
 // ---------- the frenzy: the object goes round and round the kart ----------
 export function giostra(n = 5) { const g = new THREE.Group(), tx = new THREE.Texture(), M = new THREE.SpriteMaterial({ map: tx, transparent: true, depthWrite: false, toneMapped: false }), S = Array.from({ length: n }, () => { const s = new THREE.Sprite(M); g.add(s); return s; }); tx.colorSpace = THREE.SRGBColorSpace; g.visible = false; let k = 0;

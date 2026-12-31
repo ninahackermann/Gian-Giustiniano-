@@ -1,4 +1,4 @@
-# The dark side of the villa: somebody who knocks inside a coffin, the hinge that has not been oiled for a century, the organ, a whisper, a gasp, a small wicked laugh, a crow, a heart, the wind in the chimney.
+# (The gloomy sounds of the first version of the villa: no longer used, villa_festa.py has taken their place.) The dark side of the villa: somebody who knocks inside a coffin, the hinge that has not been oiled for a century, the organ, a whisper, a gasp, a small wicked laugh, a crow, a heart, the wind in the chimney.
 from base import *
 def bussa(): # knuckles on a wooden box, heard from outside: a hollow body, little click
     n = N_(.42); q = np.arange(n) / SR; r = rng(3); x = modi([96, 151, 218, 337, 498, 731, 1080], [.26, .24, .20, .15, .10, .07, .04], [1, .95, .8, .6, .38, .22, .12], .42); c = N_(.02); x[:c] += .55 * filtro(r.normal(size=c), 'band', (500, 2600), 1) * np.exp(-q[:c] * 320); colpo('bussa', coda(satura(x / np.abs(x).max(), 2.2), .55, .7, .010, .22), -13, .0006, .12)

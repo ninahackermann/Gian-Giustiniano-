@@ -1677,15 +1677,21 @@ const SONGS = {
   // "Shave and a haircut... two bits!" followed by the classic cockatiel wolf whistle
   // the first bars of Chopin's funeral march: in the villa, for whoever comes with a single star
   funebre: { beat: 0.42, n: [[-2, 1], [-2, .75], [-2, .25], [-2, 1], [1, .75], [0, .25], [0, .75], [-2, .25], [-2, .75], [-3, .25], [-2, 1.5]] },
+  // Cena con delitto, for whoever comes among the first: the king of the mountain goes on tiptoe, then faster and faster (Grieg, 1875); a click of the beak on the long notes
+  antro: { beat: 0.25, va: 0.42, n: [[-1, 1], [1, 1], [2, 1], [4, 1], [6, 1], [2, 1], [6, 2, 1], [5, 1], [1, 1], [5, 2, 1], [4, 1], [0, 1], [4, 2, 1], [-1, 1], [1, 1], [2, 1], [4, 1], [6, 1], [2, 1], [6, 1], [11, 1], [9, 1], [6, 1], [2, 1], [6, 1], [9, 2, 1], [null, 1.5], [11, 1, 1], [null, 1], [11, 3]] },
+  // and for whoever comes later the great organ of Bach, as far as a cockatiel can manage it: the last note is a little flat
+  toccata: { beat: 0.30, n: [[9, .25], [7, .25], [9, 3], [null, .6], [7, .25], [5, .25], [4, .25], [2, .25], [1, 1.2], [2, 2.4], [null, .5], [-3, .25], [-5, .25], [-3, 2], [null, .4], [-8, .75], [-7, .75], [-11, .9], [-10.4, 2.4]] },
   // a soft call to the chicks
   richiamo: { beat: 0.3, n: [[7, 1], [4, 1.6], [null, .6], [7, 1], [4, 1.8]] },
   barba: { beat: 0.22, n: [[0, 1], [-5, .5], [-5, .5], [-3, 1], [-5, 1], [null, 1], [-1, 1], [0, 1.5]], wolf: true },
 };
 // what is sung at the nest has a voice of its own: whoever sets off again while the mother is still whistling takes it away (two tunes are never heard together)
 const canto = k => { const g = eng?.canto?.gain; if (g) { g.cancelScheduledValues(AC.currentTime); g.setTargetAtTime(k, AC.currentTime, 0.05); } };
+const becco = t => { const o = AC.createOscillator(), g = AC.createGain(); o.type = 'square'; o.frequency.setValueAtTime(2300, t); o.frequency.exponentialRampToValueAtTime(820, t + 0.016); g.gain.setValueAtTime(0.055, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.030); o.connect(g); g.connect(eng.canto); o.start(t); o.stop(t + 0.04); };
+const quanto = (name, beat = SONGS[name].beat) => SONGS[name].n.reduce((a, x, i, L) => a + x[1] * beat * (1 - (SONGS[name].va || 0) * i / L.length), 0); // how long a tune lasts
 function sing(name, beat = SONGS[name].beat) {
   if (!AC || !soundOn) return 2; const song = SONGS[name]; let tt = AC.currentTime + 0.05;
-  for (const [sm, len] of song.n) { const d = len * beat; if (sm !== null) { const f = 1047 * Math.pow(2, sm / 12); wNote(f * 0.96, f, tt, d * 0.9, 0.1); } tt += d; }
+  song.n.forEach(([sm, len, toc], i) => { const d = len * beat * (1 - (song.va || 0) * i / song.n.length); if (sm !== null) { const f = 1047 * Math.pow(2, sm / 12); wNote(f * 0.96, f, tt, d * 0.9, 0.1); } if (toc) becco(tt + d * 0.5); tt += d; });
   if (song.wolf) { tt += 0.4; wNote(1300, 3000, tt, 0.42, 0.1); wNote(1700, 2500, tt + 0.6, 0.25, 0.1); wNote(2500, 1100, tt + 0.82, 0.5, 0.1); tt += 1.4; }
   return tt - AC.currentTime;
 }
@@ -1723,12 +1729,13 @@ let carillon = null; const BATT = 0.34, soloFam = U => { U.pivot.visible = false
 const nidoPresto = () => { const U = nest.userData; if (U.fam || U.pronto || !famigliaPronta()) return; nidoMagro(nest); /* (the light shapes are taken from the nest as it is before the living family comes) */ const F = nidoVivo(); if (F && U.lontano) F.g.visible = false; };
 // however many the stars, the mother whistles: "Tanti auguri" for five, "La Cucaracha" for four, "barba e capelli" for three, a soft call before the lullaby for two, a sad one for one.
 // It starts when the chicks are born, or at once if somebody touches the screen to go on (the card used to arrive before her). Only when she has finished does the music come back
+const canzone = n => (THEME === 'villa' ? ['', 'funebre', 'toccata', 'toccata', 'antro', 'antro'] : ['', '', 'richiamo', 'barba', 'cucaracha', 'auguri'])[n]; // the villa has tunes of its own
 function mammaFischia() { if (!fin || fin.fischio || phase !== 'finish' || VOLO()) return; fin.fischio = true; const n = fin.stars, F = nest.userData.fam, su = soundOn && sfxOn && AC && eng?.wb && carillon, poi = (tra, f) => setTimeout(() => { if (phase === 'finish') f(); }, tra * 1000), brano = (id, r, tra) => music && poi(tra, () => { music.play(id); music.setRate(r); });
-  const d = n === 5 ? sing('auguri', BATT) : n === 1 && THEME !== 'villa' ? whistle('sad') : sing(['', 'funebre', 'richiamo', 'barba', 'cucaracha'][n]); if (n === 5 && su) carillon.accompagna(BATT);
+  const c = canzone(n), d = c ? sing(c, c === 'auguri' ? BATT : undefined) : whistle('sad'); if (c === 'auguri' && su) carillon.accompagna(BATT);
   if (F && n < 5) { F.M.canta = d - 0.3; F.dura = Math.max(F.dura, finishT - fin.vT + d + 0.9); }
   if (n === 5) brano('joy', 1, d + 1.2); else if (n > 2) brano('joy', n === 4 ? 0.85 : 0.75, d + 0.4); else if (n === 1) brano('sad', 1, d + 0.3); else if (su) poi(d + 0.3, () => carillon.ninna()); }
 function nidoVia() { const F = nidoVivo(), n = fin.stars, su = soundOn && sfxOn && AC && eng?.wb; if (su) carillon ||= suoniNido(AC, eng.canto, eng.wb); const stella = i => { const q = $('verdict').children[i]; if (q) q.className = 'si'; }; if (!F) { for (let i = 0; i < n; i++) setTimeout(() => stella(i), 300 * i); return; }
-  F.via(n, { beat: BATT, stella, rumore: (...a) => phase === 'finish' && suona(...a), suono: (id, i) => { if (su && phase === 'finish') carillon.suona(id, i); }, canta: () => { mammaFischia(); return SONGS.auguri.n.reduce((a, x) => a + x[1], 0) * BATT; } }); }
+  F.via(n, { beat: BATT, stella, rumore: (...a) => phase === 'finish' && suona(...a), suono: (id, i) => { if (su && phase === 'finish') carillon.suona(id, i); }, canta: () => { mammaFischia(); const c = canzone(5); return quanto(c, c === 'auguri' ? BATT : undefined); } }); }
 addEventListener('pointerdown', () => { if (phase === 'finish' && fin && fin.verdict && !fin.shown && !VOLO() && finishT - fin.vT > 2.5) fin.salta = true; }); // whoever has already seen it goes on with a touch
 function updateFinish(dt) {
   const t = finishT, ud = nest.userData, mom = ud.pivot, nTop = nest.position.clone().add(new THREE.Vector3(0, 8.4, 0));

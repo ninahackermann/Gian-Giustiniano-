@@ -97,7 +97,8 @@ import { sabbiaLoad, sabbiaPronta, sabbiaPosa, sabbiaVia, sabbiaTick, frenaSabbi
 import { neveLoad, nevePronta, nevePosa, neveVia, neveTick, neveVarco, neveUovo } from './ghiaccio.js'; import { geloK } from './core.js';
 import './pinguini.js';
 import { dueLoad, duePronta, duePosa, dueVia, dueTick, dueVarco, muroGiara, voloTappeto } from './deserto_due.js'; // the Desert: rugs, jar, vases, scarab
-import { ossaLoad, ossaPronte, ossaPosa, ossaVia, ossaTick, taglio, frenaOssa, ossaRivale, ossaA, ossaK } from './ossa.js'; import { OSSA, ossaU } from './core.js'; // the Desert: the whale
+import { ossaLoad, ossaPronte, ossaPosa, ossaVia, ossaTick, taglio, frenaOssa, ossaRivale } from './ossa.js'; // the Desert: the whale
+import { vieDentro, vieRivale, casaVolo } from './dolci_vie.js'; // the witch's house: up, down, or through the shelf
 import { mano, appoggia, posa, stacca, leggi, fissa, deriva, linea, chiede, cambia, muso } from './derapata.js'; import { sagoma, semplifica, fantasmaM, ombraM, soloOmbra, lontanoM, snella, fondi } from './leggero.js';
 import { razzaDi } from './razze.js';
 import { stormoVola, stormoVia } from './stormo.js';
@@ -493,7 +494,7 @@ const TRC = Object.fromEntries(Object.entries({ costa: 0x5a5046, neve: 0x59647e,
 // how soft the ground is under a wheel, from 0 (clean asphalt) to 1
 const morbido = (s, u) => { if (!TRC[THEME]) return 0; const e = Math.abs(u), bordo = sstep(9.4, 11.4, e); return Math.max(bordo, THEME === 'neve' ? 0.15 : THEME === 'vita' && fossoK(s) > 0.5 && !sulPonte(s) && s > 620 ? 0.22 : 0); };
 function trailTick() { trM.visible = phase !== 'menu' && !rotta(); if (!trM.visible) { trL.length = 0; trS = -1e9; return; } if (st.s < trS || st.s - trS > 8) { trL.length = 0; } else if (st.s - trS < 0.7) return; trS = st.s;
-  const w = [], a = [], c = [], via = st.air || st.hopY > 0.25 || nuoto, stride = st.drift ? 0.025 + 0.045 * st.presa : st.spin > 0 ? 0.08 : 0;
+  const w = [], a = [], c = [], via = st.air || st.hopY > 0.25 || nuoto || !!(st.tg && st.tg.Y), stride = st.drift ? 0.025 + 0.045 * st.presa : st.spin > 0 ? 0.08 : 0;
   for (const x of [-0.98, -0.7, 0.7, 0.98]) { const p = new THREE.Vector3(x, 0, -1.4).applyMatrix4(car.matrixWorld), q = project(p.x, p.z, st.s), gh = THEME === 'neve' && geloK(q.s) > 0.3, k = gh ? 0 : morbido(q.s, q.u); w.push(p.x, groundAt(q.s, q.u) + 0.035, p.z); const duro = Math.max(0.025, stride);
     trK.copy(gh ? GRAFFIO : stride ? GOMMA : LUCE); if (k > 0) trK.lerp(TRC[THEME], THEME === 'vita' ? 1 : sstep(0, 0.35, k)); c.push(trK.r, trK.g, trK.b); a.push(via ? 0 : gh ? (stride ? 0.5 : 0.14) : lerp(duro, (st.tg ? 0.24 : 0.55) * (Math.abs(x) > 0.9 ? 0.3 : 1), k)); } /* on the ice the wheels leave white scratches */ trL.push({ w, a, c }); if (trL.length > TN) trL.shift();
   for (let i = 0; i < TN; i++) { const e = trL[Math.min(i, trL.length - 1)], f = i >= trL.length ? 0 : Math.min(1, i / 25); trP.set(e.w, i * 12); trC.set(e.c, i * 12); for (let q = 0; q < 4; q++) trA[i * 4 + q] = e.a[q] * f; } trG.attributes.position.needsUpdate = trG.attributes.al.needsUpdate = trG.attributes.col.needsUpdate = true; }
@@ -772,7 +773,8 @@ function updateOggetti(dt) {
     if (sciaP > 1.1) { sciaP = -4; st.boost = Math.max(st.boost, 0.95); boostKick = 0.8; segna('scia', 100); beep(260, 820, 0.35, 0.05, 'sawtooth'); } }
 }
 let allT = 0;
-const davanti = () => bots.filter(b => b.on && b.gap > 0).sort((a, c) => a.gap - c.gap)[0] || null; // who the red egg goes for
+const altrove = (e, b) => e.tg && e.tg.Y || b.tg ? (b.tg || 0) !== (e.tg || 0) : false; // one up in the gallery and one down on the road (dolci_vie.js)
+const davanti = () => bots.filter(b => b.on && b.gap > 0).sort((a, c) => a.gap + (altrove(st, a) ? 70 : 0) - c.gap - (altrove(st, c) ? 70 : 0))[0] || null; // who the red egg goes for
 function showPostcard(m) { const el = $('postcard'); el.innerHTML = '<b>' + m.name + '</b>'; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); clearTimeout(showPostcard.t); showPostcard.t = setTimeout(() => el.classList.remove('show'), 4200); }
 // speech: a comic bubble that follows the head, plus a spoken line where the device has an Italian voice
 const _hp = new THREE.Vector3();
@@ -853,7 +855,9 @@ const quotaTiro = s => { const R = rotta(); return carW.y + (R.q(s) - R.q(st.s))
 // what the rivals can do to the others (rivali.js): c = null is the player
 const RIV = { T: 0, s: 0, u: 0, goal: 4350, volo: false, libero: true, bots, spinta: b => { if (Math.abs(b.gap) < 26) suona('turbo', 0.16 * (1 - Math.abs(b.gap) / 30), 1.12); }, semi: b => spargiSemi(b, -1),
   uovo(b, c, rosso) { if (!c) return throwEggAt(b, rosso); const m = pezzo(rosso ? 'rosso' : 'uovo'); scene.add(m); eggs.push({ m, da: b, s: b.s + 3, u: b.u, uV: rosso ? 0 : clamp((c.u - b.u) * 0.8, -6, 6), v: b.v + 22, y: 1.4, vy: 3, h: b.mesh.position.y + 0.7, life: 4.5, dir: 1, target: rosso ? c : null, atMe: false, wild: false, red: rosso }); } };
-const accanto = b => rotta() ? Math.abs(b.mesh.position.y - carW.y) < 2.4 : st.hopY < 1.5;
+// where the wheels stand: on the ground, or on a way that runs above or under it (w: the way, dolci_vie.js)
+const suolo = (s, u, w) => w && w.Y ? roadY(s) + 0.02 + w.Y(s) : groundAt(s, u);
+const accanto = b => rotta() || st.tg || b.tg ? Math.abs(b.mesh.position.y - carW.y) < 2.4 : st.hopY < 1.5;
 function quotaBot(b, R, dt) { const q = R.q(b.s), t = roadY(b.s) + 0.02; if (b.s < R.pedana) { b.dy = t - q; return t; } const g = 1 - sstep(R.nido - 230, R.nido - 90, b.s); b.dy = lerp(b.dy || 0, ([2.6, -3.4, 5, -1.6][b.k % 4] + 2 * Math.sin(b.s * 0.013 + b.k * 2)) * g, 1 - Math.exp(-dt * 1.2)); return Math.max(t, q + b.dy); }
 function alaBot(b, R, dt) { if (R.aereo) { const su = b.s > R.pedana && b.mesh.position.y > roadY(b.s) + 0.4 ? 1 : 0; b.ap = lerp(b.ap || 0, su, 1 - Math.exp(-dt * 6)); const e = b.aereo.userData.elica; e.rotation.z -= dt * (14 + b.v * 0.8); return; } const A = b.ala ||= (() => { const m = deltaplano(b.def.kart || 0x8a5cff); m.visible = false; scene.add(m); return m; })(), M = b.mesh, su = b.s > R.pedana && M.position.y > roadY(b.s) + 0.4 ? 1 : 0; b.ap = lerp(b.ap || 0, su, 1 - Math.exp(-dt * (su ? 7 : 5))); A.visible = M.visible && b.ap > 0.03; if (!A.visible) return;
   A.position.set(0, 3.55, -0.1).applyMatrix4(M.matrixWorld); A.quaternion.copy(M.quaternion); A.scale.set(0.86 * b.ap, 0.86, 0.86 * (0.4 + 0.6 * b.ap)); }
@@ -1286,7 +1290,7 @@ const UOVA = () => goalSec === 202; let arenaOn = false; const ARENA = { get st(
 function arenaCura(dt) { const qui = THEME === 'arena' && !GIRO; if (!qui && !arenaOn) return; const su = arena.cura(dt, T, qui); if (qui && su) { arena.tick(dt, phase, introT - 3.4, raceT); if (!arenaOn) { setStanza(arena.luce()); applyTimeK(dayK); dayKShown = dayK; } } if (arenaOn && !su) setStanza(null); arenaOn = su; }
 let villaOn = false; function villaCura(dt) { if (THEME !== 'villa' || GIRO) { if (villaOn) { villaVia(); villaOn = false; setStanza(null); } return; } if (!villaOn && villaPronta()) villaOn = villaPosa(scene); if (villaOn) { villaTick(dt, T, st, bots, phase === 'race' && !st.fly); setStanza(villaLuce()); applyTimeK(dayK); dayKShown = dayK; } }
 // the sweets course «Marzapane» (dolci.js)
-const DOLCE = { nota, suona, anello, soffio, beep, emit, segna, spighe, flash, buzz, fumo, voce: t => sayAloud(t, 'f', 0.9), sposta: d => { st.u += d; }, evento: n => meta.ev?.(n), scotta: () => LIB.scotta(), protetta: () => invincibile() || speedT > 0,
+const DOLCE = { nota, suona, anello, soffio, beep, emit, segna, spighe, flash, buzz, fumo, voce: t => sayAloud(t, 'f', 0.9), sposta: d => { st.u += d; }, evento: n => meta.ev?.(n), scotta: () => LIB.scotta(), protetta: () => invincibile() || speedT > 0, dono: () => { const gia = rolling(); startRoll(); return rolling() && !gia; }, kart: () => meta.kartId(),
   turbo: (k = 1.2, v = 42) => { st.boost = Math.max(st.boost, k); st.v = Math.max(st.v, v); boostKick = 1; cheerT = 1.4; beep(400, 1400, 0.32, 0.07, 'triangle'); buzz(22); }, rallenta: (k = 0.75) => { if (st.drift) sospendi(); st.v *= k; st.boost = 0; }, scossa: k => { st.shake = Math.max(st.shake || 0, k); buzz(20); },
   salta: (v, h = 0.3, vel = 33) => { if (st.drift) sospendi(); st.gs = st.s; st.air = true; st.flare = 0; st.tricked = false; st.hopY = h; st.rampY = 0; st.hopV = v; st.crest = true; st.v = Math.max(st.v, vel); } };
 let dolciOn = false; function dolciCura(dt) { if (THEME !== 'dolci' || GIRO) { if (dolciOn) { dolciVia(scene); dolciOn = false; setFiaba(null); } return; } if (!dolciOn && dolciPronta()) dolciOn = dolciPosa(scene); if (dolciOn && dolciTick(dt, T, st, bots, phase, car, camera, DOLCE)) { setFiaba(...dolciLuce()); applyTimeK(dayK); dayKShown = dayK; } }
@@ -1372,16 +1376,17 @@ function updateBot(b, dt) {
     if (R && R.aereo && b.s > R.pedana && b.s < R.nido - 180) { const v = corsia(b.s, clamp(tu, -13, 13), R.q(b.s) + (b.dy || 0)); if (v !== tu) { tu = v; via = 3; } } if (R && b.s > R.nido - 150) tu = [-17, 18, -21, 22][b.k % 4]; if (!R && sGoal && b.s > sGoal - 50 && b.s < sGoal + 140 && THEME !== 'arena') { tu = cuoreQui() ? [-10.8, -16, -12, -14, -10.8][b.k % 5] : [-10.6, -11.4][b.k % 2]; via = 3.4; } /* past the line they keep to the right: there the eye looks the other way, and nobody drives through it */ if (sulPonte(b.s)) b.u = clamp(b.u, -8.2, 8.2); }
   { const v = balzoVerso(b.s, tu); if (v !== null) { tu = v; via = 3.4; } b.v = balzoPasso(b.s, b.v); }
   if (ossaOn && racing) { const v = ossaRivale(b, gap); if (v != null) { tu = v; via = 9; } } // one of them takes the short cut through the whale
+  { const v = dolciOn && racing ? vieRivale(b, st, dt) : null; if (v != null) { tu = v; via = 9; } else b.tg = 0; } // and two of them go up or down in the witch's house
   const u0 = b.u, lat = b.lat ||= { x: 0, v: 0 }; lat.x = b.u; if (dt > 0) b.u = passetto(lat, tu, via * 1.7, 5 + via * 2.4, 14 + via * 13, dt); // they move across the road as somebody who drives: no darting off sideways
   if (dueOn && racing) muroGiara(b, dt);
   pathAt(b.s, b.tmp); const p = worldAt(b.s, b.u), hop = dirupo() && voloBot(b.s, b.k) || THEME === 'villa' && voloLenzuolo(b.s, b.k) || dueOn && voloTappeto(b.s, b.k) || THEME === 'arena' && arena.volo(b.s) || botHop(b.s), m3 = b.mesh;
-  if (R) m3.position.set(p.x, quotaBot(b, R, dt), p.z); else { const su = hop + botSalto(b, dt); m3.position.set(p.x, (hop ? roadY(b.s) + 0.02 : groundAt(b.s, b.u)) + su + scalino(b.gr ||= {}, su, b.hy ? (b.ryP === undefined ? b.hv : b.vs) || 0 : 0, dt) - (b.giu || 0), p.z); }
+  if (R) m3.position.set(p.x, quotaBot(b, R, dt), p.z); else { const su = hop + botSalto(b, dt); m3.position.set(p.x, (hop ? roadY(b.s) + 0.02 : suolo(b.s, b.u, b.tg)) + su + scalino(b.gr ||= {}, su, b.hy ? (b.ryP === undefined ? b.hv : b.vs) || 0 : 0, dt) - (b.giu || 0), p.z); }
   m3.rotation.order = 'YXZ'; m3.rotation.y = b.tmp.h + Math.atan2(lat.v, Math.max(b.v, 4)) * 0.8;
   if (THEME !== 'arena') m3.rotation.y += rivalePosa(b, dt, gap, T); if (b.face) m3.rotation.y += Math.PI;
   if (b.hit > 0) { if (b.hit > (b.hitP || 0)) b.hitM = b.hit + dt; m3.rotation.y += giravolta(1 - b.hit / b.hitM) * Math.PI * 4; } b.hitP = b.hit;
   if (neveOn && racing) { if (!b.piro && !b.hy && concaK(b.s) > 0.85 && Math.abs(b.u) > 11.6) { b.hy = 0.05; b.hv = 13.5; b.piro = { t: 0, T: 1.35, giri: 2, verso: -Math.sign(b.u) }; } if (b.piro) { b.piro.t += dt; b.u += b.piro.verso * 7 * dt * sstep(0.2, 0.7, b.piro.t); if (b.piro.t > 0.1 && !b.hy) b.piro = null; else m3.rotation.y += piroGiro(b.piro); } } // the rivals too fly off the walls of ice, turning
   if (b.stun > 0) { m3.rotation.z = Math.sin(T * 14) * 0.08 * Math.min(1, b.stun * 3); if (Math.random() < 0.5) { const a = T * 8 + Math.random(); emit(m3.position.clone().add(new THREE.Vector3(Math.cos(a) * 1.1, 3.1, Math.sin(a) * 1.1)), new THREE.Vector3(0, 0.3, 0), [0xffe14d, 0xffffff][Math.random() * 2 | 0], 0.45, 0.35, true, 0, true); } } else m3.rotation.z = 0; if (concaK(b.s) > 0) m3.rotation.z += concaPiega(b.s, b.u) * (b.face ? -1 : 1) * Math.exp(-(b.hy || 0) * 0.22);
-  if (R) { m3.rotation.order = 'YXZ'; const su = b.ap || 0, sl = (R.q(b.s + 6) - R.q(b.s - 2)) / 8; m3.rotation.x = -Math.atan(sl) * 0.6 * su - 0.05 * su; m3.rotation.z += -clamp((b.u - u0) / Math.max(dt, 1e-3) * 0.05, -0.4, 0.4) * su; m3.updateMatrixWorld(); alaBot(b, R, dt); } else { /* the slope of the road, and in the air the way it flies */ const o = b.bec ||= { x: 0, v: 0 }, su = (b.hy || 0) + hop; o.x = Math.abs(gap) < 130 ? molla(o, su > 0.06 ? -clamp((su - (b.suP ?? su)) / Math.max(dt, 1e-3) * 0.022, -0.28, 0.28) : -Math.atan((groundAt(b.s + 1.4, b.u) - groundAt(b.s - 1.4, b.u)) / 2.8), su > 0.06 ? 10 : 22, dt) : 0; b.suP = su; m3.rotation.x = b.face ? -o.x : o.x; } { const D = THEME === 'arena' ? [0] : dirupo(); if (D && (b.ap > 0.01 || vuoto(b.s))) { m3.updateMatrixWorld(); alaBot(b, { pedana: D[0] }, dt); } } // off the cliff they open their wings too
+  if (R) { m3.rotation.order = 'YXZ'; const su = b.ap || 0, sl = (R.q(b.s + 6) - R.q(b.s - 2)) / 8; m3.rotation.x = -Math.atan(sl) * 0.6 * su - 0.05 * su; m3.rotation.z += -clamp((b.u - u0) / Math.max(dt, 1e-3) * 0.05, -0.4, 0.4) * su; m3.updateMatrixWorld(); alaBot(b, R, dt); } else { /* the slope of the road, and in the air the way it flies */ const o = b.bec ||= { x: 0, v: 0 }, su = (b.hy || 0) + hop; o.x = Math.abs(gap) < 130 ? molla(o, su > 0.06 ? -clamp((su - (b.suP ?? su)) / Math.max(dt, 1e-3) * 0.022, -0.28, 0.28) : -Math.atan((suolo(b.s + 1.4, b.u, b.tg) - suolo(b.s - 1.4, b.u, b.tg)) / 2.8), su > 0.06 ? 10 : 22, dt) : 0; b.suP = su; m3.rotation.x = b.face ? -o.x : o.x; } { const D = THEME === 'arena' ? [0] : dirupo(); if (D && (b.ap > 0.01 || vuoto(b.s))) { m3.updateMatrixWorld(); alaBot(b, { pedana: D[0] }, dt); } } // off the cliff they open their wings too
   if (b.giu > 0.04) { m3.rotation.x = -b.giu * (0.28 + 0.13 * Math.sin(T * 8 + b.k)); m3.rotation.z += b.giu * 0.18 * Math.sin(T * 6.3 + b.k * 2); }
   for (const w of m3.userData.wheels) w.rotation.x += b.v * dt / 0.35;
   if (THEME !== 'arena') rivaleVeste(b, dt, gap, T);
@@ -1490,12 +1495,12 @@ function updateEggs(dt) {
       if (Math.abs(e.s - st.s) < 2.6 && Math.abs(e.u - st.u) < 2 && (rotta() ? Math.abs(e.h - carW.y - 0.7) < 2.6 : st.hopY < 1.5) && !e.passa) { if (speedT > 0) e.passa = true; else if (!rimanda(e)) { colpito('Colpiti!', 1.3, 0.4, e.da); scoppio(e.m.position, 20, [0xffd21f, 0xffffff], 7, 0.55, 0.8); e.life = 0; } }
     }
     if (e.target && e.target.on) { // red egg: speed up to catch its target and steer onto its lane
-      const t = e.target; if (e.dir < 0) e.v = lerp(e.v, e.s > t.s - 1 ? t.v - 34 : t.v + 18, 1 - Math.exp(-dt * 5)); else e.v = t.hit > 0 && t.s - e.s < 14 ? Math.min(e.v, Math.max(t.v, 2)) : lerp(e.v, Math.max(t.v + 26, 55), 1 - Math.exp(-dt * 2.5)); e.uV = clamp((t.u - e.u) * 6, -20, 20); e.life = Math.max(e.life, 1); // it never gives up until it hits
+      const t = e.target; if (e.dir < 0) e.v = lerp(e.v, e.s > t.s - 1 ? t.v - 34 : t.v + 18, 1 - Math.exp(-dt * 5)); else e.v = t.hit > 0 && t.s - e.s < 14 ? Math.min(e.v, Math.max(t.v, 2)) : lerp(e.v, Math.max(t.v + 26, 55), 1 - Math.exp(-dt * 2.5)); if (e.dir > 0 && t.s - e.s < 18 && altrove(e, t)) e.v = Math.min(e.v, Math.max(t.v, 2)); /* (it waits for the two ways to meet) */ e.uV = clamp((t.u - e.u) * 6, -20, 20); e.life = Math.max(e.life, 1); // it never gives up until it hits
     }
-    if (e.corsia) pende(e, dt); if (e.tg) e.u -= ossaU(e.s); e.s += e.v * dt; e.u += e.uV * dt; if (e.tg) { e.u = clamp(e.u, -4, 4) + ossaU(e.s); if (e.s < OSSA.a + 14 || e.s > OSSA.b - 2) e.tg = 0; } // (thrown inside the whale: along its track)
+    if (e.corsia) pende(e, dt); if (e.tg) e.u -= e.tg.U(e.s); e.s += e.v * dt; e.u += e.uV * dt; if (e.tg) { const l = e.tg.largo + 0.7; e.u = clamp(e.u, -l, l) + e.tg.U(e.s); if (e.s < e.tg.a || e.s > e.tg.b) e.tg = 0; } // (thrown inside the whale: along its track)
     const lim = THEME === 'arena' ? 12 : ROAD_HW - 0.6; if (!e.tg && Math.abs(e.u) > lim) { e.u = Math.sign(e.u) * lim; e.uV = -e.uV * 0.9; beep(700, 500, 0.05, 0.03, 'square'); } // bounce off the barriers
     e.vy -= 24 * dt; e.y += e.vy * dt; if (e.y < 0.5) { e.y = 0.5; e.vy = Math.abs(e.vy) * 0.5 + 1.8; }
-    const p = worldAt(e.s, e.u); if (rotta()) quotaUovo(e, dt); e.m.position.set(p.x, rotta() ? e.h : (chasmK(e.s) ? roadY(e.s) : groundAt(e.s, e.u) + ponteQ(e.s)) + e.y, p.z); if (e.red) { pathAt(e.s, e.tmp ||= {}); e.m.rotation.set(Math.sin(T * 22) * 0.12, e.tmp.h + Math.atan2(e.uV, e.v), Math.sin(T * 17) * 0.16, 'YXZ'); } else e.m.rotation.x += dt * 14;
+    const p = worldAt(e.s, e.u); if (rotta()) quotaUovo(e, dt); e.m.position.set(p.x, rotta() ? e.h : (chasmK(e.s) ? roadY(e.s) : suolo(e.s, e.u, e.tg) + ponteQ(e.s)) + e.y, p.z); if (e.red) { pathAt(e.s, e.tmp ||= {}); e.m.rotation.set(Math.sin(T * 22) * 0.12, e.tmp.h + Math.atan2(e.uV, e.v), Math.sin(T * 17) * 0.16, 'YXZ'); } else e.m.rotation.x += dt * 14;
     e.m.visible = e.m.position.distanceToSquared(camera.position) > 30; // one thrown back does not fill the whole screen
     for (let k = semi.length - 1; k >= 0; k--) { const q = semi[k]; if (q.t >= q.d && Math.abs(q.s - e.s) < 1.6 + Math.abs(e.v) * dt * 0.6 && Math.abs(q.u - e.u) < 1.6) { scoppio(q.m.position, 14, [0x2a2628, 0xffffff, 0xffd21f], 6, 0.45, 0.7); beep(320, 140, 0.12, 0.07, 'square'); scene.remove(q.m); semi.splice(k, 1); e.life = 0; break; } } // a seed stops an egg
     if (sabbiaOn && e.life > 0 && sabbiaUovo(e, dt, SABBIA)) e.life = 0;
@@ -1503,7 +1508,7 @@ function updateEggs(dt) {
     if (Math.random() < (e.red ? 0.6 : 0.35)) emit(e.m.position, new THREE.Vector3((Math.random() - .5), 0.6, (Math.random() - .5)), e.red ? 0xff6a5a : 0xfff0c0, 0.35, 0.4, true, 0, true);
     for (const b of bots) {
       if (e.atMe || e.life <= 0) break;
-      const sure = e.target === b && Math.abs(b.s - e.s) < 4; // the red egg always gets the one it chases
+      const sure = e.target === b && Math.abs(b.s - e.s) < 4 && !altrove(e, b); // the red egg always gets the one it chases
       if (!b.on || b === e.da || b.hit > 0 || !sure && (Math.abs(b.s - e.s) > 2.6 + Math.abs(e.v - b.v) * dt * 0.6 || Math.abs(b.u - e.u) > 2.7)) continue;
       stendi(b, e.m.position, e.da); scoppio(e.m.position, 26, [0xffd21f, 0xffd21f, 0xffffff], 7, 0.55, 0.8);
       e.life = 0; break;
@@ -2131,8 +2136,8 @@ function frame(now) {
   if (THEME === 'arena' && arena.nudo()) maxV = Math.min(maxV, 24); // rolling about in the giant egg
   if (speedT > 0) maxV = Math.max(maxV, 38) + 30 * 38 / classe; // Speedfly: 30 km/h more than it would do
   if (st.boost > 0) { maxV = Math.max(maxV, 54); st.boost -= dt; }
-  if (isStrada()) salita = lerp(salita, pendenza(st.s), 1 - Math.exp(-dt * 6)); else salita = 0;
-  sale = rotta() ? 0 : lerp(sale, peso(pendenza(st.s), svolta(-4, 14) / 18), 1 - Math.exp(-dt * 3)); if (!st.air) maxV -= sale; maxV += spinta();
+  const pende = pendenza(st.s) + (st.tg && st.tg.P ? st.tg.P(st.s) : 0); if (isStrada()) salita = lerp(salita, pende, 1 - Math.exp(-dt * 6)); else salita = 0;
+  sale = rotta() ? 0 : lerp(sale, peso(pende, svolta(-4, 14) / 18), 1 - Math.exp(-dt * 3)); if (!st.air) maxV -= sale; maxV += spinta();
   if (offroad && phase === 'race') maxV = st.boost > 0 ? Math.min(maxV, 40) : offD > 2.5 ? 8 : 17;
   if (sabbiaOn && phase === 'race') maxV = frenaSabbia(st, maxV);
   if (ossaOn && phase === 'race') maxV = frenaOssa(st, maxV, st.boost > 0 || speedT > 0 || invincibile()); else st.molle = false; // the soft sand under the ribs
@@ -2147,8 +2152,8 @@ function frame(now) {
   st.v = clamp(st.v, 0, 60);
   if (THEME === 'vita' && !GIRO && racing) st.v = rallenta(st.s, st.v, dt); // in the laboratory of Origini time almost stops
   // ---- smart steering: the car follows the road by itself; the finger only moves it across the lanes ----
-  const tg = ossaOn ? taglio(st, phase === 'race', dt) : 0, tgU = tg ? ossaU(st.s) : 0; st.u -= tgU; // on the track of the whale "across" is counted from the middle of the track, until the end of this step
-  const RT = rotta(), HW = tg ? OSSA.largo : RT ? RT.largo(st.s) : concaLargo(st.s) || (THEME === 'arena' ? 10.5 : Math.min(ROAD_HW - 1.2, bordo(st.s)));
+  const tg = ossaOn ? taglio(st, phase === 'race', dt) : dolciOn ? vieDentro(st, phase === 'race', dt) : st.tg = 0, tgU = tg ? tg.U(st.s) : 0; st.u -= tgU; // on the track of the whale "across" is counted from the middle of the track, until the end of this step
+  const RT = rotta(), HW = tg ? tg.largo : RT ? RT.largo(st.s) : concaLargo(st.s) || (THEME === 'arena' ? 10.5 : Math.min(ROAD_HW - 1.2, bordo(st.s)));
   let uVel, slipTo = 0;
   if (st.drift) {
     st.presa = sstep(0, 0.6, st.driftT * (0.8 + 0.5 * Math.max(0, st.giro))); // how much the tyres have given
@@ -2182,12 +2187,12 @@ function frame(now) {
     st.uv += clamp(uVel - st.uv, -5.6, 5.6) * (1 - Math.exp(-dt * (9 - 5.5 * geloN)));
     if (!manual && st.uv * st.u > 0) { const m = Math.sqrt(30 * Math.max(0, HW - Math.abs(st.u))); st.uv = clamp(st.uv, -m, m); } // smart steering: it straightens up in time along the edge
   } else st.uv = lerp(st.uv, uVel, 1 - Math.exp(-dt * (10 - 8.2 * geloN)));
-  if (st.fly) { st.u = clamp(st.u + st.uv * 1.45 * dt, -46, 46); vascaVolo(st); ponteVolo(st); semaforiVolo(st); } else if (!manual || phase !== 'race') {
+  if (st.fly) { const L = tg ? HW : 46; st.u = clamp(st.u + st.uv * 1.45 * dt, -L, L); vascaVolo(st); ponteVolo(st); semaforiVolo(st); if (dolciOn && !tg) casaVolo(st, dt); } else if (!manual || phase !== 'race') {
     if (st.uv * st.u > 0) st.uv *= 1 - sstep(HW - 0.9, HW, Math.abs(st.u)); // ease off before the edge, never hit it
     st.u = clamp(st.u + st.uv * dt, -HW, HW);
   } else {
     // manual: rocks and palms line the road a few metres out; hitting them stops the car
-    const WALL = tg ? OSSA.largo + 0.2 : Math.min(ROAD_HW + 3.9, bordo(st.s)); st.u += st.uv * dt; { const c = concaLargo(st.s); if (c && concaK(st.s) > 0.5) st.u = clamp(st.u, -c, c); }
+    const WALL = tg ? tg.largo + 0.2 : Math.min(ROAD_HW + 3.9, bordo(st.s)); st.u += st.uv * dt; { const c = concaLargo(st.s); if (c && concaK(st.s) > 0.5) st.u = clamp(st.u, -c, c); }
     if (WALL < 14 && Math.abs(st.u) > WALL) { const sg = Math.sign(st.u); if (Math.abs(st.uv) > 3) { beep(110, 70, 0.14, 0.07, 'sine'); if (THEME === 'vita') VITA.zolle(car.position, 5); } st.u = sg * Math.max(WALL, Math.abs(st.u) - 14 * dt); st.uv = -sg * 2.2; } // Origini: the bank of the ditch pushes back gently
     if (WALL > 14 && Math.abs(st.u) > WALL) { const sg = Math.sign(st.u); st.u = sg * WALL; st.uv = -sg * 3;
       if (st.v > 6 && !st.stalled) { if (st.drift) endDrift(); st.v *= 0.15; st.shake = 0.5; beep(120, 60, 0.3, 0.12, 'sawtooth'); flash('Bum!', '#ff6b5a'); for (let k = 0; k < 14; k++) emit(carW.clone().add(new THREE.Vector3(0, 0.6, 0)), new THREE.Vector3((Math.random() - .5) * 6, 1 + Math.random() * 3, (Math.random() - .5) * 6), 0xd9c9a0, 0.8, 0.6, false, 4); } }
@@ -2198,14 +2203,14 @@ function frame(now) {
       if (st.rehold > 0.55) { st.stalled = false; st.boost = Math.max(st.boost, 1.3); boostKick = 1; st.v = 16; $('manTip').style.display = 'none'; flash('Ripartenza a razzo!', '#ffb347'); beep(300, 1100, 0.4, 0.08, 'sawtooth'); cheerT = 1; }
     }
   }
-  st.s += st.v * dt * (tg ? ossaK(st.s) : 1); st.dist += st.v * dt; if (tg) st.u += ossaU(st.s);
+  st.s += st.v * dt * (tg ? tg.K(st.s) : 1); st.dist += st.v * dt; if (tg) st.u += tg.U(st.s);
   if (dueOn && phase === 'race') muroGiara(st, dt, DUE); // the wall of the giant jar
   pathAt(st.s, tmp); const roadH = tmp.h, wp0 = worldAt(st.s, st.u); st.x = wp0.x; st.z = wp0.z;
   st.yawOff = lerp(st.yawOff || 0, Math.atan2(st.uv, Math.max(st.v, 4)) * (arco ? 1 : 0.8), 1 - Math.exp(-dt * (arco ? 8 : 6))); // the kart points where it is going
-  st.h = roadH + st.yawOff + (ossaOn ? st.tgA || 0 : 0);
+  st.h = roadH + st.yawOff + (ossaOn || dolciOn ? st.tgA || 0 : 0);
   fwd.set(Math.sin(st.h), 0, Math.cos(st.h));
   // ---- height, hop, attitude ----
-  const overGap = chasmK(st.s) > 0, gy = overGap || st.fly || RT ? roadY(st.s) + 0.02 : groundAt(st.s, st.u);
+  const overGap = chasmK(st.s) > 0, gy = (overGap || st.fly || RT) && !(tg && tg.Y) ? roadY(st.s) + 0.02 : suolo(st.s, st.u, tg);
   if (RT && phase === 'race' && !st.air && !st.volRoll && (RT.aereo ? st.v > 9 && st.s < RT.nido - 200 : st.s > RT.pedana - 1.5)) { launch({ glide: true }); st.hopV = RT.aereo ? 1.2 : 5; } // off the ramp: the wings open by themselves
   if (overGap && !st.air && phase !== 'menu' && !balzoDi(st.s, 1)) launch({ clear: Math.floor(st.s / 160) * 160 + CHASM.off + CHASM.len + 6 }); // never fall in
   // over the lake of lava the hot air carries whoever has no wings open, or comes too low; past the landing every flight ends before the finish
@@ -2219,6 +2224,7 @@ function frame(now) {
   // tunnels: a glide dives before the mouth and nothing flies through the vault
   if (st.glide && inTunnel(st.s + 45)) { st.glideUp = true; st.glidePitch = -1; st.hopV = Math.min(st.hopV, -7); }
   if (inTunnel(st.s, 2) && st.hopY > 5.2) { st.hopY = 5.2; st.hopV = Math.min(st.hopV, 0); }
+  if (tg && tg.alto && st.hopY > tg.alto) { st.hopY = Math.max(tg.alto, st.hopY - 16 * dt); st.hopV = Math.min(st.hopV, 0); } // under the gallery, in the cellar
   // where the course passes under itself, whoever flies goes under the bridge too
   for (const [a, b] of RT ? [] : incroci()) for (const [x, y] of [[a, b], [b, a]]) { const d = Math.abs(st.s - x), gap = roadY(y) - roadY(x); if (d < 120 && gap > 4 && st.s < x + 30) { const top = gap - 6.5 + 22 * sstep(26, 120, d); if (st.hopY > top) { st.hopV = Math.min(st.hopV, 0); st.hopY = Math.max(top, st.hopY - 16 * dt); } } }
   if (st.glide && !st.glideUp && st.hopV <= 0) st.glideUp = true;
@@ -2242,11 +2248,11 @@ function frame(now) {
   } else st.hopV -= (st.glide ? 20 : st.crest ? 14 : st.air ? 20 : 22) * dt; st.hopY = Math.max(RT && st.glide && st.s < RT.atterra ? 0.6 : 0, st.hopY + st.hopV * dt); if (st.hopY === 0) { if (st.air) land(); st.hopV = 0; } }
   const fondo = RT && st.glide && st.s < RT.atterra ? 0.6 : 0;
   if (st.trick > 0) st.trick -= dt;
-  if (isStrada() && st.s - prevS > 0 && st.s - prevS < 6) st.y += roadY(st.s) - roadY(prevS); prevS = st.s; // the kart keeps to the slope: it never floats on a descent
+  if (isStrada() && st.s - prevS > 0 && st.s - prevS < 6) st.y += roadY(st.s) - roadY(prevS) + (tg && tg.Y ? tg.Y(st.s) - tg.Y(prevS) : 0); prevS = st.s; // the kart keeps to the slope: it never floats on a descent
   st.y = Math.max(lerp(st.y, gy, 1 - Math.exp(-dt * 18)), gy - 0.03);
   if (RT && st.glide) { if (st._py !== undefined) st.hopY = Math.max(fondo || 0.001, st.hopY + st._py - st.y); st._py = st.y; } else st._py = undefined; // in the courses that are flown the height is kept above the sea, not above the ground
   carW.set(st.x, st.y + st.hopY + st.rampY - (st.giu || 0) + (GR.x || 0), st.z); car.position.copy(carW);
-  const gF = groundAt(st.s + 2, st.u), gB = groundAt(st.s - 2, st.u), gL = groundAt(st.s, st.u + 0.9), gR = groundAt(st.s, st.u - 0.9);
+  const gF = suolo(st.s + 2, st.u, tg), gB = suolo(st.s - 2, st.u, tg), gL = suolo(st.s, st.u + 0.9, tg), gR = suolo(st.s, st.u - 0.9, tg);
   const pitch = -Math.atan2(gF - gB, 4) * Math.cos(st.h - roadH), conca = concaPiega(st.s, st.u), roll = conca || concaK(st.s) > 0 ? 0 : Math.atan2(gL - gR, 1.8) * 0.6 + (st.bz && st.bz.posa && st.bz.su ? st.bz.su.tilt || 0 : 0);
   if (st.spin > 0) { st.spin -= dt; if (Math.random() < 0.5) emit(carW.clone().add(new THREE.Vector3(0, 0.4, 0)), new THREE.Vector3((Math.random() - .5) * 2, 1, (Math.random() - .5) * 2), 0x666666, 1, 0.8, false, -0.3); }
   const spin = st.piro ? piroGiro(st.piro) : st.trick > 0 ? sstep(0, 1, 1 - st.trick / 0.6) * Math.PI * 2 : st.spin > 0 ? giravolta(1 - st.spin / 1.3) * Math.PI * 2 : 0, rampP = st.assiA ? -st.assiA : 0;
@@ -2411,7 +2417,7 @@ function frame(now) {
   const loc = (x, y, z, out) => out.copy(carW).addScaledVector(left, x).addScaledVector(fwd, z).add(tv.set(0, y, 0));
   let stiff = 6; if (phase !== 'finish') ARR.su = false;
   // the view turns with the kart, calmly, and looks into the bend before the kart gets there: what comes next is always on the screen
-  { let piega = 0; if (phase === 'race' && !rotta() && !st.fly) { pathAt(st.s + 8 + st.v * 0.5, tmpA); pathAt(st.s, tmpB); piega = clamp(tmpA.h - tmpB.h + (ossaOn && st.tg ? ossaA(st.s + 8 + st.v * 0.5) - ossaA(st.s) : 0), -0.5, 0.5); } camPiega = lerp(camPiega, piega, 1 - Math.exp(-dt * 5)); }
+  { let piega = 0; if (phase === 'race' && !rotta() && !st.fly) { pathAt(st.s + 8 + st.v * 0.5, tmpA); pathAt(st.s, tmpB); piega = clamp(tmpA.h - tmpB.h + (st.tg ? st.tg.A(st.s + 8 + st.v * 0.5) - st.tg.A(st.s) : 0), -0.5, 0.5); } camPiega = lerp(camPiega, piega, 1 - Math.exp(-dt * 5)); }
   { const y = st.h - (rotta() || st.fly ? 0 : 0.45 * (st.yawOff || 0)) + st.slip * 0.24 + camPiega * 0.8; if (firstCam || Math.abs(y - yawDa) > 0.5) yawDa = y; camYaw = indietro(camYaw, yawDa, y, 3.2, dt); yawDa = y; }
   if (phase === 'finish' && VOLO() && volNest) { const c = volNest.position; let fx = c.x, fz = c.z, R0 = 19; if (vf) { const m = vf.people[0].p.P.position; const dd = Math.hypot(m.x - c.x, m.z - c.z); fx = lerp(c.x, m.x, 0.3); fz = lerp(c.z, m.z, 0.3); R0 = Math.max(19, dd * 0.9 + 10); if (vf.hatch0 !== undefined) R0 = lerp(R0, 16, sstep(vf.hatch0, vf.hatch0 + 2, finishT)); } const a = (Math.hypot(carW.x - c.x, carW.z - c.z) > 3 ? Math.atan2(carW.x - c.x, carW.z - c.z) : st.h + Math.PI) + 0.55 + 0.35 * Math.sin(finishT * 0.3); camTarget.set(fx + Math.sin(a) * R0, c.y + 7 + R0 * 0.2, fz + Math.cos(a) * R0); lookTarget.set(fx, c.y + 2.8, fz); arrivoDa(dt); const q = 1 - dolce5(0, 2.4, finishT); if (q > 0) { camTarget.lerp(tv.copy(carW).add(ARR.o), q); lookTarget.lerp(tv.copy(carW).add(ARR.l), q); } stiff = lerp(9, 1.6, sstep(0.4, 3, finishT)); }
   else if (phase === 'finish') { arrivoVista(finishT, dt); const andata = fin && fin.stars === 1 && fin.verdict && nest?.userData.fam ? finishT - fin.vT - nest.userData.fam.parte - 3 : -1; /* one star: the mother has flown away, back to the two of them */
@@ -2441,7 +2447,7 @@ function frame(now) {
     // on the road the eye is higher: between the kart and the horizon there is the road with everything that is coming. And it does not run after the kart sideways: one sees it cross the lanes
     camAlta = lerp(camAlta, rotta() || st.fly || st.glide ? 0 : innerWidth < innerHeight * 0.8 ? 1 : 0.55, 1 - Math.exp(-dt * 2.2)); camTarget.addScaledVector(cf, -0.3 * camAlta).add(tv.set(0, 1.05 * camAlta, 0)); lookTarget.add(tv.set(0, -0.12 * camAlta, 0));
     piroCam = lerp(piroCam, st.piro ? 1 : 0, 1 - Math.exp(-dt * (st.piro ? 9 : 4))); if (piroCam > 0.01) { camTarget.addScaledVector(cf, -2.2 * piroCam).add(tv.set(0, -1.7 * piroCam, 0)); lookTarget.add(tv.set(0, 0.5 * piroCam, 0)); } // while the kart turns in the air the eye stays lower, and sees it against the sky
-    camLato = lerp(camLato, phase === 'race' && !rotta() && !st.fly ? -(ossaOn && st.tg ? st.u - ossaU(st.s) : st.u) * (st.u < 0 && sidecar.visible ? 0.045 : 0.09) : 0, 1 - Math.exp(-dt * 5)); camTarget.addScaledVector(cl, camLato); lookTarget.addScaledVector(cl, camLato); if (THEME === 'neve' && !GIRO) { const k = sstep(1530, 1585, st.s) * sstep(1676, 1630, st.s); if (k > 0) { camTarget.y += 2.4 * k; lookTarget.y -= 0.35 * k; lookTarget.addScaledVector(cl, -1.5 * k); } } /* over the lake of the penguins one sees from higher up */
+    camLato = lerp(camLato, phase === 'race' && !rotta() && !st.fly ? -(st.tg ? st.u - st.tg.U(st.s) : st.u) * (st.u < 0 && sidecar.visible ? 0.045 : 0.09) : 0, 1 - Math.exp(-dt * 5)); camTarget.addScaledVector(cl, camLato); lookTarget.addScaledVector(cl, camLato); if (THEME === 'neve' && !GIRO) { const k = sstep(1530, 1585, st.s) * sstep(1676, 1630, st.s); if (k > 0) { camTarget.y += 2.4 * k; lookTarget.y -= 0.35 * k; lookTarget.addScaledVector(cl, -1.5 * k); } } /* over the lake of the penguins one sees from higher up */
     { const z = !GIRO && balzoDi(st.s, 30); nubeCam = lerp(nubeCam, z && phase === 'race' ? z.tipo === 'nuvole' ? 1 : z.tipo === 'balene' ? 0.7 : z.tipo === 'ninfee' ? 0.6 : z.tipo === 'fune' && st.s > z.a - 6 ? 1.15 : z.tipo === 'bolla' && st.s > z.a && st.s < z.b ? 1.0 : z.tipo === 'aquilone' && st.s > z.a && st.s < z.b ? 0.45 : 0 : 0, 1 - Math.exp(-dt * 1.6)); if (nubeCam > 0.01) { camTarget.addScaledVector(cf, -2.4 * nubeCam).add(tv.set(0, 1.4 * nubeCam, 0)); lookTarget.addScaledVector(cf, 5 * nubeCam).add(tv.set(0, -0.5 * nubeCam, 0)); stiff = lerp(9, 4.5, nubeCam); } } // among the clouds the view draws back and follows calmly, to let one look round
     if (THEME === 'arena') { const q = project(camTarget.x, camTarget.z, st.s - 7); if (Math.abs(q.u) > 10.4) { const w = worldAt(q.s, Math.sign(q.u) * 10.4); camTarget.x = w.x; camTarget.z = w.z; } } // the eye never goes beyond the lines of light
     if (THEME === 'jazz' && !GIRO && !voloOn) { const c = st.s - CHITARRA.s, k = glideCam * sstep(-105, -62, c) * sstep(52, 12, c); if (k > 0) { camTarget.addScaledVector(cf, -3 * k).add(tv.set(0, 5.6 * k, 0)); lookTarget.addScaledVector(cf, 13 * k).add(tv.set(0, -3.4 * k, 0)); } } // gliding towards the giant guitar the view rises and looks down, to show the whole of it
@@ -2454,7 +2460,7 @@ function frame(now) {
   if (firstCam) { camPos.copy(camTarget); camLook.copy(lookTarget); camV.set(0, 0, 0); lookV.set(0, 0, 0); camDa.copy(camTarget); lookDa.copy(lookTarget); firstCam = false; }
   segue(camPos, camV, camDa, camTarget, molleV(stiff), dt); segue(camLook, lookV, lookDa, lookTarget, molleV(10), dt); camDa.copy(camTarget); lookDa.copy(lookTarget);
   if (phase === 'menu') { vetrina(camera, camPos, camLook, $('start').dataset.screen, meta.garageTab(), { carW, h: st.h, driver, passenger, sidecar, T, dt }); firstCam = true; } else vetrinaVia(camera); // the camera of the menus frames what one is choosing
-  const cp = project(camPos.x, camPos.z, st.s); camPos.y = Math.max(camPos.y, heightAt(cp.s, cp.u) + 0.9, seaDip(cp.s) > 0.02 || seaDip(st.s) > 0.02 ? -99 : 0.8);
+  const cp = project(camPos.x, camPos.z, st.s); camPos.y = Math.max(camPos.y, (st.tg && st.tg.Y ? roadY(cp.s) + st.tg.Y(cp.s) : heightAt(cp.s, cp.u)) + 0.9, seaDip(cp.s) > 0.02 || seaDip(st.s) > 0.02 ? -99 : 0.8);
   if (Math.abs(camPos.y) < 0.35) camPos.y = camPos.y < 0 ? -0.35 : 0.35; // never cut the camera through the water surface
   if (inTunnel(cp.s, 3)) camPos.y = Math.min(camPos.y, roadY(cp.s) + 7); // stay under the vault
   if (vitaOn) { const k = sottoScena(cp.s); if (k > 0) camPos.y = Math.min(camPos.y, roadY(cp.s) + lerp(7, 3.3, k)); }

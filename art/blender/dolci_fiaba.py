@@ -55,7 +55,7 @@ def slitta_prima(): # (not used: the first sledge, a plain board)
     return o
 @pezzo
 def teglia(): # the baking tray: black iron, paper, gingerbread all round and room for two in the middle
-    o = Pz(); FE = (.30, .28, .30); o += cubo(9.2, .22, 5.4, 'cioccolato', FE, 'XxYyZz', .10).t(T(0, .55, 0)) + spinta([(x, .86, z) for x, z in [(-4.6, -2.7), (0, -2.7), (4.6, -2.7), (4.6, 0), (4.6, 2.7), (0, 2.7), (-4.6, 2.7), (-4.6, 0), (-4.6, -2.7)]], .20, lambda a, k: 1 + 0 * a * k, 6, 'cioccolato', FE, False)
+    o = Pz(); FE = (.95, .80, .72); o += cubo(9.2, .22, 5.4, 'cioccolato', FE, 'XxYyZz', .10).t(T(0, .55, 0)) + spinta([(x, .86, z) for x, z in [(-4.6, -2.7), (0, -2.7), (4.6, -2.7), (4.6, 0), (4.6, 2.7), (0, 2.7), (-4.6, 2.7), (-4.6, 0), (-4.6, -2.7)]], .20, lambda a, k: 1 + 0 * a * k, 6, 'cioccolato', FE, False)
     for x in (-3.8, 3.8):
         for z in (-2.2, 2.2): o += tubo([(x, .02, z), (x, .5, z)], .24, 7, 'cioccolato', FE)
     o += telo(lambda a, b: (lerp_(-4.35, 4.35, a), .80 + .03 * math.sin(a * 21) * math.sin(b * 13), lerp_(-2.45, 2.45, b)), 12, 6, 'glassa', (.98, .93, .80), (0, 1, 0), XZ)
@@ -63,6 +63,7 @@ def teglia(): # the baking tray: black iron, paper, gingerbread all round and ro
     r = np.random.default_rng(4)
     for i, (x, z) in enumerate(((-3.6, -1.7), (-3.5, .1), (-3.6, 1.7), (-2.1, 1.9), (3.6, -1.7), (3.5, .1), (3.6, 1.7), (2.1, 1.9), (-2.2, -1.9), (2.2, -1.9), (0, -2.0), (0, 2.0))):
         p = sagoma(cerchio_(.72, 18), .26, 'panpepato', (1.25, 1.15, 1.)) if i % 3 else sagoma(cerchio_(.66, 6), .26, 'biscotto', (1.15, 1.08, 1.)); q = p + filo([(.46 * math.cos(a) * (1 + .12 * math.cos(6 * a)), .46 * math.sin(a) * (1 + .12 * math.cos(6 * a)), .28) for a in np.linspace(0, 2 * PI, 19)], .05, BIANCO, 'glassa', 5) + dote(lente(.15, .12, CARA[i % 7], 8)).t(T(0, 0, .25) @ RX(PI / 2)); o += q.t(T(x, .80, z) @ RY(r.random() * 6) @ RX(-PI / 2))
+    for q in o: q.luce = q.luce if q.luce and q.luce[1] > 0 else ((q.luce or (0, 0, 0))[0], .20, (q.luce or (0, 0, 0))[2]) # (one sees it from below too)
     return o
 @pezzo
 def pannona(): # a mound of whipped cream as big as a haystack
@@ -133,9 +134,9 @@ def papa(): # their father, the woodcutter: 3.6 m tall, he looks towards -z; the
     return {'': (b, (0, 0, 0)), 'testa': (h, (0, 3.05, 0)), 'braccio': (a, (-.72, 2.80, 0))}
 @pezzo
 def griglia(): # the rack of the oven, from wall to wall (30.4 m), with the two rails it stands on; its top at y = 0
-    o = Pz(); FE = (.36, .33, .34)
-    for z in np.linspace(-3.1, 3.1, 9): o += tubo([(-15.2, -.16, z), (0, -.20, z), (15.2, -.16, z)], .15, 6, 'cioccolato', FE)
-    for x in (-15.0, -10.0, -5.0, 0, 5.0, 10.0, 15.0): o += tubo([(x, -.42, -3.35), (x, -.42, 3.35)], .20 if abs(x) < 14 else .34, 6, 'cioccolato', FE)
+    o = Pz(); FE = (.98, .52, .16)
+    for z in np.linspace(-3.1, 3.1, 9): o += dote(tubo([(-15.2, -.16, z), (0, -.20, z), (15.2, -.16, z)], .15, 6, 'caramella', FE), .4, .34)
+    for x in (-15.0, -10.0, -5.0, 0, 5.0, 10.0, 15.0): o += dote(tubo([(x, -.42, -3.35), (x, -.42, 3.35)], .20 if abs(x) < 14 else .34, 6, 'caramella', FE), .4, .34)
     for s in (-1, 1):
         for z in (-2.2, 2.2): o += cubo(1.1, 1.3, .7, 'torrone', (.9, .82, .72), 'XxYyZz', .15).t(T(s * 15.1, -1.9, z))
     return o

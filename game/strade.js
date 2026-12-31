@@ -49,8 +49,8 @@ const wildMat = (t, hex, mappa = cityTex) => { const m = new THREE.MeshStandardM
     .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n normal=normalize(mix(normal,vNormal,max(pud,' + (t === 'deserto' ? 'cov*.9' : '0.') + ')*.93));'); }; m.customProgramCacheKey = () => 'wild' + t; return m; };
 const WILD = { deserto: wildMat('deserto', new THREE.Color(0xffffff), sunTex), neve: wildMat('neve', new THREE.Color().setRGB(3.0, 2.7, 2.3)), vulcano: wildMat('vulcano', new THREE.Color().setRGB(3.0, 2.62, 2.1)), costa: wildMat('costa', new THREE.Color().setRGB(5.4, 4.9, 4.2)), isola: wildMat('isola', new THREE.Color().setRGB(9.4, 8.3, 6.7)), faro: wildMat('faro', new THREE.Color().setRGB(3.0, 2.7, 2.2)) };
 // where two landscapes of the Gran Tour meet each road has a second version that leaves holes: part 1 goes away, part 2 comes in
-// the jazz streets: the same wet asphalt, lighter and a little blue
-const jazzMat = wetMat.clone(); jazzMat.map = wetMat.map; jazzMat.normalMap = wetMat.normalMap; jazzMat.color.setRGB(2.25, 2.32, 2.55);
+// the jazz streets: the same asphalt, lighter and a little blue, and DRY: it has not rained. No puddles and no mirrors, only older and newer pieces of it; at night the pools of light under the lamps and the headlights lie on it
+const jazzMat = wetMat.clone(); jazzMat.map = wetMat.map; jazzMat.normalMap = wetMat.normalMap; jazzMat.color.setRGB(2.25, 2.32, 2.55); jazzMat.roughness = 0.95; jazzMat.envMapIntensity = 0.4;
 const ROADS = {}; export const stradaRoad = (t, part = 0) => { if (t === 'libro') return cartaM; if (t === 'dolci') return stradaDolci(); const m = { citta: wetMat, jazz: jazzMat, ...WILD }[t] || dryMat; if (!part) return m; const id = t + part; if (ROADS[id]) return ROADS[id]; const q = m.clone(); q.map = m.map; q.normalMap = m.normalMap;
   q.onBeforeCompile = sh => { m.onBeforeCompile(sh); sh.vertexShader = 'attribute float tk; varying float vTk; varying vec2 vRu;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n vTk = tk; vRu = vec2(uv.y*16., (0.5-uv.x)*${(2 * RWS).toFixed(2)});`);
     const nz = sh.fragmentShader.includes('float vn(') ? '' : NOISE; sh.fragmentShader = 'varying float vTk; varying vec2 vRu;\n' + nz + sh.fragmentShader.replace('#include <map_fragment>', `{ float q=vn(vRu*vec2(.05,.11)+3.)*.55+vn(vRu*vec2(.21,.34))*.3+vn(vRu*1.7)*.15; bool nw=q<vTk*1.24-.12; if(${part === 1 ? 'nw' : '!nw'}) discard; }\n#include <map_fragment>`); };
@@ -61,7 +61,14 @@ export const dryMat = new THREE.MeshStandardMaterial({ map: sunTex, normalMap: n
 // and across to the neon fronts: that gives the long bright streaks, and works at the cost of one light.
 // (the grain that breaks the reflections up is taken from the strip of asphalt between the painted lines: with the lines in it, dotted ghosts of them
 // ran along the road; and a neon front that would be squeezed into less than a pixel is left out, or it breaks up into thin arcs)
-jazzMat.onBeforeCompile = sh => wetMat.onBeforeCompile(sh);
+jazzMat.onBeforeCompile = sh => { Object.assign(sh.uniforms, { uN: nightU, uCarP: carU });
+  sh.vertexShader = 'varying vec2 vSU;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n vSU = vec2(uv.y*16., (0.5-uv.x)*${(2 * RWS).toFixed(2)});`);
+  sh.fragmentShader = 'uniform float uN; uniform vec3 uCarP; varying vec2 vSU;\n' + NOISE + sh.fragmentShader
+    .replace('#include <roughnessmap_fragment>', `float roughnessFactor = roughness; diffuseColor.rgb *= mix(.90, 1.10, smoothstep(.30,.70, vn(vSU*vec2(.05,.12))*.65+vn(vSU*vec2(.23,.40))*.35));`)
+    .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+    { float s=vSU.x, u=vSU.y, k=floor(s/${LAMP}.+.5), pool=0., H=9.6; for(int i=-1;i<=1;i++){ float d=s-(k+float(i))*${LAMP}.; for(int j=0;j<2;j++){ float e=u-(j==0?11.4:-11.4), q=d*d+e*e+H*H; pool+=H*H*H*H/(q*q); } }
+      vec3 em=diffuseColor.rgb*vec3(1.,.62,.40)*pool*1.75; vec2 c=vec2(s-uCarP.x,u-uCarP.y); float hd=c.x-2.; if(uCarP.z>0.&&hd>0.) em += diffuseColor.rgb*vec3(.9,.95,1.)*uCarP.z*1.5*exp(-hd*.07)*smoothstep(0.,5.,hd)*(exp(-pow((c.y-.65-0.02*hd)/(1.1+hd*.10),2.))+exp(-pow((c.y+.65+.02*hd)/(1.1+hd*.10),2.)));
+      totalEmissiveRadiance += em*uN; }`); };
 wetMat.onBeforeCompile = sh => { Object.assign(sh.uniforms, { uN: nightU, uCarP: carU });
   sh.vertexShader = 'attribute float rh; varying float vH; varying vec2 vSU; varying vec3 vWp;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n vH = rh; vSU = vec2(uv.y*16., (0.5-uv.x)*${(2 * RWS).toFixed(2)}); vWp = (modelMatrix*vec4(position,1.)).xyz;`);
   sh.fragmentShader = 'uniform float uN; uniform vec3 uCarP; varying float vH; varying vec2 vSU; varying vec3 vWp;\n' + NOISE + sh.fragmentShader

@@ -1,7 +1,7 @@
 // What enters the picture while one drives does not pop up: for about a second it is mixed with what is behind it, more and more, until it is there.
 // No surface is changed and no program is added: whatever is on its way in is kept aside while the solid things are drawn, and drawn after the sky, the far mountains and the far sea. The card itself mixes it in, by a number of its own
 import * as THREE from 'three';
-import { renderer, scene, camera } from './core.js';
+import { renderer, scene, camera, SOLO_OMBRA } from './core.js';
 
 const V = new Map(), R = new Map(), Q = [], gl = renderer.getContext(), nero = new THREE.Color(0, 0, 0), sotto = renderer.renderBufferDirect;
 let vivo = false, ora = 0, fermo = false; const dolce = x => x * x * (3 - 2 * x);
@@ -10,9 +10,21 @@ const G = new THREE.Group(); G.name = 'veli'; let mare = null, segno = null, M =
 export function veloMare(water) { M = water.material; const P = water.geometry.attributes.position, I = water.geometry.index.array, L = [], lontano = new THREE.BufferGeometry(); for (let i = 0; i < I.length; i += 3) if (Math.min(...[0, 1, 2].map(k => Math.hypot(P.getX(I[i + k]), P.getZ(I[i + k])))) > 335) L.push(I[i], I[i + 1], I[i + 2]); lontano.setAttribute('position', P); lontano.setIndex(L); lontano.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 9000);
   const pezzo = (dove, ordine) => { const m = new THREE.Mesh(lontano, M); m.frustumCulled = false; m.visible = false; m.renderOrder = ordine; dove.add(m); return m; };
   mare = pezzo(water, -1.5); mare.onBeforeRender = () => { M.depthWrite = true; }; mare.onAfterRender = () => { M.depthWrite = false; }; /* (the great sea asks again for itself) */ scene.add(G); segno = pezzo(G, -1); }
-renderer.renderBufferDirect = function (cam, sc, g, m, o, gr) { if (o === segno && segno) { scarica(cam, sc); return; } if (cam === camera && V.size && !m.transparent && V.has(o)) { Q.push([g, m, o, gr]); return; } sotto.call(this, cam, sc, g, m, o, gr); };
+renderer.renderBufferDirect = function (cam, sc, g, m, o, gr) { if (o === segno && segno) { scarica(cam, sc); return; } if (cam === camera && V.size && !m.transparent && V.has(o)) { Q.push([g, m, o, gr]); return; }
+  const f = g.userData.folla; if (f) { const q = cam === camera ? f.v : sc === null ? f.o : null; if (q && q.S.size < POSTI) { q.S.add(o); return; } } else if (o.userData.folla) { insieme(o.userData.folla, cam, sc, m, gr); return; } sotto.call(this, cam, sc, g, m, o, gr); if (doppia && sc && !m.transparent && cam !== camera) mista(cam, sc, g, m, o, gr, 0.5); };
+// Things of one shape that stand each for itself, in its own place and with its own life (the ears of millet): three looks which of them are in the picture, here they are put aside, and when the turn of the whole company comes they are all drawn with
+// one single order. (Their places go to the card at that very moment: three would have asked for them at the beginning of the picture, before knowing who is in it. The shadows are those of the picture before.) g: the shape, m: the surface; da, n: which part of the shape
+const POSTI = 192;
+export function folla(g, m, { da = 0, n = Infinity, ordine = 0.01, ombra = false } = {}) { const q = new THREE.BufferGeometry(); for (const k in g.attributes) q.setAttribute(k, g.attributes[k]); if (g.index) q.setIndex(g.index); q.setDrawRange(da, n); q.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 9000);
+  const I = new THREE.InstancedMesh(q, m, 1), a = new Float32Array(POSTI * 16), b = gl.createBuffer(); I.instanceMatrix = { isGLBufferAttribute: true, isInstancedBufferAttribute: true, buffer: b, type: gl.FLOAT, itemSize: 16, elementSize: 4, count: POSTI, meshPerAttribute: 1, normalized: false, version: 0, array: a };
+  I.frustumCulled = false; I.matrixAutoUpdate = false; I.renderOrder = ordine; I.userData.keep = true; if (ombra) { I.castShadow = true; I.layers.set(SOLO_OMBRA); } I.userData.folla = { I, a, b, S: new Set(), nota: false }; (g.userData.folla ||= {})[ombra ? 'o' : 'v'] = I.userData.folla; G.add(I); }
+function insieme(f, cam, sc, m, gr) { const { S, a, I } = f; let n = 0; for (const o of S) o.matrixWorld.toArray(a, 16 * n++); S.clear(); if (!n) { if (f.nota) return; a.fill(0, 0, 16); a[15] = 1; n = 1; /* (the first time, so that its program is ready) */ } f.nota = true;
+  gl.bindBuffer(gl.ARRAY_BUFFER, f.b); gl.bufferData(gl.ARRAY_BUFFER, a.subarray(0, n * 16), gl.DYNAMIC_DRAW); I.count = n; sotto.call(renderer, cam, sc, I.geometry, m, I, gr); I.count = 1; }
 // (three believes that a solid thing is not mixed at all, and does not touch the switch; and after every ordinary mixing it takes the card's number to be zero without telling the card: whoever is at zero would be drawn whole, so the number is always said aloud)
-function scarica(cam, sc) { const S = renderer.state; for (const [g, m, o, gr] of Q) { const k = V.get(o)?.k ?? 1; o.onBeforeRender(renderer, sc, cam, g, m, gr); S.setBlending(THREE.CustomBlending, THREE.AddEquation, THREE.ConstantAlphaFactor, THREE.OneMinusConstantAlphaFactor, THREE.AddEquation, THREE.ZeroFactor, THREE.OneFactor, nero, k, false); gl.blendColor(0, 0, 0, k); S.setBlending(THREE.NoBlending); gl.enable(gl.BLEND); sotto.call(renderer, cam, sc, g, m, o, gr); gl.disable(gl.BLEND); o.onAfterRender(renderer, sc, cam, g, m, gr); } Q.length = 0; }
+function mista(cam, sc, g, m, o, gr, k) { const S = renderer.state; S.setBlending(THREE.CustomBlending, THREE.AddEquation, THREE.ConstantAlphaFactor, THREE.OneMinusConstantAlphaFactor, THREE.AddEquation, THREE.ZeroFactor, THREE.OneFactor, nero, k, false); gl.blendColor(0, 0, 0, k); S.setBlending(THREE.NoBlending); gl.enable(gl.BLEND); sotto.call(renderer, cam, sc, g, m, o, gr); gl.disable(gl.BLEND); }
+function scarica(cam, sc) { for (const [g, m, o, gr] of Q) { o.onBeforeRender(renderer, sc, cam, g, m, gr); mista(cam, sc, g, m, o, gr, V.get(o)?.k ?? 1); o.onAfterRender(renderer, sc, cam, g, m, gr); } Q.length = 0; }
+// a card that has never drawn a thing in this way has to prepare itself for it, exactly while the thing is coming in: so the glances of occhiata.js, made beforehand on a single point, draw it in this way as well
+let doppia = false; export const provaMista = si => { doppia = si; };
 const andato = (o, q) => { R.delete(o); o.matrixWorldAutoUpdate = q.a; o.matrixWorld.copy(q.m); q.via(); };
 
 // this thing has just been let in (what is see-through by itself is small, a glow or a pane: it is simply there)

@@ -18,7 +18,7 @@ def primo(nome): return round(.1 + sale(nome, .5) / SR, 5)
 def netto(nome): return sale(nome, .75) - sale(nome, .2) # how sharply a sound begins: the sharpest one goes first in the file, to be found without mistakes
 
 def scrivi():
-    p = base.OUT + 'elenco.js'; B, D = servono(); E = dict(ELENCO); mio = lambda k, v: ('g' in v and 'f' not in v) or v.get('f') == 'colpi' or k == 'colpi' # the long loops, each in a file of its own, and the common sounds
+    p = base.OUT + 'elenco.js'; B, D = servono(); E = dict(ELENCO); mio = lambda k, v: ('g' in v and 'f' not in v and k in SOLITARI) or v.get('f') == 'colpi' or k == 'colpi' # the loops shared by several courses, each in a file of its own, and the common sounds
     if PROVE: # what this run has not made is taken from the folder of the numbers
         g = os.path.join(PROVE, 'giri.json'); G = json.load(open(g)) if os.path.exists(g) else {}; base.GIRI.update({k: v for k, v in G.items() if k not in base.GIRI})
         for f in glob.glob(os.path.join(PROVE, '*.npy')):
@@ -32,7 +32,7 @@ def scrivi():
         if not L: continue
         capo = min(L, key=netto); L.sort(key=lambda n: n != capo); ELENCO.clear(); raccolta('pista_' + k, L, Q); piste[k] = {'p': primo(L[0]), **{n: [ELENCO[n]['a'], ELENCO[n]['l']] + ([base.GIRI[n]] if n in base.GIRI else []) for n in L}}
     ELENCO.clear(); ELENCO.update(E); assert not manca, 'suoni che nessuno ha fatto: ' + ' '.join(sorted(manca)); T = lambda d: json.dumps(d, separators=(',', ':')).replace('"', "'")
-    open(p, 'w', encoding='utf-8').write('// The list of our sounds, written by art/suoni/piste.py (all of them are computed there: no recordings). g: it goes round every g seconds, in a file of its own; f, a, l: in which file, from where, how long; p: first sound of a file\nexport const ELENCO = ' + T(E) + ';\n// the sounds that belong to a course, in suoni/pista_<course>.mp3: from where, how long, and every how many seconds it goes round if it does\nexport const PISTE = {\n' + ',\n'.join(f"  {k}: {T(v)}" for k, v in piste.items()) + ' };\n')
+    open(p, 'w', encoding='utf-8').write('// The list of our sounds, written by art/suoni/piste.py (all of them are computed there: no recordings). g: it goes round every g seconds (without f: in a file of its own); f, a, l: in which file, from where, how long; p: first sound of a file\nexport const ELENCO = ' + T(E) + ';\n// the sounds that belong to a course, in suoni/pista_<course>.mp3: from where, how long, and every how many seconds it goes round if it does\nexport const PISTE = {\n' + ',\n'.join(f"  {k}: {T(v)}" for k, v in piste.items()) + ' };\n')
     print(len(E), 'suoni comuni e giri,', sum(len(v) - 1 for v in piste.values()), 'nei file di', len(piste), 'piste')
 
 if __name__ == '__main__': assert PROVE, 'AUD_PROVE: la cartella dei suoni fatti da tutti.py'; scrivi()

@@ -32,8 +32,13 @@ def badumtss(): # two strokes and the cymbal: the way a drummer says goodbye
     for i, g in ((0, a), (.165, b), (.43, c), (.43, k)): q = N_(i); m = min(len(g), len(x) - q); x[q:q + m] += g[:m]
     colpo('badumtss', coda(x, .9, .35, .012, .16), -14, .0004, .6)
 def bacchette(): colpo('bacchette', coda(modi([1480, 2230, 3350, 4700, 6100], [.045, .035, .022, .014, .010], [1, .8, .5, .3, .2], .12, 2, .5), .5, .3, .01, .14), -17, .0002, .05) # the sticks against each other: one, two, three, four
-TUTTI = [tom, rullante, rullata, cassa, piatto, badumtss, bacchette]
-NOMI = 'tom_a tom_b tom_c rullante1 rullante2 rullata cassa_grande piatto_grande badumtss bacchette'
+def timpano(): # the kettle drum, the one skin that sings a true note; somebody presses the pedal while it rings, and the note climbs: up one goes
+    sec = 2.4; t = T_(sec); r = rng(31); s = np.clip((t - .05) / 1.15, 0, 1); f = 112 * (1 + 1.02 * s * s * (3 - 2 * s)) * (1 + .10 * np.exp(-t / .018)); x = np.zeros(len(t))
+    for m, a, d in ((1, 1, 3.0), (1.504, .80, 2.6), (1.993, .62, 2.2), (2.494, .56, 2.0), (2.979, .50, 1.8), (3.46, .40, 1.6), (3.99, .36, 1.4), (5.02, .28, 1.2), (6.03, .20, .9), (.85, .8, .30), (1.7, .6, .24)): x += a * np.sin(fase(f * m) + r.random()) * np.exp(-6.91 * t / d) * (1 + .10 * np.sin(2 * PI * (4.3 + m) * t))
+    x *= np.minimum(1, t / .0025); x = satura(x * .55, 3.4); x = x - .45 * filtro(x, 'low', 170, 1) + filtro(r.normal(size=len(t)), 'band', (150, 780), 1) * np.exp(-t / .030) * 1.1 + filtro(r.normal(size=len(t)), 'band', (900, 2600), 1) * np.exp(-t / .008) * .5 # the head of felt
+    colpo('timpano', coda(x, 1.5, .55, .02, .22, 31), -11, .0006, .7)
+TUTTI = [tom, rullante, rullata, cassa, piatto, badumtss, bacchette, timpano]
+NOMI = 'tom_a tom_b tom_c rullante1 rullante2 rullata cassa_grande piatto_grande badumtss bacchette timpano'
 if __name__ == '__main__': # only these: the files of the courses are packed again (piste.py; AUD_PROVE is the folder where tutti.py has kept all the others)
     for f in TUTTI: f()
     import piste; piste.scrivi()

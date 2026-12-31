@@ -3,6 +3,7 @@
 // also what still waits hidden, like a scene further on or somebody who comes out only at the end
 import * as THREE from 'three';
 import { renderer, scene } from './core.js';
+import { provaMista } from './velo.js';
 
 const STRATO = 29, coda = [], note = new Set(), occhio = new THREE.PerspectiveCamera(), disegnabile = o => o.isMesh || o.isPoints || o.isLine || o.isSprite;
 export const nuova = g => !(g.madre || g)._listeners?.dispose?.length; // its points have never been sent to the card
@@ -27,7 +28,7 @@ function una(camera, quante, punti) {
   const O = G.map(o => [o, o.frustumCulled, o.layers.mask, o.count]), V = [], R = new Set(), L = []; for (const o of G) { o.frustumCulled = false; o.layers.enable(STRATO); if (o.isInstancedMesh && !o.count && o.instanceMatrix.count) o.count = 1; for (let q = o; q !== scene; q = q.parent) { if (!q.visible && !V.includes(q)) V.push(q); if (q.parent === scene) R.add(q); } }
   const luci = o => { if (!o.visible) return; if (o.isLight && o.layers.test(camera.layers)) { L.push([o, o.layers.mask]); let q = o; while (q.parent !== scene) q = q.parent; R.add(q); } for (const f of o.children) luci(f); }; for (const o of scene.children) luci(o); /* the same lamps as in the real picture, wherever they are: with one less every program would have to be made again */
   occhio.copy(camera, false); occhio.layers.set(STRATO); const tutti = scene.children, ac = renderer.autoClear; for (const q of V) q.visible = true; for (const [o] of L) o.layers.enable(STRATO); scene.children = tutti.filter(o => R.has(o)); renderer.setScissor(0, 0, 1, 1); renderer.setScissorTest(true); renderer.autoClear = false;
-  try { renderer.render(scene, occhio); } catch (e) { console.warn('Occhiata', e); } finally { scene.children = tutti; renderer.setScissorTest(false); renderer.autoClear = ac; for (const [o, f, m, c] of O) { o.frustumCulled = f; o.layers.mask = m; if (o.isInstancedMesh) o.count = c; } for (const q of V) q.visible = false; for (const [o, m] of L) o.layers.mask = m; }
+  try { provaMista(true); /* (also as it is drawn while it comes in: velo.js) */ renderer.render(scene, occhio); } catch (e) { console.warn('Occhiata', e); } finally { provaMista(false); scene.children = tutti; renderer.setScissorTest(false); renderer.autoClear = ac; for (const [o, f, m, c] of O) { o.frustumCulled = f; o.layers.mask = m; if (o.isInstancedMesh) o.count = c; } for (const q of V) q.visible = false; for (const [o, m] of L) o.layers.mask = m; }
   return true;
 }
 // in every frame: ms = how long it may take (0: one glance at most); true: something is still waiting

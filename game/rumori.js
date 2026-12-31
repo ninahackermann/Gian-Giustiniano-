@@ -21,7 +21,7 @@ const DI = {
   vulcano: 'lava fuoco sterrato tuono_lontano pietra schianto sbuffo',
   deserto: 'vento sterrato pietra vetro schianto sbuffo rotola coccio1 coccio2 coccio3 giara tappeto ossa',
   roma: 'folla riva campana stoviglie',
-  jazz: 'citta folla tom_a tom_b tom_c rullante1 rullante2 rullata cassa_grande piatto_grande badumtss bacchette',
+  jazz: 'citta folla tom_a tom_b tom_c rullante1 rullante2 rullata cassa_grande piatto_grande badumtss bacchette timpano',
   vita: 'mare giungla vento lava sterrato tuono_vicino tuono_lontano pietra ruote_acqua passo_gigante filo guscio guscio_via nascita',
   libro: 'pagina vento mare drago_toc drago_su singhiozzo coriandoli ali_carta fiammella drago_felice', // (the little paper dragon in its nest)
   dolci: 'biscotto cioccolato passetti rotola bosco vento gelatina caramello sportello strega zucchero omino1 omino2 omino3 crac tuffo tonfo scaffale barattoli scivolo monete soffice civetta saltello gnam cespuglio puff splat paracadute risatine evviva ehi_qui grazie',
@@ -48,7 +48,7 @@ async function una(f, prove = 2) {
   let b; try { const r = await fetch(new URL('./suoni/' + f + '.mp3', import.meta.url)); if (!r.ok) throw new Error(r.status); b = await r.arrayBuffer(); } catch (e) { if (!prove) throw e; await new Promise(k => setTimeout(k, 900)); return una(f, prove - 1); }
   const T = tavola(f), g = !T && ELENCO[f].g, B = await decodifica(b, g ? 24000 : 32000); if (g) { if (servono.has(f)) { giri.set(f, g); pezzi.set(f, B); } return; }
   const o = ritardo(B, f), prende = (n, a, l, g) => { if (!servono.has(n) || pezzi.has(n)) return; if (g) giri.set(n, g); pezzi.set(n, taglia(B, a + o, l)); };
-  if (T) { for (const n in T) if (n !== 'p') prende(n, ...T[n]); } else for (const n in ELENCO) if (ELENCO[n].f === f) prende(n, ELENCO[n].a, ELENCO[n].l); }
+  if (T) { for (const n in T) if (n !== 'p') prende(n, ...T[n]); } else for (const n in ELENCO) if (ELENCO[n].f === f) prende(n, ELENCO[n].a, ELENCO[n].l, ELENCO[n].g); }
 function prendi() { if (!AC || !acceso) return; for (const n of servono) { const f = !pezzi.has(n) && casa(n); if (f) porta(f); } }
 
 // ---------- for the game

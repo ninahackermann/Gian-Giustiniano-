@@ -73,7 +73,9 @@ CORSA = .25 # a loop is written with a quarter of a second more before and after
 ELENCO = {}
 def mp3(nome, x, kbps):
     x = np.atleast_2d(x); f = OUT + nome + '.mp3'; os.makedirs(OUT, exist_ok=True); p = subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', str(len(x)), '-i', '-', '-c:a', 'libmp3lame', '-b:a', f'{kbps}k', '-map_metadata', '-1', '-write_xing', '1', f], input=x.T.astype('<f4').tobytes(), capture_output=True); assert p.returncode == 0, p.stderr.decode(); return os.path.getsize(f)
+SOLITARI = 'mare vento bosco giungla citta folla fuoco'.split() # the loops that several courses share, each in a file of its own; every other loop travels with the sounds of its course (fewer files, fewer waits)
 def giro(nome, x, db=-20, kbps=None): # a sound that goes round (never above 64: it is enough for noise on a phone, and whoever has a weak connection waits a third less)
+    if nome not in SOLITARI: return giro_dentro(nome, x, db)
     x = livello(np.atleast_2d(x), db); n = x.shape[1]; k = N_(CORSA); y = np.concatenate([x[:, -k:], x, x[:, :k]], 1); b = mp3(nome, y, min(kbps or 64, 64)); ELENCO[nome] = dict(g=round(n / SR, 5)); print(f'{nome:14s} giro {n / SR:5.1f}s {len(x)}ch {b / 1024:5.0f} KB  picco {np.abs(x).max():.2f} forza {peso(x):.1f}'); prova(nome, x)
 COLPI = {}
 def colpo(nome, x, db=-14, a=.002, b=.03): # a sound that happens once

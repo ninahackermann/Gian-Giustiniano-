@@ -7,6 +7,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { wearModel, hairTones, tintHair, SHOULDER } from './personaggi.js';
 import { build as buildModel, materialOf, loadModel, sparkU, decode, cartoon, compatta } from './modelli.js';
 import { calopsita, calopsitaVolo, pulcino, nido, uovoG, uovoM } from './calopsite.js';
+import { folla } from './velo.js';
 import mKartRivale from './modelli/kart_rivale.js';
 import mKartRoccia from './modelli/kart_roccia.js';
 import { AUTO, makeAuto, cingoloG, CING, maglia } from './auto.js';
@@ -573,9 +574,10 @@ const milletGeo = (() => {
 const milletMat = std(0xffffff, 0.5, { vertexColors: true, emissive: 0x6a4a00, emissiveIntensity: 0.35 });
 // the shine of an ear: the halo and three sparkles in one single drawing, always turned towards the camera
 export const luccicaT = { value: 0 }; const luccicaM = new THREE.ShaderMaterial({ uniforms: { uT: luccicaT, tA: { value: dotTex }, tB: { value: starTex } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-  vertexShader: 'uniform float uT; attribute vec3 aQ; varying vec2 vU; varying float vK; void main(){ vU=aQ.xy+.5; vK=aQ.z; float f=modelMatrix[3].x*.7+modelMatrix[3].z*.5+aQ.z*2.1; float z=aQ.z<.5?1.6:.75*pow(max(0.,sin(uT*4.+f)),3.)+.05; vec4 m=modelViewMatrix*vec4(position,1.); m.xy+=aQ.xy*z*length(modelMatrix[0].xyz); gl_Position=projectionMatrix*m; }',
+  vertexShader: 'uniform float uT; attribute vec3 aQ; varying vec2 vU; varying float vK; void main(){ vU=aQ.xy+.5; vK=aQ.z;\n#ifdef USE_INSTANCING\n mat4 W=modelMatrix*instanceMatrix;\n#else\n mat4 W=modelMatrix;\n#endif\n float f=W[3].x*.7+W[3].z*.5+aQ.z*2.1; float z=aQ.z<.5?1.6:.75*pow(max(0.,sin(uT*4.+f)),3.)+.05; vec4 m=viewMatrix*W*vec4(position,1.); m.xy+=aQ.xy*z*length(W[0].xyz); gl_Position=projectionMatrix*m; }',
   fragmentShader: 'uniform sampler2D tA,tB; varying vec2 vU; varying float vK; void main(){ vec4 a=vK<.5?texture2D(tA,vU)*vec4(1.,.74,.195,.55):texture2D(tB,vU)*vec4(1.,.905,.53,1.); if(a.a<.004) discard; gl_FragColor=a;\n#include <colorspace_fragment>\n}' });
 const luccicaG = (() => { const p = [], q = [], ix = []; for (let j = 0; j < 4; j++) { for (const [x, y] of [[-.5, -.5], [.5, -.5], [.5, .5], [-.5, .5]]) { p.push(...(j ? [Math.cos(j * 2.1 - 2.1) * 0.35, j * 0.25 - 0.4, Math.sin(j * 2.1 - 2.1) * 0.35] : [0, 0, 0])); q.push(x, y, j); } ix.push(j * 4, j * 4 + 1, j * 4 + 2, j * 4, j * 4 + 2, j * 4 + 3); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('aQ', new THREE.Float32BufferAttribute(q, 3)); g.setIndex(ix); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1.4); return g; })();
+folla(milletGeo, milletMat, { n: milletGeo.userData.n }); folla(milletGeo, milletMat, { da: milletGeo.userData.n, ombra: true }); folla(luccicaG, luccicaM, { ordine: 2.01 }); // however many ears there are, they are drawn all together
 export function makeMillet(noShadow) {
   const g = new THREE.Group(); const m = new THREE.Mesh(milletGeo, milletMat); m.castShadow = !noShadow; m.userData.keep = true; m.userData.fino = 1; m.scale.setScalar(1.5); m.onBeforeShadow = spigaOmbra; m.onAfterShadow = spigaVera; g.add(m);
   const s = new THREE.Mesh(luccicaG, luccicaM); s.userData.keep = true; s.renderOrder = 2; g.add(s); return g;

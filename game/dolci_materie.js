@@ -1,7 +1,8 @@
 // The sweets course «Marzapane»: the sixteen pastry materials (art/dolci_materie.py) in two stacks of pictures, and what is made with them: the things
-// (modelli/dolci.bin, art/blender/dolci.py), the road, the ground, the walls of the cake, the chocolate and the syrup. Every point of a thing says what it is made of.
+// (modelli/dolci.json, folded: sacco.js, art/blender/dolci.py), the road, the ground, the walls of the cake, the chocolate and the syrup. Every point of a thing says what it is made of.
 import * as THREE from 'three';
 import { RUMORE, rumoreU, DOLCI, isMobile } from './core.js';
+import { sacco } from './sacco.js';
 
 export const MAT = 'biscotto panpepato cialda spugna glassa cioccolato zucchero caramella panna zuccherini briciole prato corteccia fragola torrone bosco'.split(' ');
 // uT: time; uSole, uVerso: colour and direction of the sun, for what lets the light through; uGu: which flavour the chocolate has today
@@ -15,7 +16,7 @@ async function fogli() { const [c, r, t] = await Promise.all(['dolci_col.webp', 
   DU.tCo.value = pila(A, N, true); DU.tRi.value = pila(B, R, false); }
 
 // ---------- the shapes ----------
-const G = {}; async function forme() { const r = await fetch(new URL('./modelli/dolci.bin', import.meta.url).href); if (!r.ok) throw new Error('dolci ' + r.status); const b = await r.arrayBuffer(), n = new DataView(b).getUint32(0, true), T = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), o = 4 + n, lin = Float32Array.from({ length: 256 }, (_, i) => { const x = i / 255; return x <= 0.04045 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); });
+const G = {}; async function forme() { const b = await sacco('dolci'), n = new DataView(b).getUint32(0, true), T = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), o = 4 + n, lin = Float32Array.from({ length: 256 }, (_, i) => { const x = i / 255; return x <= 0.04045 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); });
   for (const t of T) { const p = new Uint16Array(b, o + t.P, t.nv * 3), u = new Uint16Array(b, o + t.U, t.nv * 2), C = new Uint8Array(b, o + t.C, t.nv * 4), P = new Float32Array(t.nv * 3), W = new Float32Array(t.nv * 2), F = new Float32Array(t.nv * 3); for (let i = 0; i < t.nv; i++) { for (let k = 0; k < 3; k++) { P[i * 3 + k] = t.a[k] + (t.b[k] - t.a[k]) * p[i * 3 + k] / 65535; F[i * 3 + k] = lin[C[i * 4 + k]]; } for (let k = 0; k < 2; k++) W[i * 2 + k] = t.ua[k] + (t.ub[k] - t.ua[k]) * u[i * 2 + k] / 65535; }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.BufferAttribute(W, 2)); g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(b, o + t.N, t.nv * 4), 4, true)); g.setAttribute('color', new THREE.BufferAttribute(F, 3)); g.setAttribute('aM', new THREE.BufferAttribute(new Uint8Array(b, o + t.M, t.nv * 4), 4)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(b, o + t.I, t.ni), 1)); g.computeBoundingSphere(); g.userData.piv = t.piv; (G[t.n] ||= {})[t.p] = g; } }
 let chiesto = null, pronto = false; export const materieLoad = () => chiesto ||= Promise.all([fogli(), forme()]).then(() => { pronto = true; }).catch(e => { chiesto = null; throw e; });

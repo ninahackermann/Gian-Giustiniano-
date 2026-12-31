@@ -2,12 +2,12 @@
 // Everything is drawn in code: façades, streets and wet asphalt are small shaders, so a whole city costs a handful of draw calls.
 import * as THREE from 'three';
 import { pienoSabbia, ossaU } from './core.js'; import { stradaM as cartaM } from './carta.js'; import { stradaDolci } from './dolci_materie.js';
-import { nellaVasca, TUBO } from './core.js'; import { dipinta, granelli } from './core.js';
+import { nellaVasca, TUBO } from './core.js'; import { dipinta } from './core.js';
 import { inStazione } from './core.js';
 import { inPonte, fiume, fiumeD, PONTE } from './core.js';
 import { facciate, seme, dado, scalaG, serbatoioG, torreG, schermi } from './grattacieli.js';
 const chiuso = (s, m = 0) => nellaVasca(s, m) || inStazione(s, m) || inPonte(s, m + 16); // where a gallery takes the place of the motorway
-import { rng, clamp, lerp, sstep, fbm, vnoise, worldAt, pathAt, squashU, roadY, heightAt, padK, GIRO, quota, forma, chasmK, balzoDi, ensure, PX, PZ, PH, DS, isMobile, GFX, normalFrom, renderer, RUMORE } from './core.js';
+import { rng, clamp, lerp, sstep, fbm, vnoise, worldAt, pathAt, squashU, roadY, heightAt, padK, GIRO, quota, forma, chasmK, balzoDi, ensure, PX, PZ, PH, DS, isMobile, GFX, renderer, RUMORE } from './core.js';
 import { ricorda, TOUR } from './core.js'; import { semeDi } from './lesto.js'; import { mantoDi, caldoT, autoU, lavaR, nightU, RWS } from './manto.js';
 
 export const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), C = h => new THREE.Color(h);
@@ -18,77 +18,15 @@ export { RWS, lavaR }; export const WALL = 15.0, LAMP = 40, ground = { citta: 0,
 // shared by every night shader: how dark it is, the time, and where the player's car is (s, u, lights on)
 export { nightU }; export const timeU = caldoT, carU = autoU;
 
-// ---------- asphalt ----------
-const asphalt = (base, spread, yellow) => tex(1024, 1024, (g, w, h) => { const r = rng(77), X = u => (0.5 - u / (2 * RWS)) * w; g.fillStyle = base; g.fillRect(0, 0, w, h);
-  { const c = document.createElement('canvas'), p = c.getContext('2d', { willReadFrequently: true }); c.width = c.height = 256; p.scale(256 / w, 256 / h); /* soft patches: painted small, then enlarged */
-    for (let i = 0; i < 60; i++) { const x = r() * w, y = r() * h, q = 40 + r() * 120; for (const oy of [-h, 0, h]) { const gr = p.createRadialGradient(x, y + oy, 0, x, y + oy, q); gr.addColorStop(0, r() < 0.5 ? 'rgba(0,0,0,.10)' : 'rgba(255,255,255,.045)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); if (y + oy + q < 0 || y + oy - q > h) continue; p.fillStyle = gr; p.fillRect(x - q, y + oy - q, q * 2, q * 2); } } g.drawImage(c, 0, 0, w, h); }
-  granelli(g, w, h, 90000, o => { o[4] = o[5] = (spread[0] + r() * (spread[1] - spread[0])) | 0; o[6] = o[4] + 3; o[7] = 0.25 + r() * 0.55; o[2] = o[3] = 0.7 + r() * 1.5; o[0] = r() * w; o[1] = r() * h; });
-  for (const lane of [-7, 0, 7]) for (const e of [-1.3, 1.3]) { const x = X(lane + e), q = 26, gr = g.createLinearGradient(x - q, 0, x + q, 0); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(0.5, 'rgba(0,0,0,.16)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - q, 0, q * 2, h); }
-  g.strokeStyle = 'rgba(8,8,10,.34)'; for (let i = 0; i < 4; i++) { let x = r() * w, y = 60 + r() * (h - 300); g.lineWidth = 0.8 + r() * 0.8; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 26; k++) { x += (r() - 0.5) * 9; y += r() * 9; g.lineTo(x, y); } g.stroke(); }
-  g.fillStyle = 'rgba(12,12,14,.3)'; g.fillRect(0, h * 0.5, w, 2); // expansion joint
-  const line = (u, wd, c, y0 = 0, y1 = h) => { g.fillStyle = c; g.fillRect(X(u) - wd / 2, y0, wd, y1 - y0); };
-  const W = '#e9e7df'; line(10.5, 7, W); line(-10.5, 7, W); for (const u of [-3.5, 3.5]) line(u, 5.5, W, 0, h * 0.42); if (yellow) { line(0.18, 4.5, yellow); line(-0.18, 4.5, yellow); }
-  granelli(g, w, h, 9000, o => { const u = [10.5, -10.5, 3.5, -3.5, 0][(r() * 5) | 0]; o[4] = o[5] = 40; o[6] = 44; o[7] = r() * 0.5; o[0] = X(u) + (r() - 0.5) * 14; o[1] = r() * h; o[2] = 1 + r() * 2; o[3] = 1 + r() * 2; }); // worn paint
-}, true);
-const cityTex = asphalt('#33343a', [26, 92]), sunTex = asphalt('#6b6460', [70, 150], '#e0a92e');
-export const wetMat = new THREE.MeshStandardMaterial({ map: cityTex, normalMap: normalFrom(cityTex, 2.2), roughness: 0.62, metalness: 0 });
-export const iceMat = new THREE.MeshStandardMaterial({ map: cityTex, normalMap: normalFrom(cityTex, 1.8), color: 0xd8e2f4, roughness: 0.5, metalness: 0 }), ashMat = new THREE.MeshStandardMaterial({ map: cityTex, normalMap: iceMat.normalMap, color: 0xffffff, roughness: 0.55, metalness: 0 });
-iceMat.color.setRGB(1.75, 1.9, 2.2); ashMat.color.setRGB(2.1, 1.75, 1.65);
-const CHIARA = { isola: 1 }; // pale roads of coral sand
-const COVER = { deserto: [0xe2bb92, 0.62], neve: [0xe4ebf6, 0.75], vulcano: [0xc9a876, 1], isola: [0xf0e0bd, 0.8], costa: [0xdcc79c, 0.3], faro: [0x6f7048, 0.35] };
-// asphalt with drifts of sand or snow on its ragged edges, and puddles that mirror the sky
-// the mountain road: packed snow, with the grooves of those who went by, a little bluer and shiny where it has turned to ice
-const NEVICATA = `float co=abs(abs(mod(vSU.y+3.5,7.)-3.5)-1.25), sol=smoothstep(.62,.22,co+(n2-.5)*.55+(n3-.5)*.25)*smoothstep(12.6,11.,e); cov=1.; pud=0.; sc=uCv*(.90+.14*n3+.06*n4)*mix(vec3(1.),vec3(.66,.76,.90),sol*(.55+.45*n2)); sc*=.93+.12*smoothstep(.30,.0,abs(co-.62)-.05)*n2;`;
-const wildMat = (t, hex, mappa = cityTex) => { const m = new THREE.MeshStandardMaterial({ map: mappa, normalMap: iceMat.normalMap, color: hex, roughness: 0.62, metalness: 0 }), [cv, amt] = COVER[t]; m.onBeforeCompile = sh => { sh.uniforms.uCv = { value: C(cv) }; sh.uniforms.uLv = lavaR;
-  sh.vertexShader = 'attribute float sandK; varying float vSk; varying vec2 vSU;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n vSk = sandK; vSU = vec2(uv.y*16., (0.5-uv.x)*${(2 * RWS).toFixed(2)});`);
-  sh.fragmentShader = 'uniform vec3 uCv; uniform vec2 uLv; varying float vSk; varying vec2 vSU;\n' + NOISE + sh.fragmentShader.replace('#include <roughnessmap_fragment>', `float e=abs(vSU.y), n1=vn(vec2(vSU.x*.06,sign(vSU.y)*3.+vSU.y*.05)), n2=vn(vSU*vec2(.5,.9)), n3=vn(vSU*vec2(2.6,3.4)), n4=vn(vSU*11.);
-    float cov=smoothstep(-.10,.16,(e-14.3+n1*5.6*${amt.toFixed(2)}-2.4)*.22+(n2-.5)*.5+(n3-.5)*.34+(n4-.5)*.2); float dst=smoothstep(.62,.95,n2*.5+n3*.3+n4*.35)*${t === 'neve' ? '.55' : '.22'}; cov=max(max(cov,dst*smoothstep(2.,9.,e)),smoothstep(.0,.4,vSk*1.5-.35+(n2-.5)*.5+(n3-.5)*.3));
-    float pud=smoothstep(.50,.62,vn(vSU*vec2(.055,.13)+7.)*.7+vn(vSU*vec2(.24,.42))*.3)*(1.-cov); vec3 sc=uCv*(.78+.24*n3+.16*n4); ${CHIARA[t] ? 'diffuseColor.rgb=min(diffuseColor.rgb,vec3(.86,.83,.76)); pud*=.45;' : ''} ${t === 'costa' ? 'pud*=.3;' : t === 'deserto' ? 'pud=0.; sc*=.93+.10*sin(vSU.x*5.+n2*9.+n3*3.);' : ''} ${t === 'vulcano' ? 'sc=mix(sc,sc*vec3(.17,.15,.17),smoothstep(uLv.x,uLv.y,vSU.x));' : ''}
-    ${t === 'neve' ? NEVICATA : ''} diffuseColor.rgb=mix(diffuseColor.rgb*mix(1.,.5,pud),sc,cov); float roughnessFactor=mix(mix(.72,.07,pud),.95,cov);${t === 'neve' ? ' roughnessFactor=mix(roughnessFactor,.34,sol*.8);' : ''}`)
-    .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n normal=normalize(mix(normal,vNormal,max(pud,' + (t === 'deserto' ? 'cov*.9' : '0.') + ')*.93));'); }; m.customProgramCacheKey = () => 'wild' + t; return m; };
+// ---------- the roads (what they are made of is in manto.js) ----------
 const cittaM = mantoDi('citta'), jazzM = mantoDi('jazz'), romaM = mantoDi('roma'); cittaM.envMapIntensity = 0.7; jazzM.envMapIntensity = 0.4;
 const WILD = { deserto: mantoDi('deserto'), neve: mantoDi('neve'), vulcano: mantoDi('vulcano'), costa: mantoDi('costa'), isola: mantoDi('isola'), faro: mantoDi('faro') };
 // where two landscapes of the Gran Tour meet each road has a second version that leaves holes: part 1 goes away, part 2 comes in
-// the jazz streets: the same asphalt, lighter and a little blue, and DRY: it has not rained. No puddles and no mirrors, only older and newer pieces of it; at night the pools of light under the lamps and the headlights lie on it
-const jazzMat = wetMat.clone(); jazzMat.map = wetMat.map; jazzMat.normalMap = wetMat.normalMap; jazzMat.color.setRGB(2.25, 2.32, 2.55); jazzMat.roughness = 0.95; jazzMat.envMapIntensity = 0.4;
-const ROADS = {}; export const stradaRoad = (t, part = 0) => { if (t === 'libro') return cartaM; if (t === 'dolci') return stradaDolci(); const m = { citta: cittaM, jazz: jazzM, roma: romaM, ...WILD }[t] || dryMat; if (!part) return m; const id = t + part; if (ROADS[id]) return ROADS[id]; const q = m.clone(); q.map = m.map; q.normalMap = m.normalMap;
+const ROADS = {}; export const stradaRoad = (t, part = 0) => { if (t === 'libro') return cartaM; if (t === 'dolci') return stradaDolci(); const m = { citta: cittaM, jazz: jazzM, roma: romaM, ...WILD }[t] || cittaM; if (!part) return m; const id = t + part; if (ROADS[id]) return ROADS[id]; const q = m.clone(); q.map = m.map; q.normalMap = m.normalMap;
   q.onBeforeCompile = sh => { m.onBeforeCompile(sh); sh.vertexShader = 'attribute float tk; varying float vTk; varying vec2 vRu;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n vTk = tk; vRu = vec2(uv.y*16., (0.5-uv.x)*${(2 * RWS).toFixed(2)});`);
     const nz = sh.fragmentShader.includes('float vn(') ? '' : NOISE; sh.fragmentShader = 'varying float vTk; varying vec2 vRu;\n' + nz + sh.fragmentShader.replace('#include <map_fragment>', `{ float q=vn(vRu*vec2(.05,.11)+3.)*.55+vn(vRu*vec2(.21,.34))*.3+vn(vRu*1.7)*.15; bool nw=q<vTk*1.24-.12; if(${part === 1 ? 'nw' : '!nw'}) discard; }\n#include <map_fragment>`); };
   q.customProgramCacheKey = () => 'giro' + id; return ROADS[id] = q; };
 semeDi(92, () => TOUR.slice(1).flatMap((q, i) => [stradaRoad(TOUR[i][1], 1), stradaRoad(q[1], 2)]));
-export const dryMat = new THREE.MeshStandardMaterial({ map: sunTex, normalMap: normalFrom(sunTex, 2.4), roughness: 0.88, metalness: 0 });
-// Wet road at night. Instead of dozens of real lights, each pixel follows its own reflected ray up to the row of street lamps
-// and across to the neon fronts: that gives the long bright streaks, and works at the cost of one light.
-// (the grain that breaks the reflections up is taken from the strip of asphalt between the painted lines: with the lines in it, dotted ghosts of them
-// ran along the road; and a neon front that would be squeezed into less than a pixel is left out, or it breaks up into thin arcs)
-jazzMat.onBeforeCompile = sh => { Object.assign(sh.uniforms, { uN: nightU, uCarP: carU });
-  sh.vertexShader = 'varying vec2 vSU;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n vSU = vec2(uv.y*16., (0.5-uv.x)*${(2 * RWS).toFixed(2)});`);
-  sh.fragmentShader = 'uniform float uN; uniform vec3 uCarP; varying vec2 vSU;\n' + NOISE + sh.fragmentShader
-    .replace('#include <roughnessmap_fragment>', `float roughnessFactor = roughness; diffuseColor.rgb *= mix(.90, 1.10, smoothstep(.30,.70, vn(vSU*vec2(.05,.12))*.65+vn(vSU*vec2(.23,.40))*.35));`)
-    .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-    { float s=vSU.x, u=vSU.y, k=floor(s/${LAMP}.+.5), pool=0., H=9.6; for(int i=-1;i<=1;i++){ float d=s-(k+float(i))*${LAMP}.; for(int j=0;j<2;j++){ float e=u-(j==0?11.4:-11.4), q=d*d+e*e+H*H; pool+=H*H*H*H/(q*q); } }
-      vec3 em=diffuseColor.rgb*vec3(1.,.62,.40)*pool*1.75; vec2 c=vec2(s-uCarP.x,u-uCarP.y); float hd=c.x-2.; if(uCarP.z>0.&&hd>0.) em += diffuseColor.rgb*vec3(.9,.95,1.)*uCarP.z*1.5*exp(-hd*.07)*smoothstep(0.,5.,hd)*(exp(-pow((c.y-.65-0.02*hd)/(1.1+hd*.10),2.))+exp(-pow((c.y+.65+.02*hd)/(1.1+hd*.10),2.)));
-      totalEmissiveRadiance += em*uN; }`); };
-wetMat.onBeforeCompile = sh => { Object.assign(sh.uniforms, { uN: nightU, uCarP: carU });
-  sh.vertexShader = 'attribute float rh; varying float vH; varying vec2 vSU; varying vec3 vWp;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n vH = rh; vSU = vec2(uv.y*16., (0.5-uv.x)*${(2 * RWS).toFixed(2)}); vWp = (modelMatrix*vec4(position,1.)).xyz;`);
-  sh.fragmentShader = 'uniform float uN; uniform vec3 uCarP; varying float vH; varying vec2 vSU; varying vec3 vWp;\n' + NOISE + sh.fragmentShader
-    .replace('#include <roughnessmap_fragment>', `float pud = smoothstep(.46,.72, vn(vSU*vec2(.07,.16))*.65+vn(vSU*vec2(.31,.5))*.35); float roughnessFactor = roughness*mix(1.,.34,pud*uN); diffuseColor.rgb *= mix(1.,.72,pud*uN);`)
-    .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-    { vec3 T=vec3(sin(vH),0.,cos(vH)), L=vec3(cos(vH),0.,-sin(vH)), V=normalize(cameraPosition-vWp);
-      float near=smoothstep(70.,8.,length(cameraPosition-vWp)); vec2 gr=(texture2D(map,vec2(.41+.18*abs(fract(vMapUv.x*5.)*2.-1.),vMapUv.y*2.)).rg-.2)*near;
-      vec3 n=normalize(vec3((gr.x-.05)*.10,1.,(gr.y-.05)*.10)+.03*vec3(vn(vWp.xz*1.7)-.5,0.,vn(vWp.zx*1.3+9.)-.5)); vec3 R=reflect(-V,n); R.y=max(R.y,.015);
-      float fr=.05+.95*pow(1.-max(dot(n,V),0.),4.), pool=0., H=9.6; vec3 em=vec3(0.);
-      float s=vSU.x, u=vSU.y, k=floor(s/${LAMP}.+.5);
-      for(int i=-1;i<=1;i++){ float d=s-(k+float(i))*${LAMP}.; for(int j=0;j<2;j++){ float e=u-(j==0?11.4:-11.4); float q=d*d+e*e+H*H; pool+=H*H*H*H/(q*q); } }
-      em += diffuseColor.rgb*vec3(1.,.62,.40)*pool*1.75;
-      float t=H/R.y, sh2=s+dot(R,T)*t, uh=u+dot(R,L)*t, ds=abs(sh2-floor(sh2/${LAMP}.+.5)*${LAMP}.), rg=mix(.085,.03,pud), w=.55+t*rg, wu=.45+t*rg*.42;
-      float sp=(exp(-pow((uh-11.4)/wu,2.))+exp(-pow((uh+11.4)/wu,2.)))*exp(-ds*ds/(w*w*2.2))*exp(-t*.006);
-      em += vec3(1.,.66,.42)*sp*fr*mix(1.5,3.6,pud);
-      float ru=dot(R,L), t2=(sign(ru)*33.-u)/(abs(ru)<.02?.02*sign(ru+.0001):ru), yh=t2*R.y, sq=s+dot(R,T)*t2, id=floor(sq/17.); float hh=h21(vec2(id,sign(ru)*3.+7.));
-      vec3 nc=.5+.5*cos(6.2831*(hh+vec3(0.,.36,.62))); em += mix(nc,vec3(1.,.6,.5),.35)*step(.66,hh)*smoothstep(9.,2.,fwidth(sq))*smoothstep(1.,9.,yh)*smoothstep(26.,9.,yh)*smoothstep(0.,.5,fract(sq/17.))*smoothstep(1.,.5,fract(sq/17.))*fr*mix(.05,.42,pud)*step(0.,t2);
-      vec2 c=vec2(s-uCarP.x,u-uCarP.y); float hd=c.x-2.; if(uCarP.z>0.&&hd>0.) em += diffuseColor.rgb*vec3(.9,.95,1.)*uCarP.z*1.5*exp(-hd*.07)*smoothstep(0.,5.,hd)*(exp(-pow((c.y-.65-0.02*hd)/(1.1+hd*.10),2.))+exp(-pow((c.y+.65+.02*hd)/(1.1+hd*.10),2.)));
-      float bk=-c.x-1.8; if(bk>0.) em += vec3(1.,.05,.04)*uCarP.z*.16*smoothstep(0.,1.4,bk)*exp(-bk*.55)*exp(-c.y*c.y*.7);
-      totalEmissiveRadiance += em*uN; }`); };
 
 // ---------- the city: façades ----------
 // one unit box, instanced; the colour of the instance carries (seed, kind, tint): 0 brick, 1 plaster, 2 glass tower, 3 plain detail, 4 lamp metal

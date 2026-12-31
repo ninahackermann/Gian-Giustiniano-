@@ -704,7 +704,7 @@ function parato() {
   return false; }
 // an egg that meets the petals goes back to whoever threw it, and does not miss
 function rimanda(e) { const b = e.da; if (ibiscoT <= 0 || speedT > 0 || invincibile() || !b?.on || b.hit > 0) return false; segna('para', 150); flash('Rispedito a ' + b.def.name + '!', '#ff7ad9'); beep(500, 1700, 0.22, 0.07, 'triangle'); scoppio(e.m.position, 14, [0xff5fa2, 0xff9ac4, 0xffd1e3], 7, 0.6, 0.8, 'petal');
-  Object.assign(e, { atMe: false, target: b, wild: false, corsia: false, passa: false, dir: b.s >= st.s ? 1 : -1, v: b.s >= st.s ? VUOVO() : -8, uV: 0, vy: 5, life: 9, t: 1 }); return true; }
+  Object.assign(e, { da: null, atMe: false, target: b, wild: false, corsia: false, passa: false, dir: b.s >= st.s ? 1 : -1, v: b.s >= st.s ? VUOVO() : -8, uV: 0, vy: 5, life: 9, t: 1 }); return true; }
 // ---- the whistle: a call that runs away from the kart in a ring. Whoever it reaches is blown aside, the eggs on their way burst, the seeds on the road jump away ----
 let fischioDa = null; const uditi = new Set();
 function fischia() { uditi.clear(); fischioDa = { s: st.s, u: st.u }; car.updateWorldMatrix(true, false); fischioVia(carW, car.quaternion); cheerT = 1.4; st.shake = Math.max(st.shake || 0, 0.12); suona('richiamo', 0.85, 1.12) || (beep(1300, 2500, 0.22, 0.07, 'sine'), setTimeout(() => beep(2500, 1500, 0.30, 0.07, 'sine'), 230)); soffio(0.22, 0.6, 2600, 700); setTimeout(chirp, 620); setTimeout(() => squawk(false), 900); /* (somebody always answers) */ }

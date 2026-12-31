@@ -20,5 +20,11 @@ const NIDI = {
   deserto() { const N = nidoCotto('deserto', { lampada: [0.50, 0.33, 0.16], vento: 0 }), L = N.U.uLa.value; return { ...N, vivo() { let nati = 0, luce = 0, colpo = 0; return { via() { nati = luce = colpo = 0; },
     suono(nome) { if (nome === 'nato') { nati++; colpo = 1; } },
     tick(t, dt, T) { colpo *= Math.exp(-dt * 1.2); luce += (Math.min(5, nati) - luce) * (1 - Math.exp(-dt * 1.4)); const k = (0.50 + 0.22 * luce) * (1 + 0.05 * Math.sin(T * 7.3) * Math.sin(T * 2.1)) + 0.60 * colpo; L.set(1.00 * k, 0.66 * k, 0.32 * k); } }; } }; },
+
+  // threads of spun caramel on a great butter biscuit, and behind the mother a cage of caramel like those of the pastry cooks. At every birth a light runs from the threads of the
+  // nest (first number), through its rim (second), up to the top of the cage (third); a little of it stays
+  dolci() { const N = nidoCotto('dolci', { vento: 0 }), L = N.U.uLa.value, C = N.U.uCr.value; return { ...N, vivo() { let nati = 0, luce = 0, dopo = 9; const zero = () => { nati = luce = 0; dopo = 9; C.fill(0.10); L.set(0.10, 0.06, 0.02); }; zero(); return { via: zero,
+    suono(nome) { if (nome === 'nato') { nati++; dopo = 0; } },
+    tick(t, dt, T) { dopo += dt; luce += (Math.min(5, nati) * 0.085 - luce) * (1 - Math.exp(-dt * 1.5)); for (let i = 0; i < 3; i++) { const q = (dopo - 0.12 - i * 0.22) / (0.16 + 0.05 * i); C[i] = 0.10 + 0.03 * i + luce * (1 + 0.10 * Math.sin(T * 1.1 - i * 0.9)) + 0.62 * Math.exp(-q * q); } const k = 0.12 + 1.5 * luce + 0.8 * Math.exp(-dopo * 1.6); L.set(1.00 * k, 0.60 * k, 0.22 * k); } }; } }; },
 }, fatti = {};
 export const cotto = k => fatti[k] ||= NIDI[k]();

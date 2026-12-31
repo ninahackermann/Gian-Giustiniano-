@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { worldAt, pathAt, roadY, heightAt, sstep, lerp, clamp, rng, vnoise, isMobile, DOLCI, cioccoY, sciroppoY, cascataK } from './core.js';
 import { chunks, sun, sunDir } from './world.js';
+import { gemella } from './lesto.js';
 import { DU, materieLoad, materiePronte, pezzo, parti, dolceM, tortaM, liquidoM, cadutaM, mareM, casaM } from './dolci_materie.js';
 import { ALTRI, MODO } from './rimbalzi.js'; import { aggiungi } from './salti_pista.js'; import { fuocoM } from './cuore.js'; import { calopsita, calopsitaVolo } from './calopsite.js';
 
@@ -69,7 +70,7 @@ let G = null; function torta() { const g = new THREE.Group(), centro = worldAt(2
   const L = {}, metti = (n, a, R, y, k, c = 0xffffff, rx = 0) => (L[n] ||= []).push([comp(cx + Math.cos(a) * R, y, cz + Math.sin(a) * R, rx, -a, 0, k).clone(), col(c)]);
   for (const [R, y, k, n] of [[D.muro - 2.6, alto, 3.4, 96], [99.6, alto + 42, 3.0, 72], [59.8, alto + 78, 2.6, 48]]) for (let i = 0; i < n; i++) { metti('panna_l', i / n * 2 * PI, R, y - 0.6, k, i % 2 ? 0xfff6ea : 0xf9ccd6); if (i % 4 === 0) metti('fragola', i / n * 2 * PI, R, y + 5.6 * k / 3.4, k * 1.15, 0xffffff, PI); }
   for (let i = 0; i < 9; i++) metti('candela', i / 9 * 2 * PI, 40, alto + 77.5, 4.4); for (let i = 0; i < 14; i++) metti('candela', i / 14 * 2 * PI + 0.2, 120, alto - 0.3, 3.0);
-  for (const n in L) { const e = pezzo(n), m = new THREE.InstancedMesh(e, dolceM(), L[n].length); L[n].forEach(([x, c], i) => { m.setMatrixAt(i, x); m.setColorAt(i, c); }); m.computeBoundingSphere(); m.receiveShadow = true; g.add(m); }
+  g.userData.folla = []; for (const n in L) { const e = pezzo(n), m = new THREE.InstancedMesh(e, dolceM(), L[n].length); L[n].forEach(([x, c], i) => { m.setMatrixAt(i, x); m.setColorAt(i, c); }); m.computeBoundingSphere(); m.receiveShadow = true; g.add(m); if (e.userData.magra) g.userData.folla.push([m, e, gemella(e.userData.magra, m)]); }
   for (const [R, y] of [[D.muro - 0.6, alto], [101.4, alto + 42], [61.4, alto + 78]]) { const d = new THREE.Mesh(new THREE.CircleGeometry(R, 64).rotateX(-PI / 2), dolceBianco()); d.position.set(cx, y - 0.1, cz); d.receiveShadow = true; g.add(d); }
   g.traverse(o => { if (o.isMesh) { o.userData.keep = true; o.updateMatrix(); o.matrixAutoUpdate = false; } }); return g; }
 let biM = null; const dolceBianco = () => biM ||= new THREE.MeshStandardMaterial({ color: 0xf6e8d8, roughness: 0.55 });
@@ -172,7 +173,7 @@ export function dolciVia(scene) { if (!G) return; for (const q of SCENE) q.via?.
 // scenes made elsewhere push themselves in here: { posa(g), via(), tick(dt, T, st, bots, fase, car, cam, H), varco(s, tu, k) → u or null, chunk(ci, grp, C, r): a generator }
 export const SCENE = []; export { Cesto, comp, punto };
 export function dolciVarco(s, tu, k) { if (s > CZ + 10 && s < CZ + GA.z + 6) return -2 - 1.6 * (k % 4); if (s > CAND[0].s - 26 && s < CAND[11].s + 2) for (const c of CAND) if (s > c.s - 24 && s < c.s + 1 && Math.abs(tu - c.u) < 2.6) return c.u + (c.u > 0 ? -1 : 1) * (3.4 + k % 3); for (const q of SCENE) { const v = q.varco?.(s, tu, k); if (v != null) return v; } return null; }
-export function dolciTick(dt, T, st, bots, fase, car, cam, H) { if (!G) return false; DU.uT.value = T % 3600; DU.uSole.value.copy(sun.color).multiplyScalar(sun.intensity); DU.uVerso.value.copy(sunDir); G.torta.visible = Math.abs(st.s - 2114) < 1300 || fase === 'menu';
+export function dolciTick(dt, T, st, bots, fase, car, cam, H) { if (!G) return false; DU.uT.value = T % 3600; DU.uSole.value.copy(sun.color).multiplyScalar(sun.intensity); DU.uVerso.value.copy(sunDir); { const U = G.torta.userData, via = Math.abs(st.s - 2114) > 560; if (U.via !== via) { U.via = via; for (const [m, piena, poca] of U.folla) m.geometry = via ? poca : piena; } } // (the cake is seen from the start of the course: from far away its cream and its strawberries are light copies)
   const corre = fase === 'race' || fase === 'finish'; if (st.s < sv - 60 && st.s < 120) daCapo(); sv = st.s; briciole(dt, T, st, bots, corre, H); uccelli(dt, T, st, bots, corre, H); candeline(dt, T, st, corre, H); strega(dt, T, st, bots, corre, car, H); G.lontano.visible = !(st.s > CZ + 24 && st.s < CZ + 262);
   for (const q of SCENE) q.tick?.(dt, T, st, bots, fase, car, cam, H);
   L = Math.max(sstep(D.bosco + 70, D.bosco - 90, st.s), 0.8 * sstep(SELVA[0] - 40, SELVA[0] + 90, st.s) * sstep(CZ + 292, CZ + 262, st.s)); LUCE.length = 0; if (L > 0.002) LUCE.push([BOSCO_C, BOSCO_N, L]); K1 = sstep(CZ - 14, CZ + 12, st.s) * sstep(CZ + 292, CZ + 268, st.s); if (K1 > 0.002) LUCE.push([CASA_C, CASA_N, K1]); const q = L + 10 * K1; if (Math.abs(q - lucev) > 0.015 || lucev < 0) { lucev = q; return true; } return false; }

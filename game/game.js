@@ -1648,6 +1648,10 @@ const SONGS = {
   // "Pop Goes the Weasel"
   weasel: { beat: 0.17, n: [[0, 2], [0, 1], [2, 2], [2, 1], [4, 1], [7, 1], [4, 1], [0, 3], [-5, 1], [0, 2], [0, 1], [2, 2], [2, 1], [4, 3], [0, 3], [0, 2], [0, 1], [2, 2], [2, 1], [4, 1], [7, 1], [4, 1], [0, 3], [9, 3], [2, 2], [5, 1], [4, 3], [0, 3]] },
   // "Shave and a haircut... two bits!" followed by the classic cockatiel wolf whistle
+  // the first bars of Chopin's funeral march: in the villa, for whoever comes with a single star
+  funebre: { beat: 0.42, n: [[-2, 1], [-2, .75], [-2, .25], [-2, 1], [1, .75], [0, .25], [0, .75], [-2, .25], [-2, .75], [-3, .25], [-2, 1.5]] },
+  // a soft call to the chicks
+  richiamo: { beat: 0.3, n: [[7, 1], [4, 1.6], [null, .6], [7, 1], [4, 1.8]] },
   barba: { beat: 0.22, n: [[0, 1], [-5, .5], [-5, .5], [-3, 1], [-5, 1], [null, 1], [-1, 1], [0, 1.5]], wolf: true },
 };
 // what is sung at the nest has a voice of its own: whoever sets off again while the mother is still whistling takes it away (two tunes are never heard together)
@@ -1690,10 +1694,14 @@ const LUCE_NIDO = { vulcano: 0.72, jazz: 0.36, isola: 0.72, deserto: 0.80 }; // 
 let carillon = null; const BATT = 0.34, soloFam = U => { U.pivot.visible = false; for (const e of U.eggs) e.eg.visible = false; }, nidoVivo = () => { const U = nest.userData; if (!U.fam && famigliaPronta()) U.fam = famiglia(nest, tema(temaNido())); if (U.fam) soloFam(U); return U.fam; };
 // the family is made before the start too, and waits hidden: made on arrival it stopped the picture for a moment
 const nidoPresto = () => { const U = nest.userData; if (U.fam || U.pronto || !famigliaPronta()) return; nidoMagro(nest); /* (the light shapes are taken from the nest as it is before the living family comes) */ const F = nidoVivo(); if (F && U.lontano) F.g.visible = false; };
+// however many the stars, the mother whistles: "Tanti auguri" for five, "La Cucaracha" for four, "barba e capelli" for three, a soft call before the lullaby for two, a sad one for one.
+// It starts when the chicks are born, or at once if somebody touches the screen to go on (the card used to arrive before her). Only when she has finished does the music come back
+function mammaFischia() { if (!fin || fin.fischio || phase !== 'finish' || VOLO()) return; fin.fischio = true; const n = fin.stars, F = nest.userData.fam, su = soundOn && sfxOn && AC && eng?.wb && carillon, poi = (tra, f) => setTimeout(() => { if (phase === 'finish') f(); }, tra * 1000), brano = (id, r, tra) => music && poi(tra, () => { music.play(id); music.setRate(r); });
+  const d = n === 5 ? sing('auguri', BATT) : n === 1 && THEME !== 'villa' ? whistle('sad') : sing(['', 'funebre', 'richiamo', 'barba', 'cucaracha'][n]); if (n === 5 && su) carillon.accompagna(BATT);
+  if (F && n < 5) { F.M.canta = d - 0.3; F.dura = Math.max(F.dura, finishT - fin.vT + d + 0.9); }
+  if (n === 5) brano('joy', 1, d + 1.2); else if (n > 2) brano('joy', n === 4 ? 0.85 : 0.75, d + 0.4); else if (n === 1) brano('sad', 1, d + 0.3); else if (su) poi(d + 0.3, () => carillon.ninna()); }
 function nidoVia() { const F = nidoVivo(), n = fin.stars, su = soundOn && sfxOn && AC && eng?.wb; if (su) carillon ||= suoniNido(AC, eng.canto, eng.wb); const stella = i => { const q = $('verdict').children[i]; if (q) q.className = 'si'; }; if (!F) { for (let i = 0; i < n; i++) setTimeout(() => stella(i), 300 * i); return; }
-  const brano = (id, r, tra) => { if (music) setTimeout(() => { if (phase === 'finish') { music.play(id); music.setRate(r); } }, tra * 1000); };
-  F.via(n, { beat: BATT, stella, rumore: (...a) => phase === 'finish' && suona(...a), suono: (id, i) => { if (su && phase === 'finish') carillon.suona(id, i); }, canta: () => { const d = sing('auguri', BATT); if (su) carillon.accompagna(BATT); brano('joy', 1, d + 1.2); return SONGS.auguri.n.reduce((a, x) => a + x[1], 0) * BATT; } });
-  if (n === 4) setTimeout(() => { if (phase === 'finish') { const d = sing('barba'); F.M.canta = d - 0.5; brano('joy', 0.85, d + 0.4); } }, F.nati * 1000 + 600); else if (n === 3) brano('joy', 0.75, F.nati); else if (n === 2) setTimeout(() => { if (su && phase === 'finish') carillon.ninna(); }, F.nati * 1000 + 400); else if (n === 1) brano('sad', 1, F.nati + 0.4); }
+  F.via(n, { beat: BATT, stella, rumore: (...a) => phase === 'finish' && suona(...a), suono: (id, i) => { if (su && phase === 'finish') carillon.suona(id, i); }, canta: () => { mammaFischia(); return SONGS.auguri.n.reduce((a, x) => a + x[1], 0) * BATT; } }); }
 addEventListener('pointerdown', () => { if (phase === 'finish' && fin && fin.verdict && !fin.shown && !VOLO() && finishT - fin.vT > 2.5) fin.salta = true; }); // whoever has already seen it goes on with a touch
 function updateFinish(dt) {
   const t = finishT, ud = nest.userData, mom = ud.pivot, nTop = nest.position.clone().add(new THREE.Vector3(0, 8.4, 0));
@@ -1712,7 +1720,8 @@ function updateFinish(dt) {
   const F = ud.fam; if (F) { F.camP.copy(nest.worldToLocal(tv.copy(camera.position))); if (!fin.verdict) { const g = gifts.find(x => x.visible); F.M.mira.copy(g ? nest.worldToLocal(tv.copy(g.position)) : F.camP); } F.tick(dt, T); if (since > F.parte) { const k = since - F.parte; // one star only: the nest goes away over the land, with the two of them on it
       nest.position.copy(ud.base).add(tv.set(0, k * k * 1.4 + k * 1.2, 0)).addScaledVector(tv.set(Math.cos(nest.rotation.y), 0, -Math.sin(nest.rotation.y)), k * k * 2.6); nest.rotation.z = Math.sin(T * 2) * 0.07 * Math.min(1, k); } }
   else mom.position.y = 2.25 + 0.04 * Math.sin(T * 1.5);
-  if (fin.verdict && (since > (F ? F.dura : 5) || fin.salta) && !fin.shown) { fin.shown = true; $('verdict').classList.remove('show'); $('result').classList.remove('hide'); $('hud').classList.remove('racing'); }
+  if (F && fin.stars < 5 && since > F.nati + 0.1) mammaFischia();
+  if (fin.verdict && (since > (F ? F.dura : 5) || fin.salta) && !fin.shown) { fin.shown = true; mammaFischia(); $('verdict').classList.remove('show'); $('result').classList.remove('hide'); $('hud').classList.remove('racing'); }
 }
 function resetRace(toHome) { arena.via(); canto(0); vistaVia(); ricorda(scene, true); if (gioco) { giocoFine(gioco, GIO); gioco = null; } nuovaGara(); colateVia(); stellineVia(scene);
   volPeopleBack();

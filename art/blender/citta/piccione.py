@@ -2,6 +2,7 @@
 # traffic wardens, a golden whistle in the beak. Three pieces: the body with the folded left wing, the head (it turns), the right wing with its white glove (it goes up with the paddle).
 # Its own metres: y = up from the feet, z = towards who looks, x = to the right of who looks. For every point also where it lies in the pattern of the feathers (across, along).
 #   python3 piccione.py <out.js> [preview.png]
+FINE = .42 # how fine it is made: 1 = to stand beside the mother, as big as she is; now it is small, on a roof of the city of twigs
 import sys, os, base64, numpy as np
 from PIL import Image
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'faro'))
@@ -16,7 +17,7 @@ class Pezzo: # points, normals, colours, how much they are feathers, how much th
 def griglia(nu, nv): i = np.arange(nu)[None] + np.arange(nv)[:, None] * (nu + 1); return np.concatenate([np.stack([i, i + 1, i + nu + 1], 2).reshape(-1, 3), np.stack([i + 1, i + nu + 2, i + nu + 1], 2).reshape(-1, 3)])
 def telaio(d, su=(0, 1, 0)): z = nor(d); x = nor(np.cross(su, z)); return np.stack([x, np.cross(z, x), z], 1)
 def giro(pz, c, d, righe, m, su=(0, 1, 0)): # turned round the direction d: rows of [angle from d (degrees), radius, colour]
-    R = telaio(d, su); P, N, C = [], [], []
+    m = max(7, round(m * FINE ** .55)); R = telaio(d, su); P, N, C = [], [], []
     for a, r, q in righe:
         for j in range(m + 1): b = 2 * np.pi * j / m; e = A([np.sin(np.radians(a)) * np.cos(b), np.sin(np.radians(a)) * np.sin(b), np.cos(np.radians(a))]); P.append(A(c) + R @ (e * r)); N.append(R @ e); C.append(q)
     pz.metti(P, N, C, griglia(m, len(righe) - 1)[:, ::-1])
@@ -27,7 +28,7 @@ def tubo(pz, L, r, col, lati=6): # a thin tube along the points L; its ends are 
         for b in 2 * np.pi * np.arange(lati + 1) / lati: P.append(p + (u * np.cos(b) + w * np.sin(b)) * k); N.append(u * np.cos(b) + w * np.sin(b)); C.append(q)
     pz.metti(P, N, C, griglia(lati, n - 1))
 def tornito(pz, R, o, L, m, sc=(1, 1, 1)): # a turned shape about the y of R (3x3), at o: L = [radius, height, colour]
-    L_ = A([[a, b] for a, b, _ in L]); d = np.gradient(L_, axis=0); P, N, C = [], [], []; sc = A(sc, float)
+    m = max(7, round(m * FINE ** .55)); L_ = A([[a, b] for a, b, _ in L]); d = np.gradient(L_, axis=0); P, N, C = [], [], []; sc = A(sc, float)
     for i, (r, h, q) in enumerate(L):
         n = nor([d[i, 1], -d[i, 0]])
         for j in range(m + 1): b = 2 * np.pi * j / m; P.append(o + R @ (sc * A([r * np.sin(b), h, r * np.cos(b)]))); N.append(R @ nor(A([n[0] * np.sin(b), n[1], n[0] * np.cos(b)]) / sc)); C.append(q)
@@ -52,15 +53,15 @@ collo = H.cap((0, -.16, -.03), (0, -.56, -.05), .285, .325); cranio = smin(crani
 OCC, RO = A([.172, .040, .262]), .112
 cranio = np.maximum(cranio, -(np.sqrt((H.AX - OCC[0])**2 + (H.Y - OCC[1])**2 + (H.Z - OCC[2])**2) - (RO - .004)))
 bec = smin(H.cap((0, -.070, .300), (0, -.105, .500), .082, .050), H.cap((0, -.105, .500), (0, -.165, .565), .050, .022), .03); sotto = H.cap((0, -.140, .290), (0, -.170, .490), .058, .026); cer = H.ell((.040, -.010, .385), (.052, .044, .066), rx=.30)
-T = Pezzo(); d = gaussian_filter(cranio, .6); v, f, N, ao = H.maglia(d, 1500); camp = H.campo; x, y, z = v.T; ax = np.abs(x)
+T = Pezzo(); d = gaussian_filter(cranio, .6); v, f, N, ao = H.maglia(d, int(1500 * FINE)); camp = H.campo; x, y, z = v.T; ax = np.abs(x)
 c = np.tile(TESTA, (len(v), 1)); c = tinge(c, ss(-.02, .16, y) * ss(.05, .25, z) * .55, (.200, .225, .290)); c = tinge(c, np.exp(-(((ax - .235) / .075)**2 + ((y + .105) / .062)**2)) * ss(0, .4, N[:, 2]) * .50, (.52, .20, .22)); c = tinge(c, ss(-.17, -.34, y), (.085, .135, .135)); c *= ((.50 + .58 * ao) * (1 - .38 * ss(.06, .17, y)))[:, None]
 u = np.c_[np.arctan2(x, z + .02) * 9.5, -(y - .55 * z) * 27.]; irid = ss(-.12, -.30, y); u, f, v, N, c = cuci(u, f, v, N, np.c_[c, irid], 2 * np.pi * 9.5); T.metti(v, N, c[:, :3], f, 1., c[:, 3], u)
 def sul(p, giu=(0, 0, 1), dentro=.0, F=None, k=None): # the point of the shape in front of p
     p = A(p, float); g = nor(giu)
     for _ in range(18): p = p - g * float((k or camp)(d if F is None else F, p[None])[0]) * .8
     return p - g * dentro
-b_ = gaussian_filter(smin(bec, sotto, .010), .5); vb, fb, Nb, ab = H.maglia(b_, 300); c = np.tile(BECCO, (len(vb), 1)); c = tinge(c, ss(.40, .54, vb[:, 2]) * .6, (.24, .20, .20)); lin = np.abs(vb[:, 1] + .128 + .18 * (vb[:, 2] - .30)) < .012; c[lin & (vb[:, 2] > .34)] *= .30; c *= (.55 + .5 * ab)[:, None]; T.metti(vb, Nb, c, fb)
-ce_ = gaussian_filter(cer, .5); vc, fc, Nc, ac = H.maglia(ce_, 180); T.metti(vc, Nc, CERA * (.55 + .5 * ac)[:, None], fc)
+b_ = gaussian_filter(smin(bec, sotto, .010), .5); vb, fb, Nb, ab = H.maglia(b_, int(300 * FINE)); c = np.tile(BECCO, (len(vb), 1)); c = tinge(c, ss(.40, .54, vb[:, 2]) * .6, (.24, .20, .20)); lin = np.abs(vb[:, 1] + .128 + .18 * (vb[:, 2] - .30)) < .012; c[lin & (vb[:, 2] > .34)] *= .30; c *= (.55 + .5 * ab)[:, None]; T.metti(vb, Nb, c, fb)
+ce_ = gaussian_filter(cer, .5); vc, fc, Nc, ac = H.maglia(ce_, int(180 * FINE)); T.metti(vc, Nc, CERA * (.55 + .5 * ac)[:, None], fc)
 for s_ in (-1, 1): # the eyes: big, an orange ring, the light in them; lids that give it the air of who has an important job
     ce, g = A([OCC[0] * s_, OCC[1], OCC[2]]), nor((.20 * s_, -.02, 1.)); ir, ir2, r = A([.52, .070, .012]), A([.98, .34, .040]), RO
     giro(T, ce, g, [(0, r, BUIO), (24, r, BUIO), (40, r, BUIO), (42, r, ir), (49, r, ir2), (55, r, ir), (58, r, BUIO), (62, r, (.72, .66, .62)), (84, r, (.55, .49, .46)), (112, r * .97, (.36, .30, .28))], 20)
@@ -78,11 +79,11 @@ tornito(T, R, o, [(.3640, .112, B_ * .9), (.3560, .170, B_), (.3260, .250, B_), 
 p0 = o + R @ (A(sc) * A([0, .205, .352])); n0 = R @ nor((0, .42, 1.)); E = np.stack([R[:, 0], nor(np.cross(n0, R[:, 0])), n0], 1); K_ = 18
 for r_, h_, q_ in ((1., .010, ORO), (.70, .020, A([.90, .88, .84]))): m = np.linspace(0, 2 * np.pi, K_ + 1); P = [p0 + E @ A([np.cos(t) * .050 * r_, np.sin(t) * .068 * r_ * (1 + .10 * np.sin(t)), h_]) for t in m] + [p0 + E @ A([0, 0, h_ + .014])]; NN = [nor(E @ A([np.cos(t) * .7, np.sin(t) * .7, .7])) for t in m] + [n0]; T.metti(P, NN, [q_] * len(P), [[i, i + 1, K_ + 1] for i in range(K_)])
 st = []
-for a in np.linspace(-1.85, 1.85, 27): # (from under the brim, over the cheeks, to under the beak)
+for a in np.linspace(-1.85, 1.85, 15): # (from under the brim, over the cheeks, to under the beak)
     g = nor((np.sin(a), -.60 * np.cos(a), .75 * np.cos(a))); p_ = g * .85
     for _ in range(40): p_ = p_ - g * float(camp(d, p_[None])[0]) * .7
     st.append(p_ + g * .006)
-W = A([0, .015, .012]); P = [q_ + e * W for q_ in st for e in (-1, 1)]; NN = [nor((q_[0], q_[1] + .05, q_[2] * .4)) for q_ in st for e in (0, 1)]; T.metti(P, NN, [BUIO * 2.2] * len(P), [t for i in range(26) for t in ((2 * i, 2 * i + 1, 2 * i + 2), (2 * i + 1, 2 * i + 3, 2 * i + 2))])
+W = A([0, .015, .012]); P = [q_ + e * W for q_ in st for e in (-1, 1)]; NN = [nor((q_[0], q_[1] + .05, q_[2] * .4)) for q_ in st for e in (0, 1)]; T.metti(P, NN, [BUIO * 2.2] * len(P), [t for i in range(14) for t in ((2 * i, 2 * i + 1, 2 * i + 2), (2 * i + 1, 2 * i + 3, 2 * i + 2))])
 
 # ---------- the body ----------
 COLLO = A([0, 1.985, .075]); SPALLA = A([-.405, 1.310, .020])
@@ -91,7 +92,7 @@ coda = B.ell((0, .40, -.82), (.235, .080, .50), rx=-.34); corpo = smin(corpo, co
 ala = smin(B.ell((.440, .980, -.135), (.120, .500, .360), rx=-.32), B.cap((.420, .66, -.46), (.300, .40, -1.02), .115, .040), .10); ala = sin_(ala); spal = B.ell((.36, 1.26, .0), (.150, .200, .200)); corpo = smin(corpo, spal, .08); tot = smin(corpo, ala, .022)
 zam = B.cap((.205, .30, .0), (.215, .055, .035), .052, .044)
 for dx, dz, l in ((.0, 1., .20), (.75, .85, .155), (-.75, .85, .155), (.0, -1., .13)): e = nor((dx, 0, dz)); zam = smin(zam, B.cap((.215, .042, .035), (.215 + e[0] * l, .030, .035 + e[2] * l), .040, .024), .02)
-zam = np.maximum(zam, -B.Y); C_ = Pezzo(); D = gaussian_filter(np.minimum(tot, zam), .5); v, f, N, ao = B.maglia(D, 2700); q = B.campo; w = q(ala, v) < q(corpo, v) + .010; pi_ = q(zam, v) < q(tot, v) - .002; x, y, z = v.T
+zam = np.maximum(zam, -B.Y); C_ = Pezzo(); D = gaussian_filter(np.minimum(tot, zam), .5); v, f, N, ao = B.maglia(D, int(2700 * FINE)); q = B.campo; w = q(ala, v) < q(corpo, v) + .010; pi_ = q(zam, v) < q(tot, v) - .002; x, y, z = v.T
 c = np.tile(GRIGIO, (len(v), 1)); c = tinge(c, ss(.70, 1.05, y) * ss(-.15, .20, z) * .85, PETTO); c = tinge(c, ss(1.30, 1.55, y), (.085, .135, .135)); c = tinge(c, ss(-.70, -1.0, z) * .8, NERO * 1.6); irid = ss(1.22, 1.44, y) * (~w)
 al = (1.46 - y) * .80 - (z + .10) * .60; an = z * .80 + (1.0 - y) * .60 # along the folded wing (towards the tail) and across it
 c[w] = CHIARO; c = tinge(c, ss(.98, 1.14, al) * w * .85, NERO * 1.8); c *= (.42 + .66 * ao)[:, None]; c[pi_] = ZAMPA * (.5 + .55 * ao)[pi_, None]
@@ -102,7 +103,7 @@ def intorno(a, y0, su=.0, fuori=.012): # the point of the body in the direction 
     g = A([np.sin(a), 0, np.cos(a)]); p = A([0, y0 + su, -.02]) + g * .95
     for _ in range(40): p = p - g * float(q(corpo, p[None])[0]) * .7
     return p + g * fuori
-AA = np.linspace(-np.pi, np.pi, 45); yb = lambda a: 1.09 + .45 * np.sin(a) + .02 * np.cos(2 * a); P, NN = [], []
+AA = np.linspace(-np.pi, np.pi, 27); yb = lambda a: 1.09 + .45 * np.sin(a) + .02 * np.cos(2 * a); P, NN = [], []
 for a in AA:
     r1, r2 = intorno(a, yb(a), -.060), intorno(a, yb(a), .060); t = intorno(a + .05, yb(a + .05)) - intorno(a - .05, yb(a - .05)); n = nor(np.cross(t, r2 - r1)); n = n if n @ A([np.sin(a), 0, np.cos(a)]) > 0 else -n
     for p_, e in ((r1 - n * .010, -1), (r1, -.4), (r2, .4), (r2 - n * .010, 1)): P.append(p_); NN.append(nor(n + e * .7 * nor(r2 - r1)))
@@ -116,7 +117,7 @@ W_ = Campo(.0145, (-.24, -1.24, -.42), (.24, .20, .42)); b = W_.ell((0, -.33, -.
 for i, (z0, y1, z1) in enumerate(((-.10, -.80, -.24), (-.06, -.90, -.16))): b = smin(b, W_.cap((0, -.48, z0), (0, y1, z1), .070, .034), .035) # the long feathers come out behind
 g = W_.ell((0, -.93, .070), (.072, .105, .098)); pol = W_.ell((0, -.825, .055), (.092, .040, .098))
 for z0, y1, z1, r in ((.130, -1.045, .150, .036), (.085, -1.085, .090, .037), (.035, -1.075, .030, .036), (-.010, -1.030, -.020, .033)): g = smin(g, W_.cap((.0, -.97, z0), (.030, y1, z1), r, r * .92), .018)
-g = smin(g, W_.cap((.030, -.90, .135), (.085, -.985, .110), .036, .032), .02); g = np.where(W_.AX >= 0, g, g); guan = np.minimum(g, pol); D = gaussian_filter(np.minimum(b, guan), .45); v, f, N, ao = W_.maglia(D, 1700); q = W_.campo; w = q(guan, v) < q(b, v) + .004; x, y, z = v.T
+g = smin(g, W_.cap((.030, -.90, .135), (.085, -.985, .110), .036, .032), .02); g = np.where(W_.AX >= 0, g, g); guan = np.minimum(g, pol); D = gaussian_filter(np.minimum(b, guan), .45); v, f, N, ao = W_.maglia(D, int(1700 * FINE)); q = W_.campo; w = q(guan, v) < q(b, v) + .004; x, y, z = v.T
 al = -y; c = np.tile(CHIARO, (len(v), 1)); c = tinge(c, ss(.66, .80, al) * ss(.05, -.06, z) * .9, NERO * 1.8); c[w] = BIANCO; c *= (.45 + .62 * ao)[:, None]
 M = Pezzo(); M.metti(v, N, c, f, (~w).astype(float), 0., np.c_[z * 13. + 100., (al - .25 * z) * 10.5 + .6])
 

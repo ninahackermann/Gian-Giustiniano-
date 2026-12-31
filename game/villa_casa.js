@@ -14,8 +14,11 @@ let gira_ = null; const OP = { imageOrientation: 'flipY', premultiplyAlpha: 'non
 const apri = async n => { const u = 'foto/' + n + '.webp'; let b = null; if (inAlbum(n)) b = await daAlbum(n); if (await girate()) try { if (!b) { const r = await fetch(u); if (r.ok) b = await r.blob(); } if (b) return await createImageBitmap(b, OP); } catch { /* the old way */ } const im = new Image(), v = b ? URL.createObjectURL(b) : u; im.src = v; try { await im.decode(); } finally { if (b) URL.revokeObjectURL(v); } return im; };
 const foto = async (src, srgb, ripete) => { const im = await apri('villa_' + src), t = new THREE.Texture(im); if (im.close) { t.flipY = false; t.onUpdate = () => { im.close(); t.onUpdate = null; }; } /* (already turned over; once on the card it is not needed here any more) */ if (srgb) t.colorSpace = THREE.SRGBColorSpace; if (ripete) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = LOW ? 2 : ripete ? 8 : 4; t.needsUpdate = true; return t; };
 const TRAME = 'legno legno_c parquet scacchi marmo tappeto damasco lino pietra lastre piastrelle maiolica tagliere assi intonaco velluto libri quadri bagnate tappeto_b'.split(' '), ALTRE = { bagnate: 'lastre', tappeto_b: 'tappeto' }, T = {}; /* ALTRE: the same picture with another shine */ const trama = n => T[ALTRE[n] || n] ||= foto(ALTRE[n] || n, true, true).catch(e => { T[ALTRE[n] || n] = null; throw e; });
+// the floors and the stone of the cellar (art/blender/pavimenti.py) are photographs of things as big as they are: the picture comes back so many times in the space the rooms gave it. Of those that shine there is the relief too (which way each
+// block of the parquet looks, and where the varnish is gone): what is mirrored in them breaks from one to the next
+const PASSI = { parquet: 3, assi: 3, lastre: 4, bagnate: 4, scacchi: 2, pietra: 2, tagliere: 2, marmo: 3 }, RILIEVI = { parquet: 0.5, scacchi: 0.45, lastre: 1.0, bagnate: 0.9 }, R_ = {}; const rilievo = n => R_[ALTRE[n] || n] ||= foto((ALTRE[n] || n) + '_r', false, true).catch(e => { R_[ALTRE[n] || n] = null; throw e; });
 // how much each surface shines: seen from above, how blurred. Metals take the colour of what is around them
-const RIF = { legno: [0.045, 0.42], legno_c: [0.04, 0.5], parquet: [0.05, 0.26], scacchi: [0.065, 0.06], marmo: [0.05, 0.16], lastre: [0.035, 0.5], piastrelle: [0.05, 0.16], maiolica: [0.05, 0.2], tagliere: [0.03, 0.55], liscio: [0.05, 0.22], vetro: [0.06, 0.02], metallo: [1, 0.2], acciaio: [1, 0.46], bagnate: [0.30, 0.16], specchio: [1, 0.03] }, OMBRA = new Set(['tappeto', 'tappeto_b', 'lino', 'parquet', 'scacchi', 'marmo', 'lastre', 'maiolica', 'tagliere', 'assi', 'legno', 'legno_c', 'opaco', 'pietra', 'intonaco', 'bagnate']);
+const RIF = { legno: [0.045, 0.42], legno_c: [0.04, 0.5], parquet: [0.065, 0.13], scacchi: [0.065, 0.06], marmo: [0.05, 0.16], lastre: [0.035, 0.5], piastrelle: [0.05, 0.16], maiolica: [0.05, 0.2], tagliere: [0.03, 0.55], liscio: [0.05, 0.22], vetro: [0.06, 0.02], metallo: [1, 0.2], acciaio: [1, 0.46], bagnate: [0.30, 0.16], specchio: [1, 0.03] }, OMBRA = new Set(['tappeto', 'tappeto_b', 'lino', 'parquet', 'scacchi', 'marmo', 'lastre', 'maiolica', 'tagliere', 'assi', 'legno', 'legno_c', 'opaco', 'pietra', 'intonaco', 'bagnate']);
 // the panes of the windows: the night all around the villa (foto/villa_notte.webp: above, the moon behind the clouds; below, the same clouds when lightning is in them), seen through the drops that run down
 const NOTTE = `uniform sampler2D tN;
 float ca(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
@@ -24,16 +27,16 @@ vec3 gocce(vec2 p, float T){ vec3 o=vec3(0.);
   float a=1.-smoothstep(R*.55,R,length(q*vec2(1.,.78))), s=(1.-smoothstep(.05,.17,abs(q.x)))*step(0.,q.y)*(1.-smoothstep(0.,H*.62,q.y)); o.xy-=q/R*a*.55+vec2(q.x*2.2,0.)*s*(1.-a); o.z+=a*.5+s*.16; }
  vec2 g=p*.85, c=floor(g); float r=ca(c); vec2 q=g-c-.5-(vec2(r,ca(c+9.))-.5)*.6; float a=(1.-smoothstep(.08,.10+.14*r,length(q)))*step(.35,r); o.xy-=q*3.*a; o.z+=a*.3; return o; }
 `;
-const CALMA = { parquet: 0.5, lastre: 0.35, bagnate: 0.35, assi: 0.3, tappeto: 0.25, tappeto_b: 0.25 }; // the pictures of the roads, quieter: how much they go back to their mean colour
+const CALMA = { parquet: 0.15, lastre: 0.12, bagnate: 0.12, assi: 0.12, tappeto: 0.45, tappeto_b: 0.55 }; // the pictures of the roads, quieter: how much they go back to their mean colour
 const VS = `attribute vec2 uvM; attribute vec2 uvL; attribute vec4 tin; attribute vec4 lu;
 #ifdef RIP
  attribute vec4 aL;
 #endif
-uniform float uT; varying vec2 vU, vL; varying vec3 vC, vN, vW; varying vec4 vE; varying float vF;
+uniform float uT, uPi; varying vec2 vU, vL; varying vec3 vC, vN, vW; varying vec4 vE; varying float vF;
 #include <common>
 #include <shadowmap_pars_vertex>
 void main(){
- vU=uvM/1024.; vL=uvL; vC=tin.rgb*tin.rgb; vF=tin.a; vE=lu*lu;
+ vU=uvM/1024.*uPi; vL=uvL; vC=tin.rgb*tin.rgb; vF=tin.a; vE=lu*lu;
  #ifdef RIP
   #ifndef LUCE
    vE=vec4(aL.rgb*vE.r,aL.a*vE.a)*4.;
@@ -54,7 +57,7 @@ void main(){
   { float f=fract(sin(dot(floor(w.xz*.5),vec2(12.9,78.2)))*43758.5)*6.28, k=vU.y*.8; gl_Position.xy+=vec2(sin(uT*7.+f)*.5+sin(uT*13.+f*3.)*.3,sin(uT*9.+f*2.)*.6)*projectionMatrix[1][1]*.10*k*k; }
  #endif
 }`;
-const FS = '#ifdef NOTTE\n' + NOTTE + '#endif\n' + OCCHIO + `uniform sampler2D tA, tW, tM, tR; uniform float uW, uLW, uLM, uLF, uLG, uT, uHd, uCa, uAl; uniform vec3 uM, uHz, uBa, uBb, uPa; uniform vec2 uRif;
+const FS = '#ifdef NOTTE\n' + NOTTE + '#endif\n' + OCCHIO + `uniform sampler2D tA, tB, tW, tM, tR; uniform float uFo, uW, uLW, uLM, uLF, uLG, uT, uHd, uCa, uAl; uniform vec3 uM, uHz, uBa, uBb, uPa; uniform vec2 uRif;
 varying vec2 vU, vL; varying vec3 vC, vN, vW; varying vec4 vE; varying float vF;
 #include <common>
 #include <packing>
@@ -84,7 +87,13 @@ void main(){
  #else
   vec3 a=vC; 
   #ifdef MAPPA
-   vec3 fi=texture2D(tA,vU).rgb;
+   #ifdef NODI
+    // the runner: near the eye every dot of its picture is a knot of wool, a little lighter or darker than the next, dark where two of them meet
+    vec2 Dn=vec2(1024.,512.), gx=dFdx(vU), gy=dFdy(vU), qn=vU*Dn; float zn=1.-smoothstep(.28,.80,max(length(gx*Dn),length(gy*Dn))), fila=.5*mod(floor(qn.y),2.); qn.x+=fila; vec2 cn=floor(qn), fn=qn-cn-.5; float hn=fract(sin(dot(mod(cn,Dn),vec2(12.9898,78.233)))*43758.5453);
+    vec3 fi=textureGrad(tA,mix(vU,(cn+.5-vec2(fila,0.))/Dn,zn),gx,gy).rgb*(1.+zn*((hn-.5)*.40+.14-dot(fn,fn)*1.05+fn.y*.30));
+   #else
+    vec3 fi=texture2D(tA,vU).rgb;
+   #endif
    #ifdef CALMO
     fi=mix(fi,textureLod(tA,vU,7.).rgb,uCa);
    #endif
@@ -99,14 +108,21 @@ void main(){
    { float su=normalize(vN).y; if(su>.25) o=mix(1.,mix(.42,1.,getShadowMask()),smoothstep(.25,.6,su)); } // the light of the lamps falls from above: a wall is along it, no shadow of the karts there
   #endif
   vec3 L=occhio(w*uW,m*uM)*o; vec3 c=a*L; float al=1.;
+  #ifdef NODI
+   { float g=1.-abs(dot(normalize(vN),normalize(cameraPosition-vW))); c+=a*L*(.75*g*g*g-.10); } // the pile: seen from low down it is lighter
+  #endif
   #ifdef LUCIDO
-   vec3 n=normalize(vN), V=normalize(cameraPosition-vW); if(dot(n,V)<0.) n=-n; float f=pow(1.-max(0.,dot(n,V)),5.);
+   vec3 n=normalize(vN), V=normalize(cameraPosition-vW); if(dot(n,V)<0.) n=-n; float luc=1.;
+   #ifdef RILIEVO
+    { vec3 ri=texture2D(tB,vU).rgb, q1=dFdx(vW), q2=dFdy(vW); vec2 s1=dFdx(vU), s2=dFdy(vU); float de=s1.x*s2.y-s2.x*s1.y; if(de*de>0.){ vec3 tx=(q1*s2.y-q2*s1.y)*sign(de), ty=(q2*s1.x-q1*s2.x)*sign(de); n=normalize(n+(tx*inversesqrt(dot(tx,tx)+1e-20)*(ri.x-.5)+ty*inversesqrt(dot(ty,ty)+1e-20)*(ri.y-.5))*uFo*(1.-.85*smoothstep(.0008,.0032,max(length(s1),length(s2))))); } luc=ri.z; }
+   #endif
+   float f=pow(1.-max(0.,dot(n,V)),5.);
    #ifdef METALLO
     vec3 r=stanza(reflect(-V,n),uRif.y); c=a*(r*(.75+.6*f)+L*.16);
    #elif defined(PIGRO)
-    float F=uRif.x+(1.-uRif.x)*f*(1.-uRif.y*.8); if(F>.055) c=mix(c,stanza(reflect(-V,n),uRif.y)*mix(1.,o,.5),F*smoothstep(.055,.085,F));
+    float F=(uRif.x+(1.-uRif.x)*f*(1.-uRif.y*.8))*luc; if(F>.055) c=mix(c,stanza(reflect(-V,n),uRif.y)*mix(1.,o,.5),F*smoothstep(.055,.085,F));
    #else
-    vec3 r=stanza(reflect(-V,n),uRif.y); float F=uRif.x+(1.-uRif.x)*f*(1.-uRif.y*.8); c=mix(c,r*mix(1.,o,.5),F);
+    vec3 r=stanza(reflect(-V,n),uRif.y); float F=(uRif.x+(1.-uRif.x)*f*(1.-uRif.y*.8))*luc; c=mix(c,r*mix(1.,o,.5),F);
     #ifdef VETRO
      al=clamp(.10+F*1.4+.35*f,0.,.9); c=r*(.35+F)+a*L*.12; c/=max(al,.12)*1.6;
     #endif
@@ -123,10 +139,10 @@ void main(){
 const DIETRO = { bagnate: 3.5, intonaco: 3.5, damasco: 3.5, piastrelle: 3.2, maiolica: 3.2, scacchi: 3.5, parquet: 3.5, assi: 2.6, lastre: 2.2, pietra: 1.6, legno: 0.9, opaco: 0.5 };
 export function davanti(X, qui) { if (X.qui === qui) return; X.qui = qui; for (const k in X.mats) { const m = X.mats[k], r = (DIETRO[k.replace('*', '')] || 0) + (qui ? 0 : 4); m.polygonOffset = r > 0; m.polygonOffsetFactor = r * 0.6; m.polygonOffsetUnits = r * 6; } }
 function materia(X, m, rip) {
-  const D = {}, luce = m === 'luce' || m === 'fiamma' || m === 'notte', t = X.tr[m], U = Object.assign(THREE.UniformsUtils.clone(THREE.UniformsLib.lights), CU, X.u, { uRif: { value: new THREE.Vector2(...(RIF[m] || [0, 1])) }, uCa: { value: CALMA[m] || 0 } }); if (rip) D.RIP = 1; if (luce) { D.LUCE = 1; if (m === 'fiamma') D.FIAMMA = 1; if (m === 'notte') { D.NOTTE = 1; if (!LOW) D.LUCIDO = 1; U.tN = { value: X.notte }; } } else { if (t) { D.MAPPA = 1; if (CALMA[m]) D.CALMO = 1; if (m === 'tappeto_b') D.BLU = 1; U.tA = { value: t }; } if (RIF[m] && (!LOW || m === 'metallo' || m === 'acciaio' || m === 'scacchi' || m === 'vetro' || m === 'specchio' || m === 'bagnate')) { D.LUCIDO = 1; if (m === 'metallo' || m === 'acciaio' || m === 'specchio') D.METALLO = 1; if (m === 'vetro') D.VETRO = 1; if (!D.METALLO && !D.VETRO && RIF[m][0] < 0.06) D.PIGRO = 1; } if (OMBRA.has(m) && !rip) D.OMBRA = 1; }
+  const D = {}, luce = m === 'luce' || m === 'fiamma' || m === 'notte', t = X.tr[m], U = Object.assign(THREE.UniformsUtils.clone(THREE.UniformsLib.lights), CU, X.u, { uRif: { value: new THREE.Vector2(...(RIF[m] || [0, 1])) }, uCa: { value: CALMA[m] || 0 }, uPi: { value: PASSI[m] || 1 } }); if (rip) D.RIP = 1; if (luce) { D.LUCE = 1; if (m === 'fiamma') D.FIAMMA = 1; if (m === 'notte') { D.NOTTE = 1; if (!LOW) D.LUCIDO = 1; U.tN = { value: X.notte }; } } else { if (t) { D.MAPPA = 1; if (CALMA[m]) D.CALMO = 1; if (m === 'tappeto_b') D.BLU = 1; if (m === 'tappeto' || m === 'tappeto_b') D.NODI = 1; U.tA = { value: t }; } if (RIF[m] && (!LOW || m === 'metallo' || m === 'acciaio' || m === 'scacchi' || m === 'vetro' || m === 'specchio' || m === 'bagnate')) { D.LUCIDO = 1; if (m === 'metallo' || m === 'acciaio' || m === 'specchio') D.METALLO = 1; if (m === 'vetro') D.VETRO = 1; if (!D.METALLO && !D.VETRO && RIF[m][0] < 0.06) D.PIGRO = 1; if (X.ri[m] && !LOW) { D.RILIEVO = 1; U.tB = { value: X.ri[m] }; U.uFo = { value: RILIEVI[m] }; } } if (OMBRA.has(m) && !rip) D.OMBRA = 1; }
   const q = new THREE.ShaderMaterial({ defines: D, uniforms: U, vertexShader: VS, fragmentShader: FS, lights: true, dithering: true, side: THREE.DoubleSide, transparent: m === 'vetro', depthWrite: m !== 'vetro' }); q.name = 'villa_' + m; return q; }
 // what the rooms ahead are made of is worked out by the card before the start (which of these are needed is written in semi_tavola.js)
-semeDi(102, () => { const X = { tr: Object.fromEntries(TRAME.map(m => [m, segnaposto])), notte: segnaposto, u: { tW: { value: segnaposto }, tM: { value: segnaposto }, tR: { value: segnaposto }, uLW: { value: 1 }, uLM: { value: 1 }, uLF: { value: 1 }, uLG: { value: 1 }, uBa: { value: new THREE.Vector3() }, uBb: { value: new THREE.Vector3() }, uPa: { value: new THREE.Vector3() } } }; return [aloneM(), ...[...new Set([...TRAME, ...Object.keys(RIF), 'opaco', 'luce', 'fiamma', 'notte'])].flatMap(m => [materia(X, m, false), materia(X, m, true)])]; });
+semeDi(102, () => { const X = { tr: Object.fromEntries(TRAME.map(m => [m, segnaposto])), ri: Object.fromEntries(Object.keys(RILIEVI).map(m => [m, segnaposto])), notte: segnaposto, u: { tW: { value: segnaposto }, tM: { value: segnaposto }, tR: { value: segnaposto }, uLW: { value: 1 }, uLM: { value: 1 }, uLF: { value: 1 }, uLG: { value: 1 }, uBa: { value: new THREE.Vector3() }, uBb: { value: new THREE.Vector3() }, uPa: { value: new THREE.Vector3() } } }; return [aloneM(), ...[...new Set([...TRAME, ...Object.keys(RIF), 'opaco', 'luce', 'fiamma', 'notte'])].flatMap(m => [materia(X, m, false), materia(X, m, true)])]; });
 // ---------- what stands in rows (plates, chairs, candlesticks, columns) is drawn only where the eye can reach it: looked at again when the kart has gone on a few metres or has turned ----------
 const FONDO = { intonaco: 1.2, damasco: 1.2, quadri: 1.2, assi: 1.2, parquet: 1.4, scacchi: 1.4, lastre: 1.4, bagnate: 1.4, tappeto: 1.3, tappeto_b: 1.3, piastrelle: 1.4, maiolica: 1.4, pietra: 1.4 }, FERMI = new Set(['lampadario', 'finestra']); /* (villa_vita.js moves the first ones and paints the train on the others) */
 function schiera(r, obs, scala) { const im = obs[0].instanceMatrix, n = r.n, M0 = im.array.slice(), L0 = r.aL.array.slice(), c = new Float32Array(n * 4), S = new THREE.Sphere(), B = new THREE.Box3(), v = new THREE.Vector3(); let x0 = 1e9, y0 = 1e9, z0 = 1e9, x1 = -1e9, y1 = -1e9, z1 = -1e9; for (const o of obs) { const A = o.geometry.attributes.position.array, I = o.geometry.index.array; for (let i = 0; i < I.length; i++) { const k = I[i] * 4, x = A[k], y = A[k + 1], z = A[k + 2]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z; } if (o.instanceMatrix !== im) o.instanceMatrix = im; } B.min.set(x0, y0, z0).divideScalar(32767); B.max.set(x1, y1, z1).divideScalar(32767);
@@ -145,8 +161,8 @@ let t0_ = 0; const fiato = async (ms = 3) => { if (performance.now() - t0_ > ms)
 export async function stanza(id, s) {
   const b = await sacco('villa_' + id), L = new DataView(b).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, L))), n = h.n; let o = 4 + L; const pezzo = (A, k, byte) => { const q = new A(b, o, n * k); o += n * k * byte; return q; };
   const A = { position: new THREE.BufferAttribute(pezzo(Int16Array, 4, 2), 4, true), normal: new THREE.BufferAttribute(pezzo(Int8Array, 4, 1), 4, true), uvM: new THREE.BufferAttribute(pezzo(Int16Array, 2, 2), 2), uvL: new THREE.BufferAttribute(pezzo(Uint16Array, 2, 2), 2, true), tin: new THREE.BufferAttribute(pezzo(Uint8Array, 4, 1), 4, true), lu: new THREE.BufferAttribute(pezzo(Uint8Array, 4, 1), 4, true) }, I = new Uint32Array(b, o, h.i);
-  const nomi = [...new Set(h.gruppi.map(g => g.m))], X = { id, h, s, tr: {}, u: { tW: { value: null }, tM: { value: null }, tR: { value: null }, uLW: { value: h.lw }, uLM: { value: h.lm }, uLF: { value: h.lf || h.lw }, uLG: { value: h.lg || h.lm } }, nodi: {}, rip: {}, G: new THREE.Group(), mat: [] };
-  const [tw, tm, tr, tn] = await Promise.all([foto(id + '_l'), foto(id + '_m'), foto(id + '_r'), nomi.includes('notte') ? fuori() : null, ...nomi.filter(m => TRAME.includes(m)).map(async m => { try { X.tr[m] = await trama(m); } catch { X.tr[m] = null; } })]); for (const t of [tw, tm, tr]) t.userData.mia = true; tr.wrapS = THREE.RepeatWrapping; X.u.tW.value = tw; X.u.tM.value = tm; X.u.tR.value = tr; X.notte = tn; X.foto = [tw, tm, tr];
+  const nomi = [...new Set(h.gruppi.map(g => g.m))], X = { id, h, s, tr: {}, ri: {}, u: { tW: { value: null }, tM: { value: null }, tR: { value: null }, uLW: { value: h.lw }, uLM: { value: h.lm }, uLF: { value: h.lf || h.lw }, uLG: { value: h.lg || h.lm } }, nodi: {}, rip: {}, G: new THREE.Group(), mat: [] };
+  const [tw, tm, tr, tn] = await Promise.all([foto(id + '_l'), foto(id + '_m'), foto(id + '_r'), nomi.includes('notte') ? fuori() : null, ...nomi.filter(m => TRAME.includes(m)).map(async m => { try { X.tr[m] = await trama(m); } catch { X.tr[m] = null; } }), ...(LOW ? [] : nomi.filter(m => RILIEVI[m])).map(async m => { try { X.ri[m] = await rilievo(m); } catch { X.ri[m] = null; } })]); for (const t of [tw, tm, tr]) t.userData.mia = true; tr.wrapS = THREE.RepeatWrapping; X.u.tW.value = tw; X.u.tM.value = tm; X.u.tR.value = tr; X.notte = tn; X.foto = [tw, tm, tr];
   const B = h.box; X.u.uBa = { value: new THREE.Vector3(B[0], B[1], B[2]) }; X.u.uBb = { value: new THREE.Vector3(B[3], B[4], B[5]) }; X.u.uPa = { value: new THREE.Vector3(...h.pano[0]) };
   const base = new THREE.Group(); base.position.set(...h.cen); base.scale.setScalar(h.scala); X.G.add(base); for (const k in h.nodi) { const g = new THREE.Group(); g.matrixAutoUpdate = false; g.matrix.fromArray(h.nodi[k]); const p = new THREE.Group(); p.add(g); /* p: what the game turns, in the frame of the hinge */ const q = new THREE.Group(); q.matrixAutoUpdate = false; q.matrix.fromArray(h.nodi[k]); const e = new THREE.Group(); q.add(e); X.G.add(q); X.nodi[k] = e; }
   const RI = {}; for (const r of h.rip) RI[r.nome] = { ...r, n: r.m.length }; const mats = {};

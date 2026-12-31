@@ -88,7 +88,7 @@ function romaK(s) { s = rw(s); let k = 0;
   for (const [w0, w1, A] of ROMA_WIG) if (s > w0 && s < w1) k += A * Math.sin(2 * Math.PI * (s - w0) / (w1 - w0));
   return k; }
 // the highways (strade.js): long sweeping bends, an even road, no hills and no gaps
-export const isStrada = () => ['citta', 'deserto', 'neve', 'vulcano', 'faro', 'isola', 'costa', 'jazz', 'vita', 'libro', 'villa'].includes(THEME);
+export const isStrada = () => ['citta', 'deserto', 'neve', 'vulcano', 'faro', 'isola', 'costa', 'jazz', 'vita', 'libro', 'villa', 'dolci'].includes(THEME);
 // shape and climbs of each of them come from the tables of forme.js
 let TB = null; export const forma = () => RO ? null : TB;
 const stradaK = s => leggi(TB.K, s);
@@ -123,7 +123,7 @@ export const balziFra = (a, b) => RO || !TB ? [] : TB.balzi.filter(z => z.b > a 
 export const NIN = { giu: 1.55, dx: -38, sx: 25 }, ninLivello = z => roadY((z.a + z.b) / 2) - NIN.giu;
 export const ninE = (s, u, z) => Math.pow(Math.pow(Math.abs(s - (z.a + z.b) / 2) / ((z.b - z.a) / 2 + 1.5), 5) + Math.pow(Math.abs(u - (NIN.sx + NIN.dx) / 2) / ((NIN.sx - NIN.dx) / 2), 5), 0.2); // under 1: in the water
 function lagoNin(s, u, h, z) { const y = ninLivello(z), e = ninE(s, u, z), k = sstep(z.a - 2, z.a + 9, s) * sstep(z.b + 2, z.b - 9, s); if (u > NIN.sx - 3) h = Math.min(h, lerp(h, y - 0.5, k)); return lerp(h, y - 3.2, sstep(1.02, 0.93, e)); }
-const GIU = { blocchi: 15, nuvole: 34, ghiaccio: 30 }, SULMARE = { nuvole: 1, balene: 1, fune: 1 }, PIENI = { bolla: 1, aquilone: 1, liane: 1 }; // over the sea: no ravine, the land just ends
+const GIU = { blocchi: 15, nuvole: 34, ghiaccio: 30, gelatina: 10 }, SULMARE = { nuvole: 1, balene: 1, fune: 1 }, PIENI = { bolla: 1, aquilone: 1, liane: 1 }; // over the sea: no ravine, the land just ends
 // the great cliff of the coast (forme.js: dirupo): from its first metre to the second there is no road, the kart flies down over another country, pale
 // dunes blown by the wind and tongues of old lava between two seas (mongolfiere_costa.js). One height for all of it, in the coordinates of the world
 // the Desert course (sabbia.js): where its creatures are; the quicksand [from, to], its old boards [metre, sideways, length] and its whirls [metres from its start, sideways, radius]
@@ -265,6 +265,20 @@ export function normalFrom(tex, k = 2.5) { const [w, h] = misure.get(tex.source)
 export const tiberK = s => THEME === 'roma' ? (s = rw(s), sstep(TIBER[0] - 6, TIBER[0] + 8, s) * sstep(TIBER[1] + 6, TIBER[1] - 8, s)) : 0;
 export const roadY = s => RO ? RO.y(s) : THEME === 'roma' ? romaY(s) : isStrada() ? stradaY(s) : VB > VA ? lerp(coastY(s), VOID_TOP, voloLift(s)) : coastY(s);
 export function inStairs(s, pad = 0) { if (THEME !== 'roma') return false; s = rw(s); for (const [a, b] of STAIRS) if (s > a - pad && s < b + pad) return true; return false; }
+// the sweets course «Marzapane» (dolci.js), in metres: where the witch's wood ends, the river of chocolate, the jellies, the gingerbread men, the giant cake the road climbs round
+// (R: the radius of that bend; muro: of the wall of the cake, on the inner side), the slide of icing, the doughnuts, the witch's house, her oven and its chimney
+export const DOLCI = { bosco: 384, fiume: [766, 1054], balzo: [1120, 1384], omini: [1550, 1850], torta: [1846, 2384], R: 164, muro: 147, piano: 11, scivolo: [2384, 2656], ciambelle: [2903, 3213], casa: [3440, 3604], forno: [3604, 3690], camino: 3700 };
+export const cioccoY = () => roadY(910) - 1.3, sciroppoY = () => roadY(1250) - 6.4;
+const fiumeK = (s, u) => { const q = 9 * vnoise(u * 0.035 + 3, 1.5) * sstep(16, 30, Math.abs(u)), p = 9 * vnoise(u * 0.035 + 3, 8.5) * sstep(16, 30, Math.abs(u)); return sstep(DOLCI.fiume[0] - 7 + q, DOLCI.fiume[0] + 7 + q, s) * sstep(DOLCI.fiume[1] + 7 + p, DOLCI.fiume[1] - 7 + p, s); };
+export const sottoD = (s, u) => THEME === 'dolci' && !GIRO && Math.abs(u) < 15.7 ? fiumeK(s, 0) * (roadY(s) - 0.1 - cioccoY() + 2.4) : 0; // under the wafer bridge one sees the chocolate go by
+export const cascataK = s => sstep(868, 884, s) * sstep(1000, 982, s); // where the chocolate falls into the river, across the bend
+function dolciY(s, u, ry, n) { const a = Math.abs(u), D = DOLCI; if (a < 15.6) return ry - 0.1; const sd = u > 0 ? 7 : 60, pk = u > 0 ? padD(s) : 0, fuori = u > 0 ? sstep(94, 112, a) : sstep(112, 140, a);
+  const col = (1 - pk) * sstep(26, 84, a + 7 * n) * (7 + 17 * vnoise(s * 0.0085 + sd, a * 0.014) + 3 * n); let y = lerp(ry - 0.12 + 0.4 * sstep(15.7, 18.5, a) + 0.35 * n * sstep(17, 24, a) + col, 2, fuori);
+  const tk = sstep(D.torta[0] - 14, D.torta[0] + 22, s) * sstep(D.torta[1] + 4, D.torta[1] - 14, s), sk = sstep(D.scivolo[0] - 10, D.scivolo[0] + 8, s) * sstep(D.scivolo[1] + 60, D.scivolo[1] + 6, s), fk = fiumeK(s, u);
+  if (tk > 0) y = lerp(y, u > 0 ? (a > 21 ? D.piano : ry - 0.1) : lerp(ry - 0.1, D.piano + col * 0.35 * sstep(40, 90, a) - 9 * fuori, sstep(16, 18.4, a)), tk); // the ledge of the cake, then nothing down to the meadow
+  if (sk > 0) y = lerp(y, Math.max(D.piano + col * 0.35 * sstep(50, 90, a) - 9 * fuori, ry - 0.1 - 1.05 * Math.max(0, a - 16) + 1.4 * n * sstep(17, 30, a)), sk); // the cone of icing
+  if (fk > 0) { const c = cioccoY(), r = u > 0 ? sstep(60, 68, a + 6 * n) * 17 + sstep(74, 100, a) * 9 * (0.5 + n) : sstep(96, 122, a + 8 * n) * 12 * (1 - cascataK(s)) + cascataK(s) * (sstep(83, 87, a) * 21 + 3 * n * sstep(90, 100, a)); y = lerp(y, lerp(c - 2.4 + r, 2, fuori * (u > 0 ? 1 : 0.6) * (1 - 0.7 * cascataK(s) * sstep(135, 118, a))), fk); }
+  return y; }
 export const STEP_H = 0.34;
 // on a staircase the kart glides one step above the ramp, easing in and out: the wheels never sink into a step and the view
 // never trembles (it used to follow every single step)
@@ -384,6 +398,7 @@ function heightAt1(s, u) {
   const ry = roadY(s), n = fbm(s * 0.012, u * 0.03);
   if (THEME === 'vita') return vitaY(s, u, ry);
   if (THEME === 'villa') return Math.abs(u) < viaV(s, 1) + 1.4 || s > 4000 ? ry - 0.1 : Math.min(ry - 0.1, viaV(s, 2)); // over the edge of the table there is the floor
+  if (THEME === 'dolci') return dolciY(s, u, ry, n);
   if (THEME === 'libro') { const a = Math.abs(u); if (a < 15.6) return ry - 0.1; const pk = u > 0 ? padD(s) : 0, k = sstep(44, 78, a + 5 * n), h = (1 - pk) * k * (7 + 17 * vnoise(s * 0.009 + (u > 0 ? 7 : 60), a * 0.013) + 2.5 * n); return lerp(ry - 0.1 + h, 1.7, u > 0 ? sstep(92, 111, a) : sstep(106, 138, a)); } // a flat page, hills of cut paper, then the edge of the sheets down to the desk
   if (THEME === 'jazz') { const a = Math.abs(u), vl = valleK(s), P = TB && TB.parata, k = P ? sstep(P[0] - 75, P[0] - 45, s) * sstep(P[1] + 65, P[1] + 35, s) : 0; if (a < 15.6) return ry - 0.1 - vl * (CHITARRA.alta - 0.25); const y = lerp(lerp(ry + 0.05, 2, sstep(62, 170, a)), Math.max(1, ry - 19), k * sstep(16, 25, a)) - vl * ((CHITARRA.alta - 0.25) * sstep(190, 104, a) - 2.4 * vnoise(s * 0.03, u * 0.03) * sstep(46, 74, a)), q = u > 0 ? sstep(BALLO.s - 80, BALLO.s - 38, s) * sstep(BALLO.s + 72, BALLO.s + 34, s) * sstep(17, 23, a) : 0; return q ? lerp(y, Math.max(1, ry - 39 + 5 * vnoise(s * 0.05, a * 0.06)), q) : y; } // streets that climb with the road; under the bridge of the parade the ground falls away
   if (THEME === 'citta') return Math.abs(u) < 15.6 || (u > 0 && u < 48 && padK(s)) ? ry - 0.1 : 0;

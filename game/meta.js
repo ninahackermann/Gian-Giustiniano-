@@ -21,8 +21,8 @@ P.stats = Object.assign({ races: 0, wins: 0, millet: 0, drifts: 0, ultra: 0, hit
 if (!P.v3d) { P.v3d = 1; if (P.paint === 'platino') P.paint = 'originale'; } // the karts now have colours of their own
 const save = () => localStorage.setItem(KEY, JSON.stringify(P));
 export const profile = P;
-export const routeKey = (sec, track) => sec === 89 ? 's89' : ['roma', 'citta', 'deserto', 'neve', 'vulcano', 'faro', 'isola', 'giro', 'jazz', 'vita', 'libro', 'villa'].includes(track) ? track : 's' + sec;
-const ROUTE_NAME = { s30: 'Sfida in volo', s89: 'In aereo', s60: 'Costa', s100: 'Costa', roma: 'Roma', citta: 'Città', deserto: 'Deserto', neve: 'Neve', vulcano: 'Vulcano', faro: 'Faro', isola: 'Isola', giro: 'Gran Tour', jazz: 'Jazz', vita: 'Evoluzione', libro: 'Fiabe di Carta', villa: 'Cena con delitto' };
+export const routeKey = (sec, track) => sec === 89 ? 's89' : ['roma', 'citta', 'deserto', 'neve', 'vulcano', 'faro', 'isola', 'giro', 'jazz', 'vita', 'libro', 'villa', 'dolci'].includes(track) ? track : 's' + sec;
+const ROUTE_NAME = { s30: 'Sfida in volo', s89: 'In aereo', s60: 'Costa', s100: 'Costa', roma: 'Roma', citta: 'Città', deserto: 'Deserto', neve: 'Neve', vulcano: 'Vulcano', faro: 'Faro', isola: 'Isola', giro: 'Gran Tour', jazz: 'Jazz', vita: 'Evoluzione', libro: 'Fiabe di Carta', villa: 'Cena con delitto', dolci: 'Marzapane' };
 export const xpNeed = l => 4000 + 3000 * (l - 1);
 const fmtN = n => Math.round(n).toLocaleString('it-IT');
 
@@ -388,7 +388,7 @@ export function renderProfile() {
   pb.innerHTML = `<span>Livello ${P.lvl}<i><u style="width:${Math.round(100 * P.xp / xpNeed(P.lvl))}%"></u></i></span><b aria-label="Piume">${PIUMA}${fmtN(P.piume)}</b>`;
   for (const id of ['streak3', 'streak7']) { const i = ACH.findIndex(a => a.id === id); if (i >= 0 && !P.ach[id]) ACH.splice(i, 1); } // the daily challenge is gone: its goals stay only for those who reached them
 }
-const DETTO = { 92: 'Tutti i mondi in una gara sola', 100: 'Palme, delfini e un cielo di mongolfiere', 90: 'Dal Colosseo alla Carbonara gigante', 95: 'Grattacieli, metropolitana e un acquario da attraversare', 91: 'Di notte, a tempo di musica, fino alle stelle', 99: 'Dal Big Bang all’uomo in due minuti', 96: 'Sabbie mobili e una montagna che parla', 101: 'L’autore scrive, la favola prende vita', 102: 'Una villa, un temporale e una cena molto movimentata', 97: 'Lago ghiacciato, pista da bob e caverna di ghiaccio', 98: 'Lava viva e colonne di basalto che si alzano', 93: 'In groppa alle balene, sotto gli aquiloni', 94: 'Coccodrilli, cascate e nuvole di zucchero filato', 30: 'Col deltaplano giù per la valle', 89: 'Tra le isole e in mezzo alle nuvole' };
+const DETTO = { 92: 'Tutti i mondi in una gara sola', 100: 'Palme, delfini e un cielo di mongolfiere', 90: 'Dal Colosseo alla Carbonara gigante', 95: 'Grattacieli, metropolitana e un acquario da attraversare', 91: 'Di notte, a tempo di musica, fino alle stelle', 99: 'Dal Big Bang all’uomo in due minuti', 96: 'Sabbie mobili e una montagna che parla', 101: 'L’autore scrive, la favola prende vita', 102: 'Una villa, un temporale e una cena molto movimentata', 103: 'Dal bosco delle briciole alla casa della strega', 97: 'Lago ghiacciato, pista da bob e caverna di ghiaccio', 98: 'Lava viva e colonne di basalto che si alzano', 93: 'In groppa alle balene, sotto gli aquiloni', 94: 'Coccodrilli, cascate e nuvole di zucchero filato', 30: 'Col deltaplano giù per la valle', 89: 'Tra le isole e in mezzo alle nuvole' };
 export function renderRouteInfo(sec, track) {
   const el = $('routeInfo'), gi = GIOCHI[sec]; if (!el) return; const nome = document.querySelector(`#dist button[data-sec="${sec}"] b`)?.textContent; if (gi) { el.innerHTML = `<b>${nome || gi.nome}</b><span>${gi.cosa}</span>`; return; }
   const key = routeKey(sec, track), n = [0, 1, 2].filter(i => goldMask(key) >> i & 1).length, R = [];

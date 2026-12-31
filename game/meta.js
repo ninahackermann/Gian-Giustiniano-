@@ -63,9 +63,12 @@ const MT = [
   { id: 'scarabeo', k: 'scarabeo', txt: () => 'Resta in scia allo scarabeo', n: () => 1, only: 'deserto' },
   { id: 'balena', k: 'balena', txt: () => 'Entra nella bocca della balena', n: () => 1, only: 'deserto' },
   { id: 'primovolo', k: 'primovolo', txt: () => 'Accompagna il primo volo del fenicottero', n: () => 1, only: 's100' },
+  { id: 'farfalle', k: 'farfalle', txt: () => 'Fatti sollevare dalle farfalle della serra', n: () => 1, only: 's100' },
+  { id: 'strike', k: 'strike', txt: () => 'Fai strike con la lana', n: () => 1, only: 'faro' },
+  { id: 'soffioni', k: 'soffioni', txt: () => 'Soffia via tutti e sette i soffioni', n: () => 1, only: 'faro' },
   { id: 'strega', k: 'strega', txt: () => 'Schiva la pala della strega', n: () => 1, only: 'dolci' },
 ];
-const MIE = ['cinque', 'assolo', 'masso', 'colata', 'briciola', 'gabbia', 'strega', 'vaso', 'scarabeo', 'balena', 'primovolo'];
+const MIE = ['cinque', 'assolo', 'masso', 'colata', 'briciola', 'gabbia', 'strega', 'vaso', 'scarabeo', 'balena', 'primovolo', 'farfalle', 'strike', 'soffioni'];
 const VOLI = ['s30', 's89'], fOf = key => ({ s30: 0.4, s89: 0.6 })[key] || 0.85;
 function newMission(key, tier, avoid) {
   const VOK = ['score', 'rocket', 'vortex', 'nest', 'coins', 'magic', 'pos', 'millet', 'hits'];

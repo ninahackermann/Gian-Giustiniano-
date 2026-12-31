@@ -139,14 +139,15 @@ terrainMat.onBeforeCompile = sh => {
     vec4 w0 = vTw; vec2 q = vWp.xz * 0.22, q2 = vWp.xz * 0.027 + vec2(.37,.11);
     vec4 w = vTw / max(0.001, vTw.x+vTw.y+vTw.z+vTw.w); bvec4 c_e = greaterThan(w, vec4(${isMobile ? '.02' : '.004'})); // a picture is read only where it can be seen
     vec3 cg = vec3(0.), cs = vec3(0.), cr = vec3(0.), cj = vec3(0.);
-    if (c_e.x) cg = texture2D(tG, q).rgb * (0.75 + 0.5*texture2D(tG, q2).g*1.6);
+    bool prato = c_e.x && uPra < .5; // (the moor of the Faro has a colour of its own, below)
+    if (prato) cg = texture2D(tG, q).rgb * (0.75 + 0.5*texture2D(tG, q2).g*1.6);
     if (c_e.y) cs = texture2D(tS, q * 0.8).rgb * (0.9 + 0.2*texture2D(tS, q2).r);
     if(uPav>.5){ vec2 k=vWp.xz*mat2(.8,.6,-.6,.8)/vec2(1.5,.9); k.x+=.5*mod(floor(k.y),2.); vec2 b=abs(fract(k)-.5); float id=fract(sin(dot(floor(k),vec2(12.99,78.2)))*437.5), nr=1.-smoothstep(18.,70.,length(vViewPosition)); float j=max(smoothstep(.480,.5,b.x),smoothstep(.468,.5,b.y))*nr; vec4 t1=texture2D(uGr,vWp.xz*.021),t2=texture2D(uGr,vWp.xz*.13); cs=vec3(.40,.365,.31)*(.62+.6*t1.r)*(.82+.36*mix(.5,id,nr))*(.72+.5*t2.g)*(1.-.5*j); }
     // slopes: the same pictures laid from the side, so that nothing is pulled long where the ground is steep
     vec3 wN = normalize((vec4(vNormal, 0.) * viewMatrix).xyz); float sideK = smoothstep(.35, .65, abs(wN.x) / (abs(wN.x) + abs(wN.z) + 1e-4)), stp = smoothstep(.80, .55, abs(wN.y));
-    if (stp > 0.) { vec2 sA = vWp.xy * .22 + .3, sB = vWp.zy * .22; if (c_e.x) cg = mix(cg, mix(texture2D(tG, sA).rgb, texture2D(tG, sB).rgb, sideK) * (0.75 + 0.8*texture2D(tG, q2).g), stp); if (c_e.y && uPav < .5) cs = mix(cs, mix(texture2D(tS, sA*.8).rgb, texture2D(tS, sB*.8).rgb, sideK) * (0.9 + 0.2*texture2D(tS, q2).r), stp); }
-    if (c_e.x) { cg*=vec3(1.12,.78,.66); cg=mix(vec3(dot(cg,vec3(.3,.59,.11))),cg,.86); cg=mix(cg,cg*vec3(1.35,1.12,.72),smoothstep(.42,.68,texture2D(uGr,vWp.xz*.013).r)*.75);
-      if (uPra > .5) { // the moor: grass that the sheep keep short, straw, heather far off, and the wind that combs it in paler waves
+    if (stp > 0.) { vec2 sA = vWp.xy * .22 + .3, sB = vWp.zy * .22; if (prato) cg = mix(cg, mix(texture2D(tG, sA).rgb, texture2D(tG, sB).rgb, sideK) * (0.75 + 0.8*texture2D(tG, q2).g), stp); if (c_e.y && uPav < .5) cs = mix(cs, mix(texture2D(tS, sA*.8).rgb, texture2D(tS, sB*.8).rgb, sideK) * (0.9 + 0.2*texture2D(tS, q2).r), stp); }
+    if (c_e.x) { if (prato) { cg*=vec3(1.12,.78,.66); cg=mix(vec3(dot(cg,vec3(.3,.59,.11))),cg,.86); cg=mix(cg,cg*vec3(1.35,1.12,.72),smoothstep(.42,.68,texture2D(uGr,vWp.xz*.013).r)*.75); }
+      else { // the moor: grass that the sheep keep short, straw, heather far off, and the wind that combs it in paler waves
         vec2 P = vWp.xz; float a = texture2D(uGr, P*.0047).r, b = texture2D(uGr, P*.019+.3).g, c1 = texture2D(uGr, P*.083+.6).r, e = texture2D(uGr, P*.37).g, on = texture2D(uGr, P*.0085-vec2(uTw*.0100,uTw*.0035)).g, fi = dot(texture2D(tG, q*1.35).rgb, vec3(1.1));
         vec3 g = mix(vec3(.112,.150,.034), vec3(.305,.340,.086), clamp(b*.55+c1*.40+e*.30-.12, 0., 1.)); g = mix(g, vec3(.41,.345,.140), smoothstep(.46,.66,a*.6+b*.4)*.62); g = mix(g, vec3(.225,.125,.165), smoothstep(.58,.70,texture2D(uGr, P*.0115+.77).r*.7+c1*.3)*.42*smoothstep(20.,70.,length(vViewPosition)));
         g *= (.80+.40*smoothstep(.42,.66,on))*(.62+.62*fi); cg = g*vec3(.80,.77,1.20); } }

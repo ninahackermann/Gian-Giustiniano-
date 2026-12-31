@@ -319,7 +319,7 @@ const DRIFT_T = [3, 6, 9]; // seconds of drifting for blue, orange and purple sp
 const driftLevel = c => c > DRIFT_T[2] ? 3 : c > DRIFT_T[1] ? 2 : c > DRIFT_T[0] ? 1 : 0;
 // what a slope does to the top speed: on the steepest climbs the kart loses about a quarter of it, on the way down it gets some back.
 // A turbo kept for the climb pays off. The same rule holds for the rivals.
-const peso = p => p > 0 ? 2.5 * sstep(0.03, 0.20, p) : 7 * sstep(0.015, 0.17, -p) * -1; /* uphill it is only felt, it never becomes slow; downhill it runs */
+const peso = (p, c = 0) => p > 0 ? 2.6 * sstep(0.03, 0.20, p) * (1 + 0.5 * sstep(0.004, 0.013, Math.abs(c))) : 7 * sstep(0.015, 0.17, -p) * -1; /* uphill it is only felt, a little more in a bend, and it never becomes slow; downhill it runs */
 const svolta = (a, b) => { pathAt(st.s + b, tmpA); pathAt(st.s + a, tmpB); return tmpA.h - tmpB.h; }; /* how much the road turns between a and b metres ahead, rad (+ = left) */
 const pendenza = s => (roadY(s + 7) - roadY(s - 5)) / 12;
 let alzaVista = 0, prevS = 0, sparkBurst = 0, boostKick = 0, speedO = '', glideCam = 0, sale = 0, salita = 0; // salita: slope of the road under the kart, smoothed
@@ -2102,7 +2102,7 @@ function frame(now) {
   if (speedT > 0) maxV = Math.max(maxV, 38) + 30 * 38 / classe; // Speedfly: 30 km/h more than it would do
   if (st.boost > 0) { maxV = Math.max(maxV, 54); st.boost -= dt; }
   if (isStrada()) salita = lerp(salita, pendenza(st.s), 1 - Math.exp(-dt * 6)); else salita = 0;
-  sale = rotta() ? 0 : lerp(sale, peso(pendenza(st.s)), 1 - Math.exp(-dt * 3)); if (!st.air) maxV -= sale; maxV += spinta();
+  sale = rotta() ? 0 : lerp(sale, peso(pendenza(st.s), svolta(-4, 14) / 18), 1 - Math.exp(-dt * 3)); if (!st.air) maxV -= sale; maxV += spinta();
   if (offroad && phase === 'race') maxV = st.boost > 0 ? Math.min(maxV, 40) : offD > 2.5 ? 8 : 17;
   if (sabbiaOn && phase === 'race') maxV = frenaSabbia(st, maxV);
   if (ossaOn && phase === 'race') maxV = frenaOssa(st, maxV, st.boost > 0 || speedT > 0 || invincibile()); else st.molle = false; // the soft sand under the ribs

@@ -376,9 +376,13 @@ export function buildChunk(ci, extras) { const it = buildChunkSteps(ci, extras);
 import { TRATTI as PASTA } from './pasta.js'; // in Rome the jumps are made of pasta
 import { alMercato } from './mercato.js';
 import { anticipa } from './rete.js';
-export function* buildChunkSteps(ci, extras) {
+// A stretch under construction stands here, outside the scene, until its last step: whatever moves by itself in it (the blocks one bounces on, the boats, the whales) asks whether its stretch is still
+// somewhere, and must not believe that it has been taken down. Whoever gives up half way says it.return()
+const cantiere = new THREE.Group();
+export function* buildChunkSteps(ci, extras) { const grp = new THREE.Group(); cantiere.add(grp); try { return yield* costruisci(ci, extras, grp); } finally { cantiere.remove(grp); } }
+function* costruisci(ci, extras, grp) {
   if (THEME === 'roma') { const n = ROMA_L / (CH * DS); ci = ((ci % n) + n) % n; } // the Rome circuit repeats: chunk 21 is chunk 0 again
-  const r = rng(ci * 7919 + 13), grp = new THREE.Group();
+  const r = rng(ci * 7919 + 13);
   const i0 = ci * CH, i1 = i0 + CH; ensure(i1 + 1);
   const strada = isStrada(), mix = GIRO && [S00(ci) + 1, S00(ci) + 159].some(q => tourMix(q).w > 0); let mixW = 0;
   // the colours of the ground at a point, for the landscape in use

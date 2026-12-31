@@ -2,7 +2,7 @@
 // (same picture, same light, same lines), its sides are made of the ground around it, its arrows are painted like the lines of the road.
 // The glide ramp has a gate made of two cockatiel wings; beyond it moving rings, a column of rising air and balloons.
 import * as THREE from 'three';
-import { THEME, GIRO, isMobile, isStrada, ROAD_HW, worldAt, pathAt, roadY } from './core.js';
+import { THEME, GIRO, isMobile, isStrada, ROAD_HW, worldAt, pathAt, roadY, useTheme } from './core.js';
 import { timeU, NOISE, RWS, stradaRoad } from './strade.js'; import { roadMat } from './world.js'; import { fangoMat, eta } from './fango.js'; import { primaDi } from './lesto.js';
 import { RAMP } from './actors.js';
 
@@ -75,7 +75,7 @@ function porta(S, Lm, h, c) { const bordo = c[2];
 }
 export function trampolino(W, L, H, glide = false, s = 0, u = 0) { const c = stile(s), [d, f, l, p] = forma(W, L, H, THEME + fascia(s), c, glide), g = new THREE.Group(), M = (a, b, sh) => { const m = new THREE.Mesh(a, b); m.castShadow = sh; m.receiveShadow = true; g.add(m); return m; }; M(comeStrada(d.clone(), s, u), strada(), true); M(segni(d.clone(), c, L), segnoM, false).renderOrder = 1; M(f, fiancoM, true).userData.keep = true; if (l) { const m = M(l, lampade, false); m.receiveShadow = false; m.userData.keep = true; } if (p) M(p, smalto, true).userData.keep = true; return g; }
 
-for (const k of [91, 92, 98, 100]) primaDi(k, function* () { yield; forma(RAMP.W, 11, 2, THEME + fascia(0), stile(0), true); }); // the ones with the wings are the heaviest: ready before the start
+for (const k of [90, 91, 92, 98, 100]) primaDi(k, function* () { yield; const o = k === 92 && useTheme('faro'); try { forma(RAMP.W, 11, 2, THEME + fascia(0), stile(0), true); } finally { if (o) useTheme(o); } }); // the ones with the wings are the heaviest: ready before the start (that of the Gran Tour stands on the coast of the lighthouse)
 
 // ---------- in the air ----------
 const luceA = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.3, metalness: 0.08, clearcoat: 0.8, emissive: 0xffd9a0, emissiveIntensity: 0.08 });

@@ -1,6 +1,6 @@
 // The investigation in the villa: nobody has to solve anything, but whoever drives through finds its traces. Suits of armour in the secret passage that let their halberds fall across the road (the white
 // footprints of somebody who knew the trick show the way round them), the weapons of the crime on their stands, a magnifying glass as big as a gate (who goes through it is magnified), the photographs of the
-// suspects on a red thread, the poisons that smoke in the cellar, and, seen from above during the flight, the chalk outline on the floor of the hall. The things themselves: modelli/villa_cose.bin.
+// suspects on a red thread, the poisons that smoke in the cellar, and, seen from above during the flight, the chalk outline on the floor of the hall. The things themselves: modelli/villa_cose.json.
 import * as THREE from 'three';
 import { roadY, worldAt, pathAt, bordo, sstep, lerp, clamp, project, dipinta } from './core.js';
 import { CU } from './villa_casa.js';

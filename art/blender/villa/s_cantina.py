@@ -1,6 +1,7 @@
 # The secret slide from the pantry, a trough of polished wood inside a stone tunnel, and the cellar at its foot: three vaulted aisles, great barrels (one is to be driven through), bottles, lanterns, cobwebs.
 from mobili import *
 from s_cucina import pane, formaggio, GHISA, COTTO
+from losco import laboratorio, congiura
 MATT, PIE, ROV = (.54, .46, .42), (.57, .55, .53), (.50, .42, .33)
 CX0, CX1, CZ0, CZ1, CY, IMP, CIMA = 300, 488, 903, 1132, 8, 38, 60
 def botte(r=11, l=26, testa=True): # a barrel lying along z, its head towards +z
@@ -36,8 +37,8 @@ def cantina():
     q = nastro(1577, 1778, pr, 'assi', (.86, .79, .71)); [setattr(p, 'uv', p.uv[:, ::-1]) for p in q]; R.add(q.luce(1.3)) # boards that run down with the road; ss_ = np.arange(1574, 1790, 6.0)
     arco = [(13.4, -3), (13.4, 13), (12.6, 18), (10.0, 22.4), (5.6, 25.4), (0, 26.6), (-5.6, 25.4), (-10.0, 22.4), (-12.6, 18), (-13.4, 13), (-13.4, -3)]
     def tunnel(s0, s1, pr, mat, c, passo=6): ss = np.linspace(s0, s1, max(2, int(round((s1 - s0) / passo)) + 1)); P = np.array([[su(s, u, y) for u, y in pr] for s in ss]); q = pelle(P[::-1], mat, c); return q
-    R.add(tunnel(1574, 1758, arco, 'pietra', PIE).luce(.8))
-    for s in np.arange(1590, 1758, 24): # ribs of brick, and a lantern under each second one
+    R.add(tunnel(1589, 1758, arco, 'pietra', PIE).luce(.8))
+    for s in np.arange(1614, 1758, 24): # ribs of brick, and a lantern under each second one
         R.add(tunnel(s - 1.6, s + 1.6, [(u * .925, y if y < 0 else y * .955) for u, y in arco], 'pietra', MATT, 3.2).luce('v'));
         for d in (-1.6, 1.6): A = np.array([[su(s + d, u * k, y if y < 0 else y * (.955 if k < .93 else 1)) for u, y in arco] for k in (.925, 1.0)]); R.add(V_(pelle(A if d > 0 else A[::-1], 'pietra', MATT)))
     la = lanterna(3)
@@ -67,10 +68,10 @@ def cantina():
     # ---- barrels along the outer walls, small ones upright, crates, a table for the tasting
     bo, cu = botte(11, 26), culla(11, 22)
     for i, s in enumerate((1802, 1826.5, 1851)): h = via(s); p = su(s, -30); a = PI; R.ripeti('botte', bo, T(p[0], CY + 14.0, 1117) @ RY(a)); R.ripeti('culla', cu, T(p[0], CY, 1117) @ RY(a))
-    for z in (1070, 1046, 1000, 976, 952, 928): R.ripeti('botte', bo, T(474, CY + 14.0, z) @ RY(-PI / 2)); R.ripeti('culla', cu, T(474, CY, z) @ RY(-PI / 2))
+    for z in (1000, 976, 952, 928): R.ripeti('botte', bo, T(474, CY + 14.0, z) @ RY(-PI / 2)); R.ripeti('culla', cu, T(474, CY, z) @ RY(-PI / 2))
     for x, z, a in ((322, 1052, PI / 2), (322, 1026, PI / 2), (322, 1000, PI / 2)): R.ripeti('botte', bo, T(x - 6, CY + 14.0, z) @ RY(a)); R.ripeti('culla', cu, T(x - 6, CY, z) @ RY(a))
     pic = V_(botte(6.6, 17, True)).t(RX(-PI / 2));
-    for x, z in ((404, 1040), (412, 1026), (398, 1020), (422, 1100), (438, 1096), (452, 1084), (416, 972), (418, 954)): R.ripeti('barile', pic, T(x, CY + 8.5, z) @ RY(x))
+    for x, z in ((404, 1040), (412, 1026), (398, 1020), (416, 972), (418, 954)): R.ripeti('barile', pic, T(x, CY + 8.5, z) @ RY(x))
     ca = cassa()
     for x, z, y, a in ((394, 1056, 0, .3), (382, 1046, 0, 1.2), (384, 1050, 8, .8), (404, 958, 0, .2), (400, 944, 0, 1.1), (350, 1108, 0, .1), (338, 1110, 0, -.2), (344, 1109, 8, .3), (462, 1020, 0, .4)): R.ripeti('cassa', ca, T(x, CY + y, z) @ RY(a))
     # ---- racks of bottles on the inner wall
@@ -84,13 +85,15 @@ def cantina():
     R.rip.pop('fondo1', None); R.ripeti('fondo1', fb[1])
     rastrelliera(lungo(A, B, 18, CY), 30, 26, 10, 9); rastrelliera(lungo(A, B, 54, CY), 30, 26, 10, 9); rastrelliera(lungo(D, A, 100, CY), 34, 26, 11, 9)
     tv = T(340, CY, 1020); R.add(cubo(26, 1.6, 17, 'assi', (.70, .56, .42), 'XxYyZz', .2).t(T(0, 14, 0)) + V_(Pz(q for sx in (1, -1) for sz in (1, -1) for q in cubo(2, 14, 2, 'legno', le, 'XxZz').t(T(sx * 11, 0, sz * 6.5)))), tv); K, L = candelabro(3, 8, (.62, .60, .56)); R.add(K, tv @ T(-6, 15.6, 0)); R.luce('punto', (334, CY + 25, 1020), FIAMMA, 3400, 1.0); R.add(formaggio(3.4, 2.6).t(T(4, 15.6, 2)) + pane().t(T(3, 15.6, -4) @ RY(1.2)) + bottiglia(6.6, 1.0).t(T(-1, 15.6, 3)) + calice(4.6, .95).t(T(9.6, 15.6, -1)) + calice(4.6, .95).t(T(-9.8, 15.6, 3.6)), tv)
+    # ---- in front of the slide: the laboratory of poisons on the far wall, and the small table of the two who plot
+    R.dati = laboratorio(R, lungo(C, D, CZ1 - 1074, CY)); R.dati['cospiratori'] = congiura(R, T(438, CY, 1106) @ RY(-PI / 2 - .12))
     # ---- lanterns from the vaults, torches at the door of the passage, cobwebs, a small window with the storm
     for s, u in ((1796, 0), (1836, 0), (1878, 0), (1918, 0), (2008, 0)): p = su(s, u); y = CIMA - 3; R.ripeti('lanterna', la, T(p[0], y, p[2])); R.luce('punto', (p[0], y - 9.4, p[2]), FIAMMA, 34000, 1.6)
     for x, z in ((333, 1060), (333, 984), (333, 930), (392, 994)): R.ripeti('lanterna', la, T(x, CIMA - 3, z)); R.luce('punto', (x, CIMA - 12.4, z), FIAMMA, 16000, 1.4)
     q = su(1966, 0); R.luce('punto', (q[0], CY + 22, q[2]), CALDO, 6000, 1.6)
     to = torcia()
     for x in (429 - 21, 429 + 21): P = lungo(D, A, CX1 - x, CY + 20); R.ripeti('torcia', to, P); R.luce('punto', (P @ np.array([0, 7, 6, 1]))[:3], 0xff8a3a, 15000, 1.6)
-    for a, b, x in ((C, D, 62), (C, D, 176), (A, B, 90)): P = lungo(a, b, x, CY + 24); R.ripeti('torcia', to, P); R.luce('punto', (P @ np.array([0, 7, 6, 1]))[:3], 0xff8a3a, 13000, 1.6)
+    for a, b, x in ((C, D, 176), (A, B, 90)): P = lungo(a, b, x, CY + 24); R.ripeti('torcia', to, P); R.luce('punto', (P @ np.array([0, 7, 6, 1]))[:3], 0xff8a3a, 13000, 1.6)
     R.add(stipite(30, 30, c=le), lungo(D, A, CX1 - 429, CY))
     for M, r, a in ((lungo(A, B, CZ1 - CZ0, CIMA - 14, .5), 15, (PI, 1.5 * PI)), (lungo(D, A, CX1 - 429 + 15.5, CY + 29.5, 1.6), 11, (PI, 1.5 * PI)), (lungo(D, A, CX1 - 429 - 15.5, CY + 29.5, 1.6), 9, (1.5 * PI, 2 * PI)), (lungo(C, D, 2, CY + 46, .6), 15, (1.5 * PI, 2 * PI)), (T(366 + 5.8, IMP - 3.6, 1017), 12, (1.5 * PI, 2 * PI))): R.add(ragnatela(r, *a, seme=int(r * 7)), M)
     P = lungo(C, D, CZ1 - 1024, CY + 38); R.add(V_(finestra(22, 12, 5, 1, c=(.30, .28, .26))), P); R.luce('area', (CX1 + 3, CY + 45, 1024), (.8, .9, 1), 9000, g='m', dir=(-1, -.5, 0), w=11, h=22); R.luce('sole', (900, 500, 1024), (1, 1, 1), 5.0, r=.03, g='m', dir=(-1, -.62, .05))

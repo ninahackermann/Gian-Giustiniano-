@@ -1,7 +1,8 @@
 // The sweets course «Marzapane»: the sixteen pastry materials (art/dolci_materie.py) in two stacks of pictures, and what is made with them: the things
-// (modelli/dolci.bin, art/blender/dolci.py), the road, the ground, the walls of the cake, the chocolate and the syrup. Every point of a thing says what it is made of.
+// (modelli/dolci.json, folded: sacco.js, art/blender/dolci.py), the road, the ground, the walls of the cake, the chocolate and the syrup. Every point of a thing says what it is made of.
 import * as THREE from 'three';
 import { RUMORE, rumoreU, DOLCI, isMobile } from './core.js';
+import { sacco } from './sacco.js';
 
 export const MAT = 'biscotto panpepato cialda spugna glassa cioccolato zucchero caramella panna zuccherini briciole prato corteccia fragola torrone bosco'.split(' ');
 // uT: time; uSole, uVerso: colour and direction of the sun, for what lets the light through; uGu: which flavour the chocolate has today
@@ -15,7 +16,7 @@ async function fogli() { const [c, r, t] = await Promise.all(['dolci_col.webp', 
   DU.tCo.value = pila(A, N, true); DU.tRi.value = pila(B, R, false); }
 
 // ---------- the shapes ----------
-const G = {}; async function forme() { const r = await fetch(new URL('./modelli/dolci.bin', import.meta.url).href); if (!r.ok) throw new Error('dolci ' + r.status); const b = await r.arrayBuffer(), n = new DataView(b).getUint32(0, true), T = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), o = 4 + n, lin = Float32Array.from({ length: 256 }, (_, i) => { const x = i / 255; return x <= 0.04045 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); });
+const G = {}; async function forme() { const b = await sacco('dolci'), n = new DataView(b).getUint32(0, true), T = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), o = 4 + n, lin = Float32Array.from({ length: 256 }, (_, i) => { const x = i / 255; return x <= 0.04045 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); });
   for (const t of T) { const p = new Uint16Array(b, o + t.P, t.nv * 3), u = new Uint16Array(b, o + t.U, t.nv * 2), C = new Uint8Array(b, o + t.C, t.nv * 4), P = new Float32Array(t.nv * 3), W = new Float32Array(t.nv * 2), F = new Float32Array(t.nv * 3); for (let i = 0; i < t.nv; i++) { for (let k = 0; k < 3; k++) { P[i * 3 + k] = t.a[k] + (t.b[k] - t.a[k]) * p[i * 3 + k] / 65535; F[i * 3 + k] = lin[C[i * 4 + k]]; } for (let k = 0; k < 2; k++) W[i * 2 + k] = t.ua[k] + (t.ub[k] - t.ua[k]) * u[i * 2 + k] / 65535; }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.BufferAttribute(W, 2)); g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(b, o + t.N, t.nv * 4), 4, true)); g.setAttribute('color', new THREE.BufferAttribute(F, 3)); g.setAttribute('aM', new THREE.BufferAttribute(new Uint8Array(b, o + t.M, t.nv * 4), 4)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(b, o + t.I, t.ni), 1)); g.computeBoundingSphere(); g.userData.piv = t.piv; (G[t.n] ||= {})[t.p] = g; } }
 let chiesto = null, pronto = false; export const materieLoad = () => chiesto ||= Promise.all([fogli(), forme()]).then(() => { pronto = true; }).catch(e => { chiesto = null; throw e; });
@@ -38,27 +39,41 @@ const dM = {}; export function dolceM(doppia = false) { return dM[doppia] ||= ((
       .replace('#include <emissivemap_fragment>', MOLLE('vMx.x') + '\n totalEmissiveRadiance+=diffuseColor.rgb*vMx.y*2.4; if(vMx.x>.9){ float bo=pow(1.-clamp(abs(dot(normal,normalize(vViewPosition))),0.,1.),2.); totalEmissiveRadiance+=diffuseColor.rgb*uSole*(.05+.16*bo); }'); };
   m.customProgramCacheKey = () => 'dolce'; return m; })(); }
 
+// the inside of the witch's house and of her oven: the light is already in the points (colour and strength)
+let caM = null; export const casaM = () => caM ||= (() => { const m = base({ vertexColors: true, envMapIntensity: 0.35 });
+  m.onBeforeCompile = sh => { Object.assign(sh.uniforms, DU); sh.vertexShader = 'attribute vec4 aM; flat varying float vSt; varying vec3 vMx; varying vec2 vPu;\n' + sh.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>\n vSt=aM.x; vMx=aM.yzw/255.; vPu=uv;');
+    sh.fragmentShader = 'flat varying float vSt; varying vec3 vMx; varying vec2 vPu;\n' + LEGGI + sh.fragmentShader.replace('#include <color_fragment>', 'vec4 cD=texture(tCo,vec3(vPu,vSt)); diffuseColor.rgb*=cD.rgb*vColor;')
+      .replace('#include <roughnessmap_fragment>', 'vec3 rD=texture(tRi,vec3(vPu,vSt)).rgb; float roughnessFactor=clamp(rD.b,.12,1.);').replace('#include <normal_fragment_maps>', '{ float vic=smoothstep(80.,14.,length(vViewPosition)); if(vic>0.) normal=piega(normal,-vViewPosition,vPu,(rD.rg*2.-1.)*vic); }')
+      .replace('#include <emissivemap_fragment>', '{ float ra=.72+.28*dot(normal,normalize(vViewPosition)); totalEmissiveRadiance+=diffuseColor.rgb*vMx.y*1.9*ra; }'); };
+  m.customProgramCacheKey = () => 'dolceCasa'; return m; })();
+
 // ---------- the road ----------
 // one drawing for each part of the course; between one and the next a rope of cream lies across the road. s: metres, u: sideways
 const F1 = x => x.toFixed(1), D = DOLCI, P_ = { biscotto: 3.2, panpepato: 3.4, cialda: 2.6, spugna: 3.0, glassa: 5.0, cioccolato: 5.0, zucchero: 1.5, panna: 3.6, zuccherini: 2.4, briciole: 3.4, prato: 3.0, bosco: 5.0, fragola: 2.6, torrone: 3.2 }, L_ = n => `L=${MAT.indexOf(n)}.; K=${P_[n].toFixed(1)};`;
-const SOGLIE = [D.bosco, D.fiume[0] - 8, D.fiume[1] + 8, D.torta[0], D.scivolo[0], D.scivolo[1], D.ciambelle[0], D.ciambelle[1], D.casa[0] - 6, 4046];
-const STRADA = `
+const SOGLIE = [D.bosco, D.fiume[0] - 8, D.fiume[1] + 8, D.torta[0], D.scivolo[0], D.scivolo[1], D.ciambelle[0], D.ciambelle[1], D.casa[0] - 1, 4060];
+const STRADA = `float emS=0.;
 float rbox(vec2 p,vec2 b,float r){ vec2 q=abs(p)-b+r; return min(max(q.x,q.y),0.)+length(max(q,0.))-r; }
 void strada(vec2 p,out float L,out float K,out vec3 ti,out vec2 pe,out float ru,out vec2 so){
   float s=p.x,u=p.y,a=abs(u); ti=vec3(1.); pe=vec2(0.); ru=1.; so=vec2(0.); float n=vn(p*.23)-.5,n2=vn(p*1.7)-.5;
-  if(s<${F1(D.bosco)}||(s>${F1(D.ciambelle[1])}&&s<${F1(D.casa[0] - 6)})){ // paving stones of gingerbread in the leaf mould
+  if(s<${F1(D.bosco)}||(s>${F1(D.ciambelle[1])}&&s<${F1(D.casa[0] - 1)})){ // paving stones of gingerbread in the leaf mould
     float w=${F1(3.3)}; float r=floor(s/w); vec2 q=vec2(s-(r+.5)*w,u+h21(vec2(r,3.))*4.); float c=floor(q.y/4.1); q.y-=(c+.5)*4.1; float h=h21(vec2(c,r)); float e=rbox(q,vec2(1.42,1.80)-.22*h,.75)+.26*n2+.35*n+smoothstep(10.2,14.2,a)*1.9*(.4+h);
     if(e<0.){ ${L_('panpepato')} ti=vec3(1.18,1.12,1.04)*(.80+.42*h)*mix(1.,.55,smoothstep(-.42,0.,e)); pe=-normalize(q+1e-3)*smoothstep(-.34,0.,e)*.75; so=vec2(h*7.,h*3.); } else { ${L_('bosco')} ti=vec3(1.05,1.,.95)*(.55+.45*smoothstep(0.,.35,e)); }
   } else if(s>${F1(D.fiume[0] - 8)}&&s<${F1(D.fiume[1] + 8)}){ // sheets of wafer, a chocolate line where they meet
     float f=fract((s-1.)/5.2)*5.2,e=min(f,5.2-f); ${L_('cialda')} ti=vec3(1.05)*(.86+.28*h21(vec2(floor((s-1.)/5.2),2.))); if(e<.16){ ${L_('cioccolato')} ti=vec3(.55,.5,.46); pe.x=(f<2.6?1.:-1.)*.4; }
     float b=abs(a-14.3); if(b<.42){ ${L_('cioccolato')} ti=vec3(.62,.56,.5); pe.y=sign(u)*(a-14.3)/.42*.9; }
   } else if(s>${F1(D.torta[0])}&&s<${F1(D.scivolo[0])}){ // the icing of a millefeuille: chocolate lines pulled into points that show the way
-    float c=fract(u/5.0+.5)-.5; float q=s-1.75*(1.-abs(c)*2.)*(.82+.18*sin(floor(u/5.0+.5)*2.1))+.25*n; float f=abs(fract(q/2.3)-.5)*2.3; ${L_('glassa')} ti=vec3(.93,.865,.74)*(1.+.10*n); float l=smoothstep(.20,.13,f*(1.+.5*abs(c))); ti=mix(ti,vec3(.115,.045,.02),l*step(a,13.4)); so=vec2(0.);
+    float c=fract(u/5.0+.5)-.5; float q=s-1.75*(1.-abs(c)*2.)*(.82+.18*sin(floor(u/5.0+.5)*2.1))+.25*n; float f=abs(fract(q/2.3)-.5)*2.3; ${L_('glassa')} ti=vec3(.86,.80,.70)*(1.+.10*n); float l=smoothstep(.20,.13,f*(1.+.5*abs(c))); ti=mix(ti,vec3(.115,.045,.02),l*step(a,13.4)); so=vec2(0.); { vec2 z=p*1.15,k=floor(z); vec2 e=(z-k-.5); float g=h21(k+3.),v=g*37.; e-=.22*vec2(sin(v),cos(v*1.7)); e=vec2(e.x*cos(v)+e.y*sin(v),e.y*cos(v)-e.x*sin(v)); float d=length(vec2(max(abs(e.x)-.15,0.),e.y)); float w=max(fwidth(z.x),.01); if(g>.42) ti=mix(ti,(.5+.5*cos(6.283*(g*7.+vec3(0.,.33,.67))))*vec3(.95,.75,.85)+.05,smoothstep(.062+w,.055,d)*(1.-l)); }
     float b=abs(a-14.1); if(b<.55){ ${L_('panna')} pe=vec2(cos((s*sign(u)+a)*5.2)*.5,sign(u)*(a-14.1)/.55*1.0); ti=vec3(1.05,1.,.98)*(1.-.25*b/.55); }
   } else if(s>${F1(D.scivolo[0])}&&s<${F1(D.scivolo[1])}){ // pink icing with sprinkles, combed by those who slid down
     ${L_('zuccherini')} ti=vec3(1.0,.50,.58)*(1.+.12*n); ru=.8; pe.y=.10*sin(u*2.4+n*3.);
   } else if(s>${F1(D.ciambelle[0])}&&s<${F1(D.ciambelle[1])}){ // sponge fingers in a row, powdered with sugar
     float w=1.9,r=floor(s/w); float y=u+h21(vec2(r,9.))*5.6; float c=floor(y/5.6); vec2 q=vec2(s-(r+.5)*w,y-(c+.5)*5.6); float h=h21(vec2(c,r)),e=rbox(q,vec2(.92,2.74),.90); if(e<0.){ ${L_('biscotto')} ti=mix(vec3(1.12,1.06,.98)*(.86+.24*h),vec3(1.7,1.9,2.6),.42*smoothstep(.0,.35,n2+.12)*smoothstep(-.1,-.5,e)); pe=vec2(q.x*.85,q.y*.30*smoothstep(1.9,2.7,abs(q.y)))+0.; so=vec2(h*5.,0.); ti*=mix(1.,.6,smoothstep(-.3,0.,e)); } else { ${L_('panna')} ti=vec3(.92,.86,.80)*.8; }
+  } else if(s>${F1(D.casa[0] - 1)}&&s<${F1(D.forno[0])}){ // the witch's floor: tiles of gingerbread and nougat, icing between them
+    float w=3.6; vec2 c=floor(vec2(s-3440.,u)/w),q=vec2(s-3440.,u)-(c+.5)*w; float h=h21(c+7.),e=rbox(q,vec2(1.68),.28); if(e<0.){ if(mod(c.x+c.y,2.)<.5){ ${L_('panpepato')} ti=vec3(1.25,1.18,1.08)*(.85+.3*h); } else { ${L_('torrone')} ti=vec3(.95,.90,.84)*(.88+.2*h); } pe=-sign(q)*step(vec2(1.42),abs(q))*.5; so=vec2(h*5.,h*9.); } else { ${L_('glassa')} ti=vec3(.92,.88,.84); }
+  } else if(s>=${F1(D.forno[0])}&&s<3690.){ // the grate of the oven over the embers
+    float f=abs(fract(s/1.7)-.5)*1.7,k=abs(fract((u+3.4)/6.8)-.5)*6.8; if(f<.36||k<.5){ ${L_('cioccolato')} ti=vec3(.42,.36,.34); pe=vec2(f<.36?(fract(s/1.7)-.5)*4.:0.,0.); } else { ${L_('zucchero')} float b=vn(p*1.3+vec2(uT*.13,-uT*.09)),d=vn(p*3.1+7.); float gl=smoothstep(.25,.85,b*.7+d*.4); ti=mix(vec3(.09,.022,.012),vec3(1.,.30,.05),gl); emS=.15+1.15*gl; }
+  } else if(s>3930.&&s<4060.){ // whipped cream, soft under the wheels
+    ${L_('panna')} ti=vec3(1.,.93,.88)*(1.+.14*n); pe=vec2(cos(s*1.15+sin(u*.5)*1.6)*.34,.12*sin(u*1.3+n*6.)); ru=1.1;
   } else { // great butter biscuits, one row shifted from the next, chocolate between them
     float w=4.9,r=floor(s/w); vec2 q=vec2(s-(r+.5)*w,u+mod(r,2.)*2.5); float c=floor(q.y/5.0+.5); q.y-=c*5.0; float h=h21(vec2(c,r)); vec2 k=abs(q)-vec2(2.32,2.37); float o=.075*(k.x>k.y?cos(q.y*6.628):cos(q.x*6.77)); float e=rbox(q,vec2(2.32,2.37),.5)-o;
     if(e<0.){ ${L_('biscotto')} ti=vec3(1.10,1.05,.96)*(.84+.30*h)*mix(vec3(1.),vec3(.70,.50,.34),smoothstep(-.42,-.02,e)*.85); vec2 g=fract(q/1.12+.5)-.5; float b=length(g)*1.12; float f=smoothstep(.13,.07,b)*step(max(abs(q.x),abs(q.y)),1.95); ti*=1.-.62*f; pe=-(k.x>k.y?vec2(sign(q.x),0.):vec2(0.,sign(q.y)))*smoothstep(-.22,0.,e)*-1.; so=vec2(h*7.,h*13.); }
@@ -74,7 +89,7 @@ let sM = null; export const stradaDolci = () => sM ||= (() => { const m = base({
   m.onBeforeCompile = sh => { Object.assign(sh.uniforms, DU); sh.vertexShader = 'varying vec2 vSU;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vSU=vec2(uv.y*16.,(.5-uv.x)*29.8);');
     sh.fragmentShader = 'varying vec2 vSU;\n' + LEGGI + STRADA + sh.fragmentShader.replace('#include <color_fragment>', 'float L=0.,K=3.,ru=1.; vec3 ti; vec2 pe,so; strada(vSU,L,K,ti,pe,ru,so); vec2 gx=dFdx(vSU)/K,gy=dFdy(vSU)/K; vec3 qD=vec3(vSU/K+so,L); vec4 cD=textureGrad(tCo,qD,gx,gy); if(L<.5){ float cs=vSU.x; cD.rgb=mix(vec3(.70,.455,.20),cD.rgb,cs>2900.0&&cs<3216.0?.72:.50)*vec3(1.06,1.08,1.12); } diffuseColor.rgb*=cD.rgb*mix(vec3(max(ti.r,max(ti.g,ti.b))),ti,cD.a);')
       .replace('#include <roughnessmap_fragment>', 'vec3 rD=textureGrad(tRi,qD,gx,gy).rgb; float roughnessFactor=clamp(rD.b*ru,.12,1.);').replace('#include <normal_fragment_maps>', '{ float vic=smoothstep(110.,16.,length(vViewPosition)); if(vic>0.) normal=piega(normal,-vViewPosition,vSU,((rD.rg*2.-1.)*.9+pe*.75)*vic); }')
-      .replace('#include <emissivemap_fragment>', MOLLE('.10')); };
+      .replace('#include <emissivemap_fragment>', MOLLE('.10') + ' totalEmissiveRadiance+=diffuseColor.rgb*emS;'); };
   m.customProgramCacheKey = () => 'dolceStrada'; return m; })();
 
 // ---------- the ground ----------

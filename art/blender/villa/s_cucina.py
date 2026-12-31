@@ -1,5 +1,6 @@
 # The kitchen: through the swing doors onto the long worktop that winds between the tiles, over the burners, towards the great iron stove; then the pantry, a shelf among jars and hams, up to the trapdoor.
 from mobili import *
+from losco import anta_botola
 X0, X1, Z0, Z1, Y, TOP, YB = -336, 104, 846, 1006, 80, 166, 98; LB = 14.4
 RAME, GHISA, SMALTO, CREMA, COTTO, VERDE = (.86, .40, .22), (.050, .052, .056), (.88, .86, .80), (.90, .84, .70), (.56, .24, .13), (.10, .26, .08)
 # ---------- things of a kitchen ----------
@@ -170,8 +171,8 @@ def cucina():
     for i, (x, z) in enumerate(((44, 1030), (52, 1062), (70, 1086), (92, 1100), (98, 1046), (112, 1060), (84, 1026), (34, 1086))): R.ripeti('appeso%d' % (i % 4), ap[i % 4], T(x, PT - 5, z) @ RY(i))
     for x, z, r in ((98, 1040, 5.6), (110, 1034, 5), (100, 1026, 4.6), (28, 1098, 5.2)): R.add(sacco(r, r * 2.2), T(x, Y, z) @ RY(x))
     for x, z in ((94, 1062), (116, 1056)): R.add(V_(tornio([(5, 0), (6, 6), (6.2, 9), (6, 12), (5, 18), (4.6, 18), (4.6, 17), (.02, 17)], 18, 'legno', le)) + V_(Pz(q for y, r in ((2.4, 5.5), (15.4, 5.55)) for q in cerchio(r, .3, 18, 'metallo', GHISA, 5).t(T(0, y, 0) @ RX(PI / 2)))), T(x, Y, z))
-    # ---- the trapdoor, open: a hatch held up by a rope, a beam round the hole
-    Q = lungo(c, d, W1 - 1085, YB); R.add(cubo(2.6, 28, 3, 'legno', le, 'XxZ').t(T(-14.2, -1, 1)) + cubo(2.6, 28, 3, 'legno', le, 'XxZ').t(T(14.2, -1, 1)) + cubo(33, 3, 3.6, 'legno', le, 'XxYyZ', .3).t(T(0, 27, 1.2)), Q); R.add(cubo(25, 1.2, 22, 'assi', (.80, .66, .52), 'XxYyZz', .15).t(T(0, 0, 11)), Q @ T(0, 26.6, .6) @ RX(-.52)); R.add(V_(tubo([(0, 14.6, 20), (0, 30, 6), (0, PT - YB - 5, 5)], .26, 6, 'opaco', (.70, .60, .42))), Q)
+    # ---- the secret door to the slide: a beam round the hole and two leaves of boards (nodes: the game opens them when the first kart comes)
+    Q = lungo(c, d, W1 - 1085, YB); R.add(cubo(2.6, 28, 3, 'legno', le, 'XxZ').t(T(-14.2, -1, 1)) + cubo(2.6, 28, 3, 'legno', le, 'XxZ').t(T(14.2, -1, 1)) + cubo(33, 3, 3.6, 'legno', le, 'XxYyZ', .3).t(T(0, 27, 1.2)), Q); bt = anta_botola(12.9, 27.2); R.nodo('botola_d', bt.t(RY(PI)), Q @ T(13, -.5, -1.4)); R.nodo('botola_s', bt, Q @ T(-13, -.5, -1.4))
     for x, z in ((58, 1040), (92, 1076)): R.ripeti('lampada', la, T(x, PT - 3, z)); R.luce('punto', (x, PT - 33.5, z), CALDO, 13000, 3.0); R.luce('area', (x, PT - 33.8, z), CALDO, 4000, dir=(0, -1, 0), w=9, h=9)
     R.luce('area', (74, PT - 6, 1062), CALDO, 6000, dir=(0, -1, 0), w=90, h=90)
     R.dati = dict(fornelli=fo, stufa=[round(float(q), 2) for q in (Q @ np.array([0, 0, 0, 1]))[:3]]); R.box = [X0, Y, Z0, X1, TOP, Z1]; R.sa, R.sp = 1040, 12; R.sonde = [su(s, 0, 1.8) for s in range(1040, 1600, 12)]; R.pano = [(-110, YB + 8, 922)]

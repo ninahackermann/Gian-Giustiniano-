@@ -11,7 +11,7 @@ def bordi_glassa(R0, r, h, colate, giu, seme=0, n=72, mat='glassa', c=BIANCO, y=
 
 def lecca_(c1, c2): # a lollipop: two ropes of sugar rolled up together
     o = dote(tubo([(0, 0, 0), (0, 3.6, 0), (0, 7.4, 0)], .17, 9, 'glassa', (.97, .95, .90)))
-    for j, c in enumerate((c1, c2)): f = np.linspace(.5, 2 * PI * 2.12, 58); q = .62 * f / PI; P = np.stack([q * np.cos(f + j * PI), 9.5 + q * np.sin(f + j * PI), 0 * f], 1); o += dote(spinta(P, np.concatenate([[.20, .29], np.full(54, .325), [.26, .12]]), lambda a, k: 1 + 0 * a, 9, 'caramella', c), .25)
+    for j, c in enumerate((c1, c2)): f = np.linspace(.5, 2 * PI * 2.12, 46); q = .62 * f / PI; P = np.stack([q * np.cos(f + j * PI), 9.5 + q * np.sin(f + j * PI), 0 * f], 1); o += dote(spinta(P, np.concatenate([[.20, .29], np.full(42, .325), [.26, .12]]), lambda a, k: 1 + 0 * a, 7, 'caramella', c), .25)
     return o + dote(tonda(.42, 10, 6, 'caramella', c1).t(T(0, 9.5, 0) @ S(1, 1, .8)), .25)
 @pezzo
 def lecca_a(): return lecca_(RAPA, BIANCO)
@@ -34,13 +34,15 @@ def meringa(): return dote(ciuffo(1.5, 2.3, 3.1, 9), .25, 0, 1)
 @pezzo
 def panna(): return dote(ciuffo(1.2, 1.5, 2.0, 8, n=22, lati=16), .25, 0, 1)
 @pezzo
+def panna_l(): return dote(ciuffo(1.2, 1.5, 1.6, 5, n=11, lati=10), .25, 0, 1) # the same, for the far tops of the great cake
+@pezzo
 def filato(): # a tree of candy floss on its striped paper cone
     o = dote(tornio([(.12, 0), (.62, 5.4)], 12, 'glassa', BIANCO) + canna([(0, .1, 0), (0, 2.7, 0), (0, 5.3, 0)], np.array([.15, .40, .645]), [(LAMPO, 1), (BIANCO, 1), (LAMPO, 1), (BIANCO, 1)], .16, 'glassa', 2, False)); q = G_(4)
     for i, (x, y, z, r) in enumerate([(0, 7.6, 0, 2.5), (1.7, 6.7, .3, 1.7), (-1.6, 6.9, .5, 1.75), (.2, 6.6, 1.6, 1.6), (-.2, 6.7, -1.6, 1.65), (.7, 9.3, .2, 1.75), (-.9, 9.0, -.3, 1.6), (.1, 10.5, 0, 1.05)]): o += dote(tonda(r, 15, 9, 'panna', (1, .97, .98), .16, 2.3, i, .88).t(T(x, y, z) @ RY(i * 1.3)), .85, 0, 1)
     return o
 @pezzo
 def ciambella(): # it stands upright, its hole along z; the icing is on the +z side
-    o = Pz(); R, r = 2.45, 1.12; a = np.linspace(0, 2 * PI, 37); b = np.linspace(0, 2 * PI, 15); q = R + r * np.cos(b)[:, None] * 1.0; k = 1 + .02 * np.sin(a * 5) + .015 * np.sin(a * 9 + 1); P = np.stack([q * np.cos(a) * k, q * np.sin(a) * k, r * .86 * np.sin(b)[:, None] * np.ones(37)], -1); c = np.array([[(1.02, .80, .60) if abs(math.sin(x)) > .2 else (1.25, 1.22, 1.2)] * 37 for x in b]).reshape(-1, 3); p = pelle(P, 'biscotto', BIANCO); p[0].c = c; o += dote(p)
+    o = Pz(); R, r = 2.45, 1.12; NA = 65; a = np.linspace(0, 2 * PI, NA); b = np.linspace(0, 2 * PI, 15); q = R + r * np.cos(b)[:, None] * 1.0; k = 1 + .02 * np.sin(a * 5) + .015 * np.sin(a * 9 + 1); P = np.stack([q * np.cos(a) * k, q * np.sin(a) * k, r * .86 * np.sin(b)[:, None] * np.ones(NA)], -1); c = np.array([[(1.02, .80, .60) if abs(math.sin(x)) > .2 else (1.25, 1.22, 1.2)] * NA for x in b]).reshape(-1, 3); p = pelle(P, 'biscotto', BIANCO); p[0].c = c; o += dote(p)
     on = lambda s, f: .16 * np.sin(a * 5 + f) + .10 * np.sin(a * 11 + 2 * f) + .05 * np.sin(a * 17); b0, b1 = .06 + on(0, 0), PI - .10 + on(0, 2.1); K = np.linspace(0, 1, 12); s = r * (1.045 + .035 * np.sin(PI * K)); s[0] = s[-1] = r * .99; B = b0[None] + (b1 - b0)[None] * K[:, None]; q = R + s[:, None] * np.cos(B); P = np.stack([q * np.cos(a) * k, q * np.sin(a) * k, s[:, None] * .90 * np.sin(B)], -1); uv = np.stack([np.broadcast_to(a * R, B.shape), B * r], -1); return o + dote(pelle(P, 'zuccherini', BIANCO, uv), .1, 0, 1)
 @pezzo
 def omino(): # a gingerbread man with arms and legs that can move
@@ -75,16 +77,16 @@ def tortina(): # a cupcake: fluted paper, sponge, a coil of cream, a strawberry
     a = np.linspace(0, 2 * PI, 73); P = np.array([np.stack([np.sin(a) * r * (1 + k * np.cos(a * 24)), np.full(73, y), np.cos(a) * r * (1 + k * np.cos(a * 24))], 1) for r, y, k in ((1.35, 0, .03), (1.62, 1.0, .035), (1.95, 2.1, .04))]); o = dote(pelle(P, 'glassa', BIANCO), .15, 0, 1) + dote(tornio([(1.80, 1.95), (2.10, 2.25), (2.12, 2.5), (1.7, 2.85)], 22, 'spugna', (.95, .85, .7), 180)); return o + dote(ciuffo(2.05, 2.7, 2.8, 9, n=30, lati=20).t(T(0, 2.45, 0)), .25) + CAT['fragola']().t(T(0, 5.95, 0) @ RX(PI) @ S(.42))
 @pezzo
 def tronco(): # a dead tree of the witch's wood, twisted, with roots and hands of twigs
-    q = G_(12); o = Pz(); P = curva([(0, -.6, 0), (.3, 2.4, .2), (-.7, 5.2, .5), (.5, 8.2, -.2), (.1, 11.2, -.7), (1.0, 13.6, -.4)], 20); o += spinta(P, np.interp(np.linspace(0, 1, 20), [0, .12, .5, 1], [1.75, 1.10, .74, .22]), lambda a, k: 1 + .14 * np.sin(5 * a + k * 7) + .08 * np.sin(9 * a - k * 11), 14, 'corteccia', (.80, .74, .70))
-    for i in range(7): a = i * .92 + .3; l = 2.4 + 1.6 * q.random(); o += spinta(curva([(.5 * math.cos(a), 1.0, .5 * math.sin(a)), (1.4 * math.cos(a), .42, 1.4 * math.sin(a)), (l * math.cos(a + .2), .05, l * math.sin(a + .2)), ((l + 1.3) * math.cos(a + .1), -.5, (l + 1.3) * math.sin(a + .1))], 8), np.linspace(.50, .10, 8), lambda a, k: 1 + .1 * np.sin(4 * a), 7, 'corteccia', (.80, .74, .70))
+    q = G_(12); o = Pz(); P = curva([(0, -.6, 0), (.3, 2.4, .2), (-.7, 5.2, .5), (.5, 8.2, -.2), (.1, 11.2, -.7), (1.0, 13.6, -.4)], 15); o += spinta(P, np.interp(np.linspace(0, 1, 15), [0, .12, .5, 1], [1.75, 1.10, .74, .22]), lambda a, k: 1 + .14 * np.sin(5 * a + k * 7) + .08 * np.sin(9 * a - k * 11), 11, 'corteccia', (.80, .74, .70))
+    for i in range(7): a = i * .92 + .3; l = 2.4 + 1.6 * q.random(); o += spinta(curva([(.5 * math.cos(a), 1.0, .5 * math.sin(a)), (1.4 * math.cos(a), .42, 1.4 * math.sin(a)), (l * math.cos(a + .2), .05, l * math.sin(a + .2)), ((l + 1.3) * math.cos(a + .1), -.5, (l + 1.3) * math.sin(a + .1))], 6), np.linspace(.50, .10, 6), lambda a, k: 1 + .1 * np.sin(4 * a), 5, 'corteccia', (.80, .74, .70))
     for h, a, l in ((6, .4, 5.4), (7.4, 2.7, 5.8), (8.6, 4.6, 5.0), (9.8, 1.6, 4.6), (10.8, 3.6, 4.2), (12.0, 5.4, 3.2)):
-        i = int(np.argmin(abs(P[:, 1] - h))); p = P[i]; d = np.array([math.cos(a), 0, math.sin(a)]); B = curva([p, p + d * l * .35 + [0, .5, 0], p + d * l * .7 + [.3 * math.sin(a), 1.7, -.3 * math.cos(a)], p + d * l + [0, 2.3 + q.random(), 0]], 9); o += spinta(B, np.linspace(.36, .07, 9), lambda a, k: 1 + .12 * np.sin(3 * a + 5 * k), 6, 'corteccia', (.76, .70, .66))
-        for j, w in ((4, 1), (6, -1), (8, .4)): e = B[j]; o += tubo([tuple(e), tuple(e + (d * .7 + np.array([-d[2], .3, d[0]]) * w) * 1.0), tuple(e + (d * 1.2 + np.array([-d[2], .9, d[0]]) * w) * 1.4)], np.array([.10, .06, .02]), 5, 'corteccia', (.72, .66, .62), False)
+        i = int(np.argmin(abs(P[:, 1] - h))); p = P[i]; d = np.array([math.cos(a), 0, math.sin(a)]); B = curva([p, p + d * l * .35 + [0, .5, 0], p + d * l * .7 + [.3 * math.sin(a), 1.7, -.3 * math.cos(a)], p + d * l + [0, 2.3 + q.random(), 0]], 9); o += spinta(B, np.linspace(.36, .07, 9), lambda a, k: 1 + .12 * np.sin(3 * a + 5 * k), 5, 'corteccia', (.76, .70, .66))
+        for j, w in ((4, 1), (6, -1), (8, .4)): e = B[j]; o += tubo([tuple(e), tuple(e + (d * .7 + np.array([-d[2], .3, d[0]]) * w) * 1.0), tuple(e + (d * 1.2 + np.array([-d[2], .9, d[0]]) * w) * 1.4)], np.array([.10, .06, .02]), 3, 'corteccia', (.72, .66, .62), False)
     return dote(o)
 @pezzo
 def chioma(): # a bough of dark leaves: flat tufts of chocolate shavings and mint for the crowns of the wood
     q = G_(3); o = Pz()
-    for i in range(46): d = q.normal(size=3); d /= np.linalg.norm(d); p = d * np.array([3.2, 2.0, 3.2]) * (.55 + .45 * q.random()); l = 1.5 + .7 * q.random(); c = [h_('#5c7f3a'), h_('#7d9a48'), h_('#466a35'), h_('#93a656')][i % 4]; t = np.linspace(0, 1, 4); o += pelle([[(x * .55 * l * math.sin(PI * min(1, .08 + k * .9)), -.28 * l * k * k + .10 * abs(x), l * (k - .3)) for x in (-1, 0, 1)] for k in t], 'glassa', c).t(T(*p) @ RY(math.atan2(d[0], d[2])) @ RX(-.5 * d[1] + .3 * q.normal()))
+    for i in range(46): d = q.normal(size=3); d /= np.linalg.norm(d); p = d * np.array([3.2, 2.0, 3.2]) * (.55 + .45 * q.random()); l = 1.5 + .7 * q.random(); c = [h_('#5c7f3a'), h_('#7d9a48'), h_('#466a35'), h_('#93a656')][i % 4]; t = np.linspace(0, 1, 3); o += pelle([[(x * .60 * l * math.sin(PI * min(1, .08 + k * .9)), -.28 * l * k * k + .10 * abs(x), l * (k - .3)) for x in (-1, 0, 1)] for k in t], 'glassa', c).t(T(*p) @ RY(math.atan2(d[0], d[2])) @ RX(-.5 * d[1] + .3 * q.normal()))
     return dote(o, .5, 0, .6)
 @pezzo
 def cialdone(): # eight metres of parapet of the wafer bridge: rolled wafers with chocolate tips
@@ -98,7 +100,7 @@ def savoiardo(): # a lady finger standing in a fence, with sugar on it
 @pezzo
 def marsh(): return dote(tornio([(.01, 0), (.80, 0), (.96, .10), (1.0, .32), (1.0, .95), (.96, 1.18), (.80, 1.28), (.01, 1.30)], 20, 'panna', BIANCO, 180), .45, 0, 1)
 @pezzo
-def briciola(): return dote(tonda(.36, 8, 5, 'biscotto', (1.05, 1, .95), .42, 2.6, 5, .72).t(T(0, .22, 0)))
+def briciola(): return dote(tonda(.44, 9, 6, 'panna', (1.0, .90, .72), .34, 2.4, 5, .80).t(T(0, .30, 0)), .5, .34) + dote(tonda(.475, 9, 3, 'biscotto', (1.5, 1.25, .95), .34, 2.4, 5, .80, .55).t(T(0, .30, 0) @ RZ(.7) @ RX(.35)), .2, .22) # a piece of white bread, with a bit of crust
 @pezzo
 def tavoletta(): # a bar of chocolate stuck in the ground, one corner bitten
     o = cubo(6.2, 9.0, .75, 'cioccolato', (.62, .56, .52), 'XxYyZz', .16)

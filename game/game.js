@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { pappagalliTick } from './pappagalli.js'; import { saliciTick } from './salici.js';
 import { luceNubi, sfiocca } from './nubi.js'; import { giunglaTick } from './giungla.js'; import { baleneTick } from './balene.js'; import { mongolfiereTick, voloBot } from './mongolfiere_costa.js'; import { delfiniTick } from './delfini.js'; import { ninfeeTick, ninfeeTuffo } from './ninfee.js'; import { gocceDisegna, bagnaSchermo } from './gocce.js'; import { balza, balziTick, balzoAlto, balzoVerso, balzoPasso } from './rimbalzi.js';
-import { dirupo, balzoDi, CUORE, vuoto, forma, incroci, ROAD_HW, isMobile, $, lerp, clamp, sstep, renderer, scene, camera, DS, pathAt, worldAt, project, roadY, heightAt, groundAt, chasmK, chasmChunk, CHASM, seaDip, THEME, setTheme, bordo, fossoK, sulPonte, MARE, inTunnel, inStairs, rotta, setRotta, ROMA_L, GFX, isStrada, setPad, GIRO, TOUR, tourI as tourSeg, useTheme, trackNow, lucePasso, LAB, CHITARRA } from './core.js';
+import { dirupo, balzoDi, CUORE, vuoto, forma, incroci, ROAD_HW, isMobile, $, lerp, clamp, sstep, renderer, scene, camera, DS, pathAt, worldAt, project, roadY, heightAt, groundAt, chasmK, chasmChunk, CHASM, seaDip, pianuraRoma, THEME, setTheme, bordo, fossoK, sulPonte, MARE, inTunnel, inStairs, rotta, setRotta, ROMA_L, GFX, isStrada, setPad, GIRO, TOUR, tourI as tourSeg, useTheme, trackNow, lucePasso, LAB, CHITARRA } from './core.js';
 import { SCENE, libera, ricorda, rendi, rendiFogli, RESTI } from './core.js';
 import { gocceScena } from './gocce.js';
 import { soffioM } from './balene.js';
@@ -356,7 +356,7 @@ let pastaOn = false; const SCALA = [0, 4, 7, 12, 16];
 const PASTA = {
   raviolo: (h, v, n, ultimo) => { if (st.drift) sospendi(); st.rampY = h; st.gs = st.s; st.air = true; st.flare = 0; st.tricked = false; st.hopY = h; st.rampY = 0; st.hopV = v; st.crest = true; st.v = Math.max(st.v, 34); buzz(16); beep(120 + n * 14, 60, 0.20, 0.15, 'sine'); beep(230 + n * 40, 420 + n * 60, 0.18, 0.06, 'triangle'); segna('raviolo', 60 + 40 * n); if (ultimo) { st.crest = false; st.boost = Math.max(st.boost, 0.6); cheerT = 1.2; spighe(3); } },
   tenda: i => { soffio(0.20, 0.55, 3400, 900); beep(1500 + i * 180, 900, 0.10, 0.02, 'triangle'); segna('fettuccine', 50); spighe(1); if (i === 2) cheerT = 1; },
-  gnocco: e => { if (invincibile()) { beep(200, 90, 0.2, 0.12, 'sine'); return; } if (st.drift) endDrift(); st.v *= 0.66; st.boost = 0; st.uv = e * 6; st.hopV = 3.5; st.hopY = Math.max(st.hopY, 0.05); st.air = true; st.crest = true; st.shake = 0.22; buzz(30); beep(170, 70, 0.26, 0.17, 'sine'); beep(320, 150, 0.10, 0.06, 'triangle'); flash('Gnocco!', '#ffe9b8'); },
+  gnocco: e => { if (invincibile()) { beep(200, 90, 0.2, 0.12, 'sine'); return; } if (st.drift) endDrift(); st.v *= 0.66; st.boost = 0; st.uv = e * 6; st.hopV = 3.5; st.hopY = Math.max(st.hopY, 0.05); st.air = true; st.crest = true; st.shake = 0.22; buzz(30); beep(170, 70, 0.26, 0.17, 'sine'); beep(320, 150, 0.10, 0.06, 'triangle'); flash('Al dente!', '#ffe9b8'); },
   matterello: () => { if (invincibile()) return; if (st.drift) endDrift(); st.piatto = 1.6; st.v *= 0.42; st.boost = 0; st.shake = 0.3; meta.ev('hurt'); buzz(60); beep(240, 60, 0.55, 0.14, 'sawtooth'); soffio(0.16, 0.5, 900, 300); flash('Sfoglia!', '#ffe9b8'); },
   piatta: (x, y, z) => car.scale.set(x, y, z), gonfia: () => { if (phase !== 'race') return; beep(180, 900, 0.16, 0.12, 'sine'); beep(500, 1500, 0.10, 0.04, 'triangle'); st.hopV = 4.5; st.hopY = 0.05; st.air = true; st.crest = true; st.boost = Math.max(st.boost, 0.5); },
   spiana: b => { if (Math.abs(b.s - st.s) < 60) { beep(300, 90, 0.35, 0.08, 'sawtooth'); squawk(true); } b.mad = 2; },
@@ -364,6 +364,7 @@ const PASTA = {
   birilli: (n, tutti) => { for (let i = 0; i < Math.min(4, n + 1); i++) setTimeout(() => { beep(700 + 260 * Math.random(), 380, 0.07, 0.10, 'triangle'); beep(240, 130, 0.06, 0.08, 'square'); }, i * 45); buzz(20); segna('birilli', 30 * n); st.shake = Math.max(st.shake || 0, 0.14); if (tutti && !st.strike) { st.strike = true; segna('strike', 300); spighe(5); flash('STRIKE!', '#ffd45a', 1400); cheerT = 2; [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, f, 0.16, 0.07, 'triangle'), 90 * i)); } },
   fusillo: k => { if (k) { st.boost = Math.max(st.boost, 0.55); beep(260, 620, 0.35, 0.05, 'triangle'); soffio(0.07, 0.5, 1600, 2600); segna('fusillo', 60); } else { st.shake = Math.max(st.shake || 0, 0.12); beep(210, 140, 0.12, 0.09, 'triangle'); buzz(12); } },
   nonna: dona => { if (!dona) { [[1250, 1500], [1500, 1180], [1180, 1420]].forEach(([a, b], i) => setTimeout(() => beep(a, b, 0.13, 0.05, 'triangle'), i * 150)); return; } if (slots.some(x => !x) && roll <= 0 && frenzyT <= 0) { flash('Tieni, per il viaggio!', '#ffe9b8', 1500); startRoll(); } else { flash('Buon appetito!', '#ffe9b8', 1300); spighe(3); } beep(520, 1040, 0.16, 0.05, 'triangle'); cheerT = 1.4; },
+  pappamobile: e => { if (st.drift) endDrift(); st.v *= 0.8; st.uv = e * 7; st.hopV = 3; st.hopY = Math.max(st.hopY, 0.05); st.air = true; st.crest = true; buzz(18); PASTA.clacson(); }, campane: () => [0, 420, 840, 1260].forEach((t, i) => setTimeout(() => { const f = [523, 392, 440, 330][i]; beep(f, f * 0.997, 1.1, 0.045, 'sine'); beep(f * 2.76, f * 2.75, 0.5, 0.012, 'sine'); }, t)),
   // the market (mercato.js)
   voce: i => [[[620, 900], [900, 640], [640, 760]], [[830, 1180], [1180, 990]], [[540, 720], [720, 1010], [1010, 700]]][i % 3].forEach(([a, b], j) => setTimeout(() => beep(a, b, 0.15, 0.035, 'triangle'), j * 165)),
   clacson: () => [0, 210].forEach(t => setTimeout(() => { beep(392, 386, 0.15, 0.05, 'square'); beep(494, 488, 0.15, 0.04, 'square'); }, t)), motore: k => beep(104, 66, 0.055, 0.05 * k, 'sawtooth'), tonfo: k => beep(170, 74, 0.10, 0.06 * k, 'sine'),
@@ -419,7 +420,7 @@ function launch(it) {
   st.gs = st.s; st.air = true; st.flare = 0; st.tricked = false; st.hopY = st.rampY; st.rampY = 0;
   if (it.glide && rotta()?.aereo) { st.glide = st.glideUp = true; tp.y0 = tp.y; tp.pitch = st.glidePitch = 0; st._py = undefined; st.boost = Math.max(st.boost, 0.8); beep(140, 420, 0.9, 0.05, 'triangle'); cheerT = 2; flash('Decollo!', '#fff4de'); return; }
   if (it.tipo === 'vescicola') { st.glide = true; st.glideUp = false; st.bolla = 1; st.hopV = 12; tp.y0 = tp.y; st.v = Math.max(st.v, 34); VITA.ingoia(); return; } // Origini: no wings here, the first cell of all carries the kart
-  if (it.glide) { st.glide = true; st.glideUp = false; st.hopV = 13; tp.y0 = tp.y; st.v = Math.max(st.v, 36); beep(300, 700, 0.6, 0.06, 'triangle'); setTimeout(() => beep(700, 1100, 0.4, 0.05, 'sine'), 300); cheerT = 2; flash(it.tipo === 'trampolino' ? 'Dal trampolino!' : 'Planata!', '#5fe1ff'); return; }
+  if (it.glide) { st.glide = true; st.glideUp = false; st.hopV = 13; tp.y0 = tp.y; st.v = Math.max(st.v, 36); beep(300, 700, 0.6, 0.06, 'triangle'); setTimeout(() => beep(700, 1100, 0.4, 0.05, 'sine'), 300); cheerT = 2; flash(it.tipo === 'trampolino' ? 'Dal trampolino!' : it.tipo === 'camino' ? 'Su per il camino!' : 'Planata!', '#5fe1ff'); return; }
   st.hopV = (7 + Math.max(st.v, 20) * 0.12) * (it.salto || 1);
   if (it.clear) { st.hopV = Math.max(st.hopV, 10 * (it.clear - st.s) / Math.max(st.v, 20)); st.v = Math.max(st.v, 34); }
   if (LANCI[it.tipo]) LANCI[it.tipo](it); else beep(400, 900, 0.25, 0.06, 'triangle'); cheerT = 1.2; if (it.tipo !== 'batteria') acroAiuto();
@@ -1544,7 +1545,7 @@ function placeGoal0() {
   goal = makeGoal(THEME === 'vita' ? striscione() : null); if (VOLO()) goal.visible = false; const p = worldAt(sGoal, 0); pathAt(sGoal, tmp);
   fondi(goal); goal.position.set(p.x, roadY(sGoal), p.z); goal.rotation.y = tmp.h; scene.add(goal); goal.userData.si = goal.visible;
   const sN = sGoal + 62, uN = 26, pn = worldAt(sN, uN), pq = worldAt(sN - 6, 19); isolaGoal(pq.x, pq.z, 25); pathAt(sN, tmp);
-  nest = makeNest(); nest.position.set(pn.x, Math.max(0.2, heightAt(sN, uN)) - 0.5, pn.z); nest.rotation.y = tmp.h; { const co = !GIRO && THEME === 'vulcano' && (forma().porta ? cuoreSfondo() : forma().cono); if (co) nest.rotation.y = Math.atan2(co[0] - pn.x, co[1] - pn.z) + Math.PI + 0.04 - Math.atan2(-8, 6.5); } /* the last picture looks at the nest with the volcano right behind it */ nest.scale.setScalar(2); scene.add(nest);
+  nest = makeNest(); nest.position.set(pn.x, Math.max(0.2, heightAt(sN, uN)) - 0.5, pn.z); nest.rotation.y = tmp.h; { const co = !GIRO && THEME === 'vulcano' && (forma().porta ? cuoreSfondo() : forma().cono); if (co) nest.rotation.y = Math.atan2(co[0] - pn.x, co[1] - pn.z) + Math.PI + 0.04 - Math.atan2(-8, 6.5); } /* the last picture looks at the nest with the volcano right behind it */ if (THEME === 'villa' && !GIRO) nest.position.y = roadY(sN) + 4.35; /* on the velvet cushion of the ballroom (s_ballo.py) */ nest.scale.setScalar(2); scene.add(nest);
   nest.userData.base = nest.position.clone(); if (VOLO()) nest.visible = false; else chiamaFamiglia(); nest.userData.si = nest.visible;
 }
 // ---------- the finish: deliver the millet to the giant mother cockatiel ----------
@@ -2342,7 +2343,7 @@ function frame(now) {
   sky.position.copy(camera.position);
   water.position.set(Math.round(camera.position.x / 50) * 50, 0, Math.round(camera.position.z / 50) * 50);
   floor.position.x = camera.position.x; floor.position.z = camera.position.z;
-  { let dp = 0; for (let k = -3; k <= 8; k++) dp = Math.max(dp, seaDip(st.s + k * 60)); floor.position.y = dp > 0 ? -60 : floorY; }
+  { let dp = 0; for (let k = -3; k <= 8; k++) dp = Math.max(dp, seaDip(st.s + k * 60)); floor.position.y = dp > 0 ? -60 : THEME === 'roma' && !GIRO ? pianuraRoma(st.s, floorY) : floorY; }
   // passers-by wave when the car comes close
   for (const [, g] of chunks) { const pl = g.userData.people; if (!pl) continue; for (const pp of pl) { const d = pp.userData.s - st.s, near = d > -25 && d < 70, a = pp.userData.arm;
     a.rotation.z = lerp(a.rotation.z, near ? 2.55 + 0.42 * Math.sin(T * 9 + pp.userData.ph) : 0.06, 1 - Math.exp(-dt * (near ? 10 : 3))); } }

@@ -224,7 +224,9 @@ const coastY = s => { const d = seaDip(s); return (coastBase(s) + hillY(s)) * (1
 // Visita Roma: valley of the Colosseum, the Campidoglio, the Spanish Steps up to the Pincio, down to Piazza del Popolo, the Gianicolo
 const bell = (s, c, r) => { const x = (s - c) / r; if (Math.abs(x) >= 1) return 0; const b = 1 - x * x; return b * b; };
 const ramp = (s, a, b) => clamp((s - a) / (b - a), 0, 1);
-const romaY = s => (s = rsi(rw(s)) / RQ, 20) + 10.5 * ramp(s, 600, 670) - 10.5 * sstep(1000, 1150, s) + 14 * ramp(s, 1450, 1530) - 14 * ramp(s, 2170, 2260)
+// the hills of the lap, in metres of road: down to the square of the Barcaccia and up again, down to the Pantheon, up the Quirinale, down to the Trevi fountain
+const COLLI = [[1985, 2066, -5], [2236, 2330, 5], [3440, 3560, -7], [3742, 3886, 15], [3985, 4095, -8]], colliY = s => { let y = 0; for (const [a, b, h] of COLLI) y += h * sstep(a, b, s); return y; };
+const romaY = s => colliY(rw(s)) + (s = rsi(rw(s)) / RQ, 20) + 10.5 * ramp(s, 600, 670) - 10.5 * sstep(1000, 1150, s) + 14 * ramp(s, 1450, 1530) - 14 * ramp(s, 2170, 2260)
   + 3 * bell(s, 2560, 30) + 3 * bell(s, 2655, 30);
 // up the Cordonata to the Campidoglio, up the Spanish Steps, DOWN the Pincio ramps, up and DOWN the Gianicolo
 export const STAIRS = [[600, 670], [1450, 1530], [2170, 2260]].map(t => t.map(x => rs(x * RQ)));
@@ -265,6 +267,8 @@ export function normalFrom(tex, k = 2.5) { const [w, h] = misure.get(tex.source)
 }
 export const tiberK = s => THEME === 'roma' ? (s = rw(s), sstep(TIBER[0] - 6, TIBER[0] + 8, s) * sstep(TIBER[1] + 6, TIBER[1] - 8, s)) : 0;
 export const roadY = s => RO ? RO.y(s) : THEME === 'roma' ? romaY(s) : isStrada() ? stradaY(s) : VB > VA ? lerp(coastY(s), VOID_TOP, voloLift(s)) : coastY(s);
+// the plain around Rome sinks where the road goes down below it (the little valley of the Pantheon)
+export const pianuraRoma = (s, y) => { for (let k = -2; k <= 14; k++) y = Math.min(y, romaY(s + k * 60) - 1.2); return y; };
 export function inStairs(s, pad = 0) { if (THEME !== 'roma') return false; s = rw(s); for (const [a, b] of STAIRS) if (s > a - pad && s < b + pad) return true; return false; }
 // the sweets course «Marzapane» (dolci.js), in metres: where the witch's wood ends, the river of chocolate, the jellies, the gingerbread men, the giant cake the road climbs round
 // (R: the radius of that bend; muro: of the wall of the cake, on the inner side), the slide of icing, the doughnuts, the witch's house, her oven and its chimney
@@ -275,6 +279,7 @@ export const sottoD = (s, u) => THEME === 'dolci' && !GIRO && Math.abs(u) < 15.7
 export const cascataK = s => sstep(868, 884, s) * sstep(1000, 982, s); // where the chocolate falls into the river, across the bend
 function dolciY(s, u, ry, n) { const a = Math.abs(u), D = DOLCI; if (a < 15.6) return ry - 0.1; const sd = u > 0 ? 7 : 60, pk = u > 0 ? padD(s) : 0, fuori = u > 0 ? sstep(94, 112, a) : sstep(112, 140, a);
   const col = (1 - pk) * sstep(26, 84, a + 7 * n) * (7 + 17 * vnoise(s * 0.0085 + sd, a * 0.014) + 3 * n); let y = lerp(ry - 0.12 + 0.4 * sstep(15.7, 18.5, a) + 0.35 * n * sstep(17, 24, a) + col, 2, fuori);
+  if (s > D.casa[0] - 16 && s < 3746) { const k = sstep(D.casa[0] - 16, D.casa[0] - 3, s) * sstep(3746, 3732, s); y = lerp(y, a < 27 ? ry - 0.7 : lerp(ry - 0.7, y, sstep(34, 52, a)), k); } // the floor of the witch's house
   const tk = sstep(D.torta[0] - 14, D.torta[0] + 22, s) * sstep(D.torta[1] + 4, D.torta[1] - 14, s), sk = sstep(D.scivolo[0] - 10, D.scivolo[0] + 8, s) * sstep(D.scivolo[1] + 60, D.scivolo[1] + 6, s), fk = fiumeK(s, u);
   if (tk > 0) y = lerp(y, u > 0 ? (a > 21 ? D.piano : ry - 0.1) : lerp(ry - 0.1, D.piano + col * 0.35 * sstep(40, 90, a) - 9 * fuori, sstep(16, 18.4, a)), tk); // the ledge of the cake, then nothing down to the meadow
   if (sk > 0) y = lerp(y, Math.max(D.piano + col * 0.35 * sstep(50, 90, a) - 9 * fuori, ry - 0.1 - 1.05 * Math.max(0, a - 16) + 1.4 * n * sstep(17, 30, a)), sk); // the cone of icing

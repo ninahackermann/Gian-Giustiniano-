@@ -942,7 +942,7 @@ function montagna() { const M = monte(); if (M === monteDi) return; monteDi = M;
   const W = nx + 1; for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = j * W + i; if (D(M.x0 + (i + 0.5) * cell, M.z0 + (j + 0.5) * cell) < 660) ix.push(a, a + W, a + 1, a + 1, a + W, a + W + 1); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.setAttribute('tw', new THREE.Float32BufferAttribute(w, 4)); g.setIndex(ix); g.computeVertexNormals(); monteM = new THREE.Mesh(g, terrainMat); monteM.receiveShadow = false; scene.add(monteM); }
 export function applyTheme(t) {
-  montagna();
+  montagna(); sky.visible = floor.visible = stars.visible = true; // whoever comes out of the villa (or of the volcano) finds the sky again: Rome and the coast do not switch it on by themselves
   const roma = t === 'roma', st = t !== 'roma' && t !== 'coast'; waterU.uAl.value = 1; water.visible = !roma && (!st || hasSea()); aheadFor(t); waterU.uPkH.value = t === 'vulcano' ? 430 : 0; uCau.value = t === 'isola' || t === 'costa' ? 1 : 0; waterU.uBu.value = t === 'costa' && !GIRO ? 1 : 0; waterU.uAmp.value = t === 'isola' ? 0.34 : t === 'costa' ? 0.6 : 1; waterU.uSh.value.set(SHAL[t] || SHAL.coast); if (!st) { waterU.uTeal.value.set(SEA.coast[0]); waterU.uDeep.value.set(SEA.coast[1]); } envK = -1; uPav.value = roma ? 1 : 0; uPra.value = t === 'faro' && !GIRO ? 1 : 0; horizonFor(t); horizon.visible = st;
   floor.material.color.set(roma ? 0xb9c07c : 0x0b3352); floor.position.y = floorY = roma ? 19.4 : t === 'citta' ? -3 : st && !hasSea() ? 1.2 : -5;
   if (roma) chiediSelciato(); pavimenta(roma);

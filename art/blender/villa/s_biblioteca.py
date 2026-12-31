@@ -1,5 +1,6 @@
 # The library: a gallery of books thirty steps long and three storeys high. The road runs between the reading tables, climbs onto a ramp that is itself a bookcase, crosses at the height of the balconies and goes on up to the attic.
 from mobili import *
+from losco import violino, lente, pipa, cappello, cavalletto
 X0, X1, Z0, Z1, Y, TOP, GY = 300, 404, 178, 738, 80, 258, 126; LE, LC, VE_ = (.54, .42, .34), (.80, .62, .44), (.19, .28, .22)
 def scaffali(R, a, b, y0, y1, buchi=(), passo=26.0, base=True): # shelves full of books on a wall, from y0 to y1; the rows are 6 metres high and start at multiples of 6
     a_, b_ = np.array(a, float), np.array(b, float); L = np.linalg.norm(b_ - a_); n = max(1, round(L / passo)); w = L / n; R.add(muro(a, b, y0, y1, buchi, 'libri', (1, 1, 1))); Q = Pz()
@@ -62,7 +63,7 @@ def biblioteca():
         R.add(cornice([(0, 0), (.6, .4), (.6, 1.4), (1.3, 2.2), (1.3, 3.2), (0, 4)], via_, 'legno', LE)); R.add(corrimano([(xe_ - sd * 1.2, GY, z) for z in np.linspace(Z1, Z0, 9)], 13, c=LE)); n = int((Z1 - Z0) / 5.6); R.ripeti('balaustro', ba, *[T(xe_ - sd * 1.2, GY, Z0 + (i + .5) * (Z1 - Z0) / n) for i in range(n)])
         co = colonna(GY - 4 - Y, 1.9, 'legno', LE, 14); R.ripeti('colonna', V_(co), *[T(xe_ - sd * 1.6, Y, z) for z in np.arange(Z0 + 26, Z1, 56)])
     # ---- the road: a dark blue carpet, the first ramp, the bridge between the balconies, the second ramp
-    blu = (.95, .95, .95); R.add(nastro(2648, 2798, [(11.6, .07), (-11.6, .07)], 'tappeto_b', blu, larga=23.2).luce(1.6)); R.add(nastro(2798, 3222, [(10.4, .05), (-10.4, .05)], 'tappeto_b', blu, larga=20.8).luce(1.6))
+    blu = (.70, .90, .98); R.add(nastro(2648, 2798, [(11.6, .07), (-11.6, .07)], 'tappeto_b', blu, larga=23.2).luce(1.6)); R.add(nastro(2798, 3222, [(10.4, .05), (-10.4, .05)], 'tappeto_b', blu, larga=20.8).luce(1.6))
     for sd in (1, -1):
         R.add(V_(nastro(2796, 3222, [(sd * 11.4 + 1.2, -1.8), (sd * 11.4 + 1.2, .2), (sd * 11.4 + .9, .5), (sd * 11.4 - .9, .5), (sd * 11.4 - 1.2, .2), (sd * 11.4 - 1.2, -1.8)], 'legno', LE))); fianco_libri(R, 2812, 3222, sd * 11.5, Y)
         R.ripeti('balaustro', ba, *[T(*su(s, sd * 11.4, .3)) @ S_(.62) for s in np.arange(2826, 3205, 5.6)]); R.add(corrimano([su(s, sd * 11.4, .3) for s in np.arange(2822, 3208, 12)], 8.1, c=LE))
@@ -75,8 +76,11 @@ def biblioteca():
         for sd in (1, -1):
             x = 352 + sd * (25.5 if z > 600 else 26); M = T(x, Y, z) @ RY(PI / 2); R.ripeti('tavolo', ta, M);
             for k in (-8, 8): R.ripeti('lume', lu, M @ T(k, 15, 0)); R.luce('punto', (M @ np.array([k, 21, 0, 1]))[:3], CALDO, 5200, 1.2)
+            if (z, sd) == (580, 1): R.ripeti('poltrona', po, T(x + sd * 11.2, Y, z + 1) @ RY(-sd * PI / 2 + .1 * (i % 3 - 1))); continue # (the table of the investigator)
             R.ripeti('aperto', ab, M @ T(0, 15, sd * 1.5) @ RY(.2 * (i % 3 - 1))); R.ripeti('pila%d' % ((i + (sd > 0)) % 3), pila((i + (sd > 0)) % 3 + 1, 5), M @ T(-3.5, 15, -3.6 * sd) @ RY(i) @ S_(.62)); R.ripeti('poltrona', po, T(x + sd * 11.2, Y, z + 1) @ RY(-sd * PI / 2 + .1 * (i % 3 - 1)))
     for x, z, a, k, j in ((334, 690, .4, 1.3, 0), (371, 646, 1.4, 1.2, 1), (333, 602, .2, 1.25, 2), (372, 560, 2.2, 1.1, 0), (331, 470, .8, 1.3, 1), (374, 420, .1, 1.4, 2)): R.ripeti('pila%d' % j, pila(j + 1, 5), T(x, Y, z) @ RY(a) @ S_(k))
+    # ---- the corner of the investigator: the board of the case behind his table, a violin, a great lens, a pipe, the hat with two peaks
+    tv = lambda x, z, y=15: T(x, Y + y, z); cavalletto(R, T(383, Y, 555) @ RY(-.20)); p1, p2 = pila(4, 6).t(S_(.8)), pila(6, 5).t(S_(.74)); hp = max(q.v[:, 1].max() for q in p2); R.add(p1, tv(374.6, 570.5) @ RY(.2)); R.add(p2, tv(381, 576) @ RY(-.3)); R.add(cappello().t(S_(1.15)), tv(381, 576, 15 + hp) @ RY(.35)); R.add(violino(1.12), tv(374.8, 575.6) @ RY(-.12) @ RX(-.16)); R.add(pipa().t(S_(1.35)), tv(379, 587) @ RY(.5)); R.add(aperto(9, 6), tv(375.4, 585) @ RY(-.2)); R.add(lente(), T(367.6, Y + 5.2, 595.4) @ RY(-.1) @ RX(-.10) @ RZ(1.222)); R.luce('punto', (377, Y + 43, 572), CALDO, 8000, 1.6)
     ma = mappamondo(); R.ripeti('mappamondo', ma, T(374, Y, 603), T(330, Y, 646) @ RY(2)); R.nodo('scala', scala(41), T(X0 + 2.4, Y, 560) @ RY(PI / 2)); R.nodo('scala_b', scala(41), T(X1 - 2.4, Y, 470) @ RY(-PI / 2))
     # ---- on the balconies: marble birds, lamps on the wall; chandeliers over the road
     for z in (640, 528, 416, 304, 206): [R.ripeti('busto', V_(cubo(6, 12, 6, 'legno', LE, 'XxYZz', .4) + statua(11).t(T(0, 12, 0))), T(X0 + 8 if sd > 0 else X1 - 8, GY, z) @ RY(sd * PI / 2)) for sd in (1, -1)]
@@ -88,5 +92,5 @@ def biblioteca():
     la = []
     for x, z, y in ((352, 684, 182), (352, 596, 184), (352, 508, 190), (352, 420, 200), (326, 330, 214), (378, 330, 214), (326, 246, 224), (378, 246, 224)): R.ripeti('lampadario', lp, T(x, y + 30, z)); R.add(V_(tubo([(x, y + 30, z), (x, TOP - 2, z)], .22, 5, 'metallo', ORO, False))); R.luce('punto', (x, y + 4, z), CALDO, 62000, 7.5); R.luce('punto', (x, y + 24, z), CALDO, 14000, 3); la.append([x, y, z])
     R.luce('area', (352, TOP - 8, 458), CALDO, 60000, dir=(0, -1, 0), w=80, h=520)
-    R.box = [X0, Y, Z0, X1, TOP, Z1]; R.sa, R.sp = 2632, 12; R.sonde = [su(s, 0, 1.8) for s in range(2632, 3228, 12)]; R.pano = [(352, 118, 470)]; R.dati = dict(lampadari=la, scala=[[X0 + 2.4, 560], [X1 - 2.4, 470]])
+    R.box = [X0, Y, Z0, X1, TOP, Z1]; R.sa, R.sp = 2632, 12; R.sonde = [su(s, 0, 1.8) for s in range(2632, 3228, 12)]; R.pano = [(352, 118, 470)]; R.dati = dict(lampadari=la, scala=[[X0 + 2.4, 560], [X1 - 2.4, 470]], investigatore=[367.4, Y, 563])
     R.viste = [(2660, 'tutto'), (2740, 'tutto'), (2830, 'tutto'), (2960, 'tutto'), (3060, 'tutto'), (3160, 'tutto')]; R.k = .9; return R

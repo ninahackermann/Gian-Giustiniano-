@@ -33,6 +33,7 @@ def passaggio():
     # ---- the tower: round wall (cut where the library stands), its door from the gallery, the floor of the well
     aL0, aL1 = 1.20, 2.975; Y0, YL, YC = 33, 78, 114; aP0, aP1 = .80, 1.30
     R.add(cil(RT, aL1, aP0 + 2 * PI, Y0, YC, 'pietra', sc).luce(.9)); R.add(cil(RT, aP1, aL1, Y0, YL, 'pietra', sc).luce(.9)); R.add(cil(RT, aP0, aL0, 66, YC, 'pietra', sc) + cil(RT, aL0, aP1, 66, YL, 'pietra', sc))
+    R.add(piano((359.9, Y0 - 2, 728.2), (4.0, 0, 9.4), (0, 38, 0), 'pietra', sc, 2, 5).luce(.9)) # between the end of the gallery and the round wall, on the right: without it there was a black slit
     R.add(tornio([(RT, Y0), (.02, Y0 + .01)], 44, 'lastre', (.48, .43, .39)).t(T(CX, 0, CZ))) # floor
     xw, zw = CX + math.sin(aL1) * RT, CZ + math.cos(aL0) * RT; R.add(piano((xw, YL, CZ + math.cos(aL1) * RT), (0, 0, zw - (CZ + math.cos(aL1) * RT)), (0, YC - YL, 0), 'pietra', sc)) # its normal: -x
     xe = CX + math.sin(aL0) * RT; ap = (330.5, 358.6); R.add(muro((xe, zw), (xw, zw), YL, YC, [(max(0, xe - ap[1]), xe - ap[0], YL, 80 + 31)], 'pietra', sc, 3, 'legno', le))

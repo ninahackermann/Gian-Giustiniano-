@@ -32,6 +32,7 @@ def tre_archi(): # the three golden arches: 28.8 wide, one lane each; their fram
 def ballo():
     R = Stanza('ballo', 2.4, 1024); A, B, C, D = (X0, Z0), (X0, Z1), (X1, Z1), (X1, Z0); LW = X1 - X0
     R.add(lastra(X0, X1, Z0, Z1, Y, 'scacchi', (.94, .92, .88))); R.add(cassettoni(X0, X1, Z0, Z1, TOP, 42, c=CR, alto=5, largo=4.4, fondo='intonaco', cf=(.86, .76, .56)))
+    R.add(piano((-19.6, Y + .03, Z0 + .2), (39.2, 0, 0), (0, 0, 441.7 - Z0 - .2), 'marmo', (.40, .15, .12), 4, 1).luce(1.2)) # the threshold between the great hall and this room: seen from the flight there was a black slit
     # ---- the two long walls: windows on one side, mirrors on the other, one by one; pilasters and lamps between them
     with grosso(.6):
         fi_ = finestrona(22, 72) + V_(cornice_arco(22, 72, PROF, 'metallo', OR_)) + tenda(9, 76, 1, c=ROS).t(T(-17, -6, 2.4)) + tenda(9, 76, -1, c=ROS).t(T(17, -6, 2.4)); Q = arco_f(20, 66, 18); q = lastra_f(20, 66, .3, 'specchio', (.92, .93, .92)); sp_ = V_(q + cornice_arco(20, 66, PROF, 'metallo', OR_)) + tavolino(6, 13, 'legno_c', (.92, .86, .74)).luce('v').t(T(0, -16, 6)) + fiori(3.2, ((.86, .80, .70), (.80, .50, .48), (.62, .08, .12)), 6.4, 5, ORO).t(T(0, -3, 6))
@@ -60,7 +61,7 @@ def ballo():
     for sd in (1, -1):
         for s in np.arange(4002, 4336, 12): R.ripeti('paletto', pa_, T(*su(s, sd * 15.8))); (R.ripeti('cordone', co_, T(*su(s + 6, sd * 15.8))) if s < 4322 else None)
     # ---- along it: candelabra as tall as the guests, orange trees, sofas
-    with grosso(.7): K, L = candelabro(6, 24, ORO, 4.6); pi_, di_ = pianta(3), divano()
+    with grosso(.7): K, L = candelabro(6, 24, ORO, 4.6); pi_, di_ = pianta(3).t(np.eye(4), (.66, .70, .66)), divano()
     for i, s in enumerate(np.arange(4020, 4330, 38)):
         for sd in (1, -1):
             p = su(s, sd * 20); R.ripeti('candelabro', K, T(*p)); R.luce('punto', (p[0], Y + 27, p[2]), FIAMMA, 6500, 1.8); p = su(s + 19, sd * 21); R.ripeti('pianta', pi_, T(*p) @ RY(i * 1.7 + sd))

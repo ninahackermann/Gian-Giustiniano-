@@ -152,9 +152,9 @@ export const correntiVia = () => { soffi = []; };
 // ---------- loading and building ----------
 // the pictures of rock, meadow, soil and leaves serve two courses (aerei.js): they are read once
 let suoliP = null, foglieP = null;
-export const suoliT = () => suoliP ||= import('./modelli/valle_suoli.js').then(async m => { const T = {}; await Promise.all(Object.entries(m.default).map(async ([k, v]) => { T[k] = await pic(v, !k.endsWith('_n')); })); return T; }).catch(e => { suoliP = null; throw e; });
+export const suoliT = () => suoliP ||= import('./modelli/fogli.js').then(async m => { const T = {}; await Promise.all(Object.entries(m.valle_suoli).map(async ([k, v]) => { T[k] = await pic(v, !k.endsWith('_n')); })); return T; }).catch(e => { suoliP = null; throw e; });
 export const foglieT = () => foglieP ||= import('./modelli/valle_alberi.js').then(m => pic(m.default.foglie, true, false)).catch(e => { foglieP = null; throw e; });
-export function planataLoad() { return load ||= Promise.all(['valle', 'valle_mappe', 'valle_alberi', 'valle_guglie'].map(n => import('./modelli/' + n + '.js').then(m => m.default))).then(async ([d, mp, al, gu]) => {
+export function planataLoad() { return load ||= Promise.all(['valle', 'valle_mappe', 'valle_alberi', 'valle_guglie'].map(n => import('./modelli/' + (n === 'valle_mappe' ? 'fogli' : n) + '.js').then(m => m[n] || m.default))).then(async ([d, mp, al, gu]) => {
   const T = {}; await Promise.all([...Object.entries(mp).map(async ([k, v]) => { T[k] = await pic(v, false, false); }), suoliT().then(q => Object.assign(T, q)), foglieT().then(q => { T.foglie = q; }), pic(al.abete, true, false).then(q => { T.abete = q; })]);
   D = d; HT = new Uint16Array(bytes(d.h.d)); const g = new THREE.Group(), r = rng(21), M4 = new THREE.Matrix4(), q = new THREE.Quaternion(), Y = V3(0, 1, 0), S = V3(), C = new THREE.Color();
   const terraM = terreno(T, 0); for (const q of piastrelle(griglia(d, geom(d.terra)), 260)) { const T2 = [q, lontano(d, 260, q.userData.key)].map(G => { const m = new THREE.Mesh(G, terraM); m.receiveShadow = true; g.add(m); return m; }); near.push({ c: q.boundingSphere.center, r: q.boundingSphere.radius * 0.72, a: T2[0], b: T2[1], lim: isMobile ? 150 : 520 }); } const monti = new THREE.Mesh(geom(d.monti), terreno(T, 2)); monti.frustumCulled = false; g.add(monti);

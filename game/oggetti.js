@@ -5,8 +5,8 @@ import * as THREE from 'three';
 import { decode, cartoon } from './modelli.js';
 import { pathAt, worldAt, groundAt, ROAD_HW, clamp, lerp, sstep, scene, camera } from './core.js';
 import { calopsitaVolo } from './calopsite.js';
-import ICONE from './modelli/oggetti.js'; import CUBO from './modelli/cubo_vetro.js';
-import mUovo from './modelli/ogg_uovo.js'; import mRosso from './modelli/ogg_rosso.js'; import mSeme from './modelli/ogg_seme.js'; import mAli from './modelli/ogg_ali.js';
+import ICONE from './modelli/oggetti.js'; import { cubo_vetro as CUBO } from './modelli/fogli.js';
+import { ogg_uovo as mUovo, ogg_rosso as mRosso, ogg_seme as mSeme, ogg_ali as mAli } from './modelli/ogg_forme.js';
 import { anticipa, seguiFoto } from './rete.js';
 
 // Every object has one job of its own, and only the magnet draws the millet to you.

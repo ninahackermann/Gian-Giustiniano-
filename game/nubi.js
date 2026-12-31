@@ -7,7 +7,7 @@ import { ALTRI } from './rimbalzi.js';
 import { anticipa } from './rete.js';
 
 export const tele = { value: null }; let chiesta = null;
-export const nubiLoad = () => chiesta ||= import('./modelli/nuvole.js').then(m => new Promise((ok, no) => { const i = new Image(); i.onerror = no; i.onload = () => { const t = new THREE.Texture(i); t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 2; t.premultiplyAlpha = false; t.needsUpdate = true; tele.value = t; M.visible = true; ok(); }; i.src = m.default; })).catch(e => { chiesta = null; throw e; });
+export const nubiLoad = () => chiesta ||= import('./modelli/fogli.js').then(m => new Promise((ok, no) => { const i = new Image(); i.onerror = no; i.onload = () => { const t = new THREE.Texture(i); t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 2; t.premultiplyAlpha = false; t.needsUpdate = true; tele.value = t; M.visible = true; ok(); }; i.src = m.nuvole; })).catch(e => { chiesta = null; throw e; });
 // left, top, width, height of each cloud in the picture (1024 x 820), and where its top is (0..1 from below)
 const T = [[0, 0, 512, 208, 0.64], [512, 0, 512, 208, 0.64], [0, 212, 512, 400, 0.72], [512, 212, 512, 400, 0.72], [0, 616, 512, 200, 0.55], [512, 616, 512, 200, 0.6]];
 export const luceNubi = { uS: { value: new THREE.Color(1, 0.97, 0.9) }, uO: { value: new THREE.Color(0.45, 0.58, 0.85) }, uP: { value: new Array(16).fill(0) }, uA: { value: new Array(16).fill(0) } }; // uP: how much each cloud goes up and down, uA: how much it has come open under the wheels (0..1)

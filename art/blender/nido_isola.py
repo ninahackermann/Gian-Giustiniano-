@@ -1,5 +1,5 @@
 """Il nido dell'Isola: una conchiglia grandissima, aperta. La valva di sotto tiene un nido di strisce di palma e di piume; quella di sopra sta in piedi dietro la mamma come un
-ventaglio di madreperla, e si accende piano ogni volta che nasce un pulcino (game/nido_isola.js). Nient'altro: un poco di sabbia intorno. Il forno e le mani: nidi_forno.py."""
+ventaglio di madreperla, e si accende piano ogni volta che nasce un pulcino (game/nidi_cotti.js). Nient'altro: un poco di sabbia intorno. Il forno e le mani: nidi_forno.py."""
 import os
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'nidi_forno.py'), encoding='utf-8').read())
 NC, RC, FI, YC, SU = 17, 4.02, 64., 2.52, np.array([0, 1., 0]) # quante coste, il raggio della valva, mezza apertura del ventaglio, a che altezza sta l'orlo

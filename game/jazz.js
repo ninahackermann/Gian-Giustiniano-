@@ -12,7 +12,7 @@ const corde = (s, m) => s > TASTI[0] - m && s < TASTI[1] + m; // here the left s
 const STR = ['contrabbasso', 'sassofono', 'pianoforte', 'calopsax'], MOD = {}; let chiesto = null, pronto = false;
 const insM = new THREE.MeshBasicMaterial({ toneMapped: false, side: THREE.DoubleSide }), locM = new THREE.MeshStandardMaterial({ roughness: 0.6, emissive: 0xffffff, emissiveIntensity: 0.5 });
 async function foto(src) { const im = new Image(); im.src = src; await im.decode(); const t = new THREE.Texture(im); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.needsUpdate = true; return t; }
-export const jazzLoad = () => chiesto ||= Promise.all([boulevardLoad(), import('./modelli/facciate_jazz.js').then(async m => { const d = m.default; [insM.map, locM.map] = await Promise.all([...[d.insegne, d.locandine].map(foto), palazziLoad(d)]); locM.emissiveMap = locM.map; insM.needsUpdate = locM.needsUpdate = true; }),
+export const jazzLoad = () => chiesto ||= Promise.all([boulevardLoad(), import('./modelli/fogli.js').then(async m => { const d = m.facciate_jazz; [insM.map, locM.map] = await Promise.all([...[d.insegne, d.locandine].map(foto), palazziLoad(d)]); locM.emissiveMap = locM.map; insM.needsUpdate = locM.needsUpdate = true; }),
   ...STR.map(id => loadModel('jazz_' + id).then(d => { MOD[id] = d; }))]).then(() => { pronto = true; }).catch(e => { chiesto = null; throw e; });
 export const jazzPronto = () => pronto;
 

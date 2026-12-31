@@ -2,7 +2,7 @@
 // patch, a long tail, a raised crest, a hooked beak with its cere, scaly feet and wet dark eyes. Every colour variety is kept.
 import * as THREE from 'three';
 import { rng, clamp, sstep, isMobile, renderer } from './core.js';
-import PENNE from './modelli/calopsite_penne.js'; import MOD from './modelli/calopsite_vere.js';
+import { calopsite_penne as PENNE } from './modelli/fogli.js'; import MOD from './modelli/calopsite_vere.js';
 import { seguiFoto } from './rete.js';
 
 // ---------- small vector kit (plain arrays: thousands of feathers are laid when the game starts) ----------

@@ -19,7 +19,7 @@ const TP = {}, LOW = GFX === 'risparmio', PI = Math.PI, W0 = 16.6, H0 = 11.6;
 // ---------- water that falls ----------
 const luceF = 'uniform vec3 uS,uO; ';
 const tCad = { value: null }; let presa = null;
-export const cadutaLoad = () => presa ||= import('./modelli/cascata.js').then(m => new Promise((ok, no) => { const i = new Image(); i.onerror = no; i.onload = () => { const x = new THREE.Texture(i); x.wrapS = x.wrapT = THREE.RepeatWrapping; x.generateMipmaps = true; x.minFilter = THREE.LinearMipmapLinearFilter; x.anisotropy = isMobile ? 4 : 8; x.needsUpdate = true; tCad.value = x; allaScheda(x); ok(); }; i.src = m.default; })).catch(e => { console.error('cascata', e); presa = null; });
+export const cadutaLoad = () => presa ||= import('./modelli/fogli.js').then(m => new Promise((ok, no) => { const i = new Image(); i.onerror = no; i.onload = () => { const x = new THREE.Texture(i); x.wrapS = x.wrapT = THREE.RepeatWrapping; x.generateMipmaps = true; x.minFilter = THREE.LinearMipmapLinearFilter; x.anisotropy = isMobile ? 4 : 8; x.needsUpdate = true; tCad.value = x; allaScheda(x); ok(); }; i.src = m.cascata; })).catch(e => { console.error('cascata', e); presa = null; });
 // aE: metres from the two ends of the sheet, how far down (0..1)
 const cadutaM = new THREE.ShaderMaterial({ transparent: true, side: THREE.DoubleSide, uniforms: { uT: timeU, tC: tCad, tNz: rumoreU, uS: luceNubi.uS, uO: luceNubi.uO }, vertexShader: 'attribute vec3 aE; varying vec2 vU; varying vec3 vE; varying float vZ; void main(){ vU=uv; vE=aE; vec4 p=modelViewMatrix*vec4(position,1.); vZ=-p.z; gl_Position=projectionMatrix*p; }',
   // u: metres across, v: metres fallen; every lump of water keeps its shape while it falls faster and faster

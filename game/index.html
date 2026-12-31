@@ -352,7 +352,7 @@ body.film #count{font-family:Georgia,'Times New Roman',serif;font-size:min(27vw,
 <div id="err"></div>
 <script type="module">
 // the first screen is drawn at once, then the game arrives behind it: nobody looks at an empty page
-let partito = 0; const vai = () => { if (partito++) return; for (const f of ['modelli/calopsite_penne', 'modelli/calopsite_vere', 'modelli/cubo_vetro', 'tessere']) { const l = document.createElement('link'); l.rel = 'modulepreload'; l.href = './' + f + '.js'; document.head.append(l); }
+let partito = 0; const vai = () => { if (partito++) return; for (const f of ['modelli/fogli', 'modelli/calopsite_vere', 'modelli/ogg_forme', 'tessere']) { const l = document.createElement('link'); l.rel = 'modulepreload'; l.href = './' + f + '.js'; document.head.append(l); }
   import('./game.js').catch(e => { console.error('Avvio', e); const b = document.getElementById('toModes'); b.classList.remove('arriva'); b.textContent = 'Riprova'; b.disabled = false; b.onclick = () => location.reload(); }); };
 // how much of it is here: data-kb is what the first page weighs (art/rete.py)
 performance.setResourceTimingBufferSize?.(1500); { const b = document.getElementById('toModes'); let alto = 0; const conta = () => { if (!b.disabled || !b.classList.contains('arriva')) return; let n = 0; for (const e of performance.getEntriesByType('resource')) n += e.decodedBodySize || e.encodedBodySize || 0; alto = Math.max(alto, Math.min(99, Math.floor(n / 10.24 / +b.dataset.kb))); if (alto) { b.textContent = 'Carico… ' + alto + '%'; b.style.setProperty('--p', alto + '%'); } setTimeout(conta, 250); }; setTimeout(conta, 700); }

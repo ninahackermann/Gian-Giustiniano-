@@ -11,7 +11,7 @@ import { nota } from './note.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), tp = {}, hAt = s => { pathAt(s, tp); return tp.h; }, PI = Math.PI;
 export const CINEMA = { s: 1020, u: -18.5, k: 1.5, schermo: [1150, 22.6, 13.2], largo: 0.205, meta: 1026, dura: 6.05 }, METRO = { s: 262, A: 15, B: 3.1, k: 1.36 }; // the van, where on the houses it aims, half the width of the picture at one metre; the point of the road at the middle of the film
 const FORMATO = 480 / 204, D = {}; let chiesto = null, pronto = false, G = null, X = null, T = 0, F = null;
-async function pellicola() { const { default: d } = await import('./modelli/film_giallo.js'), im = new Image(); im.src = d.src; await im.decode(); const t = new THREE.Texture(im); t.format = THREE.RedFormat; t.generateMipmaps = false; t.minFilter = t.magFilter = THREE.LinearFilter; t.colorSpace = THREE.NoColorSpace; t.unpackAlignment = 1; t.needsUpdate = true; F = d; F.righe = Math.ceil(d.n / d.col); PROIETTA.uPt.value = t; }
+async function pellicola() { const { film_giallo: d } = await import('./modelli/fogli.js'), im = new Image(); im.src = d.src; await im.decode(); const t = new THREE.Texture(im); t.format = THREE.RedFormat; t.generateMipmaps = false; t.minFilter = t.magFilter = THREE.LinearFilter; t.colorSpace = THREE.NoColorSpace; t.unpackAlignment = 1; t.needsUpdate = true; F = d; F.righe = Math.ceil(d.n / d.col); PROIETTA.uPt.value = t; }
 export const cinemaLoad = () => chiesto ||= Promise.all([pellicola(), ...['proiettore', 'metro'].map(id => loadModel('jazz_' + id).then(d => { D[id] = d; }))]).then(() => { pronto = true; }).catch(e => { chiesto = null; throw e; });
 export const cinemaPronto = () => pronto;
 

@@ -2,8 +2,8 @@
 // the trapdoor and the slide to the cellar, the secret passage, the library, the attic, and a flight through the hall down to the ball room, where the culprit is found out.
 // This file: which rooms are in the world and when, their doors, their light. The rooms themselves: villa_casa.js; who lives there and what happens: villa_vita.js.
 import * as THREE from 'three';
-import { roadY, worldAt, pathAt, sstep, lerp, clamp, SCENE, isMobile } from './core.js';
-import { stanza, via, riflessi, luceQui, CU } from './villa_casa.js';
+import { roadY, worldAt, pathAt, sstep, lerp, clamp, SCENE, isMobile, camera } from './core.js';
+import { stanza, via, riflessi, luceQui, sguardo, CU } from './villa_casa.js';
 import { rumore } from './rumori.js';
 import { vitaLoad, vitaStanza, vitaToglie, vitaTick, vitaVia } from './villa_vita.js';
 // id, from which metre of the race to which one it is in sight, where its light is the one of the karts
@@ -22,7 +22,7 @@ const gira = (o, a) => { if (o) o.rotation.y = a; }, segui = (a, b, k, dt) => le
 // the storm: now and then a flash of two or three beats comes in at the windows, and after it the thunder
 function temporale(dt, T) { if (T0 === null) { T0 = T; prossimo = T + 5; } if (T > prossimo) { lampo = 1; prossimo = T + 9 + Math.random() * 9; tuono = T + 0.5 + Math.random() * 1.4; } if (tuono > 0 && T > tuono) { rumore('tuono_lontano', 0.5, 0.92 + Math.random() * 0.16); tuono = -1; } lampo = Math.max(0, lampo - dt / 0.9); const f = lampo > 0 ? Math.max(gobba(1 - lampo, 0.08, 0.07), 0.7 * gobba(1 - lampo, 0.42, 0.16)) : 0; CU.uM.value.copy(NOTTE).multiplyScalar(1 + 5.5 * f); return f; }
 export function villaTick(dt, T, st, bots) { if (!G) return; const s = st.s; CU.uT.value = T;
-  for (const c of CASE) { if (!c.p && s > c.da - PRIMA && s < c.a) carica(c); if (c.X) { const v = s > c.da && s < c.a; c.X.G.visible = v; if (s > c.a + 160 && !window.__ts) { vitaToglie(c.id, c.da > 3000); via(c.X); c.X = c.p = null; } } }
+  for (const c of CASE) { if (!c.p && s > c.da - PRIMA && s < c.a) carica(c); if (c.X) { const v = s > c.da && s < c.a; c.X.G.visible = v; if (v) sguardo(c.X, camera, T); if (s > c.a + 160 && !window.__ts) { vitaToglie(c.id, c.da > 3000); via(c.X); c.X = c.p = null; } } }
   const primo = Math.max(s, ...bots.map(b => b.s < s + 60 ? b.s : -1e9)); // the first kart opens the doors
   for (const p of PORTE) { const X = casa(p.id, p.dopo), su = primo > p.m && primo < p.f; if (su && !p.x && s > p.m - 160 && s < p.m + 160) { p.x = true; if (p.suono) rumore(p.suono, 0.6 * clamp(1.3 - Math.abs(s - p.m) / 160, 0.2, 1)); } p.w += ((su ? p.q : 0) - p.a) * p.k * p.k * dt - p.w * p.k * 1.15 * dt; p.a += p.w * dt; if (X) { gira(X.nodi[p.d], p.v * p.a); if (p.s) gira(X.nodi[p.s], -p.v * p.a); } }
   { const a = casa('sala'), b = casa('cucina'), k = !!b && s > 1000; for (const n of ['anta_d', 'anta_s']) { if (a?.nodi[n]) a.nodi[n].visible = !k; if (b?.nodi[n]) b.nodi[n].visible = k; } } // the swing doors belong to both rooms: only one pair is drawn

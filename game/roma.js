@@ -2,7 +2,7 @@
 // monuments. Everything is modelled in Blender (blend/script/roma.py -> modelli/roma_*.js) and loaded when the course is chosen.
 import * as THREE from 'three';
 import { makePerson, facingRoad } from './people.js';
-import { rng, clamp, sstep, worldAt, pathAt, roadY, heightAt, ROAD_HW, STAIRS, STEP_H, isMobile, inStairs, ROMA_BENDS, bendLen, project, inTunnel, RQ, ROMA_L, rs } from './core.js';
+import { rng, clamp, sstep, worldAt, pathAt, roadY, heightAt, ROAD_HW, STAIRS, STEP_H, isMobile, inStairs, ROMA_BENDS, bendLen, project, inTunnel, RQ, ROMA_L, rs, camera } from './core.js';
 import { loadModel, build, cartoon } from './modelli.js';
 import { vero, grana } from './vero.js';
 import { timeU } from './strade.js';
@@ -12,7 +12,7 @@ import { MP, sopraCarbonara, vivi } from './pasta.js';
 import { alMercato } from './mercato.js';
 import { monumento, campata, busto, panchina, mongolfiera, orizzonte, luceAcqua, altare, luceBandiere } from './monumenti.js';
 import { semeDi } from './lesto.js';
-import { pappamobile, corona } from './roma_vivo.js';
+import { pappamobile, corona, lontane } from './roma_vivo.js';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z), C = h => new THREE.Color(h);
 const q0 = new THREE.Quaternion(), e0 = new THREE.Euler();
@@ -198,15 +198,16 @@ let cielo = null; export function romaIntorno() {
   const dist = (x, z) => { if (x > -20 && x < 480 && z > -45 && z < 350) return 0; if (MON.some(m => BIG[m.id] && Math.hypot(m.pos.x - x, m.pos.z - z) < BIG[m.id])) return 0; const [d, p] = near(x, z); if (p[3] > rs(1380) && p[3] < rs(1870) && d < 105) return 0; return d; };
   const yAt = (x, z) => { const [d, p] = near(x, z), l = (x - p[0]) * Math.cos(p[2]) - (z - p[1]) * Math.sin(p[2]); return d < 215 ? heightAt(p[3], Math.sign(l) * d) : 20; };
   // the houses of the skyline are the palazzi modelled in Blender, in their light version, with the front towards the road
-  const casa = (B, i, x, y, z, a, k, c) => { const [id, , dep] = PAL[i], d = K[id + '_l'], m = mtx(x, y - 0.3, z, a, 1, k, 1).multiply(mtx(-dep / 2, 0, 0)); for (const q of d.groups) if (q.k !== 'foglia') B.add(q.geo, m, q.k === 'muro' ? c : 0xffffff, q.k); };
+  const CL = lontane(K, PAL, MATS), casa = (B, i, x, y, z, a, k, c) => CL.add(i, mtx(x, y - 0.3, z, a, 1, k, 1).multiply(mtx(-PAL[i][2] / 2, 0, 0)), C(c));
   const x0 = Math.min(...X) - 260, x1 = Math.max(...X) + 260, z0 = Math.min(...Z) - 260, z1 = Math.max(...Z) + 260, xm = (x0 + x1) / 2, zm = (z0 + z1) / 2;
   // where a monument stands: the box of its model (or its clear space), with some air around
   const BB = MON.filter(m => !m.lontano && !m.span).map(m => { const d = K[m.id], k = m.sc || (m.id === 'vittoriano' ? VIT : 1); if (!d || m.mio) { const r0 = m.spazio || (m.small ? 15 : 50); return [m, -r0, r0, -r0, r0]; } const b = new THREE.Box3(); for (const q of d.groups) { if (!q.geo.boundingBox) q.geo.computeBoundingBox(); b.union(q.geo.boundingBox); } return [m, b.min.x * k - 10, b.max.x * k + (m.id === 'carbonara' ? 24 : 10), b.min.z * k - 10, b.max.z * k + 10]; });
   const dentro = (x, z) => davanti(x, z) || BB.some(([m, a0, a1, c0, c1]) => { const dx = x - m.pos.x, dz = z - m.pos.z, a = Math.cos(m.rot) * dx - Math.sin(m.rot) * dz, c = Math.sin(m.rot) * dx + Math.cos(m.rot) * dz; return a > a0 && a < a1 && c > c0 && c < c1; });
   const fissi = corona({ lungo: ROMA_L, cleared, parco: romaPark, dentro, vicino: (x, z) => near(x, z)[0] });
   for (const b of [[x0, xm, z0, zm], [xm, x1, z0, zm], [x0, xm, zm, z1], [xm, x1, zm, z1]]) { const g = orizzonte(MATS, dist, b, yAt, casa, fissi); g.traverse(o => { o.castShadow = o.receiveShadow = false; }); cielo.add(g); }
+  cielo.add(CL.monta()); cielo.userData.case = CL;
   cielo.userData.palloni = [[150, 90, 48, 0xd8323c, 0xffd9a0], [1010, -90, 62, 0xf2a71b, 0xb3202e], [1690, 60, 58, 0x3f8fd0, 0xfff3d8], [2330, 95, 60, 0x3fa58a, 0xfff0c8]].map(([s, u, h, a, b], i) => { s = rs(s); const m = mongolfiera(MATS, a, b), p = worldAt(s, u); m.position.set(p.x, roadY(s) + h, p.z); m.userData = { y: m.position.y, k: i * 1.7 }; m.traverse(o => { o.castShadow = false; }); cielo.add(m); return m; });
-  cielo.userData.tick = T => { for (const m of cielo.userData.palloni) { m.position.y = m.userData.y + Math.sin(T * 0.35 + m.userData.k) * 2.2; m.rotation.y = T * 0.06 + m.userData.k; } };
+  cielo.userData.tick = T => { CL.tick(T, camera); for (const m of cielo.userData.palloni) { m.position.y = m.userData.y + Math.sin(T * 0.35 + m.userData.k) * 2.2; m.rotation.y = T * 0.06 + m.userData.k; } };
   return cielo;
 }
 
@@ -283,7 +284,7 @@ export function* romaChunk(ci, grp, extras) {
     yield;
     const far = [...H.group(G, '_l', id => K[id + '_l']), ]; H.group(G, '', id => !K[id + '_l']); T.group(G);
     const vis = (l, v) => { for (const o of l) o.visible = v; }; let shown = null;
-    grp.userData.lod = d => { const k = d >= -1 && d <= 1 ? 0 : d <= 2 ? 1 : 2; if (k === shown) return; shown = k; vis(near, k === 0); vis(far, k > 0); vis(prop, k < 2); if (grp.userData.folla) grp.userData.folla.visible = k < (isMobile ? 1 : 2); }; grp.userData.lod(9);
+    grp.userData.lod = d => { const k = d >= 0 && d <= 1 ? 0 : d >= -1 && d <= 2 ? 1 : 2; if (k === shown) return; shown = k; vis(near, k === 0); vis(far, k > 0); vis(prop, k < 2); if (grp.userData.folla) grp.userData.folla.visible = k < (isMobile ? 1 : 2); }; grp.userData.lod(9);
   }
   for (const [b, m] of [[B.st, MATS.pietra], [B.lf, MATS.foglia]]) { const me = b.mesh(m); if (me) grp.add(me); }
   if (glow.length) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(glow, 3)); grp.add(new THREE.Points(g, glowMat)); }

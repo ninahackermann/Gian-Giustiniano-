@@ -80,7 +80,10 @@ void main(){
  #else
   vec3 a=vC; 
   #ifdef MAPPA
-   vec3 fi=mix(texture2D(tA,vU).rgb,textureLod(tA,vU,7.).rgb,uCa);
+   vec3 fi=texture2D(tA,vU).rgb;
+   #ifdef CALMO
+    fi=mix(fi,textureLod(tA,vU,7.).rgb,uCa);
+   #endif
    #ifdef BLU
     fi=fi.bgr;
    #endif
@@ -93,11 +96,13 @@ void main(){
   #endif
   vec3 L=occhio(w*uW,m*uM)*o; vec3 c=a*L; float al=1.;
   #ifdef LUCIDO
-   vec3 n=normalize(vN), V=normalize(cameraPosition-vW); if(dot(n,V)<0.) n=-n; float f=pow(1.-max(0.,dot(n,V)),5.); vec3 r=stanza(reflect(-V,n),uRif.y);
+   vec3 n=normalize(vN), V=normalize(cameraPosition-vW); if(dot(n,V)<0.) n=-n; float f=pow(1.-max(0.,dot(n,V)),5.);
    #ifdef METALLO
-    c=a*(r*(.75+.6*f)+L*.16);
+    vec3 r=stanza(reflect(-V,n),uRif.y); c=a*(r*(.75+.6*f)+L*.16);
+   #elif defined(PIGRO)
+    float F=uRif.x+(1.-uRif.x)*f*(1.-uRif.y*.8); if(F>.055) c=mix(c,stanza(reflect(-V,n),uRif.y)*mix(1.,o,.5),F*smoothstep(.055,.085,F));
    #else
-    float F=uRif.x+(1.-uRif.x)*f*(1.-uRif.y*.8); c=mix(c,r*mix(1.,o,.5),F);
+    vec3 r=stanza(reflect(-V,n),uRif.y); float F=uRif.x+(1.-uRif.x)*f*(1.-uRif.y*.8); c=mix(c,r*mix(1.,o,.5),F);
     #ifdef VETRO
      al=clamp(.10+F*1.4+.35*f,0.,.9); c=r*(.35+F)+a*L*.12; c/=max(al,.12)*1.6;
     #endif
@@ -111,8 +116,16 @@ void main(){
  #include <dithering_fragment>
 }`;
 function materia(X, m, rip) {
-  const D = {}, luce = m === 'luce' || m === 'fiamma' || m === 'notte', t = X.tr[m], U = Object.assign(THREE.UniformsUtils.clone(THREE.UniformsLib.lights), CU, X.u, { uRif: { value: new THREE.Vector2(...(RIF[m] || [0, 1])) }, uCa: { value: CALMA[m] || 0 } }); if (rip) D.RIP = 1; if (luce) { D.LUCE = 1; if (m === 'fiamma') D.FIAMMA = 1; if (m === 'notte') { D.NOTTE = 1; if (!LOW) D.LUCIDO = 1; U.tN = { value: X.notte }; } } else { if (t) { D.MAPPA = 1; if (m === 'tappeto_b') D.BLU = 1; U.tA = { value: t }; } if (RIF[m] && (!LOW || m === 'metallo' || m === 'acciaio' || m === 'scacchi' || m === 'vetro' || m === 'specchio' || m === 'bagnate')) { D.LUCIDO = 1; if (m === 'metallo' || m === 'acciaio' || m === 'specchio') D.METALLO = 1; if (m === 'vetro') D.VETRO = 1; } if (OMBRA.has(m) && !rip) D.OMBRA = 1; }
+  const D = {}, luce = m === 'luce' || m === 'fiamma' || m === 'notte', t = X.tr[m], U = Object.assign(THREE.UniformsUtils.clone(THREE.UniformsLib.lights), CU, X.u, { uRif: { value: new THREE.Vector2(...(RIF[m] || [0, 1])) }, uCa: { value: CALMA[m] || 0 } }); if (rip) D.RIP = 1; if (luce) { D.LUCE = 1; if (m === 'fiamma') D.FIAMMA = 1; if (m === 'notte') { D.NOTTE = 1; if (!LOW) D.LUCIDO = 1; U.tN = { value: X.notte }; } } else { if (t) { D.MAPPA = 1; if (CALMA[m]) D.CALMO = 1; if (m === 'tappeto_b') D.BLU = 1; U.tA = { value: t }; } if (RIF[m] && (!LOW || m === 'metallo' || m === 'acciaio' || m === 'scacchi' || m === 'vetro' || m === 'specchio' || m === 'bagnate')) { D.LUCIDO = 1; if (m === 'metallo' || m === 'acciaio' || m === 'specchio') D.METALLO = 1; if (m === 'vetro') D.VETRO = 1; if (!D.METALLO && !D.VETRO && RIF[m][0] < 0.06) D.PIGRO = 1; } if (OMBRA.has(m) && !rip) D.OMBRA = 1; }
   const q = new THREE.ShaderMaterial({ defines: D, uniforms: U, vertexShader: VS, fragmentShader: FS, lights: true, dithering: true, side: THREE.DoubleSide, transparent: m === 'vetro', depthWrite: m !== 'vetro' }); q.name = 'villa_' + m; return q; }
+// ---------- what stands in rows (plates, chairs, candlesticks, columns) is drawn only where the eye can reach it: looked at again when the kart has gone on a few metres or has turned ----------
+const FONDO = { intonaco: 1.2, damasco: 1.2, quadri: 1.2, assi: 1.2, parquet: 1.4, scacchi: 1.4, lastre: 1.4, bagnate: 1.4, tappeto: 1.3, tappeto_b: 1.3, piastrelle: 1.4, maiolica: 1.4, pietra: 1.4 }, FERMI = new Set(['lampadario', 'finestra']); /* (villa_vita.js moves the first ones and paints the train on the others) */
+function schiera(r, obs, scala) { const im = obs[0].instanceMatrix, n = r.n, M0 = im.array.slice(), L0 = r.aL.array.slice(), c = new Float32Array(n * 4), S = new THREE.Sphere(), B = new THREE.Box3(), v = new THREE.Vector3(); for (const o of obs) { const P = o.geometry.attributes.position, I = o.geometry.index.array; for (let i = 0; i < I.length; i++) B.expandByPoint(v.fromBufferAttribute(P, I[i])); if (o.instanceMatrix !== im) o.instanceMatrix = im; }
+  B.getBoundingSphere(S); const m = new THREE.Matrix4(); for (let i = 0; i < n; i++) { m.fromArray(M0, i * 16); v.copy(S.center).applyMatrix4(m).toArray(c, i * 4); c[i * 4 + 3] = S.radius * m.getMaxScaleOnAxis(); } im.setUsage(THREE.DynamicDrawUsage); r.aL.setUsage(THREE.DynamicDrawUsage); return { obs, im, aL: r.aL, M0, L0, c, n }; }
+const FR = new THREE.Frustum(), PV = new THREE.Matrix4(), GU = new THREE.Vector3();
+export function sguardo(X, cam, T) { const q = X.visto ||= { p: new THREE.Vector3(1e9, 0, 0), d: new THREE.Vector3(), t: -9 }; cam.getWorldDirection(GU); if (Math.abs(T - q.t) < 0.4 && q.p.distanceToSquared(cam.position) < 16 && GU.dot(q.d) > 0.9985) return; q.t = T; q.p.copy(cam.position); q.d.copy(GU); FR.setFromProjectionMatrix(PV.multiplyMatrices(cam.projectionMatrix, PV.copy(cam.matrixWorld).invert())); const P = FR.planes;
+  for (const f of X.file) { let k = 0; const { c, M0, L0 } = f, A = f.im.array, B = f.aL.array; for (let i = 0; i < f.n; i++) { const x = c[i * 4], y = c[i * 4 + 1], z = c[i * 4 + 2], g = c[i * 4 + 3] + 5 + 0.06 * Math.hypot(x - q.p.x, y - q.p.y, z - q.p.z); let via = false; for (let j = 0; j < 6 && !via; j++) { const n = P[j].normal; via = n.x * x + n.y * y + n.z * z + P[j].constant < -g; } if (via) continue; if (k !== i || f.sporca) { A.set(M0.subarray(i * 16, i * 16 + 16), k * 16); B.set(L0.subarray(i * 4, i * 4 + 4), k * 4); } k++; }
+    f.sporca = true; for (const o of f.obs) o.count = k; for (const a of [f.im, f.aL]) if (k) { a.clearUpdateRanges(); a.addUpdateRange(0, k * a.itemSize); a.needsUpdate = true; } } }
 // ---------- a room ----------
 const LATO = 128; let aloneT = null; const alone = () => { if (aloneT) return aloneT; const c = document.createElement('canvas'); c.width = c.height = LATO; const g = c.getContext('2d'), q = g.createRadialGradient(64, 64, 0, 64, 64, 64); for (const [a, b] of [[0, 1], [0.06, 0.62], [0.16, 0.30], [0.34, 0.11], [0.62, 0.03], [1, 0]]) q.addColorStop(a, `rgba(255,255,255,${b})`); g.fillStyle = q; g.fillRect(0, 0, LATO, LATO); aloneT = new THREE.CanvasTexture(c); return aloneT; };
 const aloneM = () => new THREE.ShaderMaterial({ uniforms: { tH: { value: alone() }, uW: CU.uW, uT: CU.uT, uH: { value: 800 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, vertexShader: `attribute float aS; uniform float uT, uH; varying float vK; void main(){ vec4 p=modelViewMatrix*vec4(position,1.); float d=-p.z, f=fract(sin(dot(position.xz,vec2(12.9,78.2)))*43758.5)*6.28; vK=(.86+.10*sin(uT*8.+f)+.05*sin(uT*17.+f*2.))*smoothstep(1.,7.,d)*smoothstep(420.,200.,d); gl_Position=projectionMatrix*p; gl_Position.z-=.0006*gl_Position.w; gl_PointSize=min(uH*.16,uH*aS*projectionMatrix[1][1]*.5/d); }`,
@@ -129,7 +142,8 @@ export async function stanza(id, s) {
   for (const g of h.gruppi) { const q = new THREE.BufferGeometry(); for (const k in A) q.setAttribute(k, A[k]); q.setIndex(new THREE.BufferAttribute(I.subarray(g.da, g.da + g.n), 1)); const mk = g.m + (g.rip ? '*' : ''), m = mats[mk] ||= materia(X, g.m, !!g.rip); let ob;
     if (g.rip) { const r = RI[g.rip]; if (!r.aL) { r.aL = new THREE.InstancedBufferAttribute(new Float32Array(r.l.flat()), 4); r.M = r.m.map(a => M4.clone().set(a[0], a[3], a[6], a[9], a[1], a[4], a[7], a[10], a[2], a[5], a[8], a[11], 0, 0, 0, 1)); } q.setAttribute('aL', r.aL); ob = new THREE.InstancedMesh(q, m, r.n); r.M.forEach((a, i) => ob.setMatrixAt(i, M4.copy(a).scale(V.setScalar(h.scala)))); (X.rip[g.rip] ||= []).push(ob); X.G.add(ob); }
     else { ob = new THREE.Mesh(q, m); if (g.nodo) { ob.scale.setScalar(h.scala); X.nodi[g.nodo].add(ob); } else base.add(ob); }
-    ob.frustumCulled = !!g.nodo && false; ob.receiveShadow = !!m.defines.OMBRA; ob.userData.vivo = ob.userData.keep = ob.userData.mia = true; if (g.m === 'vetro') ob.renderOrder = 3; }
+    ob.frustumCulled = !!g.nodo && false; ob.receiveShadow = !!m.defines.OMBRA; ob.userData.vivo = ob.userData.keep = ob.userData.mia = true; ob.renderOrder = g.m === 'vetro' ? 3 : g.m === 'notte' ? 2 : g.rip || g.nodo ? 0 : FONDO[g.m] || 1; }
+  X.file = h.rip.filter(r => X.rip[r.nome] && !FERMI.has(r.nome)).map(r => schiera(RI[r.nome], X.rip[r.nome], h.scala));
   if (h.fuochi?.length) { const g = new THREE.BufferGeometry(), F = h.fuochi; g.setAttribute('position', new THREE.Float32BufferAttribute(F.flatMap(f => f.slice(0, 3)), 3)); g.setAttribute('aS', new THREE.Float32BufferAttribute(F.map(f => f[3] || 7), 1)); X.al = new THREE.Points(g, aloneM()); X.al.frustumCulled = false; X.al.renderOrder = 4; X.al.userData.mia = X.al.userData.keep = true; X.G.add(X.al); }
   X.G.name = 'villa_' + id; return X; }
 // what the shiny things of the karts see: the picture of the room, made into a light all around

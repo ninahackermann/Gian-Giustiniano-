@@ -88,7 +88,7 @@ import './dolci_ciambelle.js'; // the giant doughnuts
 import { dolciLoad, dolciPronta, dolciPosa, dolciVia, dolciTick, dolciLuce, dolciVarco } from './dolci.js';
 import { saltiTick as villaSalti, voloLenzuolo } from './villa_salti.js';
 import { indagineTick, armaVerso } from './villa_indagine.js';
-import { luttoTick, luttoVerso } from './villa_lutto.js';
+import { festaTick, festaVerso, rimbalza } from './villa_festa.js';
 import { cittaLoad, cittaPronta } from './arena_citta.js';
 import { arena, PESI as PESI_ARENA } from './arena.js'; // the battle of the eggs
 import { libroLoad, libroPronto, libroPosa, libroVia, libroTick, libroLuce, libroVarco } from './libro.js'; import { setFiaba } from './world.js';
@@ -407,7 +407,7 @@ const SEMAFORO = { pronta: (g, s) => scopri(Math.floor(s / 160), g), kmh: v => k
 // what each kind of jump sounds like, and its points
 const LANCI = {
   budino: () => { st.hopV = 15; st.v = Math.max(st.v, 40); st.boost = Math.max(st.boost, 0.6); boostKick = 0.8; cheerT = 2.6; beep(110, 330, 0.30, 0.13, 'sine'); beep(180, 90, 0.22, 0.09, 'triangle'); setTimeout(() => beep(240, 520, 0.24, 0.06, 'sine'), 110); buzz([25, 20, 40]); segna('budino', 150); },
-  bara: () => { st.hopV = 10.5; st.v = Math.max(st.v, 39); st.boost = Math.max(st.boost, 0.5); boostKick = 0.8; cheerT = 2.6; beep(98, 392, 0.34, 0.10, 'triangle'); soffio(0.22, 0.9, 400, 2800); buzz([30, 20, 45]); segna('bara', 250); meta.ev('bara'); },
+  letto: () => { st.hopV = 10.5; st.v = Math.max(st.v, 39); st.boost = Math.max(st.boost, 0.5); boostKick = 0.8; cheerT = 2.6; rimbalza(); suona('molle', 0.9) || beep(98, 392, 0.34, 0.10, 'triangle'); soffio(0.18, 0.9, 400, 2800); buzz([30, 20, 45]); segna('letto', 250); meta.ev('letto'); },
   tostapane: () => { st.hopV = 13.5; st.v = Math.max(st.v, 41); st.boost = Math.max(st.boost, 0.8); boostKick = 1; cheerT = 2.4; beep(1900, 1900, 0.05, 0.05, 'triangle'); beep(150, 760, 0.30, 0.09, 'triangle'); soffio(0.18, 0.7, 600, 3400); buzz([20, 20, 35]); segna('tostapane', 150); },
   ponte: () => { st.hopV = 10; st.v = Math.max(st.v, 41); st.boost = Math.max(st.boost, 0.9); boostKick = 1; cheerT = 2.6; beep(170, 880, 0.42, 0.09, 'triangle'); soffio(0.26, 1.4, 600, 4200); buzz([30, 20, 45]); segna('ponte', 200); },
   lucciole: () => { st.hopV = 12.5; st.v = Math.max(st.v, 41); st.boost = Math.max(st.boost, 1.0); boostKick = 1; cheerT = 2.6; beep(330, 1320, 0.42, 0.07, 'triangle'); soffio(0.22, 1.0, 600, 4200); buzz([25, 20, 35]); segna('lucciole', 200); },
@@ -1265,12 +1265,13 @@ const CASA = { // Cena con delitto: the burners of the stove, the sheet from the
   schivata(n, tutte) { segna(tutte ? 'armature' : 'alabarda', tutte ? 300 : 40); beep(900 + n * 90, 1300 + n * 90, 0.07, 0.035, 'triangle'); if (tutte) { cheerT = 2.6; st.boost = Math.max(st.boost, 1); boostKick = 1; } },
   lente() { suona('lente', 0.8) || beep(400, 1200, 0.4, 0.07, 'sine'); beep(320, 960, 0.35, 0.06, 'triangle'); cheerT = 2.8; st.boost = Math.max(st.boost, 1.2); boostKick = 1; buzz([15, 20, 30]); segna('lente', 120); },
   lenzuolo() { cheerT = 2.6; soffio(0.24, 0.9, 500, 2600); beep(300, 700, 0.6, 0.05, 'triangle'); buzz([20, 30, 20]); segna('lenzuolo', 100); },
-  // the wake (villa_lutto.js): somebody knocks inside the coffin, the lid flies open, he takes fright; the wardrobe of the attic
-  bussa: k => { suona('bussa', 0.8 * k, 0.94 + Math.random() * 0.1) || suona('legno', 0.7 * k, 0.8) || beep(120, 70, 0.10, 0.12 * k, 'square'); buzz(k > 0.7 ? 14 : 8); },
-  apre() { suona('cigolio', 0.8) || suona('portone', 0.7, 1.2); suona('organo', 0.9) || beep(110, 104, 1.2, 0.10, 'sawtooth'); suona('tuono_vicino', 0.45); setTimeout(() => suona('sussulto', 0.8), 620); buzz([30, 40, 60]); },
-  spavento() { suona('strillo', 0.8, 1.1) || squawk(true); buzz(20); },
-  armadio() { suona('cigolio', 0.7, 1.25) || suona('porta', 0.7); setTimeout(() => suona('ossa', 0.9) || beep(900, 500, 0.2, 0.05, 'square'), 260); buzz([20, 30, 30]); },
-  scheletro() { segna('scheletro', 60); }, bubu() { suona(['cip1', 'cip2'], 0.8, 1.15); segna('ombra', 60); } };
+  // the party (villa_festa.js): the Count snores in his bed, a sneeze wakes him, he hides under the quilt, everybody claps; the wardrobe of the attic, with the granny and the cake
+  russa: k => { suona('russo', 0.7 * k, 0.96 + Math.random() * 0.08) || soffio(0.10 * k, 0.9, 300, 700); },
+  sveglia() { suona('etciu', 0.95) || squawk(false); buzz([20, 30, 30]); setTimeout(() => suona('sussulto', 0.6), 420); },
+  nasconde() { suona('lenzuolo', 0.55, 1.5) || soffio(0.16, 0.3, 2200, 700); suona('strillo', 0.45, 1.25); buzz(16); },
+  applauso() { durata('folla', 2.6, 0.5); suona(['brindisi1', 'brindisi2', 'brindisi3'], 0.6); flash('Era solo svenuto!', '#ffe08a', 1300); },
+  armadio() { suona('cigolio', 0.6, 1.25) || suona('porta', 0.7); setTimeout(() => suona('sussulto', 0.7, 1.12) || squawk(false), 480); buzz([20, 30, 30]); },
+  richiude() { suona('porta', 0.55, 1.2) || beep(160, 90, 0.10, 0.08, 'square'); }, golosa() { segna('torta', 60); }, bubu() { suona(['cip1', 'cip2'], 0.8, 1.15); segna('ombra', 60); } };
 // the battle of the eggs in the neon town (arena.js): what the game lends it
 const UOVA = () => goalSec === 202; let arenaOn = false; const ARENA = { get st() { return st; }, get car() { return car; }, get carW() { return carW; }, get bots() { return bots; }, suona: (n, v, r) => suona(n, v, r) || beep(1100, 320, 0.05, 0.07 * v, 'square'),
   scintille: (p, c) => { for (let k = 0; k < 10; k++) emit(p, new THREE.Vector3((Math.random() - .5) * 7, 1 + Math.random() * 4, (Math.random() - .5) * 7), k % 2 ? c : 0xffffff, 0.5, 0.6, false, 9); },
@@ -1362,7 +1363,7 @@ function updateBot(b, dt) {
   if (dueOn) { const v = dueVarco(b.s, tu, b.k); if (v != null) { tu = v; via = 3; } }
   if (neveOn) { const v = neveVarco(b.s, tu, b.k); if (v != null) { tu = v; via = concaK(b.s) > 0.4 ? 2.2 : 3; } via *= 1 - 0.45 * geloK(b.s); } // on the ice they too take longer to change side
   if (libroOn) { const v = libroVarco(b.s, tu, b.k); if (v != null) { tu = v; via = 3.6; } }
-  if (THEME === 'villa') { const v = luttoVerso(b.s, b.k) ?? armaVerso(b.s, b.k, tu); if (v != null) { tu = v; via = 3.4; } }
+  if (THEME === 'villa') { const v = festaVerso(b.s, b.k) ?? armaVerso(b.s, b.k, tu); if (v != null) { tu = v; via = 3.4; } }
   if (THEME === 'arena') { tu *= 1.4; const v = arena.verso(b, tu); if (v != null) { tu = v; via = 2.6; } }
   if (dolciOn) { const v = dolciVarco(b.s, tu, b.k); if (v != null) { tu = v; via = 3.6; } }
   if (pastaOn) { const v = pastaVarco(b.s, tu, b.k); if (v != null) { tu = v; via = 2.8; } } // round the fusilli and the rolling pins
@@ -2494,7 +2495,7 @@ function frame(now) {
   arenaCura(dt);
   villaSalti(dt, T, st, bots, car, glider, villaOn && phase !== 'menu', phase === 'race', CASA);
   indagineTick(dt, T, st, car, villaOn && phase !== 'menu', phase === 'race', CASA);
-  luttoTick(dt, T, st, villaOn && phase !== 'menu', phase === 'race', CASA);
+  festaTick(dt, T, st, villaOn && phase !== 'menu', phase === 'race', CASA);
   if (scuolaAccesa) scuolaTick(dt / ritmo, phase === 'race' && frenzyT <= 0 && !rotta() ? { t: raceT, st, tp, livello: st.drift ? driftLevel(st.charge) : 0, oggetto: roll <= 0 && pronto() >= 0, naso: keys.ArrowUp || keys.ArrowDown } : null, () => { beep(660, 662, 0.12, 0.045, 'triangle'); setTimeout(() => beep(990, 992, 0.2, 0.045, 'triangle'), 110); });
   neveCura(dt);
   calonaTick(dt, T, st, bots, THEME === 'citta' && !GIRO && phase !== 'menu', phase === 'race', CALONA);

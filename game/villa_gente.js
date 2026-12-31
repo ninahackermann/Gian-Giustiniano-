@@ -7,8 +7,8 @@ import { CU } from './villa_casa.js';
 import { sacco } from './sacco.js';
 let chiesto = null; const D = {}, geo = {}, quanti = {}, COMUNI = ['position', 'aF', 'normal', 'aC'], buio = { value: 0 }, uV = { value: new THREE.Vector3() };
 const leggi = f => sacco(f).then(b => { const n = new DataView(b).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))); let o = 4 + n; const V = h.nv, P = new THREE.InterleavedBuffer(new Int16Array(b, o, V * 4), 4); o += V * 8; const N = new Int8Array(b, o, V * 4); o += V * 4; const C = new Uint8Array(b, o, V * 4); o += V * 4; const d = { h, P, N, C, I: new Uint16Array(b, o, h.ni) }; for (const t in h.tipi) D[t] = d; return d; });
-// the guests, the things of the investigation (modelli/villa_cose.json, art/blender/villa_cose.py) and those of the mourning (modelli/villa_lutto.json, villa_lutto.py): the same kind of file, so they are drawn in the same way
-export const genteLoad = () => chiesto ||= Promise.all([leggi('villa_gente'), leggi('villa_cose').catch(e => console.warn('Villa', e)), leggi('villa_lutto').catch(e => console.warn('Villa', e))]).then(l => l[0]).catch(e => { chiesto = null; throw e; });
+// the guests, the things of the investigation (modelli/villa_cose.json, art/blender/villa_cose.py) and those of the party (modelli/villa_festa.json, villa_festa.py): the same kind of file, so they are drawn in the same way
+export const genteLoad = () => chiesto ||= Promise.all([leggi('villa_gente'), leggi('villa_cose').catch(e => console.warn('Villa', e)), leggi('villa_festa').catch(e => console.warn('Villa', e))]).then(l => l[0]).catch(e => { chiesto = null; throw e; });
 let sola = null; export const nonnaLoad = () => sola ||= leggi('nonna').catch(e => { sola = null; throw e; }); // the granny alone: she knits at the lighthouse too (lana.js; art/blender/faro/lana.py)
 export const gentePronta = () => !!D.conte, tipo = t => D[t]?.h;
 // each kind has its own piece of the points: a geometry can be thrown away and sent again without touching the others

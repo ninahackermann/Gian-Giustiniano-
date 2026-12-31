@@ -421,7 +421,9 @@ export function* buildChunkSteps(ci, extras) {
   };
   // terrain
   const tp = [], tc = [], tw = [], idx = [], VT = THEME === 'vita' && !GIRO, CL = VT ? COLS_V : COLS;
-  for (let i = i0; i <= i1; i++) {
+  const cuore = !GIRO && THEME === 'vulcano' && forma().porta || 1e9; /* inside the mountain the ground is made by cuore.js */ const conTerra = (THEME !== 'citta' || mix) && THEME !== 'villa' && THEME !== 'arena' && i0 * DS < cuore; // (the town, the villa and the arena have floors of their own)
+  // eight rows at a time: all together they took as long as a whole picture, at every new stretch
+  if (conTerra) for (let i = i0; i <= i1; i++) { if (i > i0 && (i - i0) % 8 === 0) yield;
     const s = i * DS, h = PH[i], cx = PX[i], cz = PZ[i], lx = Math.cos(h), lz = -Math.sin(h), bw = beachW(s);
     for (const u of CL) {
       const y = mix ? groundMix(s, u) : fondale(s, u, heightAt(s, u)) - (VT ? sotto(u) : 0) - sottoD(s, u), uw = squashU(s, u); tp.push(cx + lx * uw, y, cz + lz * uw);
@@ -431,8 +433,8 @@ export function* buildChunkSteps(ci, extras) {
       for (let k = 0; k < 3; k++) tc.push(lerp(c1[k], c2[k], q)); for (let k = 0; k < 4; k++) tw.push(lerp(w1[k], w2[k], q));
     }
   }
-  const NC = CL.length;
-  for (let i = 0; i < CH; i++) for (let j = 0; j < NC - 1; j++) { const a = i * NC + j, b = a + 1, c = a + NC, d = c + 1; idx.push(a, c, b, b, c, d); }
+  const NC = CL.length; if (conTerra) yield;
+  if (conTerra) for (let i = 0; i < CH; i++) for (let j = 0; j < NC - 1; j++) { const a = i * NC + j, b = a + 1, c = a + NC, d = c + 1; idx.push(a, c, b, b, c, d); }
   const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.Float32BufferAttribute(tp, 3)); tg.setAttribute('color', new THREE.Float32BufferAttribute(tc, 3)); tg.setAttribute('tw', new THREE.Float32BufferAttribute(tw, 4)); tg.setIndex(idx);
   yield;
   // road
@@ -440,9 +442,9 @@ export function* buildChunkSteps(ci, extras) {
   for (let i = i0; i <= i1; i++) { const s = i * DS, h = PH[i], lx = Math.cos(h), lz = -Math.sin(h), y = fondale(s, 0, roadY(s)) + 0.02, sk = Math.max(sstep(0.12, 0.45, seaDip(s)), duneK(s) * 0.8, sstep(0.05, 0.6, wadeK(s)), !GIRO && THEME === 'vulcano' && forma().porta ? sstep(CUORE.asfalto - 34, CUORE.asfalto - 4, s) : 0, dirupo() ? sstep(dirupo()[1] + 40, dirupo()[1] + 4, s) + 0.10 * dunaK(s) : 0, sabbiaSu(s)); rp.push(PX[i] + lx * RW, y, PZ[i] + lz * RW, PX[i] - lx * RW, y, PZ[i] - lz * RW); ruv.push(0, s / 16, 1, s / 16); rsd.push(sk, sk); rhd.push(h, h); }
   const fondo = !GIRO && THEME === 'vulcano' && forma().porta ? CUORE.asfalto : 1e9; for (let i = 0; i < CH; i++) { if ((i0 + i) * DS >= fondo || vuoto((i0 + i) * DS + DS / 2) || suChitarra((i0 + i) * DS + DS / 2, -4) || sabbieK((i0 + i) * DS + DS / 2) >= 1 || concaK((i0 + i) * DS + DS / 2) > 0 || inStazione((i0 + i) * DS + DS / 2) || inPonte((i0 + i) * DS + DS / 2) || inLucc((i0 + i) * DS + DS / 2, -9) || chasmK((i0 + i) * DS + DS / 2) || inStairs((i0 + i) * DS + DS / 2, 2) || wadeK((i0 + i) * DS) >= 1 && wadeK((i0 + i + 1) * DS) >= 1 && (THEME !== 'costa' || GIRO || fondoK((i0 + i) * DS) > 0.97 && fondoK((i0 + i + 1) * DS) > 0.97)) continue; const a = i * 2; ri.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
   const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(rp, 3)); rg.setAttribute('uv', new THREE.Float32BufferAttribute(ruv, 2)); rg.setAttribute('sandK', new THREE.Float32BufferAttribute(rsd, 1)); if (strada) rg.setAttribute('rh', new THREE.Float32BufferAttribute(rhd, 1)); rg.setIndex(ri);
-  for (const g of [tg, rg]) { g.computeVertexNormals(); const n = g.attributes.normal; let sum = 0; for (let i = 0; i < n.count; i++) sum += n.getY(i); if (sum < 0) { const ix = g.index.array; for (let i = 0; i < ix.length; i += 3) { const t = ix[i + 1]; ix[i + 1] = ix[i + 2]; ix[i + 2] = t; } g.computeVertexNormals(); } }
-  const terr = new THREE.Mesh(tg, THEME === 'libro' ? paginaM : THEME === 'dolci' ? terraDolci() : terrainMat); terr.receiveShadow = true; const cuore = !GIRO && THEME === 'vulcano' && forma().porta || 1e9; /* inside the mountain the ground is made by cuore.js */ if ((THEME !== 'citta' || mix) && THEME !== 'villa' && THEME !== 'arena' && i0 * DS < cuore) { grp.add(terr); grp.userData.terr = tg; }
-  const road = VT ? fangoStrip(i0, i1) : new THREE.Mesh(rg, strada ? stradaRoad(THEME === 'arena' ? 'citta' : THEME) : roadMat); road.receiveShadow = true; if (THEME !== 'villa' && THEME !== 'arena') grp.add(road); /* (the villa has carpets, tables and floors of its own) */
+  for (const g of conTerra ? [tg, rg] : [rg]) { g.computeVertexNormals(); const n = g.attributes.normal; let sum = 0; for (let i = 0; i < n.count; i++) sum += n.getY(i); if (sum < 0) { const ix = g.index.array; for (let i = 0; i < ix.length; i += 3) { const t = ix[i + 1]; ix[i + 1] = ix[i + 2]; ix[i + 2] = t; } g.computeVertexNormals(); } }
+  const terr = new THREE.Mesh(tg, THEME === 'libro' ? paginaM : THEME === 'dolci' ? terraDolci() : terrainMat); terr.receiveShadow = true; if (conTerra) { grp.add(terr); grp.userData.terr = tg; } yield;
+  const road = VT ? yield* fangoStrip(i0, i1) : new THREE.Mesh(rg, strada ? stradaRoad(THEME === 'arena' ? 'citta' : THEME) : roadMat); road.receiveShadow = true; if (THEME !== 'villa' && THEME !== 'arena') grp.add(road); /* (the villa has carpets, tables and floors of its own) */
   if (mix) { const tk = [], at = tourMix(S00(ci) + 80), A = at.a, B = at.b; for (let i = i0; i <= i1; i++) { const m = tourMix(i * DS), w = m.w || (THEME === B ? 1 : 0); tk.push(w, w); } rg.setAttribute('tk', new THREE.Float32BufferAttribute(tk, 1)); road.material = stradaRoad(A, 1); const r2 = new THREE.Mesh(rg, stradaRoad(B, 2)); r2.receiveShadow = true; grp.add(r2); } // the new asphalt shows through in patches, then takes over
   if (THEME !== 'vulcano' && !(THEME === 'roma' && !GIRO)) for (const [ta, tb] of tunnelsIn(i0 * DS, i1 * DS)) grp.add(tunnelMesh(ta, tb, Math.max(ta, i0 * DS), Math.min(tb, i1 * DS)));
   // track-side barrier: bamboo posts with red and white rails, like a kart circuit (not across chasms or under the sea)

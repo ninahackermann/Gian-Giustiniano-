@@ -31,7 +31,7 @@ b = rum(2.4, 1, 1, 60); f = rum(1.2, 2, 20, 250); h = b * 2.2 + f * .5; h = semi
 strato('biscotto', h, mix(mix(lin('#e8bd74'), lin('#c98a40'), u01(b * .8 + rum(2, 5, 1, 12) * .9)), lin('#a5662a'), .55 * S01(-1.0, -4.5, h - sf(h, 9)) + .16 * u01(f)), .85, .74)
 # 1 gingerbread: darker, closer, a little shiny on top
 b = rum(2.6, 11, 1, 50); f = rum(1.0, 12, 30, 250); h = b * 2.4 + f * .38; h = semi(h, 300, 1.2, 4.6, lambda d, r: -(1 - d ** 3) * (1.6 + 1.6 * r), 13, 2.4, np.add); q = np.abs(rum(2.2, 14, 2, 40)); h -= .5 * S01(.05, 0, q)
-strato('panpepato', h, mix(mix(lin('#a9632f'), lin('#7f4219'), u01(b + rum(2, 15, 1, 10))), lin('#54270d'), .7 * S01(-.8, -3.2, h - sf(h, 8))), .8, .56)
+strato('panpepato', h, mix(mix(lin('#a9632f'), lin('#7f4219'), .30 + .40 * u01(b + rum(2, 15, 1, 10))), lin('#54270d'), .7 * S01(-.8, -3.2, h - sf(h, 8))), .8, .56)
 # 2 wafer: a net of ridges with square hollows
 g = N / 8; ax, ay = np.abs((X % g) / g - .5) * 2, np.abs((Y % g) / g - .5) * 2; m = np.maximum(ax, ay); v = (ax ** 6 + ay ** 6) ** (1 / 6); h = 13 * S01(.60, .90, v) - 3.0 * S01(.5, 0, v) + rum(1.4, 21, 6, 200) * .55; h = semi(h, 420, 1.2, 4, lambda d, r: -(1 - d ** 2) * (1 + 1.2 * r), 22, 2, np.add)
 strato('cialda', h, mix(mix(lin('#d99c50'), lin('#efc988'), S01(.55, .93, v)), lin('#b87331'), .42 * u01(rum(2.2, 23, 1, 14)) * S01(.2, .8, v) + .30 * S01(.62, .78, v) * S01(.95, .8, v)), .8, .70, ao=.8)
@@ -89,6 +89,9 @@ strato('bosco', h, c, .5, .80, ao=.8)
 D = sys.argv[1]
 def salva(im, f, q): H, W, C = im.shape; s = oiio.ImageSpec(W, H, C, 'uint8'); s.attribute('Compression', 'webp:%d' % q); s.attribute('oiio:UnassociatedAlpha', 1); (setattr(s, 'alpha_channel', 3) if C == 4 else None); o = oiio.ImageOutput.create(f); assert o.open(f, s), oiio.geterror(); o.write_image((np.clip(im, 0, 1) * 255 + .5).astype(np.uint8)); o.close(); import os; print(f, os.path.getsize(f) // 1024, 'KB')
 foglio = lambda j: np.concatenate([np.concatenate([L[r * 4 + c][j] for c in range(4)], 1) for r in range(4)], 0)
+# the game's picture is 1.4 times as saturated as what it is given, and dark warm colours lose their green and blue on the way: gingerbread and chocolate would come out red. So they start paler
+SPENTO = {0: .86, 1: .58, 2: .80, 3: .88, 5: .58, 10: .62, 12: .62, 15: .80}; ali = lambda v: np.where(v <= .04045, v / 12.92, ((np.maximum(v, 0) + .055) / 1.055) ** 2.4); das = lambda v: np.where(v <= .0031308, v * 12.92, 1.055 * np.maximum(v, 0) ** (1 / 2.4) - .055)
+for i, k in SPENTO.items(): q = ali(L[i][1][..., :3]); y = (q @ np.array([.2126, .7152, .0722]))[..., None]; L[i][1][..., :3] = das(y + (q - y) * k)
 col, nor = foglio(1), foglio(2); salva(np.dstack([col[..., :3]]), D + '/foto/dolci_col.webp', 80); salva((nor[::2, ::2] + nor[1::2, ::2] + nor[::2, 1::2] + nor[1::2, 1::2]) / 4, D + '/foto/dolci_ril.webp', 86); salva(np.repeat(col[::2, ::2, 3:4], 3, 2), D + '/foto/dolci_tinta.webp', 70)
 if len(sys.argv) > 2: # as the game would light them
     n = nor[..., :2] * 2 - 1; z = np.sqrt(np.maximum(.05, 1 - (n ** 2).sum(-1))); l = np.array([-.45, .5, .74]); l /= np.linalg.norm(l); dif = np.clip(n[..., 0] * l[0] + n[..., 1] * l[1] + z * l[2], 0, 1); hv = l + [0, 0, 1]; hv /= np.linalg.norm(hv); sp = np.clip(n[..., 0] * hv[0] + n[..., 1] * hv[1] + z * hv[2], 0, 1); R = nor[..., 2]; e = 2 / np.maximum(.02, R ** 4) - 2; im = (col[..., :3] ** 2.2 * (.25 + 1.0 * dif)[..., None] + (.03 * (e + 2) / 8 * sp ** np.minimum(e, 4000) * dif)[..., None].clip(0, 1.2)); salva(np.clip(im, 0, 1) ** (1 / 2.2), sys.argv[2], 90)

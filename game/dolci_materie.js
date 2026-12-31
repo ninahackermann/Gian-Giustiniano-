@@ -51,14 +51,14 @@ let caM = null; export const casaM = () => caM ||= (() => { const m = base({ ver
 // ---------- the road ----------
 // one drawing for each part of the course; between one and the next a rope of cream lies across the road. s: metres, u: sideways
 const F1 = x => x.toFixed(1), D = DOLCI, P_ = { biscotto: 3.2, panpepato: 3.4, cialda: 2.6, spugna: 3.0, glassa: 5.0, cioccolato: 5.0, zucchero: 1.5, panna: 3.6, zuccherini: 2.4, briciole: 3.4, prato: 3.0, bosco: 5.0, fragola: 2.6, torrone: 3.2 }, L_ = n => `L=${MAT.indexOf(n)}.; K=${P_[n].toFixed(1)};`;
-const SOGLIE = [D.bosco, D.fiume[0] - 8, D.fiume[1] + 8, D.torta[0], D.scivolo[0], D.scivolo[1], D.ciambelle[0], D.ciambelle[1], D.casa[0] - 1, 4060];
+const SOGLIE = [D.bosco, D.fiume[0] - 8, D.fiume[1] + 8, D.torta[0], D.scivolo[0], D.scivolo[1], D.ciambelle[0], D.ciambelle[1], D.casa[0] - 1, D.forno[0], 4140];
 const STRADA = `float emS=0.;
 float rbox(vec2 p,vec2 b,float r){ vec2 q=abs(p)-b+r; return min(max(q.x,q.y),0.)+length(max(q,0.))-r; }
 void strada(vec2 p,out float L,out float K,out vec3 ti,out vec2 pe,out float ru,out vec2 so){
   float s=p.x,u=p.y,a=abs(u); ti=vec3(1.); pe=vec2(0.); ru=1.; so=vec2(0.); float n=vn(p*.23)-.5,n2=vn(p*1.7)-.5;
   if(s<${F1(D.bosco)}||(s>${F1(D.ciambelle[1])}&&s<${F1(D.casa[0] - 1)})){ // paving stones of gingerbread in the leaf mould
     float w=${F1(3.3)}; float r=floor(s/w); vec2 q=vec2(s-(r+.5)*w,u+h21(vec2(r,3.))*4.); float c=floor(q.y/4.1); q.y-=(c+.5)*4.1; float h=h21(vec2(c,r)); float e=rbox(q,vec2(1.42,1.80)-.22*h,.75)+.26*n2+.35*n+smoothstep(10.2,14.2,a)*1.9*(.4+h);
-    if(e<0.){ ${L_('panpepato')} ti=vec3(1.18,1.12,1.04)*(.80+.42*h)*mix(1.,.55,smoothstep(-.42,0.,e)); pe=-normalize(q+1e-3)*smoothstep(-.34,0.,e)*.75; so=vec2(h*7.,h*3.); } else { ${L_('bosco')} ti=vec3(1.05,1.,.95)*(.55+.45*smoothstep(0.,.35,e)); }
+    if(e<0.){ ${L_('panpepato')} ti=vec3(1.24,1.10,.92)*(.80+.42*h)*mix(1.,.55,smoothstep(-.42,0.,e)); pe=-normalize(q+1e-3)*smoothstep(-.34,0.,e)*.75; so=vec2(h*7.,h*3.); } else { ${L_('bosco')} ti=vec3(1.05,1.,.95)*(.55+.45*smoothstep(0.,.35,e)); }
   } else if(s>${F1(D.fiume[0] - 8)}&&s<${F1(D.fiume[1] + 8)}){ // sheets of wafer, a chocolate line where they meet
     float f=fract((s-1.)/5.2)*5.2,e=min(f,5.2-f); ${L_('cialda')} ti=vec3(1.05)*(.86+.28*h21(vec2(floor((s-1.)/5.2),2.))); if(e<.16){ ${L_('cioccolato')} ti=vec3(.55,.5,.46); pe.x=(f<2.6?1.:-1.)*.4; }
     float b=abs(a-14.3); if(b<.42){ ${L_('cioccolato')} ti=vec3(.62,.56,.5); pe.y=sign(u)*(a-14.3)/.42*.9; }
@@ -71,9 +71,9 @@ void strada(vec2 p,out float L,out float K,out vec3 ti,out vec2 pe,out float ru,
     float w=1.9,r=floor(s/w); float y=u+h21(vec2(r,9.))*5.6; float c=floor(y/5.6); vec2 q=vec2(s-(r+.5)*w,y-(c+.5)*5.6); float h=h21(vec2(c,r)),e=rbox(q,vec2(.92,2.74),.90); if(e<0.){ ${L_('biscotto')} ti=mix(vec3(1.12,1.06,.98)*(.86+.24*h),vec3(1.7,1.9,2.6),.42*smoothstep(.0,.35,n2+.12)*smoothstep(-.1,-.5,e)); pe=vec2(q.x*.85,q.y*.30*smoothstep(1.9,2.7,abs(q.y)))+0.; so=vec2(h*5.,0.); ti*=mix(1.,.6,smoothstep(-.3,0.,e)); } else { ${L_('panna')} ti=vec3(.92,.86,.80)*.8; }
   } else if(s>${F1(D.casa[0] - 1)}&&s<${F1(D.forno[0])}){ // the witch's floor: tiles of gingerbread and nougat, icing between them
     float w=3.6; vec2 c=floor(vec2(s-3440.,u)/w),q=vec2(s-3440.,u)-(c+.5)*w; float h=h21(c+7.),e=rbox(q,vec2(1.68),.28); if(e<0.){ if(mod(c.x+c.y,2.)<.5){ ${L_('panpepato')} ti=vec3(1.25,1.18,1.08)*(.85+.3*h); } else { ${L_('torrone')} ti=vec3(.95,.90,.84)*(.88+.2*h); } pe=-sign(q)*step(vec2(1.42),abs(q))*.5; so=vec2(h*5.,h*9.); } else { ${L_('glassa')} ti=vec3(.92,.88,.84); }
-  } else if(s>=${F1(D.forno[0])}&&s<3690.){ // the grate of the oven over the embers
-    float f=abs(fract(s/1.7)-.5)*1.7,k=abs(fract((u+3.4)/6.8)-.5)*6.8; if(f<.36||k<.5){ ${L_('cioccolato')} ti=vec3(.42,.36,.34); pe=vec2(f<.36?(fract(s/1.7)-.5)*4.:0.,0.); } else { ${L_('zucchero')} float b=vn(p*1.3+vec2(uT*.13,-uT*.09)),d=vn(p*3.1+7.); float gl=smoothstep(.25,.85,b*.7+d*.4); ti=mix(vec3(.09,.022,.012),vec3(1.,.30,.05),gl); emS=.15+1.15*gl; }
-  } else if(s>3930.&&s<4060.){ // whipped cream, soft under the wheels
+  } else if(s>=${F1(D.forno[0])}&&s<${F1(D.forno[1])}){ // the oven is cold: bars of chocolate, and between them sheets of baking paper dusted with sugar
+    float f=abs(fract(s/1.7)-.5)*1.7,k=abs(fract((u+3.4)/6.8)-.5)*6.8; if(f<.36||k<.5){ ${L_('cioccolato')} ti=vec3(.42,.36,.34); pe=vec2(f<.36?(fract(s/1.7)-.5)*4.:0.,0.); } else { ${L_('zucchero')} float b=vn(p*.9)*.6+vn(p*3.1+7.)*.4; ti=mix(vec3(.74,.50,.27),vec3(1.02,.92,.80),smoothstep(.35,.72,b)); emS=.12; }
+  } else if(s>4010.&&s<4140.){ // whipped cream, soft under the wheels
     ${L_('panna')} ti=vec3(1.,.93,.88)*(1.+.14*n); pe=vec2(cos(s*1.15+sin(u*.5)*1.6)*.34,.12*sin(u*1.3+n*6.)); ru=1.1;
   } else { // great butter biscuits, one row shifted from the next, chocolate between them
     float w=4.9,r=floor(s/w); vec2 q=vec2(s-(r+.5)*w,u+mod(r,2.)*2.5); float c=floor(q.y/5.0+.5); q.y-=c*5.0; float h=h21(vec2(c,r)); vec2 k=abs(q)-vec2(2.32,2.37); float o=.075*(k.x>k.y?cos(q.y*6.628):cos(q.x*6.77)); float e=rbox(q,vec2(2.32,2.37),.5)-o;

@@ -75,9 +75,10 @@ aggiungi('ossa', 8, function* (grp, items) { if (!tab.length) misura(); for (con
 
 // ---------- driving through it ----------
 // Whoever keeps to the very edge of the road where the track begins goes in; until the gate one can still steer back. While on it the kart is led by the track instead of the road
+export const BALENA = { nome: 'balena', a: OSSA.a + 14, b: OSSA.b - 2, largo: OSSA.largo, U: ossaU, A: ossaA, K: ossaK }; // the track as game.js drives along it (the ways of the witch's house are made the same: dolci_vie.js)
 export function taglio(st, corre, dt) { if (!O) return 0; const s = st.s, qui = corre && !st.fly && s > OSSA.a + 8 && s < OSSA.b - 1, c = qui ? ossaU(s) : 0;
-  if (!qui) st.tg = 0; else if (!st.tg) { if (!st.glide && !st.air && s < OSSA.a + 58 && st.u > Math.max(7.6, c - 2.4)) st.tg = 1; } else if (s < OSSA.a + 36 && (st.steer || 0) < -0.35 && st.u < c - 2.6 && st.u < 9.3) st.tg = 0;
-  st.tgA = lerp(st.tgA || 0, st.tg ? leggi(s, 'a') : 0, 1 - Math.exp(-dt * 8)); return st.tg ? 1 : 0; }
+  if (!qui) st.tg = 0; else if (!st.tg) { if (!st.glide && !st.air && s < OSSA.a + 58 && st.u > Math.max(7.6, c - 2.4)) st.tg = BALENA; } else if (s < OSSA.a + 36 && (st.steer || 0) < -0.35 && st.u < c - 2.6 && st.u < 9.3) st.tg = 0;
+  st.tgA = lerp(st.tgA || 0, st.tg ? leggi(s, 'a') : 0, 1 - Math.exp(-dt * 8)); return st.tg; }
 // the soft sand between the ribs: whoever has no turbo sinks a little and slows down
 export function frenaOssa(st, v, forte) { st.molle = !!st.tg && !st.air && st.s > MOLLE[0] && st.s < MOLLE[1] && !forte; return st.molle ? Math.min(v, 15.5) : v; }
 // the rival that goes in: the first one to get there a little ahead of you (or whoever comes first, if they are all behind)

@@ -1,0 +1,65 @@
+// The snowball, the goal of birch trunks and the penguins of the course of the snow, made in Blender (art/blender/neve_forme.py and pinguino.py, packed by art/neve_pacco.py).
+// The ball is snow rolled up in layers, with the pine needles it picked up on the way; the goal is birch lashed with rope, snow on the crossbar; the penguins have their feathers one by one,
+// and a whole crowd of them is ONE drawing: wings, head and feet are turned in the vertex shader, who wears a scarf or a woollen hat is a number of each one.
+import * as THREE from 'three';
+import { isMobile, rumoreU } from './core.js'; import { NOISE } from './strade.js';
+import { colonne, indici, figura } from './batteria_forme.js'; import { testo } from './rete.js'; import { semeDi } from './lesto.js'; import { allaScheda } from './mattoni.js';
+
+let D = null, chiesto = null; const G = {}, vuota = c => { const t = new THREE.DataTexture(new Uint8Array(c), 1, 1); t.needsUpdate = true; return { value: t }; };
+const uPa = vuota([128, 128, 215, 255]), uBe = vuota([128, 128, 220, 255]), uRe = vuota([255, 255, 255, 255]), uPi = vuota([60, 70, 90, 255]), uRi = vuota([128, 128, 40, 255]);
+export const neveFormeLoad = () => chiesto ||= fetch(new URL('./modelli/neve_forme.json', import.meta.url)).then(async r => { if (!r.ok) throw new Error('neve_forme'); const d = JSON.parse(await testo(r, 'modelli/neve_forme.json')), n = ['palla', 'betulla', 'rete', 'pinguino', 'rilievo'], T = await Promise.all(n.map(k => figura(d.foto[k], k === 'pinguino'))); T[1].wrapS = T[1].wrapT = T[2].wrapS = T[2].wrapT = THREE.RepeatWrapping; T.forEach((t, i) => { t.anisotropy = isMobile ? 4 : 8; [uPa, uBe, uRe, uPi, uRi][i].value = t; allaScheda(t); }); d.foto = null; D = d; }).catch(e => { chiesto = null; throw e; });
+
+// ---------- what they share: the slopes of a picture turn the light (no tangents needed: the picture's own directions are worked out on the spot) ----------
+const PENDE = 'vec3 pende(vec3 n,vec3 vP,vec2 uv,vec2 sl,float k){ vec3 q0=dFdx(vP),q1=dFdy(vP); vec2 a=dFdx(uv),b=dFdy(uv); vec3 r1=cross(q1,n),r2=cross(n,q0),T=r1*a.x+r2*b.x,B=r1*a.y+r2*b.y; float de=max(dot(T,T),dot(B,B)),q=de>0.?inversesqrt(de):0.; return normalize(n+(T*sl.x+B*sl.y)*q*k); }\n';
+// snow lets the light in a little way: where the sun leaves it, it turns blue before it turns dark
+const DENTRO = `\n#if NUM_DIR_LIGHTS > 0\n { float nl=dot(normal,directionalLights[0].direction); totalEmissiveRadiance+=biancoN*vec3(.075,.135,.25)*smoothstep(-.55,.12,nl)*(1.-smoothstep(.12,.70,nl)); }\n#endif\n`;
+// a ball between us and the sun has a warm bright edge
+const CONTRO = `\n#if NUM_DIR_LIGHTS > 0\n { vec3 vd=normalize(vViewPosition); float f=pow(1.-clamp(dot(normal,vd),0.,1.),3.2)*smoothstep(-.25,.65,-dot(vd,directionalLights[0].direction)); totalEmissiveRadiance+=biancoN*directionalLights[0].color*f*.20; }\n#endif\n`;
+const semi = (f, t, P) => f.replace('#include <normal_fragment_maps>', t).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>' + (P || ''));
+
+// ---------- the ball ----------
+export const nevePallaM = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.93 });
+nevePallaM.onBeforeCompile = sh => { sh.uniforms.tPa = uPa; sh.vertexShader = 'varying vec2 vU; varying float vSu;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n vU=uv; vSu=position.y;\n#ifdef USE_INSTANCING\n vSu=(mat3(instanceMatrix)*position).y/length(instanceMatrix[0].xyz);\n#endif`);
+  sh.fragmentShader = 'uniform sampler2D tPa; varying vec2 vU; varying float vSu; vec3 pla,biancoN;\n' + PENDE + semi(sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+   pla=texture2D(tPa,vU).rgb; float leg=smoothstep(.34,.25,pla.b); biancoN=mix(vec3(.44,.58,.85),vec3(.93,.955,.99),smoothstep(.36,.93,pla.b)); diffuseColor.rgb=mix(biancoN,mix(vec3(.105,.058,.030),vec3(.060,.085,.030),smoothstep(.10,.14,pla.b))*(.9+7.*pla.b),leg); biancoN*=1.-leg; float terra=mix(.42,1.,smoothstep(-.98,-.20,vSu)); diffuseColor.rgb*=terra;`),
+    'normal=pende(normal,-vViewPosition,vU,(pla.rg-.5)*2.,1.15);', DENTRO + CONTRO); };
+nevePallaM.customProgramCacheKey = () => 'palla di neve vera';
+
+// ---------- the goal: bark, sawn end, rope, snow, ice ----------
+const portaM = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8 });
+portaM.onBeforeCompile = sh => { Object.assign(sh.uniforms, { tBe: uBe, tNz: rumoreU }); sh.vertexShader = 'attribute vec4 aS; varying vec4 vA; varying vec2 vU; varying vec3 vL;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vA=aS; vU=uv; vL=position;');
+  sh.fragmentShader = 'uniform sampler2D tBe; varying vec4 vA; varying vec2 vU; varying vec3 vL; vec3 pla,biancoN; float corda,cordaK,neveK,gru;\n' + NOISE + PENDE + semi(sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+   float ti=vA.w*4., cor=step(ti,.5), seg=step(.5,ti)*step(ti,1.5), ghi=step(3.5,ti); cordaK=step(1.5,ti)*step(ti,2.5); neveK=step(2.5,ti)*step(ti,3.5); pla=texture2D(tBe,vU).rgb; gru=vn(vL.xy*1.7+vL.z*1.3)*.5+vn(vL.zx*4.1+vL.y*2.)*.32+vn(vL.xy*11.+vL.z*7.)*.18; corda=abs(sin((vU.y*9.+vU.x)*6.2832));
+   float t=pla.b, vecchia=clamp((vA.z-.55)*2.6,0.,1.); vec3 b=mix(vec3(.016,.013,.012),vec3(.36,.165,.085),smoothstep(.17,.42,t)); b=mix(b,vec3(.74,.70,.62),smoothstep(.54,.80,t))*mix(1.,t,.55); b=mix(b,vec3(.045,.038,.034)*(.5+1.3*gru),vecchia*smoothstep(.42,.62,gru+.25*vecchia));
+   float an=.5+.5*sin(length(vU)*260.+3.*gru); biancoN=mix(vec3(.70,.80,.95),vec3(.93,.955,.99),smoothstep(.22,.60,gru))*neveK; vec3 c=b*cor+mix(vec3(.50,.30,.15),vec3(.66,.47,.28),an)*seg+mix(vec3(.16,.095,.045),vec3(.46,.315,.165),corda)*cordaK+biancoN+vec3(.56,.76,.90)*ghi; diffuseColor.rgb=c;`).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor=mix(roughnessFactor,.12,ghi);'),
+    `normal=pende(normal,-vViewPosition,vU,(pla.rg-.5)*2.,1.1*step(vA.w*4.,.5)); { float h=corda*.016*cordaK+gru*.16*neveK; vec3 q0=dFdx(-vViewPosition),q1=dFdy(-vViewPosition),r1=cross(q1,normal),r2=cross(normal,q0); float de=dot(q0,r1); normal=normalize(abs(de)*normal-sign(de)*(dFdx(h)*r1+dFdy(h)*r2)); }`, DENTRO).replace('#include <aomap_fragment>', '{ float ao=pow(clamp(vA.x*1.25,0.,1.),.75); reflectedLight.indirectDiffuse*=ao; reflectedLight.indirectSpecular*=ao; reflectedLight.directDiffuse*=smoothstep(.04,.30,vA.x); }'); };
+portaM.customProgramCacheKey = () => 'porta di betulla';
+const reteM = new THREE.MeshStandardMaterial({ color: 0xf3eee2, roughness: 0.95, side: THREE.DoubleSide, transparent: true, depthWrite: false });
+reteM.onBeforeCompile = sh => { sh.uniforms.tRe = uRe; sh.vertexShader = 'varying vec2 vU;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vU=uv*5.;'); sh.fragmentShader = 'uniform sampler2D tRe; varying vec2 vU;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.a*=clamp(texture2D(tRe,vU).g*1.35,0.,1.); diffuseColor.rgb*=.72+.28*diffuseColor.a;'); }; reteM.customProgramCacheKey = () => 'rete della porta';
+
+// ---------- a crowd of penguins ----------
+// aPe: the pivot of the part and what it is (0 body, 1 head, 2 and 3 wings, 4 and 5 feet; +8 scarf, +16 hat, +24 goalkeeper's gloves); aG: head up, head sideways, wings, step; aCo: colour of the wool, what it wears (1 scarf, 2 hat, 4 gloves) + 0…0.9 how flat the wings lie (on its belly the dark side is up)
+const GIRA = `attribute vec4 aPe,aG,aCo;
+ void girato(inout vec3 p,inout vec3 n){ float ti=floor(aPe.w/8.+.01), k=aPe.w-ti*8., su=ti<.5?1.:mod(floor(aCo.w/(ti<1.5?1.:ti<2.5?2.:4.)+.01),2.), la=k<2.5?1.:-1.; if(su<.5){ p=aPe.xyz; return; } if(k<.5) return; p-=aPe.xyz;
+  if(k>1.5&&k<3.5){ if(ti<.5){ vec3 d=vec3(.2748*la,-.9589,-.0702); float tw=-1.68*la*max(smoothstep(.30,1.15,aG.z),fract(aCo.w+.001)*1.1), c=cos(tw), s=sin(tw); p=p*c+cross(d,p)*s+d*dot(d,p)*(1.-c); n=n*c+cross(d,n)*s+d*dot(d,n)*(1.-c); } float a=aG.z*la, c=cos(a), s=sin(a); p=vec3(p.x*c-p.y*s,p.x*s+p.y*c,p.z); n=vec3(n.x*c-n.y*s,n.x*s+n.y*c,n.z); }
+  else { if(k<1.5){ float c=cos(aG.y), s=sin(aG.y); p=vec3(p.x*c+p.z*s,p.y,p.z*c-p.x*s); n=vec3(n.x*c+n.z*s,n.y,n.z*c-n.x*s); } float a=k<1.5?aG.x:k<4.5?aG.w:-aG.w, c=cos(a), s=sin(a); p=vec3(p.x,p.y*c-p.z*s,p.y*s+p.z*c); n=vec3(n.x,n.y*c-n.z*s,n.y*s+n.z*c); } p+=aPe.xyz; }\n`;
+const pinguM = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8 });
+pinguM.onBeforeCompile = sh => { Object.assign(sh.uniforms, { tPi: uPi, tRi: uRi }); sh.vertexShader = 'varying vec2 vU; varying vec4 vC;\n' + GIRA + sh.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n vec3 gp=position; girato(gp,objectNormal); vU=uv; { float ti=floor(aPe.w/8.+.01); vC=vec4(aCo.rgb,ti>.5&&ti<2.5?1.:0.); }').replace('#include <begin_vertex>', 'vec3 transformed=gp;');
+  sh.fragmentShader = 'uniform sampler2D tPi,tRi; varying vec2 vU; varying vec4 vC; vec3 pla;\n' + PENDE + semi(sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+   pla=texture2D(tRi,vU).rgb; vec3 c=texture2D(tPi,vU).rgb; if(vC.a>.5){ vec2 w=pow(c.rg,vec2(.4545)); c=mix(vC.rgb,vec3(.80,.755,.64),smoothstep(.3,.7,w.g))*(.16+.98*w.r); } diffuseColor.rgb=c;`).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor=mix(.92,.10,clamp(pla.b,0.,1.));'),
+    'normal=pende(normal,-vViewPosition,vU,(pla.rg-.5)*2.,.72);', '\n { float f=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.); totalEmissiveRadiance+=(diffuseColor.rgb*.55+.035)*f*vec3(.55,.70,1.)*.55; }'); };
+pinguM.customProgramCacheKey = () => 'pinguini';
+const pinguO = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); pinguO.onBeforeCompile = sh => { sh.vertexShader = GIRA + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n { vec3 n0=vec3(0.,1.,0.); girato(transformed,n0); }'); }; pinguO.customProgramCacheKey = () => 'pinguini ombra';
+semeDi(97, () => [nevePallaM, portaM, reteM, pinguM]);
+
+// ---------- the shapes ----------
+const leggi = (n, c) => { const q = D.forme[n], p = colonne(q.p, q.n, 3, Uint16Array), P = new Float32Array(p.length), u = colonne(q.u, q.n, 2, Int16Array), U = new Float32Array(q.n * 2), m = colonne(q.m, q.n, c, Uint8Array), g = new THREE.BufferGeometry(); for (let i = 0; i < p.length; i++) P[i] = q.lo[i % 3] + p[i] * q.s; for (let i = 0; i < u.length; i++) U[i] = u[i] / 8192;
+  g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(colonne(q.N, q.n, 3, Int8Array), 3, true)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); g.setIndex(new THREE.BufferAttribute(indici(q.i, q.t), 1));
+  if (c === 4) g.setAttribute('aS', new THREE.BufferAttribute(m, 4, true)); else { const A = new Float32Array(q.n * 4); for (let i = 0; i < q.n; i++) { A.set(D.perni[m[i * 2]], i * 4); A[i * 4 + 3] = m[i * 2] + 8 * m[i * 2 + 1]; } g.setAttribute('aPe', new THREE.BufferAttribute(A, 4)); } g.attributes.position.version ||= 1; return g; };
+export const neveForma = n => G[n] ||= leggi(n, n === 'grande' || n === 'piccola' ? 2 : 4);
+// the goal: it stands with its middle on the road, whoever arrives comes from z < 0
+export function nevePorta() { const g = new THREE.Group(), m = new THREE.Mesh(neveForma('porta'), portaM); m.castShadow = m.receiveShadow = true; g.add(m); for (const e of ['S', 'D']) { const q = new THREE.Mesh(neveForma('rete' + e), reteM); q.renderOrder = 3; g.add(q); } return g; }
+// n penguins, drawn together: metti(where, { testa, ala_s, zampa_s }, colour of the wool, what it wears), then chiudi()
+export function pingui(n, dove, { grande = false, ombra = true } = {}) { const g0 = neveForma(grande ? 'grande' : 'piccola'), g = new THREE.BufferGeometry(); for (const k in g0.attributes) g.setAttribute(k, g0.attributes[k]); g.setIndex(g0.index); const A = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4), C = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); for (const a of [A, C]) a.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aG', A); g.setAttribute('aCo', C); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 1.6);
+  const m = new THREE.InstancedMesh(g, pinguM, n); m.customDepthMaterial = pinguO; m.count = 0; m.visible = false; m.frustumCulled = false; m.castShadow = ombra; m.receiveShadow = true; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.userData.keep = true; m.userData.vivo = 1; dove.add(m);
+  return { m, n: 0, metti(base, gira, col, veste = 0, piatte = 0) { if (this.n >= n) return; const i = this.n++; m.setMatrixAt(i, base); A.setXYZW(i, gira?.testa?.[0] || 0, gira?.testa?.[1] || 0, gira?.ala_s?.[2] || 0, gira?.zampa_s?.[0] || 0); C.setXYZW(i, col?.r ?? 1, col?.g ?? 1, col?.b ?? 1, veste + 0.9 * piatte); }, chiudi() { m.count = this.n; m.visible = this.n > 0; if (this.n) m.instanceMatrix.needsUpdate = A.needsUpdate = C.needsUpdate = true; this.n = 0; } }; }

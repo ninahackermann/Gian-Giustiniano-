@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { worldAt, pathAt, roadY, heightAt, isMobile, clamp, lerp, sstep, rng, vnoise, crinale, concaK, rumoreU, PINGUI, pinguAssi, pinguMondo, fronteZ, fronteH } from './core.js';
 import { timeU, NOISE } from './strade.js'; import { snowRock } from './paesaggi.js';
-import { semeDi } from './lesto.js';
+import { semeDi } from './lesto.js'; import { pingui } from './neve_forme.js';
 import { pezzi, gente, BUCHI, ghiaccioM, tela, viva, comp, coro } from './ghiaccio.js';
 
 const PI = Math.PI, tp = {}, hAt = s => { pathAt(s, tp); return tp.h; }, M = new THREE.Matrix4(), W = new THREE.Vector3(), W2 = new THREE.Vector3();
@@ -59,7 +59,7 @@ semeDi(97, () => [acquaM, fronteM, velo(), nubeM()]);
 // ================= who lives here =================
 let X = null; const N = isMobile ? 24 : 30, CODA = isMobile ? 8 : 10;
 // one penguin: o.px bends the whole of it forwards (1.5: on its belly), o.t the head up or down, o.g to the side, o.a the wings open, o.z the step
-const pingu = (x, y, z, ry, k, o = {}) => { if (X.pin.n >= N) return; comp(x, y, z, o.px || 0, ry, o.rz || 0, k, k, k, M); const z0 = o.z || 0, a = o.a ?? 0.12; X.pin.metti(M, { testa: [o.t || 0, o.g || 0, 0], ala_s: [0, 0, a], ala_d: [0, 0, -a], zampa_s: [z0, 0, 0], zampa_d: [-z0, 0, 0] }); };
+const pingu = (x, y, z, ry, k, o = {}) => { if (X.pin.n >= N) return; comp(x, y, z, o.px || 0, ry, o.rz || 0, k, k, k, M); const z0 = o.z || 0, a = o.a ?? 0.12; X.pin.metti(M, { testa: [o.t || 0, o.g || 0, 0], ala_s: [0, 0, a], ala_d: [0, 0, -a], zampa_s: [z0, 0, 0], zampa_d: [-z0, 0, 0] }, null, 0, clamp((o.px || 0) / 1.5, 0, 1)); };
 const pesce = (x, y, z, ry, rz, k) => { if (X.pes.n < 8) { comp(x, y, z, 0, ry, rz, k, k, k, M); X.pes.metti(M); } };
 // the ones that slide: they wait at the side of the road, throw themselves down when the first kart comes near and run ahead of it; then into the water, each into its hole
 const SCIVOLA = [[92, 1, 15, null], [104, -1, 23, null], [116, 1, 32, 0], [128, -1, 41, 1], [140, 1, 50, 0], [152, -1, 60, 1], [164, 1, 71, 0]].map(([s0, l, d, b], i) => ({ i, s0, u0: l * 12.6, d, b, t: 9, s: s0, u: l * 12.6, giu: 0, bot: 0 }));
@@ -68,7 +68,7 @@ const orlo = (s, u) => { const k = concaK(s), t = clamp((Math.abs(u) - 14.3) / 6
 const verso = (x, z, X2, Z2) => Math.atan2(X2 - x, Z2 - z), sulTetto = (x, q, o) => pinguMondo(x, fronteZ(x) + q * Math.hypot(1, fronteZ(x + 0.5) - fronteZ(x - 0.5)), tettoY(x, q), o);
 
 gente.push({
-  posa(G, D) { X = { pin: coro(D.pinguino, N), pes: coro(D.pesce, 8, false), prima: 0, S: {} }; for (const q of SCIVOLA) { q.giu = 0; q.t = 9; q.bot = 0; q.s = q.s0; } monte(G); },
+  posa(G, D) { X = { pin: pingui(N, G), pes: coro(D.pesce, 8, false), prima: 0, S: {} }; for (const q of SCIVOLA) { q.giu = 0; q.t = 9; q.bot = 0; q.s = q.s0; } monte(G); },
   tick(dt, T, st, bots, corre, fai) {
     if (!X) return; const s = st.s; if (s < X.prima - 200) for (const q of SCIVOLA) { q.giu = 0; q.t = 9; q.bot = 0; q.s = q.s0; } X.prima = s; valanga(dt, st, corre, fai); const io = worldAt(s, st.u, W2);
     // 1) down the road on their belly

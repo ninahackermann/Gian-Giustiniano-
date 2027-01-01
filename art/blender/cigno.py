@@ -1,6 +1,6 @@
 """L'Isola: i cigni vivi della laguna (game/isola.js). Il cigno reale, bianco, col becco arancione e il nodo nero, e il suo piccolo grigio. Misure vere in metri, guarda verso +z, y in su, 0 = il pelo dell'acqua.
   cigno       tutto intero: corpo, ali raccolte un po' alzate a vela (nel mezzo c'e' il posto per i piccoli), coda, collo e testa. Il collo nasce DRITTO verso l'alto dall'origine ATTACCO e si piega nel gioco: quattro
-              angoli (da sotto in su, dalla verticale, + in avanti) e l'inclinazione della testa, cosi' lo stesso cigno nuota, beve, si pulisce o fa mezzo cuore. Il numero «t» di ogni punto: -1 corpo, 0…1 lungo il collo, 1 testa
+              angoli (da sotto in su, dalla verticale, + in avanti) e l'inclinazione della testa, cosi' lo stesso cigno nuota, beve, si pulisce o fa mezzo cuore. Il numero «t» di ogni punto: -3 le zampe nere, che si vedono solo in volo, -2 le ali raccolte (spariscono quando si aprono quelle vere), -1 corpo, 0…1 lungo il collo, 1 testa
   cigno_ala   l'ala destra aperta, origine alla spalla
   cignetto    il piccolo, tutto intero
 Ogni pezzo e' una griglia stesa su un suo rettangolo del foglio: forma, colore e rilievo escono dalle stesse funzioni, da vicino e da lontano («_l»).
@@ -92,13 +92,19 @@ class Pezzo:
     def fine(s): return dict(p=np.concatenate(s.P), N=np.concatenate(s.N), u=np.concatenate(s.U), i=np.concatenate(s.I), t=np.concatenate(s.T))
 def adulto(l=False):
     q = Pezzo(); q.metti('corpo', *((11, 8) if l else (20, 14)))
-    for sp in (False, True): q.metti('vela', *((6, 2) if l else (18, 4)), due=True, sp=sp)
+    for sp in (False, True): q.metti('vela', *((6, 2) if l else (18, 4)), due=True, sp=sp, t=-2)
     for F in CODA[2:] if l else CODA: q.metti('dito', *((1, 1) if l else (3, 2)), F=F, due=True)
     q.metti('collo', *((5, 9) if l else (9, 18)), t='collo').metti('testa', *((6, 4) if l else (12, 8)), t=1).metti('becco', *((2, 5) if l else (7, 8)), us=(0, .6, 1) if l else None, t=1)
     if not l: q.metti('nodo', 6, 4, t=1)
     return q
+def zampa(): # the black foot stretched out behind, under the tail, when it flies: a thin leg and the web
+    d = vN(A3(.02, -.03, -1)); O = A3(-.050, .035, -.40); w = vN(np.cross(A3(0, 1, 0), d)); s_ = np.cross(d, w)
+    def F(u, v): b = v * 2 - 1; r = np.interp(u, (0, .45, .58, .80, .96, 1.), (.016, .013, .030, .060, .062, .030)); z = .36 * u + .018 * np.abs(b) * sm(.7, 1., u); return O + d * z[..., None] + w * (b * r)[..., None] + s_ * (.012 * (1 - b * b) * (1 - .6 * u))[..., None], np.broadcast_to(s_, u.shape + (3,))
+    return F
 def aperta(l=False):
-    q = Pezzo(); q.metti('ala', *((4, 2) if l else (10, 4)), due=True)
+    q = Pezzo();
+    if not l: q.metti('nodo', 5, 2, F=zampa(), due=True, t=-3)
+    q.metti('ala', *((4, 2) if l else (10, 4)), due=True)
     for i in range(8): q.metti('dito', *((1, 1) if l else (4, 2)), F=dito(i), due=True)
     return q
 FORME = {'cigno': adulto(), 'cigno_l': adulto(True), 'cigno_ala': aperta(), 'cigno_ala_l': aperta(True), 'cignetto': Pezzo().metti('pic', 12, 8).metti('vis', 9, 8).metti('bec', 3, 6), 'cignetto_l': Pezzo().metti('pic', 7, 4).metti('vis', 5, 5)}

@@ -2,7 +2,7 @@
 // with the giant marbles of the Italian beaches (half clear, half coloured, a racing cockatiel inside) that roll along with the karts and can be bumped; a bird lifts the bucket off a new tower; at the end a big
 // chick jumps like a cannonball on the handle of the spade, and the spade throws the karts over the wall. The way through it (CAST, castB) is in core.js.
 import * as THREE from 'three';
-import { CAST, GFX, LUCC, castB, clamp, heightAt, isMobile, lerp, libera, pathAt, rng, roadY, rumoreU, scene, sstep, trackNow, vnoise, worldAt } from './core.js';
+import { CAST, GFX, LUCC, castB, clamp, heightAt, isMobile, lerp, libera, pathAt, rng, roadY, rumoreU, scene, sstep, vnoise, worldAt } from './core.js';
 import { M4, NOISE, timeU } from './strade.js';
 import { sunDir, waterU } from './world.js';
 import { aggiungi } from './salti_pista.js';

@@ -388,6 +388,7 @@ let anelli = 0; function prendiAnello(it) {
 const ONDA = {
   arriva: v => { soffio(0.10 * v, 2.6, 380, 1500); },
   surf: () => { segna('surf', 200); st.boost = Math.max(st.boost, 1.2); boostKick = 1; cheerT = 2; buzz(25); soffio(0.22, 1.2, 900, 3600); [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, f, 0.16, 0.045, 'triangle'), i * 85)); },
+  luce: () => { applyTimeK(dayK); dayKShown = dayK; },
   corre: dt => { st.boost = Math.max(st.boost, 0.35); st.v = Math.max(st.v, 41); if (Math.random() < dt * 4) soffio(0.05, 0.5, 2600, 900); for (const e of [-1, 1]) if (Math.random() < dt * 26) emit(carW.clone().addScaledVector(left, e * 1.5).add(tv.set(0, 0.35, 0)), new THREE.Vector3(0, 1.6 + Math.random() * 1.6, 0).addScaledVector(left, e * (3 + Math.random() * 2)).addScaledVector(fwd, st.v * 0.62), 0xffffff, 0.75, 0.6, false, 9); } };
 // the flying fish over the pier of the island (isola.js)
 // the kiss of the two rocks of the Island: whoever passes under the beaks takes it along

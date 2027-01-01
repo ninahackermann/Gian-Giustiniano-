@@ -2,10 +2,10 @@
 // crest and the way the road goes; uOb: height, where along the crest it is highest, how long the side the kart climbs is, how steep the other side is).
 // Two come towards the karts: one climbs them and leaps from the crest, further from where it is highest. The third, near the end, is hollow: one drives inside it.
 import * as THREE from 'three';
-import { worldAt, pathAt, clamp, lerp, sstep, trackNow, GFX, RUMORE, rumoreU } from './core.js';
-import { aggiungi } from './salti_pista.js'; import { sbuffo } from './balene.js'; import { timeU } from './strade.js'; import { luceNubi } from './nubi.js'; import { SCHIUMA } from './geyser.js'; import { semeDi } from './lesto.js';
+import { worldAt, pathAt, clamp, lerp, roadY, sstep, trackNow, GFX, RUMORE, rumoreU } from './core.js';
+import { aggiungi } from './salti_pista.js'; import { sbuffo } from './balene.js'; import { timeU } from './strade.js'; import { luceNubi } from './nubi.js'; import { SCHIUMA } from './geyser.js'; import { semeDi } from './lesto.js'; import { setVerde, sunDir } from './world.js';
 
-const ONDE = new Map(), tp = {}, LARGA = 6; let su = 0; // su: where the player is across the road
+const ONDE = new Map(), tp = {}, LARGA = 6; let su = 0, verde = 0; // su: where the player is across the road
 const cresta = (u, o) => o.k * o.H * (0.56 + 0.44 * Math.exp(-(((u - o.pk) / LARGA) ** 2))); // height along the crest
 const nuova = (s0, q) => { let o = ONDE.get(s0); if (!o) ONDE.set(s0, o = { s0, k: 0, ...q }); Object.assign(o, { k: 0, stato: 0, t: 0, s: s0 + 45, sp: 0, pista: trackNow() }); return o; };
 aggiungi('onda', 40, function* (grp, items, s0, v) { const o = nuova(s0, { H: 3.9, pk: v * 4.2, F: 11, B: 60 });
@@ -17,8 +17,8 @@ const CV = { da: -26, a: 138, o: null }, LC = CV.a - CV.da, NI = 45, NF = 18, NS
 const MOMENTI = [
   [[-15, -.25], [-9, -.25], [-3, -.2], [4, 0], [10, .28], [14.5, .95], [17.5, 1.9], [19.2, 2.8], [20, 3.4], [20.3, 3.7], [20.4, 3.85], [20.3, 3.9], [20.1, 3.9], [19.9, 3.85], [19.7, 3.75], [19.5, 3.6]],
   [[-15, -.25], [-9, -.25], [-3, -.15], [3, .05], [8, .55], [12, 1.9], [14.8, 4.2], [16, 6.4], [16.2, 8], [15.6, 9], [14.7, 9.5], [13.6, 9.6], [12.5, 9.4], [11.6, 9], [10.9, 8.4], [10.4, 7.7]],
-  [[-15, -.25], [-9, -.25], [-3, -.15], [2.4, .08], [7, .8], [10.8, 2.9], [13.2, 6], [13.6, 9], [12, 11.4], [9.2, 12.6], [6, 12.9], [2.9, 12.4], [.2, 11.3], [-1.9, 9.9], [-3.4, 8.4], [-4.6, 6.8]],
-  [[-15, -.25], [-9, -.25], [-3, -.15], [2, .1], [6.4, .95], [10.2, 3.3], [12.4, 7], [12, 10.8], [9, 13.6], [4.2, 14.8], [-1.2, 14.2], [-6.2, 12], [-10, 8.6], [-12.2, 4.6], [-13.2, .6], [-13.5, -1.6]]];
+  [[-15, .05], [-9, .05], [-3, .06], [2.4, .12], [7, .8], [10.8, 2.9], [13.2, 6], [13.6, 9], [12, 11.4], [9.2, 12.6], [6, 12.9], [2.9, 12.4], [.2, 11.3], [-1.9, 9.9], [-3.4, 8.4], [-4.6, 6.8]],
+  [[-15, .07], [-9, .07], [-3, .07], [2, .14], [6.4, .95], [10.2, 3.3], [12.4, 7], [12, 10.8], [9, 13.6], [4.2, 14.8], [-1.2, 14.2], [-6.2, 12], [-10, 8.6], [-12.2, 4.6], [-13.2, .6], [-13.5, -1.6]]];
 const fila = (P, n) => { const out = [], g = i => P[clamp(i, 0, P.length - 1)]; for (let j = 0; j <= n; j++) { const t = j / n * (P.length - 1), i = Math.min(P.length - 2, Math.floor(t)), f = t - i, a = g(i - 1), b = g(i), c = g(i + 1), d = g(i + 2); out.push([0, 1].map(q => 0.5 * (2 * b[q] + (c[q] - a[q]) * f + (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q]) * f * f + (3 * b[q] - a[q] - 3 * c[q] + d[q]) * f ** 3))); } return out; };
 const giri = C => { let p = 0; return C.map((_, i) => { const a = C[Math.max(0, i - 1)], b = C[Math.min(C.length - 1, i + 1)]; let w = Math.atan2(b[1] - a[1], b[0] - a[0]); while (w - p > Math.PI) w -= 2 * Math.PI; while (p - w > Math.PI) w += 2 * Math.PI; return p = w; }); };
 const dorsoDi = (C, A) => { const out = [], n = C.length - 1; let c = 0; C.forEach((p, i) => { if (p[1] > C[c][1]) c = i; }); for (let j = 0; j <= NS; j++) { const q = n - (n - c) * j / NS, i = Math.min(n - 1, Math.floor(q)), f = q - i, a = lerp(A[i], A[i + 1], f), e = 0.20 + 0.75 * j / NS; out.push([lerp(C[i][0], C[i + 1][0], f) + Math.sin(a) * e, lerp(C[i][1], C[i + 1][1], f) - Math.cos(a) * e, q]); } // over the lip, from its tip back to the top
@@ -32,40 +32,55 @@ const cavaK = (z, c) => { const k = clamp(c * 1.8 - 0.8 * (z - CV.da) / LC, 0, 1
 const parete = u => { const a = Math.max(0, u - 1.5); return a * a * (0.021 + 0.0023 * a); }; // how high the kart climbs on its wall
 const quanta = s => { const o = CV.o; if (!o || o.pista !== trackNow()) return 0; const k = cavaK(s - o.s0, o.c); return k * k; };
 export const ondaPiega = (s, u) => { const k = quanta(s); if (k < 0.01) return 0; const a = Math.max(0, u - 1.5); return k * Math.atan(a * (0.042 + 0.0069 * a)); }, ondaTira = (s, u) => -5 * ondaPiega(s, u); // how much it leans there, and how much its weight brings it down
-const cavaU = { uT: timeU, tNz: rumoreU, uS: luceNubi.uS, uO: luceNubi.uO, uSc: SCHIUMA, uK: { value: 0 }, uP: { value: new THREE.Vector3() }, uA: { value: new THREE.Vector2(0, 1) }, uKa: { value: new THREE.Vector4() } };
-const cavaM = new THREE.ShaderMaterial({ transparent: true, side: THREE.DoubleSide, forceSinglePass: true, uniforms: cavaU, vertexShader: `uniform float uT,uK; uniform vec3 uP; uniform vec2 uA; attribute vec4 aA,aB,aT,aI; varying vec3 vW,vN; varying vec4 vQ; varying float vH;\n` + RUMORE + `
+const cavaU = { uT: timeU, tNz: rumoreU, uS: luceNubi.uS, uO: luceNubi.uO, uSu: { value: sunDir }, uSc: SCHIUMA, uK: { value: 0 }, uP: { value: new THREE.Vector3() }, uA: { value: new THREE.Vector2(0, 1) }, uKa: { value: new THREE.Vector4() }, uMa: { value: [new THREE.Vector4(), new THREE.Vector4()] } };
+const cavaM = new THREE.ShaderMaterial({ transparent: true, side: THREE.DoubleSide, forceSinglePass: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -30, uniforms: cavaU, vertexShader: `uniform float uT,uK; uniform vec3 uP; uniform vec2 uA; attribute vec4 aA,aB,aT,aI; varying vec3 vW,vN; varying vec4 vQ; varying float vH;\n` + RUMORE + `
   void main(){ float s=aI.x,v=aI.z; float k=smoothstep(0.,1.,clamp(uK*1.8-.8*(s-${f1(CV.da)})/${f1(LC)},0.,1.))*smoothstep(${f1(CV.da)},${f1(CV.da + 34)},s)*smoothstep(${f1(CV.a)},${f1(CV.a - 34)},s), q=k*4.;
    vec2 P=q<1.?mix(vec2(aA.x,-.3),aA.xy,q):q<2.?mix(aA.xy,aA.zw,q-1.):q<3.?mix(aA.zw,aB.xy,q-2.):mix(aB.xy,aB.zw,q-3.); float a=q<1.?aT.x*q:q<2.?mix(aT.x,aT.y,q-1.):q<3.?mix(aT.y,aT.z,q-2.):mix(aT.z,aT.w,q-3.), e=v<=1.?1.:-1.;
    vec2 N=vec2(-sin(a),cos(a)),G=vec2(cos(a),sin(a));
    if(v<2.5){ float w=(v<=1.?smoothstep(.12,.45,v):smoothstep(1.9,1.3,v))*smoothstep(0.,.3,k), n=vn(vec2(s*.15+uT*.5,aI.y*.20-uT*1.2)), n2=vn(vec2(s*.47,aI.y*.55-uT*2.3)); P+=N*e*((n-.5)*1.5+(n2-.5)*.5)*w; P+=G*e*(vn(vec2(s*.33+uT*.7,uT*.6))-.5)*3.2*(v<=1.?smoothstep(.72,1.,v):smoothstep(1.32,1.,v)); }
    else P+=N*((vn(vec2(s*.45-uT*.5,aI.y*.7+uT*1.3))-.35)*1.9+(vn(vec2(s*1.2,aI.y*1.9-uT*2.1))-.5)*.8)*smoothstep(.7,1.,k);
    vW=uP+vec3(uA.x,0.,uA.y)*s+vec3(uA.y,0.,-uA.x)*P.x+vec3(0.,P.y,0.); vN=vec3(uA.y*N.x,N.y,-uA.x*N.x); vQ=vec4(s,aI.y,v,k); vH=P.y; gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.); if(k<.004) gl_Position=vec4(2.,2.,2.,1.); }`,
-  fragmentShader: `uniform sampler2D uSc; uniform float uT; uniform vec3 uS,uO; uniform vec4 uKa; varying vec3 vW,vN; varying vec4 vQ; varying float vH;\n` + RUMORE + `
-  void main(){ float s=vQ.x,l=vQ.y,v=vQ.z,k=vQ.w,lu=dot(uS,vec3(.3333)),al; vec3 N=normalize(vN),E=normalize(cameraPosition-vW),c;
-   if(v>2.5){ float a=texture2D(uSc,vec2(s*.10-uT*.05,l*.14+uT*.10)).r,b=texture2D(uSc,vec2(s*.26,l*.36+uT*.22)).r,m=a*.55+b*.45; al=smoothstep(.10,.50,sin((v-3.)*3.1416)*.9-.25+m*.65)*smoothstep(.75,.97,k); c=vec3(.95,.99,1.)*(uO*(.70+.55*m)+lu*(.30+.60*m)); }
-   else { bool dn=v<=1.; float vi=dn?v:1.-(v-1.)*.9, fa=texture2D(uSc,vec2(s*.060+.02*uT,l*.040-uT*.16)).r, fb=texture2D(uSc,vec2(s*.142-.03*uT,l*.105-uT*.34)).r, ri=vn(vec2(s*1.15+3.,l*.10-uT*.55)), r2=vn(vec2(s*.36,l*.16-uT*.45));
-    // how much water the light has to cross: a great deal at the foot, hardly any at the lip. Red is lost first, then blue
-    float th=dn?(9.5*exp(-v*4.6)+.10)*(.45+1.1*(ri*.45+r2*.55))/max(k,.25):mix(.25,9.,smoothstep(1.05,1.6,v)); vec3 T=exp(-vec3(.80,.105,.150)*th);
-    c=T*uS*.95+vec3(.010,.105,.135)*(uO*1.5+lu*.25); if(!dn) c=mix(c,vec3(.02,.30,.34)*(uO+lu*.8),smoothstep(1.1,1.5,v));
-    float cov=dn?.20+.30*smoothstep(.22,.05,v)+.34*smoothstep(.68,.95,v):.42, f=smoothstep(1.-cov,1.-cov+.17,fa*.60+fb*.40);
+  fragmentShader: `uniform sampler2D uSc; uniform float uT; uniform vec3 uS,uO,uSu; uniform vec4 uKa; uniform vec4 uMa[2]; varying vec3 vW,vN; varying vec4 vQ; varying float vH;\n` + RUMORE + `
+  float razza(vec2 p,float t){ float a=abs(p.x)/(3.3*(.87+.13*cos(t*2.4-.6))), d=max(max(p.y-(1.30-.25*a-1.60*pow(a,2.4)),-.42-1.13*exp(-a*5.5)-.13*pow(a,6.)-p.y),(a-1.)*3.); // a ray seen from below: two wings, the tail, the two lobes of the head
+   d=min(d,max(abs(p.x-.14*sin(p.y*1.6+t*3.)*smoothstep(-1.4,-3.,p.y))-.05,max(-4.3-p.y,p.y+1.2))); return min(d,length(vec2(abs(p.x)-.42,p.y-1.50)*vec2(1.6,.8))-.33); }
+  void main(){ float s=vQ.x,l=vQ.y,v=vQ.z,k=vQ.w,L=dot(uS,vec3(.45,.35,.2)),al,d=distance(cameraPosition,vW); vec3 E=(cameraPosition-vW)/d,N=normalize(vN),c,bi=vec3(1.30,1.50,1.52)*(.35+.65*L);
+   float fa=texture2D(uSc,vec2(s*.055+.02*uT,l*.036-uT*.15)).r, fb=texture2D(uSc,vec2(s*.150-.03*uT,l*.100-uT*.34)).r;
+   if(v>2.5){ float a=texture2D(uSc,vec2(s*.10-uT*.05,l*.14+uT*.10)).r,b=texture2D(uSc,vec2(s*.26,l*.36+uT*.22)).r,m=a*.55+b*.45; al=smoothstep(.10,.50,sin((v-3.)*3.1416)*.9-.25+m*.65)*smoothstep(.75,.97,k); c=bi*mix(vec3(.42,.62,.68),vec3(1.),smoothstep(.15,.75,m+.35*sin((v-3.)*3.1416)-.2)); }
+   else if(v<=1.){ float ri=vn(vec2(s*1.05+3.,l*.085-uT*.55)), r2=vn(vec2(s*.33,l*.13-uT*.42)), q=vn(vec2(s*1.9,l*.15-uT*1.9)), q2=vn(vec2(s*4.6+7.,l*.33-uT*3.1)), w=v+(ri-.5)*.09+(r2-.5)*.13;
+    // dark at its foot, where the light has a great deal of water to cross; then turquoise; almost white where it is thin
+    c=mix(vec3(.050,.215,.300),vec3(.085,.470,.545),smoothstep(.25,.39,w)); c=mix(c,vec3(.090,.930,.880),smoothstep(.37,.57,w)); c=mix(c,vec3(.300,1.560,1.330),smoothstep(.56,.86,w)); c*=(.84+.32*ri)*(.25+.75*L);
+    c+=vec3(.16,.75,.58)*L*pow(max(dot(-E,uSu),0.),4.)*smoothstep(.22,.36,v); // the sun behind it
+    for(int i=0;i<2;i++){ vec2 p=vec2(l-uMa[i].y,(s-uMa[i].x)*.42)/max(uMa[i].w,.01); if(uMa[i].w>0.&&abs(p.x)<4.&&abs(p.y)<5.) c=mix(c,vec3(.016,.135,.190)*(.3+.7*L),.80*smoothstep(.20,-.16,razza(p+(vec2(r2,ri)-.5)*.18,uT+uMa[i].z))); } // the two rays
+    c*=1.+.60*(pow(fa,5.)*.6+pow(fb,7.)*.4); // and the net of light that runs over everything
+    float ca=smoothstep(.72,.90,v), cov=.13+.22*smoothstep(.60,.80,v)+.14*ca+.20*smoothstep(.27,.22,v), f=smoothstep(1.-cov,1.-cov+.16,fa*.60+fb*.40); f=max(f*.94,ca*smoothstep(.34,.74,q*.60+q2*.40+.10*ca));
     if(uKa.z>0.){ float x=uKa.x-s; f=max(f,uKa.z*smoothstep(-.6,.9,x)*exp(-max(x,0.)*.09)*smoothstep(1.0+.07*max(x,0.),.15,abs(l-uKa.y+(fb-.5)*1.3))*smoothstep(.10,.45,fb*.6+fa*.4)); } // the line that the kart cuts on the wall
-    c=mix(c,vec3(.92,.99,1.)*(uO*1.0+lu*(dn?.26+.40*T.g:.80)),f*.92); c+=uO*pow(1.-abs(dot(N,E)),4.)*.30;
-    al=dn?mix(smoothstep(.03,.80,vH),1.,smoothstep(.24,.32,v)):smoothstep(-.3,.4,vH); float tr=smoothstep(.78,1.,vi); if(tr>0.) al*=smoothstep(tr*1.05-.22,tr*1.05-.04,texture2D(uSc,vec2(s*.21,l*.030-uT*.32)).r*.50+texture2D(uSc,vec2(s*.50,l*.080-uT*.60)).r*.50); }
-   if(al<.14) discard; gl_FragColor=vec4(c,min(al,1.));
+    float tr=smoothstep(.86,1.,v)*(1.-smoothstep(.93,.99,k)*.75), m=texture2D(uSc,vec2(s*.40,l*.055-uT*.50)).r*.5+texture2D(uSc,vec2(s*1.05,l*.17-uT*.95)).r*.5-tr*1.05+.11; al=tr>0.?smoothstep(-.10,.06,m):1.; f=max(f,smoothstep(.26,.05,m)*step(.001,tr)); // the lip comes apart into foam
+    c=mix(c,bi*mix(vec3(.50,.80,.82),vec3(1.),smoothstep(.20,.60,v)),f); float fo=smoothstep(.27,.20,v); // and under it, in the shade, the light that dances on the water, the tube that mirrors itself, and the wake of the kart
+    if(fo>0.){ float w2=pow(texture2D(uSc,vec2(s*.085+uT*.03,l*.10+uT*.05)).r,4.)*.62+pow(fb,6.)*.28, x=uKa.x-s; vec3 q3=mix(mix(vec3(.018,.160,.215),vec3(.060,.640,.640),pow(1.-clamp(E.y,0.,1.),4.)*(.55+.5*r2)),vec3(.42,1.30,1.18),w2)*(.3+.7*L);
+     float wk=smoothstep(0.,1.6,x)*exp(-max(x,0.)*.050)*smoothstep(.42+.055*max(x,0.),.06,abs(abs(l-15.-uKa.w)-.95-.085*x))*smoothstep(.36,.60,texture2D(uSc,vec2(s*.24,l*.26)).r*.6+fa*.4); q3=mix(q3,bi,wk*.88); c=mix(c,q3,fo); al*=mix(1.,max(.80,wk),fo)*smoothstep(.10,.60,k); }
+    if(v>.45) al*=smoothstep(2.5,8.,d); }
+   else { float lu=dot(uS,vec3(.3333)),cov=.42,f=smoothstep(1.-cov,1.-cov+.17,fa*.60+fb*.40),th=mix(.25,9.,smoothstep(1.05,1.6,v)); vec3 T=exp(-vec3(.95,.100,.130)*(th+.9)); // its back, and the lip seen from outside
+    c=T*mix(uS,vec3(lu),.6)*1.25+vec3(.008,.100,.140)*(uO*1.5+lu*.25); c=mix(c,vec3(.016,.28,.35)*(uO+lu*.8),smoothstep(1.1,1.5,v)); float tr=smoothstep(1.14,1.,v)*(1.-smoothstep(.93,.99,k)*.75), m=texture2D(uSc,vec2(s*.40,l*.055-uT*.50)).r*.5+texture2D(uSc,vec2(s*1.05,l*.17-uT*.95)).r*.5-tr*1.05+.11; f=max(f,smoothstep(.26,.05,m)*step(.001,tr));
+    c=mix(c,bi*.92,f*.92); c+=uO*pow(1.-abs(dot(N,E)),4.)*.30; al=smoothstep(-.3,.4,vH)*(tr>0.?smoothstep(-.10,.06,m):1.)*smoothstep(2.5,8.,d); }
+   if(al<.10) discard; gl_FragColor=vec4(c,min(al,1.));
    #include <tonemapping_fragment>
    #include <colorspace_fragment>
   }` }); semeDi(94, () => cavaM);
-aggiungi('surf', 190, function* (grp, items, s0) { const o = nuova(s0, { H: 3.6, pk: 0, F: 17, B: 13, surf: true, c: 0 }); o.c = 0; o.s = s0 + 126; CV.o = o; const p = worldAt(s0, 0), h = pathAt(s0, tp).h; cavaU.uP.value.set(p.x, 0, p.z); cavaU.uA.value.set(Math.sin(h), Math.cos(h)); cavaU.uK.value = 0; yield;
+aggiungi('surf', 190, function* (grp, items, s0, v, x) { const o = nuova(s0, { H: 3.6, pk: 0, F: 17, B: 13, surf: true, c: 0 }); o.c = 0; o.s = s0 + 126; CV.o = o; const p = worldAt(s0 + 70, 0), h = pathAt(s0 + 70, tp).h, X = Math.sin(h), Z = Math.cos(h); cavaU.uP.value.set(p.x - X * 70, 0, p.z - Z * 70); cavaU.uA.value.set(X, Z); // (the line of the straight)
+  cavaU.uK.value = 0; yield;
   const m = o.m = new THREE.Mesh(cavaForma(), cavaM); m.frustumCulled = false; m.renderOrder = 3; m.visible = false; m.userData.keep = m.userData.vivo = true; grp.add(m);
-  items.push(o.it = { kind: 'ramp', tipo: 'surf', s: s0 - 26, u: 0, L: 152, H: 2.4, W: 30, viva: true, o, salto: 1.2, prof: (z, T, x = 0) => { const q = z - 26, k = cavaK(q, o.c); return Math.max(parete(x) * k * k, cresta(x, o) * Math.pow(clamp((q - 109) / 17, 0, 1), 1.35)); }, vola: () => {} }); }); // (at its end a swell throws the kart out of it, on to the beach)
+  items.push(o.it = { kind: 'ramp', tipo: 'surf', s: s0 - 26, u: 0, L: 152, H: 2.4, W: 30, viva: true, o, salto: 1.2, prof: (z, T, x = 0) => { const q = z - 26, k = cavaK(q, o.c); return Math.max(parete(x) * k * k, cresta(x, o) * Math.pow(clamp((q - 109) / 17, 0, 1), 1.35)); }, vola: () => {} });
+  for (let i = 0; i < 7; i++) { const s = s0 + 16 + 11 * i, u = 8.2, p = worldAt(s, u), q = x.makeMillet(); q.position.set(p.x, roadY(s) + parete(u) + 1.15, p.z); grp.add(q); items.push({ kind: 'millet', m: q, s, u, air: 1 }); } }); // (at its end a swell throws the kart out of it, on to the beach; the ears of millet call it up the wall)
 export function ondeTick(dt, T, st, attivo, waterU, suoni) {
-  const A = waterU.uOa.value, B = waterU.uOb.value; let n = 0; if (!attivo) { waterU.uOk.value = 0; return; } su = st.u;
+  const A = waterU.uOa.value, B = waterU.uOb.value; let n = 0; if (!attivo) { waterU.uOk.value = 0; if (verde) setVerde(verde = 0); return; } su = st.u;
+  { const v = quanta(st.s) * 0.9; if (Math.abs(v - verde) > 0.03 || v === 0 && verde) { setVerde(verde = v, 1); suoni.luce(); } } // the colour of the light inside it
   for (const o of ONDE.values()) { const da = o.s0 - st.s; if (o.stato === 9 || da > 175 || !o.it || o.pista !== trackNow()) continue; const v = Math.max(8, st.v || 0);
     if (!o.surf) { // towards the kart, so that they meet at s0
       if (o.stato === 0) { o.stato = 1; o.s = o.s0 + Math.max(0, da) * 0.30; suoni.arriva(0.6); } o.s -= Math.max(3.5, 0.30 * v) * dt; o.k += ((o.s - st.s < -26 ? 0 : 1) - o.k) * (1 - Math.exp(-dt * (o.s - st.s < -26 ? 1.6 : 1.9))); if (o.s - st.s < -70) o.stato = 9; }
-    else { const z = st.s - o.s0, su = z > -180 && z < 178; if (o.stato === 0 && su) { o.stato = 1; suoni.arriva(1); } if (o.stato === 1 && z > 0) { o.stato = 2; suoni.surf(); } // it stands up when somebody comes near, and lies down again behind them
+    else { if (!o.m?.parent?.parent) { o.c = o.k = 0; continue; } const z = st.s - o.s0, su = z > -180 && z < 178; if (o.stato === 0 && su) { o.stato = 1; suoni.arriva(1); } if (o.stato === 1 && z > 0) { o.stato = 2; suoni.surf(); } // it stands up when somebody comes near, and lies down again behind them
       o.c = clamp(o.c + (su ? dt / 2.6 : -dt / 1.8), 0, 1); o.k += ((su && z > -40 ? 1 : 0) - o.k) * (1 - Math.exp(-dt * 1.8)); cavaU.uK.value = o.c; o.m.visible = o.c > 0; if (z > 178 && o.c <= 0) { o.stato = 9; continue; }
-      const q = quanta(st.s), a = Math.max(0, st.u - 1.5); if (q > 0.5 && !st.air && st.u > 4.2) suoni.corre(dt); cavaU.uKa.value.set(z - 1, 17 + a * 1.12, q > 0.1 && !st.air && st.u > 2.5 ? q : 0, 0); // on the wall one goes faster, and leaves a line on it
+      const q = quanta(st.s), a = Math.max(0, st.u - 1.5); if (q > 0.5 && !st.air && st.u > 4.2) suoni.corre(dt); cavaU.uKa.value.set(z - 1, 17 + a * 1.12, q > 0.1 && !st.air && st.u > 2.5 ? q : 0, st.u); // on the wall one goes faster, and leaves a line on it
+      for (const [i, m] of cavaU.uMa.value.entries()) { const w = clamp((z + 46) / 130, 0, 1.3), via = Math.max(0, w - 0.9) * 70; m.set(z + 27 - 9 * i + via + 1.6 * Math.sin(T * 0.8 + i), 37 + 12 * w - 4.6 * i + 1.0 * Math.sin(T * 0.6 + 2 * i), i * 1.7, o.c > 0.5 ? (i ? 0.50 : 1.0) : 0); } // mother and child, always a little ahead: up the wall, and over the heads
       if (o.c > 0.9 && z > -60 && z < 110 && (o.sp3 = (o.sp3 || 0) - dt) < 0) { o.sp3 = 0.06; const s = Math.max(o.s0 + 4, st.s + 6) + Math.random() * 50; if (s < o.s0 + 106) { const p = worldAt(s, -12.6 - 2 * Math.random()); sbuffo(p.x, 0.2, p.z, 2.2 + 2.4 * Math.random(), 1.0, 4.2); } } }
     if (!o.surf) o.it.s = o.s - o.F; if (n < 2 && o.k > 0.02) { const w = worldAt(o.s, 0), h = pathAt(o.s, tp).h; A[n].set(w.x, w.z, Math.sin(h), Math.cos(h)); B[n].set(o.H * o.k, o.pk, o.F, o.B); n++;
       if (Math.abs(o.s - st.s) < 130 && (o.sp2 = (o.sp2 || 0) - dt) < 0) { o.sp2 = 0.10; const u = o.pk + (Math.random() - 0.5) * 26, q = worldAt(o.s + 0.5, u); sbuffo(q.x, cresta(u, o) - 0.5, q.z, 0.9 + 0.9 * Math.random(), 0.65, 1.8); } } } // spray blown off the crest

@@ -2,15 +2,15 @@
 // a drop of amber with a feather shut inside and broom of the Etna; in the middle a bed of ash, soft down and moulted pearly feathers. The eggs of this nest are kept warm by the
 // embers: whoever is about to come out makes the shell glow first. Shapes and pictures: art/blender/nido_vulcano.py
 import * as THREE from 'three';
-import { RUMORE, renderer, rumoreU, sstep } from './core.js';
+import { RUMORE, rumoreU, sstep } from './core.js';
 import { conLuce } from './calopsite.js';
 import { geo } from './famiglia.js';
 import { segnaposto } from './lesto.js';
 import { timeU } from './strade.js';
+import { cotta } from './nido_cotto.js';
 
 const uCo = { value: segnaposto }, uNo = { value: segnaposto }; let F = null, viaggio = null, media = null; // colour and relief, the shapes, what the pictures look like from afar
-const foto = (nome, colore) => new Promise((ok, no) => { const im = new Image(); im.onload = () => { const t = new THREE.Texture(im); if (colore) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy()); t.needsUpdate = true; ok(t); }; im.onerror = () => no(new Error(nome)); im.src = './foto/' + nome; });
-export const carica = () => viaggio ||= Promise.all([foto('nido_vulcano.webp', true), foto('nido_vulcano_n.webp'), fetch('./modelli/nido_vulcano.json').then(r => { if (!r.ok) throw new Error('nido_vulcano.json'); return r.json(); })]).then(([a, b, d]) => { uCo.value = a; uNo.value = b; F = d; const k = document.createElement('canvas'); k.width = 256; k.height = 128; const x = k.getContext('2d', { willReadFrequently: true }); x.drawImage(a.image, 0, 0, 256, 128); media = x.getImageData(0, 0, 256, 128).data; }).catch(e => { viaggio = null; throw e; });
+export const carica = () => viaggio ||= cotta('nido_vulcano').then(([a, b, d]) => { uCo.value = a; uNo.value = b; F = d; const k = document.createElement('canvas'); k.width = 256; k.height = 128; const x = k.getContext('2d', { willReadFrequently: true }); x.drawImage(a.image, 0, 0, 256, 128); media = x.getImageData(0, 0, 256, 128).data; }).catch(e => { viaggio = null; throw e; });
 
 // aL: how much sky a point sees, how much light the embers give it, what it is (0 rough, 0.85 amber, 1 glass). The blue of the relief says where it burns
 const BRACE = 'vec3 brace(float t) { return vec3(1.0, 0.0, 0.0) * smoothstep(0.02, 0.55, t) * 1.25 + vec3(0.30, 0.34, 0.012) * smoothstep(0.22, 0.95, t) + vec3(0.10, 0.34, 0.16) * smoothstep(0.72, 1.25, t); }\n';

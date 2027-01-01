@@ -2,6 +2,7 @@
 # his head, the wet cloth for his forehead, the tables of the refreshments, the cake that had disappeared; and the throne at the head of the table, the wardrobe of the attic. Same kind of file as villa_cose.py: shapes made with Blender,
 # shadows by rays, colours in the points. Then: python art/sacchi.py villa_festa. Everything is written in metres of the game and made small at the end (the k of each thing is in KK: the game must use the same one).
 import sys, os
+if '--' in sys.argv: sys.argv = ['x'] + sys.argv[sys.argv.index('--') + 1:] # inside Blender
 QUI = os.path.dirname(os.path.abspath(__file__)); OUT_ = [a for a in sys.argv[1:] if not a.startswith('-')][0]; SOLO = [a[1:] for a in sys.argv[1:] if a.startswith('-')]
 sys.argv = ['x', OUT_]; exec(open(os.path.join(QUI, 'villa_cose.py'), encoding='utf-8').read().split('# ---------- all into one file ----------')[0])
 KK = dict(letto=60, lembo=40, pezzuola=14, rinfresco1=40, rinfresco2=40, torta=14, candela=14, trono=86, armadio=90, anta=90)

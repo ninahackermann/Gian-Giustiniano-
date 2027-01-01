@@ -1,10 +1,11 @@
-# python villa_cose.py <out.bin> [preview.png]: the things of the investigation in the villa, in the same kind of file as the guests (villa_gente.py): the weapons of the crime on their stands with a yellow number,
-# the suits of armour with their halberds (one is a cockatiel in armour: beak, crest and all), the magnifying glass as big as a gate, the numbered cards. Shapes made with Blender, shadows by rays, colours in the points.
+# python villa_cose.py <out.bin> [-name…]: the things of the investigation in the villa, in the same kind of file as the guests (villa_gente.py): the weapons of the crime on their stands with a yellow number,
+# the suits of armour with their halberds, the magnifying glass as big as a gate, the numbered cards. Shapes made with Blender, shadows by rays, colours in the points.
 import sys, os, json, struct, math
-A = [a for a in sys.argv[1:] if not a.startswith('-')]; OUT = A[0]; FOTO = A[1] if len(A) > 1 else ''
+if '--' in sys.argv: sys.argv = ['x'] + sys.argv[sys.argv.index('--') + 1:] # inside Blender
+A = [a for a in sys.argv[1:] if not a.startswith('-')]; OUT = A[0]; SOLO_ = [a[1:] for a in sys.argv[1:] if a.startswith('-')]
 sys.argv = ['x', '/', OUT]; QUI = os.path.dirname(os.path.abspath(__file__)); exec(open(os.path.join(QUI, 'villa_gente.py'), encoding='utf-8').read().split('testa, corpi')[0])
 import bmesh
-PI = math.pi; FONT = '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'; font = bpy.data.fonts.load(FONT)
+PI = math.pi; FONT = next(f for f in ('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', 'C:/Windows/Fonts/verdanab.ttf', 'C:/Windows/Fonts/arialbd.ttf') if os.path.exists(f)); font = bpy.data.fonts.load(FONT)
 def srgb(h): c = np.array([(h >> 16) & 255, (h >> 8) & 255, h & 255]) / 255.; return np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4)
 def T(x=0, y=0, z=0): m = np.eye(4); m[:3, 3] = x, y, z; return m
 def S(x, y=None, z=None): return np.diag([x, x if y is None else y, x if z is None else z, 1.])
@@ -146,38 +147,84 @@ def vaso(): # it fell from a balcony, they say
     o.piu(sfera_(.0052, 1), T(0, .126, 0), 0xf6cf3a, 7); return o
 ARMI = [padella, baguette, teiera, mattarello, stoccafisso, vaso]
 # ---------- the suit of armour: made for a cockatiel ----------
-PUGNO = (.052, .004, .092); PERNO = (.0, .0, .0)
-def armatura():
-    o = Cosa(); A1, A2 = 0xa9b0ba, 0x7d8590
-    o.piu(scatola(.190, .016, .170, .004), T(0, -.202, .010), 0x35180d, 1); o.piu(scatola(.194, .004, .174, .001, 1), T(0, -.203, .010), OTTONE, 2)
-    for e in (1, -1): # legs and feet: two toes in front and two behind
-        o.piu(giro([(.018, -.186), (.021, -.176), (.018, -.166), (.022, -.150), (.027, -.130), (.024, -.112), (.026, -.100)], 16), T(e * .036, 0, 0), A1, 2); o.piu(giro([(.023, -.168), (.0245, -.165), (.022, -.162)], 16), T(e * .036, 0, 0), ORO, 2); o.piu(sfera_(.017, 1), T(e * .036, -.118, .014) @ S(1, 1.1, .8), A1, 2)
-        for a, l in ((.28, .040), (-.28, .040), (PI - .5, .026), (PI + .5, .026)): o.piu(tubo(curva([(0, .006, 0), (0, .009, l * .5), (0, .001, l)], 4), np.linspace(.0085, .0035, 9), 8), T(e * .036, -.190, .004) @ RY(a), A2, 2)
-    o.piu(giro([(.050, -.118), (.079, -.122), (.081, -.118), (.070, -.092), (.074, -.090), (.075, -.086), (.066, -.064), (.070, -.062), (.071, -.058), (.062, -.040)], 30), S(1, 1, .92), A1, 2, 30)
-    for y, r in ((-.120, .0805), (-.088, .0752), (-.060, .0712)): o.piu(giro([(r - .001, y - .002), (r + .0018, y), (r - .001, y + .002)], 30), S(1, 1, .92), ORO, 2)
-    V, F = giro([(.058, -.052), (.074, -.030), (.080, -.002), (.074, .030), (.056, .056), (.034, .070), (.030, .074)], 34); V = V.copy(); f = np.clip(V[:, 2] / .08, 0, 1); V[:, 2] += .020 * f ** 2 * np.exp(-(V[:, 0] / .016) ** 2) + .010 * f; o.piu((V, F), None, A1, 2, 50) # the breastplate with its keel, as birds have
-    o.piu(giro([(.0590, -.055), (.0615, -.051), (.0600, -.047)], 30), None, ORO, 2); o.piu(lastra([(0, .018), (.011, .006), (.007, -.010), (0, -.017), (-.007, -.010), (-.011, .006)], .002, .0014), T(0, .012, .1105) @ RX(-.10), ORO, 2)
-    for a in np.linspace(-1.1, 1.1, 7): o.piu(sfera_(.0030, 1), T(math.sin(a) * .0665, -.036, math.cos(a) * .0735), ORO, 2)
-    for e in (1, -1): # shoulders, arms, gloves: the left one holds the halberd, the right one rests on the hip
-        for j, (y, r) in enumerate(((.050, .034), (.036, .036), (.022, .034))): V, F = giro([(.001, r * .62), (r * .5, r * .54), (r * .86, r * .26), (r, -.04 * r), (r * .97, -.12 * r)], 20); o.piu((V, F), T(e * .080, y, 0) @ RZ(-e * .42), A1, 2, 50); o.piu(giro([(r * .975, -.14 * r), (r * 1.03, -.08 * r), (r * .985, -.02 * r)], 20), T(e * .080, y, 0) @ RZ(-e * .42), ORO, 2)
-        P = curva([(.088, .024, 0), (.106, -.010, .018), (.094, -.012, .060), PUGNO], 6) if e > 0 else curva([(-.088, .024, 0), (-.118, -.014, .004), (-.104, -.046, .030), (-.074, -.062, .046)], 6)
-        o.piu(tubo(P, np.r_[np.full(7, .016), np.linspace(.017, .0135, len(P) - 7)], 12), None, A2, 2, 60); o.piu(sfera_(.0185, 1), T(*P[6]), A1, 2); q = P[-1]; o.piu(sfera_(.0165, 1), T(*q) @ S(1, .92, 1.05), A1, 2)
-        for i in range(4): o.piu(tubo(curva([(q[0] - e * .004, q[1] + .009 - i * .006, q[2] + .012), (q[0] - e * .015, q[1] + .009 - i * .006, q[2] + .014), (q[0] - e * .019, q[1] + .009 - i * .006, q[2] + .002)], 3), .0036, 6), None, A2, 2)
-        o.piu(giro([(.0150, 0), (.0205, .012), (.0215, .014), (.0200, .015)], 16), T(*P[-5]) @ (RX(1.2) if e > 0 else RX(.9) @ RZ(-.7)), A1, 2)
-    # the helmet: a beak for a visor, a black slit, and the crest
-    o.piu(giro([(.034, .070), (.045, .074), (.046, .079), (.038, .084)], 26), None, ORO, 2); V, F = giro([(.040, .080), (.053, .096), (.0595, .120), (.0565, .146), (.043, .168), (.022, .180), (.001, .184)], 34); V = V.copy(); f = np.clip(V[:, 2] / .06, 0, 1); V[:, 2] += .012 * f; o.piu((V, F), None, A1, 2, 50)
-    o.piu(tubo([(0, .070 + .115 * math.sin(a) + .0005, .0085 - .0635 * math.cos(a + PI)) for a in np.linspace(.62, 2.2, 14)], .0040, 6), T(0, .002, -.002), ORO, 2)
-    n = 14; V = []; F = [] # the beak
-    for j in range(8):
-        t = j / 7; r = .034 * (1 - t) ** .8 + .001; cx = [0, .112 - .030 * t ** 1.7, .054 + .058 * t ** .9]
-        for i in range(n): a = 2 * PI * i / n; V.append([cx[0] + math.cos(a) * r * .92, cx[1] + math.sin(a) * r * (1.0 if math.sin(a) > 0 else .7), cx[2]])
-    F = [t for j in range(7) for i in range(n) for t in ([j * n + i, j * n + (i + 1) % n, (j + 1) * n + i], [j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i])]; o.piu((np.array(V), np.array(F)), None, 0x9aa1ab, 2, 60)
-    o.piu(tubo([(math.sin(a) * .0605, .1395 - .006 * abs(math.sin(a)), math.cos(a) * .0600 + .0125 * max(0, math.cos(a))) for a in np.linspace(-1.05, 1.05, 18)], .0062, 8), S(1, 1, 1), NERO, 7); 
-    for e in (1, -1): o.piu(tubo([(math.sin(a) * .0615, .1395 + e * .0068 - .006 * abs(math.sin(a)), math.cos(a) * .0612 + .0125 * max(0, math.cos(a))) for a in np.linspace(-1.12, 1.12, 18)], .0020, 6), None, ORO, 2); o.piu(sfera_(.0085, 1), T(e * .058, .118, .010) @ S(.6, 1, 1), ORO, 2); [o.piu(sfera_(.0022, 1), T(e * (.0200 - i * .003), .104 - i * .004, .078 + i * .006), NERO, 7) for i in range(3)]
-    for i in range(7): a = -.50 + i * .24; l = .095 - .008 * abs(i - 2); P = curva([(0, .176 - .004 * i, .022 - i * .010), (0, .176 + l * .55 * math.cos(a * .8), .020 - i * .013 - .014), (0, .172 + l * math.cos(a * .9) * .9, -.004 - i * .021 - .010)], 5); o.piu(tubo(P, np.r_[np.linspace(.006, .0105, 6), np.linspace(.0100, .0012, 5)], 7), S(.62, 1, 1), 0xc4141f if i % 2 == 0 else 0xe03038, 4, 60)
+PUGNO = (.084, .004, .092); ALA = (.078, .088, .010) # where the fist is; the point round which the game turns the halberd
+def griglia_(R, chiuso): # rows of points, from below to above, each from the right of who wears it to the left (+x): a surface
+    R = np.array(R, float); h, m = R.shape[:2]; k = m if chiuso else m - 1; return R.reshape(-1, 3), np.array([q for j in range(h - 1) for i in range(k) for q in ([j * m + i, j * m + (i + 1) % m, (j + 1) * m + i], [j * m + (i + 1) % m, (j + 1) * m + (i + 1) % m, (j + 1) * m + i])])
+def dipinta(o, R, C, M=None, chiuso=False, f=2, spigolo=46): # the same with a colour for each point
+    V, F = griglia_(R, chiuso); K_ = {}; [K_.setdefault(tuple(np.round(p, 6)), c) for p, c in zip(V, np.array(C).reshape(-1))]; o.piu((V, F), M, 0, f, spigolo, colore=lambda p, n: srgb(int(K_[tuple(np.round(p, 6))])))
+def lamine(o, f, n, U, M=None, chiuso=False, g=.0016, c=0xa9b0ba, oro=.16): # plates one over the other, like shingles: f(u, v 0..1, how much it sticks out) -> point; the lower rim of each is gilded
+    R, C = [[f(u, 0, -g) for u in U]], [[c] * len(U)]
+    for k in range(n):
+        for v, s, h in ((k / n, g, 1), ((k + oro) / n, g, 1), ((k + oro) / n, g * .55, 0), ((k + 1) / n, 0, 0)) if oro else ((k / n, g, 0), ((k + 1) / n, 0, 0)): R.append([f(u, v, s) for u in U]); C.append([ORO if h else c] * len(U))
+    dipinta(o, R, C, M, chiuso)
+def palla_(r, n, m): return giro([(r * math.sin(a), -r * math.cos(a)) for a in np.linspace(.02, PI - .02, m + 1)], n / QQ) # a sphere of n slices and m rings
+def verso_(A_, B_): # the matrix that lays the y axis from A to B
+    A_, B_ = np.array(A_, float), np.array(B_, float); y = B_ - A_; L = np.linalg.norm(y); y /= L; x = np.cross(y, [0, 0, 1]); x /= np.linalg.norm(x); m = np.eye(4); m[:3, 0], m[:3, 1], m[:3, 2], m[:3, 3] = x, y, np.cross(x, y), A_; return m, L
+LI = lambda X, Y: (lambda v: float(np.interp(v, X, Y)))
+def lucida(o): # in a dark passage true metal shows only the dark: here the lights of a studio are painted on it (two tall lamps in front, two behind, the sky above, the warm floor below) and it becomes a shiny lacquer
+    for i, F in enumerate(o.F):
+        if F[0, 1] != 2: continue
+        n = o.N[i]; a = np.arctan2(n[:, 0], n[:, 2]); oro = o.C[i][:, 0] > o.C[i][:, 2] * 1.6; st = sum(np.exp(-((a - q + PI) % (2 * PI) - PI) ** 2 / .13) * w for q, w in ((.72, 1.), (-.72, 1.), (2.35, .6), (-2.35, .6))); ori = np.clip(1 - np.abs(n[:, 1]), 0, 1) ** .8; su = np.interp(n[:, 1], [-1, -.6, -.25, 0, .22, .55, .8, 1], [.10, .22, .08, .12, .55, .95, .70, .85])
+        scuro = np.clip(o.C[i][:, 2] / .48, .45, 1); k = np.clip((su * (1 - .62 * ori) + ori * (.06 + .80 * st)) * np.where(oro, 1., .84 * scuro), 0, 1)[:, None]; q = np.clip(-n[:, 1:2], 0, 1)
+        o.C[i] = np.where(oro[:, None], srgb(0x5e3608) * (1 - k) + srgb(0xf7dc9a) * k, (srgb(0x282a30) * (1 - q) + srgb(0x4a3626) * q) * (1 - k) + srgb(0xdcdcd8) * k); o.F[i] = F.copy(); o.F[i][:, 1] = 1
+    return o
+def armatura(): # a knight of steel edged with gold, as those in the hall: two legs, one fist on the hip, the other on the halberd, a visor with its prow and a red plume
+    o = Cosa(); A1, A2, CUOIO = 0xa9b0ba, 0x7d8590, 0x4a2214; giri = lambda n: np.linspace(-PI, PI, n, endpoint=False); ell = lambda a, rx, rz: (math.sin(a) * rx, math.cos(a) * rz)
+    o.piu(scatola(.216, .016, .184, .004), T(0, -.202, .020), 0x35180d, 1); o.piu(scatola(.220, .004, .188, .001, 1), T(0, -.203, .020), OTTONE, 2); o.piu(scatola(.196, .014, .164, .004), T(0, -.189, .022), 0x4a2412, 1); TER = -.182
+    for e in (1, -1):
+        M = T(e * .033, 0, 0) @ RY(e * .20) # the foot: plates from the ankle to the toes
+        pw, ph = LI([0, .25, .6, .85, 1], [.0150, .0185, .0205, .0160, .0050]), LI([0, .15, .4, .8, 1], [.0270, .0330, .0225, .0140, .0090])
+        def piede(u, v, s): a = -PI / 2 + PI * u; k = 0. if s < 0 else 1.; return (math.sin(a) * (pw(1 - v) + s) * k, TER + max(0, math.cos(a)) ** .75 * (ph(1 - v) + s) * (k if k else .35), .0625 - .0825 * v)
+        lamine(o, piede, 5, np.linspace(0, 1, 8), M, c=A1, oro=0); o.piu(scatola(.036, .005, .080, .002), M @ T(0, TER + .001, .018), CUOIO, 7)
+        V, F = giro([(.0165, -.168), (.0172, -.158), (.0205, -.138), (.0235, -.120), (.0222, -.106), (.0200, -.098)], 20); V = V.copy(); d = V[:, 2] < 0; V[d, 2] *= 1.22; V[:, 2] += .0045 * np.exp(-(V[:, 0] / .0055) ** 2) * (V[:, 2] > 0); o.piu((V, F), M, A1, 2, 50) # shin, with its edge in front
+        for y, r, z in ((-.166, .0180, 1.1), (-.101, .0222, 1.06)): o.piu(giro([(r - .001, y - .0026), (r + .0014, y), (r - .001, y + .0026)], 18), M @ S(1, 1, z), ORO, 2)
+        o.piu(giro([(.0190, -.088), (.0235, -.070), (.0285, -.040), (.0305, -.012), (.0280, .006)], 20), M @ T(0, 0, .002), A1, 2, 50) # thigh
+        V, F = palla_(.0232, 13, 6); V = V.copy(); V[:, 2] += .006 * np.exp(-(V[:, 0] / .007) ** 2) * (V[:, 2] > 0); o.piu((V, F), M @ T(0, -.092, .004) @ S(1, 1.0, 1.04), A1, 2, 60); o.piu(giro([(.0222, -.0790), (.0262, -.0765), (.0240, -.0735)], 18), M @ T(0, 0, .003), ORO, 2)
+        o.piu(giro([(.0178, -.004), (.0182, .000), (.0150, .004), (.0060, .0066), (.0, .0070)], 16), M @ T(e * .0205, -.092, -.002) @ RZ(-e * PI / 2), A1, 2, 40); o.piu(giro([(.0176, -.0015), (.0196, .0004), (.0176, .0022)], 16), M @ T(e * .0205, -.092, -.002) @ RZ(-e * PI / 2), ORO, 2); o.piu(palla_(.0042, 7, 3), M @ T(e * .0280, -.092, -.002), ORO, 2)
+    Rv = [[(*(lambda q: (q[0], y, q[1]))(ell(a, r + w * math.cos(10 * a), (r + w * math.cos(10 * a)) * .86)),) for a in giri(40)] for y, r, w in ((-.046, .0585, .0036), (-.018, .0530, .0016))]; o.piu(griglia_(Rv, True), None, 0x8c1420, 0, 60) # the red cloth that comes out under the plates
+    lamine(o, lambda a, v, s: (lambda q: (q[0], -.030 + .066 * v, q[1]))(ell(a, .0610 - .0170 * v ** .8 + s, (.0610 - .0170 * v ** .8 + s) * .86)), 3, giri(20), None, True, c=A1)
+    pw, pf, pb = LI([0, .15, .35, .6, .8, .93, 1], [.0415, .0440, .0540, .0640, .0620, .0480, .0330]), LI([0, .2, .45, .65, .85, 1], [.0350, .0430, .0560, .0570, .0460, .0290]), LI([0, .3, .6, .85, 1], [.0320, .0390, .0450, .0400, .0270])
+    def petto(a, v): x, z = ell(a, pw(v), pf(v) if abs(a) < PI / 2 else pb(v)); return (x, .030 + .104 * v, z + .0085 * math.exp(-(a / .15) ** 2) * math.sin(PI * min(1, .08 + .9 * v)))
+    o.piu(griglia_([[petto(a, v) for a in giri(26)] for v in (0, .12, .25, .40, .55, .70, .84, .94, 1)], True), None, A1, 2, 60); q = lambda v, g, n=26: [tuple(np.array(petto(a, v)) * (1 + g, 1, 1 + g)) for a in np.linspace(-PI, PI, n + 1)]
+    o.piu(tubo(q(.02, .02), .0042, 6, False), None, CUOIO, 1); o.piu(scatola(.017, .0125, .005, .002), T(0, .0322, .0405), ORO, 2); o.piu(scatola(.0095, .006, .006, .001), T(0, .0322, .0412), CUOIO, 1)
+    for e in (1, -1): o.piu(tubo([tuple(np.array(petto(e * a, v)) + np.array([0, 0, .0016])) for a, v in zip(np.linspace(.10, 1.30, 12), np.linspace(.60, .955, 12) ** 1.0)], .0019, 5), None, ORO, 2); o.piu(tubo([tuple(np.array(petto(e * a, v)) * (1.02, 1, 1.02)) for a, v in zip(np.linspace(.12, 1.25, 9), np.linspace(.10, .34, 9))], .0015, 5), None, ORO, 2)
+    for e, L in ((0, [(0, -.0110, .0030), (0, .0020, .0052), (0, .0125, .0036), (0, .0205, .0006)]), (1, [(.0022, -.0100, .0024), (.0068, .0005, .0042), (.0128, .0060, .0036), (.0178, .0030, .0010)]), (-1, [(-.0022, -.0100, .0024), (-.0068, .0005, .0042), (-.0128, .0060, .0036), (-.0178, .0030, .0010)])): L = np.array(L); o.piu(tubo(curva(np.c_[L[:, 0], L[:, 1], 0 * L[:, 0]], 2), np.interp(np.linspace(0, 3, 7), range(4), L[:, 2]), 9), T(0, .0900, .0680) @ RX(-.06) @ S(1, 1, .55), ORO, 2, 70) # the lily of the house: three feathers of a crest
+    o.piu(scatola(.0150, .0034, .0050, .001), T(0, .0812, .0680), ORO, 2)
+    for e in (1, -1): # two plates hang in front of the thighs
+        def falda(u, v, s=0): h = (u - .5) * 2; return (e * .034 + h * .0235 * (.80 + .20 * v), -.086 + .066 * v - .012 * (1 - h * h) * (1 - v), .0315 + .0105 * (1 - h * h) + .0160 * (1 - v) ** .6 + s)
+        B_ = .10; U = [0, B_, B_ + .004, .3, .5, .7, .996 - B_, 1 - B_, 1]; VV = [0, B_, B_ + .004, .4, .7, 1]; ok = lambda u, v: u <= B_ or u >= 1 - B_ or v <= B_; dipinta(o, [[falda(u, v, .0014 if ok(u, v) else 0) for u in U] for v in VV], [[ORO if ok(u, v) else A1 for u in U] for v in VV], None); o.piu(palla_(.0036, 7, 3), T(*falda(.5, .42)), ORO, 2)
+    # the arms: caps of three plates on the shoulders, elbows with their shell, gauntlets with a wide cuff
+    for e, go, po in ((1, (.116, .046, .004), PUGNO), (-1, (-.122, .042, -.008), (-.055, .010, .032))):
+        sp = (e * .078, .104, -.002); dr, dy = LI([0, .33, .67, 1], [.0365, .0350, .0270, .0010]), LI([0, .33, .67, 1], [-.0300, -.0060, .0140, .0235])
+        lamine(o, lambda a, v, s: (math.sin(a) * (dr(v) + s), dy(v) + s * .6, math.cos(a) * (dr(v) + s)), 3, giri(13), T(*sp) @ RZ(-e * .52), True, c=A1); o.piu(palla_(.0050, 8, 4), T(*sp) @ RZ(-e * .52) @ T(0, .0240, 0), ORO, 2)
+        o.piu(tubo(curva([(e * .084, .092, 0), (e * .104, .066, -.002), go], 3), .0155, 12), None, A2, 2, 60); o.piu(palla_(.0188, 11, 6), T(*go) @ S(1, 1.05, 1.05), A1, 2, 60); o.piu(giro([(.0160, -.0015), (.0178, .0006), (.0125, .0048), (.0, .0066)], 14), T(go[0] + e * .0120, go[1], go[2]) @ RZ(-e * PI / 2), ORO, 2, 40)
+        M, L_ = verso_(go, po); o.piu(giro([(.0130, .0), (.0160, .18 * L_), (.0150, .45 * L_), (.0120, .80 * L_)], 16), M, A1, 2, 50); o.piu(giro([(.0200, .50 * L_), (.0215, .52 * L_), (.0200, .54 * L_), (.0140, .74 * L_), (.0125, .86 * L_)], 16), M, A1, 2, 50); o.piu(giro([(.0196, .495 * L_), (.0228, .515 * L_), (.0200, .545 * L_)], 16), M, ORO, 2)
+        if e > 0: # the fist closed round the shaft
+            o.piu(sfera_(.0135, 1), T(po[0] + .0085, po[1], po[2] - .0085) @ S(.86, 1.10, 1.0), A2, 2, 60)
+            for i in range(4): o.piu(tubo([(po[0] + math.cos(a) * .0118, po[1] + .0108 - i * .0072, po[2] + math.sin(a) * .0118) for a in np.linspace(-.3, 3.3, 6)], .0040, 7), None, A1, 2, 60)
+            o.piu(tubo([(po[0] + math.cos(a) * .0122, po[1] + .016 - .002 * a, po[2] + math.sin(a) * .0122) for a in np.linspace(-1.2, -3.4, 4)], .0042, 7), None, A1, 2, 60)
+        else: # the fist on the hip
+            o.piu(sfera_(.0150, 1), T(*po) @ S(1, .92, 1.0), A2, 2, 60)
+            for i in range(4): P = np.array([(-.012, .010 - i * .0066, .006), (-.002, .0115 - i * .0068, .0150), (.0110, .009 - i * .0066, .0110)]) + po; o.piu(tubo(curva(P, 2), .0039, 7), None, A1, 2, 60)
+    # neck and helmet
+    lamine(o, lambda a, v, s: (lambda q: (q[0], .126 + .026 * v, q[1]))(ell(a, .0370 - .0105 * v + s, .0360 - .0090 * v + s)), 2, giri(16), None, True, c=A2, oro=.22)
+    er = LI([0, .10, .32, .58, .78, .90, .97, 1], [.0275, .0325, .0372, .0372, .0312, .0215, .0110, .0008]); cz = .004
+    o.piu(griglia_([[(math.sin(a) * er(v), .146 + .076 * v, cz + math.cos(a) * er(v) * (1.13 if abs(a) < PI / 2 else 1.20)) for a in giri(18)] for v in (0, .14, .32, .52, .68, .80, .90, .96, 1)], True), None, A1, 2, 60)
+    k = np.linspace(.50, 2.95, 15); P = [(0, .1745 + .0520 * math.sin(a), cz + .0455 * math.cos(a)) for a in k]; o.piu(tubo(P, np.r_[.0028, np.full(13, .0052), .0028], 6), S(.50, 1, 1), ORO, 2) # the comb
+    pr = lambda a, v: .0175 * math.exp(-(a / .42) ** 2) * (1 - 1.15 * abs(v - .42)) + .0016
+    def celata(a, v, s=0): return (math.sin(a) * (.0392 + s), .1440 + .0395 * v - .004 * math.exp(-(a / .5) ** 2) * (1 - v), cz + math.cos(a) * (.0440 + s) + pr(a, v)) # the visor, pointed like a bow
+    U = np.r_[-1.42, -1.34, -1.335, -1.05, -.72, -.44, -.22, 0, .22, .44, .72, 1.05, 1.335, 1.34, 1.42]; VV = [0, .10, .105, .35, .62, .885, .89, 1]; ok = lambda u, v: abs(u) >= 1.34 or v <= .10 or v >= .89; dipinta(o, [[celata(u, v, .0012 if ok(u, v) else 0) for u in U] for v in VV], [[ORO if ok(u, v) else A1 for u in U] for v in VV])
+    o.piu(griglia_([[(math.sin(a) * .0384, y, cz + math.cos(a) * .0428 + .0030 * math.exp(-(a / .42) ** 2)) for a in np.linspace(-1.20, 1.20, 15)] for y in (.1820, .1905)], False), None, NERO, 7) # the slit of the eyes
+    o.piu(tubo([(math.sin(a) * .0386, .1918 + .0012 * math.cos(a), cz + math.cos(a) * .0432 + .0026 * math.exp(-(a / .42) ** 2)) for a in np.linspace(-1.34, 1.34, 17)], .0021, 6), None, ORO, 2)
+    for e in (1, -1):
+        for i in range(4): a = e * (.26 + .20 * i); p = celata(a, .46 - .03 * i, .0010); o.piu(scatola(.0030, .0120 - .0012 * i, .0030, .0), T(*p) @ RY(a * 1.15), NERO, 7)
+        o.piu(giro([(.0098, 0), (.0100, .0022), (.0050, .0050), (0, .0054)], 14), T(e * .0385, .1700, cz - .004) @ RZ(-e * PI / 2), ORO, 2, 40)
+    o.piu(giro([(.0078, .214), (.0092, .220), (.0070, .228), (.0055, .232)], 12), T(0, 0, -.012), ORO, 2) # the plume
+    for i, (x, a, l) in enumerate(((0, -.34, .070), (.0045, .02, .082), (-.0045, .10, .080), (.0070, .44, .084), (-.0070, .52, .080), (.0035, .92, .078), (-.0035, 1.05, .072), (0, 1.45, .062))):
+        b_ = np.array([x, .229, -.012]); g_ = lambda s, r: b_ + np.array([x * 2.2 * s, l * r * math.cos(a * s), -l * r * math.sin(a * s) - .010 * s]); P = curva([b_, g_(.35, .46), g_(.75, .86), g_(1.15, .98) + np.array([0, -.010, -.012])], 3); P = P.copy(); P[:, 1] = np.minimum(P[:, 1], .300); r_ = np.interp(np.linspace(0, 1, len(P)), (0, .25, .62, .88, 1), (.0035, .0085, .0125, .0095, .0015)); o.piu(tubo(P, r_, 8), None, 0xc4141f if i % 2 else 0xe2303a, 4, 70)
     return o
 def alabarda(): # held at the point (0, 0, 0): it falls forward, towards +z; the blade in the plane y z
-    o = Cosa(); o.piu(tubo([(0, -.200, 0), (0, .02, 0), (0, .315, 0)], .0068, 10), None, 0x5a2412, 1); o.piu(giro([(0, -.206), (.0085, -.200), (.0095, -.186), (.0070, -.180)], 12), None, ORO, 2)
+    o = Cosa(); o.piu(tubo([(0, -.276, 0), (0, .02, 0), (0, .315, 0)], .0072, 10), None, 0x5a2412, 1); o.piu(giro([(0, -.282), (.0095, -.276), (.0105, -.258), (.0076, -.250)], 12), None, ORO, 2)
     for y in (.02, .035, .05, .215, .228): o.piu(giro([(.0066, y - .003), (.0090, y), (.0066, y + .003)], 12), None, ORO, 2)
     M = T(0, .300, 0) @ RY(-PI / 2) # x of the plate becomes z
     L = curva([(.006, -.034), (.022, -.030), (.040, -.050), (.062, -.058), (.074, -.030), (.077, .002), (.072, .034), (.060, .060), (.040, .046), (.022, .026), (.006, .030)], 4); V, F = lastra(L, .003, .0032); V = V.copy(); V[:, 2] *= np.clip(1.25 - V[:, 0] / .070, .12, 1); o.piu((V, F), M, 0xd5dbe3, 2, 30)
@@ -197,15 +244,19 @@ def cadavere(): # the numbered cards round the chalk outline, a monocle, a spoon
     o.piu(tubo([(math.cos(a) * .030, 0, math.sin(a) * .030) for a in np.linspace(0, 2 * PI, 30)], .0030, 8, False), T(-.235, -.204, .150), ORO, 2); o.piu(tubo(curva([(.030, 0, 0), (.050, 0, .020), (.040, 0, .055), (.070, 0, .075)], 5), .0012, 5), T(-.235, -.206, .150), ORO, 2)
     V, F = sfera_(1, 2); o.piu((V, F), T(.205, -.205, .100) @ RY(.6) @ S(.017, .005, .026), ACC, 2); o.piu(tubo(curva([(0, 0, -.022), (0, .006, -.05), (0, .002, -.115)], 5), [.0045] * 3 + [.0032] * 4 + [.0060] * 4, 8), T(.205, -.204, .100) @ RY(.6), ACC, 2); return o
 # ---------- all into one file ----------
-testa, corpi, ip, iv = {'perni': [[0, 0, 0]] * 3, 'tipi': {}}, [], 0, 0
+testa, corpi, ip, iv = {'perni': [[0, 0, 0], [0, 0, 0], list(ALA)], 'tipi': {}}, [], 0, 0
 def dentro(nome, R_, base=0.):
     global ip, iv; P, N, C, F, I, ao = R_; ao = base + (1 - base) * np.clip(ao * 1.25, 0, 1) ** .8; assert np.abs(P).max() < K, (nome, np.abs(P).max(0)); testa['tipi'][nome] = [iv, len(P), ip, len(I) * 3]; iv += len(P); ip += len(I) * 3; corpi.append((P, N, C, F, I, ao)); print(nome, len(P), 'v', len(I), 't', 'ao %.2f' % ao.mean(), flush=True)
 def sposta(R_, M, k): P, N, C, F, I, ao = R_; return (P @ M[:3, :3].T + M[:3, 3]) * k, N @ np.linalg.inv(M[:3, :3]), C, F, I, ao
-for i, f in enumerate(ARMI): o = piedistallo(i + 1); o.con(f(), T(0, .012, -.006)); dentro('arma%d' % (i + 1), o.fatta(-.21))
-dentro('armatura', armatura().fatta(-.21), .15)
-ALA = json.loads(open(os.path.join(QUI, '../../game/modelli/villa_gente.bin'), 'rb').read()[4:3000].split(b'"tipi"')[0].rstrip(b', ') + b'}')['perni'][2] # the game turns it round the same point as the guests' left wing
-o = Cosa(); o.con(alabarda(), T(*ALA) @ S(.66)); P, N, C, F, I, ao = o.fatta(); F = F.copy(); F[:, 0] = 3; dentro('alabarda', (P, N, C, F, I, ao))
-o = Cosa(); o.con(lente(), S(.95)); dentro('lente', o.fatta(), .6); dentro('indagine', cadavere().fatta(-.21))
+vuole = lambda n: not SOLO_ or n in SOLO_
+for i, f in enumerate(ARMI):
+    if not vuole('arma%d' % (i + 1)): continue
+    o = piedistallo(i + 1); o.con(f(), T(0, .012, -.006)); dentro('arma%d' % (i + 1), o.fatta(-.21))
+if vuole('armatura'): dentro('armatura', lucida(armatura()).fatta(-.21), .15)
+# the game turns the halberd round ALA
+if vuole('alabarda'): o = Cosa(); o.con(lucida(alabarda()), T(*ALA) @ S(.66)); P, N, C, F, I, ao = o.fatta(); F = F.copy(); F[:, 0] = 3; dentro('alabarda', (P, N, C, F, I, ao))
+if vuole('lente'): o = Cosa(); o.con(lente(), S(.95)); dentro('lente', o.fatta(), .6)
+if vuole('indagine'): dentro('indagine', cadavere().fatta(-.21))
 testa['k'] = K; testa['nv'] = iv; testa['ni'] = ip; testa['pugno'] = PUGNO; testa['ala'] = ALA; cat = lambda i: np.concatenate([q[i] for q in corpi]); gam = lambda c: np.clip(c, 0, 1) ** (1 / 2.2)
 F = cat(3); P = np.zeros((iv, 4), '<i2'); P[:, :3] = np.round(cat(0) / K * 32767); P[:, 3] = F[:, 0] * 16 + F[:, 1]; N = np.zeros((iv, 4), 'i1'); n = cat(1); N[:, :3] = np.round(n / (np.linalg.norm(n, axis=1)[:, None] + 1e-12) * 127); C = np.zeros((iv, 4), 'u1'); C[:, :3] = np.round(gam(cat(2)) * 255); C[:, 3] = np.round(np.clip(cat(5), 0, 1) * 255)
 h = json.dumps(testa, separators=(',', ':')).encode(); h += b' ' * (-len(h) % 4); I = np.concatenate([q[4].reshape(-1) for q in corpi]).astype('<u2'); d = struct.pack('<I', len(h)) + h + P.tobytes() + N.tobytes() + C.tobytes() + I.tobytes(); open(OUT, 'wb').write(d); print(OUT, len(d) // 1024, 'KB', iv, 'v', ip // 3, 't')

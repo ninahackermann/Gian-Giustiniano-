@@ -55,6 +55,7 @@ class Geo {
 // body, belly, back · face, nape · cheek · wing, flight feathers, white patch · tail, bars · crest root, tip · beak, feet
 const VAR = {
   '': { body: '#8b8d92', belly: '#a5a4a4', back: '#74767c', face: '#efdc80', nape: '#8f9195', cheek: '#ee6a24', wing: '#74767d', fly: '#55575f', patch: '#f3f1ea', tail: '#5f6168', bar: '#c9bb7c', c0: '#ecd766', c1: '#a39e80', beak: '#8f8781', feet: '#a88f88' },
+  fenice: { body: '#dd6a24', belly: '#f2a23a', back: '#c24a1c', face: '#ffd04a', nape: '#ee8a24', cheek: '#e0200a', wing: '#d8481a', fly: '#8c170c', patch: '#ffc23c', tail: '#b0260c', bar: '#ffb02c', c0: '#ffe27a', c1: '#ff9a26', beak: '#4a1a12', feet: '#7a3018' }, // (the one of fire of the Gran Tour, giro.js)
   lutino: { body: '#f4ecd2', belly: '#f9f4e4', back: '#efe2b4', face: '#f1da74', nape: '#f3e5ae', cheek: '#f0702a', wing: '#f1e4b8', fly: '#ecdca6', patch: '#fbf7e8', tail: '#f0dd94', bar: '#e9cd62', c0: '#efd55c', c1: '#f1dd84', beak: '#d8b3a0', feet: '#d9a79b' },
   perla: { body: '#9a978f', belly: '#b9b2a0', back: '#85827c', face: '#efd661', nape: '#a59f8c', cheek: '#ee6d28', wing: '#7f7c78', fly: '#605e60', patch: '#f3eedd', tail: '#77736a', bar: '#e0cd86', c0: '#efd350', c1: '#b8ab78', beak: '#958b84', feet: '#ab918a', pearl: '#efdfa0' },
   bianco: { body: '#7f8288', belly: '#9c9ea2', back: '#676a71', face: '#eeeeec', nape: '#8d9095', cheek: '#e2e2e0', wing: '#686b72', fly: '#494c54', patch: '#f6f6f4', tail: '#53565d', bar: '#b9babb', c0: '#e4e4e0', c1: '#90939a', beak: '#77736f', feet: '#8f8481' },

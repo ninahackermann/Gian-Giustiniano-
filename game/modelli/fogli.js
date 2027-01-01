@@ -1,8 +1,6 @@
 // The pictures that are real files (art/foto_vere.py leaves each of them a small module with its address): the smallest modules are kept together here, because the page of the
 // game may hold 512 files at most. One line each, with the note of who makes the picture.
 const U = n => new URL('../foto/' + n, import.meta.url).href;
-// made in Blender (art/blender/cielo_origini.py)
-export const bigbang_foto = {"nebulosa": U('bigbang_foto_nebulosa.webp'), "spirale": U('bigbang_foto_spirale.webp'), "barrata": U('bigbang_foto_barrata.webp'), "terra": U('bigbang_foto_terra.webp')};
 // made by blend/script/penne.py e impacca.py
 export const calopsite_penne = {"atlante": U('calopsite_penne_atlante.webp'), "petto": U('calopsite_penne_petto.webp'), "petto_n": U('calopsite_penne_petto_n.webp'), "capo": U('calopsite_penne_capo.webp'), "capo_n": U('calopsite_penne_capo_n.webp')};
 // falling water: made by art/blender/isola/acqua_che_cade.py

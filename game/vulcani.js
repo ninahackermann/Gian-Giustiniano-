@@ -3,7 +3,7 @@
 // The nearer volcanoes also throw glowing rocks on the road: a ring on the ground shows where they are about to land.
 import * as THREE from 'three';
 import { worldAt, pathAt, roadY, ERE_S, clamp, lerp, sstep, rng, isMobile } from './core.js';
-import { V3, haloMat } from './strade.js';
+import { V3, haloMat } from './strade.js'; import { immagine } from './album.js';
 
 let chiesto = null, F = null, geo = null, H0 = 0.6, G = null, L = [], M = {}, T = 0, inizio = false; const uT = { value: 0 }, uE = { value: [0, 0, 0, 0, 0] };
 const FINE = ERE_S[1] + 70, FUORI = 0.25; // the crater rim, as a part of the radius
@@ -14,7 +14,7 @@ const DOVE = [[830, 52, 235, 1.12, 0.4, 0], [128, 86, 54, 1.05, 2.2, 0], [238, -
 const SASSI = [[1, 114, 0.4], [1, 132, -8.4], [1, 180, -0.6], [3, 366, 5.8], [3, 382, -0.8], [3, 398, -6.4], [4, 452, -6.0], [4, 468, 0.8], [4, 484, 6.6]];
 
 const b64 = (s, K) => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new K(u.buffer); };
-export const vulcaniLoad = () => chiesto ||= import('./modelli/vulcano_origini.js').then(async ({ default: d }) => { const o = {}; await Promise.all(Object.entries(d.foto).map(async ([k, x]) => { const im = new Image(); im.src = x; await im.decode(); const t = o[k] = new THREE.Texture(im); t.colorSpace = k === 'colore' ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = isMobile ? 2 : 6; t.needsUpdate = true; }));
+export const vulcaniLoad = () => chiesto ||= import('./modelli/vulcano_origini.js').then(async ({ default: d }) => { const o = {}; await Promise.all(Object.entries(d.foto).map(async ([k]) => { const im = await immagine('vulcano_origini_' + k), t = o[k] = new THREE.Texture(im); t.colorSpace = k === 'colore' ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = isMobile ? 2 : 6; t.needsUpdate = true; }));
   const p = b64(d.mesh.p, Int16Array), u = b64(d.mesh.u, Uint16Array), g = geo = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(p, v => v / 32000), 3)); g.setAttribute('uv', new THREE.BufferAttribute(Float32Array.from(u, v => v / 65535), 2)); g.setIndex(new THREE.BufferAttribute(b64(d.mesh.i, Uint16Array), 1)); g.computeVertexNormals(); H0 = d.mesh.h; F = o; }).catch(e => { chiesto = null; throw e; });
 export const vulcaniPronti = () => !!F;
 

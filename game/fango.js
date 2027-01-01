@@ -3,7 +3,7 @@
 // footprints are modelled in Blender: art/blender/fango.py. The puddles are the low parts of that same surface, filled with water.
 import * as THREE from 'three';
 import { DS, PH, ensure, worldAt, roadY, heightAt, sstep, passaggio, BURR, BORDO_T, renderer, rumore4U, RUMORE4 } from './core.js';
-import { timeU } from './strade.js';
+import { timeU } from './strade.js'; import { immagine } from './album.js';
 
 const vuota = (r, g, b, a = 255) => { const t = new THREE.DataTexture(new Uint8Array([r, g, b, a]), 1, 1); t.needsUpdate = true; return t; };
 // the road fills half of the screen: what it reads is put together once, by the graphics card itself, so that every point needs few readings.
@@ -17,7 +17,7 @@ function insieme(w, h, tipo, giro, u, sh) { const t = new THREE.WebGLRenderTarge
 const ORME = `uniform sampler2D tO,tP; float v(vec2 t,int q){ vec2 d=abs(t*2.-1.); return ((q==0?textureLod(tO,t,0.).g:q==1?textureLod(tO,t,0.).b:textureLod(tP,t,0.).g)-.5)*smoothstep(.97,.80,max(d.x,d.y)); }
 void main(){ int q=int(min(vU.x*3.,2.999)); vec2 t=vec2(fract(vU.x*3.),vU.y); float e=q==0?.0205:q==1?.0129:.0442; vec2 o=vec2(e*.5,0.); gl_FragColor=vec4(v(t,q),(v(t+o.xy,q)-v(t-o.xy,q))/e,(v(t+o.yx,q)-v(t-o.yx,q))/e,1.); }`;
 let chiesto = null;
-export const fangoLoad = () => chiesto ||= import('./modelli/fango.js').then(async m => { const T = {}; for (const k of 'cnop') { const im = new Image(); im.src = m.default[k]; await im.decode(); const t = T[k] = new THREE.Texture(im); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); t.needsUpdate = true; }
+export const fangoLoad = () => chiesto ||= import('./modelli/fango.js').then(async m => { const T = {}; for (const k of 'cnop') { let im; if (k === 'p') { im = new Image(); im.src = m.default[k]; await im.decode(); } else im = await immagine('fango_' + k); const t = T[k] = new THREE.Texture(im); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); t.needsUpdate = true; }
   U.tA.value = insieme(1024, 1024, THREE.UnsignedByteType, THREE.RepeatWrapping, { tC: { value: T.c }, tN: { value: T.n } }, 'uniform sampler2D tC,tN; void main(){ gl_FragColor=vec4(textureLod(tN,vU,0.).rgb,textureLod(tC,vU,0.).g); }'); U.tI.value = insieme(1536, 512, THREE.HalfFloatType, THREE.ClampToEdgeWrapping, { tO: { value: T.o }, tP: { value: T.p } }, ORME); U.tO.value = T.o; for (const k of 'cnp') T[k].dispose(); }).catch(e => { chiesto = null; console.warn('Fango', e); });
 
 export const fangoMat = new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0 });

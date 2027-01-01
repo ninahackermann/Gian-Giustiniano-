@@ -2,9 +2,20 @@
 // thin waterfalls and mist on its sides; for the coast bare domes of granite that come up out of the woods. Each is one height
 // field, looked at from the sea side (-z), made the first time it is seen. At night the villages at their feet light up.
 import * as THREE from 'three';
-import { crinale, vnoise, clamp, lerp, sstep, isMobile, GFX, rumoreU } from './core.js';
-import { NOISE, timeU } from './strade.js';
+import { GFX, clamp, crinale, isMobile, lerp, rumoreU, sstep, vnoise } from './core.js';
+import { M4, NOISE, merge, timeU } from './strade.js';
 import { semeDi } from './lesto.js';
+// ---------- boe.js ----------
+// The buoys that mark the lane where the road goes through the sea.
+
+
+// ---------- buoys along the lane ----------
+export const { buoy, buoyMat } = (() => {
+const paintB = [0xf4552f, 0xfff6e6];
+const buoy = merge([[new THREE.SphereGeometry(0.42, 14, 10), M4(0, 0.12, 0, 0, 0, 0, 1, 0.82, 1), paintB[0]], [new THREE.CylinderGeometry(0.425, 0.425, 0.16, 14), M4(0, 0.13, 0), paintB[1]], [new THREE.CylinderGeometry(0.10, 0.16, 0.42, 8), M4(0, 0.58, 0), paintB[1]], [new THREE.SphereGeometry(0.11, 8, 6), M4(0, 0.82, 0), 0xffc93c]]);
+const buoyMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.38 });
+buoyMat.onBeforeCompile = sh => { sh.uniforms.uT = timeU; sh.vertexShader = 'uniform float uT;\n' + sh.vertexShader.replace('#include <begin_vertex>', `vec3 transformed=position; { float f=instanceMatrix[3].x*.7+instanceMatrix[3].z*.9, a=.14*sin(uT*1.5+f), b=.12*sin(uT*1.15+f*1.7); transformed.x+=transformed.y*a; transformed.z+=transformed.y*b; transformed.y+=.09*sin(uT*1.8+f)-.02; }`); };
+return { buoy, buoyMat }; })();
 
 const LOW = GFX === 'risparmio';
 // a height field over [-X, X] x [-Z, Z]; om: how much sky each point sees (gullies are dark, crests light)

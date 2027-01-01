@@ -7,7 +7,7 @@ import { saliciChunk, salK } from './salici.js'; import { PERGOLA, inPergola } f
 import { Set2, side, foam, shoreStone, QN } from './paesaggi.js';
 import { isolotti, isolottoM } from './monti.js';
 import { cut, flat, palms, frondMat, tuftG, PLANTS, spray, fronds, strip, limb, wood, tree, crown, bark, fustoM } from './alberi.js';
-import { buoy, buoyMat } from './boe.js';
+import { buoy, buoyMat } from './monti.js';
 import { riposo, TIPI } from './pappagalli.js';
 import { animale } from './animali.js';
 

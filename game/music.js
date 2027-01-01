@@ -77,6 +77,10 @@ const DISCHI = { jazz: { l: 101.0526304, bpm: 152, v: 0.86, dati: () => scarica(
   // «Il rinfresco del Conte» (art/suoni/villa_musica.py) and «Il forno che ride» (art/suoni/dolci_musica.py); al: what is played when the disc does not arrive
   villa: { l: 96, bpm: 120, v: 0.84, al: 'spy3', dati: () => scarica('./suoni/villa.mp3', 2) }, dolci: { l: 83.4782609, bpm: 138, v: 0.84, al: 'libro2', dati: () => scarica('./suoni/dolci.mp3', 2) },
   arena: { l: 87.2727273, bpm: 132, v: 0.84, al: 'space', dati: () => scarica('./suoni/arena.mp3', 2) } }; // «Neon e gusci» (art/suoni/arena_musica.py)
+// every course its own piece, all written and recorded by us (art/suoni/<name>_musica.py): [file, beats, bpm, what is played when the disc does not arrive, volume]
+for (const [k, [f, b, bpm, al, v = 0.84]] of Object.entries({ costa: ['costa', 192, 126, 'fiesta'], citta: ['citta_notte', 192, 120, 'space'], roma: ['roma', 192, 126, 'race1'], isola: ['isola', 160, 116, 'funky'], faro: ['faro', 160, 114, 'celtic'], neve: ['neve', 192, 130, 'magic'],
+  vulcano: ['vulcano', 192, 138, 'hero'], deserto: ['deserto', 160, 116, 'mystic'], vita: ['vita', 192, 124, 'vita1'], libro: ['libro', 240, 178, 'libro1'], giro: ['giro', 192, 132, 'race3'], spia: ['spia', 224, 148, 'spy1'], tema: ['tema', 96, 96, 'menu', 0.8] })) DISCHI[k] = { l: b * 60 / bpm, bpm, v, al, dati: () => scarica('./suoni/' + f + '.mp3', 2) };
+const INCISI = { menu: 'tema', intro: 'tema', joy: 'tema' }; // the tune of the game («Pul-li!») is heard in the menus, while the course is presented and under the result
 // opened at 32 kHz it takes a third less memory (26 MB instead of 39) and on a phone nothing is lost
 const leggero = matchMedia?.('(pointer: coarse)').matches;
 import { accordoDi } from './strumenti.js';
@@ -184,14 +188,16 @@ export function createMusic(AC, out) {
     }
   }
   // pieces recorded by our own band: one file for the whole song, which goes round without a seam. Loaded only by the course that plays it
-  const dischi = {}; let nastro = null;
-  const apri = k => { for (const x in dischi) if (x !== k) delete dischi[x]; return dischi[k] ||= (async () => { const D = DISCHI[k], b = await D.dati(); let buf = null;
+  const dischi = {}, crudi = {}; let nastro = null; // (crudi: the files as they arrived, less than one MB each: the last three are kept, so that «Gioca ancora» and the menus never wait for the network)
+  // the end of the loop is sewn to its beginning: the last hundredths of a second slide into what comes before the first beat, so that the round closes without a step
+  const cuci = (u, l) => { const n = 640, a = Math.round(0.25 * u.sampleRate), z = Math.round((0.25 + l) * u.sampleRate); for (let c = 0; c < u.numberOfChannels; c++) { const x = u.getChannelData(c); for (let i = 0; i < n; i++) { const k = (i + 1) / n; x[z - n + i] += (x[a - n + i] - x[z - n + i]) * k; } } return u; };
+  const apri = k => { for (const x in dischi) if (x !== k) delete dischi[x]; return dischi[k] ||= (async () => { const D = DISCHI[k], b = await (crudi[k] ||= D.dati().catch(e => { delete crudi[k]; throw e; })); let buf = null; for (const x of Object.keys(crudi)) if (x !== k && x !== 'tema' && Object.keys(crudi).length > 3) delete crudi[x];
     if (leggero) try { const off = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(2, 128, 32000); buf = await new Promise((si, no) => { const p = off.decodeAudioData(b.slice(0), si, no); p?.catch?.(no); }); } catch (e) { buf = null; }
-    return { ...D, buf: buf || await new Promise((si, no) => { const p = AC.decodeAudioData(b, si, no); p?.catch?.(no); }) }; })().catch(e => { delete dischi[k]; throw e; }); }; // (one disc at a time is kept: each of them is some twenty MB)
+    return { ...D, buf: cuci(buf || await new Promise((si, no) => { const p = AC.decodeAudioData(b.slice(0), si, no); p?.catch?.(no); }), D.l) }; })().catch(e => { delete dischi[k]; throw e; }); }; // (one disc at a time is kept: each of them is some twenty MB)
   const togli = () => { if (!nastro) return; const n = nastro; nastro = null; n.g.gain.setTargetAtTime(0, AC.currentTime, 0.15); try { n.src.stop(AC.currentTime + 1); } catch (e) { } };
   // the disc is waited for in silence, up to four seconds; then a small combo keeps us company, and as soon as the disc is ready it takes over
   let disco = null, volta = 0;
-  async function suona(k) { let n = ++volta; const mio = song = disco = DISCHI[k]; rate = 1; energy = 1; const ripiego = setTimeout(() => { if (n === volta && !nastro) { io.play(mio.al || 'jazz1'); disco = mio; n = volta; } }, 4000);
+  async function suona(k) { let n = ++volta; const mio = song = disco = DISCHI[k]; rate = 1; energy = 1; const ripiego = setTimeout(() => { if (n === volta && !nastro) { io.play(mio.al || 'jazz1', '', true); disco = mio; n = volta; } }, 4000);
     for (let i = 0; n === volta && i < 6; i++) { try { const d = await apri(k); clearTimeout(ripiego); if (n === volta && !nastro) { song = mio; metti(d); } return; } catch (e) { console.warn('Disco', e); await aspetta(1500 * (i + 1)); } } }
   function metti(d) { const src = AC.createBufferSource(), g = AC.createGain(); src.buffer = d.buf; src.loop = true; src.loopStart = 0.25; src.loopEnd = 0.25 + d.l; src.playbackRate.value = rate; g.gain.value = d.v; src.connect(g); g.connect(bus); src.start(0, 0.5); nastro = { src, g, t0: AC.currentTime, b0: 0, bpm: d.bpm };
       bus.gain.cancelScheduledValues(AC.currentTime); bus.gain.setValueAtTime(0, AC.currentTime); bus.gain.linearRampToValueAtTime(on ? vol : 0, AC.currentTime + 0.25); }
@@ -201,18 +207,18 @@ export function createMusic(AC, out) {
     battito() { if (!nastro || AC.state !== 'running') return null; return nastro.b0 + (AC.currentTime - nastro.t0) * rate * nastro.bpm / 60; },
     // the notes of the chord that is being played now (0 = C ... 11 = B): whoever plays along is always in tune
     accordo() { const b = nastro && io.battito(); if (b != null && nastro && disco === DISCHI.jazz) return accordoDi(b + 0.2); return song && song.prog ? song.prog[Math.floor(Math.max(0, step - 1) / 16) % 4].map(c => (((song.root + c) % 12) + 12) % 12) : null; },
-    play(name, theme) {
-      if (name === 'race' && DISCHI[theme]) { if (disco !== DISCHI[theme]) { togli(); suona(theme); } return; }
+    play(name, theme, vivo) { // (vivo: the small combo, while the disc is on its way)
+      const inciso = vivo ? null : name === 'race' ? DISCHI[theme] && theme : INCISI[name]; if (inciso) { if (disco !== DISCHI[inciso]) { togli(); suona(inciso); } return; }
       if (name === 'race') { const L = THEMES[theme] || RACE; name = L[Math.random() * L.length | 0]; }
       disco = null; volta++; if (song === SONGS[name]) return; togli(); song = SONGS[name]; mel = makeMelody(song); step = 0; next = AC.currentTime + 0.12; rate = 1; energy = 1;
       bus.gain.cancelScheduledValues(AC.currentTime); bus.gain.setValueAtTime(0, AC.currentTime); bus.gain.linearRampToValueAtTime(on ? vol : 0, AC.currentTime + 0.6);
       if (!timer) timer = setInterval(tick, 30); tick();
     },
     stop() { song = disco = null; volta++; togli(); bus.gain.setTargetAtTime(0, AC.currentTime, 0.2); },
-    setRate(r) { if (nastro) { nastro.b0 = io.battito(); nastro.t0 = AC.currentTime; nastro.src.playbackRate.setValueAtTime(r, AC.currentTime); } rate = r; }, setEnergy(e) { energy = e; },
+    setRate(r) { if (disco === DISCHI.tema) return; if (nastro) { nastro.b0 = io.battito(); nastro.t0 = AC.currentTime; nastro.src.playbackRate.setValueAtTime(r, AC.currentTime); } rate = r; }, setEnergy(e) { energy = e; },
     duck(k) { if (song && on) bus.gain.setTargetAtTime(vol * k, AC.currentTime, 0.25); },
     setOn(v) { on = v; bus.gain.setTargetAtTime(v && song ? vol : 0, AC.currentTime, 0.1); },
-    get name() { return song ? Object.keys(SONGS).find(k => SONGS[k] === song) || 'disco' : null; },
+    get name() { return song ? Object.keys(SONGS).find(k => SONGS[k] === song) || 'disco ' + Object.keys(DISCHI).find(k => DISCHI[k] === song) + (nastro ? '' : ' (in arrivo)') : null; },
   };
   return io;
 }

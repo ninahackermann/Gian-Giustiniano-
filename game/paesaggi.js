@@ -10,7 +10,7 @@ import { brughiera, murettoStrada, seraU, scogli, scoglioM } from './brughiera.j
 import { termeK, giunglaK, balzoDi, balziFra, forma, crinale, largoCono, GIRO_CONO, golaK, rng, clamp, lerp, sstep, fbm, vnoise, worldAt, pathAt, roadY, heightAt, padK, lavaY, lavaK, shoreU, wadeK, squashU, PX, PZ, PH, DS, isMobile, GFX, THEME, GIRO, quota, quotaDi, rumoreU } from './core.js';
 import { V3, C, NOISE, tex, WALL, timeU, sweep, inst, points, merge, M4, stone, guard, plainMat, haloMat, snowStone, ashStone, basalt, deadTree, cacti, metalMat, farFrom, TP } from './strade.js';
 
-import { buoy, buoyMat } from './boe.js';
+import { buoy, buoyMat } from './monti.js';
 import { cut, flat, palms, frondMat, tuftMat, tuftG, PLANTS, fustoM } from './alberi.js';
 import { monteIsola, monteCosta, isolotti, isolottoM } from './monti.js';
 import { ricorda } from './core.js';

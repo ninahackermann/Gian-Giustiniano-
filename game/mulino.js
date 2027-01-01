@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { worldAt, pathAt, roadY, heightAt, clamp, lerp, sstep, vnoise, rng, GFX, isMobile, scene, rumoreU, MUL } from './core.js';
 import { timeU, NOISE, M4 } from './strade.js'; import { aggiungi } from './salti_pista.js'; import { griglia } from './cuore.js'; import { calopsita } from './calopsite.js'; import { PI, V, unisci } from './mattoni.js';
-import { folla } from './metropolitana.js'; import { cut } from './alberi.js'; import { TEX, INTONACO, SCANDOLE, fuoriM } from './tessuti.js';
+import { folla } from './metropolitana.js'; import { cut } from './alberi.js'; import { TEX, INTONACO, SCANDOLE, fuoriM } from './brughiera.js';
 import { semeDi, primaDi } from './lesto.js';
 
 const LOW = GFX === 'risparmio', DS = THREE.DoubleSide, S0 = MUL.da, L = MUL.a - MUL.da, TZ = 21, TH = 46, AW = 13.6, AH = 13, MX = 19.6, GR = 9.2, CO = 18.7, RM = 10.3, HUB = [41, 3.6, 0.21], RS = 33; // the tower's middle and height; the arch; walls, eaves, ridge; the stones; the hub of the sails: height, z, how much it leans back; how long a sail is

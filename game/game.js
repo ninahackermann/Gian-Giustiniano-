@@ -11,7 +11,7 @@ import { vistaTick, vistaPronta, vistaVia, vistaScorda, vistaConta } from './vis
 import { battito, battuta, cura, misura, misuraCambia, misuraConti, misuraVia, passoOra, passoSalva, reteConti, riprendi as rimetti } from './fluido.js';
 import { segui, inViaggio, chiamate, conta, ferma as reteFerma } from './rete.js';
 import { gemella, sciogli } from './lesto.js';
-import { lontaniDi } from './lontani.js';
+import { lontaniDi } from './stormo.js';
 import { daVedere, daVedereUno, giaVisti, occhiata, occhiate, occhiateVia, occhiateQuante, nuova } from './occhiata.js';
 import { aheadPronti, aheadSolo } from './paesaggi.js';
 import { horizonSolo } from './strade.js';
@@ -37,7 +37,7 @@ import { tamburiVista, tamburiLancio } from './tamburi.js';
 import { passiTick, passiStato } from './passi.js';
 import { lavaggioTick, lavaggioStato } from './lavaggio.js'; // the City: the giant car wash
 import { sipChiudi, sipApri, sipDice } from './sipario.js';
-import { ripresaVia, ripresaSegna, ripresaCe, ripresaLeggi } from './ripresa.js';
+import { ripresaVia, ripresaSegna, ripresaCe, ripresaLeggi } from './sipario.js';
 import './salti_costa.js';
 import { ondeTick } from './onde.js';
 import { geyserTick } from './geyser.js';
@@ -105,7 +105,7 @@ import { vieDentro, vieRivale, casaVolo } from './dolci_vie.js'; // the witch's 
 import { mano, appoggia, posa, stacca, leggi, fissa, deriva, linea, chiede, muso, prua } from './derapata.js'; import { sagoma, semplifica, fantasmaM, ombraM, soloOmbra, lontanoM, snella, fondi } from './leggero.js';
 import { razzaDi } from './razze.js';
 import { stormoVola, stormoVia } from './stormo.js';
-import { doniPronti, doniVia, doniTick, doniUsa, portato, doniStato } from './doni.js';
+import { doniPronti, doniVia, doniTick, doniUsa, portato, doniStato } from './stormo.js';
 import { sfuma, svanisce, resta, scambia, veloMare, veloTick, veloStato } from './velo.js';
 import { compagnieTick, compagnieVia, compagnieConta, compagnieAccese } from './compagnie.js';
 import { ossature, ossa, ossatureVia } from './ossatura.js';
@@ -127,7 +127,9 @@ function silentWav() { const n = 4410, b = new ArrayBuffer(44 + n * 2), v = new 
   w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 44100, true); v.setUint32(28, 88200, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
   return URL.createObjectURL(new Blob([b], { type: 'audio/wav' })); }
 // the song follows who is in the car; with nobody special, it follows the landscape
-const songOf = () => AEREI() ? 'cine' : THEME === 'jazz' && !GIRO ? 'jazz' : THEME === 'libro' ? 'libro' : (THEME === 'villa' || THEME === 'dolci' || THEME === 'arena') && !GIRO ? THEME : meta.musicTheme() || ({ citta: 'space', deserto: 'mystic', neve: 'magic', vulcano: 'hero', faro: 'celtic', isola: 'funky', costa: 'fiesta', jazz: 'jazz', vita: 'vita', dolci: 'dolci' })[THEME] || '';
+/* every course has its own recorded piece; with a themed look in the car the piece of the character and the piece of the course take turns, one race each (the character begins) */
+const BRANI = { spy: 'spia', magic: 'libro', hero: 'vulcano', mystic: 'deserto', celtic: 'faro', pirate: 'faro', space: 'citta', funky: 'isola', cute: 'giro', lounge: 'costa' }, SUOI = ['jazz', 'libro', 'villa', 'dolci', 'arena']; let gareM = 0;
+const songOf = () => { if (AEREI()) return 'cine'; const mia = GIRO ? 'giro' : THEME === 'coast' ? 'costa' : THEME, t = SUOI.includes(mia) || !(gareM % 2) ? '' : meta.musicTheme(); return t ? BRANI[t] || t : mia; };
 function unlockAudio() {
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
   if (!silentEl) { try { silentEl = new Audio(silentWav()); silentEl.loop = true; silentEl.setAttribute('playsinline', ''); silentEl.volume = 0.01; } catch (e) {} }
@@ -231,7 +233,7 @@ $('go').onclick = () => {
   phase = 'intro'; introT = ancora ? 7.5 : UOVA() ? 3.4 /* no small talk: the town from above, and three pictures that say what one plays for */ : 0; greet = null; firstCam = true; turnTimer = 99; pTurn = null; pTurnTimer = 99; chat = null; chatT = 20;
   compagnieVia();
   vistaVia(); sgombera(); scalda(); rumoriPer();
-  unlockAudio(); if (music) { music.prepara(songOf()); if (bangOra && bangPronto()) music.stop(); else if (ancora) music.stop(); else music.play('intro'); } rivalStart(); sayAloud(' ', 'f', 0); // wakes the speech voice up inside the tap (iPhone)
+  gareM++; unlockAudio(); if (music) { music.prepara(songOf()); if (bangOra && bangPronto()) music.stop(); else if (ancora) music.stop(); else music.play('intro'); } rivalStart(); sayAloud(' ', 'f', 0); // wakes the speech voice up inside the tap (iPhone)
   if (!VOLO() && !UOVA() && !RIP) scuolaVia(meta.profile.stats.races);
   if (UOVA()) { if (meta.run) meta.run.over = true; } /* (a game, not a race: no missions, no records) */ else meta.startRun({ sec: goalSec, track: trackNow(), daily: dailyRun }); preparaLeggero(); stormoLeggero(); stormoConta(); startGhost(); placeGold(); doniPronti(); if (VOLO()) placeSky(); nidiPronti(); if (!UOVA()) meta.showObjectives(!ancora);
   manual = localStorage.getItem('pulli_drive') === 'manual'; st.stalled = false; st.rehold = 0; $('manTip').style.display = 'none';

@@ -3,7 +3,7 @@
 // from the first one flies onto the second.
 import * as THREE from 'three';
 import { worldAt, pathAt, roadY, clamp, lerp, sstep } from './core.js';
-import { NOISE, timeU } from './strade.js'; import { aggiungi } from './salti_pista.js'; import { flotta, TINTE } from './auto_citta.js';
+import { NOISE, timeU } from './strade.js'; import { aggiungi } from './salti_pista.js'; import { flotta, TINTE } from './traffico.js';
 import { PI, V, mx, cubo, tubo, palla, ruota, unisci, barra } from './mattoni.js';
 
 const H1 = 3.0, Z1 = 10, Z2 = 22.4, W = 5.0, GIU = 0.05, SU = 0.245, VEL = 17; // height and place of the hinge, end of the deck, width, slope of the deck at rest and raised, speed

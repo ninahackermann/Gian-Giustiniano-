@@ -386,11 +386,12 @@ let anelli = 0; function prendiAnello(it) {
   for (let k = 0; k < 26; k++) { const a = k / 26 * 6.28; emit(it.m.position.clone().addScaledVector(left, Math.cos(a) * 3.4).add(new THREE.Vector3(0, Math.sin(a) * 3.4, 0)), new THREE.Vector3(0, 0, 0).addScaledVector(fwd, 14).addScaledVector(left, Math.cos(a) * 3).add(new THREE.Vector3(0, Math.sin(a) * 3, 0)), k & 1 ? 0xffe28a : 0x9df2ff, 0.7, 0.6, true, 2, true); }
 }
 // the waves of the island (onde.js)
+let tuboK = false, tuboT = 0; // (inside the hollow wave; how long on its wall)
 const ONDA = {
-  arriva: v => { soffio(0.10 * v, 2.6, 380, 1500); },
-  surf: () => { segna('surf', 200); st.boost = Math.max(st.boost, 1.2); boostKick = 1; cheerT = 2; buzz(25); soffio(0.22, 1.2, 900, 3600); [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, f, 0.16, 0.045, 'triangle'), i * 85)); },
-  luce: () => { applyTimeK(dayK); dayKShown = dayK; },
-  corre: dt => { st.boost = Math.max(st.boost, 0.35); st.v = Math.max(st.v, 41); if (Math.random() < dt * 4) soffio(0.05, 0.5, 2600, 900); for (const e of [-1, 1]) if (Math.random() < dt * 26) emit(carW.clone().addScaledVector(left, e * 1.5).add(tv.set(0, 0.35, 0)), new THREE.Vector3(0, 1.6 + Math.random() * 1.6, 0).addScaledVector(left, e * (3 + Math.random() * 2)).addScaledVector(fwd, st.v * 0.62), 0xffffff, 0.75, 0.6, false, 9); } };
+  arriva: v => { if (v < 1) { soffio(0.10 * v, 2.6, 380, 1500); return; } tuboT = 0; if (!suona('tubo_sale', 0.8)) soffio(0.10, 2.6, 380, 1500); },
+  surf: () => { segna('surf', 200); st.boost = Math.max(st.boost, 1.2); boostKick = 1; cheerT = 2; buzz(25); [0, 2, 3, 5].forEach((k, i) => nota(intona(k), 0.4, 0.042, i * 85)); },
+  luce: v => { applyTimeK(dayK); dayKShown = dayK; const d = v > (tuboK ? 0.2 : 0.45); if (d === tuboK) return; tuboK = d; if (eng?.uwLP) { eng.uwLP.frequency.setTargetAtTime(d ? 5200 : 20000, AC.currentTime, 0.22); eng.ecoW?.gain.setTargetAtTime(d ? 0.20 : 0, AC.currentTime, 0.2); } if (!d && phase === 'race') suona('tubo_esce', 0.8); }, // (in there everything sounds a little muffled, and comes back)
+  corre: dt => { const p = tuboT; if (phase === 'race') tuboT += dt; for (const [k, q] of [0.25, 0.6, 0.95, 1.3].entries()) if (p < q && tuboT >= q) { nota(intona(k + 1), 0.34, 0.04); if (k === 3) { segna('surfista', 200); meta.ev('surfista'); spighe(2); cheerT = 2.4; buzz(30); } } st.boost = Math.max(st.boost, 0.35); st.v = Math.max(st.v, 41); if (Math.random() < dt * 4) soffio(0.05, 0.5, 2600, 900); for (const e of [-1, 1]) if (Math.random() < dt * 26) emit(carW.clone().addScaledVector(left, e * 1.5).add(tv.set(0, 0.35, 0)), new THREE.Vector3(0, 1.6 + Math.random() * 1.6, 0).addScaledVector(left, e * (3 + Math.random() * 2)).addScaledVector(fwd, st.v * 0.62), 0xffffff, 0.75, 0.6, false, 9); } };
 // the flying fish over the pier of the island (isola.js)
 // the kiss of the two rocks of the Island: whoever passes under the beaks takes it along
 let bacioS = 0; function bacioTick() { if (THEME === 'isola' && !GIRO && !VOLO() && phase === 'race' && bacioS < 215 && st.s >= 215 && st.s < 226) { segna('bacio', 80); suona('trillo', 0.5); suona('chiacchiera', 0.35, 1.12, 0, 0.22); [0, 1, 2].forEach(k => nota(intona(k, 81), 0.35, 0.035, 90 * k)); buzz(12); } bacioS = st.s; }
@@ -1890,7 +1891,7 @@ function cartolinaDa(C, q) {
   C.position.copy(da(carW, 6.5, -12, 7.2 + 0.6 * Math.max(0, N.y - carW.y))); for (const p of P) D.add(v.copy(p).sub(C.position).normalize()); C.up.set(0, 1, 0);
   for (let i = 0; i < 4; i++) { C.lookAt(v.copy(C.position).add(D)); C.updateMatrixWorld(); let a = 9, b = -9, c = 9, d = -9; for (const p of P) { v.copy(p).applyMatrix4(C.matrixWorldInverse); const x = v.x / -v.z, y = v.y / -v.z; a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, y); d = Math.max(d, y); } t = Math.max(b - a, d - c) / 2; D.set((a + b) / 2, (c + d) / 2, -1).transformDirection(C.matrixWorld); }
   C.fov = 2 * Math.atan(Math.min(t * 1.03, 0.62) / q) * 57.2958; C.updateProjectionMatrix(); }
-function resetRace(toHome) { RIP = null; ripresaVia(); arena.via(); ghirlandeVia(); postaVia(); canto(0); if (eng && eng.ecoW) eng.ecoW.gain.setTargetAtTime(0, AC.currentTime, 0.1); /* whoever leaves from inside a cave does not carry its echo along */ compagnieVia(); vistaVia(); ricorda(scene, true); if (gioco) { giocoFine(gioco, GIO); gioco = null; } nuovaGara(); colateVia(); stellineVia(scene);
+function resetRace(toHome) { RIP = null; ripresaVia(); arena.via(); ghirlandeVia(); postaVia(); canto(0); if (eng && eng.ecoW) eng.ecoW.gain.setTargetAtTime(0, AC.currentTime, 0.1); if (tuboK) { tuboK = false; eng?.uwLP?.frequency.setTargetAtTime(20000, AC.currentTime, 0.1); } /* whoever leaves from inside a cave does not carry its echo along */ compagnieVia(); vistaVia(); ricorda(scene, true); if (gioco) { giocoFine(gioco, GIO); gioco = null; } nuovaGara(); colateVia(); stellineVia(scene);
   volPeopleBack();
   planataEsce(); aereiEsce(); tuttiInAereo(false); setRotta(null); st.volRoll = false;
   for (const [, g] of chunks) dropChunk(g);

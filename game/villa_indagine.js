@@ -1,7 +1,7 @@
 // The traces in the villa: suits of armour in the secret passage that let their halberds fall across the road (the floury prints of somebody who knew the trick show the way round them), a magnifying glass
 // as big as a gate in the library (who goes through it is magnified), the poisons that smoke in the cellar; and the arches of the ball room. The story itself: villa_storia.js. The things: modelli/villa_cose.json.
 import * as THREE from 'three';
-import { roadY, worldAt, pathAt, bordo, sstep, lerp, clamp } from './core.js';
+import { roadY, worldAt, pathAt, bordo, sstep, lerp, clamp, camera } from './core.js';
 import { CU } from './villa_casa.js';
 import { tipo } from './villa_gente.js';
 import { cose, piccolo } from './villa_salti.js';
@@ -14,8 +14,8 @@ const vivo = o => { o.userData.keep = o.userData.vivo = true; o.frustumCulled = 
 // ---------- the armours: metre of the race, side (1 left, -1 right) ----------
 const KA = 27, ARM = [[2086, -1], [2130, 1], [2172, -1], [2338, -1], [2382, 1], [2514, -1]].map(([s, e]) => ({ s, e, a: 0, w: 0, giu: 0, colpo: -9, visto: false, p: null })); let bravo = 0, passate = 0;
 export function armature() { const L = [], h = tipo('armatura'); if (!h) return L; const [fx, fy, fz] = h.pugno, [ax, ay, az] = h.ala; for (const q of ARM) { const u = q.e * (bordo(q.s) + 1.9), w = worldAt(q.s, u), hp = via_(q.s), hh = Math.atan2(-q.e * Math.cos(hp), q.e * Math.sin(hp)), y = roadY(q.s) + 0.05, c = Math.cos(hh), s = Math.sin(hh), x = w.x, z = w.z, dx = fx - ax, dz = fz - az; L.push(P('armatura', x, y, z, hh, KA, { fa: 'guardia', q, m: q.s })); q.p = P('alabarda', x + (dx * c + dz * s) * KA, y + (fy - ay) * KA, z + (-dx * s + dz * c) * KA, hh, KA, { fa: 'cala', q, senza: true, m: q.s }); L.push(q.p); } return L; }
-export const FARE = { guardia(p, C) { p.sway = 0.030 * p.q.a * Math.sin(C.T * 23) * sstep(1, 0.3, p.q.a); p.lean = 0.10 * p.q.a; }, cala(p) { p.as = -1.95 * p.q.a; } };
-const corre_ = (dt, T, st, corre, K) => { for (const q of ARM) { const d = q.s - st.s, su = d < 80 && d > -5; if (su && !q.giu && corre) { q.giu = 1; q.visto = false; K.cala(clamp(1.15 - d / 110, 0.2, 1)); } if (!su && q.giu && (d < -5 || d > 100)) q.giu = 0;
+export const FARE = { guardia(p, C) { p.sway = 0.030 * p.q.a * Math.sin(C.T * 23) * sstep(1, 0.3, p.q.a); p.lean = 0.10 * p.q.a; }, cala(p) { p.as = -1.95 * p.q.a; const h = via_(p.q.s), c = camera.position, l = (p.x - c.x) * Math.sin(h) + (p.z - c.z) * Math.cos(h); p.k = l > -1.5 && l < 3.6 ? 0.001 : KA; /* (the pole must not pass in front of the eyes of whoever follows the kart) */ } };
+const corre_ = (dt, T, st, corre, K) => { for (const q of ARM) { const d = q.s - st.s, su = d < 80 && d > -17; if (su && !q.giu && corre) { q.giu = 1; q.visto = false; K.cala(clamp(1.15 - d / 110, 0.2, 1)); } if (!su && q.giu && (d < -17 || d > 100)) q.giu = 0;
     if (q.giu) { q.w += (9 + 26 * q.a) * dt; q.a += q.w * dt; if (q.a > 1) { q.a = 1; if (q.w > 1.2) K.clang(clamp(1.1 - Math.abs(d) / 95, 0.15, 1)); q.w *= -0.22; if (Math.abs(q.w) < 0.35) q.w = 0; } } else { q.w = 0; q.a += -q.a * (1 - Math.exp(-dt * 2.6)); }
     if (corre && !q.visto && d < 1.6) { if (d > -3 && q.a > 0.55 && q.e * st.u > -0.45 && !(st.hopY > 3.2)) { q.visto = true; q.w = -2.2; bravo = 0; if (K.alabarda()) q.colpo = T; } else if (d < -3) { q.visto = true; if (T - q.colpo > 3) { bravo++; K.schivata(bravo, bravo === ARM.length); } } } } };
 // where a rival has to go so as not to find a halberd on its beak

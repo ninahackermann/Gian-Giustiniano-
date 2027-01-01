@@ -14,7 +14,7 @@ const caso = L => L[Math.random() * L.length | 0], tra = (s, a, b, m = 70) => ss
 const BASE = 'tasto1 tasto2 tasto3 spiga stellina cubo rulletta oggetto lancio uovo colpito carica conto via tocco conferma indietro turbo salto atterra varco legno vela tuffo spruzzo tonfo strido cip1 cip2 cip3 trillo richiamo chiacchiera gioia festa motore_basso motore_alto corsa gomme'.split(' ');
 const DI = {
   giro: 'post_drin post_timbro',
-  isola: 'cascata mare riva giungla ruote_acqua attraverso goccia1 goccia2 goccia3 gabbiano1 gabbiano2 vento schianto pietra delfino1 delfino2 delfino_clic sbuffo assi guardia_testa guardia_ali guardia_nota uovo_campana geyser_colpo geyser_ricade tubo_sale tubo tubo_esce',
+  isola: 'cascata mare riva giungla ruote_acqua attraverso goccia1 goccia2 goccia3 gabbiano1 gabbiano2 vento schianto pietra delfino1 delfino2 delfino_clic sbuffo assi guardia_testa guardia_ali guardia_nota uovo_campana geyser_colpo geyser_ricade tubo_sale tubo tubo_esce cigno_coppia cigno_ali',
   costa: 'mare bosco giungla ruote_acqua gabbiano1 gabbiano2 delfino1 delfino2 delfino_clic vento fuoco cinque scimmia1 scimmia2 scimmia3 liana fruscio fenicottero1 fenicottero2 stormo farfalle ghirlanda1 ghirlanda2 ghirlanda3 petali_via',
   faro: 'vento mare fuoco pecora1 pecora2 pecora3 cane campanello balena1 balena2 gabbiano1 gabbiano2 fischio sbuffo treno catena ferro pietra nave ingranaggi campana',
   citta: 'citta metro folla ingranaggi campana nave clacson vetro ferro catena fischietto frulla tuba fuoco_su fuoco_1 fuoco_2 crepitio bancone schiuma spazzola risciacquo soffiante',
@@ -27,7 +27,7 @@ const DI = {
   libro: 'pagina vento mare drago_toc drago_su singhiozzo coriandoli ali_carta fiammella drago_felice', // (the little paper dragon in its nest)
   capovolta: 'viale piega_pietra gravita specchio_varco aggancio acqua_anello lieve_su lieve_giu case_cric vento riva rintocco st_primavera st_notte st_autunno st_inverno st_fruscio st_grillo st_gelo',
   dolci: 'biscotto cioccolato passetti rotola bosco vento gelatina caramello sportello strega zucchero omino1 omino2 omino3 crac tuffo tonfo scaffale barattoli scivolo monete soffice civetta saltello gnam cespuglio puff splat paracadute risatine evviva ehi_qui grazie molla_pala tonfo_panna colata_ciocco fuoco',
-  villa: 'treno ferro pioggia vetri fuoco vento orologio padella strillo rintocco brindisi1 brindisi2 brindisi3 stoviglie porta portone tostapane budino lenzuolo lente indizio tuono_vicino tuono_lontano gufo grilli catena pagina legno schianto goccia1 goccia2 goccia3 tonfo ossa cigolio sussurro sussulto russo etciu molle folla gioiello scatto',
+  villa: 'treno ferro pioggia vetri fuoco vento orologio padella strillo rintocco brindisi1 brindisi2 brindisi3 stoviglie porta portone tostapane budino lenzuolo lente indizio tuono_vicino tuono_lontano gufo grilli catena pagina legno schianto goccia1 goccia2 goccia3 tonfo ossa cigolio sussurro sussulto russo etciu molle folla gioiello scatto posate latta rimpicciolisce risatina smascherato',
   arena: 'scoppio oro_su oro_preso in_testa superato uovone sirena nascita guscio_via folla',
 };
 
@@ -118,7 +118,7 @@ const OGNI = {
   capovolta: [[8, 20, 1290, ['cip1', 'cip2', 'trillo', 'chiacchiera'], 0.26], [12, 1970, 3900, ['rintocco'], 0.30], [10, 2200, 3300, ['cip3', 'chiacchiera'], 0.18]],
   dolci: [[9, 20, 380, ['civetta'], 0.30], [8, 420, 760, ['zucchero', 'trillo'], 0.35], [7, 1060, 1500, ['zucchero', 'caramello'], 0.28], [9, 2680, 2900, ['zucchero', 'trillo'], 0.30], [11, 3220, 3430, ['strega', 'civetta'], 0.40]],
   vulcano: [[0.55, 244, 334, ['goccia1', 'goccia2', 'goccia3'], 0.6]],
-  villa: [[1.7, 1590, 2560, ['goccia1', 'goccia2', 'goccia3'], 0.45], [9, 2700, 3100, ['pagina', 'legno'], 0.35], [7, 3240, 3690, ['legno', 'gufo'], 0.26], [15, 20, 100, ['gufo'], 0.34], [5, 190, 430, ['chiacchiera', 'trillo'], 0.20], [4, 530, 760, ['stoviglie', 'brindisi2', 'brindisi3'], 0.24], [10, 1660, 2030, ['sussurro', 'catena'], 0.26], [12, 2090, 2540, ['sussurro'], 0.24], [3.5, 3990, 4420, ['brindisi1', 'brindisi2', 'brindisi3', 'chiacchiera', 'trillo'], 0.30]],
+  villa: [[1.7, 1590, 2560, ['goccia1', 'goccia2', 'goccia3'], 0.45], [9, 2700, 3100, ['pagina', 'legno'], 0.35], [7, 3240, 3690, ['legno', 'gufo'], 0.26], [15, 20, 100, ['gufo'], 0.34], [5, 190, 430, ['brindisi2', 'brindisi3'], 0.18], [4, 530, 760, ['stoviglie', 'brindisi2', 'brindisi3'], 0.24], [10, 1660, 2030, ['sussurro', 'catena'], 0.26], [9, 2090, 2540, ['risatina', 'sussurro'], 0.22], [3.5, 3990, 4420, ['brindisi1', 'brindisi2', 'brindisi3', 'stoviglie'], 0.26]],
   citta: [[13, 650, 1900, ['clacson'], 0.20], [13, 2060, 2900, ['clacson'], 0.18]],
 };
 // what one drives through, or past so near that the air is squeezed between it and the kart: a door, a gate, a pillar: [metre, side (1 left, -1 right, 0 all around), how loud, which sound]
@@ -130,7 +130,7 @@ const VARCHI = {
   neve: [[3796, 0, 0.8], [3916, 0, 0.6]],
   jazz: [[138, 0, 0.5]],
   roma: [[170, 0, 0.8], [1948, 0, 0.8]],
-  villa: [52, 440, 1006, 1556, 2572, 3636, 3880].map(s => [s, 0, 0.7]),
+  villa: [52, 440, 1006, 1583, 2572, 3636, 3880].map(s => [s, 0, 0.7]),
   dolci: [[1046, 0, 0.75], [3440, 0, 0.7], [3652, 0, 0.6]],
   vulcano: [[236, 0, 0.8], ...[247.5, 267, 286, 305.5, 324, 341].map(s => [s, 1, 0.6]), [1205, -1, 0.9, 'camino'], [1241, -1, 1.1, 'camino'], [1278, -1, 1, 'camino']], // the six pillars of the cave, on the side of the sea; the chimneys of lava
 };

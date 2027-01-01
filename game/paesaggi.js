@@ -15,7 +15,7 @@ import { cut, flat, palms, frondMat, tuftMat, tuftG, PLANTS, fustoM } from './al
 import { monteIsola, monteCosta, isolotti, isolottoM } from './monti.js';
 import { moloChunk, salitaChunk, fontiChunk } from './isola.js'; import { inMolo, inSalita, inFonti } from './core.js';
 import { ricorda } from './core.js';
-import { SOLO_OMBRA, inBorgo, BORGO, inBasalto, inAlbero, ALBERO, inFaro } from './core.js';
+import { SOLO_OMBRA, inBorgo, BORGO, inRicordi, inBasalto, inAlbero, ALBERO, inFaro } from './core.js';
 
 const LOW = GFX === 'risparmio', QN = LOW ? 0.5 : isMobile ? 0.75 : 1;
 export const lightU = { uSd: { value: V3(0, 1, 0) }, uSc: { value: C(0xffffff) }, uAm: { value: C(0x8899aa) }, uHz2: { value: C(0xffffff) }, uNt: { value: 0 } };
@@ -145,7 +145,7 @@ export function* vulcanoChunk(ci, grp, foamMat) {
 }
 const poleTex = merge([[new THREE.CylinderGeometry(0.07, 0.07, 2.6, 7), M4(0, 1.3, 0), 0xc7402a], [new THREE.CylinderGeometry(0.074, 0.074, 0.3, 7), M4(0, 2.1, 0), 0xf6f2ea], [new THREE.CylinderGeometry(0.074, 0.074, 0.16, 7), M4(0, 1.6, 0), 0xffc64a]]);
 export function* neveChunk(ci, grp) {
-  const S = new Set2(grp, ci * 4177 + 31), r = S.r, S0 = ci * 160, sgombro = (s, u) => GIRO ? !inBorgo(s, u) : !pienoNeve(s, u) && !(balzoDi(s, 5) && Math.abs(u) < 48), metti = (parti, s, u, ...a) => { if (sgombro(s, u)) S.put(parti, s, u, ...a); }; for (let s = S0; s < S0 + 160; s += 20) for (const sd of [1, -1]) { if (!sgombro(s, sd * 15.3)) continue; const p = worldAt(s, sd * 15.3); S.add('pole', poleTex, M4(p.x, roadY(s) - 0.2, p.z)); } yield;
+  const S = new Set2(grp, ci * 4177 + 31), r = S.r, S0 = ci * 160, sgombro = (s, u) => GIRO ? !inBorgo(s, u) && !(inRicordi(s, u) && Math.abs(u) > 15.5) : !pienoNeve(s, u) && !(balzoDi(s, 5) && Math.abs(u) < 48), metti = (parti, s, u, ...a) => { if (sgombro(s, u)) S.put(parti, s, u, ...a); }; for (let s = S0; s < S0 + 160; s += 20) for (const sd of [1, -1]) { if (!sgombro(s, sd * 15.3)) continue; const p = worldAt(s, sd * 15.3); S.add('pole', poleTex, M4(p.x, roadY(s) - 0.2, p.z)); } yield;
   for (let i = 0; i < 78 * QN; i++) { const k = (r() * 3) | 0, sc = 0.85 + r() * 1.0; metti([['fir' + k, firs[k], firMat], ['tr', trunkG]], S0 + r() * 160, side(r) * (20 + Math.pow(r(), 0.9) * 84), sc, sc * (0.95 + r() * 0.35), -0.2); }
   if (ci === 1 && !GIRO) for (let i = 0; i < 46 * QN; i++) { const k = (r() * 3) | 0, sc = 0.9 + r() * 0.8; metti([['fir' + k, firs[k], firMat], ['tr', trunkG]], 176 + r() * 120, 40 + r() * 62, sc, sc * (1 + r() * 0.3), -0.2); } // the wood above the village
   if (GIRO) for (const [n, s, u] of BORGO) if (n === 'abete' && s >= S0 && s < S0 + 160) { const p = worldAt(s, u), m = M4(p.x, heightAt(s, u) - 0.5, p.z, 0, 0, 0, 2.6, 2.6, 2.6); S.add('fir2', firs[2], m, firMat); S.add('tr', trunkG, m); } // the great fir of the village (its lights: giro.js)

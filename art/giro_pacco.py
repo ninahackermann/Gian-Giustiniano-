@@ -34,6 +34,7 @@ def foglio(c1, c2, nome): # the photographed pieces of the folder c1 on a sheet 
         if k in POS: RETTI[k] = [round(POS[k][0] / W, 6), round(1 - (POS[k][1] + SP[k][1] * SP[k][2]) / H, 6), round((POS[k][0] + SP[k][0] * SP[k][2]) / W, 6), round(1 - POS[k][1] / H, 6)]
 foglio('c1', 'c2', 'case')
 if os.path.exists(D + '/f1/spec_case.json'): foglio('f1', 'f2', 'faro') # the lighthouse (art/blender/giro_faro.py)
+b = oiio.ImageBufAlgo.channels(oiio.ImageBuf(D + '/ricordi.png'), (0, 1, 2)); b.specmod().attribute('Compression', 'webp:84'); b.write(D + '/ricordi.webp'); foto.append('ricordi.webp'); print('ricordi', os.path.getsize(D + '/ricordi.webp') // 1024, 'KB') # the six memories in the ice, 3 x 2 pictures of 320 x 480 taken in the game: city, lighthouse, island, volcano, desert, snow
 for f in sorted(glob.glob(D + '/b*/basalto_*.npz')): # the pipes of basalt and the lava (art/blender/giro_basalto.py): no picture, the game draws the stone
     Z = np.load(f)
     for n in sorted({k.rsplit('_', 1)[0] for k in Z.files}):

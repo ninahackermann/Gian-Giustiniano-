@@ -112,7 +112,7 @@ import { compagnieTick, compagnieVia, compagnieConta, compagnieAccese } from './
 import { ossature, ossa, ossatureVia } from './ossatura.js';
 import { molla, passetto, segue, indietro, scalino, giravolta, sobbalzo, assetto, assettoVia, regolare } from './moto.js';
 import { rivaliVia, rivaliEsito, rivalePasso, rivaleScatta, rivaleCubo, rivaleCorsia, rivalePiastra, rivalePosa, rivaleVeste, rivaliPrima, rivaliDopo, rivaliNiente, rivaleTurbo, rivaliStato } from './rivali.js';
-import { ITEMS, oggetto, pesca, icone, mostra, rulli, filaCubi, cubiTick, apriCubo, apertoTick, pezzo, mira, miraG, giostra, speedfly, fischioG, fischioVia, fischioCorre } from './oggetti.js'; import { abilita } from './abilita.js'; import { scattiVia, scattiDopo, posaVista, nuovaGara } from './scatti.js'; import { puntiTick, segna, attivo, arriva, dettaglio } from './punti.js';
+import { ITEMS, oggetto, pesca, icone, mostra, rulli, filaCubi, cubiTick, apriCubo, apertoTick, pezzo, mira, miraG, giostra, speedfly, fischioG, fischioVia, fischioCorre } from './oggetti.js'; import { abilita } from './abilita.js'; import { scattiVia, scattiDopo, posaVista, nuovaGara, cartolina } from './scatti.js'; import { puntiTick, segna, attivo, arriva, dettaglio } from './punti.js';
 import { setKart, vagoneSu, kartMove, kartDritte, dogHead, kartTick, buddyTick, sidecar, LEG_H, loadCharacterModels, bake, bakePassi, poseLegs, chick, plumpCockatiel, cockatiel, RARE_BIRDS, car, body, wheels, steeringWheel, flames, driver, passenger, poseArms, birds, dolphins, emit, updateParts, makeMillet, makePad, padTex, paint, makeGoal, makeNest, extraBirds, RAMP, makeRival, makeGlider, dolphin, makeBot, luccicaT } from './actors.js';
 
 const showErr = m => { const e = $('err'); e.style.display = 'block'; e.textContent = 'Errore: ' + m; };
@@ -333,7 +333,7 @@ const tmpA = {}, tmpB = {};
 const st = { x: P0.x - Math.cos(P0.h) * 4.5, z: P0.z + Math.sin(P0.h) * 4.5, y: P0.y, h: P0.h, v: 0, s: 30, u: -4.5, steer: 0, slip: 0, drift: 0, dDir: 0, charge: 0, boost: 0, hopY: 0, hopV: 0, seeds: 0, dist: 0, wheelA: 0 };
 const tmp = {}, soleV = new THREE.Vector3(0, 1, 0), fwd = new THREE.Vector3(), left = new THREE.Vector3(), carW = new THREE.Vector3(), tv = new THREE.Vector3();
 const coralMats = {};
-const extras = { foamMat, makeMillet, makePad, filaCubi, makeRamp: (W = RAMP.W, L = RAMP.L, H = RAMP.H, glide = false, s = 0, u = 0) => trampolino(W, L, H, glide, s, u), inVolo, salti, LUNGHI, RAMP, tmp: {},
+const extras = { get fine() { return sGoal || 1e9; }, foamMat, makeMillet, makePad, filaCubi, makeRamp: (W = RAMP.W, L = RAMP.L, H = RAMP.H, glide = false, s = 0, u = 0) => trampolino(W, L, H, glide, s, u), inVolo, salti, LUNGHI, RAMP, tmp: {},
   rockMat: new THREE.MeshStandardMaterial({ color: 0x8a6a4a, roughness: 1 }),
   coralGeoA: (() => { const g = new THREE.ConeGeometry(0.5, 1.8, 7, 3); const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setX(i, p.getX(i) + Math.sin(p.getY(i) * 3) * 0.15); g.translate(0, 0.9, 0); g.computeVertexNormals(); return g; })(),
   coralGeoB: new THREE.IcosahedronGeometry(0.7, 1).translate(0, 0.4, 0),
@@ -1850,7 +1850,15 @@ function updateFinish(dt) {
   else mom.position.y = 2.25 + 0.04 * Math.sin(T * 1.5);
   if (F && fin.stars < 5 && since > F.nati + 0.1) mammaFischia();
   if (fin.verdict && (since > (F ? F.dura : 5) || fin.salta) && !fin.shown) { fin.shown = true; mammaFischia(); $('verdict').classList.remove('show'); $('result').classList.remove('hide'); $('hud').classList.remove('racing'); }
+  if (fin.shown && !fin.cart && fin.stars > 1 && F && !VOLO() && since > F.nati + 0.6) { fin.cart = true; cartolina({ sec: goalSec, tempo: $('rTime').textContent, stelle: fin.stars, vista: cartolinaDa }); } // (it is made while the card comes up: nobody notices the picture that is drawn twice)
 }
+// the postcard (scatti.js) is taken from the other side of the road, a little in front of the kart and from above: the two friends, and behind them the nest with the mother and the chicks.
+// It looks where everything fits, whatever the nest. q: how wide the picture is, against the height of the screen
+function cartolinaDa(C, q) {
+  const da = (o, f, l, y) => o.clone().addScaledVector(fwd, f).addScaledVector(left, l).add(tv.set(0, y, 0)), N = nest.position, P = [da(carW, -3.6, -2.8, -0.9), da(carW, 3.4, 0, 0), da(N, 0, 0, 15.5), da(N, 8.5, 0, 5), da(N, -9, 0, 6)], v = new THREE.Vector3(), D = new THREE.Vector3(); let t = 0.5;
+  C.position.copy(da(carW, 6.5, -12, 7.2 + 0.6 * Math.max(0, N.y - carW.y))); for (const p of P) D.add(v.copy(p).sub(C.position).normalize()); C.up.set(0, 1, 0);
+  for (let i = 0; i < 4; i++) { C.lookAt(v.copy(C.position).add(D)); C.updateMatrixWorld(); let a = 9, b = -9, c = 9, d = -9; for (const p of P) { v.copy(p).applyMatrix4(C.matrixWorldInverse); const x = v.x / -v.z, y = v.y / -v.z; a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, y); d = Math.max(d, y); } t = Math.max(b - a, d - c) / 2; D.set((a + b) / 2, (c + d) / 2, -1).transformDirection(C.matrixWorld); }
+  C.fov = 2 * Math.atan(Math.min(t * 1.03, 0.62) / q) * 57.2958; C.updateProjectionMatrix(); }
 function resetRace(toHome) { RIP = null; ripresaVia(); arena.via(); canto(0); if (eng && eng.ecoW) eng.ecoW.gain.setTargetAtTime(0, AC.currentTime, 0.1); /* whoever leaves from inside a cave does not carry its echo along */ compagnieVia(); vistaVia(); ricorda(scene, true); if (gioco) { giocoFine(gioco, GIO); gioco = null; } nuovaGara(); colateVia(); stellineVia(scene);
   volPeopleBack();
   planataEsce(); aereiEsce(); tuttiInAereo(false); setRotta(null); st.volRoll = false;

@@ -535,7 +535,7 @@ function* costruisci(ci, extras, grp) {
   grp.userData.items = [];
   if (ci > 0) {
     // millet in neat figures, as coins on a kart track: a straight row, a lane-changing curve, or a spinning ring
-    const mil = (sm, u, extra) => { const m = extras.makeMillet(); const p = worldAt(sm, u); m.position.set(p.x, roadY(sm) + 1.0, p.z); grp.add(m); grp.userData.items.push({ kind: 'millet', m, s: sm, u, ...extra }); };
+    const mil = (sm, u, extra) => { if (sm > extras.fine - 6) return; /* none beyond the finish line: there they could not be counted any more */ const m = extras.makeMillet(); const p = worldAt(sm, u); m.position.set(p.x, roadY(sm) + 1.0, p.z); grp.add(m); grp.userData.items.push({ kind: 'millet', m, s: sm, u, ...extra }); };
     const isChasm = chasmChunk(ci) || chasmK(S0, 40) > 0 || chasmK(S0 + 160, 40) > 0 || chasmK(S0 + 80, 40) > 0;
     const gliding = c => THEME === 'roma' ? c === 14 : forma() ? forma().volo.includes(c) : c % 12 === 5, glideHere = gliding(ci), afterGlide = gliding(ci - 1);
     const inVoid = chasmK(S0, 40) > 0 || chasmK(S0 + 160, 40) > 0 || chasmK(S0 + 80, 40) > 0;

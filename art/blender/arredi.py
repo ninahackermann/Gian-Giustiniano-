@@ -79,6 +79,7 @@ def forma(pz, suolo=.55, lontano=2.2): # one shape: points, normals, place on th
 def carta(p, nrm, su, w, hh, mat, W, H_, c=(1, 1, 1), nor=None): # a card with a hole-y picture W x H_ metres on it
     nrm = nrm / np.linalg.norm(nrm); x = np.cross(su, nrm); x /= np.linalg.norm(x); y = np.cross(nrm, x); P = np.array([[p - x * w / 2 - y * hh / 2, p + x * w / 2 - y * hh / 2], [p - x * w / 2 + y * hh / 2, p + x * w / 2 + y * hh / 2]]); q = pelle(P, mat, c, uv=[(.02, .02), (W - .02, .02), (.02, H_ - .02), (W - .02, H_ - .02)]); q[0].n = np.repeat((nrm if nor is None else nor)[None], 4, 0); return q
 def lampione(l=False):
+    if l == 2: R = tornio([(.34, 0), (.11, 1.1), (.08, 5.6)], 3, 'm', GHISA) + tubo([(-1.05, 5.0, 0), (-.45, 4.45, 0), (.45, 4.45, 0), (1.05, 5.0, 0)], .07, 3, 'm', GHISA, False); return R + Pz(q for x, y, r in ((-1.05, 5.54, .36), (0, 6.16, .42), (1.05, 5.54, .36)) for q in sfera(r, 4, 2, 'globo', (1, .97, .90)).t(T(x, y, 0))) # very far away
     n = 5 if l else 9; R = tornio([(.44, 0), (.44, .14), (.36, .22), (.33, .62), (.38, .70), (.26, .80), (.17, 1.02), (.12, 1.15)] if not l else [(.42, 0), (.33, .65), (.12, 1.1)], 8 if not l else 4, 'm', GHISA)
     R += tornio([(.115, 1.1), (.095, 3.7)], n - 1, 'm', GHISA) + tornio([(.095, 3.68), (.20, 3.80), (.21, 3.95), (.10, 4.12), (.075, 5.55)] if not l else [(.095, 3.68), (.07, 5.6)], n - 1, 'm', GHISA)
     if not l: R += tornio([(.13, 2.05), (.17, 2.10), (.17, 2.18), (.12, 2.24)], 8, 'm', ORO) + tornio([(.20, 3.96), (.24, 4.02), (.18, 4.10)], 8, 'm', ORO)
@@ -95,10 +96,11 @@ def chioma(c, R0, nu, nv, sy, g, lobi=20, amp=.24, tu=4, tv=2): # a round crown 
         for j in range(tv):
             s = (slice(j * b_, j * b_ + b_ + 1), slice(i * a_, i * a_ + a_ + 1)); u, v = np.meshgrid(np.linspace(.03, 3.97, a_ + 1), np.linspace(.03, 3.97, b_ + 1)); u = 4 - u if i % 2 else u; v = 4 - v if j % 2 else v; q = pelle(P[s] + c, 'foglie', (1, 1, 1), uv=np.stack([u.ravel(), v.ravel()], 1)); q[0].n = N[s].reshape(-1, 3); q[0].c = np.repeat((.62 + .38 * sm(-.9, .6, D[s][..., 1]))[..., None], 3, 2).reshape(-1, 3); R += q
     return R, D, P
-def albero(l=False):
-    g = np.random.default_rng(4); LE = h('#7d6449'); R = tubo([(0, 0, 0), (.03, 1.2, .02), (-.04, 2.5, -.03), (.02, 4.2, 0)], [.24, .17, .15, .12], 7 if not l else 4, 'm', LE, False); c = V3(0, 5.95, 0); Q, D, P = chioma(c, 2.75, 16 if not l else 8, 12 if not l else 6, .98, g); R += Q
-    if not l:
-        R += tornio([(1.02, 0), (1.02, .07), (.30, .05)], 12, 'm', GHISA * 1.2); i = np.arange(34) + .5; z = 1 - 1.8 * i / 34; a = i * 2.39996 + .4
+def albero(l=False): # from near, from half way (still round, with leaves along its edge), from very far
+    g = np.random.default_rng(4); LE = h('#7d6449'); R = tubo([(0, 0, 0), (.03, 1.2, .02), (-.04, 2.5, -.03), (.02, 4.2, 0)], [.24, .17, .15, .12], 7 if not l else 4, 'm', LE, False) if l != 2 else tubo([(0, 0, 0), (.02, 4.2, 0)], [.22, .14], 3, 'm', LE, False); c = V3(0, 5.95, 0); Q, D, P = chioma(c, 2.75, *{False: (16, 12), True: (12, 8), 2: (8, 4)}[l], .98, g); R += Q; nc = {False: 34, True: 14, 2: 0}[l]
+    if nc:
+        if not l: R += tornio([(1.02, 0), (1.02, .07), (.30, .05)], 12, 'm', GHISA * 1.2)
+        i = np.arange(nc) + .5; z = 1 - 1.8 * i / nc; a = i * 2.39996 + .4
         for zz, aa in zip(z, a): d = V3(math.sqrt(max(0, 1 - zz * zz)) * math.cos(aa), zz, math.sqrt(max(0, 1 - zz * zz)) * math.sin(aa)); d = d / np.linalg.norm(d); t = d + g.normal(size=3) * .55; R += carta(c + d * 2.66, np.cross(d, V3(g.normal(), g.normal(), g.normal())) + d * .25, d + g.normal(size=3) * .2, 1.9, 1.9, 'ciuffo', 1.6, 1.6, np.full(3, .74 + .26 * (d[1] > -.2)), nor=d)
     return R
 def sedia(c): # a chair of bent wood
@@ -166,6 +168,6 @@ if 'libreria' not in ARG:
         if Q_ and os.path.exists(os.environ.get('PRIMA', '')): X = dict(np.load(os.environ['PRIMA'], allow_pickle=True))
         for n, f in FORME.items():
             if Q_ and n not in Q_: continue
-            for l in (False, True):
-                q = forma(f(l)); k = n + ('_l' if l else ''); X.update({f'{k}.{a}': b for a, b in q.items()}); dice(k, len(q['I']) + len(q['J']) + len(q['O']), 'triangles', len(q['P']), 'points', q['P'].min(0).round(2), q['P'].max(0).round(2))
+            for l in (False, True, 2) if n in ('albero', 'lampione') else (False, True): # _l: for far, _s: for very far
+                q = forma(f(l)); k = n + {False: '', True: '_l', 2: '_s'}[l]; X.update({f'{k}.{a}': b for a, b in q.items()}); dice(k, len(q['I']) + len(q['J']) + len(q['O']), 'triangles', len(q['P']), 'points', q['P'].min(0).round(2), q['P'].max(0).round(2))
         np.savez(os.path.join(OUT, 'forme_arredi.npz'), **X)

@@ -423,7 +423,7 @@ function* costruisci(ci, extras, grp) {
         const dk = duneK(s) * (1 - sstep(55, 120, a)); if (dk > 0) { w = w.map((x, q) => x * (1 - dk) + (q === 1 ? dk : 0)); c = lerp(c, 1.0 + n * 0.06, dk); } // sand dunes
       }
       { const sk = sstep(-0.2, -1.6, y); if (sk > 0) { w = w.map((x, q) => x * (1 - sk) + (q === 1 ? sk : 0)); c *= 1 - 0.08 * sk; } } // the sea floor is sand
-      tc.push(c, c, c); tw.push(...w);
+      if (THEME === 'roma') tc.push(c * 1.07, c * 0.985, c * lerp(0.80, 1, w[0])); else tc.push(c, c, c); tw.push(...w);
   };
   // terrain
   const tp = [], tc = [], tw = [], idx = [], VT = THEME === 'vita' && !GIRO, CL = VT ? COLS_V : COLS;
@@ -820,12 +820,12 @@ const NEON_ = { sH: 0xb0569e, sZ: 0x2c2288, fog: 0x3a2060, sg: 0x000000, cA: 0x4
 // Rome: a golden afternoon, then the sunset, then the blue hour, when every window of the town lights up (roma.js, romaNight)
 const ROMA_ = [{ sH: 0xd6ecf8, sZ: 0x1668c8, fog: 0xf0e2cc, exp: 0.66, sun: 0xffe6c0, si: 3.7, el: 40, az: 225, h: 0xdcdfea, g: 0xd2b49a, hi: 1.02, cA: 0xc6c4d6, cB: 0xfffaf0, sg: 0xffdca4, tr: 0.25, cv: 0.42, n: 0, env: 0.85, d: 0.00050, pr: 0xa3b186 },
   { sH: 0xd0e2ee, sZ: 0x1560b4, fog: 0xe6c0a6, exp: 0.73, sun: 0xffbc80, si: 3.3, el: 17, az: 234, h: 0xbcc4e2, g: 0xc49a80, hi: 0.98, cA: 0xa9a6c8, cB: 0xffe4c4, sg: 0xffb468, tr: 0.75, cv: 0.42, n: 0.25, env: 0.85, d: 0.00060, pr: 0xa89a72 },
-  { sH: 0x5f93c4, sZ: 0x0a2c66, fog: 0x70829e, exp: 0.86, sun: 0xffb08c, si: 0.55, el: 12, az: 240, h: 0x7ca0e4, g: 0x8c7264, hi: 0.90, cA: 0x3f63a0, cB: 0xe6b0a4, sg: 0xff9a5c, tr: 0.55, cv: 0.42, n: 1, env: 0.9, d: 0.00080, pr: 0x2f4a5e }];
+  { sH: 0x5f93c4, sZ: 0x0a2c66, fog: 0x70829e, exp: 0.86, sun: 0xffb08c, si: 0.55, el: 12, az: 240, h: 0x7ca0e4, g: 0x8c7264, hi: 0.90, cA: 0x3f63a0, cB: 0xe6b0a4, sg: 0xff9a5c, tr: 0.55, cv: 0.42, n: 1, env: 0.9, d: 0.00080, pr: 0x505862 }];
 const MONTI_ = new THREE.Color(), AZZURRO_ = new THREE.Color(0x8fb0dc);
 function romaTime(k) { const i = k < 0.38 ? 0 : 1, A = ROMA_[i], B = ROMA_[i + 1]; let t = i ? Math.min(1, (k - 0.38) / 0.40) : k / 0.38; t = t * t * (3 - 2 * t); const L = c => A[c] + (B[c] - A[c]) * t, H = (c, out) => lc(A[c], B[c], t, out), sera = sstep(0.20, 0.66, k);
   skyU.uCl.value = 1; skyU.uCv.value = L('cv'); { const [a, b] = NUBI.roma; skyU.uNu.value.set(...a.map((v, j) => lerp(v, b[j], k))); skyU.uNf.value = FASE.roma; } skyU.uAu.value = 0; skyU.uBa.value.w = 0; skyU.uNo.value = 0; skyU.uTr.value = L('tr'); H('cA', skyU.uClA.value); H('cB', skyU.uClB.value);
   sunDir.setFromSphericalCoords(1, THREE.MathUtils.degToRad(90 - L('el')), THREE.MathUtils.degToRad(L('az'))); skyU.uSun.value.copy(sunDir); H('sH', skyU.uHz.value); H('sZ', skyU.uZn.value); H('sg', skyU.uSunCol.value);
-  H('fog', scene.fog.color); scene.fog.density = L('d'); renderer.toneMappingExposure = L('exp'); H('sun', sun.color); sun.intensity = L('si'); H('h', hemi.color); H('g', hemi.groundColor); hemi.intensity = L('hi'); scene.environmentIntensity = L('env'); romaNight(sera); H('pr', floor.material.color); MONTI_.copy(scene.fog.color).lerp(AZZURRO_, 0.72 * (1 - sera)); starMat.opacity = L('n') * 0.6; stars.visible = L('n') > 0.1;
+  H('fog', scene.fog.color); scene.fog.density = L('d'); renderer.toneMappingExposure = L('exp'); H('sun', sun.color); sun.intensity = L('si'); H('h', hemi.color); H('g', hemi.groundColor); hemi.intensity = L('hi'); scene.environmentIntensity = L('env'); romaNight(sera); H('pr', floor.material.color); terrainMat.emissive.setRGB(0.036 * sera, 0.027 * sera, 0); /* (the squares, in the blue hour: the lamps warm them) */ MONTI_.copy(scene.fog.color).lerp(AZZURRO_, 0.72 * (1 - sera)); starMat.opacity = L('n') * 0.6; stars.visible = L('n') > 0.1;
   { const h = skyU.uHz.value, z = skyU.uZn.value; waterU.uSun.value.copy(sunDir); waterU.uHz.value.set(h.r, h.g, h.b); waterU.uZn.value.set(z.r, z.g, z.b); waterU.uSunCol.value.copy(sun.color); }
   for (const m of farMats) { m.uniforms.uHaze.value.copy(MONTI_); m.uniforms.uLit.value.copy(sun.color).multiplyScalar(Math.min(1.5, 0.35 + sun.intensity * 0.34)); } // (the hills behind the town are blue with distance)
   if (Math.abs(k - envK) > 0.06 || envK < 0 || envRoma !== true) { const nuovo = envK < 0 || envRoma !== true; envK = k; envRoma = true; envUpdate(true); rifletti(null, nuovo); } }
@@ -956,6 +956,6 @@ function montagna() { const M = monte(); if (M === monteDi) return; monteDi = M;
 export function applyTheme(t, strada = false) { // strada: the Gran Tour goes from one landscape into the next while one drives: the light goes on from where it is
   montagna(); sky.visible = floor.visible = stars.visible = true; // whoever comes out of the villa (or of the volcano) finds the sky again: Rome and the coast do not switch it on by themselves
   const roma = t === 'roma', st = t !== 'roma' && t !== 'coast'; waterU.uAl.value = 1; water.visible = !roma && (!st || hasSea()); aheadFor(t); waterU.uPkH.value = t === 'vulcano' ? 430 : 0; uCau.value = t === 'isola' || t === 'costa' ? 1 : 0; waterU.uBu.value = t === 'costa' && !GIRO ? 1 : 0; waterU.uAmp.value = t === 'isola' ? 0.34 : t === 'costa' ? 0.6 : 1; waterU.uSh.value.set(SHAL[t] || SHAL.coast); if (!st) { waterU.uTeal.value.set(SEA.coast[0]); waterU.uDeep.value.set(SEA.coast[1]); } if (!strada) envK = -1; uPav.value = roma ? 1 : 0; uPra.value = t === 'faro' && !GIRO ? 1 : 0; horizonFor(t); horizon.visible = st;
-  floor.material.color.set(roma ? 0xb9c07c : 0x0b3352); floor.position.y = floorY = roma ? 19.4 : t === 'citta' ? -3 : st && !hasSea() ? 1.2 : -5;
+  terrainMat.emissive.setRGB(0, 0, 0); floor.material.color.set(roma ? 0xb9c07c : 0x0b3352); floor.position.y = floorY = roma ? 19.4 : t === 'citta' ? -3 : st && !hasSea() ? 1.2 : -5;
   for (const m of farHills.children) if (m !== horizon && m !== stars) m.visible = !st;
 }

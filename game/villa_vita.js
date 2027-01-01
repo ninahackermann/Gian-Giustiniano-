@@ -1,37 +1,25 @@
-// What lives in the villa ("Cena con delitto"): it is a course to be driven, nobody has to find out anything; but the house is full. The suspects wait in the hall, the table is full of guests, a night train runs
-// behind the windows of the dining room and everything shakes for three seconds, then a flash, the candles go out, a scream, and when the light comes back the Count has his beak in the soup.
-// Each room gets its people when it arrives (vitaStanza), and vitaTick moves them: they look at the karts, raise their glasses, jump when somebody passes too close.
+// What happens in the rooms of the villa ("Cena con delitto"): a night train runs behind the windows of the dining room and everything shakes for three seconds; then, at the toast, a flash, and the candles go out.
+// (Who does what while they are out, and everything that comes of it: villa_storia.js.) Here are also the things of each room that move: armours, wardrobe, bed, burners, chandeliers (vitaStanza, vitaTick).
 import * as THREE from 'three';
 import { CU } from './villa_casa.js';
-import { Gente, genteLoad, guarda, quantoBuio } from './villa_gente.js';
-import { sstep, lerp, clamp, project, roadY, worldAt } from './core.js';
+import { Gente, genteLoad } from './villa_gente.js';
+import { sstep, lerp, project } from './core.js';
 import { rumore } from './rumori.js';
 import { semeDi, segnaposto } from './lesto.js';
 import { fornelli, saltiVia } from './villa_salti.js';
-import { armature, biblioteca, scena, indagine, indagineVia, FARE } from './villa_indagine.js';
-import { festa, capotavola, armadio, spettro, arredo, festaVia, cielo, FARE_FESTA } from './villa_festa.js';
-const PI = Math.PI;
-const P = (t, x, y, z, h, k = 40, o = {}) => ({ t, x, y, z, h, k, ...o });
-// ---------- who is where. h: 0 looks towards +z, PI/2 towards +x ----------
-const A_TAVOLA = { 1: ['', 'capitano'], 4: ['pittrice', ''], 7: ['', 'mago'], 10: ['cantante', ''], 13: ['', 'giardiniera'], 16: ['nonna', ''] }; // six at a table laid for many: the place (two by two along the table), who is on the left of the karts, who on the right. The others are at the party
-const CHI = { // five or six in each room, so that each one can be seen; only the ball room is full
-  salone: () => [P('maggiordomo', 20, 80, 250, PI + 0.35, 40, { fa: 'inchino' }), P('mago', -38, 80, 416, PI - 0.10, 41, { fa: 'ospite' }), P('pittrice', -19, 80, 421, PI - 0.04, 41, { fa: 'ospite' }), P('cantante', 0, 80, 418, PI, 43, { fa: 'ospite' }), P('capitano', 19, 80, 421, PI + 0.04, 41, { fa: 'ospite' }), P('giardiniera', 38, 80, 416, PI + 0.10, 41, { fa: 'ospite' }), P('maggiordomo', -157, 80, 412, PI / 2 + 0.35, 40, { fa: 'inchino' })],
-  sala: X => { const L = [], Q = X.h.dati?.posti || []; for (const j in A_TAVOLA) A_TAVOLA[j].forEach((t, i) => { const q = Q[j * 2 + i]; if (!t || !q) return; const e = q[3]; L.push(P(t, q[0] + e * 0.6, q[1], q[2], -e * (PI / 2 + 0.62), 39, { fa: 'tavola', senza: true })); }); L.push(...capotavola(), P('maggiordomo', -308, 80, 600, PI / 2 + 0.7, 42)); return L; },
-  cucina: () => [P('cuoco', 66, 88, 902, -PI / 2 - 0.15, 46, { fa: 'cuoco' }), P('giardiniera', -66, 86, 958, PI + 0.6, 44)],
-  cantina: () => [P('mago', 431, 8, 1096, 2.03, 34, { fa: 'trama', con: 0.15 }), P('capitano', 445.5, 8, 1088, -1.11, 34, { fa: 'trama', con: -0.15 })], // the two who plot, round the little table with the map: on this side of it, where whoever comes out of the slide sees them
-  passaggio: () => [...armature(), ...spettro()],
-  biblioteca: X => { const q = X.h.dati?.investigatore || [369, 80, 566]; return [...biblioteca(), P('detective', 335.5, 80, 619, 0.62, 42, { fa: 'cerca' }), P('baffi', q[0], q[1], q[2], 0.15, 42, { fa: 'pensa' }), P('pittrice', 333, 80, 548, 0.2, 40, { fa: 'ospite' })]; },
-  soffitta: () => [...armadio(), ...[[262, 98], [176, 100], [96, 92]].map(([x, z], i) => P('fantasma', x, 186, z, PI / 2 + (z > 65 ? 0.5 : -0.5) + 0.4, 40 + 6 * (i % 3), { fa: 'fantasma' }))],
-  salone2: () => [...scena(), P('detective', 31, 80, 374, -PI / 2 + 0.25, 42, { fa: 'cerca' }), P('baffi', -20, 80, 408, PI / 2 + 0.7, 42, { fa: 'pensa' }), P('maggiordomo', -22, 80, 426, PI, 40), P('maggiordomo', 22, 80, 426, PI, 40)],
-  ballo: () => festa() };
+import { armature, biblioteca, indagine, indagineVia, FARE } from './villa_indagine.js';
+import { letto, armadio, arredo, cielo, FARE_STORIA } from './villa_storia.js';
+// the things of each room that move by themselves
+const COSE = { passaggio: armature, biblioteca, soffitta: armadio, ballo: letto }, FA = { ...FARE, ...FARE_STORIA };
 // ---------- what goes on: the train, the three seconds, the dark ----------
-const E = { terr: -1, treno: -1, buio: -1, giu: -1, barcolla: 0, urlo: 0, cadde: 0, luce: 1, brivido: 0, T: 0, scossa: 0 }; export const scossa = () => E;
-const S0 = { treno: 436, terr: 446, buio: 768, giu: 914 }; let G = {}, lamp = null, treno = null;
+const E = { terr: -1, treno: -1, buio: -1, cadde: 0, luce: 1, T: 0, scossa: 0 }; export const scossa = () => E;
+const S0 = { treno: 436, terr: 446, buio: 812 }; let G = {}, lamp = null, treno = null;
 export const prova = () => lamp && [lamp.n, lamp.I.length, lamp.F.length, lamp.a.map(x => +x.toFixed(2)), lamp.fermo]; // (for the tests)
 export const vitaLoad = () => Promise.all([genteLoad(), trenoFoto()]);
-export function vitaVia() { saltiVia(); indagineVia(); festaVia(); G = {}; lamp = null; treno = null; Object.assign(E, { terr: -1, treno: -1, buio: -1, giu: -1, barcolla: 0, urlo: 0, cadde: 0, luce: 1, brivido: 0, scossa: 0 }); quantoBuio(0); CU.uW.value = 1; }
-export function vitaStanza(id, giro, X) { const k = id === 'salone' && giro ? 'salone2' : id; if (!CHI[k]) return; try { const L = CHI[k](X); if (L.length) { for (const p of L) { p.s = 0; p.x0 = p.x; p.z0 = p.z; p.y0 = p.y; p.h0 = p.h; const q = p.m ? { s: p.m } : project(p.x, p.z, X.s); p.s = q ? q.s : X.s; /* (m: whoever stands where the road goes round says at which metre it is) */ if (!p.cosa) { worldAt(p.s, 0, KP); const dx = KP.x - p.x, dz = KP.z - p.z; p.manca = Math.hypot(dx, dz) < 26 && -Math.cos(p.h) * dx + Math.sin(p.h) * dz > 0; } } /* whoever stands near the road greets with the other wing: nobody sweeps the view of the karts */ const g = new Gente(L); X.G.add(g.G); G[k] = g; g.X = X; } indagine(id, giro, X); arredo(id, giro, X); if (id === 'cucina') fornelli(X); if (id === 'sala') { lampadari(X); trenoDi(X).catch(e => console.warn('Villa treno', e)); } } catch (e) { console.warn('Villa vita', k, e); } }
-export function vitaToglie(id, giro) { delete G[id === 'salone' && giro ? 'salone2' : id]; if (id === 'sala') lamp = treno = null; }
+export function vitaVia() { saltiVia(); indagineVia(); G = {}; lamp = null; treno = null; daCapo(); CU.uW.value = 1; }
+const daCapo = () => { Object.assign(E, { terr: -1, treno: -1, buio: -1, cadde: 0, luce: 1, scossa: 0 }); cielo.buio = -1; if (treno) for (const o of treno.L) o.visible = false; };
+export function vitaStanza(id, giro, X) { try { const L = giro && id === 'salone' ? [] : COSE[id]?.(X) || []; if (L.length) { for (const p of L) { const q = p.m ? { s: p.m } : project(p.x, p.z, X.s); p.s = q ? q.s : X.s; } /* (m: what stands where the road goes round says at which metre it is) */ const g = new Gente(L); X.G.add(g.G); G[id] = g; } indagine(id, X); arredo(id, X); if (id === 'cucina') fornelli(X); if (id === 'sala') { lampadari(X); trenoDi(X).catch(e => console.warn('Villa treno', e)); } } catch (e) { console.warn('Villa vita', id, e); } }
+export function vitaToglie(id, giro) { if (!(giro && id === 'salone')) delete G[id]; if (id === 'sala') lamp = treno = null; }
 // the chandeliers of the dining room hang from the ceiling: when the house shakes each one swings on its hook, with the flames of its candles
 const M = new THREE.Matrix4(), M2 = new THREE.Matrix4(), V = new THREE.Vector3(), R = new THREE.Euler();
 function lampadari(X) { const I = X.rip.lampadario || [], D = X.h.dati?.lampadari || []; if (!I.length) return; const Y = X.h.box[4], n = I[0].count, base = I.map(m => Array.from({ length: n }, (_, i) => { const q = new THREE.Matrix4(); m.getMatrixAt(i, q); return q; })), perni = base[0].map(q => new THREE.Vector3().setFromMatrixPosition(q).setY(Y)); const al = X.al?.geometry.attributes.position, F = []; if (al) { const a = al.array.slice(); for (let i = 0; i < al.count; i++) for (let j = 0; j < n; j++) if (Math.hypot(a[i * 3] - perni[j].x, a[i * 3 + 2] - perni[j].z) < 17 && a[i * 3 + 1] > 112) F.push([i, j, a[i * 3], a[i * 3 + 1], a[i * 3 + 2]]); } lamp = { I, base, perni, n, al, F, a: Array(n).fill(0), b: Array(n).fill(0), w: Array(n).fill(0), u: Array(n).fill(0), fermo: true }; }
@@ -51,28 +39,13 @@ void main(){ vec3 D=vW-cameraPosition; float t=(${XT.toFixed(1)}-cameraPosition.
 semeDi(102, () => [trenoM({ uZ: { value: -1e5 }, uL: { value: 0 }, uT: CU.uT, tT: { value: segnaposto } })]); // (made ready before the start, not when the train comes)
 async function trenoDi(X) { const F = (X.rip.finestra || []).filter(m => /notte|luce/.test(m.material.name)); if (!F.length) return; const t = await trenoFoto(), u = { uZ: { value: -1e5 }, uL: { value: 0 }, uT: CU.uT, tT: { value: t } };
   const m = trenoM(u); const L = F.map(f => { const g = new THREE.BufferGeometry(); g.setAttribute('position', f.geometry.attributes.position); g.setIndex(f.geometry.index); const o = new THREE.InstancedMesh(g, m, f.count); o.instanceMatrix = f.instanceMatrix; o.frustumCulled = false; o.renderOrder = 2; o.userData.keep = o.userData.vivo = true; o.visible = true; X.G.add(o); return o; }); treno = { u, L }; }
-// ---------- how each one behaves ----------
-const FA = { ...FARE, ...FARE_FESTA,
-  inchino(p, C) { const d = p.s - C.s, k = sstep(95, 60, d) * sstep(-20, 10, d); p.lean = 0.42 * k; p.pit += (0.35 * k - p.pit) * 0.2; },
-  tavola(p, C) { const d = p.s - C.s, k = sstep(120, 70, d) * sstep(-8, 12, d) * (1 - C.paura); p.as = Math.max(p.as, 0.52 * k * (0.8 + 0.2 * Math.sin(C.T * 3 + p.f * 9))); p.lean = -0.06 * k; },
-  cuoco(p, C) { p.as = 0.25 + 0.35 * Math.sin(C.T * 5.2); p.hop += 0.6 * Math.abs(Math.sin(C.T * 5.2)); },
-  trama(p, C) { const d = p.s - C.s, k = d > 56 ? 0 : 1; if (k && !p.v_) p.sco = C.T; p.v_ = k ? 1 : 0; p.x = p.x0; p.z = p.z0; if (!k) { p.yaw = lerp(p.yaw, p.con, 0.12); p.pit = 0.24; p.lean = 0.15 + 0.05 * Math.sin(C.T * 2.6 + p.con * 9); p.as = 0.22 + 0.16 * Math.sin(C.T * 3.4 + p.con * 7); return; } const t = C.T - (p.sco || 0), e = Math.exp(-t * 2.4); p.hop += 4.2 * e * Math.abs(Math.sin(t * 9)); p.lean = -0.12 * (1 - e); p.ad = Math.max(p.ad, 1.05 * e); p.as = 0.95; p.sq = 1 + 0.05 * e; }, // discovered: a start, then they stand there as if nothing had happened, a wing in front of the beak
-  cerca(p, C) { const k = 0.5 + 0.5 * Math.sin(C.T * 0.8); p.lean = 0.34 + 0.12 * k; p.as = 0.30 + 0.2 * k; p.x = p.x0 + 2.4 * Math.sin(C.T * 0.5); p.z = p.z0 + 5 * Math.sin(C.T * 0.33); p.hop += 0.5 * Math.abs(Math.sin(C.T * 4)); },
-  pensa(p, C) { p.sway = 0.05 * Math.sin(C.T * 0.8); p.pit += 0.10 * Math.sin(C.T * 0.6); },
-  fantasma(p, C) { const d = p.s - C.s, k = sstep(115, 60, d); p.hop = k * (9 + 3 * Math.sin(C.T * 1.7 + p.f * 9)) + sstep(26, -10, d) * 34; p.sway = 0.10 * Math.sin(C.T * 1.3 + p.f * 7); p.sq = 1 + 0.10 * k * Math.sin(C.T * 2.1 + p.f * 5); p.yaw = 0; p.h = p.h0 + 0.35 * Math.sin(C.T * 0.6 + p.f * 8); p.senza = p.hop > 3; } };
-function muovi(k, dt, T, st, C) { const g = G[k]; if (!g) return; const K = C.K; for (const p of g.L) { if (p.cosa) { if (p.fa) FA[p.fa](p, C); continue; } // what everybody does: breathes, looks at the kart that comes, jumps if it passes near
-    p.sq = 1 + 0.012 * Math.sin(T * 1.8 + p.f * 6.3); p.sway = 0.022 * Math.sin(T * 0.9 + p.f * 9); p.lean = 0; const q = 1 - Math.exp(-dt * 6); p.ad += (0 - p.ad) * q; p.as += (0 - p.as) * q; p.hop = 0; const d = p.s - st.s;
-    if (C.paura > 0.02 && p.fa !== 'conte' && C.conte) guarda(p, C.conte.x, C.conte.y, C.conte.z, dt, 7); else if (d > -40 && d < 170) guarda(p, K.x, K.y, K.z, dt, 5); else { p.yaw += (0.55 * Math.sin(T * 0.4 + p.f * 20) - p.yaw) * 0.04; p.pit += (0.05 - p.pit) * 0.05; }
-    if (!p.w && Math.abs(d) < 12) p.w = T; if (p.w) { const t = T - p.w, e = t < 1.1 ? Math.sin(Math.min(1, t / 1.1) * PI) : 0; const a = p.manca ? 'as' : 'ad'; p[a] = Math.max(p[a], 1.15 * e); p.hop += 3.2 * e * Math.abs(Math.sin(t * 9)); if (Math.abs(d) > 90) p.w = 0; }
-    if (C.paura > 0.02) { const e = C.paura * (0.7 + 0.3 * Math.sin(T * 13 + p.f * 30)); p.ad = Math.max(p.ad, 1.3 * e); p.hop += 3 * C.paura * Math.abs(Math.sin(T * 8 + p.f * 9)); } if (C.scossa > 0) p.sway += 0.05 * C.scossa * Math.sin(T * 21 + p.f * 40);
-    if (p.fa) FA[p.fa](p, C); }
-  g.tick(dt, T, st.s - 24, st.s + (k === 'sala' ? 330 : k === 'ballo' ? 480 : 300)); }
-const KP = new THREE.Vector3(), qui = st => { worldAt(st.s, st.u, KP); KP.y = roadY(st.s) + 3 + (st.hopY || 0); return KP; }; // where the kart is
-export function vitaTick(dt, T, st, visibile, primo = st.s) { const s = st.s, e = E; e.T = T; if (!dt) return;
+// ---------- every frame ----------
+let prima = 0; export function vitaTick(dt, T, st, visibile) { const s = st.s, e = E; e.T = T; if (!dt) return; if (s < prima - 250) daCapo(); prima = s; // («Gioca ancora»: everything from the start)
   // the train and the three seconds
   if (e.treno < 0 && s > S0.treno && s < 640) { e.treno = 0; rumore('treno', 0.55, 0.9); } if (e.treno >= 0) { e.treno += dt; if (treno) { const t = e.treno, z = 260 + t * 190, k = sstep(12.5, 11.8, t), v = k * sstep(330, 420, z) * sstep(2700, 2200, z); treno.u.uZ.value = z; treno.u.uL.value = k; for (const o of treno.L) o.visible = k > 0.001 && t < 12.5; CU.uM.value.r += v * (0.75 + 0.55 * Math.sin(t * 19.9)); CU.uM.value.g += v * (0.42 + 0.30 * Math.sin(t * 19.9)); CU.uM.value.b += v * 0.10; } }
   if (e.terr < 0 && s > S0.terr && s < 700) { e.terr = 0; rumore('vetri', 0.6); rumore('stoviglie', 0.5); } let sc = 0; if (e.terr >= 0 && e.terr < 3.2) { e.terr += dt; sc = sstep(0, 0.4, e.terr) * sstep(3.2, 2.3, e.terr); } e.scossa = sc; dondola(dt, sc, T); if (sc > 0) st.shake = Math.max(st.shake || 0, 0.13 * sc);
-  // the dark: a flash, the candles go out, a scream, the light again. The Count is on his feet at the head of the table, he staggers, everybody looks at him; and when the kart comes down after the pudding he falls on the cloth, beak first, with a flash of lightning
-  if (e.buio < 0 && s > S0.buio && s < 900) { e.buio = 0; rumore('tuono_vicino', 0.55); } let w = 1; if (e.buio >= 0) { const t0 = e.buio, t = e.buio += dt; w = t < 0.28 ? 1 : t < 0.40 ? lerp(1, 0.05, (t - 0.28) / 0.12) : t < 1.45 ? 0.05 : lerp(0.05, 1, sstep(1.45, 1.95, t)); if (t0 < 0.85 && t >= 0.85) rumore('sussulto', 0.8); if (!(e.giu >= 0) && t > 1.9 && (s > S0.giu || t > 6)) { e.giu = 0; cielo.lampo = 1; } if (e.giu >= 0) { const g0 = e.giu, g = e.giu += dt; if (g0 < 0.42 && g >= 0.42) { rumore('stoviglie', 0.7, 0.9); rumore('tuffo', 0.6, 1.3); } e.cadde = sstep(0, 0.52, g); } e.barcolla = sstep(1.3, 1.6, t) * (1 - (e.cadde || 0)); e.paura = Math.max(0.35 * e.barcolla, e.giu >= 0 ? sstep(0.25, 0.5, e.giu) * sstep(3.6, 2.4, e.giu) : 0); } else e.paura = e.barcolla = 0;
-  if (sc) w *= 1 - 0.38 * sc * (0.5 + 0.5 * Math.sin(T * 27) * Math.sin(T * 11.3)); e.luce = w; CU.uW.value = w; quantoBuio(sstep(0.35, 0.10, w));
-  const C = { dt, T, s, primo, K: qui(st), paura: e.paura || 0, cadde: e.cadde || 0, barcolla: e.barcolla || 0, scossa: sc, conte: null }; if (G.sala) { const c = G.sala.conte ||= G.sala.L.find(p => p.t === 'conte'); if (c) C.conte = { x: c.x, y: c.y + 4, z: c.z }; } for (const k in G) if (visibile(k)) muovi(k, dt, T, st, C); }
+  // the dark: a flash, and all the candles go out while the glasses are in the air. Two seconds; and when they burn again the Count is asleep on his pudding
+  if (e.buio < 0 && s > S0.buio && s < 900) { e.buio = 0; cielo.lampo = 1; rumore('tuono_vicino', 0.6); } let w = 1; if (e.buio >= 0) { const t0 = e.buio, t = e.buio += dt; w = t < 0.28 ? 1 : t < 0.40 ? lerp(1, NERO, (t - 0.28) / 0.12) : t < 2.05 ? NERO : lerp(NERO, 1, sstep(2.05, 2.45, t)); if (t0 < 0.70 && t >= 0.70) rumore('sussulto', 0.7); e.cadde = t > 2.2 ? 1 : 0; } cielo.buio = e.buio;
+  if (sc) w *= 1 - 0.38 * sc * (0.5 + 0.5 * Math.sin(T * 27) * Math.sin(T * 11.3)); e.luce = w; CU.uW.value = w;
+  const C = { dt, T, s }; for (const k in G) if (visibile(k)) { const g = G[k]; for (const p of g.L) if (p.fa) FA[p.fa](p, C); g.tick(dt, T, s - 24, s + (k === 'ballo' ? 480 : 300)); } }
+const NERO = 0.06; // (how much of the candles is left in the dark)

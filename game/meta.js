@@ -68,6 +68,8 @@ const MT = [
   { id: 'soffioni', k: 'soffioni', txt: () => 'Soffia via tutti e sette i soffioni', n: () => 1, only: 'faro' },
   { id: 'gol', k: 'gol', txt: n => n > 1 ? `Segna ${n} gol al pinguino` : 'Segna un gol al pinguino', n: (f, t) => Math.min(2, 1 + (t >> 1)), only: 'neve' },
   { id: 'lavaggio', k: 'lavaggio', txt: () => 'Passa tutte e tre le spazzole dell’autolavaggio', n: () => 1, only: 'citta' },
+  { id: 'indizi', k: 'indizi', txt: () => 'Trova tutti e cinque gli indizi', n: () => 1, only: 'villa' },
+  { id: 'colpevole', k: 'colpevole', txt: () => 'Scopri chi c’è sotto il lenzuolo', n: () => 1, only: 'villa' },
   { id: 'guardiani', k: 'guardiani', txt: () => 'Accendi i cinque medaglioni dei Guardiani', n: () => 1, only: 'isola' },
   { id: 'francobollo', k: 'francobollo', txt: n => `Prendi ${n} francobolli dalla postina del Gran Tour`, n: () => 4, only: 'giro' },
   { id: 'surfista', k: 'surfista', txt: () => 'Surfa sulla parete della grande onda', n: () => 1, only: 'isola' },
@@ -79,7 +81,7 @@ const MT = [
   { id: 'segreto', k: 'segreto', txt: () => 'Trova il passaggio segreto nella casa della strega', n: () => 1, only: 'dolci' },
   { id: 'tesoro', k: 'tesoro', txt: () => 'Trova il tesoro in cantina', n: () => 1, only: 'dolci' },
 ];
-const MIE = ['cinque', 'assolo', 'masso', 'colata', 'briciola', 'gabbia', 'strega', 'vaso', 'scarabeo', 'balena', 'primovolo', 'farfalle', 'strike', 'soffioni', 'gol', 'lavaggio', 'disegno', 'claudy', 'segreto', 'tesoro', 'lume', 'guardiani', 'uovoballa', 'francobollo', 'girocompleto', 'surfista'];
+const MIE = ['cinque', 'assolo', 'masso', 'colata', 'briciola', 'gabbia', 'strega', 'vaso', 'scarabeo', 'balena', 'primovolo', 'farfalle', 'strike', 'soffioni', 'gol', 'lavaggio', 'disegno', 'claudy', 'segreto', 'tesoro', 'lume', 'guardiani', 'uovoballa', 'francobollo', 'girocompleto', 'surfista', 'indizi', 'colpevole'];
 const VOLI = ['s30', 's89'], fOf = key => ({ s30: 0.4, s89: 0.6 })[key] || 0.85;
 function newMission(key, tier, avoid) {
   const VOK = ['score', 'rocket', 'vortex', 'nest', 'coins', 'magic', 'pos', 'millet', 'hits'];
@@ -411,7 +413,7 @@ export function renderProfile() {
   pb.innerHTML = `<span>Livello ${P.lvl}<i><u style="width:${Math.round(100 * P.xp / xpNeed(P.lvl))}%"></u></i></span><b aria-label="Piume">${PIUMA}${fmtN(P.piume)}</b>`;
   for (const id of ['streak3', 'streak7']) { const i = ACH.findIndex(a => a.id === id); if (i >= 0 && !P.ach[id]) ACH.splice(i, 1); } // the daily challenge is gone: its goals stay only for those who reached them
 }
-const DETTO = { 92: 'Tutti i mondi in una gara sola', 100: 'Scimmie, delfini, fenicotteri e un pavone gigante', 90: 'Dal Colosseo alla Carbonara gigante', 95: 'Grattacieli, metropolitana e un acquario da attraversare', 91: 'Di notte, a tempo di musica, fino alle stelle', 99: 'Dal Big Bang all’uomo in due minuti', 96: 'Sabbie mobili e una montagna che parla', 101: 'L’autore scrive, la favola prende vita', 102: 'Una villa, un temporale e una cena molto movimentata', 103: 'Dal bosco delle briciole alla casa della strega', 104: 'Una città che si piega e uno specchio da attraversare', 97: 'Lago ghiacciato, pista da bob e caverna di ghiaccio', 98: 'Lava viva e colonne di basalto che si alzano', 93: 'In groppa alle balene, sotto gli aquiloni', 94: 'Coccodrilli, cascate e nuvole di zucchero filato', 30: 'Col deltaplano giù per la valle', 89: 'Tra le isole e in mezzo alle nuvole' };
+const DETTO = { 92: 'Tutti i mondi in una gara sola', 100: 'Scimmie, delfini, fenicotteri e un pavone gigante', 90: 'Dal Colosseo alla Carbonara gigante', 95: 'Grattacieli, metropolitana e un acquario da attraversare', 91: 'Di notte, a tempo di musica, fino alle stelle', 99: 'Dal Big Bang all’uomo in due minuti', 96: 'Sabbie mobili e una montagna che parla', 101: 'L’autore scrive, la favola prende vita', 102: 'Chi c’è sotto il lenzuolo? Sei invitati, cinque indizi', 103: 'Dal bosco delle briciole alla casa della strega', 104: 'Una città che si piega e uno specchio da attraversare', 97: 'Lago ghiacciato, pista da bob e caverna di ghiaccio', 98: 'Lava viva e colonne di basalto che si alzano', 93: 'In groppa alle balene, sotto gli aquiloni', 94: 'Coccodrilli, cascate e nuvole di zucchero filato', 30: 'Col deltaplano giù per la valle', 89: 'Tra le isole e in mezzo alle nuvole' };
 export function renderRouteInfo(sec, track) {
   const el = $('routeInfo'), gi = GIOCHI[sec]; if (!el) return; const nome = document.querySelector(`#dist button[data-sec="${sec}"] b`)?.textContent; if (gi) { el.innerHTML = `<b>${nome || gi.nome}</b><span>${gi.cosa}</span>`; return; }
   const key = routeKey(sec, track), n = [0, 1, 2].filter(i => goldMask(key) >> i & 1).length, R = [];

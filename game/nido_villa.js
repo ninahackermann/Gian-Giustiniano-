@@ -32,7 +32,7 @@ export function casa() { const g = new THREE.Group(), u = new THREE.Group(), seg
 const dolce = x => (x = min(1, max(0, x)), x * x * x * (x * (x * 6 - 15) + 10)), APRE = 1.95, DURA = 2.05, GIU = 95.2 * PI / 180, SPORT = 2.45;
 export function vivo({ par }) { const Q = {}; par.traverse(q => { if (q.name.startsWith('villa_')) Q[q.name.slice(6)] ||= q; }); if (!Q.anta1) return null; const eta = [-1, -1, -1, -1, -1]; let t = 0, k = 0, suona = 0, detto = 0, nati = 0;
   return {
-    via() { nati = 0; eta.fill(-1); },
-    suono(id) { if (id === 'nato' && nati < 5) { eta[nati++] = 0; } },
+    via() { SCENE.nati = nati = 0; eta.fill(-1); },
+    suono(id) { if (id === 'nato' && nati < 5) { eta[nati++] = 0; SCENE.nati = nati; } },
     tick(_, dt, T, begun) { t += dt; if (t > APRE || begun) { if (!suona++) rumore('gioiello', 0.8); k = min(1, k + dt / DURA * (begun && k < 1 ? 2.4 : 1)); if (k > 0.4 && !begun && !detto++) SCENE.dici?.('Il gioiello scomparso!', '#b8142b', 1700); } const a = GIU * dolce(k); Q.anta0.rotation.x = a; Q.anta1.rotation.x = -a;
       for (let i = 0; i < 5; i++) { let q = eta[i]; if (q < 0) { Q['sportello' + i].rotation.x = 0; continue; } if (q === 0) rumore('scatto', 0.5, 1 + 0.05 * i); eta[i] = q += dt; const c = min(1, q / 0.55); Q['sportello' + i].rotation.x = SPORT * (q < 0.55 ? c * c * (1.6 - 0.6 * c) : 1 - 0.10 * Math.exp(-(q - 0.55) * 5) * Math.abs(sin((q - 0.55) * 13))); } } }; }

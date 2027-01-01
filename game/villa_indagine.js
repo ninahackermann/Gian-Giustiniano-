@@ -1,10 +1,10 @@
 // The traces in the villa: suits of armour in the secret passage that let their halberds fall across the road (the floury prints of somebody who knew the trick show the way round them), a magnifying glass
 // as big as a gate in the library (who goes through it is magnified), the poisons that smoke in the cellar; and the arches of the ball room. The story itself: villa_storia.js. The things: modelli/villa_cose.json.
 import * as THREE from 'three';
-import { roadY, worldAt, pathAt, bordo, sstep, lerp, clamp } from './core.js';
+import { roadY, worldAt, pathAt, bordo, sstep, lerp, clamp, camera } from './core.js';
 import { CU } from './villa_casa.js';
 import { tipo } from './villa_gente.js';
-import { cose } from './villa_salti.js';
+import { cose, piccolo } from './villa_salti.js';
 import { semeDi, segnaposto } from './lesto.js';
 // the arches of the ball room (s 4197-4202): two of their four pillars stand on the parquet. Where one can go through, for a kart that is at u (the sidecar is on its right)
 export const ARCHI = { da: 4146, a: 4203, u: [-5.0, 4.6] };
@@ -14,8 +14,8 @@ const vivo = o => { o.userData.keep = o.userData.vivo = true; o.frustumCulled = 
 // ---------- the armours: metre of the race, side (1 left, -1 right) ----------
 const KA = 27, ARM = [[2086, -1], [2130, 1], [2172, -1], [2338, -1], [2382, 1], [2514, -1]].map(([s, e]) => ({ s, e, a: 0, w: 0, giu: 0, colpo: -9, visto: false, p: null })); let bravo = 0, passate = 0;
 export function armature() { const L = [], h = tipo('armatura'); if (!h) return L; const [fx, fy, fz] = h.pugno, [ax, ay, az] = h.ala; for (const q of ARM) { const u = q.e * (bordo(q.s) + 1.9), w = worldAt(q.s, u), hp = via_(q.s), hh = Math.atan2(-q.e * Math.cos(hp), q.e * Math.sin(hp)), y = roadY(q.s) + 0.05, c = Math.cos(hh), s = Math.sin(hh), x = w.x, z = w.z, dx = fx - ax, dz = fz - az; L.push(P('armatura', x, y, z, hh, KA, { fa: 'guardia', q, m: q.s })); q.p = P('alabarda', x + (dx * c + dz * s) * KA, y + (fy - ay) * KA, z + (-dx * s + dz * c) * KA, hh, KA, { fa: 'cala', q, senza: true, m: q.s }); L.push(q.p); } return L; }
-export const FARE = { guardia(p, C) { p.sway = 0.030 * p.q.a * Math.sin(C.T * 23) * sstep(1, 0.3, p.q.a); p.lean = 0.10 * p.q.a; }, cala(p) { p.as = -1.95 * p.q.a; } };
-const corre_ = (dt, T, st, corre, K) => { for (const q of ARM) { const d = q.s - st.s, su = d < 80 && d > -5; if (su && !q.giu && corre) { q.giu = 1; q.visto = false; K.cala(clamp(1.15 - d / 110, 0.2, 1)); } if (!su && q.giu && (d < -5 || d > 100)) q.giu = 0;
+export const FARE = { guardia(p, C) { p.sway = 0.030 * p.q.a * Math.sin(C.T * 23) * sstep(1, 0.3, p.q.a); p.lean = 0.10 * p.q.a; }, cala(p) { p.as = -1.95 * p.q.a; const h = via_(p.q.s), c = camera.position, l = (p.x - c.x) * Math.sin(h) + (p.z - c.z) * Math.cos(h); p.k = l > -1.5 && l < 3.6 ? 0.001 : KA; /* (the pole must not pass in front of the eyes of whoever follows the kart) */ } };
+const corre_ = (dt, T, st, corre, K) => { for (const q of ARM) { const d = q.s - st.s, su = d < 80 && d > -17; if (su && !q.giu && corre) { q.giu = 1; q.visto = false; K.cala(clamp(1.15 - d / 110, 0.2, 1)); } if (!su && q.giu && (d < -17 || d > 100)) q.giu = 0;
     if (q.giu) { q.w += (9 + 26 * q.a) * dt; q.a += q.w * dt; if (q.a > 1) { q.a = 1; if (q.w > 1.2) K.clang(clamp(1.1 - Math.abs(d) / 95, 0.15, 1)); q.w *= -0.22; if (Math.abs(q.w) < 0.35) q.w = 0; } } else { q.w = 0; q.a += -q.a * (1 - Math.exp(-dt * 2.6)); }
     if (corre && !q.visto && d < 1.6) { if (d > -3 && q.a > 0.55 && q.e * st.u > -0.45 && !(st.hopY > 3.2)) { q.visto = true; q.w = -2.2; bravo = 0; if (K.alabarda()) q.colpo = T; } else if (d < -3) { q.visto = true; if (T - q.colpo > 3) { bravo++; K.schivata(bravo, bravo === ARM.length); } } } } };
 // where a rival has to go so as not to find a halberd on its beak
@@ -40,6 +40,6 @@ export function indagine(id, X) { if (id === 'passaggio') orme(X); if (id === 'b
 export function indagineVia() { vetro = null; grande = -1; preso = 0; bravo = 0; for (const q of ARM) { q.a = q.w = q.giu = 0; q.colpo = -9; q.visto = false; q.p = null; } orma?.dispose(); orma = null; }
 let scalato = false; export function indagineTick(dt, T, st, car, attivo, corre, K) { if (!attivo) { if (scalato) { car.scale.setScalar(1); scalato = false; } return; } if (Math.abs(st.s - 2300) < 420) corre_(dt, T, st, corre, K); else if (st.s < 1800) bravo = 0;
   // through the glass: bigger, for a while
-  if (corre && grande < 0 && !preso && st.s > LENTE.s && st.s < LENTE.s + 14) { grande = 0; preso = 1; K.lente(); } if (st.s < LENTE.s - 40) preso = 0; if (grande >= 0) { grande += dt; const k = sstep(0, 0.35, grande) * sstep(4.6, 4.1, grande), g = 1 + (0.46 + (grande < 1 ? 0.10 * Math.sin(grande * 22) * Math.exp(-grande * 4) : 0)) * k; car.scale.setScalar(g); scalato = true; if (vetro) vetro.material.uniforms.uK.value = 0.20 * sstep(0.45, 0, grande); if (grande > 4.7) { grande = -1; car.scale.setScalar(1); scalato = false; } } }
+  if (corre && grande < 0 && !preso && st.s > LENTE.s && st.s < LENTE.s + 14) { grande = 0; preso = 1; K.lente(); } if (st.s < LENTE.s - 40) preso = 0; if (grande >= 0) { grande += dt; const k = sstep(0, 0.35, grande) * sstep(4.6, 4.1, grande), g = 1 + (0.46 + (grande < 1 ? 0.10 * Math.sin(grande * 22) * Math.exp(-grande * 4) : 0)) * k; car.scale.setScalar(g * piccolo()); scalato = true; if (vetro) vetro.material.uniforms.uK.value = 0.20 * sstep(0.45, 0, grande); if (grande > 4.7) { grande = -1; car.scale.setScalar(1); scalato = false; } } }
 export const ingrandito = () => grande >= 0;
 semeDi(102, () => [vetroM(), veleniM(), terraM(segnaposto, 0xffffff, 0.9), cose()]); // made ready before the start, not when one arrives in the room

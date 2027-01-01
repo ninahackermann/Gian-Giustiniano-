@@ -95,7 +95,7 @@ import './dolci_ciambelle.js'; // the giant doughnuts
 import './dolci_valle.js'; // the valley of chocolate: the falls and the arch
 import { hanselFilm, hanselCam, hanselSole } from './hansel.js'; // Hansel and Gretel along the sweets course: the film before its start, the ride on our kart
 import { dolciLoad, dolciPronta, dolciPosa, dolciVia, dolciTick, dolciLuce, dolciVarco } from './dolci.js';
-import { saltiTick as villaSalti, voloLenzuolo } from './villa_salti.js';
+import { saltiTick as villaSalti, voloLenzuolo, urtiVerso, vistaPiccola } from './villa_salti.js';
 import { indagineTick, armaVerso } from './villa_indagine.js';
 import { storiaTick, storiaVerso, rimbalza } from './villa_storia.js';
 import { cittaLoad, cittaPronta } from './arena_citta.js';
@@ -398,7 +398,8 @@ const ONDA = {
 // the flying fish over the pier of the island (isola.js)
 // the kiss of the two rocks of the Island: whoever passes under the beaks takes it along
 let bacioS = 0; function bacioTick() { if (THEME === 'isola' && !GIRO && !VOLO() && phase === 'race' && bacioS < 215 && st.s >= 215 && st.s < 226) { segna('bacio', 80); suona('trillo', 0.5); suona('chiacchiera', 0.35, 1.12, 0, 0.22); [0, 1, 2].forEach(k => nota(intona(k, 81), 0.35, 0.035, 90 * k)); buzz(12); } bacioS = st.s; }
-const MOLO_S = { sbuffo, tuffo: k => { if (phase === 'race') suona(k ? 'tuffo' : 'spruzzo', 0.3, 1.1 + 0.3 * Math.random()); } };
+const MOLO_S = { sbuffo, tuffo: k => { if (phase === 'race') suona(k ? 'tuffo' : 'spruzzo', 0.3, 1.1 + 0.3 * Math.random()); },
+  cigni() { const vola = () => phase === 'race' && THEME === 'isola'; suona('cigno_coppia', 0.55); for (const [t, k] of [[250, 1], [2050, 0.8], [3850, 0.5]]) setTimeout(() => { if (vola()) suona('cigno_ali', 0.5 * k); }, t); setTimeout(() => { if (vola()) suona('cigno_coppia', 0.3, 1.04); }, 3600); } };
 // the climb of the guardians: the stone that wakes, the five notes of the medallions, the wings that open
 const GUARDIA_S = { sveglia: i => { if (phase === 'race') suona('guardia_testa', 0.40, 0.92 + 0.05 * i); }, nota: (i, n) => { suona('guardia_nota', 0.62, intona(n - 1, 74) / 660); segna('medaglione', 30); buzz(14); }, tutte: () => { st.boost = Math.max(st.boost, 1.2); st.v = Math.max(st.v, 46); boostKick = 1; cheerT = 1.8; spighe(2); segna('guardiani', 250); meta.ev('guardiani'); [2, 3, 4, 5].forEach((k, j) => suona('guardia_nota', 0.42, intona(k, 74) / 660, 0, 0.16 + 0.1 * j)); }, ali: () => { if (phase === 'race') suona('guardia_ali', 0.8); } };
 // the geysers on the hill of the island (geyser.js)
@@ -1386,12 +1387,22 @@ const CASA = { // Cena con delitto: the burners of the stove, the sheet from the
   sveglia() { suona('etciu', 0.95) || squawk(false); buzz([20, 30, 30]); setTimeout(() => suona('sussulto', 0.6), 420); },
   nasconde() { suona('lenzuolo', 0.55, 1.5) || soffio(0.16, 0.3, 2200, 700); suona('strillo', 0.45, 1.25); buzz(16); },
   applauso() { durata('folla', 2.6, 0.5); suona(['brindisi1', 'brindisi2', 'brindisi3'], 0.6); flash('Il Conte è sveglio!', '#ffe08a', 1300); },
+  // what one drives into (villa_salti.js): the ring of silver that shuts and opens, the tins, the glasses that ring in tune, the violet draught that makes one tiny
+  posate(chiude, k) { suona('posate', 0.8 * k, chiude ? 0.9 : 1.15) || [0, 40, 80, 125].forEach((t, i) => setTimeout(() => beep(chiude ? 5200 - i * 700 : 3000 + i * 800, chiude ? 2400 : 5600, 0.09, 0.035 * k, 'triangle'), t)); if (chiude) { setTimeout(() => suona('ferro', 0.35 * k, 1.35), 300); setTimeout(() => suona('risatina', 0.6 * k), 520); } },
+  raggiera() { segna('raggiera', 80); for (let i = 0; i < 6; i++) nota(intona(i, 76), 0.55, 0.04, i * 55); st.boost = Math.max(st.boost, 0.7); boostKick = Math.max(boostKick, 0.7); cheerT = 1.4; buzz(18); },
+  latta: k => { if (k > 0.03) suona('latta', 0.75 * k, 0.85 + Math.random() * 0.4) || beep(900 + Math.random() * 900, 420, 0.09, 0.05 * k, 'square'); },
+  botto() { suona('schianto', 0.5, 1.5); for (const [t, k] of [[0, 1], [60, 0.8], [130, 0.9], [210, 0.6]]) setTimeout(() => CASA.latta(k), t); segna('botto', 150); st.boost = Math.max(st.boost, 0.9); boostKick = 1; cheerT = 2; buzz([30, 20, 20, 20, 15]); spighe(3); },
+  cristallo(i) { const f = intona(i, 79); nota(f, 1.1, 0.085); nota(f * 2.76, 0.5, 0.018); nota(f * 5.4, 0.2, 0.008); segna('calice', 20); buzz(8); }, cincin() { suona(['brindisi1', 'brindisi2', 'brindisi3'], 0.6); segna('cincin', 120); cheerT = 2; spighe(1); },
+  piccolo() { suona('rimpicciolisce', 0.8) || [0, 90, 180, 270, 360].forEach((t, i) => setTimeout(() => beep(980 - i * 150, 700 - i * 130, 0.10, 0.07, 'triangle'), t)); suona('spruzzo', 0.5, 1.3); flash('Rimpicciolito!', '#d3b0ff', 1200); segna('piccolo', 60); buzz([12, 20, 12, 20, 12]); for (let k = 0; k < 6; k++) emit(carW.clone(), new THREE.Vector3((Math.random() - .5) * 5, 2.5 + Math.random() * 2.5, (Math.random() - .5) * 5), 0xb070ff, 0.5, 0.6, true, 8); },
+  passatoia() { soffio(0.16, 0.9, 500, 1500); segna('passatoia', 60); buzz(14); }, legno: k => { suona('legno', 0.55 * k, 0.8 + Math.random() * 0.3) || beep(260, 120, 0.08, 0.05 * k, 'triangle'); },
+  finto(n) { suona('smascherato', 0.75, 1.1) || soffio(0.2, 0.4, 2200, 700); suona('tonfo', 0.5, 1.2); setTimeout(() => suona('risatina', 0.55, 0.94 + Math.random() * 0.14), 560); flash(n === 'manichino' ? 'Un manichino!' : 'Un attaccapanni!', '#ffe08a', 1200); segna('finto', 50); cheerT = 1.6; buzz([16, 20, 16]); },
+  grande() { setTimeout(() => flash('Di nuovo grande!', '#ffe08a', 1200), 250); },
   armadio() { suona('cigolio', 0.6, 1.25) || suona('porta', 0.7); setTimeout(() => suona('sussulto', 0.7, 1.12) || squawk(false), 480); buzz([20, 30, 30]); },
   // the photographs of the guests; the clues (one low note of a piano for each, a little higher every time) with the red strokes on the photograph; the ghost that runs away; and who was under the sheet
   scatto: i => { suona('scatto', 0.6, 0.98 + 0.03 * i) || beep(2400, 1200, 0.03, 0.05, 'square'); }, croce: i => { soffio(0.16, 0.10, i ? 3600 : 2600, i ? 1500 : 1000); suona('pagina', 0.35, 1.7 + 0.2 * i); },
   indizio(n, tutti) { const f = intona(n - 1, 48); nota(f, 1.1, 0.10); nota(f * 2, 0.7, 0.03, 20); suona('indizio', 0.5); buzz([12, 30, 12]); segna(tutti ? 'indizi' : 'indizio', tutti ? 300 : 80); st.boost = Math.max(st.boost, 0.5); boostKick = Math.max(boostKick, 0.5); if (tutti) { meta.ev('indizi'); cheerT = 2.6; spighe(3); } }, perso() { beep(260, 150, 0.22, 0.05, 'triangle'); },
   fugge() { suona('strillo', 0.55, 1.35) || squawk(false); suona('lenzuolo', 0.5, 1.25); }, chi: t => flash(t, '#ffe9b8', 2000),
-  smaschera(ok, t) { suona('lenzuolo', 0.8, 0.9); flash(t, ok ? '#ffd65c' : '#ffffff', 2200); if (ok) { [0, 1, 2, 3].forEach(i => nota(intona(i + 2), 0.5, 0.06, i * 80)); durata('folla', 2.2, 0.55); segna('colpevole', 400); meta.ev('colpevole'); spighe(4); st.boost = Math.max(st.boost, 1.3); boostKick = 1; cheerT = 2.8; buzz([20, 30, 40]); } else { suona('sussulto', 0.7); segna('smascherato', 100); buzz(18); } } };
+  smaschera(ok, t) { suona('smascherato', 0.9, 0.9) || suona('lenzuolo', 0.8, 0.9); flash(t, ok ? '#ffd65c' : '#ffffff', 2200); if (ok) { [0, 1, 2, 3].forEach(i => nota(intona(i + 2), 0.5, 0.06, i * 80)); durata('folla', 2.2, 0.55); segna('colpevole', 400); meta.ev('colpevole'); spighe(4); st.boost = Math.max(st.boost, 1.3); boostKick = 1; cheerT = 2.8; buzz([20, 30, 40]); } else { suona('sussulto', 0.7); segna('smascherato', 100); buzz(18); } } };
 // the battle of the eggs in the neon town (arena.js): what the game lends it
 const UOVA = () => goalSec === 202; let arenaOn = false; const ARENA = { get st() { return st; }, get car() { return car; }, get carW() { return carW; }, get bots() { return bots; }, suona: (n, v, r) => suona(n, v, r) || beep(1100, 320, 0.05, 0.07 * v, 'square'),
   scintille: (p, c) => { for (let k = 0; k < 10; k++) emit(p, new THREE.Vector3((Math.random() - .5) * 7, 1 + Math.random() * 4, (Math.random() - .5) * 7), k % 2 ? c : 0xffffff, 0.5, 0.6, false, 9); },
@@ -1496,7 +1507,7 @@ function updateBot(b, dt) {
   if (neveOn) { const v = (GIRO ? null : golVerso(b, tu)) ?? neveVarco(b.s, tu, b.k); if (v != null) { tu = v; via = concaK(b.s) > 0.4 ? 2.2 : 3; } via *= 1 - 0.45 * geloK(b.s); } // on the ice they too take longer to change side
   if (libroOn) { const v = libroVarco(b.s, tu, b.k); if (v != null) { tu = v; via = 3.6; } }
   if (THEME === 'capovolta') { const v = capoVerso(b.s, b.k, tu); if (v != null) { tu = v; via = 3; } }
-  if (THEME === 'villa') { const v = storiaVerso(b.s, b.k) ?? armaVerso(b.s, b.k, tu); if (v != null) { tu = v; via = 3.4; } tu = villaLato(b.s + 5, tu); }
+  if (THEME === 'villa') { const v = urtiVerso(b.s, b.k) ?? storiaVerso(b.s, b.k) ?? armaVerso(b.s, b.k, tu); if (v != null) { tu = v; via = 3.4; } tu = villaLato(b.s + 5, tu); }
   if (THEME === 'arena') { tu *= 1.4; const v = arena.verso(b, tu); if (v != null) { tu = v; via = 2.6; } }
   if (dolciOn) { const v = dolciVarco(b.s, tu, b.k); if (v != null) { tu = v; via = 3.6; } }
   if (pastaOn) { const v = pastaVarco(b.s, tu, b.k); if (v != null) { tu = v; via = 2.8; } } // round the fusilli and the rolling pins
@@ -2553,7 +2564,7 @@ function frame(now) {
   for (const b of boats) { b.position.y = Math.sin(T * 1.2 + b.userData.ph) * 0.12; b.rotation.z = Math.sin(T * 0.9 + b.userData.ph) * 0.05; }
   updateChunks(false); tourTick();
   // ---- camera ----
-  const loc = (x, y, z, out) => out.copy(carW).addScaledVector(left, x).addScaledVector(fwd, z).add(tv.set(0, y, 0));
+  const loc = (x, y, z, out) => out.copy(carW).addScaledVector(left, x * car.scale.x).addScaledVector(fwd, z * car.scale.z).add(tv.set(0, y * car.scale.y, 0));
   let stiff = 6; if (phase !== 'finish') ARR.su = false;
   // the view turns with the kart, calmly, and looks into the bend before the kart gets there: what comes next is always on the screen
   { let piega = 0; if (phase === 'race' && !rotta() && !st.fly) { pathAt(st.s + 8 + st.v * 0.5, tmpA); pathAt(st.s, tmpB); piega = clamp(tmpA.h - tmpB.h + (st.tg ? st.tg.A(st.s + 8 + st.v * 0.5) - st.tg.A(st.s) : 0), -0.5, 0.5); } camPiega = lerp(camPiega, piega, 1 - Math.exp(-dt * 5)); }
@@ -2597,7 +2608,7 @@ function frame(now) {
     if (THEME === 'costa' && !GIRO && phase === 'race' && !st.fly) { const k = lianeVista(st.s); if (k > 0) { suo = Math.max(suo, k); const giu = lianeCade(); camTarget.addScaledVector(cf, 1.5 * k).add(tv.set(0, (-2.0 - 0.10 * giu) * k, 0)); lookTarget.addScaledVector(cf, 5 * k).add(tv.set(0, (2.1 - 0.15 * giu) * k, 0)); stiff = lerp(stiff, 6.5, k); }
       const q = farfalleVista(dt); if (q > 0.01) { suo = Math.max(suo, q); camTarget.addScaledVector(cf, -2.8 * q).add(tv.set(0, -2.5 * q, 0)); lookTarget.addScaledVector(cf, 4 * q).add(tv.set(0, -0.2 * q, 0)); stiff = lerp(stiff, 6, q); } } // from liana to liana the eye is low, and looks up at the next monkey; carried by the butterflies it stays under the kart
     if (THEME === 'capovolta' && !GIRO) { const k = capoVista(); if (k > 0.002) { suo = Math.max(suo, k); camTarget.addScaledVector(cf, -1.6 * k).add(tv.set(0, -0.7 * k, 0)); lookTarget.add(tv.set(0, 3.0 * k, 0)); } camTarget.y += capoSu(st.s); } // where the town folds the eye is lower and looks up: the kart is small at the foot of the picture
-    camSu = camAlta * (1 - suo); camTarget.addScaledVector(cf, -0.6 * camSu).add(tv.set(0, 1.55 * camSu, 0)); // everywhere else it is higher still: over the heads of the two one sees the lanes, the ears and the boxes that are coming
+    camSu = camAlta * (1 - suo); camTarget.addScaledVector(cf, -0.6 * camSu).add(tv.set(0, 1.55 * camSu, 0)); if (villaOn) { const k = vistaPiccola(); if (k < 0.999) for (const v of [camTarget, lookTarget]) v.sub(carW).multiplyScalar(k).add(carW); } /* (a tiny kart is seen from nearer: the house becomes enormous) */ // everywhere else it is higher still: over the heads of the two one sees the lanes, the ears and the boxes that are coming
   } else if (camMode === 1) { loc(-0.3 + Math.sin(T * 0.3) * 0.6, 1.65, 4.4, camTarget); loc(0, 1.35, -0.4, lookTarget); }
   else if (camMode === 2) { loc(-4.2, 1.5, 2 + Math.sin(T * 0.25) * 2, camTarget); loc(2, 1.1, -0.5, lookTarget); stiff = 5; }
   else { loc(6 * Math.cos(T * 0.4), 4.6 + 0.6 * Math.sin(T * 0.9), 2.5 + 5 * Math.sin(T * 0.4), camTarget); loc(0, 1.0, 0, lookTarget); stiff = 3; } // (as one of the cockatiels sees it)

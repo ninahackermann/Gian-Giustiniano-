@@ -1,0 +1,341 @@
+diff --git a/game/core.js b/game/core.js
+index 75d36ba..fa8e753 100644
+--- a/game/core.js
++++ b/game/core.js
+@@ -89,7 +89,7 @@ function romaK(s) { s = rw(s); let k = 0;
+   for (const [w0, w1, A] of ROMA_WIG) if (s > w0 && s < w1) k += A * Math.sin(2 * Math.PI * (s - w0) / (w1 - w0));
+   return k; }
+ // the highways (strade.js): long sweeping bends, an even road, no hills and no gaps
+-export const isStrada = () => ['citta', 'deserto', 'neve', 'vulcano', 'faro', 'isola', 'costa', 'jazz', 'vita', 'libro', 'villa', 'dolci', 'arena'].includes(THEME);
++export const isStrada = () => ['citta', 'deserto', 'neve', 'vulcano', 'faro', 'isola', 'costa', 'jazz', 'vita', 'libro', 'villa', 'dolci', 'capovolta', 'arena'].includes(THEME);
+ // shape and climbs of each of them come from the tables of forme.js
+ let TB = null; export const forma = () => RO ? null : TB;
+ const stradaK = s => leggi(TB.K, s);
+@@ -124,7 +124,7 @@ export const balziFra = (a, b) => RO || !TB ? [] : TB.balzi.filter(z => z.b > a
+ export const NIN = { giu: 1.55, dx: -38, sx: 25 }, ninLivello = z => roadY((z.a + z.b) / 2) - NIN.giu;
+ export const ninE = (s, u, z) => Math.pow(Math.pow(Math.abs(s - (z.a + z.b) / 2) / ((z.b - z.a) / 2 + 1.5), 5) + Math.pow(Math.abs(u - (NIN.sx + NIN.dx) / 2) / ((NIN.sx - NIN.dx) / 2), 5), 0.2); // under 1: in the water
+ function lagoNin(s, u, h, z) { const y = ninLivello(z), e = ninE(s, u, z), k = sstep(z.a - 2, z.a + 9, s) * sstep(z.b + 2, z.b - 9, s); if (u > NIN.sx - 3) h = Math.min(h, lerp(h, y - 0.5, k)); return lerp(h, y - 3.2, sstep(1.02, 0.93, e)); }
+-const GIU = { blocchi: 15, nuvole: 34, ghiaccio: 30, gelatina: 10 }, SULMARE = { nuvole: 1, balene: 1, fune: 1 }, PIENI = { bolla: 1, aquilone: 1, liane: 1 }; // over the sea: no ravine, the land just ends
++const GIU = { blocchi: 15, nuvole: 34, ghiaccio: 30, gelatina: 10 }, SULMARE = { nuvole: 1, balene: 1, fune: 1 }, PIENI = { bolla: 1, aquilone: 1, liane: 1, gravita: 1 }; // over the sea: no ravine, the land just ends
+ // the great cliff of the coast (forme.js: dirupo): from its first metre to the second there is no road, the kart flies down over another country, pale
+ // dunes blown by the wind and tongues of old lava between two seas (mongolfiere_costa.js). One height for all of it, in the coordinates of the world
+ // the Desert course (sabbia.js): where its creatures are; the quicksand [from, to], its old boards [metre, sideways, length] and its whirls [metres from its start, sideways, radius]
+@@ -296,11 +296,13 @@ export const STEP_H = 0.34;
+ export function stairExtra(s) { if (THEME !== 'roma') return 0; s = rw(s); for (const [a, b] of STAIRS) if (s > a - 7 && s < b + 7) return STEP_H * sstep(a - 7, a, s) * sstep(b + 7, b, s); return 0; }
+ export function flatAt(s) { if (isStrada()) return Math.abs(roadY(s + 25) - roadY(s - 25)) < 1.1; return THEME === 'roma' ? Math.abs(roadY(s + 25) - roadY(s - 25)) < 0.9 && !inStairs(s, 50) : !hillY(s); }
+ export function chasmK(s, pad = 0) { if (voidK(s, pad)) return 1; const z = balzoDi(s, pad + 0.01); if (z && !PIENI[z.tipo]) return sstep(z.a - pad - 0.01, z.a, s) * sstep(z.b + pad + 0.01, z.b, s); const ci = Math.floor(s / 160); if (!chasmChunk(ci)) return 0; const d = s - ci * 160 - CHASM.off; return sstep(-pad - 0.01, 0, d) * sstep(CHASM.len + pad + 0.01, CHASM.len, d); }
+-export function ensure(i) { while (PX.length <= i + 2) { const n = PX.length, s = (n - 1) * DS; if (RO && n < RO.n) { PX.push(RO.x[n]); PZ.push(RO.z[n]); PH.push(RO.h[n]); continue; } const h = PH[n - 1] + pathK(s) * DS; PH.push(h); const q = THEME === 'roma' ? 1 : 0; PX.push(PX[n - 1] + Math.sin(h) * DS + q * 0.000493174796); PZ.push(PZ[n - 1] + Math.cos(h) * DS - q * 0.000353640923); /* (Rome: the lap is walked in steps of four metres and ended half a metre beside its start: a hair at each step, and it closes) */ } }
++// the town that folds (capovolta.js): at this metre the kart, in the air, leaves one avenue for the one that hangs over it, upside down: on the map the road goes on from there, dx and dz metres away
++export const CAPO = { salto: 1692, dx: 0, dz: -249.31 }; const varcoI = () => THEME === 'capovolta' && !RO ? CAPO.salto / DS : -9;
++export function ensure(i) { while (PX.length <= i + 2) { const n = PX.length, s = (n - 1) * DS; if (RO && n < RO.n) { PX.push(RO.x[n]); PZ.push(RO.z[n]); PH.push(RO.h[n]); continue; } const h = PH[n - 1] + pathK(s) * DS; PH.push(h); const q = THEME === 'roma' ? 1 : 0; PX.push(PX[n - 1] + Math.sin(h) * DS + q * 0.000493174796); PZ.push(PZ[n - 1] + Math.cos(h) * DS - q * 0.000353640923); /* (Rome: the lap is walked in steps of four metres and ended half a metre beside its start: a hair at each step, and it closes) */ if (n === varcoI() + 1) { PX[n] += CAPO.dx; PZ[n] += CAPO.dz; } } }
+ export function pathAt(s, out = {}) {
+   let lap = 0; if (THEME === 'roma') { lap = Math.floor(s / ROMA_L); s -= lap * ROMA_L; } else s = Math.max(0, s); // Rome: the loop repeats exactly
+   const f = s / DS, i = Math.floor(f), t = f - i; ensure(i + 1);
+-  out.x = lerp(PX[i], PX[i + 1], t); out.z = lerp(PZ[i], PZ[i + 1], t); out.h = lerp(PH[i], PH[i + 1], t); out.y = roadY(s);
++  out.x = lerp(PX[i], PX[i + 1], t); out.z = lerp(PZ[i], PZ[i + 1], t); out.h = lerp(PH[i], PH[i + 1], t); out.y = roadY(s); if (i === varcoI()) { const b = (1 - t) * DS; out.x = PX[i + 1] - Math.sin(PH[i + 1]) * b; out.z = PZ[i + 1] - Math.cos(PH[i + 1]) * b; }
+   if (lap) { ensure(ROMA_L / DS); out.h += lap * PH[ROMA_L / DS]; }
+   return out;
+ }
+@@ -409,6 +411,7 @@ function heightAt1(s, u) {
+   const ry = roadY(s), n = fbm(s * 0.012, u * 0.03);
+   if (THEME === 'vita') return vitaY(s, u, ry);
+   if (THEME === 'arena') return ry + 0.02; // the town has its own ground
++  if (THEME === 'capovolta') return ry - 0.1; // (a level town: capovolta.js)
+   if (THEME === 'villa') return Math.abs(u) < viaV(s, 1) + 1.4 || s > 4000 ? ry - 0.1 : Math.min(ry - 0.1, viaV(s, 2)); // over the edge of the table there is the floor
+   if (THEME === 'dolci') return dolciY(s, u, ry, n);
+   if (THEME === 'libro') { const a = Math.abs(u); if (a < 15.6) return ry - 0.1; const pk = u > 0 ? padD(s) : 0, k = sstep(44, 78, a + 5 * n), h = (1 - pk) * k * (7 + 17 * vnoise(s * 0.009 + (u > 0 ? 7 : 60), a * 0.013) + 2.5 * n); return lerp(ry - 0.1 + h, 1.7, u > 0 ? sstep(92, 111, a) : sstep(106, 138, a)); } // a flat page, hills of cut paper, then the edge of the sheets down to the desk
+diff --git a/game/forme.js b/game/forme.js
+index ce59bf2..c7525d4 100644
+--- a/game/forme.js
++++ b/game/forme.js
+@@ -47,6 +47,9 @@ export const FORME = {
+   // curve, liscio: here bends and slopes are sharper than outdoors
+   villa: { vero: true, alza: 1, curve: [28, 20], liscio: [36, 24], via: [[0, 60], [0, 440, 75], [270, 440, 75], [270, 980, 78], [-60, 980, 75], [-60, 1140, 75], [-440, 1140, 78], [-440, 980, 78], [-350, 890, 78], [-350, 700, 65], [-220, 700, 65], [-220, 830, 65], [-350, 830, 65], [-350, 120, 80], [0, 120, 80], [0, 834]],
+     quote: [[0, 76], [110, 76], [165, 80], [560, 80], [690, 95], [1034, 95], [1072, 98], [1575, 98], [1775, 8], [2030, 8], [2560, 80], [2790, 80], [3000, 125], [3070, 125], [3270, 186], [3700, 186], [4020, 80], [5400, 80]], dirupo: [3712, 4012], salti: [[880, 'budino'], [1330, 'tostapane'], [3690, 'lenzuolo'], [4262, 'letto']], cubi: [420, 1200, 1900, 2700, 3400], balzi: [] },
++  // «Capovolta» (capovolta.js): a city that folds. Half way one leaps on to the avenue that hangs overhead, goes through a mirror and drives back through the same town by evening; real metres
++  capovolta: { vero: true, alza: 1, via: [[0, 0], [0, 372, 102], [-404, 372, 102], [-404, 862, 110], [798, 862, 110], [798, 1107, 110], [1268, 1107, 110], [1268, 617, 102], [864, 617, 102], [864, -900]],
++    quote: [[0, 20], [5400, 20]], cubi: [470, 1130, 2330, 3160], pochi: true, salti: [], quieto: [0, 400], balzi: [[1616, 'gravita', '', 152]] },
+   arena: {}, // (its lap is in arena_via.js)
+   // the Gran Tour: a snail, one great bend for each landscape
+   giro: { alza: 1.15, via: [[800, -160], [810, 200, 160], [600, 480, 150], [430, 790, 140], [40, 720, 140], [-300, 850, 140], [-620, 610, 140], [-600, 230, 140], [-840, -80, 140], [-680, -470, 140], [-320, -500, 140], [-60, -790, 140], [310, -690, 140], [400, -330, 140], [280, 40, 150], [330, 330]],
+@@ -57,7 +60,7 @@ export const FORME = {
+ // for the clouds, larger: A = a very wide one, B and E = a wide one and a smaller one with the prize, on the left or on the right
+ const FILE = { L: [[0, 13.5]], C: [[0, 9.5]], S: [[4.7, 9]], D: [[-4.7, 9]], X: [[5.6, 7.8], [-5.6, 7.8]], A: [[0, 17]], B: [[5.6, 9.5, 1], [-5.4, 12]], E: [[-5.6, 9.5, 1], [5.4, 12]] };
+ const ALTEZZA = { ninfee: () => -1.2, balene: i => 0.25 + 0.7 * ((i * 0.618 + 0.35) % 1) }; // how high over the road, for the kinds that lie lower than the blocks
+-const balzo = ([a, tipo, righe, passo]) => { if (tipo === 'fune' || tipo === 'bolla' || tipo === 'aquilone' || tipo === 'liane') return { a, b: a + passo, tipo, file: [], nodi: [{ s: a - 2, h: 0 }, { s: a + passo + 5, h: 0 }] }; const via = Math.round(passo * 0.75 / 4) * 4, file = [...righe].map((c, i) => ({ s: a + via + i * passo, h: ALTEZZA[tipo] ? ALTEZZA[tipo](i) : 0.2 + 1.5 * ((i * 0.618 + 0.35) % 1), p: FILE[c].map(([u, w, oro = 0]) => ({ u, w, oro, k: 0 })) })), b = a + 2 * via + (righe.length - 1) * passo; return { a, b, tipo, file, nodi: [{ s: a - 2, h: 0 }, ...file, { s: b + 5, h: 0 }] }; };
++const balzo = ([a, tipo, righe, passo]) => { if (tipo === 'fune' || tipo === 'bolla' || tipo === 'aquilone' || tipo === 'liane' || tipo === 'gravita') return { a, b: a + passo, tipo, file: [], nodi: [{ s: a - 2, h: 0 }, { s: a + passo + 5, h: 0 }] }; const via = Math.round(passo * 0.75 / 4) * 4, file = [...righe].map((c, i) => ({ s: a + via + i * passo, h: ALTEZZA[tipo] ? ALTEZZA[tipo](i) : 0.2 + 1.5 * ((i * 0.618 + 0.35) % 1), p: FILE[c].map(([u, w, oro = 0]) => ({ u, w, oro, k: 0 })) })), b = a + 2 * via + (righe.length - 1) * passo; return { a, b, tipo, file, nodi: [{ s: a - 2, h: 0 }, ...file, { s: b + 5, h: 0 }] }; };
+ export const PASSO = 4, LUNGO = 5400; const N = LUNGO / PASSO + 1;
+ // from the corners to straights and arcs: [metres, curvature] one after the other, for a drawing k times as big
+ function tratti(via, k) { const o = [], P = via.map(([x, z, r]) => [-x * k, z * k, r]); let len = 0, da = 0; const di = (a, b) => [b[0] - a[0], b[1] - a[1]];
+diff --git a/game/game.js b/game/game.js
+index aca8377..d8099dc 100644
+--- a/game/game.js
++++ b/game/game.js
+@@ -107,6 +107,7 @@ import { ossaLoad, ossaPronte, ossaPosa, ossaVia, ossaTick, taglio, frenaOssa, o
+ import { vieDentro, vieRivale, casaVolo } from './dolci_vie.js'; // the witch's house: up, down, or through the shelf
+ import { mano, appoggia, posa, stacca, leggi, deriva, linea, chiede, muso, prua } from './derapata.js';
+ import { scintilleTick, scintilleVia } from './scintille.js';
++import { capoLoad, capoPronta, capoPosa, capoVia, capoTick, capoVista, capoVarca, capoOra, capoSu, capoGira } from './capovolta.js';
+ import { sagoma, semplifica, fantasmaM, ombraM, soloOmbra, lontanoM, snella, fondi } from './leggero.js';
+ import { razzaDi } from './razze.js';
+ import { stormoVola, stormoVia } from './stormo.js';
+@@ -133,7 +134,7 @@ function silentWav() { const n = 4410, b = new ArrayBuffer(44 + n * 2), v = new
+   return URL.createObjectURL(new Blob([b], { type: 'audio/wav' })); }
+ // the song follows who is in the car; with nobody special, it follows the landscape
+ /* every course has its own recorded piece; with a themed look in the car the piece of the character and the piece of the course take turns, one race each (the character begins) */
+-const BRANI = { spy: 'spia', magic: 'libro', hero: 'vulcano', mystic: 'deserto', celtic: 'faro', pirate: 'faro', space: 'citta', funky: 'isola', cute: 'giro', lounge: 'costa' }, SUOI = ['jazz', 'libro', 'villa', 'dolci', 'arena']; let gareM = 0;
++const BRANI = { spy: 'spia', magic: 'libro', hero: 'vulcano', mystic: 'deserto', celtic: 'faro', pirate: 'faro', space: 'citta', funky: 'isola', cute: 'giro', lounge: 'costa' }, SUOI = ['jazz', 'libro', 'villa', 'dolci', 'capovolta', 'arena']; let gareM = 0;
+ const songOf = () => { if (AEREI()) return 'cine'; const mia = GIRO ? 'giro' : THEME === 'coast' ? 'costa' : THEME, t = SUOI.includes(mia) || !(gareM % 2) ? '' : meta.musicTheme(); return t ? BRANI[t] || t : mia; };
+ function unlockAudio() {
+   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+@@ -1390,6 +1391,9 @@ const DOLCE = { nota, suona, anello, soffio, beep, emit, segna, spighe, flash, b
+   turbo: (k = 1.2, v = 42) => { st.boost = Math.max(st.boost, k); st.v = Math.max(st.v, v); boostKick = 1; cheerT = 1.4; beep(400, 1400, 0.32, 0.07, 'triangle'); buzz(22); }, rallenta: (k = 0.75) => { if (st.drift) sospendi(); st.v *= k; st.boost = 0; }, scossa: k => { st.shake = Math.max(st.shake || 0, k); buzz(20); },
+   salta: (v, h = 0.3, vel = 33) => { if (st.drift) sospendi(); st.gs = st.s; st.air = true; st.flare = 0; st.tricked = false; st.hopY = h; st.rampY = 0; st.hopV = v; st.crest = true; st.v = Math.max(st.v, vel); } };
+ let dolciOn = false; function dolciCura(dt) { if (THEME !== 'dolci' || GIRO) { if (dolciOn) { dolciVia(scene); dolciOn = false; setFiaba(null); } return; } if (!dolciOn && dolciPronta()) dolciOn = dolciPosa(scene); if (dolciOn && dolciTick(dt, T, st, bots, phase, car, camera, DOLCE)) { setFiaba(...dolciLuce()); applyTimeK(dayK); dayKShown = dayK; } }
++// the city that folds (capovolta.js)
++let capoOn = false; function capoCura(dt) { if (THEME !== 'capovolta' || GIRO) { if (capoOn) { capoVia(scene); capoOn = false; } return; } if (!capoOn && capoPronta()) capoOn = capoPosa(scene); if (capoOn) capoTick(dt, T, st, bots, phase, car, camera, CAPOV, { introT, raceT, sGoal }); }
++const CAPOV = { ...DOLCE, parte: () => { soffio(0.16, 0.9, 400, 2600); cheerT = 1.6; }, atterra: () => { const t = st.tricked; st.tricked = false; if (st.dSave) riprendi(); st.boost = Math.max(st.boost, t ? 1.5 : 0.9); boostKick = 1; segna(t ? 'acrobazia' : 'salto', t ? 120 : 60); beep(250, 1000, 0.32, 0.07, 'sawtooth'); buzz(24); }, specchio: () => { soffio(0.22, 1.1, 5200, 900); beep(1400, 2600, 0.5, 0.05, 'sine'); buzz(18); } }; // the leap and the mirror of the town that folds
+ function libroCura(dt) { scottaT = Math.max(0, scottaT - dt);
+   if (THEME !== 'libro' || GIRO) { if (libroOn) { libroVia(scene); libroOn = false; setFiaba(null); } return; } if (!libroOn && libroPronto()) libroOn = libroPosa(scene);
+   if (libroOn && libroTick(dt, T, st, bots, phase, car, camera, LIB)) { setFiaba(...libroLuce()); applyTimeK(dayK); dayKShown = dayK; } }
+@@ -1670,7 +1674,7 @@ function seaCamera() {
+ // ---------- goal: the cockatiel nest at a chosen distance ----------
+ const RACE_SEC = 120; // about two minutes, to enjoy the landscape
+ const AVG = 36; // m/s of a good run, so the chosen minutes match a clean race // a saved 120 (old Rome 2:00) becomes 90
+-let goalLen = 3600, goalSec = (v => v === 120 ? 90 : [30, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103].includes(v) ? v : 100)(+localStorage.getItem('pulli_sec')), sGoal = 0, goal = null, nest = null, raceT = 0, finishT = 0, birdsHome = false, expMillet = 100, fin = null;
++let goalLen = 3600, goalSec = (v => v === 120 ? 90 : [30, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104].includes(v) ? v : 100)(+localStorage.getItem('pulli_sec')), sGoal = 0, goal = null, nest = null, raceT = 0, finishT = 0, birdsHome = false, expMillet = 100, fin = null;
+ const fmt = t => { const m = Math.floor(t / 60), s = t - m * 60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(1); };
+ // the speed class, chosen before the race: 100, 150 or 200. It is the pace of the whole race (kart, rivals, jumps, eggs), so every
+ // jump and every bend stays the same shape: 100 leaves more time to steer and pick the millet, 200 is for experts. 150 is the
+@@ -1686,12 +1690,12 @@ const recKey = sec => 'pulli_best_' + (sec === 30 ? 'valle' : sec) + ccKey(); //
+ function bestOf(sec) { return +localStorage.getItem(recKey(sec)) || 0; }
+ // stars come from the millet brought to the mother cockatiel. STELLE5: how much of it five stars are worth, course by course: about three quarters of what a very good race can bring home there (on some courses
+ // there is far more of it than on others), so five stars are for the races that went really well
+-const STELLE5 = { costa: 68, jazz: 74, vita: 130, faro: 84, neve: 66, roma: 74, libro: 84, isola: 70, citta: 70, deserto: 78, vulcano: 64, villa: 78, dolci: 78 }, cinqueQui = () => GIRO ? 80 : STELLE5[THEME] || 54;
++const STELLE5 = { costa: 68, jazz: 74, vita: 130, faro: 84, neve: 66, roma: 74, libro: 84, isola: 70, citta: 70, deserto: 78, vulcano: 64, villa: 78, dolci: 78, capovolta: 74 }, cinqueQui = () => GIRO ? 80 : STELLE5[THEME] || 54;
+ // ... and the fifth is only for whoever gets to the nest first; from the fourth place on there are three at most
+ const starsFor = (n, pos = 1) => { const r = n / expMillet; return Math.min(pos === 1 ? 5 : pos < 4 ? 4 : 3, r >= 1 ? 5 : r >= 0.75 ? 4 : r >= 0.5 ? 3 : r >= 0.25 ? 2 : 1); };
+ const starStr = k => '★'.repeat(k) + '☆'.repeat(5 - k);
+ function renderStars() { $('seedStars').textContent = starStr(starsFor(st.seeds)); }
+-const trackOf = sec => ({ 89: 'isola', 90: 'roma', 91: 'jazz', 99: 'vita', 95: 'citta', 96: 'deserto', 97: 'neve', 98: 'vulcano', 93: 'faro', 94: 'isola', 92: 'giro', 100: 'costa', 101: 'libro', 102: 'villa', 103: 'dolci', 201: 'costa', 202: 'arena' })[sec] || 'coast'; // every route has its own landscape
++const trackOf = sec => ({ 89: 'isola', 90: 'roma', 91: 'jazz', 99: 'vita', 95: 'citta', 96: 'deserto', 97: 'neve', 98: 'vulcano', 93: 'faro', 94: 'isola', 92: 'giro', 100: 'costa', 101: 'libro', 102: 'villa', 103: 'dolci', 104: 'capovolta', 201: 'costa', 202: 'arena' })[sec] || 'coast'; // every route has its own landscape
+ function renderDist() { renderClasse(); gruppo(gruppoDi(goalSec)); $('go').parentNode.classList.toggle('solo', !!meta.GIOCHI[goalSec]); meta.renderRouteInfo(goalSec, trackOf(goalSec)); for (const b of document.querySelectorAll('#dist button')) { const sec = +b.dataset.sec, best = bestOf(sec); b.classList.toggle('sel', sec === goalSec); const bs = +localStorage.getItem('pulli_stars_' + sec) || 0; b.querySelector('small').textContent = best ? '★'.repeat(bs) + '☆'.repeat(5 - bs) : ''; } }
+ for (const b of document.querySelectorAll('#cc button')) b.onclick = () => { classe = +b.dataset.cc; localStorage.setItem('pulli_cc', classe); renderDist(); };
+ for (const b of document.querySelectorAll('#dist button')) b.onclick = () => { lasciaPista(); goalSec = +b.dataset.sec; localStorage.setItem('pulli_sec', goalSec); renderDist(); switchTrack(trackOf(goalSec)); chiediPista(); };
+@@ -1705,7 +1709,7 @@ scene.add(air);
+ let intorno = null; // the skyline and the balloons of Rome
+ function rebuildRoad() { if (THEME === 'roma' && !GIRO && !intorno && romaReady()) try { intorno = romaIntorno(); scene.add(intorno); } catch (e) { console.error('Intorno', e); } if (intorno) { intorno.visible = THEME === 'roma' && !GIRO; if (intorno.visible) scene.add(intorno); } for (const [, g] of chunks) dropChunk(g); chunks.clear(); boats.length = 0; updateChunks(true); }
+ // Rome's models are downloaded when the course is chosen; the road is rebuilt with them as soon as they arrive
+-function fetchRoma() { const S = (p, n) => { segui(p, goalSec); p.catch(e => console.warn(n, e)); }; if (THEME === 'arena') { if (!cittaPronta()) S(cittaLoad(), 'Arena'); return; } famigliaPresto(); if (THEME === 'villa' && !villaPronta()) S(villaLoad(), 'Villa'); if (THEME === 'jazz' && !GIRO && !cinemaPronto()) S(cinemaLoad(), 'Cinema'); if (THEME === 'neve' && !GIRO && !nevePronta()) S(neveLoad(), 'Neve'); if (THEME === 'libro' && !libroPronto()) S(libroLoad(), 'Claudy'); if (THEME === 'dolci' && !dolciPronta()) S(dolciLoad().then(() => { if (THEME === 'dolci') rebuildRoad(); }), 'Marzapane'); if (THEME === 'roma' && !GIRO && !pastaPronta()) S(pastaLoad(), 'Pasta'); if (cuoreQui()) S(cuoreLoad(), 'Vulcano'); if (THEME === 'vita' && !GIRO && !bangPronto()) S(bangLoad(), 'Big Bang'); if (THEME === 'deserto' && !GIRO && !mongoPronta()) S(mongoLoad(), 'Mongolfiere'); if (THEME === 'deserto' && !GIRO && !sabbiaPronta()) S(sabbiaLoad(), 'Sabbia'); if (THEME === 'deserto' && !GIRO && !duePronta()) S(dueLoad(), 'Deserto'); if (THEME === 'deserto' && !GIRO && !ossaPronte()) S(ossaLoad(), 'Balena'); if (THEME === 'vita' && !GIRO && !vitaPronto()) S(vitaLoad().then(() => { if (THEME === 'vita') rebuildRoad(); }), 'Origini'); if (THEME === 'jazz' && !GIRO) { if (!jazzPronto()) S(jazzLoad().then(() => { if (THEME === 'jazz') rebuildRoad(); }), 'Jazz'); if (!parataPronta()) S(parataLoad(), 'Parata'); if (!balloPronto()) S(balloLoad(), 'Ballo'); if (!bandaPronta()) S(bandaLoad(), 'Banda'); if (!sognoPronto()) S(sognoLoad(), 'Sogno'); } if (trackNow() === 'coast' && !isolaReady()) S(isolaLoad().then(() => { if (trackNow() === 'coast' && ['menu', 'intro', 'count'].includes(phase)) rebuildRoad(); }), 'Isola'); if (THEME === 'roma' && !romaReady()) S(romaLoad().then(() => { if (THEME === 'roma') rebuildRoad(); }), 'Roma'); }
++function fetchRoma() { const S = (p, n) => { segui(p, goalSec); p.catch(e => console.warn(n, e)); }; if (THEME === 'arena') { if (!cittaPronta()) S(cittaLoad(), 'Arena'); return; } famigliaPresto(); if (THEME === 'villa' && !villaPronta()) S(villaLoad(), 'Villa'); if (THEME === 'jazz' && !GIRO && !cinemaPronto()) S(cinemaLoad(), 'Cinema'); if (THEME === 'neve' && !GIRO && !nevePronta()) S(neveLoad(), 'Neve'); if (THEME === 'libro' && !libroPronto()) S(libroLoad(), 'Claudy'); if (THEME === 'capovolta' && !capoPronta()) S(capoLoad(), 'Capovolta'); if (THEME === 'dolci' && !dolciPronta()) S(dolciLoad().then(() => { if (THEME === 'dolci') rebuildRoad(); }), 'Marzapane'); if (THEME === 'roma' && !GIRO && !pastaPronta()) S(pastaLoad(), 'Pasta'); if (cuoreQui()) S(cuoreLoad(), 'Vulcano'); if (THEME === 'vita' && !GIRO && !bangPronto()) S(bangLoad(), 'Big Bang'); if (THEME === 'deserto' && !GIRO && !mongoPronta()) S(mongoLoad(), 'Mongolfiere'); if (THEME === 'deserto' && !GIRO && !sabbiaPronta()) S(sabbiaLoad(), 'Sabbia'); if (THEME === 'deserto' && !GIRO && !duePronta()) S(dueLoad(), 'Deserto'); if (THEME === 'deserto' && !GIRO && !ossaPronte()) S(ossaLoad(), 'Balena'); if (THEME === 'vita' && !GIRO && !vitaPronto()) S(vitaLoad().then(() => { if (THEME === 'vita') rebuildRoad(); }), 'Origini'); if (THEME === 'jazz' && !GIRO) { if (!jazzPronto()) S(jazzLoad().then(() => { if (THEME === 'jazz') rebuildRoad(); }), 'Jazz'); if (!parataPronta()) S(parataLoad(), 'Parata'); if (!balloPronto()) S(balloLoad(), 'Ballo'); if (!bandaPronta()) S(bandaLoad(), 'Banda'); if (!sognoPronto()) S(sognoLoad(), 'Sogno'); } if (trackNow() === 'coast' && !isolaReady()) S(isolaLoad().then(() => { if (trackNow() === 'coast' && ['menu', 'intro', 'count'].includes(phase)) rebuildRoad(); }), 'Isola'); if (THEME === 'roma' && !romaReady()) S(romaLoad().then(() => { if (THEME === 'roma') rebuildRoad(); }), 'Roma'); }
+ renderDist();
+ // ---- minimap (Mario Kart Tour style: the whole course outline at the middle of the right edge) ----
+ const mmC = $('mmap'), mmX = mmC.getContext('2d'), mmBg = document.createElement('canvas'), mm = { s0: 0, s1: 1, ca: 1, sa: 0, cx: 0, cz: 0, k: 1, t: 0 };
+@@ -1723,7 +1727,7 @@ function buildMap() {
+   const mx = (x0 + x1) / 2, my = (y0 + y1) / 2; mm.cx = mx * mm.ca + my * mm.sa; mm.cz = -mx * mm.sa + my * mm.ca;
+   mmBg.width = MMW * MMR; mmBg.height = MMH * MMR; const g = mmBg.getContext('2d'); g.setTransform(MMR, 0, 0, MMR, 0, 0); g.lineCap = g.lineJoin = 'round';
+   const line = (w, c) => { g.beginPath(); P.forEach(([x, z], i) => { const [u, v] = mmP(x, z); i ? g.lineTo(u, v) : g.moveTo(u, v); }); g.lineWidth = w; g.strokeStyle = c; g.stroke(); };
+-  line(11, 'rgba(59,31,79,.35)'); line(8, '#fff4de'); line(4.5, THEME === 'roma' ? '#c9a57a' : THEME === 'deserto' ? '#c9764a' : THEME === 'citta' ? '#6a4fa8' : THEME === 'jazz' ? '#d08a2c' : THEME === 'vita' ? '#3fae8c' : THEME === 'libro' ? '#cf7a4a' : THEME === 'dolci' ? '#c8793e' : THEME === 'arena' ? '#7a4dff' : THEME === 'neve' ? '#8fb4dc' : THEME === 'vulcano' ? '#8a3324' : THEME === 'faro' ? '#5f8a94' : THEME === 'costa' ? '#58a860' : THEME === 'isola' ? '#4fb8b4' : rotta() ? '#6d9a4a' : '#5a6f7a');
++  line(11, 'rgba(59,31,79,.35)'); line(8, '#fff4de'); line(4.5, THEME === 'roma' ? '#c9a57a' : THEME === 'deserto' ? '#c9764a' : THEME === 'citta' ? '#6a4fa8' : THEME === 'jazz' ? '#d08a2c' : THEME === 'vita' ? '#3fae8c' : THEME === 'libro' ? '#cf7a4a' : THEME === 'dolci' ? '#c8793e' : THEME === 'capovolta' ? '#c79a5a' : THEME === 'arena' ? '#7a4dff' : THEME === 'neve' ? '#8fb4dc' : THEME === 'vulcano' ? '#8a3324' : THEME === 'faro' ? '#5f8a94' : THEME === 'costa' ? '#58a860' : THEME === 'isola' ? '#4fb8b4' : rotta() ? '#6d9a4a' : '#5a6f7a');
+   const giro = THEME === 'arena', [gx, gy] = giro ? [0, 0] : mmP(...(p => [p.x, p.z])(pathAt(rotta() ? rotta().nido : sGoal, {})));
+   if (!giro) { g.fillStyle = '#fff'; g.beginPath(); g.arc(gx, gy, 6.5, 0, 7); g.fill(); }
+   if (!giro) for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { g.fillStyle = (i + j) % 2 ? '#fff' : '#111'; g.fillRect(gx - 4 + i * 2, gy - 4 + j * 2, 2, 2); }
+@@ -2522,7 +2526,8 @@ function frame(now) {
+   // the view turns with the kart, calmly, and looks into the bend before the kart gets there: what comes next is always on the screen
+   { let piega = 0; if (phase === 'race' && !rotta() && !st.fly) { pathAt(st.s + 8 + st.v * 0.5, tmpA); pathAt(st.s, tmpB); piega = clamp(tmpA.h - tmpB.h + (st.tg ? st.tg.A(st.s + 8 + st.v * 0.5) - st.tg.A(st.s) : 0), -0.5, 0.5); } camPiega = lerp(camPiega, piega, 1 - Math.exp(-dt * 5)); }
+   camDer = lerp(camDer, st.drift ? 1 : 0, 1 - Math.exp(-dt * (st.drift ? 4 : 2.6))); /* in a drift the eye goes with the road and lets the kart turn: one must see which way it faces */
+-  { const y = st.h - (rotta() || st.fly ? 0 : 0.45 * (st.yawOff || 0)) + st.slip * lerp(0.24, 0.10, camDer) + camPiega * lerp(0.8, 0.55, camDer); if (firstCam || Math.abs(y - yawDa) > 0.5) yawDa = y; camYaw = indietro(camYaw, yawDa, y, 3.2, dt); yawDa = y; }
++  { const y = st.h - (rotta() || st.fly ? 0 : 0.45 * (st.yawOff || 0)) + st.slip * lerp(0.24, 0.10, camDer) + camPiega * lerp(0.8, 0.55, camDer) + (THEME === 'capovolta' && !GIRO ? capoGira(st.s) : 0); if (firstCam || Math.abs(y - yawDa) > 0.5) yawDa = y; camYaw = indietro(camYaw, yawDa, y, 3.2, dt); yawDa = y; }
++  if (THEME === 'capovolta' && !GIRO) { const d = capoVarca(st.s); if (d) for (const v of [camPos, camLook, camDa, lookDa]) v.z += d; } // the leap between the two avenues is a step on the map, that the eye must not see
+   if (phase === 'finish' && VOLO() && volNest) { const c = volNest.position; let fx = c.x, fz = c.z, R0 = 19; if (vf) { const m = vf.people[0].p.P.position; const dd = Math.hypot(m.x - c.x, m.z - c.z); fx = lerp(c.x, m.x, 0.3); fz = lerp(c.z, m.z, 0.3); R0 = Math.max(19, dd * 0.9 + 10); if (vf.hatch0 !== undefined) R0 = lerp(R0, 16, sstep(vf.hatch0, vf.hatch0 + 2, finishT)); } const a = (Math.hypot(carW.x - c.x, carW.z - c.z) > 3 ? Math.atan2(carW.x - c.x, carW.z - c.z) : st.h + Math.PI) + 0.55 + 0.35 * Math.sin(finishT * 0.3); camTarget.set(fx + Math.sin(a) * R0, c.y + 7 + R0 * 0.2, fz + Math.cos(a) * R0); lookTarget.set(fx, c.y + 2.8, fz); arrivoDa(dt); const q = 1 - dolce5(0, 2.4, finishT); if (q > 0) { camTarget.lerp(tv.copy(carW).add(ARR.o), q); lookTarget.lerp(tv.copy(carW).add(ARR.l), q); } stiff = lerp(9, 1.6, sstep(0.4, 3, finishT)); }
+   else if (phase === 'finish') { arrivoVista(finishT, dt); const andata = fin && fin.stars === 1 && fin.verdict && nest?.userData.fam ? finishT - fin.vT - nest.userData.fam.parte - 3 : -1; /* one star: the mother has flown away, back to the two of them */
+     if (fin && fin.verdict && nest.userData.fam && andata < 3) { const cw = new THREE.Vector3(), lk = new THREE.Vector3(), kk = nest.userData.fam.cam(cw, lk); nest.localToWorld(cw); nest.localToWorld(lk); const cp2 = project(cw.x, cw.z, sGoal); cw.y = Math.max(cw.y, heightAt(cp2.s, cp2.u) + 2, roadY(cp2.s) + 2.5); camTarget.lerp(cw, kk); lookTarget.lerp(lk, kk); } // diagonally from the road side: the eggs face this way
+@@ -2559,6 +2564,7 @@ function frame(now) {
+     if (THEME === 'jazz' && !GIRO && phase === 'race') { const k = tamburiVista(st.s); if (k > 0) { suo = Math.max(suo, k); camTarget.addScaledVector(cf, -2.2 * k).add(tv.set(0, 1.3 * k, 0)); lookTarget.addScaledVector(cf, 7 * k).add(tv.set(0, 0.2 * k, 0)); stiff = lerp(stiff, 5.5, k); const q = tamburiLancio(); if (q > 0) { camTarget.addScaledVector(cf, -2.2 * q).add(tv.set(0, -1.1 * q, 0)); lookTarget.addScaledVector(cf, 8 * q).add(tv.set(0, 0.6 * q, 0)); } } } // on the giant drums it follows calmly, and shows the next one; over the roofs it stays farther back
+     if (THEME === 'costa' && !GIRO && phase === 'race' && !st.fly) { const k = lianeVista(st.s); if (k > 0) { suo = Math.max(suo, k); const giu = lianeCade(); camTarget.addScaledVector(cf, 1.5 * k).add(tv.set(0, (-2.0 - 0.10 * giu) * k, 0)); lookTarget.addScaledVector(cf, 5 * k).add(tv.set(0, (2.1 - 0.15 * giu) * k, 0)); stiff = lerp(stiff, 6.5, k); }
+       const q = farfalleVista(dt); if (q > 0.01) { suo = Math.max(suo, q); camTarget.addScaledVector(cf, -2.8 * q).add(tv.set(0, -2.5 * q, 0)); lookTarget.addScaledVector(cf, 4 * q).add(tv.set(0, -0.2 * q, 0)); stiff = lerp(stiff, 6, q); } } // from liana to liana the eye is low, and looks up at the next monkey; carried by the butterflies it stays under the kart
++    if (THEME === 'capovolta' && !GIRO) { const k = capoVista(); if (k > 0.002) { suo = Math.max(suo, k); camTarget.addScaledVector(cf, -1.6 * k).add(tv.set(0, -0.7 * k, 0)); lookTarget.add(tv.set(0, 3.0 * k, 0)); } camTarget.y += capoSu(st.s); } // where the town folds the eye is lower and looks up: the kart is small at the foot of the picture
+     camSu = camAlta * (1 - suo); camTarget.addScaledVector(cf, -0.6 * camSu).add(tv.set(0, 1.55 * camSu, 0)); // everywhere else it is higher still: over the heads of the two one sees the lanes, the ears and the boxes that are coming
+   } else if (camMode === 1) { loc(-0.3 + Math.sin(T * 0.3) * 0.6, 1.65, 4.4, camTarget); loc(0, 1.35, -0.4, lookTarget); }
+   else if (camMode === 2) { loc(-4.2, 1.5, 2 + Math.sin(T * 0.25) * 2, camTarget); loc(2, 1.1, -0.5, lookTarget); stiff = 5; }
+@@ -2573,7 +2579,7 @@ function frame(now) {
+   camera.position.copy(camPos); if (st.shake > 0) st.shake -= dt; { const b = sobbalzo(inStairs(st.s, 14) ? 0 : Math.max(0, st.shake || 0), dt); /* on the Roman stairs the view stays still */ camera.position.y += b; camera.lookAt(lookB.copy(camLook).setY(camLook.y + b)); } // a blow: the eye dips once and comes back, it never trembles
+   concaCam = lerp(concaCam, phase === 'race' && !st.fly && camMode === 0 ? concaPiega(st.s, st.u) * (st.air ? 0.5 : 1) : 0, 1 - Math.exp(-dt * 4)); if (Math.abs(concaCam) > 0.002) camera.rotateZ(-0.36 * concaCam); // on the curved walls the view leans with the kart
+   { const m = phase !== 'menu' && phase !== 'finish' && innerWidth < innerHeight * 0.8 ? st.glide || st.fly || rotta() ? 0.03 : 0.10 + (phase === 'race' || phase === 'count' ? 0.10 * camSu : 0) + (vitaOn ? 0.09 * campoTempo(st.s) : 0) : 0; alzaVista = molla(alzaM, m, phase === 'finish' ? 2.2 : 4, dt); if (alzaVista > 0.001) camera.rotateX(alzaVista); } // on an upright phone the kart sits lower: less asphalt under it, more of the world above
+-  if (phase !== 'menu') { if (Math.abs(camera.fov - fovM.x) > 0.01) { fovM.x = camera.fov; fovM.v = 0; } camera.fov = molla(fovM, 60 + Math.abs(st.v) * 0.2 + (st.boost > 0 ? 8 + 6 * boostKick : speedT > 0 ? 7 + 5 * boostKick : 0) + 4 * geloN, 6, dt); } incornicia(dt); camera.updateProjectionMatrix();
++  if (phase !== 'menu') { if (Math.abs(camera.fov - fovM.x) > 0.01) { fovM.x = camera.fov; fovM.v = 0; } camera.fov = molla(fovM, 60 + Math.abs(st.v) * 0.2 + (st.boost > 0 ? 8 + 6 * boostKick : speedT > 0 ? 7 + 5 * boostKick : 0) + 4 * geloN + (THEME === 'capovolta' && !GIRO ? 8 * capoVista() : 0), 6, dt); } incornicia(dt); camera.updateProjectionMatrix();
+   posaVista(camera, carW, st.h, (x, z) => { const q = project(x, z, st.s); return Math.max(groundAt(q.s, q.u), roadY(q.s) - 60); }); // the photographer walks round the kart
+   { const o = (st.boost > 0 && phase === 'race' ? Math.min(1, st.boost * 1.5) * 0.75 : 0).toFixed(2); if (o !== speedO) { speedO = o; $('speedFx').style.opacity = o; } }
+   // ---- world followers ----
+@@ -2596,11 +2602,12 @@ function frame(now) {
+   { const want = phase === 'race' ? (GIRO ? (i => clamp((st.s - TOUR[i][0]) / ((TOUR[i + 1] || [sGoal])[0] - TOUR[i][0]), 0, 1))(tourSeg(st.s)) : clamp(1 - (sGoal - st.s) / goalLen, 0, 1) * (rotta() ? AEREI() ? 0.3 : 0.6 : 0.94)) : phase === 'finish' ? (rotta() ? AEREI() ? 0.32 : 0.64 : 1) : phase === 'menu' ? 0 : dayK;
+     dayK = phase === 'menu' ? want : lerp(dayK, want, 1 - Math.exp(-dt * (phase === 'finish' ? 0.5 : 2)));
+     if (THEME === 'vita' && !GIRO) { dayK = want; setTourS(phase === 'menu' ? 0 : st.s); const q = lucePasso(st.s); if (q !== luceV) { luceV = q; dayKShown = -1; } } // every age has its light
++    if (THEME === 'capovolta' && !GIRO) dayK = phase === 'menu' ? 0 : capoOra(st.s); // morning on this side of the mirror, evening on the other
+     if (!underwater && Math.abs(dayK - dayKShown) > 0.003) { applyTimeK(dayK); dayKShown = dayK; } }
+   for (const c of clouds) c.position.set(camera.position.x + c.userData.x, c.userData.y, camera.position.z + c.userData.z);
+   /* the light comes from where the sun is, whichever way the kart is turned (the place it looks at is a little ahead of the kart, and the light moves along with it), and follows the sun across the sky without steps: the shadows must not slide about while one steers */
+   if (phase !== 'race' || soleV.dot(sunDir) < 0.99) soleV.copy(sunDir); else soleV.lerp(sunDir, 1 - Math.exp(-dt * 2.5)).normalize();
+-  sun.target.position.copy(carW).addScaledVector(fwd, 15); sun.position.copy(sun.target.position).addScaledVector(soleV, 150); sun.target.updateMatrixWorld();
++  sun.target.position.copy(carW).addScaledVector(fwd, 15); if (THEME === 'capovolta' && !GIRO) sun.target.position.y -= st.hopY; /* (in the leap the light stays on the avenue) */ sun.position.copy(sun.target.position).addScaledVector(soleV, 150); sun.target.updateMatrixWorld();
+   if (dolciOn && phase === 'intro' && hanselSole(tv)) { sun.position.copy(tv).addScaledVector(sunDir, 150); sun.target.position.copy(tv); sun.target.updateMatrixWorld(); }
+   if (intorno && intorno.visible) intorno.userData.tick(T); waterU.uTime.value = T; waterU.uCam.value.copy(camera.position); swayU.uTime.value = T; timeU.value = T; luccicaT.value = T; luceNido.value = lerp(luceNido.value, phase === 'finish' ? LUCE_NIDO[THEME] || 0.5 : inStazione(st.s, 40) ? 0.42 : inLucc(st.s, -10) ? 0.52 : inMulino(st.s, -4) ? 0.22 : inCastello(st.s, 90) ? 0.24 : 0.03, 1 - Math.exp(-dt * 1.5)); aheadTick(camera.position, st.s, dayK, innerHeight * renderer.getPixelRatio()); waterU.uPk.value.x = peakAt.x; waterU.uPk.value.y = peakAt.z; /* the volcano mirrored in the sea */ flyFx(dt); trailTick(); airTick(camera.position, innerHeight * renderer.getPixelRatio()); carU.value.set(st.s, st.u, st.air ? 0 : 1);
+   if (eng && soundOn) { const f = 40 + Math.abs(st.v) * 2.6 + (st.boost > 0 ? 25 : 0) + (phase === 'count' && holdingStart() ? 55 + 15 * Math.sin(T * 30) : 0); eng.o1.frequency.value = f; eng.o2.frequency.value = f * 0.5; eng.lp.frequency.value = 300 + Math.abs(st.v) * 20; // the tyres are heard: a thin whine while they still hold, then a lower hiss that follows the angle
+@@ -2624,6 +2631,7 @@ function frame(now) {
+   cinemaCura(dt);
+   libroCura(dt);
+   dolciCura(dt);
++  capoCura(dt);
+   villaCura(dt);
+   arenaCura(dt);
+   villaSalti(dt, T, st, bots, car, glider, villaOn && phase !== 'menu', phase === 'race', CASA);
+diff --git a/game/index.html b/game/index.html
+index bbaf6e2..537be9b 100644
+--- a/game/index.html
++++ b/game/index.html
+@@ -269,6 +269,7 @@ body.film #count{font-family:Georgia,'Times New Roman',serif;font-size:min(27vw,
+    <button data-sec="101" data-track="libro"><b>Fiabe di Carta</b><small></small></button>
+    <button data-sec="102" data-track="villa"><b>Cena con delitto</b><small></small></button>
+    <button data-sec="103" data-track="dolci"><b>Marzapane</b><small></small></button>
++   <button data-sec="104" data-track="capovolta"><b>Capovolta</b><small></small></button>
+    <button data-sec="97" data-track="neve"><b>Neve</b><small></small></button>
+    <button data-sec="98" data-track="vulcano"><b>Vulcano</b><small></small></button>
+    <button data-sec="93" data-track="faro"><b>Faro</b><small></small></button>
+diff --git a/game/meta.js b/game/meta.js
+index bd5ec15..f30dd52 100644
+--- a/game/meta.js
++++ b/game/meta.js
+@@ -21,8 +21,8 @@ P.stats = Object.assign({ races: 0, wins: 0, millet: 0, drifts: 0, ultra: 0, hit
+ if (!P.v3d) { P.v3d = 1; if (P.paint === 'platino') P.paint = 'originale'; } // the karts now have colours of their own
+ const save = () => localStorage.setItem(KEY, JSON.stringify(P));
+ export const profile = P;
+-export const routeKey = (sec, track) => sec === 89 ? 's89' : ['roma', 'citta', 'deserto', 'neve', 'vulcano', 'faro', 'isola', 'giro', 'jazz', 'vita', 'libro', 'villa', 'dolci'].includes(track) ? track : 's' + sec;
+-const ROUTE_NAME = { s30: 'Sfida in volo', s89: 'In aereo', s60: 'Costa', s100: 'Costa', roma: 'Roma', citta: 'Città', deserto: 'Deserto', neve: 'Neve', vulcano: 'Vulcano', faro: 'Faro', isola: 'Isola', giro: 'Gran Tour', jazz: 'Jazz', vita: 'Evoluzione', libro: 'Fiabe di Carta', villa: 'Cena con delitto', dolci: 'Marzapane' };
++export const routeKey = (sec, track) => sec === 89 ? 's89' : ['roma', 'citta', 'deserto', 'neve', 'vulcano', 'faro', 'isola', 'giro', 'jazz', 'vita', 'libro', 'villa', 'dolci', 'capovolta'].includes(track) ? track : 's' + sec;
++const ROUTE_NAME = { s30: 'Sfida in volo', s89: 'In aereo', s60: 'Costa', s100: 'Costa', roma: 'Roma', citta: 'Città', deserto: 'Deserto', neve: 'Neve', vulcano: 'Vulcano', faro: 'Faro', isola: 'Isola', giro: 'Gran Tour', jazz: 'Jazz', vita: 'Evoluzione', libro: 'Fiabe di Carta', villa: 'Cena con delitto', dolci: 'Marzapane', capovolta: 'Capovolta' };
+ export const xpNeed = l => 4000 + 3000 * (l - 1);
+ const NUM = new Intl.NumberFormat('it-IT'), fmtN = n => NUM.format(Math.round(n)); // (one for all: made anew it held the picture still for seven milliseconds)
+ 
+@@ -404,7 +404,7 @@ export function renderProfile() {
+   pb.innerHTML = `<span>Livello ${P.lvl}<i><u style="width:${Math.round(100 * P.xp / xpNeed(P.lvl))}%"></u></i></span><b aria-label="Piume">${PIUMA}${fmtN(P.piume)}</b>`;
+   for (const id of ['streak3', 'streak7']) { const i = ACH.findIndex(a => a.id === id); if (i >= 0 && !P.ach[id]) ACH.splice(i, 1); } // the daily challenge is gone: its goals stay only for those who reached them
+ }
+-const DETTO = { 92: 'Tutti i mondi in una gara sola', 100: 'Palme, delfini e un cielo di mongolfiere', 90: 'Dal Colosseo alla Carbonara gigante', 95: 'Grattacieli, metropolitana e un acquario da attraversare', 91: 'Di notte, a tempo di musica, fino alle stelle', 99: 'Dal Big Bang all’uomo in due minuti', 96: 'Sabbie mobili e una montagna che parla', 101: 'L’autore scrive, la favola prende vita', 102: 'Una villa, un temporale e una cena molto movimentata', 103: 'Dal bosco delle briciole alla casa della strega', 104: 'Una città che si piega e uno specchio da attraversare', 97: 'Lago ghiacciato, pista da bob e caverna di ghiaccio', 98: 'Lava viva e colonne di basalto che si alzano', 93: 'In groppa alle balene, sotto gli aquiloni', 94: 'Coccodrilli, cascate e nuvole di zucchero filato', 30: 'Col deltaplano giù per la valle', 89: 'Tra le isole e in mezzo alle nuvole' };
++const DETTO = { 92: 'Tutti i mondi in una gara sola', 100: 'Palme, delfini e un cielo di mongolfiere', 90: 'Dal Colosseo alla Carbonara gigante', 95: 'Grattacieli, metropolitana e un acquario da attraversare', 91: 'Di notte, a tempo di musica, fino alle stelle', 99: 'Dal Big Bang all’uomo in due minuti', 96: 'Sabbie mobili e una montagna che parla', 101: 'L’autore scrive, la favola prende vita', 102: 'Una villa, un temporale e una cena molto movimentata', 103: 'Dal bosco delle briciole alla casa della strega', 97: 'Lago ghiacciato, pista da bob e caverna di ghiaccio', 98: 'Lava viva e colonne di basalto che si alzano', 93: 'In groppa alle balene, sotto gli aquiloni', 94: 'Coccodrilli, cascate e nuvole di zucchero filato', 30: 'Col deltaplano giù per la valle', 89: 'Tra le isole e in mezzo alle nuvole' };
+ export function renderRouteInfo(sec, track) {
+   const el = $('routeInfo'), gi = GIOCHI[sec]; if (!el) return; const nome = document.querySelector(`#dist button[data-sec="${sec}"] b`)?.textContent; if (gi) { el.innerHTML = `<b>${nome || gi.nome}</b><span>${gi.cosa}</span>`; return; }
+   const key = routeKey(sec, track), n = [0, 1, 2].filter(i => goldMask(key) >> i & 1).length, R = [];
+diff --git a/game/music.js b/game/music.js
+index 56cf2be..e773405 100644
+--- a/game/music.js
++++ b/game/music.js
+@@ -75,7 +75,7 @@ const aspetta = ms => new Promise(k => setTimeout(k, ms));
+ async function scarica(url, prove) { for (let i = 0; ; i++) { try { const r = await fetch(new URL(url, import.meta.url)); if (!r.ok) throw new Error(r.status); return await r.arrayBuffer(); } catch (e) { if (i >= prove) throw e; await aspetta(500 * (i + 1)); } } }
+ const DISCHI = { jazz: { l: 101.0526304, bpm: 152, v: 0.86, dati: () => scarica('./suoni/jazz.mp3', 2) },
+   // «Il rinfresco del Conte» (art/suoni/villa_musica.py) and «Il forno che ride» (art/suoni/dolci_musica.py); al: what is played when the disc does not arrive
+-  villa: { l: 96, bpm: 120, v: 0.84, al: 'spy3', dati: () => scarica('./suoni/villa.mp3', 2) }, dolci: { l: 83.4782609, bpm: 138, v: 0.84, al: 'libro2', dati: () => scarica('./suoni/dolci.mp3', 2) },
++  villa: { l: 96, bpm: 120, v: 0.84, al: 'spy3', dati: () => scarica('./suoni/villa.mp3', 2) }, capovolta: { l: 96, bpm: 120, v: 0.84, al: 'spy3', dati: () => scarica('./suoni/villa.mp3', 2) }, dolci: { l: 83.4782609, bpm: 138, v: 0.84, al: 'libro2', dati: () => scarica('./suoni/dolci.mp3', 2) },
+   arena: { l: 87.2727273, bpm: 132, v: 0.84, al: 'space', dati: () => scarica('./suoni/arena.mp3', 2) } }; // «Neon e gusci» (art/suoni/arena_musica.py)
+ // every course its own piece, all written and recorded by us (art/suoni/<name>_musica.py): [file, beats, bpm, what is played when the disc does not arrive, volume]
+ for (const [k, [f, b, bpm, al, v = 0.84]] of Object.entries({ costa: ['costa', 192, 126, 'fiesta'], citta: ['citta_notte', 192, 120, 'space'], roma: ['roma', 192, 126, 'race1'], isola: ['isola', 160, 116, 'funky'], faro: ['faro', 160, 114, 'celtic'], neve: ['neve', 192, 130, 'magic'],
+diff --git a/game/razze.js b/game/razze.js
+index 80d9da9..a3c6b8b 100644
+--- a/game/razze.js
++++ b/game/razze.js
+@@ -24,7 +24,7 @@ export const RAZZE = {
+   scura: { perla: true, lu: [0.30, 0.56, 0.76, 0.90], g: ['#231d1a', '#51473f', '#7a6c5e', '#f4e7c4'], y: '#e6c95f', o: '#e2662a', an: '#8f827a', be: [0.92, 0.86, 0.82], za: [0.92, 0.80, 0.80] }, // the dark pearl: grey-brown almost black, with cream and yellow pearls
+   caramella: { perla: true, g: ['#6e4a32', '#a67a55', '#cda981', '#fbf3e4'], y: '#f0d79a', o: '#ee7a34', an: '#d6b9a4', ir: '#54281a', be: [1.75, 1.36, 1.14], za: [1.40, 1.06, 0.96] }, // cinnamon and pearl together
+ };
+-const DI = { vulcano: 'perla', isola: 'lutino', neve: 'bianco', deserto: 'scura', roma: 'pezzata', costa: 'smeraldo', jazz: 'argento', faro: 'facciagialla', citta: 'colomba', libro: 'pastello', villa: 'albina', dolci: 'caramella', vita: 'grigia', capovolta: 'cannella' };
++const DI = { vulcano: 'perla', isola: 'lutino', neve: 'bianco', deserto: 'scura', roma: 'pezzata', costa: 'smeraldo', jazz: 'argento', faro: 'facciagialla', citta: 'colomba', libro: 'pastello', villa: 'albina', dolci: 'caramella', capovolta: 'facciagialla', vita: 'grigia' };
+ export const razzaDi = (tema, giro) => giro ? 'fulva' : DI[tema] || '';
+ export const perlata = r => r === 'perla' || !!RAZZE[r]?.perla; // the pearl family has shapes and pictures of its own
+ 
+diff --git a/game/rumori.js b/game/rumori.js
+index 5b45060..d68276b 100644
+--- a/game/rumori.js
++++ b/game/rumori.js
+@@ -24,6 +24,7 @@ const DI = {
+   jazz: 'citta folla tom_a tom_b tom_c rullante1 rullante2 rullata cassa_grande piatto_grande badumtss bacchette timpano',
+   vita: 'mare giungla vento lava sterrato tuono_vicino tuono_lontano pietra ruote_acqua passo_gigante filo guscio guscio_via nascita',
+   libro: 'pagina vento mare drago_toc drago_su singhiozzo coriandoli ali_carta fiammella drago_felice', // (the little paper dragon in its nest)
++  capovolta: 'vento',
+   dolci: 'biscotto cioccolato passetti rotola bosco vento gelatina caramello sportello strega zucchero omino1 omino2 omino3 crac tuffo tonfo scaffale barattoli scivolo monete soffice civetta saltello gnam cespuglio puff splat paracadute risatine evviva ehi_qui grazie molla_pala tonfo_panna colata_ciocco fuoco',
+   villa: 'treno ferro pioggia vetri fuoco vento orologio padella strillo rintocco brindisi1 brindisi2 brindisi3 stoviglie porta portone tostapane budino lenzuolo lente indizio tuono_vicino tuono_lontano gufo grilli catena pagina legno schianto goccia1 goccia2 goccia3 tonfo ossa cigolio sussurro sussulto russo etciu molle folla gioiello scatto',
+   arena: 'scoppio oro_su oro_preso in_testa superato uovone sirena nascita guscio_via folla',
+@@ -104,6 +105,7 @@ const LETTI = {
+   jazz: s => ({ citta: 0.30 }),
+   vita: s => ({ lava: 0.65 * tra(s, -80, 540), mare: 0.28 * tra(s, 680, 1860) + 0.62 * tra(s, 1920, 2480), giungla: 0.80 * tra(s, 2600, 3110) + 0.62 * tra(s, 3680, 4070), vento: 0.42 * tra(s, 4170, 5200) }), // the newborn Earth, the microbes, the sea, the dinosaurs, the laboratory, the first apes, us
+   libro: s => ({}),
++  capovolta: s => ({ citta: 0.20, vento: 0.20 }),
+   dolci: s => ({ bosco: 0.55 * tra(s, -200, 420, 120), cioccolato: 0.5 * tra(s, 700, 1010, 70), colata_ciocco: 1.0 * tra(s, 850, 1040, 170), fuoco: 0.75 * tra(s, 3665, 3790, 60), vento: 0.34 * tra(s, 2060, 2680, 120) }),
+   villa: s => ({ pioggia: 0.55 * tra(s, -300, 96, 40) + 0.10 * tra(s, 96, 1000, 60), orologio: 0.30 * tra(s, 130, 470, 60) + 0.22 * tra(s, 2650, 3000, 60) + 0.30 * tra(s, 3712, 3960, 60), fuoco: 0.26 * tra(s, 520, 980, 80) + 0.20 * tra(s, 2060, 2560, 60), padella: 0.34 * tra(s, 1120, 1420, 70), vento: 0.26 * tra(s, 1590, 1780, 50) + 0.24 * tra(s, 2050, 2560, 60) + 0.34 * tra(s, 3240, 3710, 60), folla: 0.20 * tra(s, 180, 430, 60) + 0.30 * tra(s, 520, 760, 60) + 0.42 * tra(s, 3990, 4420, 60) }), // (the guests who chat: in the hall, at table until the light goes out, at the party)
+ };
+diff --git a/game/salto.js b/game/salto.js
+index 2903d18..c0c90d2 100644
+--- a/game/salto.js
++++ b/game/salto.js
+@@ -13,12 +13,12 @@ const G = g => g.index ? g.toNonIndexed() : g, BOX = G(new THREE.BoxGeometry(1,
+ const STILE = {
+   coast: [0xb9a27a, 0x94805e, 0xd8c7a0, 0xe9e7df, 0.25, 0, 0x9c8460], roma: [0xb8aa8e, 0x93866c, 0xd9cdb4, 0xefe6d2, 0.25, 0, 0x8a7a62], citta: [0x3c3f48, 0x2b2d35, 0x5a5e69, 0xe9e7df, 0.8, 0xcfe6ff, 0x3a3c44], jazz: [0x3e4a66, 0x2c3650, 0xe8dcc2, 0xf0e6cf, 0.6, 0xffd9a0, 0x4a5674],
+   deserto: [0x8c5a40, 0x6e442f, 0xa8765a, 0xe0a92e, 0.3, 0, 0x84563a], neve: [0xd3e0f0, 0xa9c0dc, 0xeef5ff, 0x5f86ba, 0.2, 0, 0xbccbe0], vulcano: [0x4a3c38, 0x332a29, 0x6b5850, 0xff8a45, 0.9, 0, 0x3b3230], costa: [0xb5a07c, 0x8d9a62, 0xd6c6a2, 0xf4f1e6, 0.25, 0, 0x9a8258],
+-  faro: [0x777a68, 0x5c604f, 0x979a86, 0xf0ede0, 0.3, 0, 0x6e6f60], isola: [0xd2bd94, 0xb09a70, 0xe6d6b0, 0xb9704a, 0.2, 0, 0xb99b6a], libro: [0xf0e8d6, 0xd9cdb4, 0xfbf7ec, 0xfff6e0, 0.2, 0, 0xe6dcc6], dolci: [0xc08044, 0x8a5226, 0xf6e6cc, 0xfff3de, 0.3, 0, 0xc98a4a] };
++  faro: [0x777a68, 0x5c604f, 0x979a86, 0xf0ede0, 0.3, 0, 0x6e6f60], isola: [0xd2bd94, 0xb09a70, 0xe6d6b0, 0xb9704a, 0.2, 0, 0xb99b6a], libro: [0xf0e8d6, 0xd9cdb4, 0xfbf7ec, 0xfff6e0, 0.2, 0, 0xe6dcc6], dolci: [0xc08044, 0x8a5226, 0xf6e6cc, 0xfff3de, 0.3, 0, 0xc98a4a], capovolta: [0xcfc4b4, 0x9c9284, 0xe8dfd0, 0xfff6e6, 0.3, 0, 0xb8ad9c] };
+ // Origini: the ground of each age (basalt, ooze, cell, sand, mud, mud, forest, dry earth)
+ const ETA = [[0x3a3230, 0x282221, 0x544844, 0xff7a2e, 1.3], [0x57603c, 0x414a2a, 0x76805a, 0xc4dc86, 0.4], [0x9c6072, 0x7a4656, 0xc08496, 0xffd6de, 0.4], [0xa89a7c, 0x86795e, 0xcabc9c, 0xf4ecd4, 0.25], [0x6c5441, 0x4f3c2e, 0x8c725c, 0xe0c4a0, 0.2], [0x6c5441, 0x4f3c2e, 0x8c725c, 0xe0c4a0, 0.2], [0x5a4a36, 0x413526, 0x7a6850, 0xd2be90, 0.2], [0x8c765a, 0x6c5a44, 0xae9676, 0xf4e4c2, 0.2]].map(q => [...q, 0, 0x7a5c40]);
+ const fascia = s => THEME === 'vita' ? Math.max(0, Math.min(7, Math.round(eta(s)))) : 0, stile = s => THEME === 'vita' ? ETA[fascia(s)] : STILE[THEME] || STILE.coast;
+ // the coat of paint under the arrows, so that a jump stands out from far away on the grey road
+-const MANO = { coast: 0x0f9fb0, roma: 0xb23a26, citta: 0x3a45ff, jazz: 0xa8141e, deserto: 0x0e8f98, neve: 0x1f63d6, vulcano: 0xe8480c, costa: 0x0f9fb0, faro: 0xc92f26, isola: 0xff6240, vita: 0x178a78, libro: 0xc8503a, dolci: 0xd84a6c }, mano = () => MANO[THEME] || MANO.coast;
++const MANO = { coast: 0x0f9fb0, roma: 0xb23a26, citta: 0x3a45ff, jazz: 0xa8141e, deserto: 0x0e8f98, neve: 0x1f63d6, vulcano: 0xe8480c, costa: 0x0f9fb0, faro: 0xc92f26, isola: 0xff6240, vita: 0x178a78, libro: 0xc8503a, dolci: 0xd84a6c, capovolta: 0x1f5c57 }, mano = () => MANO[THEME] || MANO.coast;
+ const strada = () => THEME === 'vita' ? fangoMat : isStrada() || THEME === 'roma' ? stradaRoad(THEME) : roadMat;
+ // the deck g (x = across, z = metres on, laid at s, u) gets what the surface of the road wants to know of each point
+ function comeStrada(g, s, u) { const P = g.attributes.position, n = P.count, t = {}, vt = THEME === 'vita', hw = isStrada() ? RWS : ROAD_HW, uv = new Float32Array(n * 2), rh = new Float32Array(n), fg = vt && new Float32Array(n * 4); for (let i = 0; i < n; i++) { const x = u + P.getX(i), q = s + P.getZ(i); if (vt) { uv[i * 2] = q; uv[i * 2 + 1] = x; fg[i * 4] = eta(q); fg[i * 4 + 1] = 0.02; fg[i * 4 + 3] = 1; } else { uv[i * 2] = 0.5 - x / (2 * hw); uv[i * 2 + 1] = q / 16; } pathAt(q, t); rh[i] = t.h; }
+diff --git a/game/world.js b/game/world.js
+index a428c33..ad7c002 100644
+--- a/game/world.js
++++ b/game/world.js
+@@ -426,7 +426,7 @@ function* costruisci(ci, extras, grp) {
+   };
+   // terrain
+   const tp = [], tc = [], tw = [], idx = [], VT = THEME === 'vita' && !GIRO, CL = VT ? COLS_V : COLS;
+-  const cuore = !GIRO && THEME === 'vulcano' && forma().porta || 1e9; /* inside the mountain the ground is made by cuore.js */ const conTerra = (THEME !== 'citta' || mix) && THEME !== 'villa' && THEME !== 'arena' && i0 * DS < cuore; // (the town, the villa and the arena have floors of their own)
++  const cuore = !GIRO && THEME === 'vulcano' && forma().porta || 1e9; /* inside the mountain the ground is made by cuore.js */ const conTerra = (THEME !== 'citta' || mix) && THEME !== 'villa' && THEME !== 'arena' && THEME !== 'capovolta' && i0 * DS < cuore; // (the town, the villa and the arena have floors of their own)
+   // eight rows at a time: all together they took as long as a whole picture, at every new stretch
+   if (conTerra) for (let i = i0; i <= i1; i++) { if (i > i0 && (i - i0) % 8 === 0) yield;
+     const s = i * DS, h = PH[i], cx = PX[i], cz = PZ[i], lx = Math.cos(h), lz = -Math.sin(h), bw = beachW(s);
+@@ -449,7 +449,7 @@ function* costruisci(ci, extras, grp) {
+   const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(rp, 3)); rg.setAttribute('uv', new THREE.Float32BufferAttribute(ruv, 2)); rg.setAttribute('sandK', new THREE.Float32BufferAttribute(rsd, 1)); if (strada) rg.setAttribute('rh', new THREE.Float32BufferAttribute(rhd, 1)); rg.setIndex(ri);
+   for (const g of conTerra ? [tg, rg] : [rg]) { g.computeVertexNormals(); const n = g.attributes.normal; let sum = 0; for (let i = 0; i < n.count; i++) sum += n.getY(i); if (sum < 0) { const ix = g.index.array; for (let i = 0; i < ix.length; i += 3) { const t = ix[i + 1]; ix[i + 1] = ix[i + 2]; ix[i + 2] = t; } g.computeVertexNormals(); } }
+   const terr = new THREE.Mesh(tg, THEME === 'libro' ? paginaM : THEME === 'dolci' ? terraDolci() : terrainMat); terr.receiveShadow = true; if (conTerra) { grp.add(terr); grp.userData.terr = tg; } yield;
+-  const road = VT ? yield* fangoStrip(i0, i1) : new THREE.Mesh(rg, strada || THEME === 'roma' ? stradaRoad(THEME === 'arena' ? 'citta' : THEME) : roadMat); road.receiveShadow = true; if (THEME !== 'villa' && THEME !== 'arena') grp.add(road); /* (the villa has carpets, tables and floors of its own) */
++  const road = VT ? yield* fangoStrip(i0, i1) : new THREE.Mesh(rg, strada || THEME === 'roma' ? stradaRoad(THEME === 'arena' ? 'citta' : THEME) : roadMat); road.receiveShadow = true; if (THEME !== 'villa' && THEME !== 'arena' && THEME !== 'capovolta') grp.add(road); /* (the villa has carpets, tables and floors of its own) */
+   if (mix) { const tk = [], at = tourMix(S00(ci) + 80), A = at.a, B = at.b; for (let i = i0; i <= i1; i++) { const m = tourMix(i * DS), w = m.w || (THEME === B ? 1 : 0); tk.push(w, w); } rg.setAttribute('tk', new THREE.Float32BufferAttribute(tk, 1)); road.material = stradaRoad(A, 1); const r2 = new THREE.Mesh(rg, stradaRoad(B, 2)); r2.receiveShadow = true; grp.add(r2); } // the new asphalt shows through in patches, then takes over
+   if (THEME !== 'vulcano' && !(THEME === 'roma' && !GIRO)) for (const [ta, tb] of tunnelsIn(i0 * DS, i1 * DS)) grp.add(tunnelMesh(ta, tb, Math.max(ta, i0 * DS), Math.min(tb, i1 * DS)));
+   // track-side barrier: bamboo posts with red and white rails, like a kart circuit (not across chasms or under the sea)
+@@ -466,7 +466,7 @@ function* costruisci(ci, extras, grp) {
+   yield;
+   if (THEME === 'roma') { yield* romaChunk(ci, grp, extras); }
+   else if (strada) { const cityT = new Isola(), S = new Builder(), L = new Builder(), put = (tpl, s, u, sc) => { const p = worldAt(s, u), m = mat4(p.x, heightAt(s, u) - 0.06, p.z, r() * 6.28, sc); S.append(tpl.S, m); L.append(tpl.L, m); };
+-    if (THEME === 'citta') yield* cittaChunk(ci, grp, (s, u, sc) => cityT.add(pick(['v_quercia0', 'v_quercia1', 'v_quercia2']), worldAt(s, u).x, heightAt(s, u) - 0.06, worldAt(s, u).z, r() * 6.28, sc)); else yield* ({ deserto: desertoChunk, neve: neveTutto, vulcano: vulcanoTutto, faro: faroChunk, isola: isolaChunk, costa: costaChunk, jazz: jazzChunk, vita: vitaChunk, libro: libroChunk, dolci: dolciChunk, villa: function* () {}, arena: function* () {} })[THEME](ci, grp, THEME === 'deserto' ? (s, u, sc) => put(pick(T.dry), s, u, sc) : foamMat, (s, u, sc) => put(pick(T.tree), s, u, sc));
++    if (THEME === 'citta') yield* cittaChunk(ci, grp, (s, u, sc) => cityT.add(pick(['v_quercia0', 'v_quercia1', 'v_quercia2']), worldAt(s, u).x, heightAt(s, u) - 0.06, worldAt(s, u).z, r() * 6.28, sc)); else yield* ({ deserto: desertoChunk, neve: neveTutto, vulcano: vulcanoTutto, faro: faroChunk, isola: isolaChunk, costa: costaChunk, jazz: jazzChunk, vita: vitaChunk, libro: libroChunk, dolci: dolciChunk, villa: function* () {}, arena: function* () {}, capovolta: function* () {} })[THEME](ci, grp, THEME === 'deserto' ? (s, u, sc) => put(pick(T.dry), s, u, sc) : foamMat, (s, u, sc) => put(pick(T.tree), s, u, sc));
+     for (const [B, m] of [[S, solidMat], [L, leafMat]]) if (B.p.length) { const q = new THREE.Mesh(B.build(), m); q.castShadow = q.receiveShadow = THEME !== 'citta'; grp.add(q); } cityT.flush(grp); yield; if (mix) { const m = tourMix(S00(ci) + 80); ospiti(ci, grp, THEME === m.a ? m.b : m.a); yield; } }
+   else {
+   // foam line
+@@ -696,7 +696,7 @@ export function mappaMare(w = 360, n = 256) { if (w === DMW) return; DMW = w; DM
+ export function depthTick(x, z, fx, fz) { if (!water.visible) return; const st = DMW / DMN * 6, cx = Math.round((x + fx * 125) / st) * st, cz = Math.round((z + fz * 125) / st) * st; let k = cx + '|' + cz; for (const [c, g] of chunks) if (g.userData.terr) k += '|' + c; if (k === depthK) return; depthK = k;
+   depthScene.clear(); for (const [, g] of chunks) if (g.userData.terr) { const m = g.userData.terrM ||= new THREE.Mesh(g.userData.terr, depthMat); m.userData.keep = true; m.frustumCulled = false; depthScene.add(m); }
+   depthCam.position.set(cx, 200, cz); waterU.uDm.value.set(cx, cz, DMW, 1); const a = renderer.getClearAlpha(), c = renderer.getClearColor(new THREE.Color()); renderer.setClearColor(0x000000, 0); renderer.setRenderTarget(depthRT); renderer.clear(); renderer.render(depthScene, depthCam); renderer.setRenderTarget(null); renderer.setClearColor(c, a); }
+-export const floor = new THREE.Mesh(new THREE.CircleGeometry(9000, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x0b3352 })); floor.position.y = -5; scene.add(floor);
++export const floor = new THREE.Mesh(new THREE.CircleGeometry(9000, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x0b3352 })); floor.material.defines = { DRITTO: 1 }; floor.position.y = -5; scene.add(floor);
+ export const foamMat = new THREE.ShaderMaterial({
+   uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uTime: { value: 0 } }]), transparent: true, depthWrite: false, fog: true,
+   vertexShader: `varying vec2 vUv;
+@@ -831,7 +831,7 @@ const ST = { dolci: DOLCE_, arena: [NEON_, NEON_], villa: [NOTTE_, NOTTE_], vita
+   { sH: 0xf08a62, sZ: 0x2a3470, fog: 0x8a7490, sg: 0xff9a58, cA: 0x504a78, cB: 0xff9c78, cv: 0.4, exp: 0.78, sun: 0xffa878, si: 1.9, el: 8, az: 40, h: 0x9a96cc, g: 0x5a5648, hi: 0.8, n: 0.9, d: 0.0015, env: 0.95 }],
+   // the city that folds: a golden morning that becomes an evening, when its windows light up (capo_forme.js, capoSera)
+   capovolta: [{ sH: 0xffe2bc, sZ: 0x3f80ca, fog: 0xf3dfc8, sg: 0xffdca4, cA: 0xe2bcae, cB: 0xfff8ee, cv: 0.42, exp: 0.66, sun: 0xffeac8, si: 4.7, el: 28, elS: 15, az: 36, h: 0xd4e0f6, g: 0xc6ae98, hi: 0.90, n: 0, d: 0.0008, env: 0.95 },
+-  { sH: 0xffa468, sZ: 0x2b3a86, fog: 0xb08a92, sg: 0xffa860, cA: 0x6a5488, cB: 0xffb896, cv: 0.42, exp: 0.80, sun: 0xffb070, si: 1.5, el: 16, elS: 3, az: 24, h: 0x8c98dc, g: 0xa87c60, hi: 0.95, n: 0.45, d: 0.0011, env: 0.95 }],
++  { sH: 0x93a6d2, sZ: 0x142f74, fog: 0x7486b4, sg: 0xffa468, cA: 0x46568c, cB: 0xffbf98, cv: 0.36, exp: 0.84, sun: 0xffb478, si: 1.35, el: 16, elS: 3, az: 24, h: 0x86a2ea, g: 0x6c6a86, hi: 0.95, n: 0.7, d: 0.0011, env: 0.95 }],
+   costa: [{ sH: 0xcfe6f0, sZ: 0x1f74d0, fog: 0xc8dfe4, sg: 0xfff0d0, cA: 0xb0bccc, cB: 0xffffff, cv: 0.42, exp: 0.6, sun: 0xffeccc, si: 3.6, el: 38, az: 44, h: 0xd0e8f8, g: 0x8a9a58, hi: 0.62, n: 0, d: 0.0011, env: 0.95 },
+   { sH: 0xffd8b6, sZ: 0xe8b0bc, fog: 0xffdac2, sg: 0xffe0b4, cA: 0xf0b4a8, cB: 0xfffaf2, cv: 0.42, exp: 0.77, sun: 0xffe2c2, si: 3.4, el: 34, az: 42, h: 0xf4e6e0, g: 0xa89a70, hi: 0.72, n: 0, d: 0.0010, env: 0.95 }], // not a sunset: the same bright day, the colour of peaches
+   isola: [{ sH: 0xc4e8f6, sZ: 0x1466d2, fog: 0xc6e2ee, sg: 0xfff4dc, cA: 0xb4c4d4, cB: 0xffffff, cv: 0.44, exp: 0.58, sun: 0xfff2dc, si: 3.5, el: 44, az: 36, h: 0xd4ecff, g: 0xc8b088, hi: 0.6, n: 0, d: 0.001, env: 0.95 },

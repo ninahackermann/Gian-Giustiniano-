@@ -87,7 +87,7 @@ import * as meta from './meta.js';
 import { STEER_MAX, LEAN_MAX } from './ruote.js';
 import { carU, timeU, air, airTick } from './strade.js';
 import { rumoriVia, rumoriAccesi, rumoriPer, rumoriFermi, rumoriCura, rumoriStato, rumore, anello, durata, alPosto, pronto as sonoro } from './rumori.js';
-import { villaLoad, villaPronta, villaPosa, villaVia, villaTick, villaLuce } from './villa.js'; import { setStanza } from './world.js';
+import { villaLoad, villaPronta, villaPosa, villaVia, villaTick, villaLuce , villaLato } from './villa.js'; import { setStanza } from './world.js';
 import './dolci_omini.js'; // the gingerbread men (they hook themselves into dolci.js)
 import './dolci_ciambelle.js'; // the giant doughnuts
 import './dolci_valle.js'; // the valley of chocolate: the falls and the arch
@@ -1488,7 +1488,7 @@ function updateBot(b, dt) {
   if (neveOn) { const v = (GIRO ? null : golVerso(b, tu)) ?? neveVarco(b.s, tu, b.k); if (v != null) { tu = v; via = concaK(b.s) > 0.4 ? 2.2 : 3; } via *= 1 - 0.45 * geloK(b.s); } // on the ice they too take longer to change side
   if (libroOn) { const v = libroVarco(b.s, tu, b.k); if (v != null) { tu = v; via = 3.6; } }
   if (THEME === 'capovolta') { const v = capoVerso(b.s, b.k, tu); if (v != null) { tu = v; via = 3; } }
-  if (THEME === 'villa') { const v = festaVerso(b.s, b.k) ?? armaVerso(b.s, b.k, tu); if (v != null) { tu = v; via = 3.4; } }
+  if (THEME === 'villa') { const v = festaVerso(b.s, b.k) ?? armaVerso(b.s, b.k, tu); if (v != null) { tu = v; via = 3.4; } tu = villaLato(b.s + 5, tu); }
   if (THEME === 'arena') { tu *= 1.4; const v = arena.verso(b, tu); if (v != null) { tu = v; via = 2.6; } }
   if (dolciOn) { const v = dolciVarco(b.s, tu, b.k); if (v != null) { tu = v; via = 3.6; } }
   if (pastaOn) { const v = pastaVarco(b.s, tu, b.k); if (v != null) { tu = v; via = 2.8; } } // round the fusilli and the rolling pins

@@ -3,7 +3,7 @@
 // edge, the kart leaps off the wall (tap for a trick) and lands with a turbo. Around the tube: a coral city with its windows lit, sardines that whirl round it, jellyfish
 // that light up as one passes, fish in a queue like cars, and a giant octopus that hugs the glass, knocks on it, and makes it leak. The shape of the road is in core.js (TUBO).
 import * as THREE from 'three';
-import { worldAt, pathAt, roadY, TUBO, concaK, concaY, nellaVasca, clamp, lerp, sstep, rng, isMobile, GFX, scene, rumoreU } from './core.js';
+import { THEME, SCIV, bordo, worldAt, pathAt, roadY, TUBO, concaK, concaY, nellaVasca, clamp, lerp, sstep, rng, isMobile, GFX, scene, rumoreU } from './core.js';
 import { timeU, NOISE, stradaRoad, RWS } from './strade.js'; import { mantoDi } from './manto.js'; import { chunks } from './world.js'; import { aggiungi } from './salti_pista.js'; import { calopsita } from './calopsite.js';
 import { PI, V, mx, cubo, tubo, filo, palla, unisci, barra } from './mattoni.js'; import { bisM } from './bisarca.js';
 import { SCENE } from './core.js';
@@ -13,9 +13,10 @@ const LOW = GFX === 'risparmio', LUNGA = TUBO.al - TUBO.da, ALTA = 101, LATO = T
 const DS = THREE.DoubleSide, ADD = THREE.AdditiveBlending;
 
 // ---------- the driving ----------
-export const concaLargo = s => { const k = concaK(s); return k > 0 ? lerp(9.3, TUBO.max, k) : 0; };
-export const concaPiega = (s, u) => { const k = concaK(s); if (!k) return 0; const x = clamp((Math.abs(u) - TUBO.piano) / TUBO.R, 0, 0.93); return k * Math.asin(x) * Math.sign(u); }; // how much the wall leans under the wheels
-export const concaTira = (s, u) => { const k = concaK(s); if (!k) return 0; const x = clamp((Math.abs(u) - TUBO.piano) / TUBO.R, 0, 0.93); return -Math.sign(u) * k * x * 6.2; }; // its weight brings the kart back down
+export const concaLargo = s => { const k = concaK(s); return k > 0 && THEME === 'villa' ? lerp(Math.min(9.3, bordo(s)), 5.8, k) : k > 0 ? lerp(9.3, TUBO.max, k) : 0; };
+const giuV = u => Math.max(0, Math.abs(u) - SCIV.piano); // (the slide of the villa)
+export const concaPiega = (s, u) => { const k = concaK(s); if (!k) return 0; if (THEME === 'villa') return k * Math.atan(2 * SCIV.k * giuV(u)) * Math.sign(u); const x = clamp((Math.abs(u) - TUBO.piano) / TUBO.R, 0, 0.93); return k * Math.asin(x) * Math.sign(u); }; // how much the wall leans under the wheels
+export const concaTira = (s, u) => { const k = concaK(s); if (!k) return 0; if (THEME === 'villa') return -Math.sign(u) * k * giuV(u) * 1.3; const x = clamp((Math.abs(u) - TUBO.piano) / TUBO.R, 0, 0.93); return -Math.sign(u) * k * x * 6.2; }; // its weight brings the kart back down
 export const acquarioVerso = (s, k) => nellaVasca(s, 90) && concaK(s) > 0.4 ? 10.6 * Math.sin(s * 0.0285 + k * 1.75) : null; // the rivals swing from one wall to the other
 // the flying car goes in by the door like everybody else: in front of the tank the room narrows down to the tube
 export const vascaVolo = st => { if (!nellaVasca(TUBO.da + 60) || st.s < TUBO.da - 150 || st.s > TUBO.al + 6 || !concaK(TUBO.da + 60)) return; const k = sstep(TUBO.da - 150, TUBO.da - 14, st.s), l = lerp(46, 11, k), h = lerp(70, 11.5, k); st.u = clamp(st.u, -l, l); if (st.hopY > h) { st.hopY = h; st.hopV = Math.min(st.hopV, 0); } };

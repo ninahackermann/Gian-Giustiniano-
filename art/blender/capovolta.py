@@ -9,7 +9,7 @@ buca = lambda xc, r, ya, m=.34, su=.95: (lambda y: (xc - (r if y < ya else math.
 def tetto(C, H, sp, alto, ct, tipo, z0=-.35, z1=-2.1, cresta=None): # the steep roof behind the cornice; ht = where it starts
     ht = H + sp; C.base(mansarda(-8.2, 8.2, ht, alto, z0, z1, ct, tipo) + piano((-8.2, ht - .04, z0 - .2), (16.4, 0, 0), (0, 0, .6), 'm', ct * .7)[:0] + dritta([(0, 0), (.16, .05), (.2, .2), (.1, .3), (0, .32)], -8.2, 8.2, ht + alto - .1, ct * 1.05 if cresta is None else cresta).t(T(0, 0, z1))); C.tetto = dict(tipo='mansarda', tipo2=tipo, y=round(ht, 3), a=alto, z0=z0, z1=z1, c=[round(float(v), 3) for v in ct]); return ht
 def casa1(): # cream stone, blue shutters, green copper: arches with shops, a long balcony, pediments
-    C = Casa(11, h('#e7cbab'), CAL, 5); g, c, c1 = C.g, C.c, C.c1; ct = h('#6fa88e'); HG = 6.0; Q = [HG, HG + 4.9, HG + 9.2, HG + 13.5]; H = HG + 17.1
+    C = Casa(11, h('#e7cbab'), CAL, 5); g, c, c1 = C.g, C.c, C.c1; ct = h('#8ba891'); HG = 6.0; Q = [HG, HG + 4.9, HG + 9.2, HG + 13.5]; H = HG + 17.1
     for i, xc in enumerate(BAIE):
         k = (i + 1) % 2; C.arco(i, -.4, HG, 1.42, 3.2, -.4, .62, c * .97, .42, .13, vetrina(0, 2.84, 4.62, -.62, g, BLU * 1.1, True)); C.tendone(i, 3.1, 3.02, 4.15, 1.45, BLU, PANNA)
         C.fin(i, Q[0], 4.9, 1.56, .42, 3.13, 'tende', (.72, .36), st=.24, sp=.14); C.timpano(i, Q[0] + 3.84, 2.75, .62, .46, k == 1)
@@ -23,7 +23,7 @@ def casa1(): # cream stone, blue shutters, green copper: arches with shops, a lo
     for i in range(4): C.abbaino(i, ht + .25, 1.12, 2.15, ct, i % 2 == 0)
     C.fine = C.dati(H=H, alto=ht + 4.2, tetto=C.tetto, fondo=13); return C
 def casa2(): # warm coral plaster, cream pilasters, zinc: round pediments, a balcony for each window
-    C = Casa(23, h('#d78d70'), h('#ece0ca'), 4); g, c, c1 = C.g, C.c, C.c1; ct = h('#8497a3'); HG = 5.7; Q = [HG, HG + 4.7, HG + 9.0]; H = HG + 13.1; L = Pz()
+    C = Casa(23, h('#d78d70'), h('#ece0ca'), 4); g, c, c1 = C.g, C.c, C.c1; ct = h('#8b979b'); HG = 5.7; Q = [HG, HG + 4.7, HG + 9.0]; H = HG + 13.1; L = Pz()
     for i, xc in enumerate(BAIE):
         k = (i + 1) % 2; C.base(buco(xc - 2, xc + 2, -.4, HG, xc - 1.38, xc + 1.38, -.4, 4.1, 'm', c1 * .96, 0, .7) + vetrina(0, 2.76, 4.5, -.62, g, VERDE).t(T(xc, -.4, 0)) + cubo(3.3, .30, .18, 'm', c1, b=.03).t(T(xc, 4.1, .09))); C.tendone(i, 3.0, 2.85, 3.95, 1.5, ROSSO, c1); C.base(cubo(.46, .86, .28, 'm', c1, b=.05).t(T(xc, 4.0, .16)))
         if i in (1, 2): C.F.append([i - 1, 1.38, -.4, 4.1, .62, 0])
@@ -39,7 +39,7 @@ def casa2(): # warm coral plaster, cream pilasters, zinc: round pediments, a bal
     for i in range(4): C.abbaino(i, ht + .25, 1.2, 2.0, ct, i % 2 == 1)
     C.fine = C.dati(H=H, alto=ht + 3.9, tetto=C.tetto, fondo=13); return C
 def casa3(): # white stone with giant fluted pilasters and golden capitals, slate blue as the evening: arched windows, a theatre of a house
-    C = Casa(37, h('#e2dacb'), h('#f0e9da'), 5); g, c, c1 = C.g, C.c, C.c1; te = h('#8f6a2c'); ct = h('#5d7186'); HG = 6.6; Q = [HG, HG + 5.0, HG + 9.6]; H = HG + 14.6; L = Pz()
+    C = Casa(37, h('#e2dacb'), h('#f0e9da'), 5); g, c, c1 = C.g, C.c, C.c1; te = h('#8f6a2c'); ct = h('#66737d'); HG = 6.6; Q = [HG, HG + 5.0, HG + 9.6]; H = HG + 14.6; L = Pz()
     for i, xc in enumerate(BAIE):
         k = (i + 1) % 2; C.arco(i, -.4, HG, 1.30, 3.9, -.4, .62, c * .97, .40, .14, vetrina(0, 2.6, 5.2, -.62, g, te, True) if k else portone(2.6, 3.9, -.5, h('#3c5a50'), True)); C.base(tornio([(.02, -.05), (.30, -.04), (.34, .05), (.20, .12), (.02, .13)], 20, 'm', ORO).t(T(xc, 5.52, .20) @ RX(PI / 2)))
         y = Q[0]; C.fin(i, y, 5.0, 1.52, .38, 3.24, 'tende', (.74, .40), st=.20, sp=.12); C.timpano(i, y + 3.92, 2.3, .55, .42, k == 1)
@@ -52,7 +52,7 @@ def casa3(): # white stone with giant fluted pilasters and golden capitals, slat
     for i in range(4): C.abbaino(i, ht + .25, 1.2, 2.2, ct * .9, True)
     C.fine = C.dati(H=H, alto=ht + 4.4, tetto=C.tetto, fondo=13); return C
 def casa4(): # sunny ochre, red shutters, a zinc roof: low wide arches with a café, small round windows under the cornice
-    C = Casa(53, h('#e2be7e'), h('#ece2cc'), 4); g, c, c1 = C.g, C.c, C.c1; ct = h('#6d8797'); HG = 5.6; Q = [HG, HG + 4.5, HG + 8.7, HG + 12.7]; H = HG + 15.3
+    C = Casa(53, h('#e2be7e'), h('#ece2cc'), 4); g, c, c1 = C.g, C.c, C.c1; ct = h('#97b19c'); HG = 5.6; Q = [HG, HG + 4.5, HG + 8.7, HG + 12.7]; H = HG + 15.3
     for i, xc in enumerate(BAIE):
         k = (i + 1) % 2; C.arco(i, -.4, HG, 1.55, 2.75, -.4, .7, c1 * .93, .36, .12, vetrina(0, 3.1, 4.3, -.7, g, VERDE * 1.15, True)); C.tendone(i, 3.3, 2.70, 3.75, 1.6, VERDE, PANNA, 11)
         C.fin(i, Q[0], 4.5, 1.6, .30, 3.1, 'tende', (.74, .38), st=.22, sp=.12); C.cappello(i, Q[0] + 3.66, 2.4, .36, .26); C.scuri(i, Q[0] + .30, 1.6, 3.1, ROSSO, .74)
@@ -62,11 +62,11 @@ def casa4(): # sunny ochre, red shutters, a zinc roof: low wide arches with a ca
         y = Q[3]; C.base(piano((xc - 2, y, 0), (4, 0, 0), (0, H - y, 0), 'm', c * .98) + tornio([(.86, -.02), (.86, .14), (.72, .20), (.58, .16), (.55, .02)], 28, 'm', c1).t(T(xc, y + 1.25, .0) @ RX(PI / 2)) + disco(.58, 28, 'vetro', np.array([.04, .055, .07])).t(T(xc, y + 1.25, .03) @ RX(PI / 2)).luce(.75) + cubo(1.14, .06, .06, 'm', INF).t(T(xc, y + 1.22, .05)) + cubo(.06, 1.14, .06, 'm', INF).t(T(xc, y + .68, .05)) + ghirlanda(xc + 2, y + 1.65, 1.3, .34, .10, c1, g))
     C.base(bugne(-8, 8, -.4, 4.75, 'm', c1 * .95, g, .56, .10, passo=1.33, buchi=[buca(x, 1.55, 2.75, .30) for x in BAIE])); C.fascia(HG - .70, [(0, 0), (.12, .03), (.16, .22), (.30, .30), (.36, .50), (.38, .64), (0, .70)])
     for i in range(4): C.balcone(Q[0] + .02, .9, 1.7, i, ((-1.3, .28), (1.3, .28)), ring=1)
-    C.fascia(Q[1] - .12, [(0, 0), (.12, .04), (.14, .18), (0, .22)]); C.fascia(Q[3] - .10, [(0, 0), (.14, .04), (.18, .22), (0, .26)]); C.sporto(H - .10, 1.15, 1.05, 1.0); ht = tetto(C, H, 1.08, 3.3, ct, 'zinco')
+    C.fascia(Q[1] - .12, [(0, 0), (.12, .04), (.14, .18), (0, .22)]); C.fascia(Q[3] - .10, [(0, 0), (.14, .04), (.18, .22), (0, .26)]); C.sporto(H - .10, 1.15, 1.05, 1.0); ht = tetto(C, H, 1.08, 3.3, ct, 'rame')
     for i in range(4): C.abbaino(i, ht + .22, 1.1, 1.75, ct, i % 2 == 0)
     C.fine = C.dati(H=H, alto=ht + 3.3, tetto=C.tetto, fondo=13); return C
 def casa5(): # old rose and ivory, green copper: bow windows two floors high, little iron balconies between them
-    C = Casa(71, h('#d99d8e'), h('#ece2d0'), 4); g, c, c1 = C.g, C.c, C.c1; ct = h('#86b59a'); HG = 5.4; Q = [HG, HG + 4.4, HG + 8.6]; H = HG + 12.3; BW, BP = 1.55, 1.0
+    C = Casa(71, h('#d99d8e'), h('#ece2d0'), 4); g, c, c1 = C.g, C.c, C.c1; ct = h('#93ae95'); HG = 5.4; Q = [HG, HG + 4.4, HG + 8.6]; H = HG + 12.3; BW, BP = 1.55, 1.0
     for i, xc in enumerate(BAIE):
         k = (i + 1) % 2; C.arco(i, -.4, HG, 1.36, 2.95, -.4, .62, c1 * .95, .38, .12, vetrina(0, 2.72, 4.31, -.62, g, h('#6b2f3c'), True) if k else portone(2.72, 2.95, -.5, h('#7a3b2a'), True)); (C.tendone(i, 3.0, 2.75, 3.75, 1.4, h('#8a3040'), PANNA) if k else None)
         if k == 0: # the bow window: three sides of glass and cream frames, a little copper roof of its own
@@ -89,8 +89,8 @@ def casa5(): # old rose and ivory, green copper: bow windows two floors high, li
     C.base(bugne(-8, 8, -.4, 4.62, 'm', c1 * .97, g, .50, .10, passo=1, buchi=[buca(x, 1.36, 2.95, .32) for x in BAIE])); C.fascia(HG - .72, [(0, 0), (.12, .03), (.16, .24), (.30, .32), (.36, .50), (.38, .66), (0, .72)]); C.fascia(Q[2] - .12, [(0, 0), (.14, .04), (.17, .20), (0, .24)]); C.sporto(H - .12, 1.15, 1.0, .8); ht = tetto(C, H, 1.06, 3.6, ct, 'rame')
     for i in range(4): C.abbaino(i, ht + .24, 1.15, 1.9, ct, i % 2 == 1)
     C.fine = C.dati(H=H, alto=ht + 3.6, tetto=C.tetto, fondo=13); return C
-def casa6(): # the grand hotel: ivory stone, half columns two floors high, a loggia under the cornice, a frieze of gold, slate blue
-    C = Casa(97, h('#ecd9c0'), h('#f0e8d6'), 5); g, c, c1 = C.g, C.c, C.c1; ct = h('#5b7a94'); HG = 6.8; Q = [HG, HG + 4.8, HG + 9.0, HG + 14.0]; H = HG + 18.2; L = Pz()
+def casa6(): # the grand hotel: ivory stone, half columns two floors high, a loggia under the cornice, a frieze of gold, green copper
+    C = Casa(97, h('#ecd9c0'), h('#f0e8d6'), 5); g, c, c1 = C.g, C.c, C.c1; ct = h('#839f8a'); HG = 6.8; Q = [HG, HG + 4.8, HG + 9.0, HG + 14.0]; H = HG + 18.2; L = Pz()
     for i, xc in enumerate(BAIE):
         k = (i + 1) % 2; C.arco(i, -.4, HG, 1.45, 3.9, -.4, .7, c * .97, .44, .15, vetrina(0, 2.9, 5.35, -.7, g, h('#7c5a2a'), True)); C.tendone(i, 3.15, 3.55, 4.85, 1.7, h('#d98f2b'), PANNA)
         C.fin(i, Q[0], 4.8, 1.56, .34, 3.3, 'tende', (.74, .40), st=.22, sp=.13); C.timpano(i, Q[0] + 4.02, 2.4, .46, .42, k == 0, False)
@@ -99,7 +99,7 @@ def casa6(): # the grand hotel: ivory stone, half columns two floors high, a log
         y = Q[3]; C.fin(i, y, H - y, 1.36, .80, 2.3, 'tende' if k else 'velo'); C.davanzale(i, y + .80, 1.9); C.base(ghirlanda(xc + 2, y + 2.9, 1.5, .45, .12, ORO, g))
         x = xc + 2.; L += cubo(.96, .62, .62, 'm', c1, b=.03).t(T(x, HG + .28, .31)) + tornio([(.40, 0), (.42, .12), (.36, .22), (.36, .30), (.355, 3.), (.32, 7.35), (.40, 7.45)], 24, 'm', c1, da=-PI / 2, a=PI).t(T(x, HG + .90, .18)) + cubo(.86, .55, .52, 'm', ORO * .97, b=.06).t(T(x, HG + 8.33, .26)) + Pz(q for a in (-1, 1) for q in tornio([(.02, -.08), (.15, -.07), (.17, .06), (.02, .08)], 12, 'm', ORO).t(T(x + a * .36, HG + 8.72, .52) @ RX(PI / 2)))
     C.lesene(HG + .28, HG + 8.90, .38, .52, L); C.base(bugne(-8, 8, -.4, 5.95, 'm', c * .99, g, .52, .11, passo=1, buchi=[buca(x, 1.45, 3.9, .34) for x in BAIE])); C.fascia(HG - .86, [(0, 0), (.16, .03), (.20, .30), (.34, .38), (.42, .62), (.44, .80), (0, .86)])
-    C.balcone(HG + .02, 1.05, mens=((-1.25, .32), (1.25, .32)), ring=3); C.fascia(Q[2] - .22, [(0, 0), (.30, .04), (.34, .20), (.52, .30), (.56, .50), (0, .56)]); C.balcone(Q[3] + .02, .7, mens=((-1.3, .26), (0, .26), (1.3, .26)), ring=3); C.sporto(H - .20, 1.5, 1.25, .5); ht = tetto(C, H, 1.36, 4.6, ct, 'scaglie', cresta=ORO * .9)
+    C.balcone(HG + .02, 1.05, mens=((-1.25, .32), (1.25, .32)), ring=3); C.fascia(Q[2] - .22, [(0, 0), (.30, .04), (.34, .20), (.52, .30), (.56, .50), (0, .56)]); C.balcone(Q[3] + .02, .7, mens=((-1.3, .26), (0, .26), (1.3, .26)), ring=3); C.sporto(H - .20, 1.5, 1.25, .5); ht = tetto(C, H, 1.36, 4.6, ct, 'rame', cresta=ORO * .9)
     for i in range(4): C.abbaino(i, ht + .25, 1.3, 2.4, ct * .9, i % 2 == 0)
     C.fine = C.dati(H=H, alto=ht + 4.6, tetto=C.tetto, fondo=14); return C
 # the patches
@@ -137,5 +137,5 @@ def ringhiera(tipo): # 4 m of railing, 1 m high, photographed against nothing
         return R, 4, 1
     return f
 CASE = dict(casa1=casa1, casa2=casa2, casa3=casa3, casa4=casa4, casa5=casa5, casa6=casa6)
-TOPPE = dict(rame=lambda: tetto_(h('#6fa88e'), 'rame'), zinco=lambda: tetto_(h('#8497a3'), 'zinco'), ardesia=lambda: tetto_(h('#5d7186'), 'scaglie'), fianco=fianco_, ring0=ringhiera(0), ring1=ringhiera(1), ring2=ringhiera(2), ring3=ringhiera(3))
+TOPPE = dict(rame=lambda: tetto_(h('#8ba891'), 'rame'), zinco=lambda: tetto_(h('#8b979b'), 'zinco'), ardesia=lambda: tetto_(h('#66737d'), 'scaglie'), fianco=fianco_, ring0=ringhiera(0), ring1=ringhiera(1), ring2=ringhiera(2), ring3=ringhiera(3))
 if 'libreria' not in ARG: lavora(CASE, TOPPE, dict(rame=32, zinco=32, ardesia=32, fianco=32, ring0=72, ring1=72, ring2=72, ring3=72))

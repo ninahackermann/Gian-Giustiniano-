@@ -20,7 +20,7 @@ export { nightU }; export const timeU = caldoT, carU = autoU;
 
 // ---------- the roads (what they are made of is in manto.js) ----------
 const cittaM = mantoDi('citta'), jazzM = mantoDi('jazz'), romaM = mantoDi('roma'); cittaM.envMapIntensity = 0.7; jazzM.envMapIntensity = 0.4;
-const WILD = { deserto: mantoDi('deserto'), neve: mantoDi('neve'), vulcano: mantoDi('vulcano'), costa: mantoDi('costa'), isola: mantoDi('isola'), faro: mantoDi('faro') };
+const WILD = { deserto: mantoDi('deserto'), neve: mantoDi('neve'), vulcano: mantoDi('vulcano'), costa: mantoDi('costa'), isola: mantoDi('isola'), faro: mantoDi('faro'), capovolta: mantoDi('capovolta') }; WILD.capovolta.envMapIntensity = 0.6;
 // where two landscapes of the Gran Tour meet each road has a second version that leaves holes: part 1 goes away, part 2 comes in
 const ROADS = {}; export const stradaRoad = (t, part = 0) => { if (t === 'libro') return cartaM; if (t === 'dolci') return stradaDolci(); const m = { citta: cittaM, jazz: jazzM, roma: romaM, ...WILD }[t] || cittaM; if (!part) return m; const id = t + part; if (ROADS[id]) return ROADS[id]; const q = m.clone(); q.map = m.map; q.normalMap = m.normalMap;
   q.onBeforeCompile = sh => { m.onBeforeCompile(sh); sh.vertexShader = 'attribute float tk; varying float vTk; varying vec2 vRu;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n vTk = tk; vRu = vec2(uv.y*16., (0.5-uv.x)*${(2 * RWS).toFixed(2)});`);

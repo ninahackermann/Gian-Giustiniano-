@@ -16,7 +16,7 @@ def metti(x, y, col, ao, n, luce, al=None, ids=None, giro=True, k=.80): # a pict
     c = np.concatenate([c, np.ones((h, w, 1)) if al is None else al[..., None]], -1)
     P = lambda a: np.pad(np.pad(a, ((0, 0), (G, G), (0, 0)), 'wrap' if giro else 'edge'), ((G, G), (0, 0), (0, 0)), 'edge')
     assert x + w + 2 * G <= L and y + h + 2 * G <= L, (x, y, w, h); COL[y:y + h + 2 * G, x:x + w + 2 * G] = P(c); DAT[y:y + h + 2 * G, x:x + w + 2 * G] = P(d); return x + G, y + G
-larga = 8 * M + 2 * G; NC = len(SP['case']); col = [0] * NC + ([0] if L - NC * larga > 120 else []); cx = [i * larga for i in range(len(col))]; cw = [larga] * NC + [L - NC * larga] * (len(col) - NC); R = dict(case={}, toppe={}, M=M, L=L)
+larga = 8 * M + 2 * G; NC = len(SP['case']); col = [0] * NC + ([0] if L - NC * larga > 120 else []); cx = [i * larga for i in range(len(col))]; cw = [larga] * NC + [L - NC * larga] * (len(col) - NC); R = dict(case={}, toppe={}, M=M, L=L); lon, alti = {0: 0}, {}
 for i, (n, q) in enumerate(SP['case'].items()):
     z = np.load(os.path.join(D, n + '.npz')); y0, y1 = q.pop('foto'); H = z['A_col'].shape[0]; yy = y1 - (np.arange(H) + .5) / M; f = {k: z['A_' + k] for k in ('col', 'ao', 'n', 'luce')}; fb = {k: z['B_' + k] for k in ('col', 'ao', 'n', 'luce')}; va, vb = z['A_al'], z['B_al']
     for w_, a_ in ((f, va), (fb, vb)): buio = a_ < .5; w_['col'] = np.where(buio[..., None], np.array(q['chiaro']) * .30, w_['col']); w_['ao'] = np.where(buio, 1, w_['ao']); w_['n'] = np.where(buio[..., None], [0, 0, 1], w_['n']) # the dark between the blocks of a cornice: never black
@@ -31,6 +31,8 @@ for i, (n, q) in enumerate(SP['case'].items()):
     if 'sotto' in q: s = {k: z['S_' + k] for k in ('col', 'ao', 'n', 'luce')}; _, y_ = metti(cx[i], col[i], *(s[k] for k in ('col', 'ao', 'n', 'luce'))); col[i] += s['ao'].shape[0] + 2 * G; q['sotto'] = [*q['sotto'], y_]
     if 'cantone' in q: pass
     R['case'][n] = q
+    if len(col) > NC: # the whole front, small (12 dots a metre), for when the house is far: two of them side by side in the last column
+        h3 = H // 3 * 3; r3 = lambda a: a[:h3].reshape(h3 // 3, 3, 8 * M // 3, 3, *a.shape[2:]).mean((1, 3)); px, py = metti(cx[NC] + 112 * (i % 2), lon[i // 2], *(r3(fb[k]) for k in ('col', 'ao', 'n', 'luce')), ids=ids[1:h3:3, 1::3]); q['lontano'] = [px, py]; alti[i // 2] = max(alti.get(i // 2, 0), h3 // 3 + 2 * G); lon[i // 2 + 1] = lon[i // 2] + alti[i // 2]; col[NC] = lon[i // 2 + 1]
 print('columns used', col)
 for n, (w, h, d) in sorted(SP['toppe'].items(), key=lambda t: -t[1][1] * t[1][2]):
     z = np.load(os.path.join(D, n + '.npz')); H, W = z['ao'].shape; j = min((j for j in range(len(col)) if cw[j] >= W + 2 * G and col[j] + H + 2 * G <= L), key=lambda j: (cw[j], col[j])); al = z['al']; buchi = al.min() < .5; c = z['col'].copy()

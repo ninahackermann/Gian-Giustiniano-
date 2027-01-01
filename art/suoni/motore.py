@@ -16,6 +16,12 @@ def sterrato(): # wheels on sand, gravel, earth
     n = N_(3); X = rumore(n, [(70, -8), (170, 0), (420, -5), (1300, -10), (3500, -12), (8000, -22)], 3) * np.clip(1 + .30 * lento(n, 16, 5), .2, 2); G = grani(n, 260, (.002, .012), 500, 5200, 7, 0, 1.6); giro('sterrato', X + G[0] / G[0].std() * .75, -23, 64)
 def ruote_acqua(): # wheels that cut the water
     n = N_(4); X = np.array([rumore(n, [(200, -16), (600, -4), (1500, 0), (3500, -4), (8000, -14), (14000, -28)], 3 + c) * np.clip(1 + .24 * lento(n, 9, 5 + c), .3, 2) for c in (0, 1)]); B = bolle(n, 420, .0012, .010, 7, 1, .2, 1.3); G = grani(n, 240, (.003, .014), 900, 6000, 9, .9, 1.6); giro('ruote_acqua', X * .7 + B / B.std() * .35 + G / G.std() * .5, -22, 80)
+def assi(): # the planks of a pier under the wheels: the beams that answer one after the other, twice each (front wheels, back wheels), and the boards that hum
+    n = N_(2.1); r = rng(61); X = np.array([rumore(n, [(120, -12), (210, 0), (380, -2), (760, -9), (1700, -22), (5000, -40)], 63 + c) * np.clip(1 + .35 * lento(n, 17, 65 + c), .2, 2) for c in (0, 1)]) * .55
+    for k in range(20):
+        g = .55 + .45 * r.random(); q = 1 + .16 * r.normal()
+        for d, h in ((0, 1), (.062, .72)): b = modi([205 * q, 318 * q, 530 * q, 870 * q, 1420 * q], [.060, .048, .034, .022, .013], [1, .9, .6, .34, .16], .24, 67 + k, 1.1); b = b / np.abs(b).max() * g * h; i = ((k + .12 * r.random()) / 20 * 2.1 + d) * SR; l, e = pan(.5 * r.random() - .25); somma(X[0], i, b * l * 1.5); somma(X[1], i, b * e * 1.5)
+    giro_dentro('assi', X + grani(n, 90, (.002, .009), 700, 2400, 69, .8, 1.5) * .5, -22)
 def neve_ruote(): # packed snow that creaks under the wheels
     n = N_(3); r = rng(5); X = rumore(n, [(250, -14), (700, -3), (1700, 0), (4200, -8), (9000, -22)], 3) * np.clip(1 + .32 * lento(n, 22, 5), .2, 2.2) * .7
     for i in range(3 * 21): m = N_(.045 + .04 * r.random()); t = np.arange(m) / SR; f = 620 * 2 ** (r.random() * .9); g = np.sign(np.sin(2 * PI * (90 + 60 * r.random()) * t)) * np.sin(2 * PI * f * (t + 1.6 * t * t)) * np.sin(PI * t * SR / m); somma(X, r.random() * n, g * .55 * r.random())
@@ -64,7 +70,7 @@ def vela(): # cloth that opens in the wind
     w = scivola(rumore(n, [(100, 0), (5000, -10)], 7), np.interp(t, [0, .3, 1.1], [300, 760, 420]), 1.2); colpo('vela', x + w / w.std() * .22 * inv(t, [(0, 0), (.1, 1), (.6, .6), (1.1, 0)]), -16, .002, .2)
 def tasti(): # the keys of the little tunes of the game: small bars of wood, three heights (the game slides them to every note)
     for i, (f, d) in enumerate(((261.63, 1.0), (783.99, .62), (2093.0, .30))): colpo(f'tasto{i + 1}', modi([f, f * 1.002, f * 3.97, f * 9.4], [d, d * .8, d * .28, d * .10], [1, .22, .26 - .06 * i, .09], d * 1.02, None, .10 - .02 * i), -14, .0006, .05)
-TUTTI = [tasti, motori, gomme, sterrato, ruote_acqua, neve_ruote, turbo, salto, atterra, spiga, stellina, cubo, rulletta, oggetto, lancio, uovo, colpito, carica, via, tocchi, vela]
+TUTTI = [tasti, motori, gomme, sterrato, ruote_acqua, assi, neve_ruote, turbo, salto, atterra, spiga, stellina, cubo, rulletta, oggetto, lancio, uovo, colpito, carica, via, tocchi, vela]
 if __name__ == '__main__':
     for f in TUTTI:
         if len(sys.argv) < 2 or f.__name__ in sys.argv[1:]: f()

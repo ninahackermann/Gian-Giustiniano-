@@ -48,7 +48,33 @@ def viale(): # a boulevard far enough to hear it all together: voices at the tab
     for _ in range(26): f = 1900 * 2 ** (.9 * r.random()); i = int(r.random() * n); y = modi([f, f * 2.4, f * 3.9], [.09, .05, .03], [1, .5, .3], .18) * (.3 + .7 * r.random()) * .055; l, e = pan(1.4 * r.random() - .7); somma(X[0], i, y * l); somma(X[1], i, y * e)
     for d in (3.1, 3.34, 8.2): y = modi([2093, 4210, 5630], [.35, .2, .1], [1, .4, .2], .6) * .035; somma(X[0], int(d * SR), y * .5); somma(X[1], int(d * SR), y)
     X += np.array([rumore(n, [(900, -20), (2400, -4), (4200, 0), (8000, -8), (13000, -22)], 141 + c) * np.clip(lento(n, .8, 143 + c) * .8 + .3, 0, 2) for c in (0, 1)]) * .05; giro('viale', X, -24, 56)
-TUTTI = [piega_pietra, gravita, specchio_varco, aggancio, acqua_anello, lieve_su, lieve_giu, case_cric, viale]
+# The mirrors of the seasons: where the kart touches it the glass goes away in what that season is made of. Only air, petals, leaves and ice: the notes are played by the game, on the chord of the music
+def _aria(n, bande, punti, seme, k=.3, f=12): t = np.arange(n) / SR; return np.array([rumore(n, bande, seme + c) * np.clip(1 + k * lento(n, f, seme + 3 + c), .1, 2) for c in (0, 1)]) * inv(t, punti)
+def _fruscii(X, q, da, a, seme, f0, f1, l0, l1, trem, g): # light things that turn over in the air, one by one
+    r = rng(seme)
+    for _ in range(q):
+        l = l0 + (l1 - l0) * r.random(); m = N_(l); u = np.arange(m) / SR; c = f0 * (f1 / f0) ** r.random(); w = filtro(r.normal(size=m + 600), 'band', (c * .72, min(c * 1.45, 15000)), 1)[300:300 + m]; y = w / (np.abs(w).max() + 1e-9) * np.sin(PI * u / l) ** .8 * (.45 + .55 * np.sin(2 * PI * (trem[0] + (trem[1] - trem[0]) * r.random()) * u + 6 * r.random()) ** 2); d = da + (a - da) * r.random() ** 1.5
+        _put(X, d, y, 1.7 * r.random() - .85, g * (.35 + .65 * r.random()) * (1 - .55 * (d - da) / (a - da)))
+def st_primavera(): # a breath of warm air, and the petals
+    n = N_(2.1); X = _aria(n, [(200, -30), (620, -5), (1500, 0), (3000, -7), (8000, -26)], [(0, 0), (.10, 1), (.45, .5), (1.2, .2), (2.1, 0)], 211) * .34; _fruscii(X, 46, .02, 1.55, 217, 900, 3600, .09, .22, (9, 16), .30); colpo('st_primavera', X, -17, .004, .5)
+def st_notte(): # the dark opens without a noise, and the fireflies light up
+    n = N_(2.3); X = _aria(n, [(130, -16), (260, -2), (480, 0), (900, -9), (2400, -30)], [(0, 0), (.25, 1), (.9, .6), (2.3, 0)], 221, .25, 6) * .42; r = rng(223)
+    for _ in range(15): f = 1250 * 2 ** (1.05 * r.random()); b = modi([f, f * 2.01, f * 3.9], [.26, .12, .05], [1, .25, .08], .55); m = len(b); b = b * np.minimum(1, np.arange(m) / SR / .014); d = .08 + 1.5 * r.random() ** 1.3; _put(X, d, b / np.abs(b).max(), 1.6 * r.random() - .8, .17 * (.4 + .6 * r.random()))
+    colpo('st_notte', X, -18, .006, .6)
+def st_autunno(): # a whirl of wind that takes the dry leaves away
+    n = N_(2.1); t = np.arange(n) / SR; X = _aria(n, [(160, -18), (340, -2), (720, 0), (1500, -8), (5000, -28)], [(0, 0), (.16, 1), (.6, .7), (1.3, .25), (2.1, 0)], 231, .5, 7) * .40; X += grani(n, 260, (.0012, .007), 700, 4600, 233, .9, 1.5, lambda q: float(np.interp(q, [0, .05, .25, .6, 1], [.3, 1, .7, .25, 0]))) * .55; _fruscii(X, 30, .02, 1.5, 237, 520, 2300, .07, .19, (14, 26), .36); colpo('st_autunno', X, -16, .004, .5)
+def _ghiaccio(X, q, da, a, seme, g):
+    r = rng(seme)
+    for _ in range(q): f = 2300 * 2 ** (1.15 * r.random()); b = modi([f, f * 2.32, f * 4.25], [.17, .08, .03], [1, .4, .15], .42); d = da + (a - da) * r.random() ** 1.6; _put(X, d, b / np.abs(b).max(), 1.7 * r.random() - .85, g * (.3 + .7 * r.random()) * (1 - .6 * (d - da) / (a - da)))
+def st_inverno(): # snow that gives way softly, cold air, and the smallest pieces of ice
+    n = N_(2.2); t = np.arange(n) / SR; p = np.array([rumore(n, [(120, -6), (230, 0), (460, -2), (900, -10), (3000, -30)], 241 + c) for c in (0, 1)]) * np.minimum(1, t / .012) * np.exp(-t * 7.5) * .80; X = p + _aria(n, [(400, -26), (1400, -4), (2900, 0), (5200, -8), (11000, -26)], [(0, 0), (.14, 1), (.6, .45), (2.2, 0)], 243, .35, 5) * .16; _ghiaccio(X, 26, .03, 1.5, 247, .20); colpo('st_inverno', np.array([coda(X[c], .8, .3, .015, .14, 7 + c)[c] for c in (0, 1)]), -17, .003, .5)
+def st_fruscio(): n = N_(1.0); X = grani(n, 190, (.0012, .008), 600, 3800, 251, .7, 1.5, lambda q: math.sin(math.pi * min(1, q * 1.15)) ** 1.4 if q < .87 else 0) * .5; _fruscii(X, 12, .05, .75, 253, 520, 2100, .07, .16, (14, 26), .32); colpo('st_fruscio', X, -20, .01, .25) # a few leaves that run along the pavement
+def st_grillo(): # a single cricket, once: the game lets three of them answer each other
+    n = N_(.34); x = np.zeros(n)
+    for j in range(3): q = T_(.019); somma(x, (.006 + j * .031) * SR, np.sin(2 * PI * 4350 * q) * np.sin(PI * q / .019) ** .8 * (.7 + .15 * j))
+    colpo('st_grillo', coda(x, .45, .2, .008, .12, 12), -24, .002, .12)
+def st_gelo(): n = N_(1.0); X = np.zeros((2, n)); _ghiaccio(X, 5, .02, .5, 257, .30); colpo('st_gelo', np.array([coda(X[c], .7, .3, .012, .18, 9 + c)[c] for c in (0, 1)]), -22, .003, .3) # ice that settles on a branch
+TUTTI = [piega_pietra, gravita, specchio_varco, aggancio, acqua_anello, lieve_su, lieve_giu, case_cric, viale, st_primavera, st_notte, st_autunno, st_inverno, st_fruscio, st_grillo, st_gelo]
 if __name__ == '__main__': # only these: the files of the courses are packed again (piste.py; AUD_PROVE is the folder where tutti.py has kept all the others)
     for f in TUTTI: f()
     import piste; piste.scrivi()

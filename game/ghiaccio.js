@@ -3,7 +3,7 @@
 // The shapes are in core.js (GELATO, BOB, GROTTA, SCI, BAITE), the models were made in Blender (art/blender/neve.py).
 import * as THREE from 'three';
 import { GIRO, worldAt, pathAt, roadY, heightAt, isMobile, clamp, lerp, sstep, rng, vnoise, rumoreU, forma, GELATO, BOB, GROTTA, SCI, BAITE, MAMMUT, lagoE, concaK, concaY } from './core.js';
-import { neveChunk } from './paesaggi.js';
+import { neveChunk } from './paesaggi.js'; import { neveFormeLoad } from './neve_forme.js';
 import { carU, timeU, NOISE, haloMat } from './strade.js'; import { griglia } from './cuore.js'; import { aggiungi } from './salti_pista.js'; import { ALTRI, MODO } from './rimbalzi.js'; import { loadModel, build, cartoon } from './modelli.js'; import { vesti } from './tempo.js';
 
 export const pezzi = [], gente = []; // whoever adds something to this course (pinguini.js): builders of a stretch; { posa(G, D, X), tick(...), varco(s, u) }
@@ -135,7 +135,7 @@ export function* neveTutto(ci, grp, spuma) { yield* neveChunk(ci, grp, spuma); i
 
 // ================= who lives here =================
 const IDS = ['pattina', 'pupazzo', 'baita', 'palla', 'lanterna', 'seggiola', 'porta', 'pinguino', 'pesce'], D = {}; let pronta = false, G = null, X = null, T = 0;
-export const nevePronta = () => pronta, neveLoad = () => Promise.all([...IDS.map(id => loadModel('nev_' + id).then(d => { D[id] = d; })), loadModel('ori_mammut').then(d => { D.mammut = d; })]).then(() => { pronta = true; });
+export const nevePronta = () => pronta, neveLoad = () => Promise.all([...IDS.map(id => loadModel('nev_' + id).then(d => { D[id] = d; })), loadModel('ori_mammut').then(d => { D.mammut = d; }), neveFormeLoad()]).then(() => { pronta = true; });
 const lanaM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }); cartoon(lanaM, 0.12, 0.35);
 // a crowd of one model: one mesh for each of its moving parts; the wool takes the colour of each
 export const coro = (d, n, ombra = true, mat = null) => { const g = build(d), N = g.userData.parts, L = []; g.traverse(o => { if (!o.isMesh) return; const nome = Object.keys(N).find(k => N[k] === o.parent) || '', tinta = o.userData.k === 'tinta', im = new THREE.InstancedMesh(o.geometry, tinta ? lanaM : mat && !(o.userData.g?.e > 0) ? mat : o.material, n); im.count = 0; im.frustumCulled = false; im.castShadow = ombra && o.castShadow; im.receiveShadow = false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.userData.keep = true; if (tinta) im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3); L.push({ im, nome, tinta, p: nome ? N[nome].position : null }); G.add(im); });

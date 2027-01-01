@@ -282,14 +282,13 @@ export const DOLCI = { bosco: 384, fiume: [766, 1054], balzo: [1120, 1384], omin
 export const cioccoY = () => roadY(910) - 1.3, sciroppoY = () => roadY(1250) - 6.4;
 const fiumeK = (s, u) => { const q = 9 * vnoise(u * 0.035 + 3, 1.5) * sstep(16, 30, Math.abs(u)), p = 9 * vnoise(u * 0.035 + 3, 8.5) * sstep(16, 30, Math.abs(u)); return sstep(DOLCI.fiume[0] - 7 + q, DOLCI.fiume[0] + 7 + q, s) * sstep(DOLCI.fiume[1] + 7 + p, DOLCI.fiume[1] - 7 + p, s); };
 export const sottoD = (s, u) => THEME !== 'dolci' || GIRO ? 0 : u < -6 && u > -27.2 && s > DOLCI.cantina[0] && s < DOLCI.cantina[1] ? 14 : Math.abs(u) < 15.7 ? fiumeK(s, 0) * (roadY(s) - 0.1 - cioccoY() + 2.4) : 0; // under the wafer bridge one sees the chocolate go by; under the witch's house there is a cellar
-export const cascataK = s => sstep(868, 884, s) * sstep(1000, 982, s); // where the chocolate falls into the river, across the bend
 function dolciY(s, u, ry, n) { const a = Math.abs(u), D = DOLCI; if (a < 15.6) return ry - 0.1; const sd = u > 0 ? 7 : 60, pk = u > 0 ? padD(s) : sstep(D.camino + 384, D.camino + 412, s) * sstep(D.camino + 530, D.camino + 496, s) * sstep(108, 58, a) /* (the garden of Hansel and Gretel) */, fuori = u > 0 ? sstep(94, 112, a) : sstep(112, 140, a);
   const col = (1 - pk) * sstep(26, 84, a + 7 * n) * (7 + 17 * vnoise(s * 0.0085 + sd, a * 0.014) + 3 * n); let y = lerp(ry - 0.12 + 0.4 * sstep(15.7, 18.5, a) + 0.35 * n * sstep(17, 24, a) + col, 2, fuori);
   if (s > D.casa[0] - 16 && s < D.forno[1] + 56) { const k = sstep(D.casa[0] - 16, D.casa[0] - 3, s) * sstep(D.forno[1] + 56, D.forno[1] + 42, s); y = lerp(y, a < 27 ? ry - 0.7 : lerp(ry - 0.7, y, sstep(34, 52, a)), k); } // the floor of the witch's house
   const tk = sstep(D.torta[0] - 14, D.torta[0] + 22, s) * sstep(D.torta[1] + 4, D.torta[1] - 14, s), sk = sstep(D.scivolo[0] - 10, D.scivolo[0] + 8, s) * sstep(D.scivolo[1] + 60, D.scivolo[1] + 6, s), fk = fiumeK(s, u);
   if (tk > 0) y = lerp(y, u > 0 ? (a > 21 ? D.piano : ry - 0.1) : lerp(ry - 0.1, D.piano + col * 0.35 * sstep(40, 90, a) - 9 * fuori, sstep(16, 18.4, a)), tk); // the ledge of the cake, then nothing down to the meadow
   if (sk > 0) y = lerp(y, Math.max(D.piano + col * 0.35 * sstep(50, 90, a) - 9 * fuori, ry - 0.1 - 1.05 * Math.max(0, a - 16) + 1.4 * n * sstep(17, 30, a)), sk); // the cone of icing
-  if (fk > 0) { const c = cioccoY(), r = u > 0 ? sstep(60, 68, a + 6 * n) * 17 + sstep(74, 100, a) * 9 * (0.5 + n) : sstep(96, 122, a + 8 * n) * 12 * (1 - cascataK(s)) + cascataK(s) * (sstep(83, 87, a) * 21 + 3 * n * sstep(90, 100, a)); y = lerp(y, lerp(c - 2.4 + r, 2, fuori * (u > 0 ? 1 : 0.6) * (1 - 0.7 * cascataK(s) * sstep(135, 118, a))), fk); }
+  if (fk > 0) { const c = cioccoY(), r = u > 0 ? sstep(60, 68, a + 6 * n) * 17 + sstep(74, 100, a) * 9 * (0.5 + n) : sstep(98, 124, a + 8 * n) * 12; /* (the wall of the falls: dolci_valle.js) */ y = lerp(y, lerp(c - 2.4 + r, 2, fuori * (u > 0 ? 1 : 0.6)), fk); }
   return y; }
 export const STEP_H = 0.34;
 // on a staircase the kart glides one step above the ramp, easing in and out: the wheels never sink into a step and the view

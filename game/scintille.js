@@ -27,7 +27,7 @@ const ago = (w, d, l, D, c, f = 1, largo = 0.08) => { const b = (4 + 6 * R()) * 
 export function scintilleTick(dt, tempo, q) {
   T = tempo; M.uniforms.uT.value = T; O.visible = q.su; if (!q.su) { prima = livello = 0; return; } O.matrix.copy(q.car.matrixWorld); O.matrixWorldNeedsUpdate = true;
   const { st, ruote, liv } = q, s = -st.slip, d = [Math.sin(s), Math.cos(s)], l = [Math.cos(s), -Math.sin(s)], D = st.dDir || 1, terra = !st.air && !(st.hopY > 0.35);
-  if (st.drift) { if (!prima) { fumo = 0.34; resto = 0; } const suolo = terra ? 1 : 0.5;
+  if (st.drift) { if (!prima) { fumo = 0.34; resto = 0; } const suolo = terra ? 1 : 0.16; /* (nothing to rub against up there: only the glow stays at the wheels) */
     if (terra && volo > 0.3) { fumo = 0.26; for (let n = Math.round((liv ? 9 : 5) * K); n--;) ago(ruote[n & 1], d, l, n % 3 ? D : -D, COL[liv], 1.15, 0.09); }
     if (liv > livello) { const z = (ruote[0].z + ruote[1].z) / 2; if (terra) getta(ANELLO, 0, 0.07, z, 0, 0, 0, 0.45, COL[liv], 3.1); getta(LUME, 0, 0.35, z, 0, 0, 0, 0.26, COL[liv], 1.5); for (let n = Math.round(13 * K); n--;) ago(ruote[n & 1], d, l, n % 3 ? D : -D, COL[liv], 1.35, 0.11); }
     if (q.colpo) for (let n = liv ? 3 : 4; n--;) ago(ruote[n & 1], d, l, D, COL[liv], 1, 0.075); // every stroke of the thumb is seen at the wheels

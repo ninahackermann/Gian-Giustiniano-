@@ -216,9 +216,9 @@ function lingua(s0, s1) { const N = 12, m = nastro(strada, Math.min(s0, s1), Mat
 
 // ---------- the ears ----------
 // few, and every figure says where to go: round the bends, through the middle of the leap, in pairs where we are two (the twin picks up hers for us)
-const SPIGHE = (() => { const L = [], riga = (s, ds, U, h) => U.forEach((u, i) => L.push([s + i * ds, u, h && { air: quota(s + i * ds) + 0.9, largo: 12 }])), coppie = (s, ds, U) => U.forEach((u, i) => L.push([s + i * ds, u], [s + i * ds, -u]));
+const SPIGHE = (() => { const L = [], riga = (s, ds, U, h) => U.forEach((u, i) => L.push([s + i * ds, u, h && { air: quota(s + i * ds) + 0.9, largo: 12 }])), coppie = (s, ds, U) => U.forEach((u, i) => L.push([s + i * ds, u], [s + i * ds, -u])), file2 = (s, ds, U) => U.forEach((u, i) => L.push([s + i * ds, u - 1.75], [s + i * ds, u + 1.75])); // (file2: two rows, one for us and one for the twin)
   riga(276, 11, [5.4, 3.6, 0.8, -2.2, -4.6]); riga(640, 11, [-5, -2.6, 0.4, 3.4]); riga(930, 9, [0, 0, 0, 0]); riga(1206, 11, [-5.2, -3, 0, 3, 5.2]); riga(1420, 10, [3.4, 1.4, -1.4, -3.4]); riga(1660, 16, [0, 0, 0, 0, 0], true);
-  coppie(1856, 16, [6, 4.6, 3]); coppie(1984, 16, [3, 4.6, 6]); coppie(2262, 16, [3.6, 5.2, 6.4, 5.2]); coppie(2476, 16, [6.4, 5.2, 3.8, 3]); riga(2668, 21, [0, 4.6, 0, -4.6, 0, 4.6]); riga(3092, 24, [0, 3.6, 5.4, 3.6, 0, -3.6]);
+  coppie(1856, 16, [6, 4.6, 3]); coppie(1984, 16, [3, 4.6, 6]); file2(2262, 16, [0, 0.9, 0.9, 0]); file2(2476, 16, [0, -0.9, -0.9, 0]); riga(2668, 21, [0, 4.6, 0, -4.6, 0, 4.6]); riga(3092, 24, [0, 3.6, 5.4, 3.6, 0, -3.6]);
   riga(3800, 11, [-3.6, -1.2, 1.2, 3.6]); for (const [i, u] of [[0, -6], [2, 5.4], [4, -2], [6, 6], [8, -5]]) riga(3896 + 36 * i + 8, 10, [u, u, u]); riga(4286, 9, [0, 0, 0, 0]); return L; })();
 SCENE.spighe.capovolta = (S0, mil) => { for (const [s, u, x] of SPIGHE) if (s >= S0 && s < S0 + 160) mil(s, u, x); };
 
@@ -239,7 +239,7 @@ const copia = q => { const su = o => { for (let p = o; p && p !== q.car; p = p.p
 
 // THE TWIN. Where the town folds there is another us. She drives head down along the avenue overhead; in the middle of the leap the two karts turn round each other, head to head, and change
 // avenue; she comes to meet us in the mirror; then she has come through it too, and drives at our side, always where a mirror laid along the road would show us. At the end we are one again.
-const LEI = { su: 1330, via: 1800, specchio: 148, lato: [2186, 2606], un: 2580, k: 1, da: 0, t: 1, u: null, fatto: false, R: new THREE.Matrix4(), A: new THREE.Matrix4(), B: new THREE.Matrix4() };
+const LEI = { su: 1330, via: 1800, specchio: 148, lato: [2186, 2606], un: 2580, passo: 3.5, k: 1, da: 0, t: 1, u: null, fatto: false, R: new THREE.Matrix4(), A: new THREE.Matrix4(), B: new THREE.Matrix4() };
 export const capoLei = () => LEI.u; // where she is, across the road, when she is at our side
 const telaio = (m, s) => { const p = strada(s), c = Math.cos(p.h), n = Math.sin(p.h); return m.set(c, 0, n, p.x, 0, 1, 0, 0, -n, 0, c, p.z, 0, 0, 0, 1); };
 function lei(s, st, dt, H) { const d = META - s, R = LEI.R; LEI.u = null; if (s < 1200) LEI.fatto = false;
@@ -247,7 +247,8 @@ function lei(s, st, dt, H) { const d = META - s, R = LEI.R; LEI.u = null; if (s 
   if (s > LEI.su && s < LEI.via) { const a = lerp(74, 0, sstep(1400, 1600, s)) + 40 * sstep(1735, LEI.via, s), k = sstep(1636, 1680, s) * sstep(1748, 1704, s), e = (s < VOLO.m ? -1 : 1) * 4.7 * k + st.u * (s > VOLO.a && s < VOLO.b ? alCentro(s) : 0); R.set(1, 0, 0, -a, 0, 1, 0, 0, 0, 0, -1, 2 * ZC + e, 0, 0, 0, 1); return true; }
   const [a, b] = LEI.lato; if (s <= a || s >= b || LEI.fatto) return false;
   if (st.u * LEI.k < -0.6 && LEI.t >= 1) { LEI.k = -LEI.k; LEI.t = 0; H.nota?.(1318, 0.16, 0.03); } LEI.t = Math.min(1, LEI.t + dt / 0.42);
-  const m = 2.35 * (1 - sstep(LEI.un, b - 2, s)), q = Math.max(m, st.u * LEI.k), x = sstep(0, 1, LEI.t), u = -LEI.k * q * x + LEI.k * m * (1 - x), su = 2.5 * 4 * LEI.t * (1 - LEI.t), ind = -15 * sstep(a + 62, a, s); LEI.u = ind > -2 ? u : null;
+  // (a few metres ahead and one lane away, so that she is whole in the picture also on a phone held upright, and takes the ears of the other row; when we go over the middle she hops to the other side; in the end she comes where we are)
+  const x = sstep(0, 1, LEI.t), e = sstep(LEI.un, b - 3, s), u = st.u + LEI.k * LEI.passo * (1 - 2 * x) * (1 - e), su = 2.5 * 4 * LEI.t * (1 - LEI.t), ind = -15 * sstep(a + 62, a, s) + 4.3 * (1 - e); LEI.u = ind > -2 ? u : null;
   telaio(LEI.A, s + ind); telaio(LEI.B, s).invert(); R.makeTranslation(u + st.u, su, 0); R.elements[0] = -1; R.premultiply(LEI.A).multiply(LEI.B); if (s > b - 3) { LEI.fatto = true; H.insieme?.(); } return true; }
 
 // ---------- the things of the town ----------

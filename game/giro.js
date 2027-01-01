@@ -3,7 +3,7 @@
 // window, because it is a photograph of what will really be seen from there (art/giro_pacco.py, taken in the game). Everything depends on the metres, not on the seconds: who slows down finds the letter waiting.
 import * as THREE from 'three';
 import { scene, camera, worldAt, pathAt, roadY, clamp, lerp, TOUR, luceMix, rumoreU, RUMORE } from './core.js';
-import { calopsitaVolo } from './calopsite.js'; import { timeU } from './strade.js'; import { figura } from './batteria_forme.js'; import { testo, anticipa } from './rete.js'; import { allaScheda } from './mattoni.js'; import { segnaposto, semeDi, primaDi } from './lesto.js';
+import { calopsitaVolo } from './calopsite.js'; import { timeU } from './strade.js'; import { figura, colonne, indici } from './batteria_forme.js'; import { testo, anticipa } from './rete.js'; import { allaScheda } from './mattoni.js'; import { segnaposto, semeDi, primaDi } from './lesto.js';
 
 const PI = Math.PI;
 // where the letters stand; the picture: from -15.5 to 15.5 metres across the road, from 0.15 to 21.25 above it; the envelope: from -38 to 38, from -6 to 38: beside it one already sees the new landscape coming. OCCHIO: how high above the road of the door the eye was, 24 metres before it
@@ -69,7 +69,10 @@ void main(){ vec2 p=vP; float px=max(fwidth(p.x),fwidth(p.y)), lu=0.;
 const letteraG = (() => { const nx = 24, ny = 48, p = [], ix = []; for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) p.push(-LARGO + 2 * LARGO * i / nx, CIMA - ALTO * j / ny, 0); for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + nx + 1; ix.push(a, b, a + 1, a + 1, b, b + 1); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 16, 0), 48); g.attributes.position.version = 1; return g; })();
 semeDi(92, () => [letteraM]); primaDi(92, function* () { for (const v of ['lutino', 'pastello']) { calopsitaVolo(v); yield; } });
 
-let chiesto = null, pronto = false; export const giroLoad = () => chiesto ||= fetch(new URL('./modelli/giro.json', import.meta.url)).then(async r => { if (!r.ok) throw new Error('giro'); const d = JSON.parse(await testo(r, 'modelli/giro.json')), t = await figura(d.foto[0]); t.flipY = false; t.anisotropy = 1; t.needsUpdate = true; uL.tF.value = t; allaScheda(t); pronto = true; }).catch(e => { chiesto = null; throw e; }); anticipa(92, giroLoad);
+// the shapes made in Blender: points, normals, colours with their shade (written as square roots: the dark ones keep their steps)
+const FORME = {}; export const forma = n => FORME[n];
+function geo(q) { const g = new THREE.BufferGeometry(), p = colonne(q.p, q.n, 3, Uint16Array), P = new Float32Array(p.length), c = colonne(q.c, q.n, 3, Int8Array), C = new Float32Array(c.length); for (let i = 0; i < p.length; i++) { P[i] = q.lo[i % 3] + p[i] * q.s; C[i] = ((c[i] + 128) / 255) ** 2; } g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(colonne(q.N, q.n, 3, Int8Array), 3, true)); g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.setIndex(new THREE.BufferAttribute(indici(q.i, q.t), 1)); g.attributes.position.version ||= 1; g.computeBoundingSphere(); return g; }
+let chiesto = null, pronto = false; export const giroLoad = () => chiesto ||= fetch(new URL('./modelli/giro.json', import.meta.url)).then(async r => { if (!r.ok) throw new Error('giro'); const d = JSON.parse(await testo(r, 'modelli/giro.json')), t = await figura(d.foto[0]); t.flipY = false; t.anisotropy = 1; t.needsUpdate = true; uL.tF.value = t; allaScheda(t); for (const k in d.forme || {}) { FORME[k] = geo(d.forme[k]); await new Promise(poi => setTimeout(poi, 0)); } pronto = true; }).catch(e => { chiesto = null; throw e; }); anticipa(92, giroLoad);
 
 // ---------- the scene ----------
 let G = null, X = null; const q = {}, K = 30;

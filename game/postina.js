@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { scene, camera, worldAt, pathAt, roadY, clamp, lerp, sstep, GFX, SCENE } from './core.js';
 import { calopsitaVolo } from './calopsite.js';
 import { PI, V, mx, cubo, tubo, palla, unisci, barra } from './mattoni.js';
-import { primaDi, semeDi } from './lesto.js';
+import { primaDi, semeDi } from './lesto.js'; import { forma as formaGiro } from './giro.js';
 
 // ---------- the six little pictures, drawn like old travel posters: few colours, big shapes, the light always low ----------
 const W = 288, H = 196, P2 = Math.PI * 2;
@@ -72,11 +72,11 @@ function materie() { if (M) return M; const c = document.createElement('canvas')
   return M = { carta, roba: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.72 }) }; }
 semeDi(92, () => Object.values(materie())); primaDi(92, function* () { for (const p of POSTE) { calopsitaVolo(p.v); yield; } dentata(); yield; });
 function figura(i) { materie(); if (quadro.i === i) return; quadro.i = i; const x = quadro.c.getContext('2d'); x.fillStyle = '#fffaf0'; x.fillRect(0, 0, W, H); const m = W * .062; x.imageSmoothingQuality = 'high'; x.drawImage(figurina(i), m, m, W - 2 * m, H - 2 * m); quadro.t.needsUpdate = true; }
-// her cap and her bag, in the measures of the bird (the other session will make them in Blender: same names, same places)
-let robaG = null, spaghi = null; function robe() { if (robaG) return; const blu = 0x2a3f74, rosso = 0xc8322c, oro = 0xe7b64a, cuoio = 0x8a5230, scuro = 0x5c3420;
+// her cap and her bag, in the measures of the bird: made in Blender (art/blender/giro_posta.py), or the simple ones if they have not arrived
+let robaG = null, spaghi = null; function robe() { if (robaG && (robaG.userData.vera || !formaGiro('posta'))) return; const blu = 0x2a3f74, rosso = 0xc8322c, oro = 0xe7b64a, cuoio = 0x8a5230, scuro = 0x5c3420;
   const B = [[tubo, mx(0, 0.084, 0.170, 0.031, 0.024, 0.033, -0.20), blu], [palla, mx(0, 0.096, 0.1675, 0.034, 0.010, 0.036, -0.20), blu], [tubo, mx(0, 0.0745, 0.172, 0.0325, 0.008, 0.0345, -0.20), rosso], [palla, mx(0, 0.071, 0.196, 0.030, 0.0035, 0.021, 0.16), 0x1b2338], [palla, mx(0, 0.088, 0.203, 0.007, 0.007, 0.003), oro]]; // the cap: crown, band, peak, badge
   const S = [[cubo, mx(0.050, -0.062, 0.016, 0.034, 0.058, 0.082, 0, 0, -0.16), cuoio], [cubo, mx(0.0705, -0.052, 0.016, 0.006, 0.042, 0.086, 0, 0, -0.16), scuro], [palla, mx(0.0755, -0.071, 0.016, 0.004, 0.006, 0.006), oro]]; for (let k = 0; k < 12; k++) { const f = a => V(Math.sin(a) * 0.0575, Math.cos(a) * 0.0565 - 0.001, 0.040 + 0.020 * Math.cos(a)); S.push(barra(f(k / 12 * P2), f((k + 1) / 12 * P2), 0.0042, scuro, 0, tubo)); } // the bag and its belt
-  robaG = unisci([...B, ...S]); robaG.attributes.position.version = 1; const a = V(0, 0, 0), L = LARGO * 0.34; spaghi = unisci([barra(a, V(-L, -0.56, 0), 0.016, 0xd9c49a), barra(a, V(L, -0.56, 0), 0.016, 0xd9c49a), [palla, mx(0, -0.01, 0, 0.05, 0.05, 0.05), 0xd9c49a], [palla, mx(-L, -0.57, 0, 0.045, 0.045, 0.03), 0xc8322c], [palla, mx(L, -0.57, 0, 0.045, 0.045, 0.03), 0xc8322c]]); spaghi.attributes.position.version = 1; }
+  robaG = formaGiro('posta') || unisci([...B, ...S]); robaG.userData.vera = robaG === formaGiro('posta'); robaG.attributes.position.version = 1; const a = V(0, 0, 0), L = LARGO * 0.34; spaghi = unisci([barra(a, V(-L, -0.56, 0), 0.016, 0xd9c49a), barra(a, V(L, -0.56, 0), 0.016, 0xd9c49a), [palla, mx(0, -0.01, 0, 0.05, 0.05, 0.05), 0xd9c49a], [palla, mx(-L, -0.57, 0, 0.045, 0.045, 0.03), 0xc8322c], [palla, mx(L, -0.57, 0, 0.045, 0.045, 0.03), 0xc8322c]]); spaghi.attributes.position.version = 1; }
 
 // ---------- the little card on the screen: an envelope with six places ----------
 const CW = 160, CH = 80, CELLA = 43, posto = i => [28 + (i % 3) * 52, 23 + (i / 3 | 0) * 34]; let busta = null;

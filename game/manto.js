@@ -41,6 +41,7 @@ const MANTI = {
   costa: { p: 'lastre', o: 'sabbia', c: [1.0, .98, .94], b: 0xe2cfa6, riva: 13.6, onda: 2.4, liscio: .80, vernice: [.10, .22, .28] },
   isola: { p: 'asfalto', o: 'sabbia', c: [2.05, 1.93, 1.72], b: 0xf0e0bd, riva: 11.9, onda: 5.6, dentro: CREPE, calda: [1.07, 1.0, .90, .50] },
   pontile: { p: 'pontile', o: 'sabbia', c: [1.0, 1.0, 1.0], b: 0xf0e0bd, riva: 60, onda: 0, liscio: .74, vernice: [.86, .83, .76], chiara: [2.05, 1.56, 1.14] }, // the pier of the island (isola.js): sand only at its two ends, where sandK brings it
+  salita: { p: 'lastre', o: 'sabbia', c: [.90, .855, .775], b: 0xf0e0bd, riva: 60, onda: 0, liscio: .86, vernice: [.96, .74, .30], chiara: [1.45, 1.25, 1.06], dentro: 'col=mix(vec3(.54,.50,.44)*diffuseColor.rgb*(.92+.16*n1),col,.58); pen*=.62;' }, // the avenue of the guardians, up the climb of the island: old slabs, the lane marks inlaid in gold
   jazz: { p: 'selciato', c: [.98, .92, .90], liscio: .74, vernice: [.86, .80, .70], notte: 'jazz' },
   citta: { p: 'asfalto', c: [.60, .61, .64], liscio: .84, vernice: [.62, .62, .60], notte: 'citta', grigio: .24, segni: 1, dentro: TOPPE.replace('.84,.85,.88', '.90,.90,.91').replace('.26*', '.13*') + SEGNI },
   tubo: { p: 'asfalto', c: [.34, .38, .41], liscio: .62, vernice: [.34, .42, .46] }, // (under the water of the great tank: no lamps)
@@ -87,4 +88,4 @@ export function vesti(sh, t, d) { // the pieces common to all; d = the row of th
 export function mantoDi(t) { const d = MANTI[t], m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 }); m.color.setRGB(...d.c); m.onBeforeCompile = sh => vesti(sh, t, d); m.customProgramCacheKey = () => 'manto ' + t; return m; }
 const DI = t => { const d = MANTI[t]; return d ? [d.p, d.o, d.segni && 'segni'].filter(Boolean) : []; };
 export const mantoLoad = (...L) => Promise.all([...new Set(L.flatMap(DI))].map(chiedi));
-for (const [k, ...t] of [[93, 'faro'], [98, 'vulcano'], [100, 'costa'], [201, 'costa'], [94, 'isola', 'pontile'], [89, 'isola'], [96, 'deserto'], [91, 'jazz'], [90, 'roma', 'marciapiede'], [95, 'citta'], [97, 'neve'], [104, 'capovolta'], [92, 'neve', 'citta', 'faro', 'isola', 'vulcano', 'deserto']]) anticipa(k, () => mantoLoad(...t));
+for (const [k, ...t] of [[93, 'faro'], [98, 'vulcano'], [100, 'costa'], [201, 'costa'], [94, 'isola', 'pontile', 'salita'], [89, 'isola'], [96, 'deserto'], [91, 'jazz'], [90, 'roma', 'marciapiede'], [95, 'citta'], [97, 'neve'], [104, 'capovolta'], [92, 'neve', 'citta', 'faro', 'isola', 'vulcano', 'deserto']]) anticipa(k, () => mantoLoad(...t));

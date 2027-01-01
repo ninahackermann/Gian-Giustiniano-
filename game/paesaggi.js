@@ -13,7 +13,7 @@ import { V3, C, NOISE, tex, WALL, timeU, sweep, inst, points, merge, M4, stone, 
 import { buoy, buoyMat } from './monti.js';
 import { cut, flat, palms, frondMat, tuftMat, tuftG, PLANTS, fustoM } from './alberi.js';
 import { monteIsola, monteCosta, isolotti, isolottoM } from './monti.js';
-import { moloChunk } from './isola.js'; import { inMolo } from './core.js';
+import { moloChunk, salitaChunk } from './isola.js'; import { inMolo, inSalita } from './core.js';
 import { ricorda } from './core.js';
 import { SOLO_OMBRA } from './core.js';
 
@@ -170,13 +170,13 @@ const reedMat = new THREE.MeshStandardMaterial({ map: reedTex, roughness: 1 }), 
 const bungalow = merge([[new THREE.CylinderGeometry(4, 4, 0.25, 14), M4(0, 1.6, 0), 0x8a6440], [new THREE.CylinderGeometry(2.9, 2.9, 2.6, 14), M4(0, 3, 0), 0xc9a877], ...Array.from({ length: 7 }, (_, i) => [new THREE.CylinderGeometry(0.13, 0.13, 6, 6), M4(Math.cos(i * 0.9) * 3.3, -1.4, Math.sin(i * 0.9) * 3.3), 0x5a3f28]), ...[0, 1.57, 3.14, 4.71].map(a => [new THREE.BoxGeometry(1.2, 1.3, 0.2), M4(Math.sin(a) * 2.86, 3.2, Math.cos(a) * 2.86, 0, a, 0), 0xffd28a])]);
 export function* isolaChunk(ci, grp, foamMat) {
   const S = new Set2(grp, ci * 7127 + 9), r = S.r, i0 = ci * 40, i1 = i0 + 40, S0 = ci * 160;
-  for (let s = S0; s < S0 + 160; s += 8) for (const sd of [1, -1]) { const p = worldAt(s, sd * 15.5), w = wadeK(s); if (inMolo(s, 3) || balzoDi(s, 4) || inBottiglia(s, 1) || inCastello(s, 1) || inLucc(s, 8) || giunglaK(s) > 0.3 && s < forma().giungla.fine + 14) continue; if (w < 0.12) S.add('bol', bollard, M4(p.x, roadY(s) - 0.15, p.z)); else if (w > 0.75 && s % 16 === 0) S.add('buoy', buoy, M4(p.x, 0, p.z, 0, r() * 6, 0), buoyMat); } yield;
-  const dry = (s, u) => heightAt(s, u) > 0.35 && giunglaK(s) < 0.3 && !nellaRoccia(s, u, 5) && !(inBottiglia(s, 22) && Math.abs(u) < 26) && !(inCastello(s, 12) && Math.abs(u) < 32) && !(termeK(s) > 0.15 && u < 0 && u > -82);
+  for (let s = S0; s < S0 + 160; s += 8) for (const sd of [1, -1]) { const p = worldAt(s, sd * 15.5), w = wadeK(s); if (inMolo(s, 3) || inSalita(s, 3) || balzoDi(s, 4) || inBottiglia(s, 1) || inCastello(s, 1) || inLucc(s, 8) || giunglaK(s) > 0.3 && s < forma().giungla.fine + 14) continue; if (w < 0.12) S.add('bol', bollard, M4(p.x, roadY(s) - 0.15, p.z)); else if (w > 0.75 && s % 16 === 0) S.add('buoy', buoy, M4(p.x, 0, p.z, 0, r() * 6, 0), buoyMat); } yield;
+  const dry = (s, u) => heightAt(s, u) > 0.35 && !(inSalita(s, 5) && Math.abs(u) < 29) && giunglaK(s) < 0.3 && !nellaRoccia(s, u, 5) && !(inBottiglia(s, 22) && Math.abs(u) < 26) && !(inCastello(s, 12) && Math.abs(u) < 32) && !(termeK(s) > 0.15 && u < 0 && u > -82);
   for (let i = 0; i < 34 * QN; i++) { const s = S0 + r() * 160, sd = side(r), sh = shoreU(s, sd), u = sd * (18.5 + r() * (sh - 21)), k = (r() * 3) | 0, sc = 0.85 + r() * 0.5; if (dry(s, u)) S.put([['pl' + k, palms[k].leaf, frondMat], ['pt' + k, palms[k].trunk, fustoM]], s, u, sc, sc, -0.1); }
   for (let i = 0; i < 90 * QN; i++) { const s = S0 + r() * 160, u = side(r) * (17 + Math.pow(r(), 1.4) * 26); if (dry(s, u)) S.put([['tuft', tuftG, tuftMat, false]], s, u, 0.8 + r() * 0.8); }
   for (let i = 0; i < 16 * QN; i++) { const s = S0 + r() * 160, u = side(r) * (18 + r() * 20); if (dry(s, u)) S.plant(['v_mirto', 'v_boug', 'v_agave', 'v_felce'][(r() * 4) | 0], s, u, 1.1 + r()); }
   for (let i = 0; i < 14 * QN; i++) { const s = S0 + r() * 160, sd = side(r), k = (r() * 2) | 0; if (giunglaK(s) > 0.05 || inMolo(s, 8)) continue; S.put([['ss' + k, shoreStone[k]]], s, sd * (shoreU(s, sd) - 5 + r() * 12), 0.4 + Math.pow(r(), 2) * 1.8, 0.4 + r(), -0.2); }
-  yield; if (ci < 3) yield* moloChunk(ci, grp); if (ci % 2 === 1 && !inMolo(S0 + 80) && !padK(S0 + 80, 200) && !giunglaK(S0 + 80) && !giunglaK(S0 + 20)) { const sd = ci % 4 === 1 ? 1 : -1, s1 = S0 + 50; for (let i = 0; i < 4; i++) { const s = s1 + i * 14, u = sd * (shoreU(s1 + 21, sd) + 24 + (i % 2) * 9), p = worldAt(s, u), m = M4(p.x, 0, p.z, 0, r() * 6, 0); S.add('bun', bungalow, m); S.add('reed', reedG, m, reedMat); }
+  yield; if (ci < 3) yield* moloChunk(ci, grp); else if (ci > 16 && ci < 20) yield* salitaChunk(ci, grp); if (ci % 2 === 1 && !inMolo(S0 + 80) && !padK(S0 + 80, 200) && !giunglaK(S0 + 80) && !giunglaK(S0 + 20)) { const sd = ci % 4 === 1 ? 1 : -1, s1 = S0 + 50; for (let i = 0; i < 4; i++) { const s = s1 + i * 14, u = sd * (shoreU(s1 + 21, sd) + 24 + (i % 2) * 9), p = worldAt(s, u), m = M4(p.x, 0, p.z, 0, r() * 6, 0); S.add('bun', bungalow, m); S.add('reed', reedG, m, reedMat); }
     const s = s1 + 21, sh = shoreU(s, sd); pathAt(s, TP); for (let u = sh - 3; u < sh + 30; u += 2) { const p = worldAt(s, sd * u); S.add('plank', plank, M4(p.x, 1.3, p.z, 0, TP.h, 0)); } } // houses on stilts and their pier
   for (let i = 0; i < 2; i++) { const s = S0 + r() * 160, u = side(r) * (200 + r() * 420), R = 40 + r() * 70, p = worldAt(s, u); if (farFrom(p, s, R + 90)) { const q = (r() * 3) | 0, k = R * (0.55 + 0.3 * r()); S.add('isl' + q, isolotti[q], M4(p.x, 0, p.z, 0, r() * 6.28, 0, k, 36 + r() * 58, k), isolottoM, false); } }
   S.flush();

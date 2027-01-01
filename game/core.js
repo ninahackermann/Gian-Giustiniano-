@@ -104,6 +104,9 @@ export const PROFONDO = [1554, 1834], PROF_Y = -4.8; export const fondoK = (s, u
 export const MOLO = { a: 76, b: 316, giu: -1.9 }, inMolo = (s, m = 0) => THEME === 'isola' && !GIRO && s > MOLO.a - m && s < MOLO.b + m;
 export const moloK = (s, u = 0) => { if (!inMolo(s, 30)) return 0; const a = Math.abs(u), q = s + (a < 15.6 ? 0 : 15 * vnoise(u * 0.031 + 3, 2.5) * sstep(16, 40, a)); return sstep(MOLO.a - 2, MOLO.a + 20, q) * sstep(MOLO.b + 2, MOLO.b - 20, q); };
 export const sabbiaMolo = s => inMolo(s, 40) ? s < 196 ? sstep(MOLO.a - 36, MOLO.a - 4, s) : sstep(MOLO.b + 34, MOLO.b + 4, s) : 0; // the sand that the feet have carried onto the road, at its two ends
+// the climb of the guardians (isola.js): an avenue of old slabs, from its first metre to its last
+export const SALITA = { a: 2816, b: 3116 }, inSalita = (s, m = 0) => THEME === 'isola' && !GIRO && s > SALITA.a - m && s < SALITA.b + m;
+export const sabbiaSalita = s => inSalita(s, 30) ? s < 2966 ? sstep(SALITA.a - 26, SALITA.a - 2, s) : sstep(SALITA.b + 26, SALITA.b + 2, s) : 0;
 export const sottoMolo = (s, u, y) => { const k = Math.abs(u) < 15.6 ? moloK(s) : 0; return k ? lerp(y, MOLO.giu, k) : y; };
 export const fondale = (s, u, y) => { const f = Math.abs(u) < 15.7 ? fondoK(s, u) : 0; return f ? lerp(y, PROF_Y, f) : y; };
 const stradaY = s => { const y = stradaY0(s), k = wadeK(s); return k ? lerp(y, WADE_Y, k) : y; };

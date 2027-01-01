@@ -1,6 +1,7 @@
 """Gli scogli dell'Isola (game/isola.js). Disegno nostro, scolpito con le distanze:
   amante     uno dei due scogli che si baciano sopra la strada (l'altro e' lo stesso allo specchio): una calopsita di calcare col ciuffo, la guancia di lichene arancione, il verde in testa e sulla schiena
   guardiano  le statue antiche della salita: corpo e testa staccati, perche' la testa gira
+  colosso, testone, ala, muretto  in cima alla salita: la madre di tutti i guardiani, a cavallo della strada, che apre le ali; e il muretto lungo la salita
   scoglio_a, scoglio_b, scoglio_c  gli scogli della laguna, mangiati dall'onda alla base, col verde in cima
 Misure in metri, x = lontano dalla strada, y = su (0 = il mare), z = avanti lungo la strada.
 blender --background --python scogli.py -- cartella_uscita [lato del foglio] [only=a,b] [prova]
@@ -74,20 +75,66 @@ def vecchia(X, Y, Z, d, fine, k=1.): # worn stone: broad dents, holes, cracks
     d = d - .16 * k * (fbm(X, Y, Z, .55, 2, 71) - .5) + .10 * k * sm(.74, .86, rum(X, Y, Z, 1.3, 72))
     if fine: d = d - .050 * (fbm(X, Y, Z, 2.6, 3, 73) - .5) + .045 * sm(.66, .80, rum(X, Y, Z, 5.1, 76)) + .07 * sm(.06, .0, np.abs(rum(X, Y * .7, Z, .55, 77) - .5))
     return d
+def squame(a, b): # rows of round scales: a = how many rows down, b = how many scales across; each ends with an edge over the next one
+    r = a + .12 * np.cos(b * .7); k = np.floor(r); q = r - k; u = b + .5 * (k % 2); v = np.abs(u - np.floor(u) - .5) * 2; return .08 + .92 * q * sm(1.0, .86, q + .46 * v * v)
+def conci(a, y, la, al): # blocks laid in rows, each row moved by half a block: how far the nearest joint is
+    r = np.floor(y / al); q = a / la + .5 * (r % 2); return np.minimum(np.abs(q - np.round(q)) * la, np.abs(y / al - np.round(y / al)) * al)
 def corpo(X, Y, Z, fine=False):
     x = np.abs(X); d = fus(scat_(X, Y, Z, (0, 4.1, -.05), (1.95, 3.2, 1.45), 1.15), ell_(X, Y, Z, (0, 3.5, .65), (1.75, 2.5, 1.35)), .8); d = fus(d, ell_(x, Y, Z, (1.45, 5.8, -.1), (1.0, 1.25, 1.15)), .6); d = fus(d, cap_(X, Y, Z, (0, 5.6, 0), (0, 6.9, 0), 1.75, 1.45), .6)
     wy, wz = Y - 4.0, Z + .15; ala = ellr(x, Y, Z, (2.05, 3.9, -.15), (A3(.10, .99, -.05), A3(0, .05, 1), A3(.99, -.10, 0)), (2.75, 1.35, .46)); d = fus(d, ala, .10); k = (wy + .55 * (wz / 1.1) ** 2 + 3) / .82; d = d + .12 * sm(.22, .04, np.abs(k - np.floor(k) - .5)) * sm(.14, .0, ala) # the wings, three rows of feathers cut into the stone
-    p = np.where(Z > .3, sm(1.35, 1.0, x / (.55 + .32 * np.clip(5.9 - Y, 0, 3))), 0) * sm(6.1, 5.7, Y) * sm(1.7, 2.1, Y); q = (Y + .30 * np.cos(x * 5.2)) / .62; d = d + .09 * p * sm(.24, .06, np.abs(q - np.floor(q) - .5)) # and the scales on the breast
+    p = np.where(Z > .3, sm(1.35, 1.0, x / (.55 + .32 * np.clip(5.9 - Y, 0, 3))), 0) * sm(6.1, 5.7, Y) * sm(1.7, 2.1, Y); d = d - .17 * p * squame((6.2 - Y) / .74, X / .80) # and the scales on the breast
     for q in (.42, .86, 1.30): d = fus(d, cap_(x, Y, Z, (.86, 1.35, .9), (q, 1.18, 2.0), .36, .24), .12)
-    b = scat_(X, Y, Z, (0, .25, .1), (3.0, .95, 2.55), .22); g = np.minimum(np.abs(((X + (Y > .35) * .7) / 1.5) % 1 - .5) * -1.5 + .75, np.abs(Y - .35)); d = np.minimum(d, b + .10 * sm(.13, .03, g)); return vecchia(X, Y, Z, d, fine)
-PIU = [[(0, 10.2, -.2, .62), (0, 11.9, -.35, .74), (0, 13.3, -.85, .52), (0, 14.1, -1.5, .12)]] + [[(s * .62, 10.1, -.2, .55), (s * 1.15, 11.5, -.35, .66), (s * 1.62, 12.6, -.85, .46), (s * 1.95, 13.2, -1.4, .11)] for s in (-1, 1)] + [[(s * 1.15, 9.9, -.3, .48), (s * 1.95, 10.9, -.45, .56), (s * 2.6, 11.55, -.9, .38), (s * 3.0, 11.9, -1.35, .10)] for s in (-1, 1)]
-BEG = [(0, 8.75, 1.75, .80), (0, 8.35, 2.65, .66), (0, 7.55, 3.05, .42), (0, 7.0, 2.85, .15)]
-ciuffo_ = lambda X, Y, Z: np.minimum.reduce([filo(X, Y, Z, L, 1.15, .3) for L in PIU])
+    b = scat_(X, Y, Z, (0, -1.1, .1), (3.0, 2.3, 2.55), .22); d = np.minimum(d, b + .10 * sm(.13, .03, conci(X + Z * .6, Y - .35, 1.5, .95))); return vecchia(X, Y, Z, d, fine) # (the plinth goes deep: the road climbs)
+def piume_(): # five slender feathers that grow close together out of one tuft, the middle one the longest
+    R = []
+    for g, lu, r in ((0, 4.5, .40), (11, 4.15, .385), (-11, 4.15, .385), (22.5, 3.3, .35), (-22.5, 3.3, .35)):
+        s, c = math.sin(math.radians(g)), math.cos(math.radians(g)); R.append([(s * lu * u * (1 + .12 * u) + .012 * g, 10.25 + c * lu * u, -.15 - .95 * u * u + .03 * abs(g) * (u - .5) * .6, r * w) for u, w in ((0, .80), (.25, 1.0), (.5, 1.02), (.75, .74), (.92, .36), (1, .08))])
+    return R
+PIU = piume_(); BEG = [(0, 8.35, 1.80, .74), (0, 8.00, 2.35, .58), (0, 7.45, 2.62, .36), (0, 7.02, 2.46, .12)]
+ciuffo_ = lambda X, Y, Z: np.minimum.reduce([filo(X, Y, Z, L, 1.25, .3) for L in PIU])
+ON, OE, OU = vN(A3(.55, .04, .84)), vN(A3(.84, 0, -.55)), A3(-.022, .999, -.034) # the eye: which way it looks, and its two directions
+def occhio_(x, Y, Z): # the closed eye, a smile: how far the line is
+    ox, oy, oz = x - 1.06, Y - 8.80, Z - 1.66; a = ox * OE[0] + oz * OE[2]; b = ox * OU[0] + oy * OU[1] + oz * OU[2]; h = ox * ON[0] + oy * ON[1] + oz * ON[2]; r = np.sqrt(a * a + b * b); l = np.where((b < .10) & (np.abs(h) < .8), np.abs(r - .50), 9.)
+    for an in (-2.75, -2.25): p = (-math.cos(an), math.sin(an)); q = np.clip(a * p[0] + b * p[1], .50, .80); l = np.minimum(l, np.where(np.abs(h) < .8, np.sqrt((a - p[0] * q) ** 2 + (b - p[1] * q) ** 2) + .025, 9.))
+    return l, r
 def testa(X, Y, Z, fine=False):
-    x = np.abs(X); d = fus(ell_(X, Y, Z, (0, 8.75, 0), (2.2, 2.2, 2.0)), cap_(X, Y, Z, (0, 6.55, 0), (0, 7.9, .05), 1.38, 1.7), .7); d = fus(d, cap_(x, Y, Z, (.35, 9.72, 1.66), (1.62, 9.35, 1.28), .34, .26), .28) # the brow
-    ox, oy, oz = x - 1.06, Y - 8.78, Z - 1.62; n = vN(A3(.55, .04, .84)); h = ox * n[0] + oy * n[1] + oz * n[2]; r = np.sqrt(np.maximum(ox * ox + oy * oy + oz * oz - h * h, 0)); d = np.where((np.abs(h) < .7), d - .17 * sm(.20, .06, np.abs(r - .60)) - .20 * sm(.30, .22, r), d) # round eyes: a ring and the pupil
-    gx, gy, gz = x - 1.80, Y - 7.72, Z - .80; d = d - .13 * sm(.70, .56, np.sqrt(gx ** 2 + gy ** 2 + gz ** 2)); d = fus(d, filo(X, Y, Z, BEG, 1., .4), .14); d = fus(d, cap_(X, Y, Z, (0, 7.75, 1.75), (0, 7.2, 2.25), .48, .22), .10); d = d + .07 * sm(.10, .02, np.abs(Y - 8.02 + .30 * np.clip(Z - 2, 0, 2))) * sm(.25, .0, filo(X, Y, Z, BEG))
-    return fus(vecchia(X, Y, Z, d, fine), ciuffo_(X, Y, Z) - (.03 * (fbm(X, Y, Z, 3.1, 2, 81) - .5) if fine else 0), .12)
+    x = np.abs(X); d = fus(ell_(X, Y, Z, (0, 8.75, 0), (2.25, 2.2, 2.0)), cap_(X, Y, Z, (0, 6.55, 0), (0, 7.9, .05), 1.38, 1.7), .7); d = fus(d, ellr(x, Y, Z, (.98, 8.80, 1.50), (OE, OU, ON), (.80, .74, .42)), .22); l, r = occhio_(x, Y, Z); d = d + .11 * sm(.125, .03, l)
+    gx, gy, gz = x - 1.84, Y - 7.78, Z - .78; d = fus(d, ell_(x, Y, Z, (1.62, 7.78, .70), (.72, .70, .72)), .2); d = fus(d, filo(X, Y, Z, BEG, 1., .4), .12); d = fus(d, cap_(X, Y, Z, (0, 7.72, 1.75), (0, 7.25, 2.10), .44, .20), .10); d = d + .06 * sm(.09, .02, np.abs(Y - 7.86 + .34 * np.clip(Z - 2, 0, 2))) * sm(.25, .0, filo(X, Y, Z, BEG)); d = fus(d, ell_(X, Y, Z, (0, 10.45, -.1), (1.25, .95, .85)), .5)
+    return fus(vecchia(X, Y, Z, d, fine, .7), ciuffo_(X, Y, Z) - (.03 * (fbm(X, Y, Z, 3.1, 2, 81) - .5) if fine else 0), .12)
+# ---------------- Il Colosso: la statua grande in cima alla salita, seduta a cavallo della strada (x = 0 il mezzo della strada, y = 0 la strada); testa e ali sono staccate
+KT = 2.9; PERNO_T, PERNO_A = A3(0, 22.3, .3), A3(14.6, 20.6, .4)
+def volta(X, Y): return np.sqrt(X ** 2 + (np.maximum(Y - 3.5, 0) * 1.85) ** 2) - 15.7 # the opening for the road: 31 m wide, 12 m high
+def petto(X, Y, Z): x = np.abs(X); return sm(11.2, 10.0, x) * sm(12.9, 13.9, Y + .012 * X * X) * sm(21.9, 21.1, Y + .022 * X * X) * (Z > 1.5)
+def colosso(X, Y, Z, fine=False):
+    x = np.abs(X); v = volta(X, Y); d = ell_(X, Y, Z, (0, 16.6, -.4), (15.6, 9.2, 7.6)); d = fus(d, ell_(x, Y, Z, (18.2, 10.6, -.3), (7.4, 10.4, 7.0)), 3.5); d = fus(d, ell_(X, Y, Z, (0, 17.2, 2.4), (10.4, 7.8, 7.0)), 2.2); d = fus(d, cap_(X, Y, Z, (0, 19, 0), (0, 22.2, .3), 7.6, 5.3), 3.0)
+    d = fus(d, ell_(x, Y, Z, (14.2, 20.2, .2), (3.7, 3.6, 3.5)), 1.4); co = np.sqrt(X ** 2 + (Z - .3) ** 2); d = fus(d, np.maximum(np.abs(co - 5.0) - .75, np.abs(Y - 21.9) - .55), .3) # the shoulders, and the collar on which the head turns
+    for q in (-2.9, 0, 2.9): d = fus(d, filo(x, Y, Z, [(21.3, 8.0, 1.6, 2.3), (21.3 + .75 * q, 6.7, 5.6, 1.25), (21.3 + 1.05 * q, 6.3, 8.2, 1.0), (21.3 + 1.15 * q, 5.7, 9.9, .62), (21.3 + 1.17 * q, 4.5, 10.5, .14)], 1., .5), .35) # three toes for each foot
+    d = d - .62 * petto(X, Y, Z) * squame((23.4 - Y) / 2.25, X / 2.5) # the scales on the breast, softer ones on the thighs
+    c_ = np.arctan2(x - 18.2, np.maximum(Z + .3, .01)); d = d - .40 * sm(18.6, 17.2, Y) * sm(6.8, 8.6, Y) * sm(12.6, 13.8, x) * (Z > -1) * squame((18.6 - Y) / 2.5, c_ * 7.2 / 2.7)
+    an = np.arctan2(np.maximum(Y - 3.5, 0) * 1.85, x) / (math.pi / 2); a7 = an * 8.5; fa = sm(2.45, 2.25, v) * (Y > 5.2); d = d - .42 * fa + .22 * fa * sm(.10, .03, np.minimum(np.abs(a7 - np.round(a7)), np.abs(v - 2.05) * .5 + .02)) # the arch of cut stones round the opening
+    d = tag(d, -v, .35); b = scat_(x, Y, Z, (21.5, -4.6, .9), (5.8, 10.0, 7.9), .45); d = np.minimum(d, b + .22 * sm(.24, .07, conci(x + Z * .7, Y, 3.9, 2.3))); return vecchia(X * .42, Y * .42, Z * .42, d * .42, fine) / .42
+def testone(X, Y, Z, fine=False): return KT * testa(X / KT, Y / KT + 6.35, Z / KT, fine) # the same face as the guardians: she is the mother of all of them
+POLSO = A3(10.4, 3.7)
+def penne_ala(): # the open wing, x = away from the body, y = up: (base, angle, length, half width, how far forward)
+    L = []
+    for i in range(7): L.append((POLSO + (.5 - .55 * i, -.15 - .42 * i), 7 - 12.2 * i, 15.2 - .36 * i, 1.34, .10 * (i % 2) - .05, .40))
+    for j in range(5): t = (j + 1) / 5.6; L.append((POLSO * (1 - t) + (-.9, -1.1), -79 - 2.6 * j, 11.8 - .35 * j, 1.30, .10 * (j % 2) - .05, .40))
+    for s in (-1, 1):
+        for i in range(7): L.append((POLSO + (.1 - .62 * i, -.15 - .36 * i), 2 - 12.2 * i, 8.0 - .25 * i, 1.18, s * .52, .30))
+        for j in range(5): t = (j + .75) / 5.6; L.append((POLSO * (1 - t) + (-.9, -.9), -80 - 2.4 * j, 6.4 - .2 * j, 1.15, s * .52, .30))
+        for i in range(5): L.append((POLSO + (-.2 - .9 * i, .0 - .35 * i), -4 - 17 * i, 4.2, 1.05, s * .92, .30))
+        for j in range(4): t = (j + .9) / 4.8; L.append((POLSO * (1 - t) + (-.4, -.5), -82 - 2 * j, 3.3, 1.05, s * .92, .30))
+    return L
+PENNE = penne_ala()
+def ala(X, Y, Z, fine=False):
+    d = filo(X, Y, Z, [(-1.2, -.6, 0, 2.5), (4.2, 1.7, 0, 1.95), (POLSO[0], POLSO[1], 0, 1.55), (15.6, 4.9, 0, .75)], 1.15, 1.)
+    for (b, an, L, w, z0, h) in PENNE:
+        c, s = math.cos(math.radians(an)), math.sin(math.radians(an)); a, k = (X - b[0]) * c + (Y - b[1]) * s, -(X - b[0]) * s + (Y - b[1]) * c; w_ = w * (.70 + .30 * sm(0, .55, a / L)); q = np.sqrt((a - np.clip(a, w, L - w)) ** 2 + k ** 2) - w_; z = np.abs(Z - z0) - h * (1 - .42 * np.clip(k / w, -1, 1) ** 2) - .10 * sm(.22, .06, np.abs(k)) * (a < L - .5); e = np.sqrt(np.maximum(q, 0) ** 2 + np.maximum(z, 0) ** 2) + np.minimum(np.maximum(q, z), 0) - .08
+        e = e + .07 * sm(.10, .0, np.abs(((a - .9 * np.abs(k)) / 1.35) % 1 - .5)) * sm(.2, .5, np.abs(k)) if fine else e; d = fus(d, e, .10)
+    return vecchia(X * .5, Y * .5, Z * .5, d * .5, fine, .7) / .5
+MUR = [.80, .62, .86, .70, .50] # the low wall along the climb: five worn blocks in 8 m
+def muretto(X, Y, Z, fine=False):
+    k = np.clip(np.floor((X + 4) / 1.6), 0, 4).astype(int); al = np.take(MUR, k); u = X + 4 - 1.6 * k - .8; d = scat_(u, Y, Z + .05 * (k % 2), (0, al / 2 - .75, 0), (.79, al / 2 + .75, .46), .15); return vecchia(X + 31, Y, Z, d, fine, .55)
 # ---------------- gli scogli della laguna
 def scoglio(C, seme, alto, morso=1.7):
     def g(X, Y, Z):
@@ -96,9 +143,10 @@ def scoglio(C, seme, alto, morso=1.7):
         return tag(d, Y - alto, 1.5)
     def f(X, Y, Z, fine=False): k = (rum(X + seme * 37, Y * .10, Z, .55, 7) - .5) * 1.5; return roccia(X + seme * 37, Y, Z + seme * 11, g(X, Y, Z) - k, .0, fine, morso) - cuscini(verde(sopra(g, X, Y, Z), X, Y, Z, 0 * X, (2., 3.6)), X, Y, Z)
     f.g = g; return f
-FORME = {'amante': (amante, (-1.5, -7, -12), (50, 43, 12), .42, 6400, (0, 0, .5, 1)), 'corpo': (corpo, (-3.6, -1.1, -3), (3.6, 7.8, 3.2), .13, 2100, (.5, 0, .25, .5)), 'testa': (testa, (-3.7, 5.0, -2.9), (3.7, 14.8, 3.7), .13, 2300, (.75, 0, .25, .5)),
-    'scoglio_a': (scoglio([((-.5, 2, 0), (4.6, 14.5, 4.2)), ((3.6, 1, 1.0), (3.4, 11.0, 3.2)), ((-4.4, 0, 1.0), (3.0, 7.6, 3.2)), ((1.5, 0, -3.4), (3.1, 6.2, 2.4)), ((6.6, -1, -.6), (2.4, 5.2, 2.5))], 1, 16.2), (-11, -4, -9), (12, 19, 9), .30, 2300, (.5, .5, .25, .5)),
-    'scoglio_b': (scoglio([((-3.4, 0, 0), (4.0, 7.2, 3.4)), ((.4, -1, 1.2), (3.2, 5.2, 2.8)), ((5.0, -1, .2), (3.2, 6.2, 3.0)), ((-6.6, -1, 1.4), (2.3, 3.9, 2.3))], 2, 6.6, 1.3), (-11, -4, -8), (11, 9, 8), .28, 1500, (.75, .5, .25, .25)), 'scoglio_c': (scoglio([((0, 0, 0), (2.8, 3.9, 2.4)), ((2.6, -1, 1.0), (2.0, 3.3, 1.9)), ((-2.3, -1, .8), (1.7, 2.6, 1.7))], 3, 3.6, .55), (-6, -3, -6), (7, 6, 6), .2, 800, (.75, .75, .25, .25))}
+FORME = {'amante': (amante, (-1.5, -7, -12), (50, 43, 12), .42, 6400, (0, 0, .5, .5)), 'corpo': (corpo, (-3.6, -3.7, -3), (3.6, 7.8, 3.2), .13, 2100, (.5, 0, .25, .25)), 'testa': (testa, (-3.7, 5.0, -2.9), (3.7, 14.8, 3.7), .13, 2300, (.75, 0, .25, .25)),
+    'scoglio_a': (scoglio([((-.5, 2, 0), (4.6, 14.5, 4.2)), ((3.6, 1, 1.0), (3.4, 11.0, 3.2)), ((-4.4, 0, 1.0), (3.0, 7.6, 3.2)), ((1.5, 0, -3.4), (3.1, 6.2, 2.4)), ((6.6, -1, -.6), (2.4, 5.2, 2.5))], 1, 16.2), (-11, -4, -9), (12, 19, 9), .30, 2300, (.5, .25, .25, .25)),
+    'scoglio_b': (scoglio([((-3.4, 0, 0), (4.0, 7.2, 3.4)), ((.4, -1, 1.2), (3.2, 5.2, 2.8)), ((5.0, -1, .2), (3.2, 6.2, 3.0)), ((-6.6, -1, 1.4), (2.3, 3.9, 2.3))], 2, 6.6, 1.3), (-11, -4, -8), (11, 9, 8), .28, 1500, (.75, .25, .25, .125)), 'scoglio_c': (scoglio([((0, 0, 0), (2.8, 3.9, 2.4)), ((2.6, -1, 1.0), (2.0, 3.3, 1.9)), ((-2.3, -1, .8), (1.7, 2.6, 1.7))], 3, 3.6, .55), (-6, -3, -6), (7, 6, 6), .2, 800, (.75, .375, .25, .125)),
+    'colosso': (colosso, (-29, -15, -9.5), (29, 27, 11.5), .36, 5200, (0, .5, .375, .5)), 'testone': (testone, (-10.8, -4.4, -8.6), (10.8, 24.6, 10.8), .34, 3600, (.375, .5, .375, .5)), 'ala': (ala, (-4.5, -14.5, -2.6), (27.5, 7.5, 2.6), .26, 2600, (.75, .5, .25, .375)), 'muretto': (muretto, (-4.3, -1.8, -.9), (4.3, 1.2, .9), .09, 320, (.75, .875, .25, .125))}
 # ---------------- i colori, come si devono vedere nel gioco
 _I, _O = np.array([[.59719, .35458, .04823], [.07600, .90834, .01566], [.02840, .13383, .83777]]), np.array([[1.60475, -.53108, -.07367], [-.10208, 1.10813, -.00605], [-.00327, -.07276, 1.07602]]); SOLE = np.array([1.30, 1.20, 1.08]); _V = {}
 def schermo(c, ex=.58): v = _I @ (np.asarray(c, float) * 1.08 * ex / .6); v = (v * (v + .0245786) - .000090537) / (v * (.983729 * v + .4329510) + .238081); v = np.clip(_O @ v, 0, 1); l = v @ [.2126, .7152, .0722]; return np.clip(np.maximum(l + (v - l) * 1.42, 0) * [1.06, 1., .92], 0, 1) ** (1 / 2.2)
@@ -112,13 +160,20 @@ def visto(s): # a colour written as it must be seen in the sun of the island
         _V[s] = np.clip(np.exp(best[1]), 0, .92)
     return _V[s]
 def tinte(nome, P, N, d):
+    if nome == 'testone': return tinte('testa', P / KT + A3(0, 6.35, 0), N, d)
     X, Y, Z = P.T.astype(f4); x = np.abs(X); ny = N[:, 1]; C = np.repeat(visto('#ecdcb8')[None], len(P), 0); mx = lambda s, k: C + (visto(s) - C) * np.clip(np.broadcast_to(k, (len(P),)), 0, 1)[:, None]; n1, n2, n3 = fbm(X, Y, Z, .17, 2, 91), fbm(X, Y, Z, .7, 2, 92), fbm(X, Y, Z, 2.9, 2, 93)
-    if nome in ('corpo', 'testa'):
-        C = np.repeat(visto('#c9b596')[None], len(P), 0); C = mx('#a8977f', .9 * sm(.42, .66, n2)); C = mx('#dccba9', .7 * sm(.50, .72, n3)); C = mx('#8e8170', .5 * sm(.55, .72, rum(X * 1.6, Y * .25, Z * 1.6, 1.2, 94)))
+    if nome in ('corpo', 'testa', 'colosso', 'ala', 'muretto'):
+        if nome in ('colosso', 'ala'): n1, n2, n3 = fbm(X, Y, Z, .09, 2, 91), fbm(X, Y, Z, .26, 2, 92), fbm(X, Y, Z, 1.1, 2, 93)
+        C = np.repeat(visto('#d3bf9c')[None], len(P), 0); C = mx('#b9a685', .55 * sm(.40, .70, n2)); C = mx('#e2d2b0', .45 * sm(.48, .74, n3)); C = mx('#a08f78', .22 * sm(.55, .75, rum(X * 1.6, Y * .25, Z * 1.6, 1.2, 94) if nome not in ('colosso', 'ala') else .5)) # (clean stone: the shade and the moss do the rest)
         if nome == 'testa':
-            c = ciuffo_(X, Y, Z); C = mx('#b35a3e', sm(.16, .02, c) * sm(9.6, 10.1, Y)); C = mx('#cf8660', .6 * sm(.16, .02, c) * sm(9.9, 10.4, Y) * sm(.45, .7, n3)); g = np.sqrt((x - 1.80) ** 2 + (Y - 7.72) ** 2 + (Z - .80) ** 2); C = mx('#e8863a', sm(.74, .56, g + .10 * (n3 - .5))); b = filo(X, Y, Z, BEG, 1., .4); C = mx('#8d7b69', .85 * sm(.10, .0, b))
-            n = vN(A3(.55, .04, .84)); q = np.stack([x - 1.06, Y - 8.78, Z - 1.62], 1); h = q @ n; r = np.sqrt(np.maximum((q * q).sum(1) - h * h, 0)); C = mx('#4b3c33', sm(.32, .25, r) * (np.abs(h) < .7)); C = mx('#f0e2c2', .8 * sm(.34, .40, r) * sm(.56, .46, r) * (np.abs(h) < .7))
-        mu = sm(.50, .78, ny + .5 * (n2 - .5)) * sm(.40, .62, n1 + .25 * n2) * (1 - sm(9.4, 10.2, Y)) + .8 * sm(1.35, .7, Y) * sm(.45, .62, n2); C = mx('#86a04c', .85 * mu); C = mx('#a9bd62', .6 * mu * sm(.5, .7, n3)); return C
+            c = ciuffo_(X, Y, Z); l, r = occhio_(x, Y, Z); g = np.sqrt((x - 1.84) ** 2 + (Y - 7.78) ** 2 + (Z - .78) ** 2); b = filo(X, Y, Z, BEG, 1., .4); C = mx('#f0cf7e', .80 * sm(1.0, .45, np.sqrt((X / 2.3) ** 2 + ((Y - 9.05) / 1.75) ** 2) + .35 * (n2 - .5)) * sm(-.3, .9, Z)); C = mx('#f4c94f', .92 * sm(.22, .02, c) * sm(9.9, 10.5, Y + .3 * (n3 - .5))); C = mx('#fbe49a', .6 * sm(.22, .02, c) * sm(12.2, 14.2, Y + (n3 - .5)))
+            C = mx('#ec8434', .96 * sm(.80, .62, g + .10 * (n3 - .5))); C = mx('#a8937c', .92 * sm(.10, .0, b)); C = mx('#c9b79f', .5 * sm(.10, .0, b) * sm(.30, .08, np.abs(X))); C = mx('#5d4938', .8 * sm(.075, .02, np.abs(Y - 7.86 + .34 * np.clip(Z - 2, 0, 2))) * sm(.18, .0, b)); C = mx('#4b372a', .95 * sm(.115, .05, l))
+        if nome == 'colosso': w = volta(X, Y); C = mx('#dccba9', .55 * sm(2.5, 2.2, w) * sm(-.3, .1, w) * (Y > 5)); C = mx('#a08f78', .28 * sm(.52, .74, rum(X, Y * .18, Z, .5, 95)) * sm(.5, .1, np.abs(ny)))
+        cons = sm(.34, .52, n3 + .35 * (n2 - .5)) # (where the paint has held)
+        if nome == 'ala': z = np.abs(Z); C = mx('#3fa095', .80 * cons * sm(.86, .98, z)); C = mx('#f3e7cb', .75 * sm(.42, .56, z) * sm(.95, .85, z)); q = np.sqrt((X - POLSO[0] + 4) ** 2 + (Y - POLSO[1] - 1) ** 2); C = mx('#f1c552', .80 * cons * sm(15.2, 17.2, q) * (z < .6))
+        if nome == 'corpo': C = mx('#3fa095', .72 * cons * sm(1.9, 2.15, x) * sm(4.6, 5.4, Y + .5 * (Z / 1.1) ** 2)); C = mx('#f3e7cb', .5 * (Z > .6) * sm(1.5, 1.1, x) * sm(1.9, 2.4, Y) * sm(6, 5.6, Y))
+        if nome == 'colosso': co = np.sqrt(X ** 2 + (Z - .3) ** 2); C = mx('#3fa095', .8 * cons * sm(1.0, .7, np.abs(Y - 21.9)) * sm(4.9, 5.2, co) * sm(6.6, 6.2, co)); C = mx('#f3e7cb', .6 * petto(X, Y, Z))
+        alto_ = {'colosso': 40, 'ala': 40, 'muretto': 40}.get(nome, 9.8); mu = sm(.50, .78, ny + .5 * (n2 - .5)) * sm(.40, .62, n1 + .25 * n2) * (1 - sm(alto_ - .4, alto_ + .4, Y)) + (.8 * sm(1.35, .7, Y) * sm(.45, .62, n2) if nome != 'ala' else 0); C = mx('#86a04c', .85 * mu); C = mx('#a9bd62', .6 * mu * sm(.5, .7, n3)); return C
     if nome == 'amante': b, o, g, c = faccia(X, Y, Z); l = np.maximum.reduce([sm(1.2, .1, b), sm(3.2, 2.2, o), sm(3.2, 2.2, g), sm(1., .0, c) * .8])
     else: l = np.zeros(len(P))
     s, k = cenge(Y, X, Z, rum(X, Y, Z, .085, 3)); w = 1 - .85 * l; C = mx('#e3c79b', .55 * w * sm(.1, .9, k)); C = mx('#dca877', .62 * w * sm(.56, .74, rum(X, Y * .30, Z, .21, 96))); C = mx('#f4e9cf', .6 * sm(.5, .72, n2)); C = mx('#c9bfaa', .50 * w * sm(.50, .70, n1)); C = mx('#b0a693', .28 * w * sm(.58, .74, rum(X * 1.3, Y * .13, Z * 1.3, .8, 95)) * sm(.75, .2, np.abs(ny)))
@@ -188,12 +243,12 @@ def allarga(A, m, giri): # the edges go on over the empty part, so that from afa
     return [np.where(m[..., None], a, a[m].mean(0)) for a in A]
 def webp(p, M, q): import OpenImageIO as oiio; M = np.ascontiguousarray(np.clip(M[::-1], 0, 1), f4); s = oiio.ImageSpec(M.shape[1], M.shape[0], 3, 'uint8'); s.attribute('Compression', f'webp:{q}'); b = oiio.ImageBuf(s); b.set_pixels(oiio.ROI(), M); assert b.write(p), b.geterror(); return os.path.getsize(p) // 1024
 if __name__ == '__main__' and not PROVA and 'unisci' not in ARG:
-    LA, AL = LATO, LATO // 2
+    LA, AL = LATO, LATO
     for nome, (f, lo, hi, passo, tri, (rx, ry, rw, rh)) in FORME.items(): # a file for each shape: several can be baked at the same time (only=)
         if SOLO and nome not in SOLO: continue
         sc = pulito(); P, Q = rete_(f, lo, hi, passo); o = magra(oggetto(nome, P, Q), tri); o.data.polygons.foreach_set('use_smooth', [True] * len(o.data.polygons)); P, N, uv, vi, tr = svolge(o); W, H = round(rw * LA), round(rh * AL); c, n, m, ao = cuoce(nome, f, P, N, uv, vi, tr, W, H); c, n = allarga((c, n), m, 10)
         nn = pendio(lambda *q: f(*q), P, e=passo * .5); K, inv = np.unique(np.concatenate([vi[:, None], np.round(uv * 8192).astype(int)], 1), axis=0, return_inverse=True); inv = inv.ravel(); np.savez(f'{OUT}/pezzo_{nome}.npz', c=c, n=n, p=P[K[:, 0]], N=nn[K[:, 0]], u=K[:, 1:] / 8192 * (rw, rh) + (rx, ry), i=inv[tr]); dice(nome, 'triangoli', len(tr), 'punti', len(K), 'foglio pieno %.2f' % m.mean(), 'ombra media %.2f' % ao)
 if 'unisci' in ARG: # the pieces go on the one sheet
-    LA, AL = LATO, LATO // 2; col, nor, J = np.zeros((AL, LA, 3), f4), np.zeros((AL, LA, 3), f4), {}
+    LA, AL = LATO, LATO; col, nor, J = np.zeros((AL, LA, 3), f4), np.zeros((AL, LA, 3), f4), {}
     for nome, q in FORME.items(): z = np.load(f'{OUT}/pezzo_{nome}.npz'); H, W = z['c'].shape[:2]; y0, x0 = round(q[5][1] * AL), round(q[5][0] * LA); col[y0:y0 + H, x0:x0 + W] = z['c']; nor[y0:y0 + H, x0:x0 + W] = z['n']; J[nome] = {a: z[a] for a in 'pNui'}
     g = np.where(col <= .0031308, col * 12.92, 1.055 * np.maximum(col, 1e-9) ** (1 / 2.4) - .055); dice('colore', webp(f'{OUT}/scogli.webp', g, 82), 'KB; rilievo', webp(f'{OUT}/scogli_n.webp', nor.reshape(AL // 2, 2, LA // 2, 2, 3).mean((1, 3)), 84), 'KB'); np.savez_compressed(f'{OUT}/scogli.npz', **{f'{k}_{a}': v for k, q in J.items() for a, v in q.items()})

@@ -4,6 +4,7 @@
 // And at the end of the race there is a postcard, ready to be sent to somebody: the two friends in the car, the nest behind them, the time and the stars.
 import * as THREE from 'three';
 import { usata, perFoto } from './fluido.js';
+import { bollo as francobollo } from './postina.js';
 const $ = i => document.getElementById(i), TANTE = 30, IC = { foto: '<path d="M4 8.500h3.500L9 6.500h6l1.500 2H20v9.500H4z"/><circle cx="12" cy="13" r="3"/>', gira: '<path d="M4.500 13.500c0 2.500 3.400 4 7.500 4s7.500-1.500 7.500-4c0-1.900-1.900-3.300-4.500-3.800"/><path d="M12 3.500c1.900 0 2.600 3 2.600 6.500S13.900 16.500 12 16.500"/><path d="M12 14.800l-2.200 2.700L12.600 20"/>', via: '<path d="M6 6l12 12M18 6L6 18"/>', giu: '<path d="M12 4v11M7.500 11L12 15.500 16.500 11M5 19.500h14"/>', cesto: '<path d="M5 7.500h14M10 7V5h4v2M7 7.500l.8 12h8.400l.8-12M10.500 11v5M13.500 11v5"/>', a: '<path d="M14.500 5.500L8 12l6.500 6.500"/>', b: '<path d="M9.500 5.500L16 12l-6.500 6.500"/>' };
 const svg = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
 const CSS = `#hud.racing #tools #bCam{display:block!important}#hud.racing #tools #bVis{display:none!important}
@@ -52,6 +53,7 @@ async function scrivi(k, x, o) { const fine = gara; try { await Promise.all([doc
   try { bollo ||= await createImageBitmap(await (await fetch(new URL('./foto/tessere_2.webp', import.meta.url))).blob()); } catch { bollo = null; }
   const nero = '#3a2848', rosso = '#d8342f', oro = '#f2a81d', riga = FY + FH; x.textBaseline = 'alphabetic';
   x.fillStyle = rosso; x.font = '76px Pacifico, cursive'; x.textAlign = 'left'; x.fillText('Saluti e pulcini', FX + 6, riga + 108); const dal = SALUTI[o.sec] || ''; x.fillStyle = nero; x.font = '58px Pacifico, cursive'; x.fillText(dal, FX + 8, riga + 196);
+  if (Number.isFinite(o.bolli) && o.bolli) { x.save(); x.shadowColor = 'rgba(30,14,46,.38)'; x.shadowBlur = 11; x.shadowOffsetY = 4; for (let i = 0; i < 6; i++) { const si = o.bolli >> i & 1; x.shadowColor = si ? 'rgba(30,14,46,.38)' : 'transparent'; francobollo(x, i, CW - FX - 438 + (i % 3) * 146, FY + 84 + (i / 3 | 0) * 102, 130, si, [-.05, .035, -.02, .045, -.035, .03][i]); } x.restore(); } // the Gran Tour: the stamps of the postwoman (postina.js)
   // the stars and the time, on the right
   const stella = (cx, cy, r, piena) => { x.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, d = i % 2 ? r * 0.47 : r; x.lineTo(cx + Math.cos(a) * d, cy + Math.sin(a) * d); } x.closePath(); x.lineJoin = 'round'; x.lineWidth = 5; x.strokeStyle = piena ? oro : '#d9cdbb'; x.fillStyle = piena ? oro : '#f1e8da'; x.stroke(); x.fill(); }; for (let i = 0; i < 5; i++) stella(CW - FX - 30 - (4 - i) * 62, riga + 78, 23, i < o.stelle);
   x.textAlign = 'right'; x.fillStyle = nero; x.font = '900 60px Nunito, sans-serif'; x.fillText(o.tempo, CW - FX - 6, riga + 176); x.font = '900 25px Nunito, sans-serif'; x.globalAlpha = 0.6; x.fillText('PULLI Grand Tour', CW - FX - 6, riga + 220); x.globalAlpha = 1;

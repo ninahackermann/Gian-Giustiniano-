@@ -69,6 +69,7 @@ const MT = [
   { id: 'gol', k: 'gol', txt: n => n > 1 ? `Segna ${n} gol al pinguino` : 'Segna un gol al pinguino', n: (f, t) => Math.min(2, 1 + (t >> 1)), only: 'neve' },
   { id: 'lavaggio', k: 'lavaggio', txt: () => 'Passa tutte e tre le spazzole dell’autolavaggio', n: () => 1, only: 'citta' },
   { id: 'guardiani', k: 'guardiani', txt: () => 'Accendi i cinque medaglioni dei Guardiani', n: () => 1, only: 'isola' },
+  { id: 'francobollo', k: 'francobollo', txt: n => `Prendi ${n} francobolli dalla postina del Gran Tour`, n: () => 4, only: 'giro' },
   { id: 'uovoballa', k: 'uovoballa', txt: () => 'In volo, fai suonare l’uovo che balla sul geyser', n: () => 1, only: 'isola' },
   { id: 'disegno', k: 'disegno', txt: () => 'Unisci tutti i puntini', n: () => 1, only: 'libro' },
   { id: 'claudy', k: 'claudy', txt: () => 'Trova tutte le lettere di CLAUDY', n: () => 1, only: 'libro' },
@@ -77,7 +78,7 @@ const MT = [
   { id: 'segreto', k: 'segreto', txt: () => 'Trova il passaggio segreto nella casa della strega', n: () => 1, only: 'dolci' },
   { id: 'tesoro', k: 'tesoro', txt: () => 'Trova il tesoro in cantina', n: () => 1, only: 'dolci' },
 ];
-const MIE = ['cinque', 'assolo', 'masso', 'colata', 'briciola', 'gabbia', 'strega', 'vaso', 'scarabeo', 'balena', 'primovolo', 'farfalle', 'strike', 'soffioni', 'gol', 'lavaggio', 'disegno', 'claudy', 'segreto', 'tesoro', 'lume', 'guardiani', 'uovoballa'];
+const MIE = ['cinque', 'assolo', 'masso', 'colata', 'briciola', 'gabbia', 'strega', 'vaso', 'scarabeo', 'balena', 'primovolo', 'farfalle', 'strike', 'soffioni', 'gol', 'lavaggio', 'disegno', 'claudy', 'segreto', 'tesoro', 'lume', 'guardiani', 'uovoballa', 'francobollo', 'girocompleto'];
 const VOLI = ['s30', 's89'], fOf = key => ({ s30: 0.4, s89: 0.6 })[key] || 0.85;
 function newMission(key, tier, avoid) {
   const VOK = ['score', 'rocket', 'vortex', 'nest', 'coins', 'magic', 'pos', 'millet', 'hits'];
@@ -129,6 +130,7 @@ const ACH = [
   { id: 'clean', name: 'Senza un graffio', txt: 'Vinci senza farti colpire', ok: s => s.clean >= 1, r: 120 },
   { id: 'lvl5', name: 'Pilota esperto', txt: 'Raggiungi il livello 5', ok: () => P.lvl >= 5, r: 150 },
   { id: 'lvl10', name: 'Pilota leggendario', txt: 'Raggiungi il livello 10', ok: () => P.lvl >= 10, r: 400 },
+  { id: 'francobolli', name: 'Posta in arrivo', txt: 'Raccogli tutti e sei i francobolli del Gran Tour in una sola gara', ok: (s, run) => run.girocompleto > 0, r: 200 },
   { id: 'stagioni', name: 'Quattro stagioni', txt: 'Vedi Capovolta in primavera, d’estate, in autunno e in inverno', ok: () => { try { return +localStorage.pulli_stagioni === 15; } catch { return false; } }, r: 200 },
   { id: 'streak3', name: 'Tre giorni di fila', txt: 'Completa la sfida del giorno 3 giorni di fila', ok: () => P.streak >= 3, r: 150 },
   { id: 'streak7', name: 'Una settimana', txt: 'Completa la sfida del giorno 7 giorni di fila', ok: () => P.streak >= 7, r: 400 },

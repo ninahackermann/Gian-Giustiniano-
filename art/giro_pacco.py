@@ -1,5 +1,6 @@
 # The Gran Tour: from the sheet of the letters (five pictures taken in the game, the address, the postmark, the numbers) and from what Blender made, to the one file the game reads, game/modelli/giro.json
 #   python -I art/giro_pacco.py <folder> <game/modelli/giro.json> [quality]
+# what has been built by hands (art/blender/giro_case.py): c1/*.npz the photographed pieces, c2/forme_case.npz the shapes; they share one sheet of colours and one of relief (R, G how each dot is turned, B its own light)
 # In the folder: lettere.png (2048 x 2048) and the shapes: posta.npz (art/blender/giro_posta.py), rocce.npz (giro_rocce.py): <name>_p points, _N normals, _i triangles, and if there are _c colours with their shade
 import sys, os, json, base64, zlib, numpy as np, OpenImageIO as oiio
 D, OUT = sys.argv[1:3]; Q = int(sys.argv[3]) if len(sys.argv) > 3 else 82; QUI = os.path.dirname(os.path.abspath(__file__)); src = open(QUI + '/batteria_pacco.py', encoding='utf-8').read(); exec(src[src.index('b64 = lambda'):src.index('def leggi(')]); exec(src[src.index('def ordina('):src.index('def forma(')])
@@ -11,4 +12,20 @@ for f in ('posta', 'rocce'):
     for n in sorted({k.rsplit('_', 1)[0] for k in Z.files}):
         P, N, C, I = (Z[f'{n}_{a}'] for a in 'pNci'); lo = P.min(0); s = float((P.max(0) - lo).max() / PASSI); riga = np.hstack([np.round((P - lo) / s), np.round(N * 127), np.round(np.sqrt(np.clip(C, 0, 1)) * 255) - 128]).astype(np.int64); riga, inv = np.unique(riga, axis=0, return_inverse=True); o, I = ordina(inv.ravel()[I.astype(np.int64)], len(riga)); riga = riga[o]
         F[n] = dict(n=len(riga), t=len(I), lo=[round(float(x), 5) for x in lo], s=s, p=colonne(riga[:, :3], 16), N=colonne(riga[:, 3:6], 8), c=colonne(riga[:, 6:9], 8), i=indici(I))
-s = json.dumps(dict(foto=[b64(open(D + '/' + f, 'rb').read()) for f in foto], forme=F), separators=(',', ':')).encode(); open(OUT, 'wb').write(s); print('giro', len(s) // 1024, 'KB;', {k: (q['t'] // 3, '%d KB' % (len(json.dumps(q)) // 1024)) for k, q in F.items()})
+CASE = {}
+if os.path.exists(D + '/c1/spec_case.json'):
+    SP = json.load(open(D + '/c1/spec_case.json'))['toppe']; G = 6; W = 1024; POS = {}; x = y = alto = 0; cod = lambda l: np.where(l <= .0031308, l * 12.92, 1.055 * np.maximum(l, 1e-9) ** (1 / 2.4) - .055); RIPETE = ('assi', 'pietre', 'scandole'); pezzi = []
+    for n, (w, h, d) in sorted(SP.items(), key=lambda q: -round(q[1][1] * q[1][2])):
+        z = np.load(f'{D}/c1/{n}.npz'); al = z['al']; c = z['col'] * (.20 + .80 * np.clip(z['ao'], 0, 1))[..., None]; no = z['n'].copy(); lu = z['luce'].copy(); hh, ww = al.shape; buchi = al.min() < .5
+        if buchi: pieno = al > .5; c[~pieno] = c[pieno].mean(0); no[~pieno] = (0, 0, 1); lu[~pieno] = 0
+        if x + ww + 2 * G > W: x, y, alto = 0, y + alto, 0
+        a = np.concatenate([cod(np.clip(c, 0, 1)), (al if buchi else np.ones_like(al))[..., None], np.clip(no[..., :2] * .5 + .5, 0, 1), np.clip(lu, 0, 1)[..., None]], -1); a = np.pad(a, ((G, G), (G, G), (0, 0)), 'wrap' if n in RIPETE else 'edge'); pezzi.append((x, y, a)); POS[n] = (x + G, y + G, h, d); x += ww + 2 * G; alto = max(alto, hh + 2 * G)
+    H = int(np.ceil((y + alto) / 64) * 64); FO = np.zeros((H, W, 7), np.float32); FO[..., 4:6] = .5; FO[..., 3] = 1
+    for x, y, a in pezzi: FO[y:y + a.shape[0], x:x + a.shape[1]] = a
+    def scrivi(nome, A, q): b = oiio.ImageBuf(oiio.ImageSpec(W, H, A.shape[2], oiio.UINT8)); b.set_pixels(oiio.ROI(0, W, 0, H, 0, 1, 0, A.shape[2]), np.ascontiguousarray(A)); (setattr(b.specmod(), 'alpha_channel', 3), b.specmod().attribute('oiio:UnassociatedAlpha', 1)) if A.shape[2] == 4 else None; b.specmod().attribute('Compression', f'webp:{q}'); assert b.write(D + '/' + nome), b.geterror(); foto.append(nome); print(nome, W, H, os.path.getsize(D + '/' + nome) // 1024, 'KB')
+    scrivi('case.webp', FO[..., :4], 86); scrivi('case_d.webp', FO[..., 4:7], 84); Z = np.load(D + '/c2/forme_case.npz', allow_pickle=True)
+    for n in sorted({k.rsplit('.', 1)[0] for k in Z.files}):
+        P, N, UV, C, K, I, J, O, V = (Z[f'{n}.{k}'] for k in ('P', 'N', 'UV', 'C', 'K', 'I', 'J', 'O', 'W')); q = np.array([POS[k] for k in K], float); u = np.stack([(q[:, 0] + UV[:, 0] * q[:, 3]) / W, 1 - (q[:, 1] + (q[:, 2] - UV[:, 1]) * q[:, 3]) / H], 1); assert u.min() >= 0 and u.max() <= 1, (n, u.min(), u.max()); I = np.concatenate([I, O, J]); lo = P.min(0); s = float((P.max(0) - lo).max() / PASSI)
+        riga = np.hstack([np.round((P - lo) / s), np.round(N * 127), np.round(u * 8192), np.round(np.sqrt(np.clip(C, 0, 1)) * 255) - 128, V[:, None].astype(float) - 128]).astype(np.int64); riga, inv = np.unique(riga, axis=0, return_inverse=True); o, I = ordina(inv.ravel()[I.astype(np.int64)], len(riga)); riga = riga[o]
+        CASE[n] = dict(n=len(riga), t=len(I), lo=[round(float(x), 5) for x in lo], s=s, p=colonne(riga[:, :3], 16), N=colonne(riga[:, 3:6], 8), u=colonne(riga[:, 6:8], 16), c=colonne(riga[:, 8:12], 8), i=indici(I))
+s = json.dumps(dict(foto=[b64(open(D + '/' + f, 'rb').read()) for f in foto], forme=F, case=CASE), separators=(',', ':')).encode(); open(OUT, 'wb').write(s); print('giro', len(s) // 1024, 'KB;', {k: (q['t'] // 3, '%d KB' % (len(json.dumps(q)) // 1024)) for k, q in {**F, **CASE}.items()})

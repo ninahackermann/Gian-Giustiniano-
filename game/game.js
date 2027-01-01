@@ -89,6 +89,7 @@ import { rumoriVia, rumoriAccesi, rumoriPer, rumoriFermi, rumoriCura, rumoriStat
 import { villaLoad, villaPronta, villaPosa, villaVia, villaTick, villaLuce } from './villa.js'; import { setStanza } from './world.js';
 import './dolci_omini.js'; // the gingerbread men (they hook themselves into dolci.js)
 import './dolci_ciambelle.js'; // the giant doughnuts
+import './dolci_valle.js'; // the valley of chocolate: the falls and the arch
 import { hanselFilm, hanselCam, hanselSole } from './hansel.js'; // Hansel and Gretel along the sweets course: the film before its start, the ride on our kart
 import { dolciLoad, dolciPronta, dolciPosa, dolciVia, dolciTick, dolciLuce, dolciVarco } from './dolci.js';
 import { saltiTick as villaSalti, voloLenzuolo } from './villa_salti.js';

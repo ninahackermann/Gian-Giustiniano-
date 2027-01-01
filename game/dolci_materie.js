@@ -54,7 +54,7 @@ let caM = null; export const casaM = () => caM ||= (() => { const m = base({ ver
 const F1 = x => x.toFixed(1), F2 = a => `vec3(${a.map(x => x.toFixed(3)).join(',')})`, D = DOLCI;
 // from which metre: the surface (0 chocolate, 1 shortbread, 2 icing), its tint, how rough, how much light goes in; the band along the sides: surface and tint; the lines
 const LATTE = [1, 1, 1], SCURO = [0.88, 0.90, 0.94], ORO = [0.66, 0.335, 0.105], VANIGLIA = [0.93, 0.90, 0.86], ROSA = [0.90, 0.56, 0.60], BIANCO = [0.98, 0.95, 0.92], BRUNO = [0.24, 0.105, 0.05], ZONE = [
-  [-1e4, 0, SCURO, 0.62, 0.02, 2, [0.60, 0.50, 0.40], BIANCO], [D.bosco, 1, LATTE, 0.92, 0.10, 0, [0.95, 0.92, 0.90], BIANCO], [D.fiume[0] - 10, 2, ORO, 0.46, 0.26, 0, [0.62, 0.55, 0.52], BIANCO], [D.fiume[1] + 10, 1, LATTE, 0.92, 0.10, 0, [0.95, 0.92, 0.90], BIANCO],
+  [-1e4, 0, SCURO, 0.62, 0.02, 2, [0.60, 0.50, 0.40], BIANCO], [D.bosco, 1, LATTE, 0.92, 0.10, 0, [0.95, 0.92, 0.90], BIANCO], [D.fiume[0] - 10, 2, [0.80, 0.545, 0.30], 0.56, 0.20, 0, [0.62, 0.55, 0.52], BIANCO], [D.fiume[1] + 10, 1, LATTE, 0.92, 0.10, 0, [0.95, 0.92, 0.90], BIANCO],
   [D.torta[0], 2, VANIGLIA, 0.60, 0.16, 2, ROSA, BRUNO], [D.scivolo[0], 2, ROSA, 0.56, 0.20, 2, VANIGLIA, BIANCO], [D.scivolo[1], 1, LATTE, 0.92, 0.10, 0, [0.95, 0.92, 0.90], BIANCO], [D.ciambelle[1] + 30, 0, SCURO, 0.62, 0.02, 2, [0.60, 0.50, 0.40], BIANCO],
   [D.casa[0] - 1, 0, [1.10, 1.30, 1.50], 0.40, 0.06, 2, ORO, BIANCO], [D.forno[0], 0, [0.62, 0.66, 0.72], 0.60, 0.0, 0, [0.30, 0.24, 0.24], [0.98, 0.74, 0.46]], [D.forno[1], 1, LATTE, 0.92, 0.10, 0, [0.95, 0.92, 0.90], BIANCO], [4010, 2, VANIGLIA, 0.66, 0.20, 2, ROSA, BRUNO], [4140, 1, LATTE, 0.92, 0.10, 0, [0.95, 0.92, 0.90], BIANCO]];
 const STRADA = `uniform sampler2D tLa,tLr,tFa,tFr,tGa,tGr; float emS=0.,moS=0.;
@@ -66,7 +66,7 @@ void strada(vec2 p,vec2 gx,vec2 gy,out vec3 co,out vec2 pe,out float ru){ float 
   if(d0<0.&&d0>-.7){ vec4 A1,B1,C1; vec3 E1; zona(z-1.,A1,B1,C1,E1); float fw=fwidth(s)+.02; w=smoothstep(-.42-fw,-.42+fw,d0); if(w<.5){ A=A1; B=B1; C=C1; E=E1; lip=-smoothstep(-.70,-.42,d0)*.34; } else lip=.0; }
   float sp=w>.5&&d0<.35&&d0>-.5?1.-smoothstep(-.42,.35,d0):0.;
   float bo=a-13.15+.34*sin(s*1.05)+.9*(vn(vec2(s*.11,u>0.?4.:8.))-.5),fb=fwidth(a)+.02,wb=smoothstep(-fb,fb,bo); vec4 M=wb>.5?B:A; float lb=wb>.5?1.-smoothstep(0.,.42,bo):0.;
-  pia(M.a,q,gx,gy,c,r); co=c*M.rgb*(1.+.16*n)*(1.+lip)*(1.-.30*smoothstep(-.34,0.,bo)*(1.-wb)); pe=(r.xy*2.-1.)*(M.a>.5&&M.a<1.5?.55:1.1); pe.x-=sp*1.1; pe.y-=sign(u)*lb*1.0; ru=C.x+(wb>.5?-.08:0.); moS=C.y;
+  pia(M.a,q,gx,gy,c,r); co=c*M.rgb*(1.+.16*n)*(1.+lip)*(1.-.30*smoothstep(-.34,0.,bo)*(1.-wb)); pe=(r.xy*2.-1.)*(M.a>1.5?.42:M.a>.5?.55:1.1); pe.x-=sp*1.1; pe.y-=sign(u)*lb*1.0; ru=C.x+(wb>.5?-.08:0.); moS=C.y;
   // the lines: icing piped along both sides and in the middle, with its round back
   float l=abs(a-10.5),m=mod(s+5.,16.)-8.,t=length(vec2(max(abs(m)-2.7,0.),a-3.5)),la=.15+fb*.5; float f1=smoothstep(la+fb,la-fb,l),f2=smoothstep(la-.02+fb,la-.02-fb,t),f=max(f1,f2); co*=1.-.28*(1.-f)*smoothstep(la+.20,la,min(l,t)); if(f>0.){ co=mix(co,E*(.92+.08*n),f); vec2 v=f1>f2?vec2(0.,sign(u)*(a-10.5)):vec2(sign(m)*max(abs(m)-2.7,0.),sign(u)*(a-3.5)); pe=mix(pe,v/la*.95,f); ru=mix(ru,.5,f); }
   if(s>${F1(D.forno[0])}&&s<${F1(D.forno[1])}) emS=.10+.9*smoothstep(11.,15.,a)*(.6+.4*vn(vec2(s*.5,uT*.9))); }
@@ -99,12 +99,12 @@ let tM = null; export const terraDolci = () => tM ||= (() => { const m = base({ 
 let wM = null; export const tortaM = () => wM ||= (() => { const m = base({ envMapIntensity: 0.7, vertexColors: true, side: THREE.DoubleSide });
   m.onBeforeCompile = sh => { Object.assign(sh.uniforms, DU); sh.vertexShader = 'varying vec2 vPu;\n' + sh.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>\n vPu=uv;');
     sh.fragmentShader = 'varying vec2 vPu;\n' + LEGGI + sh.fragmentShader.replace('#include <color_fragment>', `
-    vec2 w=vPu; float n1=vn(w*vec2(.11,.23))-.5,n2=vn(w*.8+5.)-.5,L=3.,K=3.; vec3 ti=vec3(1.); vec2 pe=vec2(0.); float y=w.y+.9*n1+.22*n2,k=floor(y/9.6),f=y-k*9.6; vec3 sp=mod(k,3.)<.5?vec3(1.06,1.,.90):mod(k,3.)<1.5?vec3(.40,.24,.17):vec3(1.15,.66,.66);
-    if(f<6.6){ L=3.; K=3.; ti=sp*(.92+.3*n1); ti*=mix(1.,.62,smoothstep(.7,0.,min(f,6.6-f))); } else if(f<8.6){ L=8.; K=3.6; float c=(f-7.6); ti=vec3(1.05,1.,.95)*(1.-.18*c*c); pe.y=c*.8; } else { L=13.; K=2.6; ti=vec3(1.05,.8,.8); pe.y=(f-9.1)*1.2; }
-    float ve=smoothstep(.50,.70,vn(w*vec2(.05,.03)+vec2(3.,k*7.))+.16*n2); // thin cream left by the knife here and there
-    vec2 gx=dFdx(w)/K,gy=dFdy(w)/K; vec3 qD=vec3(w/K,L); vec4 cD=textureGrad(tCo,qD,gx,gy); vec3 cT=cD.rgb*mix(vec3(max(ti.r,max(ti.g,ti.b))),ti,cD.a); if(ve>.004) cT=mix(cT,textureGrad(tCo,vec3(w/3.6,8.),dFdx(w)/3.6,dFdy(w)/3.6).rgb*vec3(1.0,.96,.90),ve*.93); diffuseColor.rgb*=cT*vColor;`)
-      .replace('#include <roughnessmap_fragment>', 'vec3 rD=textureGrad(tRi,qD,gx,gy).rgb; float roughnessFactor=clamp(rD.b,.16,1.);').replace('#include <normal_fragment_maps>', '{ float v2=smoothstep(150.,20.,length(vViewPosition)); if(v2>0.) normal=piega(normal,-vViewPosition,w,((rD.rg*2.-1.)+pe)*v2); }').replace('#include <emissivemap_fragment>', MOLLE('.12')); };
-  m.customProgramCacheKey = () => 'dolceTorta'; return m; })();
+    vec2 w=vPu; float n1=vn(w*vec2(.11,.23))-.5,n2=vn(w*.8+5.)-.5,L=3.,K=3.,cr=0.; vec3 ti=vec3(1.); vec2 pe=vec2(0.); float y=w.y+.9*n1+.22*n2,k=floor(y/9.6),f=y-k*9.6; vec3 sp=mod(k,3.)<.5?vec3(1.06,1.,.90):mod(k,3.)<1.5?vec3(.40,.24,.17):vec3(1.15,.66,.66);
+    if(f<6.6){ L=3.; K=3.; ti=sp*(.92+.3*n1); ti*=mix(1.,.62,smoothstep(.7,0.,min(f,6.6-f))); } else if(f<8.6){ L=8.; K=3.6; cr=1.; float c=(f-7.6); ti=vec3(1.05,1.,.95)*(1.-.18*c*c); pe.y=c*.8; } else { L=13.; K=2.6; ti=vec3(1.05,.8,.8); pe.y=(f-9.1)*1.2; }
+    float v0=vn(w*vec2(.05,.03)+vec2(3.,k*7.))+.10*n2+.035*(vn(w*vec2(1.1,2.6))-.5),ve=smoothstep(.668,.684,v0); ti*=1.-.22*smoothstep(.62,.668,v0); // thin cream left by the knife here and there
+    vec2 gx=dFdx(w)/K,gy=dFdy(w)/K; vec3 qD=vec3(w/K,L); vec4 cD=textureGrad(tCo,qD,gx,gy); vec3 cT=cD.rgb*mix(vec3(max(ti.r,max(ti.g,ti.b))),ti,cD.a); cr=max(cr,ve*.94); { float c1=vn(w*vec2(.30,.55)+7.),c3=vn(w*vec2(.30,.55)+vec2(7.3,7.)),c4=vn(w*vec2(.30,.55)+vec2(7.,7.3)); cT=mix(cT,vec3(.97,.925,.86)*(.93+.13*c1),cr); pe=mix(pe,pe+vec2(c1-c3,c1-c4)*2.2,cr); } diffuseColor.rgb*=cT*vColor;`)
+      .replace('#include <roughnessmap_fragment>', 'vec3 rD=mix(textureGrad(tRi,qD,gx,gy).rgb,vec3(.5,.5,.46),cr); float roughnessFactor=clamp(rD.b,.16,1.);').replace('#include <normal_fragment_maps>', '{ float v2=smoothstep(150.,20.,length(vViewPosition)); if(v2>0.) normal=piega(normal,-vViewPosition,w,((rD.rg*2.-1.)+pe)*v2); }').replace('#include <emissivemap_fragment>', MOLLE('.12+.14*cr')); };
+  m.customProgramCacheKey = () => 'dolceTorta3'; return m; })();
 
 // ---------- the sea of strawberry milk the country lies in ----------
 let maM = null; export const mareM = () => maM ||= (() => { const m = base({ roughness: 0.22, envMapIntensity: 0.9 });
@@ -115,17 +115,33 @@ let maM = null; export const mareM = () => maM ||= (() => { const m = base({ rou
 
 // ---------- chocolate and syrup ----------
 // a thick liquid that flows slowly: uv in metres (x along the flow). uCo: its colour, uCh: the colour of the streaks, uVe: how fast
-export function liquidoM({ colore, strie, corre = 1.2, molle = 0 }) { const m = base({ roughness: 0.14, envMapIntensity: 1.15 }); const U = { uCo: colore.isColor ? { value: colore } : colore, uCh: { value: strie }, uVe: { value: corre }, uMo: { value: molle } }; m.userData.U = U;
+export function liquidoM({ colore, strie, corre = 1.2, molle = 0 }) { const m = base({ roughness: 0.24, envMapIntensity: 0.62 }); const U = { uCo: colore.isColor ? { value: colore } : colore, uCh: { value: strie }, uVe: { value: corre }, uMo: { value: molle } }; m.userData.U = U;
   m.onBeforeCompile = sh => { Object.assign(sh.uniforms, DU, U); sh.vertexShader = 'varying vec2 vPu;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vPu=uv;');
     sh.fragmentShader = 'varying vec2 vPu; uniform vec3 uCo,uCh; uniform float uVe,uMo; vec2 onda;\n' + LEGGI + sh.fragmentShader.replace('#include <color_fragment>', `
-    { vec2 p=vPu*vec2(.055,.085); float t=uT*uVe; p.x-=t*.055; vec2 q=vec2(vn(p+vec2(0.,uT*.03)),vn(p+vec2(5.2,1.3)-uT*.02)); vec2 r=p*1.4+q*2.3; float e=.12,a=vn(r),b=vn(r+vec2(e,0.)),c=vn(r+vec2(0.,e)),d=vn(r*2.7+3.); onda=vec2(a-b,a-c)/e; float st=smoothstep(.50,.62,fract(a*3.1+q.x*1.3))*smoothstep(.86,.70,fract(a*3.1+q.x*1.3)); float vic=smoothstep(260.,30.,length(vViewPosition)); onda+=vic*.30*(vec2(vn(vPu*.9-uT*.5),vn(vPu*.9+9.+uT*.4))-.5);
-      diffuseColor.rgb=mix(uCo*(.80+.45*d),uCh,st*.42*(.35+.65*q.y)); }`)
-      .replace('#include <normal_fragment_maps>', 'normal=normalize(normal+(viewMatrix*vec4(onda.x*.30,0.,onda.y*.30,0.)).xyz);').replace('#include <emissivemap_fragment>', MOLLE('uMo')); };
-  m.customProgramCacheKey = () => 'dolceLiquido'; return m; }
-// the same liquid that falls: uv.x along the edge in metres, uv.y how far down (metres)
-export function cadutaM(U) { const m = base({ roughness: 0.16, envMapIntensity: 1.1, side: THREE.DoubleSide });
-  m.onBeforeCompile = sh => { Object.assign(sh.uniforms, DU, U); sh.vertexShader = 'varying vec2 vPu;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vPu=uv;');
-    sh.fragmentShader = 'varying vec2 vPu; uniform vec3 uCo,uCh; vec2 onda;\n' + LEGGI + sh.fragmentShader.replace('#include <color_fragment>', `
-    { vec2 p=vec2(vPu.x*.42,sqrt(vPu.y+1.)*1.15-uT*1.05); float a=vn(p*vec2(1.6,.55)),b=vn((p+vec2(.10,0.))*vec2(1.6,.55)),c=vn(p*vec2(5.,1.1)+4.),st=smoothstep(.52,.70,c)*.5; onda=vec2((a-b)/.10+.6*(c-.5),0.); diffuseColor.rgb=mix(uCo*(.62+.8*a),uCh,st*.6); }`)
-      .replace('#include <normal_fragment_maps>', 'normal=normalize(normal+normalize(cross(normal,vec3(0.,1.,0.)))*onda.x*.55);'); };
-  m.customProgramCacheKey = () => 'dolceCade'; return m; }
+    { vec2 p=vPu*vec2(.055,.085); float t=uT*uVe; p.x-=t*.055; vec2 q=vec2(vn(p+vec2(0.,uT*.03)),vn(p+vec2(5.2,1.3)-uT*.02)); vec2 r=p*1.4+q*2.3; float e=.12,a=vn(r),b=vn(r+vec2(e,0.)),c=vn(r+vec2(0.,e)),d=vn(r*2.7+3.); onda=vec2(a-b,a-c)/e; float st=smoothstep(.35,.62,fract(a*2.1+q.x*1.1))*smoothstep(.96,.66,fract(a*2.1+q.x*1.1)); float vic=smoothstep(260.,30.,length(vViewPosition)); onda+=vic*.30*(vec2(vn(vPu*.9-uT*.5),vn(vPu*.9+9.+uT*.4))-.5);
+      diffuseColor.rgb=mix(mix(vec3(dot(uCo,vec3(.3,.55,.15))),uCo,.74)*1.20*(.94+.16*d)+vec3(.018,.012,.008),uCh,st*.11*(.35+.65*q.y)); }`)
+      .replace('#include <normal_fragment_maps>', 'normal=normalize(normal+(viewMatrix*vec4(onda.x*.13,0.,onda.y*.13,0.)).xyz);').replace('#include <emissivemap_fragment>', MOLLE('uMo')).replace('#include <aomap_fragment>', '{ vec3 ri=pow(uCo/max(uCo.r,max(uCo.g,uCo.b)),vec3(.40)); reflectedLight.indirectSpecular*=mix(vec3(.5),ri,.72)*.66; }'); };
+  m.customProgramCacheKey = () => 'dolceLiquido3'; return m; }
+// the same liquid that falls: uv.x along the rim in metres, uv.y how far it has come down (metres); aG: how high over the river. Thick ropes that slide down, each at its own pace, and foam where they land
+export function cadutaM(U) { const m = base({ roughness: 0.15, envMapIntensity: 1.25, side: THREE.DoubleSide });
+  m.onBeforeCompile = sh => { Object.assign(sh.uniforms, DU, U); sh.vertexShader = 'attribute float aG; varying vec3 vPu;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vPu=vec3(uv,aG);');
+    sh.fragmentShader = 'varying vec3 vPu; uniform vec3 uCo,uCh; float onda,ondb,foT;\n' + LEGGI + sh.fragmentShader.replace('#include <color_fragment>', `
+    { float x=vPu.x,q=sqrt(max(vPu.y,0.)+1.5),t=uT,w=.7*vn(vec2(x*.05,q*.45-t*.30)),e=.10; vec2 p=vec2(x*.17+w,q*.16-t*.17),r=vec2(x*.47+w*1.5,q*.30-t*.42),g=vec2(x*.17+w+3.,q*1.35-t*1.5); float a=vn(p),a2=vn(p+vec2(e,0.)),b=vn(r),b2=vn(r+vec2(e,0.)),c=vn(g),c2=vn(g+vec2(0.,.12)),d=vn(vec2(x*.05+2.,q*.85-t*.95));
+      onda=((a-a2)*1.5+(b-b2)*.55)/e; ondb=(c-c2)/.12; vec3 la=mix(vec3(dot(uCo,vec3(.3,.55,.15))),uCo,.80)*1.50+vec3(.026,.015,.009); diffuseColor.rgb=la*(.84+.34*smoothstep(.25,.75,a)+.10*(b-.5))*(.95+.10*d); diffuseColor.rgb=mix(diffuseColor.rgb,uCh,.07*smoothstep(.55,.8,b)+.07*smoothstep(.5,.8,c));
+      float h=vPu.z+7.*(vn(vec2(x*.34,q*1.3-t*1.9))-.5)+4.*(vn(vec2(x*1.1+5.,q*2.-t*3.))-.5); foT=smoothstep(12.,.5,h); foT*=foT; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.93,.77,.58)*(.86+.22*c),foT*.92); }`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(.25,.7,foT);').replace('#include <normal_fragment_maps>', 'normal=normalize(normal+(normalize(cross(normal,vec3(0.,1.,0.)))*onda*.62+vec3(0.,1.,0.)*ondb*.20)*(1.-.6*foT));').replace('#include <emissivemap_fragment>', MOLLE('.20+.25*foT')); };
+  m.customProgramCacheKey = () => 'dolceCade5'; return m; }
+// the breath of cocoa that rises where the chocolate lands: uv.x metres along, uv.y from 0 (the river) to 1
+let fuM = null; export const fumoM = () => fuM ||= (() => { const m = new THREE.MeshBasicMaterial({ color: 0xffe6cc, transparent: true, depthWrite: false, side: THREE.DoubleSide });
+  m.onBeforeCompile = sh => { Object.assign(sh.uniforms, DU); sh.vertexShader = 'attribute float aG; varying vec3 vPu;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vPu=vec3(uv,aG);'); sh.fragmentShader = 'varying vec3 vPu;\n' + LEGGI + sh.fragmentShader.replace('#include <color_fragment>', '{ vec2 p=vec2(vPu.x*.085,vPu.y*1.5-uT*.16); float a=vn(p+vn(p*1.7+uT*.05)*.8),b=vn(p*2.6+4.-uT*.07); diffuseColor.a=.62*vPu.z*pow(1.-vPu.y,1.5)*smoothstep(.0,.08,vPu.y)*smoothstep(.12,.72,a*.7+b*.3+.24*(1.-vPu.y)); }'); };
+  m.customProgramCacheKey = () => 'dolceFumo2'; return m; })();
+// chocolate that goes up inside a pipe, in gulps: uv.x metres along the pipe, uv.y round it
+let saM = null; export const saleM = U => saM ||= (() => { const m = base({ roughness: 0.2, envMapIntensity: 1.1 });
+  m.onBeforeCompile = sh => { Object.assign(sh.uniforms, DU, U); sh.vertexShader = 'uniform float uT; varying vec2 vPu;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vPu=uv; { float f=uv.x*.42-uT*3.4; transformed+=normal*(.10*sin(f)+.16*pow(.5+.5*sin(f*.5+1.),4.)); }');
+    sh.fragmentShader = 'varying vec2 vPu; uniform vec3 uCo,uCh; float onda;\n' + LEGGI + sh.fragmentShader.replace('#include <color_fragment>', `
+    { vec2 p=vec2(vPu.x*.16-uT*1.3,vPu.y*.42+.9*vn(vec2(vPu.x*.08,3.))); float a=vn(p*vec2(.7,1.)),c=vn(p*vec2(1.3,1.6)+4.),bo=smoothstep(.76,.82,vn(vec2(vPu.x*.9-uT*7.,vPu.y*1.1))); diffuseColor.rgb=mix(uCo*(1.15+.5*a),uCh,.40*smoothstep(.45,.80,c)+.5*bo); }`).replace('#include <emissivemap_fragment>', MOLLE('.16')); };
+  m.customProgramCacheKey = () => 'dolceSale'; return m; })();
+// the glass of the pipes: almost nothing in the middle, bright at the edges, with two long reflections
+let veM = null; export const vetroM = () => veM ||= (() => { const m = base({ color: 0xf4fbff, roughness: 0.05, envMapIntensity: 1.7, transparent: true, depthWrite: false });
+  m.onBeforeCompile = sh => { sh.vertexShader = 'varying vec2 vPu;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vPu=uv;'); sh.fragmentShader = 'varying vec2 vPu;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', '{ float nv=abs(dot(normal,normalize(vViewPosition))),e=pow(1.-nv,2.2); diffuseColor.a=clamp(.10+.80*e+.62*smoothstep(.07,.01,abs(nv-.82))*step(0.,normal.x)+.34*smoothstep(.05,.0,abs(nv-.64))*step(normal.x,0.),0.,.95); outgoingLight+=vec3(.62,.70,.76)*(e*.75+.8*smoothstep(.07,.01,abs(nv-.82))*step(0.,normal.x)+.4*smoothstep(.05,.0,abs(nv-.64))*step(normal.x,0.)); }\n#include <opaque_fragment>'); };
+  m.customProgramCacheKey = () => 'dolceVetro'; return m; })();

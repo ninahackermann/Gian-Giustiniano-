@@ -112,8 +112,8 @@ def perla(): return dote(tonda(.5, 10, 7, 'caramella', BIANCO), .2, 0, 1)
 # ---- the valley of chocolate: a few big things
 @pezzo
 def zucca(): # a candied pumpkin as big as a hut: deep lobes, a curl of green for a stalk, a collar of sugar; 6.4 m wide
-    a = np.linspace(0, 2 * PI, 73); p = np.linspace(-PI / 2, PI / 2, 15); N = 9; l = 1 - .17 * np.abs(np.cos(a * N / 2)) ** 5 + .012 * np.sin(a * 2 + 1)
-    R = np.cos(p)[:, None] ** .80 * 3.2 * (1 - (1 - l)[None] * np.cos(p)[:, None] ** .35); Y = 2.25 + np.sin(p)[:, None] * 2.25 - .55 * np.exp(-(np.cos(p)[:, None] / .30) ** 2) * (p[:, None] > 0); P = np.stack([R * np.sin(a), np.broadcast_to(Y, R.shape), R * np.cos(a)], -1); q = pelle(P, 'caramella', h_('#f07a1c')); k = ((1 - l) / .17)[None] ** 1.5 * np.ones((15, 1)); q[0].c = np.array(h_('#f6861f')) * (1 - .45 * k.reshape(-1, 1)) + np.array(h_('#a83a08')) * (.45 * k.reshape(-1, 1)); o = dote(q, .45)
+    a = np.linspace(0, 2 * PI, 73); p = np.linspace(-PI / 2, PI / 2, 15); N = 9; l = 1 - .12 * np.abs(np.cos(a * N / 2)) ** 3 + .012 * np.sin(a * 2 + 1)
+    R = np.cos(p)[:, None] ** .80 * 3.2 * (1 - (1 - l)[None] * np.cos(p)[:, None] ** .35); Y = 2.25 + np.sin(p)[:, None] * 2.25 - .55 * np.exp(-(np.cos(p)[:, None] / .30) ** 2) * (p[:, None] > 0); P = np.stack([R * np.sin(a), np.broadcast_to(Y, R.shape), R * np.cos(a)], -1); q = pelle(P, 'caramella', h_('#f07a1c')); k = (np.clip(1 - l, 0, 1) / .12)[None] ** 1.5 * np.ones((15, 1)); q[0].c = np.array(h_('#f88c26')) * (1 - .40 * k.reshape(-1, 1)) + np.array(h_('#d8600f')) * (.40 * k.reshape(-1, 1)); o = dote(q, .45)
     o += dote(spinta(curva([(0, 3.7, 0), (.05, 4.5, .05), (.45, 5.3, .1), (1.25, 5.6, .1), (1.5, 5.0, .05), (1.1, 4.7, 0)], 16), np.linspace(.50, .13, 16), lambda a, k: 1 + .16 * np.cos(5 * a), 10, 'glassa', h_('#6f9f3c')), .3)
     for i in range(3): t = np.linspace(0, 1, 15); g = i * 2.1 + .4; o += dote(filo([(math.cos(g) * (.5 + 1.9 * x) + .28 * (1 - x * .5) * math.cos(x * 17), 3.95 - .1 * x + .28 * math.sin(x * 17) * (1 - x * .4) + .25, math.sin(g) * (.5 + 1.9 * x)) for x in t], .085, h_('#86b84c')), .3)
     return o
@@ -133,12 +133,12 @@ def fungo(): # a mushroom of cream: a stalk of marshmallow, a cap of glossy icin
 @pezzo
 def spuma(): # foam where the chocolate lands: a bank of cream bubbles, 10 m long, along x
     q = G_(8); o = Pz()
-    for i in range(26): x = (i / 25 - .5) * 9.6; r = .75 + 1.15 * q.random(); o += dote(tonda(r, 11, 7, 'panna', (1, .95, .88), .05, 1.7, i, .82).t(T(x, .15 + .35 * q.random(), (q.random() - .5) * 3.4) @ RY(i)), .6, 0, .5)
+    for i in range(17): x = (i / 16 - .5) * 9.6; r = .95 + 1.25 * q.random(); o += dote(tonda(r, 9, 5, 'panna', (1, .95, .88), .05, 1.7, i, .82).t(T(x, .15 + .35 * q.random(), (q.random() - .5) * 3.4) @ RY(i)), .6, 0, .5)
     return o
 @pezzo
 def fiocco(): # a great tree of candy floss: three soft clouds on a trunk of twisted sugar; 17 m high
     o = dote(canna(curva([(0, -.5, 0), (.25, 3, .1), (-.15, 6, .2), (.1, 9.4, 0)], 14), np.linspace(1.15, .55, 14), [(BIANCO, 1.3), (ROSA, 1), (BIANCO, 1.3), (LAMPO, .5)], .10, 'caramella', 3, False), .25); q = G_(21)
-    for i, (x, y, z, r) in enumerate([(0, 11.2, 0, 4.5), (3.3, 9.6, .8, 3.1), (-3.2, 9.9, -.5, 3.2), (.6, 9.4, 3.2, 2.9), (-.4, 9.6, -3.2, 3.0), (1.5, 14.0, .2, 3.1), (-1.7, 13.6, -.4, 2.9), (.1, 16.0, 0, 2.0)]): o += dote(tonda(r, 20, 12, 'panna', (1, .97, .98), .13, 2.6, i + 3, .90).t(T(x, y, z) @ RY(i * 1.3)), .85, 0, 1)
+    for i, (x, y, z, r) in enumerate([(0, 11.2, 0, 4.5), (3.3, 9.6, .8, 3.1), (-3.2, 9.9, -.5, 3.2), (.6, 9.4, 3.2, 2.9), (-.4, 9.6, -3.2, 3.0), (1.5, 14.0, .2, 3.1), (-1.7, 13.6, -.4, 2.9), (.1, 16.0, 0, 2.0)]): o += dote(tonda(r, 15, 9, 'panna', (1, .97, .98), .13, 2.6, i + 3, .90).t(T(x, y, z) @ RY(i * 1.3)), .85, 0, 1)
     return o
 @pezzo
 def ghiera(): # a ring of golden caramel that holds the glass pipes: radius 1, 1.1 high, along y

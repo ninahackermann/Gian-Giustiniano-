@@ -1,5 +1,5 @@
 """Gli scogli dell'Isola (game/isola.js). Disegno nostro, scolpito con le distanze:
-  amante     uno dei due scogli che si baciano sopra la strada (l'altro e' lo stesso allo specchio): una calopsita di calcare col ciuffo, la guancia di lichene arancione, il verde in testa e sulla schiena
+  amante     uno dei due cigni di calcare bianco che con i colli fanno un cuore sopra la strada (l'altro e' lo stesso allo specchio): il becco di lichene arancione col nodo scuro, gli occhi chiusi, le ali un po' alzate, il verde solo sul dorso
   guardiano  le statue antiche della salita: corpo e testa staccati, perche' la testa gira
   colosso, testone, ala, muretto  in cima alla salita: la madre di tutti i guardiani, a cavallo della strada, che apre le ali; e il muretto lungo la salita
   scoglio_a, scoglio_b, scoglio_c  gli scogli della laguna, mangiati dall'onda alla base, col verde in cima
@@ -34,26 +34,43 @@ def filo(X, Y, Z, L, kz=1., k=.6): # a chain of points (x, y, z, radius) melted 
     return d
 def strati(s, n): # layers of stone: -1 in the groove, +1 on the belly of the layer; no two of the same thickness
     q = s / 2.3 + .35 * np.sin(s * .9 + 1.3); return 1 - 2 * np.clip((np.abs(q - np.floor(q) - .5) * 2 - .55 + .25 * (n - .5)) / .45, 0, 1) ** 1.5
-# ---------------- Gli Innamorati: uno solo, a sinistra della strada, guarda verso x = 0
-AN = math.radians(17); HC = A3(9.0, 26.4, 0); HF, HU = A3(-math.cos(AN), -math.sin(AN), 0), A3(-math.sin(AN), math.cos(AN), 0); hp = lambda f, u, z=0.: HC + HF * f + HU * u + A3(0, 0, z)
-BECCO = [(*hp(5.5, -.5), 2.7), (*hp(7.3, -1.5), 2.35), (*hp(8.45, -3.6), 1.65), (*hp(8.45, -5.9), .85), (*hp(7.9, -7.3), .30)]; SOTTO = [(*hp(4.9, -4.2), 1.9), (*hp(6.1, -5.5), 1.25), (*hp(6.7, -6.4), .6)]
-def piume(): # the crest: five slender feathers that grow close together, lean back more and more and turn their points up again, as a cockatiel carries it
-    R = []
-    for da, lu, pe, r in ((4.3, 8.8, -.20, .84), (3.2, 11.4, .00, .96), (1.9, 12.6, .19, 1.00), (.5, 11.6, .40, .96), (-1.0, 9.0, .63, .86)):
-        p = hp(da, 4.6 - .07 * da * da); L = []; n = 6
-        for i in range(n): t = i / (n - 1); L.append((*p, r * (.95, 1.16, 1.20, 1.02, .66, .08)[i])); tm = t + .5 / (n - 1); an = pe + .95 * (tm - 1.12 * tm * tm); p = p + (HU * math.cos(an) - HF * math.sin(an)) * lu / (n - 1)
-        R.append(L)
-    return R
-CREST = piume(); OC = hp(2.1, 1.3); GU = hp(-1.3, -1.9) # the eye and the cheek
+# ---------------- Gli Innamorati: due cigni, uno solo scolpito, a sinistra della strada, guarda verso x = 0 (l'altro e' lo stesso allo specchio). I due colli fanno un cuore e la strada ci passa in mezzo
+AN = math.radians(63); HF, HU = A3(-math.cos(AN), -math.sin(AN), 0), A3(-math.sin(AN), math.cos(AN), 0); HC = A3(3.95, 30.7, 0); hp = lambda f, u, z=0.: HC + HF * f + HU * u + A3(0, 0, z) # HF: where the head looks; HU: its crown
+def curva_(L, n): # a smooth line through the points
+    P = A3(*L); Q = np.vstack([2 * P[0] - P[1], P, 2 * P[-1] - P[-2]]); R = []
+    for i in range(1, len(Q) - 2):
+        for t in np.arange(n) / n: a, b, c, d = Q[i - 1:i + 3]; R.append(.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3))
+    return [tuple(r) for r in R] + [tuple(P[-1])]
+COLLO = curva_([(22.2, 7.2, 0, 6.3), (19.9, 11.4, 0, 5.0), (20.0, 15.2, 0, 3.85), (22.2, 19.5, 0, 3.05), (24.7, 24.2, 0, 2.62), (25.5, 29.3, 0, 2.38), (23.7, 34.1, 0, 2.22), (19.4, 37.5, 0, 2.12), (13.9, 38.2, 0, 2.05), (8.9, 36.2, 0, 2.05), (5.7, 33.2, 0, 2.15)], 3)
+BECCO = [(*hp(2.2, .0), 2.02), (*hp(4.2, -.26), 1.72), (*hp(6.1, -.60), 1.46), (*hp(7.7, -.86), 1.28), (*hp(8.6, -1.02), 1.04)]; NODO = hp(3.30, 1.52); NOR = (1.12, 1.18, 1.0); OC = hp(.70, .62) # the knob at the root of the beak, the eye
+VELE = [[A3(*p) for p in curva_(L, 2)] for L in ( # the long feathers of the raised wing, from the lowest to the highest: where they are born, where they go, their half width
+    [(24, 7.6, 1.5), (35, 8.3, 1.85), (45.0, 11.6, 1.15)], [(24, 9.2, 1.5), (36, 10.5, 1.85), (47.0, 14.6, 1.15)], [(24, 10.8, 1.5), (36, 12.7, 1.85), (47.6, 17.6, 1.15)], [(24, 12.0, 1.5), (35.6, 14.8, 1.85), (46.8, 20.4, 1.15)], [(24.4, 13.0, 1.5), (34.8, 16.6, 1.8), (44.8, 22.8, 1.15)],
+    [(25, 13.8, 1.5), (33.6, 18.0, 1.75), (41.9, 24.5, 1.1)], [(25.4, 14.4, 1.4), (32.2, 18.8, 1.65), (38.6, 25.3, 1.05)], [(25.6, 14.8, 1.3), (30.6, 19.0, 1.55), (35.2, 25.1, 1.0)], [(25.4, 14.8, 1.2), (28.9, 18.6, 1.4), (31.9, 23.9, .95)])]
+def piano_(X, Y): return 7.15 - .30 * (Y - 9) + .6 * (1 - ((X - 34) / 13) ** 2) - .6 # how far from the middle the wing stands: it leans in towards the top
+def lunghe(X, Y, z): # the long feathers, each one a little more outside than the one below
+    d = None; p0 = piano_(X, Y); k = sm(8., 13.5, np.sqrt((X - 20) ** 2 + (Y - 8) ** 2)); p0 = p0 - 1.9 * (1 - k) # (they are born under the small feathers)
+    for i, L in enumerate(VELE):
+        dd = None
+        for p, q in zip(L, L[1:]): v = q - p; t = np.clip(((X - p[0]) * v[0] + (Y - p[1]) * v[1]) / (v[0] ** 2 + v[1] ** 2), 0, 1); e = np.sqrt((X - p[0] - t * v[0]) ** 2 + (Y - p[1] - t * v[1]) ** 2); e = np.stack([e - p[2] - t * v[2], e]); dd = e if dd is None else np.where(e[0] < dd[0], e, dd)
+        g = np.maximum(dd[0] + .45, 0); h = np.abs(z - p0 - .42 * i * k + .18 * (dd[1] / 1.8) ** 2) - .17 - .15 * sm(.30, .08, dd[1]); q = np.sqrt(g * g + np.maximum(h, 0) ** 2) - .45 + np.minimum(np.maximum(dd[0] + .45, h), 0); d = q if d is None else fus(d, q, .10) # (rounded edges; a thin shaft in the middle)
+    return d
+def spalla(X, Y, z): return fus(ellr(X, Y, z - 5.7 + .17 * (Y - 12), (26.6, 12.0, 0), (A3(.86, .51, 0), A3(-.51, .86, 0), A3(0, 0, 1)), (8.8, 6.3, 2.30)), ell_(X, Y, z, (28.5, 9.0, 5.0), (8.0, 4.8, 2.3)), 1.5) # the shoulder with the small feathers
 def amante0(X, Y, Z):
-    z = np.abs(Z); e1, e2 = A3(-.30, .954, 0), A3(.954, .30, 0); d = ellr(X, Y, Z, (28.0, 9.4, 0), (e2, e1, A3(0, 0, 1)), (8.3, 12.0, 7.4)); d = fus(d, ell_(X, Y, Z, (22.4, 7.6, 0), (6.1, 7.2, 6.4)), 3.5); d = fus(d, ell_(X, Y, Z, (26.6, -2.2, 0), (10.6, 6.2, 10.4)), 4.)
-    d = fus(d, filo(X, Y, Z, [(28.2, 15.4, 0, 6.2), (26.0, 21.6, 0, 4.7), (21.2, 26.6, 0, 4.2), (14.6, 28.6, 0, 4.2)], 1., 2.5), 3.0); d = fus(d, ellr(X, Y, Z, HC, (HF, HU, A3(0, 0, 1)), (6.9, 6.6, 6.2)), 1.8); d = fus(d, ell_(X, Y, z, (*GU[:2], 4.0), (3.0, 2.9, 2.2)), 1.2)
-    d = fus(d, filo(X, Y, Z, BECCO, 1.12, 1.0), .55); d = fus(d, filo(X, Y, Z, SOTTO, 1.1, .8), .6); d = fus(d, ell_(X, Y, z, (*OC[:2], 4.6), (1.95, 1.75, 1.15)), .35) # the closed lid
-    d = fus(d, ellr(X, Y, Z, hp(1.7, 6.3), (HF, HU, A3(0, 0, 1)), (4.3, 2.9, 1.5)), .9) # the feathers rise out of one tuft
-    for L in CREST: d = fus(d, filo(X, Y, Z, L, 1.5, .5), .28)
-    a1, a2 = A3(.40, -.917, 0), A3(.917, .40, 0); d = fus(d, ellr(X, Y, z, (28.4, 10.8, 5.9), (a1, a2, A3(0, 0, 1)), (11.2, 5.0, 2.9)), .5); return fus(d, filo(X, Y, Z, [(31.5, 5.0, 0, 4.0), (38.5, 1.6, 0, 3.0), (47.0, -2.6, 0, 1.8)], .85, 2.), 2.2)
-def faccia(X, Y, Z): # how much we are on beak, eye, cheek, crest: there the stone is smoother
-    b = np.minimum(filo(X, Y, Z, BECCO, 1.18), filo(X, Y, Z, SOTTO, 1.1)); z = np.abs(Z); o = np.sqrt((X - OC[0]) ** 2 + (Y - OC[1]) ** 2 + (z - 4.4) ** 2); g = np.sqrt((X - GU[0]) ** 2 + (Y - GU[1]) ** 2 + ((z - 5.) * .7) ** 2); c = np.minimum.reduce([filo(X, Y, Z, L, 1.45) for L in CREST]); return b, o, g, c
+    z = np.abs(Z); e1, e2 = A3(math.cos(.12), math.sin(.12), 0), A3(-math.sin(.12), math.cos(.12), 0); d = ellr(X, Y, Z, (31.5, 6.2, 0), (e1, e2, A3(0, 0, 1)), (14.4, 8.0, 7.7)); d = fus(d, ell_(X, Y, Z, (22.6, 6.8, 0), (7.9, 7.8, 7.2)), 4.)
+    d = fus(d, filo(X, Y, Z, [(42.0, 9.0, 0, 4.0), (47.4, 11.2, 0, 1.9), (50.0, 12.3, 0, 1.0)], .55, 1.5), 2.2); d = fus(d, filo(X, Y, Z, COLLO[:9], 1., .9), 5.); d = fus(d, filo(X, Y, Z, COLLO[8:], 1., .9), .5) # the tail; the neck
+    d = fus(d, ellr(X, Y, Z, HC, (HF, HU, A3(0, 0, 1)), (3.35, 2.42, 2.20)), 1.0); d = fus(d, ellr(X, Y, Z, hp(-.9, .2), (HF, HU, A3(0, 0, 1)), (2.7, 2.3, 2.20)), 1.2); d = fus(d, becco(X, Y, Z), .5); d = fus(d, ell_(X, Y, Z, NODO, NOR), .30) # a small long head, the beak, its knob
+    d = fus(d, spalla(X, Y, z), 1.0); d = fus(d, lunghe(X, Y, z), .25) # the wings, raised like sails
+    for p, r in (((31.5, -3.4, 0), (15.0, 4.6, 9.4)), ((40.5, -.7, 7.0), (5.2, 3.3, 3.6)), ((27.0, -.9, -8.2), (5.0, 3.2, 3.2))): d = fus(d, ell_(X, Y, Z, p, r), 1.4) # the rocks under the swan
+    return d
+def becco(X, Y, Z): f = (X - HC[0]) * HF[0] + (Y - HC[1]) * HF[1]; return filo(X, Y, Z, BECCO, 1., .6) + .22 * sm(3.5, 8.0, f) * (1.35 - 1.1 * np.minimum(np.abs(Z), 1.3)) # flatter and wider towards the point
+def faccia(X, Y, Z): # how much we are on the beak, on the eye, on the knob; and on head and neck, where the stone is smooth
+    b = becco(X, Y, Z); o = np.sqrt((X - OC[0]) ** 2 + (Y - OC[1]) ** 2 + (np.abs(Z) - 2.) ** 2); k = ell_(X, Y, Z, NODO, NOR); return b, o, k, np.minimum(filo(X, Y, Z, COLLO[6:], 1., .9), np.sqrt((X - HC[0]) ** 2 + (Y - HC[1]) ** 2 + Z * Z) - 3.2)
+def occhio(X, Y, Z): # the closed eye: how far its line is (a calm curve)
+    a, b, z = (X - OC[0]) * HF[0] + (Y - OC[1]) * HF[1], (X - OC[0]) * HU[0] + (Y - OC[1]) * HU[1], np.abs(Z); r = np.sqrt(a ** 2 + (b - .28) ** 2); return np.where((b < .10) & (z > 1.1), np.abs(r - .78), 9.)
+def penne_(X, Y, Z): # the shoulder: rows of great round feathers that open like a fan, every row over the one behind it. 0..1: how high
+    x, y, z = X - 18.6, Y - 6.2, np.abs(Z); ro = np.sqrt(x * x + y * y); an = np.arctan2(y, x) / 1.5708; r = ro / 3.15; k = np.floor(r); q = r - k
+    def riga(j, s): n = np.maximum(np.round((j + 1.2) * 1.62), 1); u = an * n + .5 * (j % 2); return s + .42 * (np.abs(u - np.floor(u) - .5) * 2) ** 2
+    w = sm(1.44, 1.36, riga(k - 1, q + 1)); h = (.34 + .66 * q / 1.44) * (1 - w) + (.34 + .66 * np.minimum((q + 1) / 1.44, 1)) * w; return h * sm(1.5, .95, spalla(X, Y, z)) * sm(3.4, 4.4, z) * sm(4.2, 5.4, Y)
 def cenge(Y, X, Z, n1): s = Y + 3.4 * (n1 - .5) + .12 * X + .08 * Z; return s, np.sin(s * .92 + 1.1 * np.sin(s * .37 + .6)) # ledges: no two at the same distance
 def roccia(X, Y, Z, d, liscio, fine, morso=2.3): # the stone: runnels that the rain has dug downwards, a few ledges, the notch the waves have eaten, and (fine) grain and cracks
     n1 = rum(X, Y, Z, .085, 3); s, c = cenge(Y, X, Z, n1); w = 1 - .85 * liscio; d = d - .17 * w * c - w * 1.30 * (rum(X, Y * .22, Z, .30, 11) - .5) - w * .75 * (rum(X, Y * .16, Z, .72, 21) - .5) - w * .9 * (rum(X, Y, Z, .13, 12) - .5); d = d + morso * np.exp(-((Y - .7) / 1.25) ** 2) * sm(6, 3, Y)
@@ -61,14 +78,11 @@ def roccia(X, Y, Z, d, liscio, fine, morso=2.3): # the stone: runnels that the r
     return d
 def sopra(g, X, Y, Z, e=.8): return (g(X, Y + e, Z) - g(X, Y - e, Z)) / (2 * e) # how much the great shape looks up
 def cuscini(G, X, Y, Z): return G * (.22 + .62 * sm(.25, .75, rum(X, Y, Z, .62, 65)) + .18 * (rum(X, Y, Z, 1.9, 66) - .5))
-def penne_(X, Y, Z): # the folded wing: rows of round feather tips, in relief
-    x, y = X - 28.6, Y - 11.2; a, b = x * .40 - y * .917, x * .917 + y * .40; r = a / 4.1 + .10 * (b / 2.4) ** 2; k = np.floor(r); q = r - k; u = b / 2.5 + .5 * (k % 2); v = np.abs(u - np.floor(u) - .5) * 2; return np.where(np.abs(Z) > 4.2, (.10 + .90 * q * sm(1.0, .88, q + .42 * v * v)) * sm(1, .75, np.abs(a) / 11) * sm(1., .75, np.abs(b) / 5.4), 0) # every feather comes out from under the one above, and ends with an edge
 def verde(ny, X, Y, Z, liscio, da=(7, 11)): return sm(.40, .62, ny + .50 * (rum(X, Y, Z, .30, 61) - .5) + .14 * (rum(X, Y, Z, 1.1, 62) - .5)) * sm(*da, Y) * (1 - sm(.25, .7, liscio))
 def amante(X, Y, Z, fine=False):
-    b, o, g, c = faccia(X, Y, Z); l = np.maximum.reduce([sm(1.2, .1, b), sm(3.0, 1.9, o), sm(3., 2., g), sm(1., .0, c) * .8]); q = penne_(X, Y, Z); d = roccia(X, Y, Z, amante0(X, Y, Z), np.maximum(l, .80 * sm(0, .1, q)), fine); d = d - 1.0 * q - cuscini(verde(sopra(amante0, X, Y, Z), X, Y, Z, np.maximum.reduce([l, sm(0, .1, q), sm(3.0, 1.4, c), sm(32.5, 31, Y) < 1])), X, Y, Z)
-    q = [(X - OC[0]) * HF[0] + (Y - OC[1]) * HF[1], (X - OC[0]) * HU[0] + (Y - OC[1]) * HU[1]]; r = np.sqrt(q[0] ** 2 + q[1] ** 2); z = np.abs(Z); riga = np.where((q[1] < .30) & (z > 3.4), np.abs(r - 1.42), 9.) # the closed eye: a smile, and three lashes
-    for an in (-2.85, -2.35, -1.85): p = [math.cos(an), math.sin(an)]; t = np.clip(q[0] * p[0] + q[1] * p[1], 1.42, 2.35); riga = np.minimum(riga, np.where(z > 3.4, np.sqrt((q[0] - p[0] * t) ** 2 + (q[1] - p[1] * t) ** 2) + .08, 9.))
-    d = d + .45 * sm(.42, .12, riga); m = np.abs(filo(X, Y, Z, BECCO, 1.18) - filo(X, Y, Z, SOTTO, 1.1) - .35); return d + .30 * sm(.45, .1, m) * sm(.9, .2, b) * (X < 7.5) # (and the line of the mouth)
+    b, o, k, c = faccia(X, Y, Z); z = np.abs(Z); l = np.maximum.reduce([sm(.8, .05, b), sm(2.2, 1.4, o), sm(.6, .05, k), .94 * sm(3.0, .9, c)]); q = penne_(X, Y, Z); al = np.maximum(sm(.05, .3, q), sm(2.2, 1.3, lunghe(X, Y, z))); d = roccia(X, Y, Z, amante0(X, Y, Z), np.maximum(l, .90 * al + .78 * (1 - al) * (Y > 2.5)), fine, .75); d = d - (.62 if fine else .25) * q - .8 * cuscini(verde(sopra(amante0, X, Y, Z), X, Y, Z, dove_no(X, Y, Z, l, al)), X, Y, Z)
+    d = d + .24 * sm(.24, .07, occhio(X, Y, Z)); f, u = (X - HC[0]) * HF[0] + (Y - HC[1]) * HF[1], (X - HC[0]) * HU[0] + (Y - HC[1]) * HU[1]; m = np.abs(u + .74 + .085 * (f - 3.)); return d + .16 * sm(.20, .05, m) * sm(.5, .1, b) * (f > 1.6) * sm(8.6, 8.2, f) # (the line of the mouth)
+def dove_no(X, Y, Z, l, al): return np.maximum.reduce([l, 1. * (X < 25.5) * (Y > 3.5), al, 1. * (np.abs(Z) > 5.6) * (Y > 3.5)]) # no moss on neck, head, breast and feathers: only on the back and on the rocks
 # ---------------- I Guardiani: statue antiche, guardano avanti (+z); la testa e' staccata e gira intorno a y
 def scat_(X, Y, Z, c, h, r): q = [np.abs(a - b) - (k - r) for a, b, k in zip((X, Y, Z), c, h)]; return np.sqrt(sum(np.maximum(a, 0) ** 2 for a in q)) + np.minimum(np.maximum.reduce(q), 0) - r
 def vecchia(X, Y, Z, d, fine, k=1.): # worn stone: broad dents, holes, cracks
@@ -143,7 +157,7 @@ def scoglio(C, seme, alto, morso=1.7):
         return tag(d, Y - alto, 1.5)
     def f(X, Y, Z, fine=False): k = (rum(X + seme * 37, Y * .10, Z, .55, 7) - .5) * 1.5; return roccia(X + seme * 37, Y, Z + seme * 11, g(X, Y, Z) - k, .0, fine, morso) - cuscini(verde(sopra(g, X, Y, Z), X, Y, Z, 0 * X, (2., 3.6)), X, Y, Z)
     f.g = g; return f
-FORME = {'amante': (amante, (-1.5, -7, -12), (50, 43, 12), .42, 6400, (0, 0, .5, .5)), 'corpo': (corpo, (-3.6, -3.7, -3), (3.6, 7.8, 3.2), .13, 2100, (.5, 0, .25, .25)), 'testa': (testa, (-3.7, 5.0, -2.9), (3.7, 14.8, 3.7), .13, 2300, (.75, 0, .25, .25)),
+FORME = {'amante': (amante, (-1.2, -7, -12), (52.5, 42, 11.4), .36, 7000, (0, 0, .5, .5)), 'corpo': (corpo, (-3.6, -3.7, -3), (3.6, 7.8, 3.2), .13, 2100, (.5, 0, .25, .25)), 'testa': (testa, (-3.7, 5.0, -2.9), (3.7, 14.8, 3.7), .13, 2300, (.75, 0, .25, .25)),
     'scoglio_a': (scoglio([((-.5, 2, 0), (4.6, 14.5, 4.2)), ((3.6, 1, 1.0), (3.4, 11.0, 3.2)), ((-4.4, 0, 1.0), (3.0, 7.6, 3.2)), ((1.5, 0, -3.4), (3.1, 6.2, 2.4)), ((6.6, -1, -.6), (2.4, 5.2, 2.5))], 1, 16.2), (-11, -4, -9), (12, 19, 9), .30, 2300, (.5, .25, .25, .25)),
     'scoglio_b': (scoglio([((-3.4, 0, 0), (4.0, 7.2, 3.4)), ((.4, -1, 1.2), (3.2, 5.2, 2.8)), ((5.0, -1, .2), (3.2, 6.2, 3.0)), ((-6.6, -1, 1.4), (2.3, 3.9, 2.3))], 2, 6.6, 1.3), (-11, -4, -8), (11, 9, 8), .28, 1500, (.75, .25, .25, .125)), 'scoglio_c': (scoglio([((0, 0, 0), (2.8, 3.9, 2.4)), ((2.6, -1, 1.0), (2.0, 3.3, 1.9)), ((-2.3, -1, .8), (1.7, 2.6, 1.7))], 3, 3.6, .55), (-6, -3, -6), (7, 6, 6), .2, 800, (.75, .375, .25, .125)),
     'colosso': (colosso, (-29, -15, -9.5), (29, 27, 11.5), .36, 5200, (0, .5, .375, .5)), 'testone': (testone, (-10.8, -4.4, -8.6), (10.8, 24.6, 10.8), .34, 3600, (.375, .5, .375, .5)), 'ala': (ala, (-4.5, -14.5, -2.6), (27.5, 7.5, 2.6), .26, 2600, (.75, .5, .25, .375)), 'muretto': (muretto, (-4.3, -1.8, -.9), (4.3, 1.2, .9), .09, 320, (.75, .875, .25, .125))}
@@ -174,15 +188,14 @@ def tinte(nome, P, N, d):
         if nome == 'corpo': C = mx('#3fa095', .72 * cons * sm(1.9, 2.15, x) * sm(4.6, 5.4, Y + .5 * (Z / 1.1) ** 2)); C = mx('#f3e7cb', .5 * (Z > .6) * sm(1.5, 1.1, x) * sm(1.9, 2.4, Y) * sm(6, 5.6, Y))
         if nome == 'colosso': co = np.sqrt(X ** 2 + (Z - .3) ** 2); C = mx('#3fa095', .8 * cons * sm(1.0, .7, np.abs(Y - 21.9)) * sm(4.9, 5.2, co) * sm(6.6, 6.2, co)); C = mx('#f3e7cb', .6 * petto(X, Y, Z))
         alto_ = {'colosso': 40, 'ala': 40, 'muretto': 40}.get(nome, 9.8); mu = sm(.50, .78, ny + .5 * (n2 - .5)) * sm(.40, .62, n1 + .25 * n2) * (1 - sm(alto_ - .4, alto_ + .4, Y)) + (.8 * sm(1.35, .7, Y) * sm(.45, .62, n2) if nome != 'ala' else 0); C = mx('#86a04c', .85 * mu); C = mx('#a9bd62', .6 * mu * sm(.5, .7, n3)); return C
-    if nome == 'amante': b, o, g, c = faccia(X, Y, Z); l = np.maximum.reduce([sm(1.2, .1, b), sm(3.2, 2.2, o), sm(3.2, 2.2, g), sm(1., .0, c) * .8])
+    if nome == 'amante': b, o, kn, c = faccia(X, Y, Z); l = np.maximum.reduce([sm(.8, .05, b), sm(2.2, 1.4, o), sm(.6, .05, kn), .93 * sm(3.0, .9, c)]); q = penne_(X, Y, Z); al = np.maximum(sm(.05, .3, q), sm(2.2, 1.3, lunghe(X, Y, np.abs(Z)))); C = np.repeat(visto('#f7f0de')[None], len(P), 0)
     else: l = np.zeros(len(P))
-    s, k = cenge(Y, X, Z, rum(X, Y, Z, .085, 3)); w = 1 - .85 * l; C = mx('#e3c79b', .55 * w * sm(.1, .9, k)); C = mx('#dca877', .62 * w * sm(.56, .74, rum(X, Y * .30, Z, .21, 96))); C = mx('#f4e9cf', .6 * sm(.5, .72, n2)); C = mx('#c9bfaa', .50 * w * sm(.50, .70, n1)); C = mx('#b0a693', .28 * w * sm(.58, .74, rum(X * 1.3, Y * .13, Z * 1.3, .8, 95)) * sm(.75, .2, np.abs(ny)))
+    s, k = cenge(Y, X, Z, rum(X, Y, Z, .085, 3)); w = (1 - .85 * l) * (.40 if nome == 'amante' else 1); C = mx('#e3c79b', .55 * w * sm(.1, .9, k)); C = mx('#dca877', .62 * w * sm(.56, .74, rum(X, Y * .30, Z, .21, 96))); C = mx('#f4e9cf', .6 * sm(.5, .72, n2)); C = mx('#c9bfaa', .50 * w * sm(.50, .70, n1)); C = mx('#b0a693', .28 * w * sm(.58, .74, rum(X * 1.3, Y * .13, Z * 1.3, .8, 95)) * sm(.75, .2, np.abs(ny)))
     if nome == 'amante':
-        r = np.sqrt((X - OC[0]) ** 2 + (Y - OC[1]) ** 2); C = mx('#fbd58c', .85 * sm(7.0, 4.2, np.sqrt((X - hp(3.2, .4)[0]) ** 2 + (Y - hp(3.2, .4)[1]) ** 2) + 2.2 * (n2 - .5)) * sm(-.2, .5, b)); C = mx('#fbd58c', .8 * sm(3.2, 1.2, c + 1.2 * (n2 - .5)) * sm(28.5, 30.5, Y)); C = mx('#f8cf62', .95 * sm(.9, .1, c)); C = mx('#fbe7a4', .6 * sm(.9, .1, c) * sm(35, 40, Y + 2 * (n2 - .5))); C = mx('#a8927c', .92 * sm(.55, .05, b)); C = mx('#c7b299', .5 * sm(.55, .05, b) * sm(.45, .7, n3)); C = mx('#ec8434', .97 * sm(2.55, 1.95, g + .9 * (n3 - .5) + .5 * (n2 - .5)) * (np.abs(Z) > 2.5))
-        a = [(X - OC[0]) * HF[0] + (Y - OC[1]) * HF[1], (X - OC[0]) * HU[0] + (Y - OC[1]) * HU[1]]; rr = np.sqrt(a[0] ** 2 + a[1] ** 2); z = np.abs(Z); riga = np.where((a[1] < .30) & (z > 3.4), np.abs(rr - 1.42), 9.)
-        for an in (-2.85, -2.35, -1.85): p = [math.cos(an), math.sin(an)]; t_ = np.clip(a[0] * p[0] + a[1] * p[1], 1.42, 2.35); riga = np.minimum(riga, np.where(z > 3.4, np.sqrt((a[0] - p[0] * t_) ** 2 + (a[1] - p[1] * t_) ** 2) + .08, 9.))
-        C = mx('#4a3527', .95 * sm(.40, .22, riga)); m = np.abs(filo(X, Y, Z, BECCO, 1.12) - filo(X, Y, Z, SOTTO, 1.1) - .35); C = mx('#6d5748', .8 * sm(.40, .1, m) * sm(.9, .2, b) * (X < 7.5))
-    v = verde(sopra(amante0, X, Y, Z), X, Y, Z, np.maximum.reduce([l, sm(0, .1, penne_(X, Y, Z)), sm(3.0, 1.4, c), sm(32.5, 31, Y) < 1])) if nome == 'amante' else verde(sopra(FORME[nome][0].g, X, Y, Z), X, Y, Z, 0 * X, (2., 3.6))
+        f, u = (X - HC[0]) * HF[0] + (Y - HC[1]) * HF[1], (X - HC[0]) * HU[0] + (Y - HC[1]) * HU[1]; C = mx('#dfd2b8', .45 * sm(.62, .40, q) * sm(.1, .3, q)); C = mx('#fffaf0', .5 * sm(.70, .98, q)); C = mx('#f6dfae', .42 * sm(5.5, 2.6, np.abs(f - .4) + .9 * (n2 - .5)) * sm(3.0, .6, c)) # in the joints of the feathers the shade of time; on the head a breath of gold
+        C = mx('#e9913c', .96 * sm(.20, .04, b + .12 * (n3 - .5)) * sm(2.9, 3.3, f + .35 * (n3 - .5))); C = mx('#f2ab57', .5 * sm(.2, .04, b) * sm(.45, .7, n3) * sm(3.2, 3.6, f)); lo = np.abs(u - .30 - .10 * (f - 1.)) - .10 - .36 * np.maximum(f - 1.0, 0); C = mx('#54423a', .94 * np.maximum(sm(.30, .02, kn), sm(.10, -.06, lo) * sm(.85, 1.15, f) * sm(3.45, 3.05, f) * sm(.9, .3, np.minimum(b, c - .2)))) # the beak of orange lichen; dark the knob, and the bare skin between the eye and the beak
+        C = mx('#54423a', .8 * sm(.16, .05, np.abs(u + .74 + .085 * (f - 3.))) * sm(.4, .1, b) * (f > 2.8)); C = mx('#4a3a30', .8 * sm(.34, .16, np.sqrt((f - 5.0) ** 2 + ((u - .32) * 1.9) ** 2)) * sm(.5, .1, b)); C = mx('#45342a', .96 * sm(.19, .09, occhio(X, Y, Z))) # mouth, nostril, eye
+    v = verde(sopra(amante0, X, Y, Z), X, Y, Z, dove_no(X, Y, Z, l, al)) if nome == 'amante' else verde(sopra(FORME[nome][0].g, X, Y, Z), X, Y, Z, 0 * X, (2., 3.6))
     C = mx('#5f8f36', v); C = mx('#8dbb4c', .8 * v * sm(.42, .66, n3)); C = mx('#3f6f30', .7 * v * sm(.60, .40, n2)); C = mx('#c9d873', .35 * v * sm(.62, .8, n3))
     h = Y + .8 * (n2 - .5); C = mx('#8f8a66', .85 * sm(2.3, 1.3, h)); C = mx('#5f6a4b', .8 * sm(1.15, .45, h)); C = mx('#7fa58c', .8 * sm(.1, -.6, h)); return C
 # ---------------- dalla distanza alla rete: un punto per casella
@@ -202,7 +215,7 @@ def magra(o, tri): # fewer triangles, where the shape can bear it
 def legge(o): me = o.data; me.calc_loop_triangles(); P = np.empty(len(me.vertices) * 3); me.vertices.foreach_get('co', P); I = np.empty(len(me.loop_triangles) * 3, int); me.loop_triangles.foreach_get('vertices', I); return P.reshape(-1, 3), I.reshape(-1, 3)
 def pulito(): bpy.ops.wm.read_factory_settings(use_empty=True); return bpy.context.scene
 if __name__ == '__main__' and PROVA: # a quick look at the shape alone, from the road
-    sc = pulito(); nome = (SOLO or ['amante'])[0]; f, lo, hi = FORME[nome][:3]; P, Q = rete_(f, lo, hi, .45); dice(nome, 'punti', len(P)); O = []
+    sc = pulito(); nome = (SOLO or ['amante'])[0]; f, lo, hi = FORME[nome][:3]; P, Q = rete_(f, lo, hi, .27 if nome == 'amante' else .45); dice(nome, 'punti', len(P)); O = []
     col = lambda P: np.stack([P[:, 0], -P[:, 2], P[:, 1]], 1)
     for sg in (1, -1): o = oggetto(nome + str(sg), col(P * (sg, 1, 1)), Q if sg > 0 else Q[:, ::-1]); O.append(o)
     m = bpy.data.materials.new('m'); m.use_nodes = True; b = next(n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'); b.inputs['Base Color'].default_value = (.62, .55, .42, 1); b.inputs['Roughness'].default_value = .95
@@ -211,7 +224,7 @@ if __name__ == '__main__' and PROVA: # a quick look at the shape alone, from the
     wo = bpy.data.worlds.new('w'); sc.world = wo; wo.use_nodes = True; bg = next(n for n in wo.node_tree.nodes if n.type == 'BACKGROUND'); bg.inputs[0].default_value = (.45, .68, 1, 1); bg.inputs[1].default_value = .9
     su = bpy.data.lights.new('s', 'SUN'); su.energy = 3.6; su.angle = .02; so = bpy.data.objects.new('s', su); sc.collection.objects.link(so); so.rotation_euler = __import__('mathutils').Vector((.62, .55, .72)).to_track_quat('Z', 'Y').to_euler(); sc.render.engine = 'CYCLES'; sc.cycles.samples = 20; sc.cycles.use_denoising = True; sc.view_settings.view_transform = 'Standard'; sc.view_settings.exposure = -.2
     ca = bpy.data.cameras.new('c'); co = bpy.data.objects.new('c', ca); sc.collection.objects.link(co); sc.camera = co; from mathutils import Vector
-    for i, (p, q, fo, W, H) in enumerate((((0, 95, 7), (0, 0, 13), 55, 420, 720), ((0, 48, 7), (0, 0, 15), 68, 420, 720), ((-46, 60, 20), (-20, 0, 16), 38, 620, 720))):
+    for i, (p, q, fo, W, H) in enumerate((((0, 150, 7), (0, 0, 15), 40, 420, 720), ((0, 62, 7), (0, 0, 17), 62, 420, 720), ((-58, 58, 24), (-30, 0, 13), 40, 620, 720))):
         co.location = p; co.rotation_euler = (Vector(q) - Vector(p)).to_track_quat('-Z', 'Y').to_euler(); ca.sensor_fit = 'VERTICAL'; ca.angle = math.radians(fo); sc.render.resolution_x, sc.render.resolution_y = W, H; sc.render.filepath = f'{OUT}/prova_{i}.png'; bpy.ops.render.render(write_still=True); dice('vista', i)
 
 # ---------------- il forno: per ogni punto del foglio la forma fine, la sua luce e il suo colore

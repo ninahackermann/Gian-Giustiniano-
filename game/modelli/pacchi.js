@@ -2,10 +2,10 @@
 export default {
   "gio_fritto_1": "gio_fritto_a gio_fritto_b gio_fritto_c",
   "gio_rete_1": "gio_rete gio_isola gio_tappeto gio_sedia gio_arbitro",
-  "jazz_1": "jazz_calopsax jazz_arpa jazz_vinile",
+  "jazz_1": "jazz_calopsax jazz_arpa jazz_vinile jazz_fisa_b",
   "jazz_2": "jazz_chitarra jazz_proiettore jazz_chiosco",
   "jazz_3": "jazz_batteria jazz_bassista jazz_canto_palco jazz_pianoforte jazz_valzer_lei",
-  "jazz_4": "jazz_belvedere jazz_terrazza jazz_metronomo jazz_gelati jazz_tap_lui jazz_beccobasso jazz_sassofono",
+  "jazz_4": "jazz_belvedere jazz_terrazza jazz_metronomo jazz_gelati jazz_tap_lui jazz_beccobasso jazz_sassofono jazz_fisa_a",
   "jazz_5": "jazz_tap_lei jazz_insegna jazz_sincopina jazz_canto_riccia jazz_canto_bionda jazz_canto_mora jazz_contrabbasso jazz_berlina",
   "jazz_6": "jazz_metro jazz_tromba jazz_braccio jazz_fiori jazz_tamburo jazz_dischi jazz_cerchio jazz_alberello jazz_colonna jazz_note jazz_dehors jazz_cliente jazz_martelletto",
   "lib_1": "lib_drago lib_luna lib_gomma lib_claudy lib_balena lib_volpe lib_penna lib_razzo lib_anello lib_gru lib_barca",

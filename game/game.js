@@ -452,6 +452,7 @@ const SEMAFORO = { pronta: (g, s) => scopri(Math.floor(s / 160), g), kmh: v => k
     if (n === 3) { st.boost = Math.max(st.boost, 1.6); st.v = Math.max(st.v, 47); boostKick = 1; cheerT = 2.4; flash('Onda verde!', '#6dffab', 1500); segna('verdi', 250); buzz([20, 20, 40]); [784, 988, 1175, 1568].forEach((f, i) => setTimeout(() => beep(f, f, 0.22, 0.05, 'triangle'), 60 + i * 70)); } } };
 // what each kind of jump sounds like, and its points
 const LANCI = {
+  mantice: () => { const c = Math.abs(st.u) < 3; st.hopV = c ? 11 : 9.4; st.v = Math.max(st.v, 41); st.boost = Math.max(st.boost, c ? 0.9 : 0.6); boostKick = 0.9; cheerT = 2.6; [2, 3, 4, 5].forEach((i, k) => suona('fisa_lunga', 0.42, intona(i, 55) / 440, (k - 1.5) * 0.3, 0.02 * k)); if (c) BANDA.fanfara(0.5); soffio(0.16, 0.9, 500, 3200); buzz([30, 20, 45]); segna(c ? 'notaperfetta' : 'fisarmonica', c ? 220 : 120); if (c) meta.ev('notaperfetta'); },
   budino: () => { st.hopV = 15; st.v = Math.max(st.v, 40); st.boost = Math.max(st.boost, 0.6); boostKick = 0.8; cheerT = 2.6; beep(110, 330, 0.30, 0.13, 'sine'); beep(180, 90, 0.22, 0.09, 'triangle'); setTimeout(() => beep(240, 520, 0.24, 0.06, 'sine'), 110); buzz([25, 20, 40]); segna('budino', 150); },
   letto: () => { st.hopV = 10.5; st.v = Math.max(st.v, 39); st.boost = Math.max(st.boost, 0.5); boostKick = 0.8; cheerT = 2.6; rimbalza(); suona('molle', 0.9) || beep(98, 392, 0.34, 0.10, 'triangle'); soffio(0.18, 0.9, 400, 2800); buzz([30, 20, 45]); segna('letto', 250); meta.ev('letto'); },
   tostapane: () => { st.hopV = 13.5; st.v = Math.max(st.v, 41); st.boost = Math.max(st.boost, 0.8); boostKick = 1; cheerT = 2.4; beep(1900, 1900, 0.05, 0.05, 'triangle'); beep(150, 760, 0.30, 0.09, 'triangle'); soffio(0.18, 0.7, 600, 3400); buzz([20, 20, 35]); segna('tostapane', 150); },
@@ -1207,6 +1208,9 @@ const BANDA = { battito: PARATA.battito,
   piano: (...a) => BANDA.suona('piano', ...a), chitarra: (...a) => BANDA.suona('chitarra', ...a), basso: (...a) => BANDA.suona('basso', ...a),
   abbassa(k) { if (cineSuona) k = 0; /* during the film its own music plays */ if (k === musV || !eng) return; musV = k; eng.mus.gain.cancelScheduledValues(AC.currentTime); eng.mus.gain.setTargetAtTime(musicOn ? k : 0, AC.currentTime, k < 1 ? 0.10 : 0.5); },
   squillo(k) { if (k) { st.boost = Math.max(st.boost, 1.3); st.v = Math.max(st.v, 44); boostKick = 1; flash('Fiato alle trombe!', '#ffd45a'); if (navigator.vibrate) navigator.vibrate(20); return; } BANDA.fanfara(0.5); },
+  // the giant accordion (fisarmonica.js): it fills its lungs when somebody comes, it empties them when everybody has gone; every second fold under the wheels is a note of the chord, up to the crest and down again
+  respiro(k) { suona('fisa_apre', 0.85 * k); [0, 1, 2].forEach(i => suona('fisa_lunga', 0.30 * k, intona(i, 55) / 440, (i - 1) * 0.3, 0.05 * i)); }, sospiro(k) { suona('fisa_sospiro', 0.6 * k); },
+  piega(i) { const n = i < 15 ? i : 30 - i; if (n & 1 || n < 0) return; suona('fisa_nota', 0.62, intona(n >> 1, 57) / 440, n & 2 ? 0.25 : -0.25); buzz(5); },
   // the two who tap in the middle of the road have seen us; their shoes
   ops() { const ac = BANDA.accordo(); [0, 1, 2].forEach(k => BANDA.suona('tromba', gradino(4 + k, 60, ac), 0.42, 0.055 * k, k < 2 ? 0.05 : 0.16)); }, tac: (n, k) => SOGNO.tac(n, k),
   // the golden spring: each hoop that falls on the others is a note that climbs; then up we go, and the choir says it for us. chi: 0 a hoop has landed, 1 it is us, 2 a rival
@@ -2451,7 +2455,7 @@ function frame(now) {
   for (const [, g] of chunks) for (const it of g.userData.items || []) {
     if (it.vola && Math.abs(it.s - st.s) < 420) it.vola(T);
     if (it.taken) continue;
-    if (Math.abs(it.s - st.s) > 90 && !(it.L > 90 && st.s > it.s && st.s < it.s + it.L + 14)) continue; // (the floor of the bottle is longer than that)
+    if (Math.abs(it.s - st.s) > (it.oltre || 90) /* oltre: a hill so big that the rivals are seen climbing it from far away */ && !(it.L > 90 && st.s > it.s && st.s < it.s + it.L + 14)) continue; // (the floor of the bottle is longer than that)
     if (it.kind === 'ramp') {
       const d = st.s - it.s, H = (z, x = st.u - it.u) => it.prof ? it.prof(z, T, x) : Math.max(0, it.H * z / it.L + (it.m ? roadY(it.s) - 0.02 - roadY(it.s + z) : 0)), su = d >= 0 && d < it.L; // x: how far from its middle (a shell is lower at the sides). A ramp laid down flat stands higher and higher over a road that goes down
       const inW = Math.abs(st.u - it.u) < it.W / 2 + 0.9, assi = () => { const Q = z => z <= 0 ? 0 : z <= it.L ? H(z) : H(it.L) + (H(it.L) - H(it.L - 0.6)) / 0.6 * (z - it.L), a = Q(d + 1.4), b = Q(d - 1.4); if (a + b > assiY * 2) { assiY = (a + b) / 2; assiA = Math.atan2(a - b, 2.8); } };

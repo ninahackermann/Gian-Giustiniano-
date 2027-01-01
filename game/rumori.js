@@ -22,7 +22,7 @@ const DI = {
   vulcano: 'lava fuoco sterrato tuono_lontano pietra schianto sbuffo camino goccia1 goccia2 goccia3',
   deserto: 'vento sterrato pietra vetro schianto sbuffo rotola coccio1 coccio2 coccio3 giara tappeto ossa',
   roma: 'folla riva campana stoviglie',
-  jazz: 'citta folla tom_a tom_b tom_c rullante1 rullante2 rullata cassa_grande piatto_grande badumtss bacchette timpano',
+  jazz: 'citta folla tom_a tom_b tom_c rullante1 rullante2 rullata cassa_grande piatto_grande badumtss bacchette timpano fisa_nota fisa_lunga fisa_apre fisa_sospiro',
   vita: 'mare giungla vento lava sterrato tuono_vicino tuono_lontano pietra ruote_acqua passo_gigante filo guscio guscio_via nascita',
   libro: 'pagina vento mare drago_toc drago_su singhiozzo coriandoli ali_carta fiammella drago_felice', // (the little paper dragon in its nest)
   capovolta: 'viale piega_pietra gravita specchio_varco aggancio acqua_anello lieve_su lieve_giu case_cric vento riva rintocco st_primavera st_notte st_autunno st_inverno st_fruscio st_grillo st_gelo',

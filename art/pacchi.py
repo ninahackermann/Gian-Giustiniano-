@@ -14,7 +14,7 @@ does not see: those asked for one at a time (wagons, karts, gliders) or by more 
 """
 import json, os, re
 
-M = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'game', 'modelli'); PIENO = 720_000
+M = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'game', 'modelli'); PIENO = 1_000_000  # (720 thousand until there was room for more files)
 # name of the pack: beginning of the ids, or their list
 GRUPPI = [
     ('mongolfiere', r'ori_mongolfiera_'), ('mercato', r'pasta_(banco_[abc]|fioraia|ortolano|pomodoro|treruote)$'), ('pasta', r'pasta_'),

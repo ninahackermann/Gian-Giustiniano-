@@ -55,6 +55,7 @@ const MT = [
   // one that can be done only on that course (whoever plays the scene sends it: meta.ev('cinque'))
   { id: 'scimmie', k: 'cinque', txt: n => `Batti il cinque a ${n} scimmie`, n: (f, t) => Math.min(6, 4 + t), only: 's100' },
   { id: 'assolo', k: 'assolo', txt: n => n > 1 ? `Suona ${n} assoli perfetti` : 'Suona un assolo perfetto', n: (f, t) => Math.min(2, 1 + t), only: 'jazz' },
+  { id: 'notaperfetta', k: 'notaperfetta', txt: () => 'Salta dal centro della fisarmonica', n: () => 1, only: 'jazz' },
   { id: 'masso', k: 'masso', txt: n => `Spacca ${n} massi`, n: (f, t) => Math.min(5, 2 + t), only: 'vulcano' },
   { id: 'colata', k: 'colata', txt: n => n > 1 ? `Prendi tutte le bolle di ${n} colate` : 'Prendi tutte le bolle di una colata', n: (f, t) => Math.min(3, 1 + t), only: 'vulcano' },
   { id: 'briciole', k: 'briciola', txt: n => n > 1 ? `Segui fino in fondo ${n} scie di briciole` : 'Segui fino in fondo una scia di briciole', n: (f, t) => Math.min(2, 1 + t), only: 'dolci' },
@@ -82,7 +83,7 @@ const MT = [
   { id: 'segreto', k: 'segreto', txt: () => 'Trova il passaggio segreto nella casa della strega', n: () => 1, only: 'dolci' },
   { id: 'tesoro', k: 'tesoro', txt: () => 'Trova il tesoro in cantina', n: () => 1, only: 'dolci' },
 ];
-const MIE = ['cinque', 'assolo', 'masso', 'colata', 'briciola', 'gabbia', 'strega', 'vaso', 'scarabeo', 'balena', 'primovolo', 'farfalle', 'strike', 'soffioni', 'gol', 'lavaggio', 'disegno', 'claudy', 'segreto', 'tesoro', 'lume', 'guardiani', 'uovoballa', 'francobollo', 'fenice', 'girocompleto', 'surfista', 'indizi', 'colpevole'];
+const MIE = ['cinque', 'assolo', 'masso', 'colata', 'briciola', 'gabbia', 'strega', 'vaso', 'scarabeo', 'balena', 'primovolo', 'farfalle', 'strike', 'soffioni', 'gol', 'lavaggio', 'disegno', 'claudy', 'segreto', 'tesoro', 'lume', 'guardiani', 'uovoballa', 'francobollo', 'fenice', 'notaperfetta', 'girocompleto', 'surfista', 'indizi', 'colpevole'];
 const VOLI = ['s30', 's89'], fOf = key => ({ s30: 0.4, s89: 0.6 })[key] || 0.85;
 function newMission(key, tier, avoid) {
   const VOK = ['score', 'rocket', 'vortex', 'nest', 'coins', 'magic', 'pos', 'millet', 'hits'];

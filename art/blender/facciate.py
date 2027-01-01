@@ -231,10 +231,11 @@ def lavora(CASE, TOPPE, D_TOPPE={}, nome='spec'): # every house: pictures A and 
     SPEC = dict(case={}, toppe={})
     for n, f in CASE.items():
         C = f(); SPEC['case'][n] = q = C.fine; al = q['alto'] + .3; q['foto'] = [-.4, al]
+        if hasattr(C, 'sotto'): q['sotto'] = [.24, round(C.sotto[2], 3)]
         if SOLO and n not in SOLO: continue
         sc, a, b = scena(C.R); X = {}
         X.update({'A_' + k: v for k, v in (b and setattr(b, 'visible_camera', False), scatta(sc, n, -4, 4, -.4, al))[1].items()}); b.visible_camera = True; X.update({'B_' + k: v for k, v in scatta(sc, n, -4, 4, -.4, al).items()})
-        if hasattr(C, 'sotto'): y, yt, p = C.sotto; X.update({'S_' + k: v for k, v in scatta(sc, n, -4, 4, .24, p, vista='sotto', quota=y).items()}); q['sotto'] = [.24, round(p, 3)]
+        if hasattr(C, 'sotto'): y, yt, p = C.sotto; X.update({'S_' + k: v for k, v in scatta(sc, n, -4, 4, .24, p, vista='sotto', quota=y).items()})
         if 'cantone' in q: X.update({'C_' + k: v for k, v in scatta(sc, n, 8 - q['cantone'], 8, -.4, al).items()})
         np.savez(os.path.join(OUT, n + '.npz'), **{k: v.astype(np.float32) for k, v in X.items()}); dice(n, len(a.data.polygons), '+', len(b.data.polygons), 'faces;', X['A_col'].shape, 'rows', sum(b - a for a, b in q['righe']))
     for n, f in TOPPE.items():

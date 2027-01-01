@@ -24,7 +24,7 @@ const DI = {
   jazz: 'citta folla tom_a tom_b tom_c rullante1 rullante2 rullata cassa_grande piatto_grande badumtss bacchette timpano',
   vita: 'mare giungla vento lava sterrato tuono_vicino tuono_lontano pietra ruote_acqua passo_gigante filo guscio guscio_via nascita',
   libro: 'pagina vento mare drago_toc drago_su singhiozzo coriandoli ali_carta fiammella drago_felice', // (the little paper dragon in its nest)
-  dolci: 'biscotto cioccolato passetti rotola bosco vento gelatina caramello sportello strega zucchero omino1 omino2 omino3 crac tuffo tonfo scaffale barattoli scivolo monete soffice civetta saltello gnam cespuglio puff splat paracadute risatine evviva ehi_qui grazie',
+  dolci: 'biscotto cioccolato passetti rotola bosco vento gelatina caramello sportello strega zucchero omino1 omino2 omino3 crac tuffo tonfo scaffale barattoli scivolo monete soffice civetta saltello gnam cespuglio puff splat paracadute risatine evviva ehi_qui grazie molla_pala tonfo_panna colata_ciocco fuoco',
   villa: 'treno ferro pioggia vetri fuoco vento orologio padella strillo rintocco brindisi1 brindisi2 brindisi3 stoviglie porta portone tostapane budino lenzuolo lente indizio tuono_vicino tuono_lontano gufo grilli catena pagina legno schianto goccia1 goccia2 goccia3 tonfo ossa cigolio sussurro sussulto russo etciu molle folla gioiello scatto',
   arena: 'scoppio oro_su oro_preso in_testa superato uovone sirena nascita guscio_via folla',
 };
@@ -104,7 +104,7 @@ const LETTI = {
   jazz: s => ({ citta: 0.30 }),
   vita: s => ({ lava: 0.65 * tra(s, -80, 540), mare: 0.28 * tra(s, 680, 1860) + 0.62 * tra(s, 1920, 2480), giungla: 0.80 * tra(s, 2600, 3110) + 0.62 * tra(s, 3680, 4070), vento: 0.42 * tra(s, 4170, 5200) }), // the newborn Earth, the microbes, the sea, the dinosaurs, the laboratory, the first apes, us
   libro: s => ({}),
-  dolci: s => ({ bosco: 0.55 * tra(s, -200, 420, 120), cioccolato: 0.85 * tra(s, 780, 1040, 70), vento: 0.34 * tra(s, 2060, 2680, 120) }),
+  dolci: s => ({ bosco: 0.55 * tra(s, -200, 420, 120), cioccolato: 0.5 * tra(s, 700, 1010, 70), colata_ciocco: 1.0 * tra(s, 850, 1040, 170), fuoco: 0.75 * tra(s, 3665, 3790, 60), vento: 0.34 * tra(s, 2060, 2680, 120) }),
   villa: s => ({ pioggia: 0.55 * tra(s, -300, 96, 40) + 0.10 * tra(s, 96, 1000, 60), orologio: 0.30 * tra(s, 130, 470, 60) + 0.22 * tra(s, 2650, 3000, 60) + 0.30 * tra(s, 3712, 3960, 60), fuoco: 0.26 * tra(s, 520, 980, 80) + 0.20 * tra(s, 2060, 2560, 60), padella: 0.34 * tra(s, 1120, 1420, 70), vento: 0.26 * tra(s, 1590, 1780, 50) + 0.24 * tra(s, 2050, 2560, 60) + 0.34 * tra(s, 3240, 3710, 60), folla: 0.20 * tra(s, 180, 430, 60) + 0.30 * tra(s, 520, 760, 60) + 0.42 * tra(s, 3990, 4420, 60) }), // (the guests who chat: in the hall, at table until the light goes out, at the party)
 };
 // what passes by now and then: [every how many seconds, from, to, names, how loud, how fast]
@@ -127,7 +127,7 @@ const VARCHI = {
   jazz: [[138, 0, 0.5]],
   roma: [[170, 0, 0.8], [1948, 0, 0.8]],
   villa: [52, 440, 1006, 1556, 2572, 3636, 3880].map(s => [s, 0, 0.7]),
-  dolci: [[3440, 0, 0.7]],
+  dolci: [[1046, 0, 0.75], [3440, 0, 0.7], [3652, 0, 0.6]],
   vulcano: [[236, 0, 0.8], ...[247.5, 267, 286, 305.5, 324, 341].map(s => [s, 1, 0.6]), [1205, -1, 0.9, 'camino'], [1241, -1, 1.1, 'camino'], [1278, -1, 1, 'camino']], // the six pillars of the cave, on the side of the sea; the chimneys of lava
 };
 let soglia = null; // where the kart will be when the air is at its loudest

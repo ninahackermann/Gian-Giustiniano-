@@ -10,6 +10,25 @@ def biscotto(): # dry crust that breaks under the wheels: snaps in crowds, bigge
 def cioccolato(): # a thick river: slow round bubbles, the heavy ribbon that folds over itself, hardly any hiss
     n = N_(9); X = bolle(n, 26, .0075, .024, 4, 1.0, .16, 1.2, .8) * .55 + bolle(n, 60, .0036, .008, 8, 1.2, .12, 1.4, .8) * .20
     X += np.array([satura(rumore(n, [(60, -10), (150, 0), (420, -3), (900, -13), (2600, -30), (7000, -44)], 11 + c) * np.clip(1 + .34 * lento(n, 2.6, 13 + c), .25, 2), 1.2) for c in (0, 1)]) * .42; giro('cioccolato', X, -21, 56)
+def molla_pala(): # the shovel of the baker lets go: the wood creaks tighter and tighter, a knock, the spring sings and something flies away
+    sec = 1.25; n = N_(sec); t = np.arange(n) / SR; r = rng(41); x = np.zeros(n); put = lambda a, g: x.__setitem__(slice(N_(a), N_(a) + min(len(g), n - N_(a))), x[N_(a):N_(a) + min(len(g), n - N_(a))] + g[:n - N_(a)])
+    for k, (a, f) in enumerate(((0, 430), (.052, 480), (.098, 545), (.138, 620), (.172, 710))): put(a, modi([f, f * 2.27, f * 3.61], [.06, .035, .02], [1, .55, .3], .08, k + 2, .5) * (.16 + .05 * k))
+    put(.205, modi([262, 548, 905, 1530, 2380], [.20, .15, .10, .06, .04], [1, .85, .6, .35, .2], .35, 7, 1.1) * .62)
+    m = n - N_(.215); q = np.arange(m) / SR; o = np.sin(2 * PI * 11.5 * q) * np.exp(-3.4 * q); f = 236 * (1 + .42 * np.exp(-11 * q)) * (1 + .26 * o) * (1 + .10 * q); fa = fase(f); c = 1150 * (1 + .6 * o) + 300 * np.exp(-6 * q); b = np.zeros(m)
+    for h in range(1, 16): g = f * h; b += np.sin(fa * h + h) * (.14 + np.exp(-((g - c) / 380) ** 2) + .4 * np.exp(-((g - 2.4 * c) / 620) ** 2)) * h ** -.35
+    put(.215, b / np.abs(b).max() * np.exp(-q * 4.6) * np.minimum(1, q / .003) * .9)
+    w = scivola(r.normal(size=m), np.geomspace(520, 2900, m), 1.8); put(.215, w / np.abs(w).max() * np.minimum(1, q / .12) * np.exp(-np.maximum(0, q - .12) * 5.5) * .42)
+    colpo('molla_pala', coda(satura(x / np.abs(x).max(), 1.5), .5, .35, .008, .16), -13, .001, .2)
+def tonfo_panna(): # somebody heavy sits down in a tub of whipped cream: «flumf», a wet sigh, and three lumps that come down again
+    sec = 1.55; n = N_(sec); t = np.arange(n) / SR; r = rng(43); x = np.zeros(n); f = 250 * np.exp(-t * 5.2) + 165; x += (np.sin(fase(f)) + .45 * np.sin(2 * fase(f) + .6)) * np.exp(-t * 9) * np.minimum(1, t / .004) * .85
+    w = filtro(r.normal(size=n), 'band', (320, 1900), 1); x += w / np.abs(w).max() * np.minimum(1, t / .012) * np.exp(-t * 8) * 1.5
+    a = inv(t, [(0, 0), (.10, 0), (.16, 1), (.30, .55), (.52, 0), (sec, 0)]); g = scivola(r.normal(size=n), np.interp(t, [0, .12, .26, .42, .55, sec], [420, 420, 1180, 620, 360, 360]), 5.0); x += g / np.abs(g).max() * a * (1 + .5 * np.sin(2 * PI * 31 * t)) * .95
+    for k, (d, f0, l) in enumerate(((.62, 620, .36), (.83, 760, .28), (1.02, 520, .22))): m = N_(.16); q = np.arange(m) / SR; i = N_(d); b = np.sin(fase(f0 * (1 + .85 * (1 - np.exp(-q * 26))) * .62)) * np.exp(-q * 30) + filtro(r.normal(size=m), 'band', (500, 2600), 1) * np.exp(-q * 60) * .7; x[i:i + m] += b * l
+    colpo('tonfo_panna', coda(satura(x / np.abs(x).max(), 1.7), .45, .6, .008, .14), -13, .001, .2)
+def colata_ciocco(): # a fall of melted chocolate, as tall as a palace: no hiss, a thick curtain that folds and turns over, big round bubbles at its foot
+    n = N_(8); R = [rumore(n, [(70, -12), (160, -2), (300, 0), (620, -3), (1100, -11), (2100, -23), (4200, -36), (9000, -52)], 51 + c) * np.clip(1 + .26 * lento(n, 3.4, 53 + c) + .20 * lento(n, 11, 57 + c), .3, 2) for c in (0, 1)]
+    X = np.array([satura(w * .55, 1.3) for w in R]) * .62 + bolle(n, 44, .0070, .020, 61, 1.1, .18, 1.3, .9) * .42 + bolle(n, 95, .0032, .0075, 63, 1.2, .12, 1.4, .9) * .20
+    F = rumore(n, [(150, -18), (330, 0), (760, -2), (1500, -16), (4000, -40)], 65); X += np.array([F * np.clip(lento(n, 2.2, 67 + c) - .5, 0, 2) ** 1.5 for c in (0, 1)]) * .34; giro('colata_ciocco', X, -19, 56)
 def gelatina(): # it is hit, it sinks, it throws back: a wobbling low note with a wet mouth
     sec = .95; n = N_(sec); t = np.arange(n) / SR; f = 215 * (1 + .30 * np.exp(-t * 3.4) * np.sin(2 * PI * 8.6 * t - 1.2)) * (1 + .16 * t); a = (1 + .55 * np.sin(2 * PI * 8.6 * t - 2.4) * np.exp(-t * 1.4)) * np.exp(-t * 3.6) * np.minimum(1, t * 160)
     x = voce(f, sec, [(430, 170, 1), (980, 230, .55), (2100, 500, .14)], 16, 1.0, 0, a, 0, 3); x /= np.abs(x).max(); m = N_(.09); w = rng(5).normal(size=m); x[:m] += scivola(w, np.geomspace(1900, 420, m), 1.6) * np.exp(-np.arange(m) / SR * 38) * .55; colpo('gelatina', coda(satura(x, 1.6), .3, .5, .006, .16), -14, .001, .25)
@@ -71,7 +90,7 @@ def civetta(): # the little owl of the wood of sugar canes
     x = np.zeros(N_(1.25))
     for d, s, f, k in ((0, .15, 640, .75), (.24, .11, 610, .5), (.39, .11, 625, .6), (.56, .40, 655, 1)): somma(x, d * SR, np.sin(fase(np.interp(T_(s), [0, s * .3, s], [f * .92, f * 1.05, f * .88]))) * np.sin(PI * T_(s) / s) ** .7 * k)
     colpo('civetta', coda(x + .14 * np.sign(x) * np.abs(x) ** 2, 1.0, .55, .04, .30), -19, .01, .35)
-TUTTI = [biscotto, cioccolato, passetti, rotola, gelatina, caramello, sportello, strega, zucchero, omini, crac, casa, soffice, civetta] + bimbi.TUTTI; NOMI = 'caramello gelatina sportello strega zucchero omino1 omino2 omino3 crac passetti scaffale barattoli scivolo monete soffice civetta ' + bimbi.NOMI # (the first of the collection begins with a sharp edge: the game finds the start of the file by it)
+TUTTI = [biscotto, cioccolato, passetti, rotola, gelatina, caramello, sportello, strega, zucchero, omini, crac, casa, soffice, civetta, molla_pala, tonfo_panna, colata_ciocco] + bimbi.TUTTI; NOMI = 'caramello gelatina sportello strega zucchero omino1 omino2 omino3 crac passetti scaffale barattoli scivolo monete soffice civetta molla_pala tonfo_panna ' + bimbi.NOMI # (the first of the collection begins with a sharp edge: the game finds the start of the file by it)
 if __name__ == '__main__': # only these: the files of the courses are packed again (piste.py; AUD_PROVE is the folder where tutti.py has kept all the others)
     for f in TUTTI: f()
     import piste; piste.scrivi()

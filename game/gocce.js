@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { isMobile } from './core.js';
 import { usata } from './fluido.js';
 
-const N = isMobile ? 90 : 120, U = { tF: { value: null }, uR: { value: new THREE.Vector2(1, 1) }, uT: { value: 9 }, uK: { value: 0 } }; let sc = null, cam, foglio, gocce, fb = null, t0 = -1, forza = 0; const S = new THREE.Vector2();
+const N = isMobile ? 52 : 90, U = { tF: { value: null }, uR: { value: new THREE.Vector2(1, 1) }, uT: { value: 9 }, uK: { value: 0 } }; let sc = null, cam, foglio, gocce, fb = null, t0 = -1, forza = 0, giro = 0; const S = new THREE.Vector2();
 const LENTE = `uniform sampler2D tF; uniform vec2 uR; uniform float uT,uK;`;
 function prepara() { sc = new THREE.Scene(); cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   const base = { uniforms: U, depthTest: false, depthWrite: false, transparent: true, toneMapped: false };
@@ -29,7 +29,7 @@ export function bagnaSchermo(k = 1) { if (!sc) prepara(); const { a, b } = gocce
     a.setXYZW(i, x, y, r, big ? 1.35 + Math.random() * 0.65 : 0.7 + Math.random() * 1.1); b.setXYZW(i, Math.random(), big && Math.random() < 0.6 ? 0.03 + Math.random() * 0.09 : 0, 0.86 + Math.random() * 0.2, k > 0.7 ? 0.10 + Math.random() * 0.30 : Math.random() * 0.10); }
   a.needsUpdate = b.needsUpdate = true; t0 = -2; forza = k; }
 export const gocceScena = () => { if (!sc) prepara(); return sc; };
-export const asciuga = () => { t0 = -1; };
+export const asciuga = () => { t0 = -1; giro = 0; };
 // to be called right after the picture has been drawn
-export function gocceDisegna(renderer, T) { if (t0 === -1) return; if (t0 === -2) t0 = T; const t = T - t0; if (t > 2.45 || t < 0) { t0 = -1; if (fb) { fb.dispose(); fb = null; } return; }
-  S.set(...usata()); if (!fb || fb.image.width !== S.x || fb.image.height !== S.y) { fb?.dispose(); fb = new THREE.FramebufferTexture(S.x, S.y); fb.minFilter = fb.magFilter = THREE.LinearFilter; U.tF.value = fb; } renderer.copyFramebufferToTexture(fb); U.uR.value.copy(S); U.uT.value = t; U.uK.value = forza; foglio.visible = forza > 0.7 && t < 0.62; const ac = renderer.autoClear, sh = renderer.shadowMap.autoUpdate; renderer.autoClear = false; renderer.shadowMap.autoUpdate = false; renderer.render(sc, cam); renderer.autoClear = ac; renderer.shadowMap.autoUpdate = sh; }
+export function gocceDisegna(renderer, T) { if (t0 === -1) return; if (t0 === -2) t0 = T; const t = T - t0; if (t > 2.45 || t < 0) { t0 = -1; giro = 0; return; }
+  S.set(...usata()); if (!fb || fb.image.width !== S.x || fb.image.height !== S.y) { fb?.dispose(); fb = new THREE.FramebufferTexture(S.x, S.y); fb.minFilter = fb.magFilter = THREE.LinearFilter; U.tF.value = fb; giro = 0; } foglio.visible = forza > 0.7 && t < 0.62; if (foglio.visible || giro++ % 4 === 0) renderer.copyFramebufferToTexture(fb); /* (what the small drops show may be a few pictures old: taking the picture back is what costs) */ U.uR.value.copy(S); U.uT.value = t; U.uK.value = forza; const ac = renderer.autoClear, sh = renderer.shadowMap.autoUpdate; renderer.autoClear = false; renderer.shadowMap.autoUpdate = false; renderer.render(sc, cam); renderer.autoClear = ac; renderer.shadowMap.autoUpdate = sh; }

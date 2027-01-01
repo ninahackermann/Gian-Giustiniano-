@@ -1892,8 +1892,8 @@ function finish() { ripresaVia();
   $('rStars').textContent = starStr(stars); $('rSeeds').textContent = st.seeds;
   $('rTarget').textContent = stars > 4 ? 'Il massimo!' : posNow < 2 ? 'Per 5 stelle servono ' + expMillet + ' spighe' : st.seeds >= expMillet ? 'Per 5 stelle serve il primo posto' : 'Per 5 stelle: primo posto e ' + expMillet + ' spighe';
   meta.renderResults(meta.finishRun({ pos: posNow, stars, seeds: st.seeds, time: t, nested: VOLO() && volRes && volRes.inNest, classe })); dettaglio(); if (rec) saveGhost(t);
-  if (VOLO()) $('rTarget').textContent = volRes && volRes.inNest ? 'Il massimo!' : 'Per 5 stelle atterra dentro il nido';
-  if (VOLO()) $('rTitle').textContent = volRes && volRes.inNest ? 'Dritti nel nido!' : 'Atterraggio riuscito!'; else $('rTitle').textContent = temaNido() === 'libro' ? ['', 'Un pulcino', 'Due pulcini', 'Tre pulcini', 'Quattro pulcini', 'Cinque pulcini'][stars] + ' e un draghetto' + (stars === 1 ? '... volati via!' : '!') : ['', 'Un pulcino solo... la mamma è volata via', 'Due pulcini, e tre uova ancora chiuse', 'Tre pulcini felici!', temaNido() === 'costa' ? 'Quattro pulcini, e un uovo misterioso!' : 'Quattro pulcini felici!', THEME === 'vita' && !GIRO ? 'Quattro pulcini e una sorpresa!' : temaNido() === 'costa' ? 'Quattro pulcini e un pavoncino!' : 'Sono nati tutti e cinque!'][stars];
+  if (VOLO()) $('rTarget').textContent = volRes && volRes.lungo ? 'Per 5 stelle scendi un po\' prima' : volRes && volRes.inNest ? 'Il massimo!' : 'Per 5 stelle atterra dentro il nido';
+  if (VOLO()) $('rTitle').textContent = volRes && volRes.lungo ? 'Tuffo nel nido!' : volRes && volRes.inNest ? 'Dritti nel nido!' : 'Atterraggio riuscito!'; else $('rTitle').textContent = temaNido() === 'libro' ? ['', 'Un pulcino', 'Due pulcini', 'Tre pulcini', 'Quattro pulcini', 'Cinque pulcini'][stars] + ' e un draghetto' + (stars === 1 ? '... volati via!' : '!') : ['', 'Un pulcino solo... la mamma è volata via', 'Due pulcini, e tre uova ancora chiuse', 'Tre pulcini felici!', temaNido() === 'costa' ? 'Quattro pulcini, e un uovo misterioso!' : 'Quattro pulcini felici!', THEME === 'vita' && !GIRO ? 'Quattro pulcini e una sorpresa!' : temaNido() === 'costa' ? 'Quattro pulcini e un pavoncino!' : 'Sono nati tutti e cinque!'][stars];
 }
 // The nest: the light copy leaves its place to the family made in Blender when you arrive (famiglia.js)
 const LUCE_NIDO = { vulcano: 0.72, jazz: 0.36, isola: 0.72, deserto: 0.80 }; // how much light the family needs, against the sunset
@@ -2091,6 +2091,9 @@ function placeSky() {
 // the vertical speed that the air and the finger (p: 1 = climb, -1 = dive) give at height y. With the finger still you go along with the
 // course; climbing costs speed, diving gives it back. Before the nest the air draws everybody down to the line, so that a light hand lands in it
 const scende = (R, s) => sstep(R.nido - 250, R.nido - 110, s);
+// nobody flies past the nest: whoever is too high in the last metres comes down along a steeper line, touches the meadow just before it and rolls in
+const tira = (R, s, h, v, tv) => { const d = R.nido - 30 - s; return d > 100 ? tv : Math.min(tv, -h / Math.max(0.14, d / Math.max(14, v))); };
+const alNido = (R, tv, dt) => { const k = tira(R, st.s, st.hopY, st.v, tv); st.lungo = Math.max(0, (st.lungo || 0) + (tv - k > 4.5 ? dt : -0.5 * dt)); return k; };
 function salita0(R, s, y, v, p) { if (R.aereo) return salitaA(R, s, y, v, p); if (s > R.nido + 10) return -15; const q = R.q(s + 2), sl = (R.q(s + 10) - R.q(s - 4)) / 14, g = scende(R, s);
   let tv = sl * v + clamp((q - y) * lerp(0.13, 0.95, g), -12, 12) * (1 - 0.75 * Math.abs(p) * (1 - g)) + (p > 0 ? p * lerp(7, 12.5, sstep(28, 40, v)) : p * 15) * (1 - 0.55 * g);
   if (y > q + 24) tv = Math.min(tv, sl * v - (y - q - 24)); return tv; }
@@ -2104,7 +2107,7 @@ function aereoVola(dt, R) { const y = st.y + st.hopY; let tv = salitaA(R, st.s, 
   if (o) { if (o.u !== undefined) { const d = o.u - st.u; st.u += Math.sign(d) * Math.min(Math.abs(d), 30 * dt); } else { const d = (o.giu ?? o.su) - y; tv = clamp(d * 9, -22, 22); st.hopV = o.giu ? Math.min(st.hopV, 0) : Math.max(st.hopV, 0); }
     if (!st.urtoT) { st.v *= 0.74; st.shake = 0.3; beep(120, 60, 0.3, 0.1, 'sawtooth'); buzz(30); scoppio(carW, 12, [0x9a907e, 0xd0c6b0], 6, 0.5, 0.7); } st.urtoT = 0.7; }
   const nb = nellaNube(st.s, st.u, y); if (nb >= 0 && nb !== st.nube) { NUBE.ciuffi(24, 1.25); setTimeout(() => phase === 'race' && NUBE.ciuffi(12, 0.9), 170); soffio(0.12, 1.0, 1700, 240); beep(587, 880, 0.5, 0.035, 'sine'); buzz(10); bagnaSchermo(0.2); st.boost = Math.max(st.boost, 0.5); boostKick = 0.45; } st.nube = nb >= 0 ? nb : st.nube; // through a cloud: it comes away in tufts, and the wind inside gives a push
-  st.hopV += (tv - st.hopV) * (1 - Math.exp(-dt * (st.gs !== undefined && st.s - st.gs < 40 ? 2.6 : 7.5)));
+  tv = alNido(R, tv, dt); st.hopV += (tv - st.hopV) * (1 - Math.exp(-dt * (st.gs !== undefined && st.s - st.gs < 40 ? 2.6 : 7.5)));
   if (st.hopY < 2.2 && roadY(st.s) < 1 && st.v > 15 && Math.random() < dt * 40) for (const sx of [-1, 1]) emit(carW.clone().addScaledVector(left, sx * (0.7 + Math.random() * 0.8)).setY(0.25), new THREE.Vector3(0, 2.2 + Math.random() * 2, 0).addScaledVector(left, sx * 3).addScaledVector(fwd, st.v * 0.45), 0xffffff, 0.55, 0.5, false, 9); }
 // on this course everybody drives an aeroplane: the kart of each one waits, and comes back at the end
 // the countdown is an old film; at the start the picture takes its colours
@@ -2118,7 +2121,7 @@ function volGlide(dt, R) {
   if (vortice(dt)) st.termica = 0.5; if (st.termica > 0) { st.termica -= dt; tv = Math.max(tv, 0) + 13; }
   raffT -= dt; if (st.hopY < 2.4 && st.s < R.atterra) { // too low: a gust from the ground, that costs some speed
     tv = Math.max(tv, (roadY(st.s + 10) - roadY(st.s)) / 10 * st.v + 10); if (raffT < 0) { raffT = 1.4; st.v = Math.max(28, st.v * 0.9); beep(260, 700, 0.35, 0.05, 'sine'); buzz(15); for (let k = 0; k < 12; k++) emit(carW.clone().add(new THREE.Vector3((Math.random() - .5) * 5, -1.5, (Math.random() - .5) * 5)), new THREE.Vector3(0, 9 + Math.random() * 5, 0).addScaledVector(fwd, st.v * 0.7), 0xffffff, 0.5, 0.6, true, 0); } }
-  st.hopV += (tv - st.hopV) * (1 - Math.exp(-dt * 4.5));
+  tv = alNido(R, tv, dt); st.hopV += (tv - st.hopV) * (1 - Math.exp(-dt * 4.5));
 }
 // the updrafts: they throw you up and forward. Those over the river come out of a spire of rock: whoever flies lower than its top is pushed aside
 function vortice(dt) {
@@ -2130,7 +2133,7 @@ function vortice(dt) {
   return su;
 }
 // where you come down if the finger stays as it is
-function dovePosa(R) { let s = st.s, y = st.y + st.hopY, h = st.hopV; for (let i = 0; i < 90 && y > roadY(s); i++) { h += (salita0(R, s, y, st.v, st.glidePitch || 0) - h) * 0.36; y += h * 0.1; s += st.v * 0.1; } return s; }
+function dovePosa(R) { let s = st.s, y = st.y + st.hopY, h = st.hopV; for (let i = 0; i < 90 && y > roadY(s); i++) { h += (tira(R, s, y - roadY(s), st.v, salita0(R, s, y, st.v, st.glidePitch || 0)) - h) * 0.36; y += h * 0.1; s += st.v * 0.1; } return s; }
 const nelNido = (R, s, u) => s < R.nido + VIN && (Math.hypot(s - R.nido, u) < VTR + 10 || s > R.nido - 62 && Math.abs(u) < 10); // from here the car rolls into the nest by itself
 function updateSky(dt) {
   const R = rotta(); if (!R || !volNest) return; const racing = phase === 'race';
@@ -2142,7 +2145,7 @@ function updateSky(dt) {
   if (buddy) { const t = buddy.userData; t.k = Math.min(1, t.k + dt * 0.8); const tgt = carW.clone().addScaledVector(left, 3.4).add(new THREE.Vector3(0, 3 + Math.sin(T * 3) * 0.4, 0)).addScaledVector(fwd, 1.5); buddy.position.lerp(tgt, t.k); buddy.rotation.y = st.h; for (const w of buddy.userData.wings) w.piv.rotation.z = w.sx * (0.4 + 0.9 * Math.abs(Math.sin(T * 14))); }
   const alto = Math.max(4, carW.y - roadY(st.s)); for (const f of flock) { const s = st.s + f.ds + Math.sin(T * 0.5 + f.ph) * 4, w = worldAt(s, st.u + f.du + Math.sin(T * 0.7 + f.ph) * 3); f.m.position.set(w.x, Math.max(roadY(s) + 4, roadY(st.s) + alto + R.q(s) - R.q(st.s)) + f.dh + Math.sin(T * 1.3 + f.ph) * 1.5, w.z); f.m.rotation.y = pathAt(s, tmp).h; for (const wg of f.m.userData.wings) wg.piv.rotation.z = wg.sx * (0.2 + 0.7 * Math.abs(Math.sin(T * 9 + f.ph))); f.m.visible = phase !== 'finish'; }
   // where you are going to land: a ring on the ground, gold when it falls in the nest
-  if (aim) { const show = racing && st.glide && st.s > R.nido - 330 && st.s < R.nido + 20; aim.visible = show; if (show) { const sl = dovePosa(R), w = worldAt(sl, st.u); aim.position.set(w.x, roadY(sl) + 0.35, w.z); aim.material.color.set(nelNido(R, sl, st.u) ? 0xffd23f : 0xffffff); aim.scale.setScalar(1 + 0.12 * Math.sin(T * 8)); } }
+  if (aim) { const show = racing && st.glide && st.s > R.nido - 330 && st.s < R.nido + 20; aim.visible = show; if (show) { const sl = dovePosa(R), w = worldAt(sl, st.u); aim.position.set(w.x, roadY(sl) + 0.35, w.z); aim.material.color.set(nelNido(R, sl, st.u) && !(st.lungo > 0.25) ? 0xffd23f : 0xffffff); aim.scale.setScalar(1 + 0.12 * Math.sin(T * 8)); } }
   { const ud = volNest.userData; ud.beam.material.opacity = (0.16 + 0.08 * Math.sin(T * 3)) * clamp((R.nido - 25 - st.s) / 60, 0, 1); if (racing) { const hd = ud.mom.userData.head; if (hd) hd.rotation.y = 0.3 * Math.sin(T * 0.8); } }
 }
 function gotMagic() {
@@ -2154,18 +2157,18 @@ function gotMagic() {
 }
 // the landing: where the car touches down decides the stars
 // touch down, then a short braking roll (you can still steer into the nest): the stars are decided where the car stops
-function volLand() { st.volRoll = true; st.volAssist = undefined; if (aim) aim.visible = false; volRes = {}; beep(250, 600, 0.2, 0.06, 'sawtooth'); buzz(30); for (let k = 0; k < 14; k++) { const a = k / 14 * 6.28; emit(carW.clone().add(new THREE.Vector3(0, 0.2, 0)), new THREE.Vector3(Math.cos(a) * 4, 0.6, Math.sin(a) * 4), 0xfff2d0, 0.8, 0.5, false, 2); } }
+function volLand() { st.volRoll = true; st.volAssist = undefined; st.lungoT = st.lungo > 0.45; st.lungo = 0; if (aim) aim.visible = false; volRes = {}; beep(250, 600, 0.2, 0.06, 'sawtooth'); buzz(30); for (let k = 0; k < 14; k++) { const a = k / 14 * 6.28; emit(carW.clone().add(new THREE.Vector3(0, 0.2, 0)), new THREE.Vector3(Math.cos(a) * 4, 0.6, Math.sin(a) * 4), 0xfff2d0, 0.8, 0.5, false, 2); } }
 function updateVolRoll(dt) {
   if (!st.volRoll || phase !== 'race') return; const R = rotta(), volRS = R.nido;
   // landed on the target (or just short of it): the car rolls into the nest and stops in the middle
   if (st.volAssist === undefined) st.volAssist = nelNido(R, st.s, st.u);
-  if (st.volAssist) { st.v = Math.min(Math.max(0, st.v - 6 * dt), Math.sqrt(2 * 14 * Math.max(0, volRS - st.s)) + 0.2); st.u += -st.u * (1 - Math.exp(-dt * 3.5)); if (volRS - st.s < 0.8) st.v = 0; }
+  if (st.volAssist) { const d = Math.max(0.05, volRS - st.s); st.v = Math.max(0, st.v - Math.max(5, Math.min(70, st.v * st.v / (2 * d))) * dt); st.v = Math.min(st.v, 5 * d + 0.3); st.u += -st.u * (1 - Math.exp(-dt * 3.5)); if (d < 0.12) st.v = 0; }
   else { // landed far from the nest: roll on and park a few metres before the target, so the walk to the nest is short
-    const stopAt = volRS - VTR - 7;
+    const stopAt = volRS - VTR - 4; st.u += -st.u * (1 - Math.exp(-dt * 1.4 * sstep(stopAt - 90, stopAt - 30, st.s)));
     if (st.s < stopAt - 2) st.v = Math.min(Math.max(st.v - 10 * dt, 10), Math.sqrt(2 * 12 * Math.max(0, stopAt - st.s)) + 0.5); else st.v = Math.max(0, st.v - 45 * dt); }
   if (st.v > 0.5 && st.s < volRS + 120) return; st.v = 0; st.volRoll = false; st.volAssist = undefined;
-  const r = Math.hypot(st.s - volRS, st.u), inNest = r < VIN; volRes = { inNest, onTarget: r < VTR, stars: inNest ? 5 : r < VTR ? 4 : 3 };
-  beep(250, 800, 0.3, 0.07, 'sawtooth'); flash(inNest ? 'Dritti nel nido!' : r < VTR ? 'Sul bersaglio!' : 'Atterraggio!', inNest ? '#ffd23f' : '#5fe1ff'); cheerT = 4;
+  const r = Math.hypot(st.s - volRS, st.u), inNest = r < VIN; const lungo = inNest && st.lungoT; volRes = { inNest, lungo, onTarget: r < VTR, stars: inNest ? lungo ? 4 : 5 : r < VTR ? 4 : 3 };
+  beep(250, 800, 0.3, 0.07, 'sawtooth'); flash(lungo ? 'Tuffo nel nido!' : inNest ? 'Dritti nel nido!' : r < VTR ? 'Sul bersaglio!' : 'Atterraggio!', inNest ? '#ffd23f' : '#5fe1ff'); cheerT = 4;
   for (let k = 0; k < 20; k++) { const a = k / 20 * 6.28; emit(carW.clone().add(new THREE.Vector3(0, 0.2, 0)), new THREE.Vector3(Math.cos(a) * 5, 0.8 + Math.random(), Math.sin(a) * 5), 0xfff2d0, 0.9, 0.5, false, 2); }
   finish();
 }
@@ -2179,9 +2182,9 @@ function updateVolFinish(dt) {
       if (k < 0) { e.eg.rotation.z = Math.sin(T * 40) * 0.1; return; }
       if (!e.done) { e.done = true; e.eg.rotation.z = 0; beep(2400 + i * 120, 3200, 0.08, 0.04, 'sine'); for (let j = 0; j < 8; j++) emit(e.eg.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, 2, 0)), new THREE.Vector3((Math.random() - .5) * 3, 2 + Math.random() * 2, (Math.random() - .5) * 3), 0xfff6e0, 0.4, 0.6, false, 9); }
       const tk = Math.min(k, 0.6); e.top.position.set(Math.sin(e.a) * tk * 2.2, 1.1 + Math.max(-1, 4 * tk - 8 * tk * tk), Math.cos(e.a) * tk * 2.2); e.top.rotation.x = Math.min(2.6, k * 5);
-      const em = sstep(0, 0.45, k), walk = sstep(0.6, 2.2, k), ch = e.chick, rr = lerp(0, -1.6, walk);
+      const em = sstep(0, 0.45, k), walk = sstep(0.6, R.inNest ? 2.2 : 2.8, k), ch = e.chick, rr = lerp(0, -1.6, walk), via = R.inNest ? 1.6 : 4.1; /* the two are in the middle: everybody comes close to them */
       ch.scale.setScalar(Math.max(0.001, 2.1 * em)); ch.position.set(Math.sin(e.a + Math.PI) * -rr * 0 + 0, 0.5 + 0.6 * em * (1 - walk) + (walk > 0 && walk < 1 ? Math.abs(Math.sin(k * 9)) * 0.5 : 0.08 * Math.abs(Math.sin(T * 6 + i))), 0);
-      ch.position.x = -Math.sin(e.a) * 1.6 * walk; ch.position.z = -Math.cos(e.a) * 1.6 * walk;
+      ch.position.x = -Math.sin(e.a) * via * walk; ch.position.z = -Math.cos(e.a) * via * walk;
       if (ch.userData.head) ch.userData.head.rotation.x = -0.3 + 0.18 * Math.sin(T * 8 + i);
       if (ch.userData.wings) for (const w of ch.userData.wings) w.rotation.z = w.userData.wing * (0.4 + 0.4 * Math.abs(Math.sin(T * 14 + i)));
       if (walk >= 1 && Math.random() < dt * 0.8) beep(3000 + Math.random() * 600, 3800, 0.05, 0.025, 'sine'); });
@@ -2198,22 +2201,23 @@ function volWalk(dt, t) {
   const np = volNest.position, base = np.y;
   if (!vf) {
     const toCar = new THREE.Vector3(carW.x - np.x, 0, carW.z - np.z); if (toCar.length() < 1) toCar.set(Math.sin(st.h + Math.PI), 0, Math.cos(st.h + Math.PI)); toCar.normalize();
-    const perp = new THREE.Vector3(toCar.z, 0, -toCar.x);
+    const perp = new THREE.Vector3(toCar.z, 0, -toCar.x); if (perp.dot(left) < 0) perp.negate(); // each one goes straight on, on his own side
     vf = { people: [driver, passenger].map((p, i) => { const side = i ? -1 : 1; scene.attach(p.P); p.out = true;
       const start = p.P.position.clone(), out = carW.clone().addScaledVector(left, side * 2.0); out.y = carW.y;
-      const rim = np.clone().addScaledVector(toCar, VNR + 1.8).addScaledVector(perp, side * 1.4), inside = np.clone().addScaledVector(toCar, VNR - 3.2).addScaledVector(perp, side * 1.6);
+      const rim = np.clone().addScaledVector(toCar, VNR + 1.8).addScaledVector(perp, side * 1.6), inside = np.clone().addScaledVector(toCar, VNR - 4.4).addScaledVector(perp, side * 1.6), centro = np.clone().addScaledVector(toCar, 0.3).addScaledVector(perp, side * 0.8);
       const walkT = clamp(out.distanceTo(rim) / 3.4, 1.2, 3.2);
-      return { p, side, start, out, rim, inside, walkT, ph: i * 1.7, rot: p.P.rotation.y }; }) };
+      return { p, side, start, out, rim, inside, centro, walkT, ph: i * 1.7, rot: p.P.rotation.y }; }) };
   }
   let allIn = true;
   for (const q of vf.people) {
-    const p = q.p, P = p.P, t1 = 0.9 + (q.side < 0 ? 0.25 : 0), t2 = t1 + 0.8, t3 = t2 + q.walkT, t4 = t3 + 0.8;
+    const p = q.p, P = p.P, t1 = 0.9 + (q.side < 0 ? 0.25 : 0), t2 = t1 + 0.8, t3 = t2 + q.walkT, t4 = t3 + 0.8, t5 = t4 + 1.6; if (q.side > 0) vf.t4 = t4;
     let k = sstep(0.1, t1, t), pos = q.start.clone(), face = null, walking = 0;
     if (t < t1) { pos.y = q.start.y + 0.25 * k; }
     else if (t < t2) { const a = (t - t1) / 0.8; pos.lerpVectors(q.start, q.out, a); pos.y = lerp(q.start.y + 0.25, q.out.y + LEG_H, a) + Math.sin(a * Math.PI) * 1.2; face = q.out.clone().sub(q.start); }
     else if (t < t3) { const a = (t - t2) / q.walkT; pos.lerpVectors(q.out, q.rim, a); q.ph += dt * 9; walking = 1; const pr = project(pos.x, pos.z, st.s); pos.y = groundAt(pr.s, pr.u) + LEG_H + Math.abs(Math.sin(q.ph)) * 0.06; face = q.rim.clone().sub(q.out); }
     else if (t < t4) { const a = (t - t3) / 0.8; pos.lerpVectors(q.rim, q.inside, a); pos.y = lerp(groundAt(project(q.rim.x, q.rim.z, st.s).s, 0) + LEG_H, base + LEG_H + 0.15, a) + Math.sin(a * Math.PI) * 1.6; face = q.inside.clone().sub(q.rim); allIn = false; }
-    else { pos.copy(q.inside); pos.y = base + LEG_H + 0.15 + Math.abs(Math.sin(T * 6 + q.side)) * 0.12 * sstep(t4, t4 + 1, t); face = np.clone().sub(q.inside); }
+    else if (t < t5) { pos.lerpVectors(q.inside, q.centro, (t - t4) / (t5 - t4)); q.ph += dt * 9; walking = 1; pos.y = base + LEG_H + 0.15 + Math.abs(Math.sin(q.ph)) * 0.06; face = q.centro.clone().sub(q.inside); }
+    else { pos.copy(q.centro); pos.y = base + LEG_H + 0.15 + Math.abs(Math.sin(T * 6 + q.side)) * 0.2 * sstep(t5, t5 + 0.8, t); face = (t < t5 + 1.5 ? volNest.userData.mom.getWorldPosition(new THREE.Vector3()) : camera.position.clone()).sub(pos); face.y = 0; } // first they look at the mother, then they turn round to us
     if (t < t4) allIn = false;
     P.position.copy(pos);
     if (face && face.lengthSq() > 1e-4) { const want = Math.atan2(face.x, face.z); let d = want - q.rot; d = Math.atan2(Math.sin(d), Math.cos(d)); q.rot += d * (1 - Math.exp(-dt * 8)); }
@@ -2221,7 +2225,7 @@ function volWalk(dt, t) {
     p.walk = lerp(p.walk, walking || (t > t2 ? 0.75 : 0), 1 - Math.exp(-dt * 8)); poseLegs(p, k, q.ph, walking ? 1 : 0.05);
     if (t > t4) { p.wave = Math.min(1, p.wave + dt * 2); }
   }
-  if (allIn && vf.hatch0 === undefined) { vf.hatch0 = t + 0.4; cheerT = 2; }
+  if (allIn && vf.hatch0 === undefined) { vf.hatch0 = t + 0.1; cheerT = 2; }
 }
 function volPeopleBack() { if (!vf) return; for (const q of vf.people) { const p = q.p; car.attach(p.P); p.P.position.set(p.o.x, 0.68, -0.38); p.P.rotation.set(0, 0, 0); p.out = false; p.walk = 0; p.wave = 0; poseLegs(p, 0, 0, 0); } vf = null; }
 // ---------- pause ----------
@@ -2603,7 +2607,7 @@ function frame(now) {
   camDer = lerp(camDer, st.drift ? 1 : 0, 1 - Math.exp(-dt * (st.drift ? 4 : 2.6))); /* in a drift the eye goes with the road and lets the kart turn: one must see which way it faces */
   { const y = st.h - (rotta() || st.fly ? 0 : 0.45 * (st.yawOff || 0)) + st.slip * lerp(0.24, 0.10, camDer) + camPiega * lerp(0.8, 0.55, camDer) + (THEME === 'capovolta' && !GIRO ? capoGira(st.s) : 0); if (firstCam || Math.abs(y - yawDa) > 0.5) yawDa = y; camYaw = indietro(camYaw, yawDa, y, 3.2, dt); yawDa = y; }
   if (THEME === 'capovolta' && !GIRO) { const d = capoVarca(st.s); if (d) for (const v of [camPos, camLook, camDa, lookDa]) v.z += d; } // the leap between the two avenues is a step on the map, that the eye must not see
-  if (phase === 'finish' && VOLO() && volNest) { const c = volNest.position; let fx = c.x, fz = c.z, R0 = 19; if (vf) { const m = vf.people[0].p.P.position; const dd = Math.hypot(m.x - c.x, m.z - c.z); fx = lerp(c.x, m.x, 0.3); fz = lerp(c.z, m.z, 0.3); R0 = Math.max(19, dd * 0.9 + 10); if (vf.hatch0 !== undefined) R0 = lerp(R0, 16, sstep(vf.hatch0, vf.hatch0 + 2, finishT)); } const a = (Math.hypot(carW.x - c.x, carW.z - c.z) > 3 ? Math.atan2(carW.x - c.x, carW.z - c.z) : st.h + Math.PI) + 0.55 + 0.35 * Math.sin(finishT * 0.3); camTarget.set(fx + Math.sin(a) * R0, c.y + 7 + R0 * 0.2, fz + Math.cos(a) * R0); lookTarget.set(fx, c.y + 2.8, fz); arrivoDa(dt); const q = 1 - dolce5(0, 2.4, finishT); if (q > 0) { camTarget.lerp(tv.copy(carW).add(ARR.o), q); lookTarget.lerp(tv.copy(carW).add(ARR.l), q); } stiff = lerp(9, 1.6, sstep(0.4, 3, finishT)); }
+  if (phase === 'finish' && VOLO() && volNest) { const c = volNest.position; const R0 = 19; let fx = c.x, fz = c.z; const a0 = Math.hypot(carW.x - c.x, carW.z - c.z) > 3 ? Math.atan2(carW.x - c.x, carW.z - c.z) : st.h + Math.PI; if (vf) { const [m, n] = vf.people.map(q => q.p.P.position), k = dolce5(vf.t4 - 1.2, vf.t4 + 2.6, finishT), a = a0 + lerp(0.3, 0.2 + 0.16 * Math.sin(finishT * 0.3), k), Q = lerp(9.5, 13.5, k); fx = (m.x + n.x) / 2; fz = (m.z + n.z) / 2; camTarget.set(fx + Math.sin(a) * Q, c.y + lerp(4.4, 7.8, k), fz + Math.cos(a) * Q); lookTarget.set(fx, c.y + lerp(1.3, 1.9, k), fz); } else { const a = a0 + 0.55 + 0.35 * Math.sin(finishT * 0.3); camTarget.set(fx + Math.sin(a) * R0, c.y + 7 + R0 * 0.2, fz + Math.cos(a) * R0); lookTarget.set(fx, c.y + 2.8, fz); } arrivoDa(dt); const q = 1 - dolce5(0, 2.4, finishT); if (q > 0) { camTarget.lerp(tv.copy(carW).add(ARR.o), q); lookTarget.lerp(tv.copy(carW).add(ARR.l), q); } stiff = lerp(9, 1.6, sstep(0.4, 3, finishT)); }
   else if (phase === 'finish') { arrivoVista(finishT, dt); const andata = fin && fin.stars === 1 && fin.verdict && nest?.userData.fam ? finishT - fin.vT - nest.userData.fam.parte - 3 : -1; /* one star: the mother has flown away, back to the two of them */
     if (fin && fin.verdict && nest.userData.fam && andata < 3) { const cw = new THREE.Vector3(), lk = new THREE.Vector3(), kk = nest.userData.fam.cam(cw, lk); nest.localToWorld(cw); nest.localToWorld(lk); const cp2 = project(cw.x, cw.z, sGoal); cw.y = Math.max(cw.y, heightAt(cp2.s, cp2.u) + 2, roadY(cp2.s) + 2.5); camTarget.lerp(cw, kk); lookTarget.lerp(lk, kk); } // diagonally from the road side: the eggs face this way
     if (andata > 0) { const c2 = worldAt(st.s + 5, st.u - 4); camTarget.lerp(tv.set(c2.x, st.y + 2.6, c2.z), dolce5(0.3, 3, andata)); lookTarget.lerp(tv.set(carW.x, carW.y + 1.5, carW.z), dolce5(0, 1.5, andata)); }

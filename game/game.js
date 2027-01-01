@@ -104,7 +104,7 @@ import { golVerso, golVista, golStato } from './gol.js';
 import { dueLoad, duePronta, duePosa, dueVia, dueTick, dueVarco, muroGiara, voloTappeto } from './deserto_due.js'; // the Desert: rugs, jar, vases, scarab
 import { ossaLoad, ossaPronte, ossaPosa, ossaVia, ossaTick, taglio, frenaOssa, ossaRivale } from './ossa.js'; // the Desert: the whale
 import { vieDentro, vieRivale, casaVolo } from './dolci_vie.js'; // the witch's house: up, down, or through the shelf
-import { mano, appoggia, posa, stacca, leggi, fissa, deriva, linea, chiede, muso, prua } from './derapata.js'; import { sagoma, semplifica, fantasmaM, ombraM, soloOmbra, lontanoM, snella, fondi } from './leggero.js';
+import { mano, appoggia, posa, stacca, leggi, deriva, linea, chiede, muso, prua } from './derapata.js'; import { scintilleTick, scintilleVia } from './scintille.js'; import { sagoma, semplifica, fantasmaM, ombraM, soloOmbra, lontanoM, snella, fondi } from './leggero.js';
 import { razzaDi } from './razze.js';
 import { stormoVola, stormoVia } from './stormo.js';
 import { doniPronti, doniVia, doniTick, doniUsa, portato, doniStato } from './stormo.js';
@@ -345,7 +345,7 @@ const extras = { get fine() { return sGoal || 1e9; }, foamMat, makeMillet, makeP
 st.uv = 0; st.presa = 0; st.holdT = 0; st.holdDir = 0; st.slipV = 0; st.freddo = 9; st.driftT = 0; st.center = 0; st.air = false; st.trick = 0; st.tricked = false; st.rampY = 0; st.spin = 0; st.glide = false; st.bolla = 0;
 st.stelle = 0; st.detto = 0; st.wigK = 0; st.tastoT = 9; st.tastoP = 0; const ST0 = { ...st };
 let versoN = +localStorage.getItem('pulli_verso') || 0, versoT = 0; // how many times it has been told how to drift the other way
-const DRIFT_COLS = [null, 0x4fb2ff, 0xff9a1f, 0xd45bff];
+const DRIFT_COLS = [null, 0x4fb2ff, 0xff9a1f, 0xd45bff], RUOTE_D = wheels.filter(w => !w.front);
 const DRIFT_T = [3, 6, 9]; // seconds of drifting for blue, orange and purple sparks (3 s each; moving the finger while drifting fills them faster)
 const driftLevel = c => c > DRIFT_T[2] ? 3 : c > DRIFT_T[1] ? 2 : c > DRIFT_T[0] ? 1 : 0;
 // what a slope does to the top speed: on the steepest climbs the kart loses about a quarter of it, on the way down it gets some back.
@@ -353,24 +353,23 @@ const driftLevel = c => c > DRIFT_T[2] ? 3 : c > DRIFT_T[1] ? 2 : c > DRIFT_T[0]
 const peso = (p, c = 0) => p > 0 ? 2.6 * sstep(0.03, 0.20, p) * (1 + 0.5 * sstep(0.004, 0.013, Math.abs(c))) : 7 * sstep(0.015, 0.17, -p) * -1; /* uphill it is only felt, a little more in a bend, and it never becomes slow; downhill it runs */
 const svolta = (a, b) => { pathAt(st.s + b, tmpA); pathAt(st.s + a, tmpB); return tmpA.h - tmpB.h; }; /* how much the road turns between a and b metres ahead, rad (+ = left) */
 const pendenza = s => (roadY(s + 7) - roadY(s - 5)) / 12;
-const alzaM = { x: 0, v: 0 }; let alzaVista = 0, prevS = 0, sparkBurst = 0, boostKick = 0, speedO = '', glideCam = 0, sale = 0, salita = 0; // salita: slope of the road under the kart, smoothed
+const alzaM = { x: 0, v: 0 }; let alzaVista = 0, prevS = 0, boostKick = 0, speedO = '', glideCam = 0, sale = 0, salita = 0; // salita: slope of the road under the kart, smoothed
 const glider = makeGlider(); car.add(glider); meta.applyGlider(); meta.applyBuddy();
 const gliderShow = () => phase === 'menu' && $('start').dataset.screen === 'garage' && meta.garageTab() === 'glider'; // tried on in the garage
 const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
-function startDrift(dir, spinta = 0) {
-  st.drift = 1; tp.wasDrift = true; st.dDir = dir; st.charge = 0; st.driftT = 0; st.center = 0; st.presa = 0; st.holdT = 0; st.giro = 0; st.dSave = null; mano.scelto = tp.id === null ? 0 : dir; if (!tp.linea || spinta) { posa(tp.id === null ? null : tp.x0); fissa(st, dir * spinta); tp.linea = true; } st.attesa = 0; // the line stays where it is: a drift never throws the kart aside by itself. spinta: metres to go over, when the finger was already out while still in the air
+function startDrift(dir) {
+  st.drift = 1; tp.wasDrift = true; st.dDir = dir; st.charge = 0; st.driftT = 0; st.center = 0; st.presa = 0; st.holdT = 0; st.giro = 0; st.dSave = null; mano.scelto = tp.id === null ? 0 : dir; if (!tp.linea) { posa(tp.id === null ? null : tp.x0); tp.linea = true; } st.attesa = 0; // a drift never throws the kart aside by itself: the finger does
   st.hopV = 1.8; st.hopY = 0.001; buzz(14);
   beep(200, 380, 0.09, 0.03, 'triangle');
 }
 // under the hang glider the finger steers the flight: the drift is put aside with its charge and taken up again on the ground if the finger never left the screen
 function sospendi() { st.dSave = { dir: st.dDir, charge: st.charge, id: tp.id }; st.drift = 0; st.dDir = 0; st.charge = 0; st.presa = 0; st.holdT = 0; st.freddo = 0; }
-function riprendi() { const d = st.dSave; st.dSave = null; if (!d || phase !== 'race') return; st.drift = 1; st.dDir = d.dir; st.charge = d.charge; st.driftT = 0.6; st.presa = 0.6; st.giro = 0; tp.wasDrift = true; fissa(st); if (tp.id === null || tp.id !== d.id) endDrift(); }
+function riprendi() { const d = st.dSave; st.dSave = null; if (!d || phase !== 'race') return; st.drift = 1; st.dDir = d.dir; st.charge = d.charge; st.driftT = 0.6; st.presa = 0.6; st.giro = 0; tp.wasDrift = true; if (tp.id === null || tp.id !== d.id) endDrift(); }
 function endDrift() {
   const lvl = driftLevel(st.charge);
   if (lvl && phase === 'race') {
     st.boost = Math.max(st.boost, [0, 1.0, 1.5, 2.1][lvl]); boostKick = 1; meta.ev('drift' + lvl);
-    flash(['', 'Mini-turbo!', 'Super turbo!', 'Ultra turbo!'][lvl], ['', '#7cc8ff', '#ffb347', '#e08bff'][lvl]); beep(300, 900 + lvl * 150, 0.35, 0.08, 'sawtooth'); cheerT = 1.4;
-    for (const w of wheels) if (!w.front) { const wp = new THREE.Vector3(w.x, 0.2, w.z).applyMatrix4(car.matrixWorld); for (let k = 0; k < 10; k++) emit(wp, new THREE.Vector3((Math.random() - .5) * 5, 1 + Math.random() * 3, (Math.random() - .5) * 5), DRIFT_COLS[lvl], 0.5, 0.5, true, 6, true); }
+    flash(['', 'Mini-turbo!', 'Super turbo!', 'Ultra turbo!'][lvl], ['', '#7cc8ff', '#ffb347', '#e08bff'][lvl]); beep(300, 900 + lvl * 150, 0.35, 0.08, 'sawtooth'); cheerT = 1.4; scintilleVia(lvl, st, RUOTE_D);
   }
   st.drift = 0; st.dDir = 0; st.charge = 0; st.center = 0; st.presa = 0; st.holdT = 0; st.freddo = 0;
 }
@@ -520,7 +519,7 @@ const TRC = Object.fromEntries(Object.entries({ costa: 0x5a5046, neve: 0x59647e,
 // how soft the ground is under a wheel, from 0 (clean asphalt) to 1
 const morbido = (s, u) => { if (!TRC[THEME]) return 0; const e = Math.abs(u), bordo = sstep(9.4, 11.4, e); return Math.max(bordo, THEME === 'neve' ? 0.15 : THEME === 'vita' && fossoK(s) > 0.5 && !sulPonte(s) && s > 620 ? 0.22 : 0); };
 function trailTick() { trM.visible = phase !== 'menu' && !rotta(); if (!trM.visible) { trL.length = 0; trS = -1e9; return; } if (st.s < trS || st.s - trS > 8) { trL.length = 0; } else if (st.s - trS < 0.7) return; trS = st.s;
-  const w = [], a = [], c = [], via = st.air || st.hopY > 0.25 || nuoto || !!(st.tg && st.tg.Y), stride = st.drift ? 0.025 + 0.045 * st.presa : st.spin > 0 ? 0.08 : 0;
+  const w = [], a = [], c = [], via = st.air || st.hopY > 0.25 || nuoto || !!(st.tg && st.tg.Y), stride = st.drift ? 0.02 + 0.02 * st.presa : st.spin > 0 ? 0.08 : 0;
   for (const x of [-0.98, -0.7, 0.7, 0.98]) { const p = new THREE.Vector3(x, 0, -1.4).applyMatrix4(car.matrixWorld), q = project(p.x, p.z, st.s), gh = THEME === 'neve' && geloK(q.s) > 0.3, k = gh ? 0 : morbido(q.s, q.u); w.push(p.x, groundAt(q.s, q.u) + 0.035, p.z); const duro = Math.max(0.025, stride);
     trK.copy(gh ? GRAFFIO : stride ? GOMMA : LUCE); if (k > 0) trK.lerp(TRC[THEME], THEME === 'vita' ? 1 : sstep(0, 0.35, k)); c.push(trK.r, trK.g, trK.b); a.push(via ? 0 : gh ? (stride ? 0.5 : 0.14) : lerp(duro, (st.tg ? 0.24 : 0.55) * (Math.abs(x) > 0.9 ? 0.3 : 1), k)); } /* on the ice the wheels leave white scratches */ trL.push({ w, a, c }); if (trL.length > TN) trL.shift();
   for (let i = 0; i < TN; i++) { const e = trL[Math.min(i, trL.length - 1)], f = i >= trL.length ? 0 : Math.min(1, i / 25); trP.set(e.w, i * 12); trC.set(e.c, i * 12); for (let q = 0; q < 4; q++) trA[i * 4 + q] = e.a[q] * f; } trG.attributes.position.needsUpdate = trG.attributes.al.needsUpdate = trG.attributes.col.needsUpdate = true; }
@@ -658,11 +657,12 @@ const tp = { id: null, x0: 0, y0: 0, x: 0, y: 0, t0: 0, steer: 0, pitch: 0, drif
 // a second finger (while the first one steers or drifts) uses the item: tap = straight ahead, slide = aim left/right, slide down = throw backwards
 const tp2 = { id: null, x0: 0, y0: 0 };
 const tpRange = () => clamp(innerWidth * 0.25, 92, 210) * sensK(); // about a thumb's sweep for full lock
-// On the road the finger moves the LINE of the kart (derapata.js): what counts is how far it goes and that it stays there. In the air, under the wings, on a rope or on the curved glass
-// it is a stick instead, centred where the hand was resting when the wheels left the road
+const tpVolante = () => Math.min(tpRange(), 125 * sensK()); // on the road, where the thumb works like a steering wheel: a big screen does not make the thumb longer
+// On the road the finger is the steering wheel (derapata.js): the kart goes to the side where the finger is, for as long as it is there. In the air, under the wings, on a rope or on the curved glass
+// it is a stick, with the same middle
 const cloche = () => st.air || st.glide || st.fly || st.bz || concaK(st.s) > 0 && !st.drift;
 function tpSteer(dt) { // once per frame, with the real time: the hand does not know about the speed class
-  const volo = st.air || st.glide || st.fly, range = tpRange() * (volo ? 1 : 1.3), dz = volo ? 7 : 4, slack = 14, x = leggi(dt, tp.x); if (!cloche()) { tp.x0 = mano.a; tp.steer = linea.tira; return; } let dx = x - tp.x0;
+  const volo = st.air || st.glide || st.fly, range = tpRange() * (volo ? 1 : 1.3), dz = volo ? 7 : 4, slack = 14, x = leggi(dt, tp.x, tpVolante(), innerWidth); if (!cloche()) { tp.x0 = mano.a; tp.steer = linea.tira; return; } let dx = x - tp.x0;
   if (!st.drift) { if (dx > range + slack) tp.x0 = x - range - slack; else if (dx < -range - slack) tp.x0 = x + range + slack; } // well past the end the start point follows
   dx = clamp(x - tp.x0, -range, range);
   const m = Math.max(0, Math.abs(dx) - dz) / (range - dz); tp.steer = -Math.sign(dx) * Math.pow(m, volo ? 1.2 : 1.05); // the further the finger slides, the harder the turn
@@ -685,7 +685,7 @@ addEventListener('pointermove', e => {
   // a quick, clearly vertical flick uses the item; it never cancels a drift and is ignored with no item to use
   if (!tp.swiped && !st.drift && pronto() >= 0 && Math.abs(dy) > 70 && Math.abs(dy) > Math.abs(e.clientX - tp.x0s) * 1.6 && performance.now() - tp.t0 < 350) { tp.swiped = true; tp.steer = 0; useItem(dy < 0 ? 1 : -1); }
 });
-const tpEnd = e => { if (e.pointerId === tp2.id) { tp2.id = null; if (e.type === 'pointerup') { const dx = e.clientX - tp2.x0, dy = e.clientY - tp2.y0; useItem(Math.abs(dy) < 45 || Math.abs(dy) < Math.abs(dx) ? 0 : dy > 0 ? -1 : 1); } return; } if (e.pointerId !== tp.id) return; if (e.type === 'pointerup' && phase === 'race' && !tp.swiped && !tp.wasDrift && (!st.air && !st.glide || rotta()) && performance.now() - tp.t0 < 260 && Math.hypot(e.clientX - tp.x0s, e.clientY - tp.y0) < 22) useItem(0); tp.resto = !tp.swiped && tp.linea ? stacca(tp.x) : 0; tp.id = null; if (st.dSave) st.dSave.id = -1; tp.steer = 0; tp.pitch = 0; tp.drift = false; tp.wasDrift = false; };
+const tpEnd = e => { if (e.pointerId === tp2.id) { tp2.id = null; if (e.type === 'pointerup') { const dx = e.clientX - tp2.x0, dy = e.clientY - tp2.y0; useItem(Math.abs(dy) < 45 || Math.abs(dy) < Math.abs(dx) ? 0 : dy > 0 ? -1 : 1); } return; } if (e.pointerId !== tp.id) return; if (e.type === 'pointerup' && phase === 'race' && !tp.swiped && !tp.wasDrift && (!st.air && !st.glide || rotta()) && performance.now() - tp.t0 < 260 && Math.hypot(e.clientX - tp.x0s, e.clientY - tp.y0) < 22) useItem(0); if (!tp.swiped && tp.linea) stacca(); else mano.coda = 0; tp.id = null; if (st.dSave) st.dSave.id = -1; tp.steer = 0; tp.pitch = 0; tp.drift = false; tp.wasDrift = false; };
 addEventListener('pointerup', tpEnd); addEventListener('pointercancel', tpEnd);
 
 // ---------- coin-like millet sparkle ----------
@@ -2179,7 +2179,7 @@ const ARR = { su: false, o: new THREE.Vector3(), l: new THREE.Vector3(), r0: 8, 
 function arrivoDa(dt) { if (ARR.su) return; ARR.su = true; const v = st.v * dt; /* (they are one picture old) */ ARR.o.copy(camDa).sub(carW); ARR.l.copy(lookDa).sub(carW); for (const q of [ARR.o, ARR.l]) { q.x += Math.sin(st.h) * v; q.z += Math.cos(st.h) * v; } const a = worldAt(sGoal + 55, -8.6), b = worldAt(sGoal + 58, 8); ARR.r0 = Math.hypot(ARR.o.x, ARR.o.z); ARR.r1 = Math.hypot(a.x - b.x, a.z - b.z); ARR.f0 = Math.atan2(ARR.o.x, ARR.o.z); const d = Math.atan2(a.x - b.x, a.z - b.z) - ARR.f0; ARR.f1 = ARR.f0 + Math.atan2(Math.sin(d), Math.cos(d)); ARR.y = roadY(sGoal + 55) - roadY(sGoal + 58) + 4.6; }
 function arrivoVista(t, dt) { arrivoDa(dt); const k = dolce5(0.1, 4.8, t), f = lerp(ARR.f0, ARR.f1, k), r = lerp(ARR.r0, ARR.r1, k); camTarget.set(carW.x + Math.sin(f) * r, carW.y + lerp(ARR.o.y, ARR.y, k), carW.z + Math.cos(f) * r);
   lookTarget.set(carW.x + ARR.l.x * (1 - k), carW.y + lerp(ARR.l.y, 1.5, k), carW.z + ARR.l.z * (1 - k)); if (nest) { const nb = nest.userData.base; lookTarget.lerp(tv.set(nb.x, nb.y + 7, nb.z), 0.5 * dolce5(0.8, 4.9, t)); } }
-let camYaw = st.h, camPiega = 0, camAlta = 0, camSu = 0, camLato = 0, firstCam = true, tourI = 0, tag = null;
+let camYaw = st.h, camPiega = 0, camDer = 0, camAlta = 0, camSu = 0, camLato = 0, firstCam = true, tourI = 0, tag = null;
 applyTimeK(0); dayKShown = 0;
 { const t = trackOf(goalSec); if (t !== 'coast') { setTheme(t); applyTheme(THEME); lavaR.value.set(...(GIRO ? [2200, 2500] : [800, 1250])); applyTimeK(0); } }
 updateChunks(true);
@@ -2207,15 +2207,15 @@ function frame(now) {
   if (phase === 'finish') finishT += dt;
   const lf = keys.ArrowLeft || keys.KeyA, rt = keys.ArrowRight || keys.KeyD;
   const held = tp.id !== null && !tp.swiped, keyDrift = keys.Space || keys.ShiftLeft || keys.ShiftRight || keys.KeyZ;
-  if (held) tpSteer(dt / ritmo); else { mano.colpo = 0; mano.passo = tp.resto || 0; tp.resto = 0; } // a quick flick is a move too: what was left of it is done after the finger has gone
+  if (held) tpSteer(dt / ritmo); else mano.colpo = 0;
   const tasti = (lf ? 1 : 0) - (rt ? 1 : 0), steerIn = racing ? clamp(tasti + tp.steer, -1, 1) : 0;
   tp.pr = lerp(tp.pr, tp.id === null ? 1 : tp.pq, 1 - Math.exp(-dt * 8));
   st.steer = lerp(st.steer, st.drift ? st.dDir * st.giro : tp.linea ? clamp(linea.vuole * 0.8 + linea.tira * 0.45, -1, 1) : steerIn, 1 - Math.exp(-dt * (st.drift ? 14 : steerIn * st.steer < 0 || !steerIn ? 16 : 13))); // even faster when re-centring or switching side
   // manual mode: off the asphalt the car slows down (grass a little, deep sand and rocks a lot)
   const offD = manual && !st.air && !st.fly && !st.tg ? Math.abs(st.u) - (THEME === 'arena' ? 12.5 : ROAD_HW) - 4 * concaK(st.s) : -1, offroad = offD > 0.1;
   // ---- drift ----
-  // A firm push to one side starts it that way (easily into the bend that is coming), a small slide only changes lane; rubbing the finger starts it too, into the bend.
-  // The side is that of the push for as long as the finger is on the glass: the finger takes the kart across, but the way it faces stays. Lifting the finger gives the mini-turbo, and the next push may go the other way.
+  // The first push of the finger starts it, to that side, whatever the road does; a touch of a few millimetres only changes lane. The side is that of the push for as long as the finger is on the glass: the finger takes
+  // the kart across, but the way it faces stays. Lifting the finger gives the mini-turbo, and the next push may go the other way.
   st.freddo += dt;
   if (st.drift) {
     st.driftT += dt; if (held && racing && !st.detto && st.driftT > 0.5) { st.detto = 1; const n = +localStorage.getItem('pulli_strofina') || 0; if (n < 4) { localStorage.setItem('pulli_strofina', n + 1); flash('Strofina il dito: scintille più veloci!', '#7cc8ff', 2600); } }
@@ -2223,15 +2223,14 @@ function frame(now) {
     else if (held && versoN < 3 && svolta(0, 24) * st.dDir < -0.14 && linea.vuole * st.dDir < -0.3) { if ((versoT += dt) > 0.35) { versoT = -30; localStorage.setItem('pulli_verso', ++versoN); flash('Alza il dito per cambiare verso', '#7cc8ff', 1900); } } // the finger asks for the other side: how it is done, said three times in all
   }
   if (!st.drift) {
-    const push = Math.abs(steerIn), dir = Math.sign(steerIn), puo = racing && st.v > 8 && !st.air && !st.sabbia;
+    const push = Math.abs(steerIn), dir = Math.sign(steerIn), puo = racing && st.v > 8 && !st.air && !st.sabbia && !(st.spin > 0.25);
     // finger already out to one side while still in the air: the drift is there at the touch-down, and as strong as the finger asks
-    if (racing && held && st.air && !st.glide && !st.bz) { st.attesa = push > PARTE ? dir : 0; st.attesaK = clamp((push - PARTE) / 0.7, 0, 1); } else if (!held || st.glide || st.bz) st.attesa = 0;
-    if (puo && st.attesa && svolta(2, 26) * st.attesa < -0.10) st.attesa = 0; /* the road bends the other way */
-    if (puo && st.attesa) startDrift(st.attesa, 0.3 + 2.4 * st.attesaK); else if (puo && keyDrift && push > 0.2) startDrift(dir);
-    else if (puo && held && !cloche()) { const q = chiede(tpRange(), svolta(2, 26) / 24, svolta(10, 90), st.freddo); if (q) startDrift(q); }
+    if (racing && held && st.air && !st.glide && !st.bz) st.attesa = mano.scelto || (push > PARTE ? dir : 0); else if (!held || st.glide || st.bz) st.attesa = 0;
+    if (puo && st.attesa) startDrift(st.attesa); else if (puo && keyDrift && push > 0.2) startDrift(dir);
+    else if (puo && held && !cloche()) { const dy = Math.abs(tp.y - tp.y0), q = chiede(tpVolante(), st.freddo, mano.quanto < 0.35 && pronto() >= 0 && dy > 12 && dy > 1.2 * Math.abs(tp.x - tp.x0s)); if (q) startDrift(q); } /* (a finger that flies up or down the glass is throwing an egg) */
   }
-  // the line of the kart: whoever leads it with a finger is on it all the time, also between one touch and the next; on the keyboard only while drifting
-  { const su = racing && (st.drift ? true : !cloche() && !st.stalled && (held || tp.linea && !tasti)); if (su && !tp.linea) { posa(held ? tp.x0 : null); fissa(st); } tp.linea = su; if (!su) linea.vuole = linea.tira = 0; }
+  // whoever leads the kart with a finger has its steering wheel all the time, also between one touch and the next; on the keyboard only while drifting
+  { const su = racing && (st.drift ? true : !cloche() && !st.stalled && (held || tp.linea && !tasti)); if (su && !tp.linea) posa(held ? tp.x0 : null); tp.linea = su; if (!su) linea.vuole = linea.tira = 0; }
   // ---- speed ----
   let maxV = 38 * Math.min(1.12, 1 + st.seeds * 0.002);
   if (ibiscoT > 0) ibiscoT -= dt;
@@ -2261,16 +2260,16 @@ function frame(now) {
   let uVel, slipTo = 0;
   if (st.drift) {
     st.presa = sstep(0, 0.6, st.driftT * (0.8 + 0.5 * Math.max(0, st.giro))); // how much the tyres have given
-    uVel = 0; slipTo = muso(st, svolta(-1, 9) / 10); // the nose well into the bend, lightly on a straight, and towards the line that is being asked for before the path is
+    uVel = 0; slipTo = muso(st, Math.atan2(Math.sin(camYaw - st.h), Math.cos(camYaw - st.h))); // the nose well turned to its side, as one sees it on the screen, and a bit more or less as the finger asks
     const lv0 = driftLevel(st.charge);
     { const k = (lf ? 1 : 0) - (rt ? 1 : 0); st.tastoT = (st.tastoT ?? 9) + dt; if (k && k !== st.tastoP) { if (st.tastoP && st.tastoT < 0.45) mano.colpo = 60; st.tastoP = k; st.tastoT = 0; } } // on a keyboard: the two arrows in turn
     const colpo = mano.colpo ? 0.34 * clamp(mano.colpo / 60, 0.55, 1.3) : 0; // every stroke of a rubbing finger heats the tyres: at three strokes a second each way the sparks come nearly three times sooner
-    st.wigK = lerp(st.wigK || 0, held ? mano.k : 0, 1 - Math.exp(-dt * 5)); if (colpo) { sparkBurst = Math.max(sparkBurst, 0.14); buzz(8); beep(420 + 90 * st.charge, 560 + 120 * st.charge, 0.06, 0.018, 'triangle'); }
+    st.wigK = lerp(st.wigK || 0, held ? mano.k : 0, 1 - Math.exp(-dt * 5)); if (colpo) { buzz(8); beep(420 + 90 * st.charge, 560 + 120 * st.charge, 0.06, 0.018, 'triangle'); }
     st.charge += (dt + colpo) * (meta.mod('drift') ? 2 : 1);
     const lv1 = driftLevel(st.charge);
-    if (lv1 > lv0) { buzz(30); suona('carica', 0.44, [1, 1, 1.122, 1.26][lv1]) || beep([0, 1200, 1500, 1800][lv1], [0, 1500, 1900, 2300][lv1], 0.12, 0.05, 'triangle'); sparkBurst = 0.25; }
+    if (lv1 > lv0) { buzz(30); suona('carica', 0.44, [1, 1, 1.122, 1.26][lv1]) || beep([0, 1200, 1500, 1800][lv1], [0, 1500, 1900, 2300][lv1], 0.12, 0.05, 'triangle'); }
   } else { uVel = tp.linea ? 0 : st.steer * (RT && st.air ? RT.aereo ? 16 : 14 : st.air || st.glide || st.fly ? 11.5 : 11) * clamp(st.v / 15, 0, 1); st.presa = 0; if (racing && !st.air && !st.glide && !st.fly) slipTo = (tp.linea ? linea.vuole * 0.15 : st.steer * 0.17) * clamp(st.v / 12, 0, 1); } // the nose turns first, the path follows with its weight: the kart steers, it never slides across sideways
-  { const w = st.drift ? 10 : st.freddo > 0.45 ? 13 : 8, n = Math.max(1, Math.ceil(dt / 0.012)), h = dt / n; for (let i = 0; i < n; i++) { st.slipV += ((slipTo - st.slip) * w * w - 2 * 0.95 * w * st.slipV) * h; st.slip += st.slipV * h; } } // the tail swings out and back like a weight, without jerks
+  { const w = st.drift ? 13.5 : st.freddo > 0.45 ? 13 : 11, n = Math.max(1, Math.ceil(dt / 0.012)), h = dt / n; for (let i = 0; i < n; i++) { st.slipV += ((slipTo - st.slip) * w * w - 2 * 0.95 * w * st.slipV) * h; st.slip += st.slipV * h; } } // the tail swings out and back like a weight, without jerks
   if (racing && !st.air) {
     // curves push the car outwards (gently in auto mode, fully in manual); drifting into the curve cancels most of it
     pathAt(st.s + 4, tmpA); pathAt(st.s - 4, tmpB); const curv = (tmpA.h - tmpB.h) / 8;
@@ -2282,8 +2281,8 @@ function frame(now) {
   if (st.lancioU && !st.air) st.lancioU = 0; if (racing && !st.drift && !st.fly && !st.glide && concaK(st.s) > 0) uVel += st.air ? st.lancioU || 0 : concaTira(st.s, st.u); // on the curved glass the weight brings the kart back down; off the wall it flies towards the other one
   if (phase === 'finish') { const F = st.fly ? 1.45 : 1; if (VOLO() && !(volRes && volRes.inNest)) uVel = st.uv *= Math.exp(-dt * 4); else { const o = { x: st.u, v: st.uv * F }; passetto(o, VOLO() ? 0 : 8, 2.4, 11, 15, dt); uVel = st.uv = o.v / F; } } // over to the side of the nest, gently
   const arco = phase === 'race' && !st.fly && (st.drift || st.freddo < 0.6);
-  if (tp.linea) { // over to the line the finger asks for, and there it stays; on the ice the tyres hold much less
-    deriva(dt, st, { dito: held, W: innerWidth, R: tpRange(), tasto: held || !st.drift ? 0 : tasti, HW, curva: uVel, manual, presa: st.drift ? 1 : 1 - 0.85 * geloN, passo: mano.passo });
+  if (tp.linea) { // where the finger takes it, with its weight; on the ice the tyres hold much less
+    deriva(dt, st, { dito: held, tasto: held || !st.drift ? 0 : tasti, HW: manual ? HW + 3.2 : HW, curva: uVel, manual, presa: st.drift ? 1 : 1 - 0.85 * geloN });
   } else if (racing && !st.air && !st.glide && !st.fly) { // the kart has a weight: it leans on the tyres, moves across and settles
     const A = PESO * (manual ? 1.6 : 1) * (1 - 0.55 * geloN); st.uv += clamp((uVel - st.uv) * (6.5 - 4.7 * geloN), -A, A) * dt; // on the ice it answers late and goes on sliding
     if (!manual && st.uv * st.u > 0) { const m = Math.sqrt(30 * Math.max(0, HW - Math.abs(st.u))); st.uv = clamp(st.uv, -m, m); } // smart steering: it straightens up in time along the edge
@@ -2364,7 +2363,7 @@ function frame(now) {
   car.rotation.set(sta.x, st.h + st.slip + spin, sta.z + (st.glide ? 0 : conca * Math.exp(-st.hopY * 0.22) + (st.piro ? 0.34 * Math.sin(Math.PI * clamp(st.piro.t / st.piro.T, 0, 1)) * Math.sin(piroGiro(st.piro)) : 0)), 'YXZ'); body.position.y = -sta.giu; // (moto.js: no jumps, and at the end of a flight the kart sinks on its springs)
   { const gk = glider.userData.k = lerp(glider.userData.k || 0, (st.glide && !st.fly && !st.bolla && !(RT && RT.aereo)) || gliderShow() ? 1 : 0, 1 - Math.exp(-dt * (st.glide ? 5 : 9))); glider.visible = gk > 0.02; glider.scale.set(gk, gk, gk); glider.userData.wing.rotation.z = Math.sin(T * 2.1) * 0.04; if (st.glide && !st.fly && !st.bolla && Math.random() < 0.3) for (const sx of [-1, 1]) emit(glider.localToWorld(new THREE.Vector3(sx * 3.7, 0, -0.4)), fwd.clone().multiplyScalar(st.v * 0.9), 0xffffff, 0.35, 0.5, true, 0); }
   body.rotation.z = lerp(body.rotation.z, clamp(roll - (st.drift ? 0 : st.steer * 0.03 * Math.min(1, st.v / 20)) - st.slip * 0.12, -LEAN_MAX, LEAN_MAX), Math.min(1, dt * 4)); // never enough to touch the wheels
-    for (const w of wheels) { w.w.rotation.x += (st.v + (st.giu || 0) * 80) * dt / 0.36; if (w.front) w.piv.rotation.y = kartDritte() ? 0 : clamp(st.drift ? -st.slip * 0.7 + linea.vuole * 0.30 + linea.tira * 0.24 : st.steer * 0.4 - st.slip * 0.6, -STEER_MAX, STEER_MAX); }
+    for (const w of wheels) { w.w.rotation.x += (st.v + (st.giu || 0) * 80) * dt / 0.36; if (w.front) w.piv.rotation.y = kartDritte() ? 0 : clamp(st.drift ? -st.slip * 0.28 + linea.tira * 0.26 : st.steer * 0.4 - st.slip * 0.6, -STEER_MAX, STEER_MAX); }
   st.wheelA = lerp(st.wheelA, st.drift ? st.slip * 1.6 + linea.tira * 0.8 : st.steer * 1.4 + st.slip * 1.2, dt * 8); // a rubbing finger is seen on the front wheels and in the hands of the driver, not in the way the kart goes
   steeringWheel.rotation.set(-0.5, 0, st.wheelA, 'XYZ'); kartTick(dt, T, frenzyT > 0); kartMove(dt, st.v || 0, st.fly || voloOn && st.glide && st.s < RT?.nido - 240 ? 1 : 0); sidecar.position.y -= sta.giu * 0.8; buddyTick(dt, T, st.v, st.steer, phase !== 'menu' && (st.air || st.glide || cheerT > 0));
   left.set(Math.cos(st.h), 0, -Math.sin(st.h));
@@ -2373,14 +2372,10 @@ function frame(now) {
   const lvl = st.drift ? driftLevel(st.charge) : 0;
   for (const w of wheels) if (!w.front) {
     const wp = new THREE.Vector3(w.x, 0.05, w.z).applyMatrix4(car.matrixWorld);
-    if (lvl || st.drift && sparkBurst > 0) for (let k = 0; k < (lvl ? (isMobile ? 2 : 3) + (sparkBurst > 0 ? 4 : 0) : 1); k++) emit(wp, new THREE.Vector3((Math.random() - .5) * 2.6, 1 + Math.random() * 2.6, (Math.random() - .5) * 2.6).addScaledVector(fwd, -2).addScaledVector(left, -st.dDir * 1.5), DRIFT_COLS[lvl] || 0xfff0c4, 0.36 + lvl * 0.08, 0.32, true, 9, k === 0);
-    
-    const fuma = !st.hopY && st.drift ? 0.2 + 0.35 * st.presa : 0; // a wisp while the tyres hold, a trail while they slide
-    if (fuma && !offroad && !underwater && Math.random() < fuma) emit(wp, new THREE.Vector3((Math.random() - .5) * 1.2, 0.3 + Math.random() * 0.5, (Math.random() - .5) * 1.2).addScaledVector(fwd, st.v * 0.3).addScaledVector(left, -st.dDir * 1.4), 0xf0eee9, 1.15, 0.9, false, -0.25, 'fumo');
     if (offroad && st.v > 8 && Math.random() < 0.5) emit(wp, new THREE.Vector3(Math.random() - .5, 0.6 + Math.random(), Math.random() - .5).addScaledVector(fwd, -1), 0xd9c9a0, 0.9, 0.9, false, -0.5);
   }
   for (const f of flames) { const s = st.boost > 0 || speedT > 0 || frenzyT > 0 ? 1 + Math.random() * 0.4 : 0.001; f.visible = s > 0.5 || phase !== 'race'; f.scale.set(s, s, s * (1.2 + Math.random() * 0.6)); }
-  if (sparkBurst > 0) sparkBurst -= dt;
+  scintilleTick(dt, T, { st, car, ruote: RUOTE_D, liv: lvl, colpo: st.drift && mano.colpo > 0, fuma: !offroad && !underwater && !nuoto, su: phase !== 'menu' && phase !== 'intro' });
   // ---- items ----
   let onRamp = false, assiY = 0, assiA = 0; // assiY, assiA: how high and how tilted the kart is with its two axles on a ramp (the front one gets there first, and leaves first)
   let inAria = false;
@@ -2489,7 +2484,7 @@ function frame(now) {
     p.head.rotation.x = -0.05 + (p === driver ? 0.035 * Math.sin(T * 7.4) : 0.025 * Math.sin(T * 2.1)) - p.cheer * 0.15 - p.laugh * 0.12 * Math.abs(Math.sin(T * 9)) + p.talk * 0.03 * Math.sin(T * 11);
     p.head.rotation.z = (p === passenger ? 0.06 * Math.sin(T * 0.7) : 0.03 * Math.sin(T * 3.7)) - st.steer * 0.08 * Math.min(1, st.v / 15);
     if (!p.out) p.P.rotation.x = lerp(p.P.rotation.x, st.boost > 0 ? -0.12 : 0, dt * 5);
-    if (!p.out) p.P.rotation.z = lerp(p.P.rotation.z, st.steer * 0.12 * Math.min(1, st.v / 15) + st.slip * 0.36 + p.hug * (p === driver ? 0.22 : -0.22) + p.hug * 0.04 * Math.sin(T * 7), dt * 6);
+    if (!p.out) p.P.rotation.z = lerp(p.P.rotation.z, st.steer * 0.12 * Math.min(1, st.v / 15) + st.slip * 0.28 + p.hug * (p === driver ? 0.22 : -0.22) + p.hug * 0.04 * Math.sin(T * 7), dt * 6);
     if (!p.out) p.P.position.y = 0.68 + Math.sin(T * 11 + p.o.x) * 0.004 * st.v / 20 + (offroad ? 0.008 * Math.sin(T * 47 + p.o.x * 5) : 0) + body.position.y * 1.25;
     for (const e of p.eyes) e.rotation.y = lerp(e.rotation.y, st.steer * 0.25, dt * 5);
     poseArms(p, T, p === driver ? st.wheelA : 0);
@@ -2523,7 +2518,8 @@ function frame(now) {
   let stiff = 6; if (phase !== 'finish') ARR.su = false;
   // the view turns with the kart, calmly, and looks into the bend before the kart gets there: what comes next is always on the screen
   { let piega = 0; if (phase === 'race' && !rotta() && !st.fly) { pathAt(st.s + 8 + st.v * 0.5, tmpA); pathAt(st.s, tmpB); piega = clamp(tmpA.h - tmpB.h + (st.tg ? st.tg.A(st.s + 8 + st.v * 0.5) - st.tg.A(st.s) : 0), -0.5, 0.5); } camPiega = lerp(camPiega, piega, 1 - Math.exp(-dt * 5)); }
-  { const y = st.h - (rotta() || st.fly ? 0 : 0.45 * (st.yawOff || 0)) + st.slip * 0.24 + camPiega * 0.8; if (firstCam || Math.abs(y - yawDa) > 0.5) yawDa = y; camYaw = indietro(camYaw, yawDa, y, 3.2, dt); yawDa = y; }
+  camDer = lerp(camDer, st.drift ? 1 : 0, 1 - Math.exp(-dt * (st.drift ? 4 : 2.6))); /* in a drift the eye goes with the road and lets the kart turn: one must see which way it faces */
+  { const y = st.h - (rotta() || st.fly ? 0 : 0.45 * (st.yawOff || 0)) + st.slip * lerp(0.24, 0.10, camDer) + camPiega * lerp(0.8, 0.55, camDer); if (firstCam || Math.abs(y - yawDa) > 0.5) yawDa = y; camYaw = indietro(camYaw, yawDa, y, 3.2, dt); yawDa = y; }
   if (phase === 'finish' && VOLO() && volNest) { const c = volNest.position; let fx = c.x, fz = c.z, R0 = 19; if (vf) { const m = vf.people[0].p.P.position; const dd = Math.hypot(m.x - c.x, m.z - c.z); fx = lerp(c.x, m.x, 0.3); fz = lerp(c.z, m.z, 0.3); R0 = Math.max(19, dd * 0.9 + 10); if (vf.hatch0 !== undefined) R0 = lerp(R0, 16, sstep(vf.hatch0, vf.hatch0 + 2, finishT)); } const a = (Math.hypot(carW.x - c.x, carW.z - c.z) > 3 ? Math.atan2(carW.x - c.x, carW.z - c.z) : st.h + Math.PI) + 0.55 + 0.35 * Math.sin(finishT * 0.3); camTarget.set(fx + Math.sin(a) * R0, c.y + 7 + R0 * 0.2, fz + Math.cos(a) * R0); lookTarget.set(fx, c.y + 2.8, fz); arrivoDa(dt); const q = 1 - dolce5(0, 2.4, finishT); if (q > 0) { camTarget.lerp(tv.copy(carW).add(ARR.o), q); lookTarget.lerp(tv.copy(carW).add(ARR.l), q); } stiff = lerp(9, 1.6, sstep(0.4, 3, finishT)); }
   else if (phase === 'finish') { arrivoVista(finishT, dt); const andata = fin && fin.stars === 1 && fin.verdict && nest?.userData.fam ? finishT - fin.vT - nest.userData.fam.parte - 3 : -1; /* one star: the mother has flown away, back to the two of them */
     if (fin && fin.verdict && nest.userData.fam && andata < 3) { const cw = new THREE.Vector3(), lk = new THREE.Vector3(), kk = nest.userData.fam.cam(cw, lk); nest.localToWorld(cw); nest.localToWorld(lk); const cp2 = project(cw.x, cw.z, sGoal); cw.y = Math.max(cw.y, heightAt(cp2.s, cp2.u) + 2, roadY(cp2.s) + 2.5); camTarget.lerp(cw, kk); lookTarget.lerp(lk, kk); } // diagonally from the road side: the eggs face this way
@@ -2550,7 +2546,7 @@ function frame(now) {
     camTarget.copy(carW).addScaledVector(cf, -dist).addScaledVector(cl, -look * 1.4).add(tv.set(0, 2.35 + glideCam * ((voloOn ? 1.5 : 3.2) - 2.5 * notteV) - sale * dist * 0.62, 0));
     lookTarget.copy(carW).addScaledVector(cf, 3).add(tv.set(0, 1.15 + sale * 2.7 + (voloOn ? glideCam * 1.15 : 0), 0)); stiff = 9;
     // on the road the eye is higher: between the kart and the horizon there is the road with everything that is coming. And it does not run after the kart sideways: one sees it cross the lanes
-    camAlta = lerp(camAlta, rotta() || st.fly || st.glide ? 0 : innerWidth < innerHeight * 0.8 ? 1 : 0.55, 1 - Math.exp(-dt * 2.2)); camTarget.addScaledVector(cf, -0.3 * camAlta).add(tv.set(0, 1.05 * camAlta, 0)); lookTarget.add(tv.set(0, -0.12 * camAlta, 0));
+    camAlta = lerp(camAlta, rotta() || st.fly || st.glide ? 0 : innerWidth < innerHeight * 0.8 ? 1 : 0.55, 1 - Math.exp(-dt * 2.2)); camTarget.addScaledVector(cf, -0.3 * camAlta - 1.0 * camDer * camAlta).add(tv.set(0, 1.05 * camAlta + 0.2 * camDer * camAlta, 0)); lookTarget.add(tv.set(0, -0.12 * camAlta, 0)); /* (a kart that is turned takes up more of an upright phone: the eye draws back a little) */
     let suo = 0; /* how much the place frames the kart in its own way: there the eye does not rise */ piroCam = lerp(piroCam, st.piro ? 1 : 0, 1 - Math.exp(-dt * (st.piro ? 9 : 4))); suo = piroCam; if (piroCam > 0.01) { camTarget.addScaledVector(cf, -2.2 * piroCam).add(tv.set(0, -1.7 * piroCam, 0)); lookTarget.add(tv.set(0, 0.5 * piroCam, 0)); } // while the kart turns in the air the eye stays lower, and sees it against the sky
     if (neveOn && phase === 'race' && !st.fly && !st.glide) { const k = golVista(); golCam += (k - golCam) * (1 - Math.exp(-dt * 2.2)); if (golCam > 0.01) { suo = Math.max(suo, golCam * 0.5); camTarget.addScaledVector(cf, -1.5 * golCam).add(tv.set(0, 2.1 * golCam, 0)); lookTarget.addScaledVector(cf, 7 * golCam).add(tv.set(0, 0.5 * golCam, 0)); } } else golCam = 0; /* over the snowball one still has to see the road */
     camLato = lerp(camLato, phase === 'race' && !rotta() && !st.fly ? -(st.tg ? st.u - st.tg.U(st.s) : st.u) * (st.u < 0 && sidecar.visible ? 0.045 : 0.09) : 0, 1 - Math.exp(-dt * 5)); camTarget.addScaledVector(cl, camLato); lookTarget.addScaledVector(cl, camLato); if (THEME === 'neve' && !GIRO) { const k = sstep(1530, 1585, st.s) * sstep(1676, 1630, st.s); if (k > 0) { suo = Math.max(suo, k); camTarget.y += 2.4 * k; lookTarget.y -= 0.35 * k; lookTarget.addScaledVector(cl, -1.5 * k); } } /* over the lake of the penguins one sees from higher up */

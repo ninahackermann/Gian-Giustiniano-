@@ -4,7 +4,7 @@ import { luceNubi, sfiocca } from './nubi.js'; import { giunglaTick } from './gi
 import { dirupo, balzoDi, CUORE, vuoto, forma, incroci, ROAD_HW, isMobile, $, lerp, clamp, sstep, renderer, scene, camera, DS, pathAt, worldAt, project, roadY, heightAt, groundAt, chasmK, chasmChunk, CHASM, seaDip, pianuraRoma, THEME, setTheme, bordo, fossoK, sulPonte, MARE, inTunnel, inStairs, rotta, setRotta, ROMA_L, GFX, isStrada, setPad, GIRO, TOUR, tourI as tourSeg, useTheme, trackNow, lucePasso, LAB, CHITARRA } from './core.js';
 import { SCENE, libera, ricorda, rendi, rendiFogli, RESTI } from './core.js';
 import { gocceScena } from './gocce.js';
-import { soffioM } from './balene.js';
+import { soffioM, sbuffo } from './balene.js';
 import { riflessiPronti } from './world.js';
 import { luceTick } from './luce.js';
 import { vistaTick, vistaPronta, vistaVia, vistaScorda, vistaConta } from './vista.js';
@@ -27,7 +27,7 @@ import { giocoLoad, giocoVia, giocoTick, giocoFine } from './giochi.js';
 import { scuolaVia, scuolaTick, scuolaPrima, scuolaAccesa } from './scuola.js'; // the first race, guided
 import { cinemaLoad, cinemaPronto, cinemaPosa, cinemaVia, cinemaTick, cinemaBuio } from './film.js';
 import { aggira } from './ritmo.js'; import { striscione } from './valle.js'; import { mongoLoad, mongoPronta, mongoPosa, mongoVia, mongoTick } from './mongolfiere.js'; import { cade, dona, stellineTick, stellineVia, stellineSpegni, stellineProva, VALE } from './stelline.js'; import { bandaLoad, bandaPronta, bandaPosa, bandaVia, bandaTick } from './banda.js'; import { sognoLoad, sognoPronto, sognoPosa, sognoVia, sognoTick } from './sogno.js'; import { parataLoad, parataPronta, parataPosa, parataVia, parataTick, varco } from './parata.js'; import { vitaLoad, vitaPronto, vitaPosa, vitaVia, vitaTick, largo } from './vita.js'; import { balloLoad, balloPronto, balloPosa, balloVia, balloTick } from './ballo.js';
-import { isolaLoad, isolaReady, isolaGoal } from './isola.js';
+import { isolaLoad, isolaReady, isolaGoal, moloTick } from './isola.js';
 import { acquaTick } from './acqua.js';
 import { riflessiTick, setTourS, depthTick, chunks, CH, buildChunk, buildChunkSteps, boats, foamMat, water, floor, sky, clouds, sun, hemi, sunDir, waterU, swayU, applyTime, applyTimeK, setNotte, setCuore, TIMES, farHills, applyTheme, floorY } from './world.js';
 import { createMusic } from './music.js'; import { createStrumenti, gradino } from './strumenti.js';
@@ -389,6 +389,8 @@ const ONDA = {
   arriva: v => { soffio(0.10 * v, 2.6, 380, 1500); },
   surf: () => { segna('surf', 200); st.boost = Math.max(st.boost, 1.2); boostKick = 1; cheerT = 2; buzz(25); soffio(0.22, 1.2, 900, 3600); [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, f, 0.16, 0.045, 'triangle'), i * 85)); },
   corre: dt => { st.boost = Math.max(st.boost, 0.35); st.v = Math.max(st.v, 41); if (Math.random() < dt * 4) soffio(0.05, 0.5, 2600, 900); for (const e of [-1, 1]) if (Math.random() < dt * 26) emit(carW.clone().addScaledVector(left, e * 1.5).add(tv.set(0, 0.35, 0)), new THREE.Vector3(0, 1.6 + Math.random() * 1.6, 0).addScaledVector(left, e * (3 + Math.random() * 2)).addScaledVector(fwd, st.v * 0.62), 0xffffff, 0.75, 0.6, false, 9); } };
+// the flying fish over the pier of the island (isola.js)
+const MOLO_S = { sbuffo, tuffo: k => { if (phase === 'race') for (let i = 0; i < 3; i++) beep(k ? 420 - i * 60 : 300 + i * 90, k ? 120 : 760, 0.16, 0.022, 'sine'); } };
 // the geysers on the hill of the island (geyser.js)
 const GEYSER = {
   bolle: () => { const f = 90 + Math.random() * 120; beep(f, f * 1.9, 0.07, 0.035, 'sine'); },
@@ -2663,6 +2665,7 @@ function frame(now) {
   ghirlandeTick(dt, T, st, bots, car, THEME === 'costa' && !GIRO && !VOLO() && phase !== 'menu' && !gioco, phase === 'race', GHIRL);
   fenicotteriTick(dt, T, st, THEME === 'costa' && !GIRO && !VOLO() && phase !== 'menu' && !gioco, phase === 'race', FENI);
   farfalleTick(dt, T, st, car, bots, THEME === 'costa' && !GIRO && !VOLO() && phase !== 'menu' && !gioco, phase === 'race', FARFA);
+  moloTick(dt, T, st, THEME === 'isola' && !GIRO && !VOLO(), MOLO_S);
   baleneTick(dt, T, st, THEME === 'faro' && !GIRO && phase !== 'menu', BALENA); camaleonteTick(dt, T, st, car, bots, THEME === 'costa' && !GIRO && phase !== 'menu', phase === 'race', LINGUA); pavoneTick(dt, T, st, bots, THEME === 'costa' && !GIRO && phase !== 'menu', phase === 'race', luceNubi.uS.value, PAVONE); mongolfiereTick(dt, T, st, THEME === 'costa' && phase !== 'menu', sunDir, PALLONI); delfiniTick(dt, T, st, THEME === 'costa' && !GIRO && phase !== 'menu', DELFINI); ninfeeTick(THEME === 'costa' && phase !== 'menu', sunDir, waterU.uZn.value, waterU.uHz.value); giunglaTick(dt, T, st, THEME === 'isola' && phase !== 'menu', waterU, GIUNGLA); ondeTick(dt, T, st, (THEME === 'isola' || GIRO) && phase !== 'menu', waterU, ONDA); geyserTick(dt, T, st, THEME === 'isola' && !GIRO && phase !== 'menu', bots, GEYSER); if (THEME === 'isola' || THEME === 'faro' || THEME === 'costa') { luceNubi.uS.value.copy(sun.color).multiplyScalar(1 / Math.max(sun.color.r, sun.color.g, sun.color.b)); luceNubi.uO.value.copy(hemi.color).lerp(luceNubi.uS.value, 0.25).multiplyScalar(0.62); } cuoreCura(dt); lavaTick(dt); parataCura(dt); stelleCura(dt); mongoCura(dt); vitaCura(dt); nuoto = acquaTick(dt, carW, st, bots, innerHeight * renderer.getPixelRatio()); { const e = camera.matrixWorld.elements, n = Math.hypot(e[8], e[10]) || 1; depthTick(camera.position.x, camera.position.z, -e[8] / n, -e[10] / n); }
   lavaggioTick(dt, T, st, bots, car, phase === 'race', THEME === 'citta' && !GIRO && phase !== 'menu', LAVATA); ceraTick(dt);
   passiTick(dt, T, st, phase === 'race' && THEME === 'jazz' && !GIRO, PASSI); // the steps of light under the dancers of the Jazz course

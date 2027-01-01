@@ -99,6 +99,12 @@ export const WADE_Y = -0.3;
 // the deep of the lagoon of the coast (delfini.js, salvagente.js): between these two metres the bottom falls away, the karts float and the dolphins come close. The lane keeps its
 // height for whoever drives (roadY); it is the ground one sees that goes down, there (fondale) and at its sides (wadeY)
 export const PROFONDO = [1554, 1834], PROF_Y = -4.8; export const fondoK = (s, u = 0) => { if (THEME !== 'costa' || GIRO || s < PROFONDO[0] - 9 || s > PROFONDO[1] + 9) return 0; const q = s + 9 * (vnoise(u * 0.045 + 3, 5.5) - vnoise(3, 5.5)) * sstep(15.7, 42, Math.abs(u)) /* straight across the lane, ragged outside */; return sstep(PROFONDO[0], PROFONDO[0] + 30, q) * sstep(PROFONDO[1], PROFONDO[1] - 30, q); }; // a slope gentler than the glance of who drives: no step to be seen
+// the pier of the island (isola.js): from its first metre to its last the road is a deck of planks over the lagoon. Here too roadY and heightAt keep their height for whoever drives: the ground one sees under the planks
+// (sottoMolo) and at the sides (beachY) is the bed of the sea; the shore is not a straight line, it comes forward and goes back
+export const MOLO = { a: 76, b: 316, giu: -1.9 }, inMolo = (s, m = 0) => THEME === 'isola' && !GIRO && s > MOLO.a - m && s < MOLO.b + m;
+export const moloK = (s, u = 0) => { if (!inMolo(s, 30)) return 0; const a = Math.abs(u), q = s + (a < 15.6 ? 0 : 15 * vnoise(u * 0.031 + 3, 2.5) * sstep(16, 40, a)); return sstep(MOLO.a - 2, MOLO.a + 20, q) * sstep(MOLO.b + 2, MOLO.b - 20, q); };
+export const sabbiaMolo = s => inMolo(s, 40) ? s < 196 ? sstep(MOLO.a - 36, MOLO.a - 4, s) : sstep(MOLO.b + 34, MOLO.b + 4, s) : 0; // the sand that the feet have carried onto the road, at its two ends
+export const sottoMolo = (s, u, y) => { const k = Math.abs(u) < 15.6 ? moloK(s) : 0; return k ? lerp(y, MOLO.giu, k) : y; };
 export const fondale = (s, u, y) => { const f = Math.abs(u) < 15.7 ? fondoK(s, u) : 0; return f ? lerp(y, PROF_Y, f) : y; };
 const stradaY = s => { const y = stradaY0(s), k = wadeK(s); return k ? lerp(y, WADE_Y, k) : y; };
 const stradaY0 = s => leggi(TB.Y, s);
@@ -154,7 +160,8 @@ function dunaY(s, u, ry) { const D = TB.dirupo, a = Math.abs(u); if (s >= D[1] -
 const alto = s => Math.max(0, roadY(s) - 9); // how much higher than a road by the beach: the slopes and the cliffs grow wider with it
 export const shoreU = (s, sd) => { const T = THEME, dn = T === 'costa' ? dunaK(s) : 0; if (dn >= 1) return RIVA; const q = T === 'costa' ? 44 + 9 * vnoise(s * 0.008, 6) : T === 'isola' ? 37 + 13 * vnoise(s * 0.009, sd > 0 ? 5 : 17) : T === 'faro' ? 42 + 6 * vnoise(s * 0.012, 3) : 45 + 8 * vnoise(s * 0.01, 3);
   return Math.min(97, (sd > 0 ? lerp(q, T === 'vulcano' ? 97 : 64, nestK(s)) : q) + alto(s) * (T === 'costa' || T === 'faro' ? 0.34 : 0.72)) * (1 - dn) + RIVA * dn; }; // where the sand meets the water
-function beachY(s, u, ry, n) { const k = wadeK(s); if (!k) return beachY0(s, u, ry, n); const a = Math.abs(u); if (a < 15.6) return ry - 0.1; const l = wadeY(s, u, a); return k >= 1 ? l : lerp(beachY0(s, u, ry, n), l, k); }
+const lagunaY = (s, u, a) => { const sd = u > 0 ? 5 : 11, b = vnoise(s * 0.0125 + sd * 13, a * 0.023 + sd * 3) + 0.25 * vnoise(s * 0.05 + sd, a * 0.07); return lerp(MOLO.giu - 1.3 * sstep(34, 96, a) + 0.25 * vnoise(s * 0.05, u * 0.07), 0.55 + 0.4 * vnoise(s * 0.03 + 5, a * 0.05), sstep(0.10, 0.40, b) * sstep(44, 60, a)); }; // turquoise near the planks, and some banks of white sand farther out
+function beachY(s, u, ry, n) { const k = wadeK(s), a = Math.abs(u), m = a < 15.6 ? 0 : moloK(s, u); if (m) return lerp(beachY0(s, u, ry, n), lagunaY(s, u, a), m); if (!k) return beachY0(s, u, ry, n); if (a < 15.6) return ry - 0.1; const l = wadeY(s, u, a); return k >= 1 ? l : lerp(beachY0(s, u, ry, n), l, k); }
 // the bed of the lagoon slopes gently away from the lane; long banks of white sand come up here and there
 function wadeY(s, u, a) { const sd = u > 0 ? 1 : 7, b = vnoise(s * 0.0098 + sd * 31, a * 0.021 + sd * 9) + 0.3 * vnoise(s * 0.041 + sd, a * 0.06), bank = sstep(-0.04, 0.24, b) * sstep(17, 25, a) * sstep(118, 88, a);
   const y = lerp(-0.42 - 0.5 * sstep(16, 34, a) - 2.5 * sstep(34, 100, a) + 0.12 * vnoise(s * 0.06, u * 0.08), 0.42 + 0.3 * vnoise(s * 0.03 + 5, a * 0.05), bank), f = fondoK(s, u); return f ? lerp(y, PROF_Y, f * sstep(108, 84, a)) : y; }

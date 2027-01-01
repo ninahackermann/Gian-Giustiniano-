@@ -24,6 +24,7 @@ import { pastaLoad, pastaPronta, pastaPosa, pastaVia, pastaTick, pastaVarco } fr
 import { rallenta, campoTempo, sottoScena } from './rianima.js'; // Origini: the time field of the laboratory
 import { edenVarco } from './eden.js'; // Origini: round the mammoths that cross the road
 import { giocoLoad, giocoVia, giocoTick, giocoFine } from './giochi.js';
+import { pokerParti, pokerTick, pokerStato } from './poker.js'; // 204: the poker with the feathers
 import { scuolaVia, scuolaTick, scuolaPrima, scuolaAccesa } from './scuola.js'; // the first race, guided
 import { cinemaLoad, cinemaPronto, cinemaPosa, cinemaVia, cinemaTick, cinemaBuio } from './film.js';
 import { aggira } from './ritmo.js'; import { striscione } from './valle.js'; import { mongoLoad, mongoPronta, mongoPosa, mongoVia, mongoTick } from './mongolfiere.js'; import { cade, dona, stellineTick, stellineVia, stellineSpegni, stellineProva, VALE } from './stelline.js'; import { bandaLoad, bandaPronta, bandaPosa, bandaVia, bandaTick } from './banda.js'; import { sognoLoad, sognoPronto, sognoPosa, sognoVia, sognoTick } from './sogno.js'; import { parataLoad, parataPronta, parataPosa, parataVia, parataTick, varco } from './parata.js'; import { vitaLoad, vitaPronto, vitaPosa, vitaVia, vitaTick, largo } from './vita.js'; import { balloLoad, balloPronto, balloPosa, balloVia, balloTick } from './ballo.js';
@@ -230,6 +231,7 @@ function aspettaPista() { const b = $('go'), A = attende = { t: b.textContent, n
 function chiediPista() { const k = goalSec, S = (p, n) => { segui(p, k); p.catch(e => console.warn(n, e)); }; if (VOLO()) S(AEREI() ? aereiLoad() : planataLoad(), 'Volo'); if (meta.GIOCHI[k] && !UOVA()) S(giocoLoad(k), 'Gioco'); chiamate('sempre'); chiamate(k); fetchRoma(); if (THEME === 'jazz' && !GIRO && music) for (const p of [music.prepara('jazz'), strum && strum.prepara()]) if (p) segui(p, k, true); }
 $('go').onclick = () => {
   if (phase !== 'menu') return;
+  if (goalSec === 204) { lasciaPista(); unlockAudio(); pokerParti(TAVOLO); return; } /* (nothing of a course is needed there) */
   if (!ancora && !prontaRete && !window.__ts) { chiediPista(); if (!VOLO() && !meta.GIOCHI[goalSec]) chiamaFamiglia(); if (inViaggio(goalSec)) { aspettaPista(); return; } } prontaRete = false;
   if (meta.GIOCHI[goalSec] && !UOVA()) { giocoParti(); return; }
   if (UOVA()) { if (!cittaPronta()) { const b = $('go'); if (b.disabled) return; const t = b.textContent; b.disabled = true; b.textContent = 'Accendo la città…'; unlockAudio(); cittaLoad().then(() => { b.disabled = false; b.textContent = t; if (UOVA() && phase === 'menu') $('go').onclick(); }).catch(e => { console.error('Arena', e); b.disabled = false; b.textContent = t; meta.toast('La città non si è caricata: riprova', 'rgba(224,53,43,.92)'); }); return; } arenaCura(0.001); arena.finisci(); arena.inizia(ARENA); posNow = 1; $('posN').textContent = '1°'; }
@@ -251,6 +253,8 @@ $('go').onclick = () => {
 let gioco = null; const GIO = { get car() { return car; }, get glider() { return glider; }, get bots() { return bots; }, get classe() { return classe; }, get scene() { return scene; }, get camera() { return camera; }, get auto() { return window.__auto; }, get keys() { return keys; }, beep, soffio, emit, buzz: ms => buzz(ms), chirp: () => chirp(), ding: () => ding(), premio: n => meta.premio(n),
   luce(g, x, z) { const p = g.localToWorld(new THREE.Vector3(x, 0, z)); sun.position.copy(p).addScaledVector(sunDir, 150); sun.target.position.copy(p); sun.target.updateMatrixWorld(); }, motore(v) { st.v = v; }, festa() { cheerT = 3; [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, f, 0.22, 0.09, 'triangle'), i * 120)); }, triste() { [392, 349, 311, 262].forEach((f, i) => setTimeout(() => beep(f, f, 0.26, 0.08, 'triangle'), i * 170)); },
   esci(ancora) { const n = goalSec; st.v = 0; resetRace(false); if (ancora && meta.GIOCHI[n]) setTimeout(giocoParti, 30); } };
+// the table of the cards (poker.js) opens over the menu: no course is laid, and while one plays only the croupier is drawn
+const TAVOLO = { renderer, scene, get profile() { return meta.profile; }, premio: n => meta.premio(n), suona: (...a) => suona(...a), soffio: (...a) => soffio(...a), beep: (...a) => beep(...a), chirp: () => chirp(), ding: () => ding(), buzz: m => buzz(m), festa: () => { if (!suona('festa', 0.6)) GIO.festa(); }, musica(su) { if (!music) return; if (su) { music.prepara('villa'); music.play('race', 'villa'); } else music.play('menu'); }, fine() { firstCam = true; renderDist(); meta.renderProfile(); } };
 function giocoParti() { const b = $('go'); if (b.disabled || phase !== 'menu') return; const t = b.textContent, n = goalSec, su = () => { b.disabled = false; b.textContent = t; }; b.disabled = true; b.textContent = 'Preparo le uova…'; unlockAudio();
   giocoLoad(n).then(() => { su(); if (phase !== 'menu' || goalSec !== n) return; for (const [, g] of chunks) dropChunk(g); chunks.clear(); boats.length = 0; $('result').classList.add('hide');
     st.s = 2100; st.u = 0; pathAt(st.s, tmp); const w = worldAt(st.s, 0); st.h = tmp.h; st.x = w.x; st.z = w.z; st.y = roadY(st.s); phase = 'gioco'; updateChunks(true); gioco = giocoVia(n, GIO); firstCam = true; giocoTick(gioco, 0.001, GIO); sgombera(); scalda(); rumoriPer(); if (music) music.play('race', songOf()); }).catch(e => { console.error('Gioco', e); su(); meta.toast('Il gioco non si è caricato: riprova', 'rgba(224,53,43,.92)'); }); }
@@ -1755,10 +1759,10 @@ const STELLE5 = { costa: 68, jazz: 74, vita: 130, faro: 84, neve: 66, roma: 74, 
 const starsFor = (n, pos = 1) => { const r = n / expMillet; return Math.min(pos === 1 ? 5 : pos < 4 ? 4 : 3, r >= 1 ? 5 : r >= 0.75 ? 4 : r >= 0.5 ? 3 : r >= 0.25 ? 2 : 1); };
 const starStr = k => '★'.repeat(k) + '☆'.repeat(5 - k);
 function renderStars() { $('seedStars').textContent = starStr(starsFor(st.seeds)); }
-const trackOf = sec => ({ 89: 'isola', 90: 'roma', 91: 'jazz', 99: 'vita', 95: 'citta', 96: 'deserto', 97: 'neve', 98: 'vulcano', 93: 'faro', 94: 'isola', 92: 'giro', 100: 'costa', 101: 'libro', 102: 'villa', 103: 'dolci', 104: 'capovolta', 201: 'costa', 202: 'arena' })[sec] || 'coast'; // every route has its own landscape
-function renderDist() { renderClasse(); gruppo(gruppoDi(goalSec)); $('go').parentNode.classList.toggle('solo', !!meta.GIOCHI[goalSec]); meta.renderRouteInfo(goalSec, trackOf(goalSec)); for (const b of document.querySelectorAll('#dist button')) { const sec = +b.dataset.sec, best = bestOf(sec); b.classList.toggle('sel', sec === goalSec); const bs = +localStorage.getItem('pulli_stars_' + sec) || 0; b.querySelector('small').textContent = best ? '★'.repeat(bs) + '☆'.repeat(5 - bs) : ''; } }
+const trackOf = sec => ({ 89: 'isola', 90: 'roma', 91: 'jazz', 99: 'vita', 95: 'citta', 96: 'deserto', 97: 'neve', 98: 'vulcano', 93: 'faro', 94: 'isola', 92: 'giro', 100: 'costa', 101: 'libro', 102: 'villa', 103: 'dolci', 104: 'capovolta', 201: 'costa', 202: 'arena', 204: 'costa' })[sec] || 'coast'; // every route has its own landscape
+function renderDist() { renderClasse(); gruppo(gruppoDi(goalSec)); $('go').parentNode.classList.toggle('solo', !!meta.GIOCHI[goalSec]); $('go').parentNode.classList.toggle('carte', goalSec === 204); meta.renderRouteInfo(goalSec, trackOf(goalSec)); for (const b of document.querySelectorAll('#dist button')) { const sec = +b.dataset.sec, best = bestOf(sec); b.classList.toggle('sel', sec === goalSec); const bs = +localStorage.getItem('pulli_stars_' + sec) || 0; b.querySelector('small').textContent = best ? '★'.repeat(bs) + '☆'.repeat(5 - bs) : ''; } }
 for (const b of document.querySelectorAll('#cc button')) b.onclick = () => { classe = +b.dataset.cc; localStorage.setItem('pulli_cc', classe); renderDist(); };
-for (const b of document.querySelectorAll('#dist button')) b.onclick = () => { lasciaPista(); goalSec = +b.dataset.sec; localStorage.setItem('pulli_sec', goalSec); renderDist(); switchTrack(trackOf(goalSec)); chiediPista(); };
+for (const b of document.querySelectorAll('#dist button')) b.onclick = () => { lasciaPista(); goalSec = +b.dataset.sec; localStorage.setItem('pulli_sec', goalSec); renderDist(); switchTrack(trackOf(goalSec)); if (goalSec !== 204) chiediPista(); };
 // the island coast or Visita Roma: swap the world and rebuild the road around the car
 function switchTrack(t) {
   localStorage.setItem('pulli_track', t); if (trackNow() === t) return;
@@ -2258,6 +2262,7 @@ let slotsEmpty = null;
 const hudT = (o, k, v) => { v = String(v); if (o[k] !== v) o[k] = v; };
 function frame(now) {
   requestAnimationFrame(frame);
+  if (pokerTick(now)) { last = now; return; }
   if (scaldando) { last = now; return; }
   if (!window.__ts && !battuta(now, phase === 'race' && !paused, st.s, phase === 'menu')) return; // the steady step of the pictures (fluido.js)
   lavoriTick(phase === 'race' ? 3 : 8);

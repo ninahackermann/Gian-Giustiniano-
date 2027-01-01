@@ -18,7 +18,7 @@ export function sfoglia(box, pag, per, tocco) {
 
 // courses on one side, games and flights on the other
 const dist = $('dist'), gen = $('mGen');
-for (const b of dist.children) { b.classList.add('fp'); b.style.cssText = fotoPista(b.dataset.sec); }
+for (const b of dist.querySelectorAll('button')) { b.classList.add('fp'); b.style.cssText = fotoPista(b.dataset.sec); }
 export const gruppoDi = sec => dist.querySelector(`button[data-sec="${sec}"]`)?.dataset.mode ? 'giochi' : 'piste';
 export function gruppo(g) { dist.dataset.g = g; for (const b of gen.children) b.classList.toggle('sel', b.dataset.g === g); }
 for (const b of gen.children) b.onclick = () => gruppo(b.dataset.g);

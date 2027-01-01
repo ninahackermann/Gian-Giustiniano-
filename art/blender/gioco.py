@@ -50,15 +50,15 @@ def matinfo(m):
 for F in FILES:
     bpy.ops.wm.open_mainfile(filepath=F); ID = os.path.splitext(os.path.basename(F))[0].split('_', 1)[1]
     col = next(c for c in bpy.data.collections if c.name.startswith('personaggio')); objs = [o for o in col.objects if o.type == 'MESH']; dg = bpy.context.evaluated_depsgraph_get()
-    src = []
+    src = []; CONTA = []
     for o in objs:
         me = bpy.data.meshes.new_from_object(o.evaluated_get(dg)); me.transform(o.matrix_world)
         # bocca aperta e denti sono foglietti senza spessore: se guardano indietro il gioco non li disegna (davanti e' -y)
         if o.name.startswith(('bocca', 'denti', 'lingua', 'narice')) and sum(p.normal.y * p.area for p in me.polygons) > 0.3 * sum(p.area for p in me.polygons): me.flip_normals()
-        src.append((o.name.split('.')[0], me, sum(len(p.vertices) - 2 for p in me.polygons)))
+        src.append((o.name.split('.')[0], me, sum(len(p.vertices) - 2 for p in me.polygons))); CONTA.append(float(o.get('conta', 1)))      # conta: quanto pesa un pezzo che si vede molto (occhiali, basco, righe)
     want = []
-    for n, me, t in src:
-        a = t ** .62 * (2.6 if n.startswith('capelli') else 1.6 if n.startswith('testa') else .8 if n.startswith(EYES + MOUTH) else .45 if n.startswith(('suola', 'riga_suola', 'scarpa', 'laccio')) else 1); want.append(a)
+    for (n, me, t), cnt in zip(src, CONTA):
+        a = t ** .62 * cnt * (2.6 if n.startswith('capelli') else 1.6 if n.startswith('testa') else .8 if n.startswith(EYES + MOUTH) else .45 if n.startswith(('suola', 'riga_suola', 'scarpa', 'laccio')) else 1); want.append(a)
     # quota per oggetto: mai sotto 48 triangoli, poi in proporzione
     lo, hi = 0, 1e4; VISO = 6400 if ID == 'gabri' else 4600; TOT = BUDGET + (7000 if any(n == 'capelli_ciocche' for n, _, _ in src) else 0) + VISO - 4600      # il viso di lui ha piani e spigoli: qualche triangolo in piu'
     for _ in range(50):

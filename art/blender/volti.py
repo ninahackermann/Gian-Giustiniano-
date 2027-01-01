@@ -1,7 +1,7 @@
 # Un viso per ogni personaggio (eseguito dentro personaggi.py). La base e' quella dei due viaggiatori veri (ritratti.py): qui cambiano
 # testa, taglio e colore degli occhi, sopracciglia, naso, bocca, trucco e carnagione, cosi' non ci sono due facce uguali.
 # Regola per tutti: l'iride e' sempre coperta sopra e sotto dalle palpebre (niente occhi sbarrati) e la bocca e' chiusa o sorride appena.
-# Mirtilla, l'Agente Laguna e Capitan Brina vengono da caricature disegnate a mano: hanno gia' un viso loro e non passano di qui.
+# Capitan Brina viene da una caricatura disegnata a mano: ha gia' un viso suo e non passa di qui. Mirtilla e l'Agente Laguna sono stati ridisegnati da zero (gennaio 2027).
 # Nemmeno lo stregone, che ha gli occhi sotto la benda.
 def piano(x1, y1, x2, y2): n = math.hypot(y1 - y2, x1 - x2); a, b = (y1 - y2) / n, (x2 - x1) / n; return a, b, x1 * a + y1 * b      # retta per due punti: direzione verso fuori e distanza dal centro
 LEI = dict(SK='#f2b48c', zig=.034, masc=.108, lato=.026, mento=.052, naso=.112, nw=.074, nla=-.265, ponte=.064, lar=.975, alt=1.07, guance=0.0,
@@ -13,6 +13,15 @@ LUI = dict(SK='#ffceb4', viso=None, lar=.955, occhiaia=1, naso=.118, nw=.098, nh
     B=((15.2, 9.5), (16.4, 15), (17.2, 23), (16.6, 31), (13.6, 39)), bt=.0050, bw=1.9, lent=0, neo=None,
     W=18.0, YB=-33.6, sor=4.0, sto=.8, su=2.0, giu=2.8, col='#d08278', dentro='#94493c', luc=(.36, .5), aperta=0.0, canino=0, spesse=1.0)
 VOLTI = {
+    # Mirtilla, una bimba vera: viso tondo, nasino all'insu', lentiggini, occhi nocciola, sorriso tranquillo
+    'mirtilla': dict(SK='#f7c9ac', occhiaia=0, palp='#efb698', zig=.010, guance=.050, masc=.060, lato=.046, mento=.016, naso=.084, nw=.084, nla=-.240, ponte=.020, lar=1.025, alt=1.020,
+        EA=12.4, EB=10.6, low=.72, tilt=.4, iris=9.3, iy=.5, ix=-.3, EL=-4.4, EO=25.0, I=('#2a1508', '#8a5520', '#e0ac58'), lash='#3b2316', lid='#d88f70', brow='#5d3721',
+        B=((13.6, 10.5), (15.8, 16), (16.8, 24), (15.6, 31), (12.2, 38)), bt=.0046, bw=1.8, gote=('#ff7a64', .44, -24, 42, 8.5, 11), ombra=('#e2987a', .16), lent=1,
+        W=12.8, YB=-32.4, sor=4.6, sto=.8, su=1.7, giu=2.3, spesse=.7, col='#d47b6e', dentro='#8d3b35', luc=(.36, .5)),
+    # Agente Laguna: uomo di mare, carnagione olivastra, naso dritto, sopracciglia folte, occhi verde acqua, mezzo sorriso di chi ha capito tutto
+    'laguna': dict(SK='#e4b494', viso=(6, 18, piano(.259, -.010, .233, -.186), piano(.233, -.186, .130, -.297), piano(.262, -.120, .238, -.293), .298, .020, .020, .036), lar=.950, occhiaia=0, naso=.128, nw=.096, nh=.074, nla=-.286, ponte=.086, pw=.056, fossetta=0.0, barba=0.0,
+        EA=12.2, EB=8.3, low=.62, tilt=.8, iris=7.8, iy=.4, ix=-.5, EL=1.4, I=('#0c2a2c', '#2f817c', '#a6dccb'), lash='#21130c', lid='#a66c52', palp='#d7a184', brow='#402619',
+        B=((16.6, 9.6), (18.6, 15), (20.2, 23), (19.2, 31.5), (15.0, 40)), bt=.0066, bw=1.8, W=12.4, YB=-33.0, sor=3.8, sto=.6, su=1.5, giu=2.2, spesse=.8, col='#b9705c', dentro='#7c3a2c'),
     # ---- lei: dolce e sognante, viso piu' tondo, occhi viola grandi e morbidi
     'maga': dict(SK='#f6c3a2', guance=.030, zig=.024, masc=.112, mento=.050, naso=.100, nw=.070, nla=-.255, ponte=.050, lar=.985, alt=1.06,
         EA=12.6, EB=9.7, low=.64, tilt=2.0, iris=9.1, iy=.5, ix=-.3, I=('#1a1033', '#57439a', '#b3a0ea'), lash='#171022', lid='#a9708a', brow='#2a1c2e',

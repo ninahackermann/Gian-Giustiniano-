@@ -170,7 +170,7 @@ def studio(lo, hi, bg='#5bc8f5', floor=None, aim=None, rad=None):
         L = bpy.data.lights.new(n, 'AREA'); L.energy = en * r * r; L.size = sz * r; L.color = k; o = bpy.data.objects.new(n, L); st.objects.link(o); o.location = c + Vector(d) * r; look(o, c)
     y1 = c.y + 8 * r; q = 2.5 * r; pr = [(-14 * r, 0)] + [(y1 - q + q * math.sin(a), q - q * math.cos(a)) for a in (i / 14 * math.pi / 2 for i in range(15))] + [(y1, 14 * r)]
     me = bpy.data.meshes.new('Fondale'); W = 16 * r; me.from_pydata([(s * W, y, z) for y, z in pr for s in (-1, 1)], [], [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(len(pr) - 1)]); me.shade_smooth()
-    o = bpy.data.objects.new('Fondale', me); st.objects.link(o); me.materials.append(mat('fondale', floor or bg, 0.45, 0.15))
+    o = bpy.data.objects.new('Fondale', me); st.objects.link(o); me.materials.append(mat('fondale', floor or bg, 0.45, 0.15, emit=float(os.environ.get('FONDO', '0'))))
     cam = bpy.data.objects.new('Camera', bpy.data.cameras.new('Camera')); st.objects.link(cam); S.camera = cam; cam.data.lens = 70
     S.render.engine = 'BLENDER_EEVEE'; S.eevee.taa_render_samples = 32; S.eevee.use_raytracing = True
     try: S.view_settings.view_transform = 'Khronos PBR Neutral'

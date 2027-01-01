@@ -1,5 +1,5 @@
 # Acconciature (eseguito dentro personaggi.py: usa surf, lock, cap, fuse...)
-PAL = {'comandante': ('#eba02a', '#fdb832', '#ffdf74'), 'gabri': ('#d8b28a', '#edcfa2', '#fdeccb'), 'lei': ('#07060b', '#0f0d14', '#1c1927'), 'mirtilla': ('#c9486a', '#f27f98', '#ffb3c1') if os.environ.get('MIR') == 'rosa' else ('#6f5cc0', '#a493ea', '#d6ccff'), 'elfo': ('#c79f58', '#ebcd88', '#fbecc0'), 'stregone': ('#7f93c8', '#b9c8ee', '#eef3ff'), 'impiegato': ('#a98d5c', '#dcc897', '#ffffff'), 'laguna': ('#2e1b10', '#5a3820', '#946239')}.get(WHO, ('#e58a12', '#ffb92e', '#ffdf6e') if ME else ('#07060b', '#120f1a', '#332a5c'))
+PAL = {'comandante': ('#eba02a', '#fdb832', '#ffdf74'), 'gabri': ('#d8b28a', '#edcfa2', '#fdeccb'), 'lei': ('#07060b', '#0f0d14', '#1c1927'), 'mirtilla': ('#3d291f', '#6f4c38', '#a98465'), 'elfo': ('#c79f58', '#ebcd88', '#fbecc0'), 'stregone': ('#7f93c8', '#b9c8ee', '#eef3ff'), 'impiegato': ('#a98d5c', '#dcc897', '#ffffff'), 'laguna': ('#1c1411', '#43302a', '#7f6252')}.get(WHO, ('#e58a12', '#ffb92e', '#ffdf6e') if ME else ('#07060b', '#120f1a', '#332a5c'))
 def finish(S, vox=0.006, it=4, tips=False):
     h = fuse('capelli', S, vox, it, hairm); a, b, c3 = (hexc(q) for q in PAL)
     if tips: paint(h, lambda x, y, z: mix(mix(a, b, smooth((out((x, y, z)).length - 0.31) / 0.05)), c3, 0.75 * smooth((0.80 - y) / 0.28)))
@@ -135,6 +135,56 @@ elif HAIR == 'bimba':       # rosa, alle spalle: frangia a punte, ciocche che si
     t0 = surf(88, 0, 0.05); S.append(sweep('l', [t0, t0 + V(-0.012, 0.055, 0.004), t0 + V(-0.004, 0.115, 0.012), t0 + V(0.036, 0.140, 0.022), t0 + V(0.058, 0.118, 0.028)], lambda t: 0.024 * (1 - t) ** 0.6 + 0.006, None, 1.2, (0, 0, 1)))
     h = finish(S, 0.0055, 2); a, b, c3 = (hexc(q) for q in PAL); rr = lambda q: math.hypot(q.x, max(0, q.y), q.z)
     h.data.color_attributes.remove(h.data.color_attributes[0]); paint(h, lambda x, y, z: mix(mix(a, b, smooth((rr(out((x, y, z))) - 0.335) / 0.038)), c3, 0.85 * smooth((rr(out((x, y, z))) - 0.378) / 0.045)))      # solchi scuri, ciocche chiare
+elif HAIR == 'trecce':      # Mirtilla: riga sotto il basco, ciuffo morbido sulla fronte, due trecce paffute che nascono dietro le orecchie e si aprono in fuori
+    S = [cap(hl([(0, 46), (26, 40), (48, 27), (64, 14), (80, 9), (96, 4), (112, -22), (135, -34), (180, -36)]), 0.030)]; RG = 10.0
+    onda = lambda pts, r, w=1.5, n=None, fine=0.0: sweep('l', pts, lambda t: r * (0.72 + 0.34 * math.sin(math.pi * min(1, 0.12 + t))) * lerp(1, fine, smooth((t - 0.55) / 0.45)), None, w, n or out)
+    rad_ = lambda s: V(s * 0.196, 1.098, -0.128)      # dove nasce la treccia
+    for s in (-1, 1):
+        for k in range(9):      # davanti e di lato: passano sopra l'orecchio e vanno a raccogliersi dietro
+            la = 49 + 4.4 * k; S.append(onda([surf(la, RG + s * 2, 0.014), surf(la - 1 - 1.2 * k, RG + s * (26 + 6.4 * k), 0.040 + 0.006 * (k % 2)), surf(29 - 0.8 * k, s * (64 + 7.0 * k), 0.040 + 0.007 * (k % 2)), surf(13 - 2.4 * k, s * (95 + 4 * k), 0.040 + 0.007 * (k % 2)), rad_(s)], 0.0255, 1.28, None, 0.70))
+        for k in range(6):      # dietro: dalla riga in mezzo alla nuca verso le due trecce
+            la = 78 - 19 * k; S.append(onda([surf(la, 180 - s * 1.2, 0.016), surf(la - 7, 180 - s * 17, 0.046), surf(la * 0.66 - 15, 180 - s * 38, 0.048), rad_(s)], 0.036, 1.5, None, 0.66))
+    for k, (e, lo1) in enumerate(((25, -45), (19.5, -35), (22.5, -25.5), (17, -16), (20.5, -6.5), (17.5, 2.5), (23, 11))):      # ciuffo: sette ciocche morbide che scendono di lato, con la punta che gira
+        h_ = 0.050 + 0.011 * (k % 2); S.append(sweep('l', [surf(67, RG + 4, 0.030), surf(54, RG - 2 - 4.6 * (6 - k), h_ + 0.006), surf(39, lerp(RG, lo1, 0.76), h_ + 0.006), surf(e + 7, lo1 + 1, h_ - 0.008), surf(e, lo1 - 6, 0.026)], lambda t: 0.0250 * (0.62 + 0.52 * math.sin(math.pi * min(1, 0.08 + t))) * max(0.06, (1 - smooth((t - 0.58) / 0.42)) ** 0.8), None, 1.16, out))
+    S.append(sweep('l', [surf(60, RG + 6, 0.030), surf(47, 30, 0.058), surf(30, 46, 0.050), surf(12, 54, 0.034), surf(4, 50, 0.030)], lambda t: 0.026 * max(0.06, (1 - smooth((t - 0.5) / 0.5)) ** 0.8), None, 1.4, out))
+    for s in (-1, 1): S.append(sweep('l', [surf(30, s * 62, 0.030), surf(13, s * 71, 0.030), surf(-4, s * 72, 0.022), surf(-17, s * 69, 0.026), surf(-23, s * 64, 0.040)], lambda t: 0.0135 * max(0.08, (1 - smooth((t - 0.55) / 0.45)) ** 0.8), None, 1.3, out))      # un ricciolo leggero davanti all'orecchio
+    FT = []
+    for s in (-1, 1):
+        TR = catmull([rad_(s), (s * 0.246, 1.052, -0.122), (s * 0.300, 0.978, -0.092), (s * 0.338, 0.890, -0.050), (s * 0.356, 0.800, -0.010), (s * 0.360, 0.735, 0.012)], 16); L_ = len(TR) - 1
+        for c_ in range(3):      # una treccia vera: tre capi che si scavalcano
+            P = []
+            for i in range(0, L_ + 1, 2):
+                t = i / L_; d = (TR[min(L_, i + 1)] - TR[max(0, i - 1)]).normalized(); f_ = V(0, 0, 1); f_ = (f_ - d * f_.dot(d)).normalized(); w_ = d.cross(f_); g = (0.72 + 0.42 * smooth(t * 5)) * (1 - 0.34 * smooth((t - 0.45) / 0.55)); q_ = 2 * math.pi * (t * 2.35 + c_ / 3)
+                P.append(TR[i] + w_ * (0.034 * g * math.sin(q_)) + f_ * (0.0185 * g * math.sin(2 * q_)))
+            S.append(sweep('l', P, lambda t: 0.0315 * (0.72 + 0.42 * smooth(t * 5)) * (1 - 0.34 * smooth((t - 0.45) / 0.55)), None, 1.0, None, 12, 3))
+        FT.append((s, TR[-1], (TR[-1] - TR[-6]).normalized()))
+    h = finish(S, 0.0052, 2)
+    for s, e, d in FT:      # elastico, fiocco giallo e il ciuffetto in fondo
+        pc = fuse('capelli_punta' + ('_L' if s > 0 else '_R'), [sweep('l', [e - d * 0.006, e + d * 0.045 + V(s * (0.012 + 0.010 * k), 0, 0.012 * k), e + d * 0.088 + V(s * (0.030 + 0.014 * k), 0.004, 0.018 * k)], lambda t: 0.0235 * max(0.08, 1 - 0.95 * t ** 1.6), None, 1.15, (0, 0, 1)) for k in (-1, 0, 1)], 0.0045, 2, hairm); paint(pc, lambda x, y, z: mix(hexc(PAL[1]), hexc(PAL[2]), 0.45))
+        gi = mat('nastro_giallo', '#ffc62e', 0.45, 0.35); cuff_ = torus('capelli_elastico' + ('_L' if s > 0 else '_R'), e, 0.0265, 0.0265, 0.0120, gi, V(0, 1, 0).rotation_difference(d).to_euler(), 28, 12)
+        for v_ in (1, -1):      # il fiocco si vede da davanti e da dietro
+            f0 = e + V(0, 0, 0.026 * v_)
+            for k in (-1, 1): fuse('capelli_fiocco' + ('_L' if s > 0 else '_R'), [ell('f', f0 + V(k * 0.036, 0.008, 0.006 * v_), (0.034, 0.0225, 0.0125), rot=(0, 0, k * 0.30)), ell('f', f0 + V(k * 0.056, 0.014, 0.006 * v_), (0.0145, 0.0265, 0.0115), rot=(0, 0, k * 0.30))], 0.0045, 2, gi); sweep('capelli_fiocco' + ('_L' if s > 0 else '_R'), [f0 + V(k * 0.006, -0.004, 0.004 * v_), f0 + V(k * 0.022, -0.034, 0.010 * v_), f0 + V(k * 0.030, -0.066, 0.008 * v_)], (0.0070, 0.0125), gi, 1.5, (0, 0, 1), 12, 5)
+            ell('capelli_fiocco' + ('_L' if s > 0 else '_R'), f0 + V(0, 0.004, 0.009 * v_), (0.0125, 0.0145, 0.0115), gi, seg=18)
+elif HAIR == 'ricci':       # l'Agente Laguna: ciocche a virgola, grosse e morbide come i riccioli delle statue, piene in cima; corti ai lati e sulla nuca
+    import random
+    q_ = random.Random(11); orlo = hl([(0, 50), (26, 47), (46, 38), (60, 22), (70, 6), (79, -8), (88, -2), (98, 8), (116, -6), (148, -24), (180, -28)])
+    cupola = lambda la, lo: 0.018 + 0.040 * smooth((la - 12) / 42) + 0.014 * max(0, math.cos(math.radians(lo))) * smooth((la - 28) / 30); N, M = 96, 30      # la massa dei capelli, sotto le ciocche
+    rows = [[surf(lerp(orlo(lo), 89.5, (j / M) ** 0.9), lo, 0.006 + cupola(lerp(orlo(lo), 89.5, (j / M) ** 0.9), lo) * smooth(j / M * 5) if su_ else -0.02) for lo in (-180 + 360 * i / N for i in range(N))] for su_, J in ((1, range(M + 1)), (0, range(M, -1, -1))) for j in J]; S = [mesh('c', *grid(rows + [rows[0]]))]
+    def ciocca(la, lo, f0, mano, ro, rt, su=0.018, giri=1.05):      # una virgola: parte larga, gira su se stessa e si chiude nel centro
+        h = cupola(la, lo) + 0.004; P0 = surf(la, lo, h); n_ = out(P0).normalized(); e2 = (surf(la - 2, lo, h) - P0).normalized(); e1 = n_.cross(e2).normalized(); f = lambda t: f0 + mano * 2 * math.pi * giri * t; ro_ = lambda t: ro * (1 - 0.82 * t ** 1.3)
+        return sweep('l', [P0 + (e1 * math.cos(f(t)) + e2 * math.sin(f(t))) * ro_(t) + n_ * (su * smooth(t * 1.1) - 1.7 * ro_(t) ** 2 - 0.012 * (1 - smooth(t * 2.6))) for t in (i / 12 for i in range(13))], lambda t: rt * (0.50 + 0.52 * smooth(t * 2.8)) * (1 - 0.42 * smooth((t - 0.60) / 0.40)), None, 1.0, None, 14, 3)
+    for lo in range(54, 307, 9):      # i lati e la nuca: corti, pettinati in giu'
+        b_ = orlo((lo + 180) % 360 - 180); S.append(sweep('l', [surf(36, lo, 0.034), surf(lerp(36, b_, 0.45), lo + 2, 0.026), surf(lerp(36, b_, 0.80), lo + 4, 0.015), surf(b_ + 1.0, lo + 5, 0.003)], lambda t: 0.0180 * (1 - 0.40 * t), None, 1.45, out))
+    NR = 186; oro = math.degrees(math.pi * (3 - math.sqrt(5)))
+    for k in range(NR):
+        la = math.degrees(math.asin(1 - 2 * (k + 0.5) / NR)) + q_.uniform(-1.5, 1.5); lo = (k * oro) % 360 - 180
+        if la < 19 + 6 * smooth((abs(lo) - 110) / 50) or la < orlo(lo) + 6: continue
+        S.append(ciocca(la, lo, q_.uniform(0, 2 * math.pi), 1 if k % 2 else -1, q_.uniform(0.035, 0.041), q_.uniform(0.0230, 0.0265), q_.uniform(0.012, 0.028), q_.uniform(0.95, 1.2)))
+    for lo, la, f0, m_ in ((-42, 42, 2.6, -1), (-25, 47, 3.3, 1), (-7, 48, 2.9, -1), (11, 49, 3.4, 1), (29, 47, 0.2, -1), (46, 39, 0.1, -1), (-55, 31, 3.0, 1), (58, 29, 0.3, -1)): S.append(ciocca(la, lo, f0, m_, 0.039, 0.0255, 0.020, 1.12))      # i ricci sulla fronte
+    h = finish(S, 0.0048, 2); a, b, c3 = (hexc(k) for k in PAL); h.data.color_attributes.remove(h.data.color_attributes[0])
+    def tinta_(x, y, z): d = (V(x, y, z) - C).normalized(); q = (T.find_nearest(G((x, y, z)))[3] or 0) - cupola(math.degrees(math.asin(max(-1, min(1, d.y)))), math.degrees(math.atan2(d.x, d.z))); return mix(mix(a, b, smooth((q + 0.014) / 0.028)), c3, 0.60 * smooth((q - 0.016) / 0.026))      # solchi scuri, ciocche chiare
+    paint(h, tinta_)
 elif HAIR == 'treccia':     # la guerriera: riga di lato, capelli tirati dietro e una grossa treccia che gira sulla spalla sinistra e scende sul petto
     S = [cap(hl([(0, 49), (28, 42), (52, 25), (70, 4), (92, -18), (125, -34), (180, -40)]), 0.036)]; RG = 13.0
     for s in (-1, 1):

@@ -97,7 +97,7 @@ import { hanselFilm, hanselCam, hanselSole } from './hansel.js'; // Hansel and G
 import { dolciLoad, dolciPronta, dolciPosa, dolciVia, dolciTick, dolciLuce, dolciVarco } from './dolci.js';
 import { saltiTick as villaSalti, voloLenzuolo } from './villa_salti.js';
 import { indagineTick, armaVerso } from './villa_indagine.js';
-import { festaTick, festaVerso, rimbalza } from './villa_festa.js';
+import { storiaTick, storiaVerso, rimbalza } from './villa_storia.js';
 import { cittaLoad, cittaPronta } from './arena_citta.js';
 import { arena, PESI as PESI_ARENA } from './arena.js'; // the battle of the eggs
 import { libroLoad, libroPronto, libroPosa, libroVia, libroTick, libroLuce, libroVarco } from './libro.js'; import { setFiaba } from './world.js';
@@ -1381,13 +1381,17 @@ const CASA = { // Cena con delitto: the burners of the stove, the sheet from the
   schivata(n, tutte) { segna(tutte ? 'armature' : 'alabarda', tutte ? 300 : 40); beep(900 + n * 90, 1300 + n * 90, 0.07, 0.035, 'triangle'); if (tutte) { cheerT = 2.6; st.boost = Math.max(st.boost, 1); boostKick = 1; } },
   lente() { suona('lente', 0.8) || beep(400, 1200, 0.4, 0.07, 'sine'); beep(320, 960, 0.35, 0.06, 'triangle'); cheerT = 2.8; st.boost = Math.max(st.boost, 1.2); boostKick = 1; buzz([15, 20, 30]); segna('lente', 120); },
   lenzuolo() { cheerT = 2.6; soffio(0.24, 0.9, 500, 2600); beep(300, 700, 0.6, 0.05, 'triangle'); buzz([20, 30, 20]); segna('lenzuolo', 100); },
-  // the party (villa_festa.js): the Count snores in his bed, a sneeze wakes him, he hides under the quilt, everybody claps; the wardrobe of the attic, with the granny and the cake
+  // the story (villa_storia.js): the Count snores in his bed, a sneeze wakes him, he hides under the quilt, everybody claps; who is in the wardrobe of the attic
   russa: k => { suona('russo', 0.7 * k, 0.96 + Math.random() * 0.08) || soffio(0.10 * k, 0.9, 300, 700); },
   sveglia() { suona('etciu', 0.95) || squawk(false); buzz([20, 30, 30]); setTimeout(() => suona('sussulto', 0.6), 420); },
   nasconde() { suona('lenzuolo', 0.55, 1.5) || soffio(0.16, 0.3, 2200, 700); suona('strillo', 0.45, 1.25); buzz(16); },
-  applauso() { durata('folla', 2.6, 0.5); suona(['brindisi1', 'brindisi2', 'brindisi3'], 0.6); flash('Era solo svenuto!', '#ffe08a', 1300); },
+  applauso() { durata('folla', 2.6, 0.5); suona(['brindisi1', 'brindisi2', 'brindisi3'], 0.6); flash('Il Conte è sveglio!', '#ffe08a', 1300); },
   armadio() { suona('cigolio', 0.6, 1.25) || suona('porta', 0.7); setTimeout(() => suona('sussulto', 0.7, 1.12) || squawk(false), 480); buzz([20, 30, 30]); },
-  richiude() { suona('porta', 0.55, 1.2) || beep(160, 90, 0.10, 0.08, 'square'); }, golosa() { segna('torta', 60); }, bubu() { suona(['cip1', 'cip2'], 0.8, 1.15); segna('ombra', 60); } };
+  // the photographs of the guests; the clues (one low note of a piano for each, a little higher every time) with the red strokes on the photograph; the ghost that runs away; and who was under the sheet
+  scatto: i => { suona('scatto', 0.6, 0.98 + 0.03 * i) || beep(2400, 1200, 0.03, 0.05, 'square'); }, croce: i => { soffio(0.16, 0.10, i ? 3600 : 2600, i ? 1500 : 1000); suona('pagina', 0.35, 1.7 + 0.2 * i); },
+  indizio(n, tutti) { const f = intona(n - 1, 48); nota(f, 1.1, 0.10); nota(f * 2, 0.7, 0.03, 20); suona('indizio', 0.5); buzz([12, 30, 12]); segna(tutti ? 'indizi' : 'indizio', tutti ? 300 : 80); st.boost = Math.max(st.boost, 0.5); boostKick = Math.max(boostKick, 0.5); if (tutti) { meta.ev('indizi'); cheerT = 2.6; spighe(3); } }, perso() { beep(260, 150, 0.22, 0.05, 'triangle'); },
+  fugge() { suona('strillo', 0.55, 1.35) || squawk(false); suona('lenzuolo', 0.5, 1.25); }, chi: t => flash(t, '#ffe9b8', 2000),
+  smaschera(ok, t) { suona('lenzuolo', 0.8, 0.9); flash(t, ok ? '#ffd65c' : '#ffffff', 2200); if (ok) { [0, 1, 2, 3].forEach(i => nota(intona(i + 2), 0.5, 0.06, i * 80)); durata('folla', 2.2, 0.55); segna('colpevole', 400); meta.ev('colpevole'); spighe(4); st.boost = Math.max(st.boost, 1.3); boostKick = 1; cheerT = 2.8; buzz([20, 30, 40]); } else { suona('sussulto', 0.7); segna('smascherato', 100); buzz(18); } } };
 // the battle of the eggs in the neon town (arena.js): what the game lends it
 const UOVA = () => goalSec === 202; let arenaOn = false; const ARENA = { get st() { return st; }, get car() { return car; }, get carW() { return carW; }, get bots() { return bots; }, suona: (n, v, r) => suona(n, v, r) || beep(1100, 320, 0.05, 0.07 * v, 'square'),
   scintille: (p, c) => { for (let k = 0; k < 10; k++) emit(p, new THREE.Vector3((Math.random() - .5) * 7, 1 + Math.random() * 4, (Math.random() - .5) * 7), k % 2 ? c : 0xffffff, 0.5, 0.6, false, 9); },
@@ -1492,7 +1496,7 @@ function updateBot(b, dt) {
   if (neveOn) { const v = (GIRO ? null : golVerso(b, tu)) ?? neveVarco(b.s, tu, b.k); if (v != null) { tu = v; via = concaK(b.s) > 0.4 ? 2.2 : 3; } via *= 1 - 0.45 * geloK(b.s); } // on the ice they too take longer to change side
   if (libroOn) { const v = libroVarco(b.s, tu, b.k); if (v != null) { tu = v; via = 3.6; } }
   if (THEME === 'capovolta') { const v = capoVerso(b.s, b.k, tu); if (v != null) { tu = v; via = 3; } }
-  if (THEME === 'villa') { const v = festaVerso(b.s, b.k) ?? armaVerso(b.s, b.k, tu); if (v != null) { tu = v; via = 3.4; } tu = villaLato(b.s + 5, tu); }
+  if (THEME === 'villa') { const v = storiaVerso(b.s, b.k) ?? armaVerso(b.s, b.k, tu); if (v != null) { tu = v; via = 3.4; } tu = villaLato(b.s + 5, tu); }
   if (THEME === 'arena') { tu *= 1.4; const v = arena.verso(b, tu); if (v != null) { tu = v; via = 2.6; } }
   if (dolciOn) { const v = dolciVarco(b.s, tu, b.k); if (v != null) { tu = v; via = 3.6; } }
   if (pastaOn) { const v = pastaVarco(b.s, tu, b.k); if (v != null) { tu = v; via = 2.8; } } // round the fusilli and the rolling pins
@@ -1740,7 +1744,7 @@ const mmC = $('mmap'), mmX = mmC.getContext('2d'), mmBg = document.createElement
 const MMW = 112, MMH = 150, MMR = 2;
 function mmP(x, z) { const dx = x - mm.cx, dz = z - mm.cz; return [MMW / 2 + (dx * mm.ca - dz * mm.sa) * mm.k, MMH / 2 - (dx * mm.sa + dz * mm.ca) * mm.k]; }
 function buildMap() {
-  mm.s0 = Math.max(0, st.s - 20); mm.s1 = rotta() ? rotta().nido + 12 : sGoal + 40; if (THEME === 'arena') { mm.s0 = 0; mm.s1 = 1600; } const n = 120, P = [];
+  mm.s0 = Math.max(0, (RIP ? 30 : st.s) - 20); /* (the whole course also when a race goes on from the middle) */ mm.s1 = rotta() ? rotta().nido + 12 : sGoal + 40; if (THEME === 'arena') { mm.s0 = 0; mm.s1 = 1600; } const n = 120, P = [];
   for (let i = 0; i <= n; i++) { const p = pathAt(mm.s0 + (mm.s1 - mm.s0) * i / n, {}); P.push([p.x, p.z]); }
   // rotate so the start→finish direction points up the screen, then fit the box; the courses with a shape of their own turn the way that shows them largest
   let a = Math.atan2(P[n][0] - P[0][0], P[n][1] - P[0][1]); if (isStrada() || rotta()) { let best = 0; for (let i = 0; i < 24; i++) { const q = i / 24 * Math.PI * 2, c = Math.cos(q), d = Math.sin(q); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const [x, z] of P) { const rx = x * c - z * d, ry = x * d + z * c; x0 = Math.min(x0, rx); x1 = Math.max(x1, rx); y0 = Math.min(y0, ry); y1 = Math.max(y1, ry); } const k = Math.min((MMW - 22) / (x1 - x0), (MMH - 22) / (y1 - y0)) * (1 + 0.06 * Math.cos(q)); if (k > best) { best = k; a = q; } } }
@@ -1768,10 +1772,10 @@ function drawMap(dt) {
 function placeGoal() { if (THEME === 'arena') { libera(goal, nest); goal = nest = null; setPad(-1e9); sGoal = goalLen = 1e9; buildMap(); return; } /* (round and round: there is no finish) */ if (!GIRO) return placeGoal0(); const o = useTheme(TOUR[TOUR.length - 1][1]); placeGoal0(); useTheme(o); }
 function placeGoal0() {
   libera(goal, nest);
-  sGoal = st.s + RACE_SEC * AVG; setPad(-1e9); if (isStrada()) setPad(sGoal); if (THEME === 'vita' && !GIRO) { sGoal = 4790; setPad(sGoal); } if (THEME === 'roma') { sGoal = st.s + ROMA_L; /* one lap: the finish is back at the start line */ } else if (VOLO()) sGoal = rotta().nido + 60; else if (!isStrada()) {
+  const da = RIP ? 30 : st.s; /* (a race that goes on from the middle has the same finish as the one that began at the start) */ sGoal = da + RACE_SEC * AVG; setPad(-1e9); if (isStrada()) setPad(sGoal); if (THEME === 'vita' && !GIRO) { sGoal = 4790; setPad(sGoal); } if (THEME === 'roma') { sGoal = da + ROMA_L; /* one lap: the finish is back at the start line */ } else if (VOLO()) sGoal = rotta().nido + 60; else if (!isStrada()) {
     // the nest must be visible from the road: no sea, chasm or tunnel around, and no cliff between the road and the beach
     const okG = g => ![-160, -80, 0, 60, 120].some(d => seaDip(g + d) > 0 || chasmK(g + d, 30)) && !inTunnel(g, 120) && (THEME === 'roma' || roadY(g + 62) - heightAt(g + 62, 26) < 7 && roadY(g) - heightAt(g + 40, 26) < 9);
-    const g0 = sGoal; for (let k = 0; k < 150; k++) { const g = g0 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 20; if (g > st.s + 600 && okG(g)) { sGoal = g; break; } } } goalLen = Math.max(1, sGoal - st.s); expMillet = Math.max(10, Math.round(cinqueQui() * goalLen / ((THEME === 'vita' ? 4790 : 4350) - 30))); renderStars();
+    const g0 = sGoal; for (let k = 0; k < 150; k++) { const g = g0 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 20; if (g > st.s + 600 && okG(g)) { sGoal = g; break; } } } goalLen = Math.max(1, sGoal - da); expMillet = Math.max(10, Math.round(cinqueQui() * goalLen / ((THEME === 'vita' ? 4790 : 4350) - 30))); renderStars();
   buildMap();
   goal = makeGoal(THEME === 'vita' ? striscione() : null); if (VOLO()) goal.visible = false; const p = worldAt(sGoal, 0); pathAt(sGoal, tmp);
   fondi(goal); goal.position.set(p.x, roadY(sGoal), p.z); goal.rotation.y = tmp.h; scene.add(goal); goal.userData.si = goal.visible;
@@ -2664,7 +2668,7 @@ function frame(now) {
   arenaCura(dt);
   villaSalti(dt, T, st, bots, car, glider, villaOn && phase !== 'menu', phase === 'race', CASA);
   indagineTick(dt, T, st, car, villaOn && phase !== 'menu', phase === 'race', CASA);
-  festaTick(dt, T, st, villaOn && phase !== 'menu', phase === 'race', CASA);
+  storiaTick(dt, T, st, bots, villaOn && phase !== 'menu', phase === 'race', CASA);
   if (scuolaAccesa) scuolaTick(dt / ritmo, phase === 'race' && frenzyT <= 0 && !rotta() ? { t: raceT, st, tp, livello: st.drift ? driftLevel(st.charge) : 0, oggetto: roll <= 0 && pronto() >= 0, naso: keys.ArrowUp || keys.ArrowDown } : null, () => { beep(660, 662, 0.12, 0.045, 'triangle'); setTimeout(() => beep(990, 992, 0.2, 0.045, 'triangle'), 110); });
   neveCura(dt);
   calonaTick(dt, T, st, bots, THEME === 'citta' && !GIRO && phase !== 'menu', phase === 'race', CALONA);

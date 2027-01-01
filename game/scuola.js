@@ -28,9 +28,9 @@ const LEZIONI = [
   { id: 'plana', testo: 'Dito in giù per <b>salire</b>,<br>in su per <b>scendere</b>', tasti: 'In volo: giù per salire,<br>su per scendere', g: 'giu', k: ['↓', '↑'], subito: 1, vai: q => q.plana, fatto: q => q.naso, per: 0.4, via: q => !q.plana, max: 5 },
   { id: 'alza', testo: 'Scintille!<br><b>Alza il dito</b>: turbo', tasti: 'Scintille!<br>Lascia Spazio: turbo', g: 'alza', k: ['Spazio'], subito: 1, vai: q => q.deriva && q.livello > 0, fatto: q => !q.deriva, max: 9 },
   { id: 'strofina', testo: '<b>Strofina il dito</b>:<br>arrivano le scintille', tasti: 'Tieni ancora:<br>arrivano le scintille', g: 'strofina', k: ['Spazio'], subito: 1, dopo: 'deriva', vai: q => q.deriva && !q.livello && q.derivaT > 0.7, fatto: q => q.livello > 0, via: q => !q.deriva, max: 7 },
-  { id: 'guida', testo: 'Il kart corre da solo:<br><b>sposta il dito</b> per curvare', tasti: 'Il kart corre da solo:<br>curva con le frecce', g: 'lato', k: ['←', '→'], vai: q => q.t > 1, fatto: q => q.sterza, per: 0.3, max: 8 },
+  { id: 'guida', testo: 'Il dito è lo <b>sterzo</b>:<br>tienilo da una parte', tasti: 'Il kart corre da solo:<br>curva con le frecce', g: 'lato', k: ['←', '→'], vai: q => q.t > 1, fatto: q => q.sterza, per: 0.3, max: 8 },
   { id: 'oggetto', testo: '<b>Tocca</b> lo schermo<br>per usarlo', tasti: 'Premi E per usarlo', g: 'tocca', k: ['E'], vai: q => q.oggetto && !q.deriva, fatto: q => !q.oggetto, max: 6 },
-  { id: 'deriva', testo: 'Curva! <b>Spingi il dito di lato</b>:<br>il kart derapa', tasti: 'Curva! Tieni premuto Spazio:<br>il kart derapa', g: q => q.curva > 0 ? 'sinistra' : 'destra', k: ['Spazio'], dopo: 'guida', vai: q => Math.abs(q.curva) > 0.0058 && !q.deriva, fatto: q => q.deriva, per: 0.3, max: 6 },
+  { id: 'deriva', testo: 'Curva! <b>Spingi il dito di lato</b><br>e tienilo giù: derapa', tasti: 'Curva! Tieni premuto Spazio:<br>il kart derapa', g: q => q.curva > 0 ? 'sinistra' : 'destra', k: ['Spazio'], dopo: 'guida', vai: q => Math.abs(q.curva) > 0.0058 && !q.deriva, fatto: q => q.deriva, per: 0.3, max: 6 },
   { id: 'miglio', testo: 'Raccogli il <b>miglio</b>:<br>al nido farà nascere i pulcini', tasti: 'Raccogli il miglio:<br>al nido farà nascere i pulcini', dopo: 'guida', vai: q => q.miglio, max: 3.4 }];
 const BRAVO = ['Così!', 'Perfetto!', 'Ottimo!'];
 

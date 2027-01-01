@@ -15,7 +15,7 @@ import { cut, flat, palms, frondMat, tuftMat, tuftG, PLANTS, fustoM } from './al
 import { monteIsola, monteCosta, isolotti, isolottoM } from './monti.js';
 import { moloChunk, salitaChunk, fontiChunk } from './isola.js'; import { inMolo, inSalita, inFonti } from './core.js';
 import { ricorda } from './core.js';
-import { SOLO_OMBRA, inBorgo, BORGO, inBasalto, inAlbero, ALBERO } from './core.js';
+import { SOLO_OMBRA, inBorgo, BORGO, inBasalto, inAlbero, ALBERO, inFaro } from './core.js';
 
 const LOW = GFX === 'risparmio', QN = LOW ? 0.5 : isMobile ? 0.75 : 1;
 export const lightU = { uSd: { value: V3(0, 1, 0) }, uSc: { value: C(0xffffff) }, uAm: { value: C(0x8899aa) }, uHz2: { value: C(0xffffff) }, uNt: { value: 0 } };
@@ -89,7 +89,7 @@ const aheadCrea = k => { if (CREA[k]) { CREA[k](); delete CREA[k]; A[k].traverse
 export function aheadSolo(L) { for (const k in DIST) if (L.includes(k)) ahead.add(A[k]); else if (A[k].parent) { ricorda(A[k], true); ahead.remove(A[k]); } }
 // before the start: the mountains of the landscapes L, and the plain ones also in the see-through dress they wear while they fade
 export function aheadPronti(L, prepara) { const V = []; for (const k in DIST) if (L.includes(k)) { aheadCrea(k); if (L.length > 1) for (const m of FADE[k]) if (m.isMeshLambertMaterial && !m.transparent) { m.transparent = true; V.push(m); } } if (V.length) { prepara(ahead); for (const m of V) m.transparent = false; } }
-export function aheadFor(t, b = t, w = 0) { let any = false; for (const k in DIST) { const f = (t === k ? 1 - w : 0) + (b === k ? w : 0), v = f > 0.01; if (v) { aheadCrea(k); if (!A[k].parent) ahead.add(A[k]); } A[k].visible = v; any ||= v; A[k].userData.f = f; if (v) { A[k].position.y = -(1 - f) * 60; for (const m of FADE[k]) { if (m.uniforms && m.uniforms.uFa) m.uniforms.uFa.value = f; else if (m.isMeshLambertMaterial) { m.transparent = f < 1; m.opacity = f; } } for (const c of A[k].children) if (c.isPoints || c.isSprite || c.isGroup) c.visible = c.isGroup ? f > 0.05 : f > 0.6; } } ahead.visible = any; }
+export function aheadFor(t, b = t, w = 0) { let any = false; for (const k in DIST) { const f = (t === k ? 1 - w : 0) + (b === k ? w : 0), v = f > 0.01; if (v) { aheadCrea(k); if (!A[k].parent) ahead.add(A[k]); } A[k].visible = v; any ||= v; A[k].userData.f = f; if (v) { A[k].position.y = -(1 - f) * 60; for (const m of FADE[k]) { if (m.uniforms && m.uniforms.uFa) m.uniforms.uFa.value = f; else if (m.isMeshLambertMaterial) { m.transparent = f < 1; m.opacity = f; } } for (const c of A[k].children) if (c.isPoints || c.isSprite || c.isGroup) c.visible = c.isGroup ? f > 0.05 && !(GIRO && c === grande) : f > 0.6; /* (the Gran Tour has a lighthouse of its own, near) */ } } ahead.visible = any; }
 // k: how much of the race is done; s: where the finish is
 export function aheadTick(cam, sNow, k, h) { const TH = THEME; if (!ahead.visible) return; const co = !GIRO && forma() && forma().cono;
   if (co && THEME === 'vulcano') { // here the volcano is a real place: the road winds up to it, and it grows at every bend
@@ -155,13 +155,13 @@ export function* neveChunk(ci, grp) {
 }
 // ---------- the lighthouse coast ----------
 export function* faroChunk(ci, grp, foamMat, trees) {
-  const S = new Set2(grp, ci * 5557 + 3), r = S.r, i0 = ci * 40, i1 = i0 + 40, S0 = ci * 160, zb = balziFra(S0 - 2, S0 + 162).filter(z => z.tipo !== 'aquilone'), tratti = (!GIRO && MUL.a > S0 && MUL.da < S0 + 160 ? [...zb, { a: MUL.da + 3, b: MUL.a + 1 }] : zb).reduce((L, z) => L.flatMap(([a, b]) => [[a, Math.min(b, Math.floor(z.a / 4))], [Math.max(a, Math.ceil(z.b / 4)), b]]).filter(([a, b]) => b > a), [[i0, i1]]); const vd = (forma()?.salti || []).find(q => q[1] === 'treno')?.[0]; const libero = (s, u) => (!zb.length || heightAt(s, u) > 0.7) && !(Math.abs(s - vd) < (u < -92 ? 24 : 9) && u < 60) && (GIRO || !nelCampo(s, u, 3) && !(inMulino(s, 7) && Math.abs(u) < 27) && !(s > 99 && s < 161 && Math.abs(u) > 15.5 && u > -31 && u < 29)); for (const k of ['put', 'plant']) { const f = S[k].bind(S); S[k] = (x, s, u, ...o) => libero(s, u) && f(x, s, u, ...o); } // nothing grows in the bay of the whales, under the viaduct, in the fields of millet and in their mill
-  murettoStrada(grp, tratti, r); for (const [a, b] of tratti) foam(grp, a, b, 1, foamMat); yield;
+  const S = new Set2(grp, ci * 5557 + 3), r = S.r, i0 = ci * 40, i1 = i0 + 40, S0 = ci * 160, zb = balziFra(S0 - 2, S0 + 162).filter(z => z.tipo !== 'aquilone'), tratti = (!GIRO && MUL.a > S0 && MUL.da < S0 + 160 ? [...zb, { a: MUL.da + 3, b: MUL.a + 1 }] : zb).reduce((L, z) => L.flatMap(([a, b]) => [[a, Math.min(b, Math.floor(z.a / 4))], [Math.max(a, Math.ceil(z.b / 4)), b]]).filter(([a, b]) => b > a), [[i0, i1]]); const vd = (forma()?.salti || []).find(q => q[1] === 'treno')?.[0]; const libero = (s, u) => !(GIRO && inFaro(s, u)) && (!zb.length || heightAt(s, u) > 0.7) && !(Math.abs(s - vd) < (u < -92 ? 24 : 9) && u < 60) && (GIRO || !nelCampo(s, u, 3) && !(inMulino(s, 7) && Math.abs(u) < 27) && !(s > 99 && s < 161 && Math.abs(u) > 15.5 && u > -31 && u < 29)); for (const k of ['put', 'plant']) { const f = S[k].bind(S); S[k] = (x, s, u, ...o) => libero(s, u) && f(x, s, u, ...o); } // nothing grows in the bay of the whales, under the viaduct, in the fields of millet and in their mill
+  murettoStrada(grp, GIRO && ci === 7 ? tratti.flatMap(([a, b]) => a <= 290 && b >= 292 ? [[a, 290], [290, 292, -1], [292, b]].filter(q => q[1] > q[0]) : [[a, b]]) : tratti, r); /* (where the steps of the lighthouse come down) */ for (const [a, b] of tratti) foam(grp, a, b, 1, foamMat); yield;
   yield* brughiera(ci, grp, S, libero);
   for (let i = 0; i < 34 * QN; i++) { const s = S0 + r() * 160, k = (r() * 3) | 0; S.put([['sc' + k, scogli[k], scoglioM]], s, shoreU(s, 1) - 9 + r() * 14, 0.6 + Math.pow(r(), 2) * 3.2, 0.6 + r() * 2, -0.3); }
   for (let i = 0; i < 9; i++) { const k = (r() * 3) | 0, q = 0.5 + Math.pow(r(), 2.2) * 2.6; S.put([['sc' + k, scogli[k], scoglioM]], S0 + r() * 160, -(20 + r() * 84), q, q * (0.7 + 0.5 * r()), -0.25 * q); }
   yield; for (let i = 0; i < 50 * QN; i++) S.plant('v_fiori', S0 + r() * 160, -(17.5 + r() * 26), 0.8 + r() * 0.6);
-  if (ci % 5 === 2 && !padK(S0 + 80, 160)) { const s = S0 + 90, sh = shoreU(s, 1), p = worldAt(s, sh + 26), L = faro(); L.scale.setScalar(1.35); L.position.set(p.x, 3.6, p.z); pathAt(s, TP); L.rotation.y = TP.h + 0.6; grp.add(L); S.add('rockI', islets[0], M4(p.x, -3, p.z, 0, 1, 0, 26, 9.5, 24), greenRock); } // a lighthouse on its own rock in the sea
+  if (!GIRO && ci % 5 === 2 && !padK(S0 + 80, 160)) { const s = S0 + 90, sh = shoreU(s, 1), p = worldAt(s, sh + 26), L = faro(); L.scale.setScalar(1.35); L.position.set(p.x, 3.6, p.z); pathAt(s, TP); L.rotation.y = TP.h + 0.6; grp.add(L); S.add('rockI', islets[0], M4(p.x, -3, p.z, 0, 1, 0, 26, 9.5, 24), greenRock); } // a lighthouse on its own rock in the sea
   yield; S.flush();
 }
 // ---------- the lagoon ----------

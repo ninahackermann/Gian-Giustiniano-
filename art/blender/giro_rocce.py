@@ -4,6 +4,8 @@ DESERTO, la gola di arenaria:
   arco                        l'arco naturale sopra la strada: 36 m di luce, 19 di altezza
   guglie                      tre torri sottili su un piede solo, la piu' alta con un masso in equilibrio
   mesa                        una montagna piatta per lontano
+FARO, il ciglio della scogliera:
+  rupe                        il granito su cui stanno il faro e la casetta del guardiano, con il prato in cima, la rampa dei gradini, i massi ai lati
 Misure in metri; y = su, 0 = il suolo; il fronte verso +z (chi guida ci passa davanti), x di lato. Il colore e' nei punti, con la sua ombra calcolata coi raggi; gli strati li disegna il gioco con le stesse pieghe (piega, letti).
 blender --background --python giro_rocce.py -- cartella_uscita [only=arco,guglie]      poi art/giro_pacco.py
 Scrive rocce.npz: <nome>_p punti, _N verso, _c colore, _i triangoli; <nome>_l = la stessa da lontano. Con only= le altre restano com'erano."""
@@ -63,15 +65,38 @@ def desertica(nome, P, N, ao): # sandstone in the late sun: apricot, browner in 
     X, Y, Z = P.T.astype(f4); ny = N[:, 1]; C = np.repeat(visto('#dd915c')[None], len(P), 0); mx = lambda s, k: C + (visto(s) - C) * np.clip(np.broadcast_to(k, (len(P),)), 0, 1)[:, None]; k = .42 if nome.startswith('mesa') else 1.; n1, n2 = fbm(X, Y, Z, .06 * k, 2, 91), fbm(X, Y, Z, .22 * k, 2, 92)
     C = mx('#c9744a', .60 * sm(.50, .72, n1)); C = mx('#eab17c', .55 * sm(.52, .74, n2)); C = mx('#b9613f', .30 * sm(.58, .78, fbm(X, Y * .18, Z, .30 * k, 2, 93)) * sm(.5, .1, np.abs(ny))); C = mx('#e3a06c', .75 * sm(.55, .85, ny)); C = mx('#d88c5c', sm(3.0, 1.1, Y + 1.0 * (n2 - .5)) * sm(.15, .45, ny) * (0 if nome.startswith('mesa') else 1))
     w = np.clip(.10 + .90 * ao, 0, 1)[:, None]; return C * (w + (1 - w) * np.array([.52, .33, .30]) * .55) # (in the hollows the light comes back from the sand, warm)
-LUCI = {desertica: ([1.15, .80, .66], .68)}
+# ---------------- il granito
+def caso(a, b, c): q = np.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453; return q - np.floor(q) # a number by lot for every block
+def granito(X, Y, Z, d, k=1.): # granite splits in three directions: great blocks with worn edges, some of them a little further out than the others
+    x, y, z = X * .978 + Z * .208 + .45 * np.sin(Y * .31 + 1.), Y + .05 * X + .40 * np.sin(X * .13 + Z * .09), Z * .978 - X * .208 + .45 * np.sin(Y * .27 + 2.); iy = np.floor((y + .9) / 2.75); x, z = x / 4.5 + .43 * iy, z / 4.9 + .31 * iy; ix, iz = np.floor(x), np.floor(z); q = lambda t, l: (.5 - np.abs(t - np.floor(t) - .5)) * l; ex, ey, ez = q(x, 4.5), q((y + .9) / 2.75, 2.75), q(z, 4.9); e = np.minimum(np.minimum(ex, ey), ez)
+    return d + k * (.62 * np.exp(-(e / .30) ** 2) + .26 * (np.exp(-(ex / 1.0) ** 2) + np.exp(-(ey / .8) ** 2) + np.exp(-(ez / 1.0) ** 2)) - 1.5 * (caso(ix, iy, iz) - .5) * sm(.05, .6, e) - .16 * (rum(X, Y, Z, .45, 72) - .5))
+GRADI_ = lambda Z: -.62 - (Z - 10.25) * .449 # under the steps
+def _piante(X, Z): # the two flat places, seen from above: that of the tower and that of the cottage
+    w = 1.7 * (rum(X, 0 * X, Z, .13, 71) - .5); qx, qz = np.abs(X + 18.9) - 8.4, np.abs(Z - 1.0) - 7.2; return (np.sqrt((X / 11.2) ** 2 + (Z / 11.4) ** 2) - 1) * 11.3 + w, np.sqrt(np.maximum(qx, 0) ** 2 + np.maximum(qz, 0) ** 2) + np.minimum(np.maximum(qx, qz), 0) - 4.2 + w
+def _prato(X, Y, Z): a, b = _piante(X, Z); return np.maximum(sm(1.0, 2.0, -a) * sm(-.9, -.3, Y), sm(.9, 1.9, -b) * sm(-2.1, -1.5, Y)) # where the grass grows
+MASSI_ = [((-34.5, -3.2, -1.5), (4.8, 3.0, 4.8), 1.7), ((-34.0, .9, -1.9), (4.0, 2.6, 3.9), 1.4), ((-34.9, 3.9, -1.5), (3.0, 2.3, 2.8), 1.1), ((-33.9, 6.1, -1.9), (2.0, 1.8, 1.9), .9), ((-40.5, -7, 2.0), (4.4, 5.0, 5.4), 2.0), ((-38.8, -.9, 4.6), (2.5, 1.6, 2.3), 1.1),
+    ((-10.2, -4.5, 14.4), (3.0, 2.1, 2.2), 1.4), ((-16.4, -5.2, 15.0), (2.4, 1.8, 2.0), 1.3), ((-23.6, -4.0, 14.0), (3.4, 2.6, 2.6), 1.5), ((-6.4, -5.9, 18.0), (1.7, 1.3, 1.5), .95), ((-29.2, -3.4, 12.2), (2.6, 2.9, 2.4), 1.4), ((-13.4, -6.1, 19.0), (1.9, 1.2, 1.5), .9)]
+def rupe(X, Y, Z):
+    a, b = _piante(X, Z); giu = np.maximum(-Y, 0); d = np.minimum(tag(a - .14 * giu, Y + .05 - .16 * (rum(X, 0 * Y, Z, .30, 73) - .5), .9), tag(b - .20 * giu, Y + 1.24 - .22 * (rum(X, 0 * Y, Z, .30, 74) - .5), .9)); g = GRADI_(Z); x = X + .04 * Z
+    d = fus(d, tag(tag(np.abs(x) - 3.7 - .16 * np.maximum(g - Y, 0), (Y - g) * .91, .7), np.maximum(Z - 24, 7 - Z), .8), .8); d = tag(d, -np.maximum(np.maximum(np.abs(x) - 3.15, 9.9 - Z), g - Y), .25) # the slope of the steps, and the cut they go through
+    d = fus(d, ell_(X, Y, Z, (-22, -18, -2), (27, 15, 19)), 3.) # its foot, towards the sea
+    for i, (c, h, r) in enumerate(MASSI_): t = .35 * math.sin(i * 2.4); co, se = math.cos(t), math.sin(t); d = fus(d, scat_((X - c[0]) * co + (Z - c[2]) * se, Y - c[1] + .06 * (X - c[0]) * math.sin(i * 1.7), (Z - c[2]) * co - (X - c[0]) * se, (0, 0, 0), h, r), .35)
+    p = _prato(X, Y, Z); d = granito(X, Y, Z, d, (1 - p) * (1 - .8 * sm(4.0, 3.0, np.abs(x)) * sm(9.5, 10.5, Z))); return tag(d, .908 * X + .419 * Z - 10.5 - .20 * np.minimum(giu, 6.5) + .5 * (rum(X, Y, Z, .35, 75) - .5), .9) # (the road passes on its right: it keeps its distance)
+def granitica(nome, P, N, ao): # granite of the coast: rosy grey, with its lichens of gold; grass where it is flat, pink thrift and heather along the edges
+    X, Y, Z = P.T.astype(f4); ny = N[:, 1]; C = np.repeat(visto('#b2a79c')[None], len(P), 0); mx = lambda s, k: C + (visto(s) - C) * np.clip(np.broadcast_to(k, (len(P),)), 0, 1)[:, None]; n1, n2, n3 = fbm(X, Y, Z, .13, 2, 81), fbm(X, Y, Z, .42, 2, 82), fbm(X, Y, Z, 1.3, 2, 83)
+    C = mx('#c6ab9b', .75 * sm(.46, .68, n1)); C = mx('#8f8b8b', .55 * sm(.54, .74, n2)); C = mx('#d6cfc2', .45 * sm(.55, .72, n3) * sm(-.2, .5, ny)); C = mx('#c9a548', .62 * sm(.56, .70, fbm(X, Y, Z, .62, 2, 84)) * sm(.05, .55, ny)); C = mx('#7d776f', .6 * sm(-5.5, -10, Y))
+    p = np.maximum(_prato(X, Y, Z), sm(.80, .93, ny) * sm(.40, .58, n2) * .9); C = mx('#8c9d4a', p); C = mx('#a8a85a', p * .65 * sm(.45, .66, n1)); C = mx('#71873f', p * .6 * sm(.48, .66, n3)); C = mx('#a86a96', .75 * sm(.55, .85, ny) * sm(.55, .68, fbm(X, Y, Z, .30, 2, 85)) * (1 - p))
+    w = np.clip(.08 + .92 * ao, 0, 1)[:, None]; return C * (w + (1 - w) * np.array([.42, .40, .42]) * .5)
+LUCI = {desertica: ([1.15, .80, .66], .68), granitica: ([1.06, .97, .88], .62)}; FONDO = {'rupe': -11.} # (below this nobody sees it)
 ROCCE = {'pinna_a': (pinna_a, (-25, -3, -18), (25, 37, 9), .42, 2900, 620, desertica), 'pinna_b': (pinna_b, (-24, -3, -17), (25, 38, 9), .42, 2900, 620, desertica), 'pinna_c': (pinna_c, (-25, -3, -19), (25, 36, 9), .40, 3300, 700, desertica),
-    'arco': (arco, (-54, -3, -17), (60, 37, 16), .50, 5200, 950, desertica), 'guglie': (guglie, (-26, -3, -19), (26, 54, 17), .45, 3000, 560, desertica), 'mesa': (mesa, (-92, -3, -76), (92, 82, 76), 1.3, 1900, 1900, desertica)}
+    'arco': (arco, (-54, -3, -17), (60, 37, 16), .50, 5200, 950, desertica), 'guglie': (guglie, (-26, -3, -19), (26, 54, 17), .45, 3000, 560, desertica), 'mesa': (mesa, (-92, -3, -76), (92, 82, 76), 1.3, 1900, 1900, desertica),
+    'rupe': (rupe, (-52, -14, -15), (16, 10, 27), .36, 7400, 1500, granitica)}
 def fai(nome, F):
     f, lo, hi, h, tri, tril, colore = ROCCE[nome]; luce_(*LUCI[colore]); P, Q = rete_(f, lo, hi, h); dice(nome, 'punti', len(P)); primo = None
     for suf, t in (('', tri), ('_l', tril)):
         if suf and t == tri: break
-        pulito(); o = magra(oggetto('o', P, Q), t); p, i = legge(o); g = np.cross(p[i[:, 1]] - p[i[:, 0]], p[i[:, 2]] - p[i[:, 0]]); n = pendio(f, p, h * (.9 if not suf else 2.2)); i = i if (g * n[i].mean(1)).sum(1).mean() > 0 else i[:, ::-1]; i = i[p[i][:, :, 1].max(1) > -1.2]; us, inv = np.unique(i, return_inverse=True); p, n, i = p[us], n[us], inv.reshape(-1, 3)
-        if primo is None: ao = ombra(p, n, i, 15. if not nome.startswith('mesa') else 34.); c = colore(nome, p, n, ao); primo = KDTree(len(p)); [primo.insert(Vector(q), k) for k, q in enumerate(p)]; primo.balance(); C0 = c
+        pulito(); o = magra(oggetto('o', P, Q), t); p, i = legge(o); g = np.cross(p[i[:, 1]] - p[i[:, 0]], p[i[:, 2]] - p[i[:, 0]]); n = pendio(f, p, h * (.9 if not suf else 2.2)); i = i if (g * n[i].mean(1)).sum(1).mean() > 0 else i[:, ::-1]; i = i[p[i][:, :, 1].max(1) > FONDO.get(nome, -1.2)]; us, inv = np.unique(i, return_inverse=True); p, n, i = p[us], n[us], inv.reshape(-1, 3)
+        if primo is None: ao = ombra(p, n, i, 15. if not nome.startswith('mesa') else 34., suolo=-.25 if nome not in FONDO else -6.); c = colore(nome, p, n, ao); primo = KDTree(len(p)); [primo.insert(Vector(q), k) for k, q in enumerate(p)]; primo.balance(); C0 = c
         else: c = np.array([np.mean([C0[k] for _, k, _ in primo.find_n(Vector(q), 3)], 0) for q in p])
         F.update({f'{nome}{suf}_p': p.astype(f4), f'{nome}{suf}_N': n.astype(f4), f'{nome}{suf}_c': np.clip(c, 0, 1).astype(f4), f'{nome}{suf}_i': i.astype(np.int32)}); dice(nome + suf, len(p), 'punti', len(i), 'triangoli, da', np.round(p.min(0), 1), 'a', np.round(p.max(0), 1))
 if __name__ == '__main__':

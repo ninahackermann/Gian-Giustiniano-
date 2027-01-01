@@ -7,7 +7,7 @@ import { costaChunk } from './orto.js'; import { strisceVolo } from './mongolfie
 import { termeChunk } from './geyser.js';
 import { fondale, fondoK, inMolo, sottoMolo, sabbiaMolo, inSalita, inFonti, sabbiaSalita } from './core.js';
 import { sabbieK, sabbiaSu } from './core.js';
-import { concaK } from './core.js';
+import { concaK, ericaK } from './core.js';
 import { luceMix } from './core.js'; // (Gran Tour: the light at the doors, giro.js)
 import { SCENE } from './core.js';
 import { inStazione } from './core.js';
@@ -408,7 +408,7 @@ function* costruisci(ci, extras, grp) {
         tw.push(0, 1 - l, l, 0); tc.push(lerp(1.13 * q, 0.30 + 0.10 * z, l) * wt, lerp(1.02 * q, 0.235 + 0.06 * z, l) * wt, lerp(0.84 * q, 0.21 + 0.03 * z, l) * wt); return; }
       else if (THEME === 'costa') { const a = Math.abs(u), slope = Math.max(Math.abs(heightAt(s, u - 2) - heightAt(s, u + 2)) / 4, Math.abs(heightAt(s + 3, u) - heightAt(s - 3, u)) / 6), sd = Math.max(sstep(1.9, 0.9, y + n * 0.4), wadeK(s) * sstep(60, 48, a)) * (u > 0 || wadeK(s) > 0.3 ? 1 : 0), rk = sstep(0.55, 1.0, slope + n * 0.2) * (1 - sd * 0.8), jg = u < 0 ? sstep(38, 50, a + n * 8) : 0, wt = 1 - 0.3 * sstep(0.45, -0.1, y) * sstep(-0.6, -0.1, y), g = (1 - rk) * (1 - sd), st = 0.5 + 0.5 * sstep(-0.12, 0.12, Math.sin(a * 1.4)); // a mown lawn, then the jungle
         tw.push(g * (1 - jg), (1 - rk) * sd, rk, g * jg); c = 0.84 + n * 0.1; const L = [0.86 * (0.94 + 0.1 * st), 0.95 * (0.94 + 0.1 * st), 0.6]; tc.push(...[0, 1, 2].map(q => lerp(lerp(c * lerp(L[q], [0.82, 0.92, 0.64][q], jg), [1.08, 1.04, 0.95][q] * (1 + n * 0.06), sd), [0.8, 0.77, 0.72][q], rk) * wt)); return; }
-      else if (THEME === 'faro') { const slope = Math.max(Math.abs(heightAt(s, u - 2) - heightAt(s, u + 2)) / 4, Math.abs(heightAt(s + 3, u) - heightAt(s - 3, u)) / 6), rk = Math.max(sstep(0.45, 0.9, slope + n * 0.2), sstep(2.6, 1.4, y) * (u > 0 ? 1 : 0)), dr = sstep(0, 0.5, n) * 0.35; tw.push((1 - rk) * (1 - dr), (1 - rk) * dr, rk, 0); c = 0.86 + n * 0.12; const wt = 1 - 0.45 * sstep(0.9, 0, y); tc.push(lerp(c * 0.92, 0.78, rk) * wt, lerp(c * 0.95, 0.74, rk) * wt, lerp(c * 0.62, 0.7, rk) * wt); return; }
+      else if (THEME === 'faro') { const slope = Math.max(Math.abs(heightAt(s, u - 2) - heightAt(s, u + 2)) / 4, Math.abs(heightAt(s + 3, u) - heightAt(s - 3, u)) / 6), rk = Math.max(sstep(0.45, 0.9, slope + n * 0.2), sstep(2.6, 1.4, y) * (u > 0 ? 1 : 0)), dr = sstep(0, 0.5, n) * 0.35; tw.push((1 - rk) * (1 - dr), (1 - rk) * dr, rk, 0); c = 0.86 + n * 0.12; const wt = 1 - 0.45 * sstep(0.9, 0, y), er = GIRO ? 0.8 * ericaK(s, u) * (1 - rk) : 0; /* (the banks of heather of the Gran Tour) */ tc.push(lerp(lerp(c * 0.92, 0.66, er), 0.78, rk) * wt, lerp(lerp(c * 0.95, 0.47, er), 0.74, rk) * wt, lerp(lerp(c * 0.62, 0.56, er), 0.7, rk) * wt); return; }
       else if (THEME === 'deserto') { const a = Math.abs(u), slope = Math.max(Math.abs(heightAt(s, u - 3) - heightAt(s, u + 3)) / 6, Math.abs(heightAt(s + 4, u) - heightAt(s - 4, u)) / 8), rk = sstep(0.35, 0.8, slope + n * 0.15); w = [0, 1 - rk, rk, 0]; c = 0.8 + n * 0.1; const band = rk * (0.5 + 0.5 * Math.sin(y * 1.1 + n)), g = sstep(17, 15, a) * 0.2, R = GIRO ? [1.34 + 0.16 * band, 0.90 + 0.14 * band, 0.64 + 0.12 * band] : [1.15 + 0.2 * band, 0.56 + 0.16 * band, 0.36 + 0.1 * band]; tc.push(c * lerp(0.95, R[0], rk) * (1 - g), c * lerp(0.56, R[1], rk) * (1 - g), c * lerp(0.36, R[2], rk) * (1 - g)); tw.push(...w); return; }
       else if (u >= 0) {
         const sa = sstep(9 + RD, 13 + RD, u); w = [1 - sa, sa, 0, 0];

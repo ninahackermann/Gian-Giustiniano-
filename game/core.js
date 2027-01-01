@@ -211,6 +211,13 @@ export const BASALTO = [['organo', 2300, 0, 0, 1], ['canne_a', 2174, 35, 0.95, 1
 export const inBasalto = (s, u) => s > 2156 && s < 2404 && Math.abs(u) < 58 && (u < 21 || s < 2262), altoBas = (s, u) => sstep(2088, 2136, s) * sstep(2452, 2402, s) * sstep(74, 54, Math.abs(u));
 // the giant fig tree of the island (giro.js): where it stands; where nothing else can grow (tutto: not even under the crown, where a palm would come out of its roof); the hill it stands on
 export const ALBERO = 1960, inAlbero = (s, u, tutto) => s > 1920 && s < 2000 && (tutto ? Math.abs(u) < 54 : s > 1938 && s < 1984 && Math.abs(u) < (u > 0 ? 42 : 34));
+// ...and the lighthouse of the Gran Tour (giro.js; art/blender/giro_faro.py, the rock in giro_rocce.py): s, u, how high the top of its rock is above the road, which way it looks (towards who arrives). Its headland comes out of the
+// coast; before it, on the two sides of the climb, banks of heather, with a clearing for the boats that serve as sheds
+export const FARO = { s: 1178, u: 29, su: 5.6, ry: -1.3683, barche: [[1006, -23.5, 0.85, 1.05, 'barca_a'], [1029, -25.5, 0.62, 1.12, 'barca_b'], [1017.5, -20.6, 0.9, 1.15, 'nasse']] }; const wF = new THREE.Vector3(); let oF = null;
+export const nelFaro = (s, u) => { if (!oF) { const p = worldAt(FARO.s, FARO.u); oF = [p.x, p.z]; } const p = worldAt(s, u, wF), x = p.x - oF[0], z = p.z - oF[1], c = Math.cos(FARO.ry), q = Math.sin(FARO.ry); return [x * c - z * q, x * q + z * c]; }; // (to the right of who looks at it, towards him)
+export const inFaro = (s, u) => { if (u > 15 && s > 1126 && s < 1222) { const [x, z] = nelFaro(s, u); return x > -46 && x < 14 && z > -18 && z < 24; } return u < -16 && s > 992 && s < 1044 && u > -34; }; // where nothing else grows
+export const ericaK = (s, u) => { const a = Math.abs(u); if (a < 16.2 || s < 884 || s > 1084) return 0; const l = sstep(884, 916, s) * sstep(1084, 1052, s), n = 0.5 + 0.5 * vnoise(s * 0.045, u * 0.06 + 3); return l * (u < 0 ? sstep(16.2, 24, a) * (1 - 0.6 * sstep(40, 74, a)) * (0.62 + 0.5 * n) * (1 - 0.96 * sstep(990, 999, s) * sstep(1046, 1037, s) * sstep(36, 28, a)) : sstep(16.2, 19.5, a) * sstep(36, 28, a) * (0.7 + 0.4 * n)); };
+const faroY = (s, u, h) => { if (s < 880 || s > 1240 || Math.abs(u) < 15.6) return h; if (u > 24 || u > 0 && s > 1100) { const [x, z] = nelFaro(s, u), q = Math.hypot((x + 13) / 33, (z + 1) / 21); if (q < 2) h = Math.max(h, roadY(s) - 0.6 - 9 * sstep(40, 62, u) - 70 * sstep(0.98, 1.85, q)); } const e = ericaK(s, u); return e ? h + e * (u < 0 ? 3.5 : 1.35) : h; };
 const alberoY = (s, u, h) => s < 1886 || s > 2034 || Math.abs(u) < 15.6 ? h : lerp(h, roadY(s) - 0.4 - 0.06 * (Math.abs(u) - 15) + 0.5 * vnoise(s * 0.11, u * 0.12), sstep(1886, 1926, s) * sstep(2034, 1992, s) * sstep(66, 38, Math.abs(u)));
 export const tourI = s => { let i = 0; while (i < TOUR.length - 1 && s >= TOUR[i + 1][0]) i++; return i; };
 export function useTheme(t) { const o = THEME; THEME = t; return o; } // only for one stretch of the Gran Tour
@@ -365,7 +372,7 @@ export function heightAt(s, u) {
   return lerp(h0, roadY(s) - (z ? GIU[z.tipo] || 15 : 26), ck * sstep(46, 30, Math.abs(u)));
 }
 // Gran Tour: the ground is that of the landscape the stretch belongs to; where two of them meet, a bit of both
-function heightAt0(s, u) { if (!GIRO) return heightAt1(s, u); const { a, b, w } = tourMix(s), o = THEME; THEME = a; let h = heightAt1(s, u); if (w > 0) { THEME = b; h = Math.abs(u) < 15.6 ? h : lerp(a === 'citta' ? -0.5 : h, heightAt1(s, u), w); } THEME = o; return alberoY(s, u, h); }
+function heightAt0(s, u) { if (!GIRO) return heightAt1(s, u); const { a, b, w } = tourMix(s), o = THEME; THEME = a; let h = heightAt1(s, u); if (w > 0) { THEME = b; h = Math.abs(u) < 15.6 ? h : lerp(a === 'citta' ? -0.5 : h, heightAt1(s, u), w); } THEME = o; return s < 1300 ? faroY(s, u, h) : alberoY(s, u, h); }
 export function groundMix(s, u) { if (!GIRO) return heightAt(s, u); const { a, b, w } = tourMix(s); if (a !== 'citta' || !w) return heightAt(s, u); const o = THEME; THEME = b; const h = heightAt1(s, u); THEME = o; return lerp(-0.5, h, w) - (Math.abs(u) < 15.6 ? 0.25 : 0); }
 // the Origini course: the metre where each age begins (vita.js), and the age at a metre
 export const ERE_S = [0, 620, 1500, 1880, 2540, 3170, 3610, 4130], LAB = [3170, 3610], MARE = [1900, 2525], eraDi = s => { let i = 0; while (i < 7 && s >= ERE_S[i + 1]) i++; return i; };

@@ -11,6 +11,7 @@ import { primaDi } from './lesto.js';
 import { CU, US, USV, LIBRO, TINTE, stella as stellaP } from './carta.js';
 import { tela, scrittaIn, altreFiabe } from './libro_fogli.js';
 import { puntiniPosa, puntiniVia, puntiniNuovi, puntiniTick, puntiniPenna } from './libro_puntini.js';
+import { origamiPosa, origamiVia, origamiTick } from './origami.js'; // the cockatiel to cut out, on the white page
 
 const IDS = 'penna claudy balena drago anello gomma luna razzo volpe gru barca'.split(' '), D = {}; let chiesto = null, pronta = false, libri = null; // libri: the old books of the nest (nido_libro.js), that lie gigantic at the end of the desk too
 export const libroLoad = () => chiesto ||= Promise.all([...IDS.map(k => loadModel('lib_' + k).then(d => { D[k] = d; })), import('./nido_libro.js').then(m => Promise.all([m.LIBRI.carica(), m.TAVOLO.carica()]).then(() => { libri = m; })).catch(e => console.warn('Libri', e))]).then(() => { pronta = true; }).catch(e => { chiesto = null; throw e; });
@@ -89,7 +90,7 @@ let radice = null; export function libroPosa(scene) { if (!pronta) return false;
   { const geo = orlo(stellaP(5, 1.25, 0.48), 0.35), m = new THREE.MeshStandardMaterial({ color: 0xffd45a, roughness: 0.6, emissive: 0xffb52e, emissiveIntensity: 0.55 }); G.stelle = CADENTI.map(([s, u]) => { const o = new THREE.Mesh(geo, m); o.castShadow = true; o.visible = false; g.add(o); return { o, s, u, t: 0, presa: false }; }); }
   { const f = fiamma(); G.fuoco = ist(f, fuocoM, FUOCHI.length * 14, false); G.getto = ist(f, fuocoM, 16, false); g.add(G.fuoco, G.getto); const r = rng(8); G.fiamme = FUOCHI.flatMap(([s, v], k) => Array.from({ length: 14 }, (_, i) => ({ k, s: s + (i >> 1) * 3.4 + r(), u: v * (2.6 + (i % 2) * 3.6 + 1.6 * r()), h: 0.75 + 0.35 * r() }))); }
   G.fili = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 80, 5).translate(0, 40, 0), new THREE.MeshStandardMaterial({ color: 0xd8cdb4 })); G.fili.visible = false; g.add(G.fili); G.pagina = paginaGira(); g.add(G.pagina); G.tavolo = scrivania(); g.add(G.tavolo); puntiniPosa(g); scene.add(g); sv = 900; fr = [900, -99, -99, -99]; corsa = false; daCapo(); return true; }
-export function libroVia(scene) { if (!radice) return; scene.remove(radice); radice.traverse(o => { if (o.isMesh && (o.isInstancedMesh || !o.userData.g)) { if (!o.isInstancedMesh) o.geometry.dispose(); o.dispose?.(); } }); radice = null; G = null; puntiniVia(); }
+export function libroVia(scene) { if (!radice) return; origamiVia(radice); scene.remove(radice); radice.traverse(o => { if (o.isMesh && (o.isInstancedMesh || !o.userData.g)) { if (!o.isInstancedMesh) o.geometry.dispose(); o.dispose?.(); } }); radice = null; G = null; puntiniVia(); }
 
 // which way a rival goes: under one of the two arches, and away from the rubber
 export function libroVarco(s, tu, k) { if (!G) return null; for (const b of [W.bivio1, W.bivio2]) if (s > b - 95 && s < b + 4) return (k % 2 ? 1 : -1) * 7.2; if (G.gomma.i >= 0) { const c = GOMME[G.gomma.i]; if (s > c - 60 && s < c + 2) return (uGomma((c - s) / 34) > 0 ? -1 : 1) * 7.6; } if (scelta[1] === 0 && deciso[1]) for (const [f, v] of FUOCHI) if (s > f - 60 && s < f + 26) return -v * 5.4; return null; }
@@ -101,6 +102,7 @@ const lista = Object.keys(LUCI).map(k => [...LUCI[k], 0]); export const libroLuc
 
 // fase: 'menu', 'intro', 'count', 'race' or 'finish'. Returns true when the light has to be worked out again
 export function libroTick(dt, T, st, bots, fase, car, cam, L) { if (!G) return false; tut += dt; CU.uT.value = tut; const s = st.s, gara = fase === 'race' || fase === 'finish', menu = fase === 'menu', { P: Pn } = G; if (gara && !corsa) { corsa = true; una('via', () => L.voce("C'era una volta un piccolo kart di carta.")); } if (!gara && corsa) { corsa = false; altreFiabe(); puntiniNuovi(true); daCapo(); } if (!gara && s < 60 && (prese.size || deciso[0])) daCapo(); if (gara && s < 400 && (deciso[0] || deciso[1])) daCapo();
+  if (origamiPosa(radice)) origamiTick(dt, s, gara, car);
   // how far everything has opened, been drawn and painted
   contaT = fase === 'count' ? contaT + dt : 0; // while the presentation lasts the book is closed; on the count it opens, and the village stands up behind the cover
   if (fase === 'count' && contaT > 0.25) una('apre', () => L.pagina());

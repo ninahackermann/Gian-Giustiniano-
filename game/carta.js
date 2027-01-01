@@ -118,7 +118,7 @@ export const corpoM = (uS, opz = {}) => { const m = new THREE.MeshStandardMateri
      if(md>5.5) v=pp; else
      if(md==4.){ float x=dot(v,Xx), z=dot(v,Fz), r=uT*(.35+.5*fract(fa*3.1))*(fract(fa*7.7)>.5?1.:-1.), c=cos(r), s=sin(r); v=(Xx*(x*c-v.y*s)+vec3(0.,x*s+v.y*c,0.))*clamp(mm,0.,1.3)+Fz*z; }
      else if(md==1.){ v.y+=(1.-mm)*46.; v+=Xx*(sin(uT*.8+fa*11.)*.45+sin(uT*2.1+fa*5.)*.12); }
-     else { v=gira(v,Fz,an); if(md==2.) v+=Xx*2.6*sin(uT*(.7+.3*fract(fa*5.3))+fa*13.); if(md==3.) v.y+=max(0.,sin(uT*1.7+fa*17.))*5.2-1.2; if(md==5.) v.y+=.35*sin(uT*1.3+fa*7.); }
+     else { v=gira(v,Fz,an); if(md==2.) v+=Xx*2.6*(1.-2.*abs(aR.z-md))*sin(uT*(.7+.3*fract(fa*5.3))+fa*13.); if(md==3.) v.y+=max(0.,sin(uT*1.7+fa*17.))*5.2-1.2; if(md==5.) v.y+=.35*sin(uT*1.3+fa*7.); }
      transformed=aP+v*ap-vec3(0.,4.*(1.-ap),0.); }`);
   sh.fragmentShader = 'uniform vec3 uSo; uniform float uT; varying vec3 vL; varying float vN;\n' + NZ + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
  diffuseColor.rgb=max(vec3(0.),mix(vec3(dot(diffuseColor.rgb,vec3(.3,.59,.11))),diffuseColor.rgb,1.22))*.80;

@@ -26,7 +26,7 @@ const SEGNI = `float zg=0., fer=0.; { float c=floor(vSU.x*.025+.5), x=vSU.x-c*40
   if(vSU.x>3703.&&vSU.x<3790.&&e<14.2){ float t=mod(vSU.x-3703.,37.); zg=max(riga(t-1.6,.22,as),riga(t-6.4,2.,as)*riga(mod(vSU.y+.6,1.2)-.6,.31,ax)); } }`;
 const MANTI = {
   faro: { p: 'asfalto', o: 'ghiaia', c: [1.62, 1.52, 1.36], b: 0x8f8a7e, riva: 12.7, onda: 3.4, dentro: TOPPE + CREPE },
-  vulcano: { p: 'basalto', o: 'ghiaia', c: [.66, .61, .58], b: 0xb79a74, riva: 12.6, onda: 4.6, liscio: .62, vernice: [.62, .57, .52], fuoco: true, dentro: 'sc=mix(sc,sc*vec3(.20,.18,.20),smoothstep(uLv.x,uLv.y,vSU.x)); cen=mix(vec3(1.),vec3(.72,.70,.74),smoothstep(uLv.x,uLv.y,vSU.x)); col*=cen;' },
+  vulcano: { p: 'basalto', o: 'ghiaia', c: [.66, .61, .58], b: 0x6c625f, riva: 12.6, onda: 4.6, liscio: .62, vernice: [.62, .57, .52], fuoco: true, dentro: 'sc=mix(sc,sc*vec3(.50,.45,.48),smoothstep(uLv.x,uLv.y,vSU.x)); cen=mix(vec3(1.),vec3(.72,.70,.74),smoothstep(uLv.x,uLv.y,vSU.x)); col*=cen;' },
   costa: { p: 'lastre', o: 'sabbia', c: [1.0, .98, .94], b: 0xe2cfa6, riva: 13.6, onda: 2.4, liscio: .80, vernice: [.10, .22, .28] },
   isola: { p: 'asfalto', o: 'sabbia', c: [2.05, 1.93, 1.72], b: 0xf0e0bd, riva: 11.9, onda: 5.6, dentro: CREPE },
   jazz: { p: 'selciato', c: [.98, .92, .90], liscio: .74, vernice: [.86, .80, .70], notte: 'jazz' },

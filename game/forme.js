@@ -53,7 +53,7 @@ export const FORME = {
   arena: {}, // (its lap is in arena_via.js)
   // the Gran Tour: a snail, one great bend for each landscape
   giro: { alza: 1.15, via: [[800, -160], [810, 200, 160], [600, 480, 150], [430, 790, 140], [40, 720, 140], [-300, 850, 140], [-620, 610, 140], [-600, 230, 140], [-840, -80, 140], [-680, -470, 140], [-320, -500, 140], [-60, -790, 140], [310, -690, 140], [400, -330, 140], [280, 40, 150], [330, 330]],
-    quote: [[0, 12], [320, 12], [600, 42], [900, 42], [1030, 60], [1160, 60], [1500, 3.6], [1900, 3.6], [2140, 30], [2220, 31], [2440, 58], [2720, 58], [3010, 12], [3340, 12], [3660, 58], [3800, 58], [4110, 26], [5400, 24]], volo: [6], salti: [[180, 'bisarca'], [646, 'gregge'], [1580, 'onda'], [2424, 'basalto'], [3030, 'duna'], [3872, 'cunette']], cubi: [470, 1960, 2660, 3480], guado: [[1500, 1890]] },
+    quote: [[0, 12], [320, 12], [600, 42], [900, 42], [1030, 60], [1160, 60], [1500, 3.6], [1900, 3.6], [2140, 30], [2220, 31], [2440, 58], [2720, 58], [3010, 12], [3340, 12], [3660, 58], [3800, 58], [4110, 26], [5400, 24]], volo: [6], salti: [[180, 'bisarca'], [646, 'gregge'], [1580, 'onda'], [2424, 'basalto'], [3030, 'duna'], [3872, 'cunette']], cubi: [470, 1960, 2660, 3300, 3808], guado: [[1500, 1890]] },
 };
 // balzi: the ravines without a road, crossed by bouncing from one thing to the next (rimbalzi.js): [first metre, what one bounces on, the rows, metres
 // between two rows]. The rows: L = one wide in the middle, C = one in the middle, S = one on the left, D = one on the right, X = two side by side;

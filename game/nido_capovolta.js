@@ -2,7 +2,7 @@
 // golden mirror of the course, and inside it there is the city upside down: a street that hangs from above, its roofs pointing at the sky. It is a true window on another world: whoever moves sees
 // more of it on one side and less on the other. At every chick that is born more of its windows light up. And the eggs spin on their tips, like tops, and never fall.
 import * as THREE from 'three';
-import { RUMORE, rumoreU, sstep } from './core.js';
+import { RUMORE, rumoreU, SCENE, sstep } from './core.js';
 import { nidoCotto } from './nido_cotto.js';
 import { capoForma, capoLoad } from './capo_forme.js'; import { vestiti } from './facciate.js';
 import { timeU } from './strade.js';
@@ -68,6 +68,6 @@ export function guscio(g, pz) { for (const m of pz) { const q = m.geometry; if (
  { float r = length(vEg.xz), q = (atan(vEg.z, vEg.x) + vEg.w) * .3183 + vEg.y * 3.1, f = abs(fract(q) - .5) * 3.1416 * r, w = fwidth(vEg.y) + .0015; float s = smoothstep(.0135 + w, .0135 - w * .5, f * .9) * smoothstep(.10, .17, r); oroE = s; diffuseColor.rgb = mix(diffuseColor.rgb * mix(1., .80, smoothstep(.040, .012, f) * (1. - s)), vec3(.86, .56, .19), s); }`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor, .26, oroE);').replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n metalnessFactor = mix(metalnessFactor, .92, oroE);'); }; m.customProgramCacheKey = () => 'guscio-trottola'; return m; })(); for (const m of pz) m.material = uovoM; for (let i = 0; i < 5; i++) uGiro.value[i] = i * 1.3; }
 export function caldo(i, e, dt) { if (e.rotto) { e.k = undefined; e.incz = undefined; return; } const k = e.k === undefined ? 0 : sstep(-0.72, 0.16, e.k), f = 1 - k, A = (0.060 + 0.52 * k * f) * sstep(0, 0.30, f); uGiro.value[i] += dt * (7.4 + 0.7 * sin(i * 2.4)) * f; e.fa = (e.fa ?? i * 1.9) + dt * (1.9 + 7.5 * k); e.incl = A * sin(e.fa); e.incz = A * cos(e.fa); if (k < 0.9) e.r = 0; }
-export function vivo() { let nati = 0, luce = 0, colpo = 0; const zero = () => { nati = luce = colpo = 0; sera.value = 0.30; }; zero(); return { via: zero,
-  suono(nome) { if (nome === 'nato') { nati++; colpo = 1; } },
+export function vivo() { let nati = 0, luce = 0, colpo = 0; const zero = () => { nati = luce = colpo = 0; sera.value = 0.30; SCENE.nato?.(0); }; zero(); return { via: zero,
+  suono(nome) { if (nome === 'nato') { nati++; colpo = 1; SCENE.nato?.(nati); } },
   tick(t, dt, T) { colpo *= Math.exp(-dt * 1.2); luce += (min(5, nati) - luce) * (1 - Math.exp(-dt * 1.1)); sera.value = 0.30 + 0.14 * luce; const k = 0.62 + 0.16 * luce + 0.5 * colpo; L.set(1.0 * k, 0.68 * k, 0.36 * k); } }; }

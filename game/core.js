@@ -191,9 +191,11 @@ export const pathK = s => RO ? RO.k(s) : THEME === 'roma' ? romaK(s) : isStrada(
 export let THEME = 'coast'; // 'coast' (the island coast) or 'roma' (Visita Roma)
 // 'giro' (Gran Tour) crosses all the landscapes in one race: the road is one, the landscape depends on the stretch
 export let GIRO = false; export const TOUR = [[0, 'citta', 14], [640, 'faro', 15], [1280, 'isola', 3.6], [2080, 'vulcano', 4.6], [2880, 'deserto', 8], [3520, 'neve', 9]];
-// one landscape melts into the next along 320 m: which two they are here, and how far the change has gone (0 to 1)
-const TM = { a: 'citta', b: 'faro', w: 0 }, TZ = 160;
-export function tourMix(s) { const i = tourI(s), n = TOUR[i + 1]; TM.a = TM.b = TOUR[i][1]; TM.w = 0; if (n && s > n[0] - TZ) { TM.b = n[1]; TM.w = sstep(n[0] - TZ, n[0] + TZ, s); } else if (i && s < TOUR[i][0] + TZ) { TM.a = TOUR[i - 1][1]; TM.w = sstep(TOUR[i][0] - TZ, TOUR[i][0] + TZ, s); } return TM; }
+// where a landscape ends stands a letter as big as a palace, and its stamp is the door of the next one (giro.js). Before it the new ground already comes out on the road, in patches; from the door on there is nothing else
+const TM = { a: 'citta', b: 'faro', w: 0 }, TZ = 130;
+export function tourMix(s) { const i = tourI(s), n = TOUR[i + 1]; TM.a = TM.b = TOUR[i][1]; TM.w = 0; if (n && s > n[0] - TZ) { TM.b = n[1]; TM.w = sstep(n[0] - TZ, n[0], s); } return TM; }
+// the light, the sky and the sea change little by little in the last two seconds, while the picture of the stamp comes near (s: where the kart is)
+export function luceMix(s) { const i = tourI(s), n = TOUR[i + 1]; TM.a = TM.b = TOUR[i][1]; TM.w = 0; if (n && s > n[0] - 88) { TM.b = n[1]; TM.w = sstep(n[0] - 88, n[0] - 10, s); } return TM; }
 // how much of this landscape there is at s
 export const quotaDi = (t, s) => { if (!GIRO) return 1; const m = tourMix(s); return t === m.a ? 1 - m.w : t === m.b ? m.w : 0; }, quota = s => quotaDi(THEME, s);
 export const tourI = s => { let i = 0; while (i < TOUR.length - 1 && s >= TOUR[i + 1][0]) i++; return i; };

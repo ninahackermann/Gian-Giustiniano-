@@ -47,6 +47,8 @@ import { soffioniTick, soffioniVerso, soffioniStato } from './soffioni.js';
 import { fenicotteriTick, fenicotteriVerso, fenicotteriStato } from './fenicotteri.js';
 import { ghirlandeTick, ghirlandePara, ghirlandeVia, ghirlandeStato } from './ghirlande.js';
 import { postaTick, postaVia, postaStato, postaPresi, POSTE } from './postina.js';
+import { luceMix } from './core.js';
+import { giroTick, giroVia, BUSTE } from './giro.js';
 import { farfalleTick, farfalleVola, farfalleVista, farfalleVerso, farfalleStato } from './farfalle.js';
 import { funeTick } from './fune.js';
 import { trenoTick } from './mulino.js';
@@ -596,7 +598,7 @@ const segno = n => performance.mark('via ' + n); let scaldando = false; function
 const inTheme = (c, f) => { if (!GIRO) return f(); const o = useTheme(TOUR[tourSeg(c * 160 + 1)][1]); try { return f(); } finally { useTheme(o); } };
 let tourSh = -1e9;
 function tourTick() { // the landscapes melt into each other: ground, road, plants, sky and light change little by little along the way
-  if (!GIRO) return; setTourS(st.s); const t = TOUR[tourSeg(st.s)][1]; if (THEME !== t) { useTheme(t); applyTheme(t, phase === 'race'); dayK = 0; dayKShown = 0; applyTimeK(0); tourSh = st.s; } else if (Math.abs(st.s - tourSh) > 2) { applyTimeK(dayK); dayKShown = dayK; tourSh = st.s; } }
+  if (!GIRO) return; setTourS(st.s); const t = TOUR[tourSeg(st.s)][1]; if (THEME !== t) { useTheme(t); applyTheme(t, phase === 'race'); dayK = 0; dayKShown = 0; applyTimeK(0); tourSh = st.s; } else if (Math.abs(st.s - tourSh) > (luceMix(st.s).w > 0 ? 0.2 : 2)) { applyTimeK(dayK); dayKShown = dayK; tourSh = st.s; } }
 // a road that bends back on itself brings near, as the crow flies, stretches that are still far along the way: a hill three hundred metres off must not arrive while one is looking at it
 const vicino = { k: '', L: [] }; function vicini(c0, da) { const k = goalSec + '|' + c0 + '|' + da; if (vicino.k === k) return vicino.L; vicino.k = k; const L = vicino.L = []; if (THEME === 'villa' || THEME === 'arena') return L; const e = worldAt(c0 * 160 + 80, 0), h = pathAt(c0 * 160 + 80, {}).h; for (let c = c0 + da + 1; c <= c0 + da + 3 && c < 29; c++) for (let s = c * 160; s <= c * 160 + 160; s += 32) { const q = worldAt(s, 0), x = q.x - e.x, z = q.z - e.z; if (Math.hypot(x, z) < 560 && Math.cos(Math.atan2(x, z) - h) > 0.3) { L.push(c); break; } } return L; }
 // what is done to a stretch once all its things stand in it, a bite at a time
@@ -1406,6 +1408,7 @@ let dolciOn = false; function dolciCura(dt) { if (THEME !== 'dolci' || GIRO) { i
 let capoOn = false; function capoCura(dt) { if (THEME !== 'capovolta' || GIRO) { if (capoOn) { capoVia(scene); capoOn = false; setFiaba(null); } return; } if (!capoOn && capoPronta()) capoOn = capoPosa(scene); if (capoOn && capoTick(dt, T, st, bots, phase, car, camera, CAPOV, { introT, raceT, sGoal })) { setFiaba(...capoLuce()); applyTimeK(dayK); dayKShown = dayK; if (capoRiflette()) rispecchia(); } }
 const intona = (i, da = 72) => { const L = (music && music.accordo && music.accordo() || [0, 4, 7]).map(c => da + ((c - da) % 12 + 12) % 12).sort((a, b) => a - b), n = L.length; return 440 * Math.pow(2, (L[((i % n) + n) % n] + 12 * Math.floor(i / n) - 69) / 12); }; // the i-th note of the chord that is being played now, from that height up
 // the postwoman of the Gran Tour (postina.js)
+const LETTERA = { arriva: () => { suona('richiamo', 0.5, 0.72); suona('richiamo', 0.4, 0.66, 0, 0.5); }, srotola: () => suona('vela', 0.75, 0.72), tocca: () => { suona('tonfo', 0.5, 0.75); buzz(16); }, passa: (i, b) => suona('varco', 0.3, 0.9, clamp((st.u - b.u) * 0.06, -0.6, 0.6)), tuffo: () => { suona('tuffo', 0.55, 0.9); suona('vela', 0.5, 1.25); buzz(22); } }; // (Gran Tour: the giant letters, giro.js)
 const POSTA = { ...DOLCE, arriva: e => { suona('post_drin', 0.62, 1, e * 0.55); const k = +localStorage.getItem('pulli_posta') || 0; if (k < 3) { localStorage.setItem('pulli_posta', k + 1); flash('Arriva la posta: raggiungila!', '#ffd76a', 1700); } }, persa: () => suona('post_drin', 0.26, 0.92),
   presa: () => { segna('francobollo', 120); meta.ev('francobollo'); suona('spiga', 0.5); cheerT = 1.4; buzz(24); DOLCE.turbo(0.7, 42); },
   timbro: (n, tutti) => { suona('post_timbro', 0.8); buzz(18); for (let k = 0; k < 3; k++) nota(intona(n - 1 + k), 0.34, 0.036, 40 + 80 * k); if (tutti && phase === 'race') { flash('Giro completo!', '#ffd76a', 2200); segna('girocompleto', 500); meta.ev('girocompleto'); [0, 2, 4, 5, 7].forEach((k, j) => nota(intona(k), 0.5, 0.045, 260 + 95 * j)); spighe(5); DOLCE.turbo(1.5, 46); cheerT = 3; } } };
@@ -1891,7 +1894,7 @@ function cartolinaDa(C, q) {
   C.position.copy(da(carW, 6.5, -12, 7.2 + 0.6 * Math.max(0, N.y - carW.y))); for (const p of P) D.add(v.copy(p).sub(C.position).normalize()); C.up.set(0, 1, 0);
   for (let i = 0; i < 4; i++) { C.lookAt(v.copy(C.position).add(D)); C.updateMatrixWorld(); let a = 9, b = -9, c = 9, d = -9; for (const p of P) { v.copy(p).applyMatrix4(C.matrixWorldInverse); const x = v.x / -v.z, y = v.y / -v.z; a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, y); d = Math.max(d, y); } t = Math.max(b - a, d - c) / 2; D.set((a + b) / 2, (c + d) / 2, -1).transformDirection(C.matrixWorld); }
   C.fov = 2 * Math.atan(Math.min(t * 1.03, 0.62) / q) * 57.2958; C.updateProjectionMatrix(); }
-function resetRace(toHome) { RIP = null; ripresaVia(); arena.via(); ghirlandeVia(); postaVia(); canto(0); if (eng && eng.ecoW) eng.ecoW.gain.setTargetAtTime(0, AC.currentTime, 0.1); if (tuboK) { tuboK = false; eng?.uwLP?.frequency.setTargetAtTime(20000, AC.currentTime, 0.1); } /* whoever leaves from inside a cave does not carry its echo along */ compagnieVia(); vistaVia(); ricorda(scene, true); if (gioco) { giocoFine(gioco, GIO); gioco = null; } nuovaGara(); colateVia(); stellineVia(scene);
+function resetRace(toHome) { RIP = null; ripresaVia(); arena.via(); ghirlandeVia(); postaVia(); giroVia(); canto(0); if (eng && eng.ecoW) eng.ecoW.gain.setTargetAtTime(0, AC.currentTime, 0.1); if (tuboK) { tuboK = false; eng?.uwLP?.frequency.setTargetAtTime(20000, AC.currentTime, 0.1); } /* whoever leaves from inside a cave does not carry its echo along */ compagnieVia(); vistaVia(); ricorda(scene, true); if (gioco) { giocoFine(gioco, GIO); gioco = null; } nuovaGara(); colateVia(); stellineVia(scene);
   volPeopleBack();
   planataEsce(); aereiEsce(); tuttiInAereo(false); setRotta(null); st.volRoll = false;
   for (const [, g] of chunks) dropChunk(g);
@@ -2677,6 +2680,7 @@ function frame(now) {
   lanaTick(dt, T, st, bots, THEME === 'faro' && !GIRO, phase === 'race', LANA);
   soffioniTick(dt, T, st, car, THEME === 'faro' && !GIRO && !VOLO() && phase !== 'menu', phase === 'race', SOFFI);
   postaTick(dt, T, st, GIRO && !VOLO() && phase !== 'menu' && !gioco, phase === 'race', POSTA);
+  giroTick(dt, T, st, bots, GIRO && !VOLO() && phase !== 'menu' && !gioco, phase === 'race', LETTERA);
   ghirlandeTick(dt, T, st, bots, car, THEME === 'costa' && !GIRO && !VOLO() && phase !== 'menu' && !gioco, phase === 'race', GHIRL);
   fenicotteriTick(dt, T, st, THEME === 'costa' && !GIRO && !VOLO() && phase !== 'menu' && !gioco, phase === 'race', FENI);
   farfalleTick(dt, T, st, car, bots, THEME === 'costa' && !GIRO && !VOLO() && phase !== 'menu' && !gioco, phase === 'race', FARFA);

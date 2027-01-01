@@ -5,11 +5,11 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from comune import *
 WHO, OUT, RD = sys.argv[sys.argv.index('--') + 1:][:3]; V1 = sys.argv[-1]
 HERE = os.path.dirname(os.path.abspath(__file__)); HIS = ('gabri', 'comandante', 'impiegato', 'stregone', 'elfo', 'laguna'); KID = WHO == 'mirtilla'; BASE = WHO in ('gabri', 'lei')
-HAIR = {'gabri': 'corto', 'lei': 'lisci', 'comandante': 'corto', 'laguna': 'ricci', 'mezzanotte': 'chignon', 'mirtilla': 'trecce', 'impiegato': 'indietro', 'stregone': 'lisci', 'elfo': 'lisci', 'guerriera': 'treccia', 'monaca': 'velo', 'astronauta': 'codini'}.get(WHO, 'lunghi')
+HAIR = {'gabri': 'corto', 'lei': 'lisci', 'comandante': 'sotto', 'laguna': 'ricci', 'mezzanotte': 'chignon', 'mirtilla': 'trecce', 'impiegato': 'sotto', 'stregone': 'sotto', 'elfo': 'lisci', 'guerriera': 'cresta', 'monaca': 'raccolti', 'astronauta': 'codini'}.get(WHO, 'lunghi')
 PILOTA = os.environ.get('PILOTA') == '1'      # Mirtilla: PILOTA=1 -> modello intero che guida (personaggio_mirtilla), altrimenti la bimba del vagoncino
 exec(compile(open(os.path.join(HERE, 'volti.py'), encoding='utf-8').read(), 'volti.py', 'exec'))      # la scheda del viso di ognuno
 VO = dict(LUI if WHO in HIS else LEI, **VOLTI.get(WHO, {})) if BASE or WHO in VOLTI else None; VERO = VO is not None
-start(); ME = WHO in HIS or KID; UOMO = WHO in HIS; STERN = WHO == 'impiegato'      # viso severo
+start(); ME = WHO in HIS or KID; UOMO = WHO in HIS; STERN = False      # viso severo (nessuno, adesso)
 C = V(0, 1.27, 0.01); R = 0.272
 
 SK = VO['SK'] if VERO else '#ffd3b8' if KID else '#ffb58a' if ME else '#ffc9a6'
@@ -46,28 +46,30 @@ def head_shape(lat, lon):
     f, s = max(0, math.cos(lon)), abs(math.sin(lon)); g = lambda x, a, w: math.exp(-((x - a) / w) ** 2); al = abs((lon + math.pi) % (2 * math.pi) - math.pi)
     k = 1 + 0.062 * g(lat, -0.40, 0.27) * g(al, 0.74, 0.42) - (0.060 if KID else 0.115) * smooth((-lat - 0.55) / 0.62) * smooth(s * 1.25) + 0.034 * g(lat, -1.0, 0.3) * f ** 2 + 0.022 * g(lat, 0.62, 0.35) * f - 0.02 * g(lat, 0.12, 0.3) * g(al, 1.25, 0.3)
     k += (0.045 if KID else 0.095) * g(lat, -0.235, 0.075) * g(al, 0, 0.085) + 0.028 * g(lat, -0.09, 0.13) * g(al, 0, 0.07)
-    if WHO == 'impiegato': k += 0.150 * g(lat, -0.76, 0.24) * g(al, 0.78, 0.36) + 0.045 * g(lat, -1.0, 0.25) * f      # mascella squadrata
     return Vector((math.cos(lat) * math.sin(lon) * 1.03, math.sin(lat) * 1.07, math.cos(lat) * math.cos(lon) * 0.96)) * (R * k)
 fitto = lambda t: t - 0.5 * math.sin(t) if VERO and UOMO else t      # lui ha piu' punti davanti, dove servono
 rows = [[C + head_shape(math.pi / 2 - math.pi * i / 110, fitto(2 * math.pi * j / 176)) for j in range(176)] for i in range(111)]
-head = mesh('testa', *grid(rows), mat('viso', SK, 0.5 if VERO and ME else 0.38, 0.12 if VERO and ME else 0.35, sss=0.12, vc=True))
+head = mesh('testa', *grid(rows), mat('viso', SK, 0.5 if VERO and ME or WHO == 'guerriera' else 0.38, 0.12 if VERO and ME or WHO == 'guerriera' else 0.35, sss=0.12, vc=True))
 T = bvh(head)
 def surf(lat, lon, off=0.0):
     a, b = math.radians(lat), math.radians(lon); d = V(math.cos(a) * math.sin(b), math.sin(a), math.cos(a) * math.cos(b))
     h = T.ray_cast(G(C), G(d))[0]; return V(h.x, h.z, -h.y) + d * off
 def out(p): return Vector(p) - C
 sk, bl = hexc(SK), hexc('#ff6f6f' if ME else '#ff8a2b')
+CHI = smooth((0.21 * sk[0] + 0.72 * sk[1] + 0.07 * sk[2] - 0.20) / 0.22)      # 1 = pelle chiara, 0 = pelle scura: luci e ombre del viso partono dalla pelle, non da un colore fisso
+om_ = lambda h: mix(tuple(c * 0.60 for c in sk), hexc(h), CHI)
+lu_ = lambda h: mix(mix(sk, hexc('#ffd0a0'), 0.34), hexc(h), CHI)
 def face_col(x, y, z):
     if VERO:
         d = (V(x, y, z) - C).normalized(); la, lo = math.degrees(math.asin(d.y)), math.degrees(math.atan2(d.x, d.z)); al = abs(lo); e = lambda a, b, p, q: math.exp(-((la - a) / p) ** 2 - ((al - b) / q) ** 2)
         if UOMO:      # colorito fresco in alto sugli zigomi, ombra sotto gli zigomi, sotto il labbro e accanto al naso, un'ombra di barba bionda
-            alto = -16 - 0.16 * (al - 45); c = mix(sk, hexc('#ff9a86'), 0.30 * e(alto, 46, 5.5, 13) + 0.20 * e(-16, 0, 4, 6)); c = mix(c, hexc('#ffe2cf'), 0.45 * e(-1, 0, 11, 2.2) + 0.35 * e(-9, 44, 3.5, 10) + 0.30 * e(-47, 0, 4, 9))
-            c = mix(c, hexc('#d98f70'), 0.42 * e(-29 + 0.22 * (al - 50), 52, 4.5, 14) + 0.38 * e(-38.5, 0, 2.2, 10) + 0.30 * e(-14, 9.5, 6, 2.2) + 0.55 * e(-20.5, 5.5, 1.6, 2.4))
+            alto = -16 - 0.16 * (al - 45); c = mix(sk, hexc('#ff9a86'), 0.30 * e(alto, 46, 5.5, 13) + 0.20 * e(-16, 0, 4, 6)); c = mix(c, lu_('#ffe2cf'), 0.45 * e(-1, 0, 11, 2.2) + 0.35 * e(-9, 44, 3.5, 10) + 0.30 * e(-47, 0, 4, 9))
+            c = mix(c, om_('#d98f70'), 0.42 * e(-29 + 0.22 * (al - 50), 52, 4.5, 14) + 0.38 * e(-38.5, 0, 2.2, 10) + 0.30 * e(-14, 9.5, 6, 2.2) + 0.55 * e(-20.5, 5.5, 1.6, 2.4))
             if y < C.y - 0.05:
                 q = V(x, y, z) - C; _, _, fi, ma, da, fo, *_ = VISO; Q = lambda n, u: (n[0] * u + n[1] * q.y) / n[2]; m = Q(ma, abs(q.x)); alt = max(Q(fi, abs(q.x)), Q(da, q.z))
-                c = mix(c, hexc('#cf8464'), 0.46 * smooth((m - alt + 0.03) / 0.10) * smooth((m - 0.86) / 0.12) + 0.50 * smooth((-q.y / fo - max(m, alt) + 0.01) / 0.06))
+                c = mix(c, om_('#cf8464'), 0.46 * smooth((m - alt + 0.03) / 0.10) * smooth((m - 0.86) / 0.12) + 0.50 * smooth((-q.y / fo - max(m, alt) + 0.01) / 0.06))
             return mix(c, hexc('#dca878'), VO['barba'] * smooth((-40 - la) / 10) * smooth((60 - al) / 18))
-        gc, gf, *gp = VO['gote']; c = mix(sk, hexc(gc), gf * e(*gp)); c = mix(c, hexc('#c98260'), (0.0 if KID else 0.42) * e(-36, 52, 7, 15) + 0.30 * e(-2, 10, 7, 3.5)); c = mix(c, hexc('#ffd9b8'), 0.35 * e(-15, 46, 4, 9) + 0.35 * e(-13, 0, 9, 2.6))      # gote arancio da calopsita ma sfumate, zigomi in luce
+        gc, gf, *gp = VO['gote']; c = mix(sk, hexc(gc), gf * e(*gp)); c = mix(c, om_('#c98260'), (0.0 if KID else 0.42) * e(-36, 52, 7, 15) + 0.30 * e(-2, 10, 7, 3.5)); c = mix(c, lu_('#ffd9b8'), 0.35 * e(-15, 46, 4, 9) + 0.35 * e(-13, 0, 9, 2.6))      # gote arancio da calopsita ma sfumate, zigomi in luce
         return mix(c, hexc(VO['ombra'][0]), VO['ombra'][1] * e(VO['EL'] + 7.5, 27, 4.2, 13))      # ombretto
     c = mix(sk, bl, (0.08 if KID else 0.22) * math.exp(-((V(x, y, z) - surf(-13, 0)).length / 0.03) ** 2))
     for s in (-1, 1):
@@ -75,7 +77,7 @@ def face_col(x, y, z):
         c = mix(c, bl, (0.16 if STERN else 0.42 if KID else 0.6) * math.exp(-(d / 0.045) ** 2) if ME else 0.95 * smooth((0.052 - d) / 0.016))
     return c
 paint(head, face_col)
-if ME and WHO != 'elfo':
+if (ME and WHO != 'elfo') or WHO in ('guerriera', 'monaca'):
     for s in (-1, 1): fuse('orecchio' + ('_L' if s > 0 else '_R'), [ell('e', surf(-6, s * (93 if VERO else 92), 0.016 if VERO else 0.012), (0.027, 0.058, 0.042) if VERO else (0.026, 0.056, 0.042), rot=(0, 0, -s * 0.15))], 0.005, 2, skin)
 
 def patch(name, la, lo, a, b, off, m, bulge=0.0, col=None, nr=14, na=48):
@@ -98,7 +100,7 @@ def almond(ph, k=1.0):
 def inside(dx, dy, k=0.985):
     """riporta un punto dentro la mandorla (l'iride resta coperta dalle palpebre)"""
     x = max(-0.98, min(0.98, dx / EA)); q = math.sqrt(1 - x * x); b = TILT * x * abs(x); return dx, max(b - EB * 0.86 * q ** 1.3 * k, min(b + EB * q ** 1.18 * k, dy))
-for s in (() if VERO or WHO in ('stregone', 'impiegato') else (-1, 1)):
+for s in (() if VERO else (-1, 1)):
     n = '_L' if s > 0 else '_R'; lo0 = s * EO
     lift = lambda dx, dy, e: e + 0.0125 * math.sqrt(max(0, 1 - (dy / EB) ** 2 * 0.9 - (dx / EA) ** 2))
     at = lambda dx, dy, e: surf(EL + dy, lo0 + s * dx, lift(dx, dy, e))
@@ -153,7 +155,7 @@ def cap(line, off, full=False):
     for j in range(M, -1, -1): rows.append([surf(lerp(line(lo), 89.5, (j / M) ** 0.9), lo, -0.02) for lo in (-180 + 360 * i / N for i in range(N))])
     return mesh('c', *grid(rows + [rows[0]]))
 def lock(pts, r, wide=1.5, tip=0.03): return sweep('l', pts, lambda t: r * (0.7 + 0.45 * math.sin(math.pi * min(1, t * 1.25))) * max(tip, (1 - smooth((t - 0.5) / 0.5)) ** 0.8), None, wide, out)
-hairm = mat('capelli', '#ffffff', 0.50 if HAIR == 'ricci' else 0.42 if HAIR == 'corto' else 0.36 if HAIR == 'trecce' else 0.34 if WHO == 'elfo' else 0.27, 0.12 if HAIR == 'ricci' else 0.25 if HAIR == 'corto' else 0.40 if HAIR == 'trecce' else 0.45 if WHO == 'elfo' else 0.75, vc=True)
+hairm = mat('capelli', '#ffffff', 0.50 if HAIR in ('ricci', 'cresta') or WHO == 'stregone' else 0.42 if HAIR == 'corto' else 0.38 if HAIR in ('trecce', 'sotto', 'raccolti') else 0.34 if WHO == 'elfo' else 0.27, 0.12 if HAIR in ('ricci', 'cresta') or WHO == 'stregone' else 0.25 if HAIR == 'corto' else 0.35 if HAIR in ('trecce', 'sotto', 'raccolti') else 0.45 if WHO == 'elfo' else 0.75, vc=True)
 def hl(tab): return lambda lo: next(lerp(a[1], b[1], smooth((abs(lo) - a[0]) / (b[0] - a[0]))) for a, b in zip(tab, tab[1:]) if abs(lo) <= b[0])
 exec(compile(open(os.path.join(HERE, 'capelli.py'), encoding='utf-8').read(), 'capelli.py', 'exec'))
 
@@ -169,7 +171,7 @@ def arm(s, m=skin):
         A.append(sweep('d', [b, b + D * L * 0.6, b + D * L * 0.95 + I * 0.018, b + D * L * 0.9 + I * 0.034], (0.0165, 0.0145), n=12))
     b = W + D * 0.02 + F * 0.036; A.append(sweep('d', [b, b + F * 0.026 + D * 0.02 + I * 0.006, b + F * 0.03 + D * 0.05 + I * 0.014], (0.0185, 0.0155), n=12))
     return fuse('braccio' + sd(s), A, 0.005, 9, m)
-for s in (-1, 1): arm(s, mat('tuta_lucida', '#2f2560' if WHO == 'felina' else '#15131c', 0.16, 1.0) if WHO in ('felina', 'diavoletta') else mat('tuta_bianca', '#f7f9ff', 0.25, 0.8) if WHO == 'astronauta' else mat('guanti_lana', '#dbe8f7', 0.75, 0.1) if WHO == 'impiegato' else skin)
+for s in (-1, 1): arm(s, mat('tuta_lucida', '#2f2560' if WHO == 'felina' else '#15131c', 0.16, 1.0) if WHO in ('felina', 'diavoletta') else mat('tuta_bianca', '#f7f9ff', 0.25, 0.8) if WHO == 'astronauta' else mat('guanti_lana', '#dca03e', 0.75, 0.05) if WHO == 'impiegato' else skin)
 def cuff(name, c, r, th, m, d): # anello orientato lungo la direzione d
     q = V(0, 1, 0).rotation_difference(V(*d).normalized()).to_euler(); return torus(name, c, r, r, th, m, q)
 
@@ -178,7 +180,7 @@ def shoe(s, upper, accent, kind='sneaker', h=0.3, sole=None):
     P = [fuse('scarpa', [ell('a', (0, 0.092, -0.05), (0.064, 0.068, 0.062)), ell('b', (0, 0.08, 0.02), (0.066, 0.056, 0.09)), ell('c', (0, 0.075, 0.09), (0.079, 0.055, 0.072)), sweep('d', [(0, 0.10, -0.035), (0, 0.15, -0.035)], 0.056)], 0.006, 6, upper)]
     ol = lambda k, y: [V(math.cos(a) * lerp(0.069, 0.088, smooth((math.sin(a) + 1) / 2)) * k, y, 0.028 + math.sin(a) * 0.148 * k) for a in (2 * math.pi * j / 56 for j in range(56))]
     P.append(mesh('suola', *grid([ol(k, y) for k, y in ((0.001, 0), (0.9, 0), (0.97, 0.006), (1, 0.016), (1, 0.034), (0.97, 0.044), (0.9, 0.049), (0.001, 0.05))]), sole or white))
-    if kind == 'boot': P += [sweep('gambale', [(0, 0.09, -0.035), (0, h * 0.6, -0.022), (-s * 0.004, h, -0.004)], (0.062, 0.071), upper), torus('risvolto_stivale', (-s * 0.004, h, -0.004), 0.066, 0.066, 0.0165, accent)]
+    if kind == 'boot': P += [sweep('gambale', [(0, 0.09, -0.035), (0, h * 0.6, -0.022), (-s * 0.004, h - 0.013, -0.004)], (0.062, 0.069), upper), torus('risvolto_stivale', (-s * 0.004, h, -0.004), 0.066, 0.066, 0.0165, accent)]
     if kind != 'sneaker': return turn(P, s, c, sn, B)
     P.append(mesh('riga_suola', *grid([ol(k, y) for k, y in ((0.98, 0.019), (1.012, 0.021), (1.012, 0.029), (0.98, 0.031))]), accent))
     P.append(ell('puntale', (0, 0.058, 0.122), (0.073, 0.042, 0.049), white)); P.append(torus('collarino', (0, 0.156, -0.035), 0.053, 0.053, 0.014, accent))
@@ -261,7 +263,7 @@ if KID and not PILOTA:        # bimba: corpo piu' piccolo sotto una testa grande
     dy = 0.985 * (kk - 1)
     for n, p in (('testa', (0, 0.985 + dy, 0)), ('occhi', (0, C.y + dy - 0.012, 0.2)), ('braccio_L', (0.135 * kk, 0.89 * kk, 0)), ('braccio_R', (-0.135 * kk, 0.89 * kk, 0)), ('gambe', (0, 0.5 * kk, 0))): e = bpy.data.objects.new('perno_' + n, None); e.empty_display_size = 0.02; e.location = G(p); bpy.context.scene.collection.objects.link(e)
 col, lo, hi = gather('modello_mirtilla' if KID and not PILOTA else 'personaggio_' + WHO)
-c, r, cam = studio(lo, hi, {'maga': '#ffc84a', 'gattina': '#5fd3e8', 'piratessa': '#3fc9d6', 'kimono': '#8fd6a8', 'fata': '#ffa6cf', 'astronauta': '#5a6cf0', 'guerriera': '#8fd0a0', 'monaca': '#ffc36b', 'felina': '#ffb43a', 'diavoletta': '#ffc0a0', 'dama': '#d8a0e0', 'mezzanotte': '#b9b4ec', 'mirtilla': '#ffdcb4', 'comandante': '#ffd27a', 'impiegato': '#6fc6e8', 'stregone': '#ff9f6b', 'elfo': '#ffd98a', 'laguna': '#b9e2e8'}.get(WHO, '#35b6f2' if ME else '#ff8fb8'))
+c, r, cam = studio(lo, hi, {'maga': '#ffc84a', 'gattina': '#5fd3e8', 'piratessa': '#3fc9d6', 'kimono': '#8fd6a8', 'fata': '#ffa6cf', 'astronauta': '#5a6cf0', 'guerriera': '#f7d9bb', 'monaca': '#dfeccb', 'felina': '#ffb43a', 'diavoletta': '#ffc0a0', 'dama': '#d8a0e0', 'mezzanotte': '#b9b4ec', 'mirtilla': '#ffdcb4', 'comandante': '#c9e4ee', 'impiegato': '#c6dff0', 'stregone': '#dccff2', 'elfo': '#ffd98a', 'laguna': '#b9e2e8'}.get(WHO, '#35b6f2' if ME else '#ff8fb8'))
 bpy.context.scene.render.resolution_percentage = int(os.environ.get('PERC', '100'))
 if os.environ.get('RENDER') != '0':
     if os.environ.get('RENDER') != 'volto':      # RENDER=volto: solo il viso, per provare in fretta

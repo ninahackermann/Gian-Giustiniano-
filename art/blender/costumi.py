@@ -34,8 +34,8 @@ def shell(name, prof, m, a0=0, a1=360, th=0.009, sz=0.84, wave=0.0, nw=8, soft=5
             r = P[i].x + wave * smooth(i / (L - 1)) * math.sin(nw * a) - th * (edge if not inner else 1 - edge); row.append(V(r * math.cos(a), P[i].y, r * math.sin(a) * sz))
         rows.append(row)
     return mesh(name, *grid(rows, full), m)
-def pants(m, y=0.15, r=(0.082, 0.07), cuffm=None):
-    a = fuse('pantaloni', [ell('b', (0, 0.545, 0), (0.156 if ME else 0.138, 0.085, 0.13 if ME else 0.116))] + [sweep('g', [(s * 0.077, 0.53, 0), (s * 0.09, 0.36, 0.004), (s * 0.099, y, -0.026)], r) for s in SS], 0.0075, 6, m)
+def pants(m, y=0.15, r=(0.082, 0.07), cuffm=None, zf=-0.026):      # zf: quanto sta indietro l'orlo (dentro uno stivale: -0.006)
+    a = fuse('pantaloni', [ell('b', (0, 0.545, 0), (0.156 if ME else 0.138, 0.085, 0.13 if ME else 0.116))] + [sweep('g', [(s * 0.077, 0.53, 0), (s * 0.09, 0.36, 0.004), (s * 0.099, y, zf)], r) for s in SS], 0.0075, 6, m)
     if cuffm:
         for s in SS: cuff('risvolto' + sd(s), (s * 0.099, y + 0.004, -0.026), r[1] - 0.002, 0.011, cuffm, (s * 0.05, -1, -0.15))
 def legs(m, y0=0.13):
@@ -130,6 +130,65 @@ def farfallino(m, pois=None, y=0.935, k=1.0):
             for u, v in ((-0.35, 0.05), (0.22, 0.42), (0.22, -0.40), (0.75, 0.10)): ell('pois', c + V(s * r[0] * u, r[1] * v, r[2] * math.sqrt(max(0.05, 1 - u * u - v * v)) + 0.0005), (0.0058, 0.0058, 0.0028), pois, seg=12)
     ell('farfallino_nodo', (0, y, z + 0.004), (0.0135 * k, 0.017 * k, 0.014 * k), m, seg=18)
 
+# ============================================================ attrezzi per cappelli, pellicce e maglie (gennaio 2027)
+def testiera(dy=0.170, dz=-0.030, dx=0.0, ax=-0.12, az=0.0):
+    """gli assi di un cappello: dove poggia sulla testa e quanto e' inclinato. Rende: punto, punto al contrario, direzione"""
+    from mathutils import Euler
+    O_ = C + V(dx, dy, dz); Q_ = Euler((ax, 0.0, az)).to_matrix(); i_ = Q_.transposed(); return (lambda p: O_ + Q_ @ V(*p)), (lambda p: i_ @ (V(*p) - O_)), (lambda d: Q_ @ V(*d))
+def tornito(nome, prof, w_, m, n=96, onda=None, soft=5, sz=0.985):
+    """solido di rotazione negli assi di un cappello; onda(a, t, r, y) -> (dr, dy)"""
+    P = catmull([(r, y, 0) for r, y in prof], soft) if soft else [V(r, y, 0) for r, y in prof]; rows = []
+    for i, c_ in enumerate(P):
+        row = []
+        for j in range(n): a = 2 * math.pi * j / n; dr, dy = onda(a, i / (len(P) - 1), c_.x, c_.y) if onda else (0, 0); row.append(w_(((c_.x + dr) * math.cos(a), c_.y + dy, (c_.x + dr) * math.sin(a) * sz)))
+        rows.append(row)
+    return mesh(nome, *grid(rows), m)
+def uv_giro(o, i_, v0, v1):
+    """coordinate per un disegno che gira intorno a un cappello, senza la riga storta dove il giro si chiude"""
+    me = o.data; L = me.uv_layers.new(name='UVMap') if not me.uv_layers else me.uv_layers[0]; an = lambda p: (math.atan2(p.z, p.x) / (2 * math.pi)) % 1.0; gv = lambda co: V(co.x, co.z, -co.y)
+    for f in me.polygons:
+        a0 = an(i_(gv(f.center)))
+        for l in f.loop_indices:
+            p = i_(gv(me.vertices[me.loops[l].vertex_index].co)); a = an(p); a += 1 if a0 - a > 0.5 else -1 if a - a0 > 0.5 else 0; L.data[l].uv = (min(0.9999, max(0.0001, a)), min(0.999, max(0.001, (p.y - v0) / (v1 - v0))))
+def disegno(nome, w, h, fn, rough=0.5, coat=0.2):
+    """materiale con una figura disegnata da fn(u, v) -> (r, g, b) fra 0 e 1, calcolata in blocco"""
+    import numpy as np
+    m = mat(nome, '#ffffff', rough, coat); im = bpy.data.images.new(nome, w, h); u, v = np.meshgrid((np.arange(w) + 0.5) / w, (np.arange(h) + 0.5) / h); c = fn(u, v); im.pixels.foreach_set(np.concatenate([np.clip(c, 0, 1), np.ones((h, w, 1))], 2).astype('f4').ravel()); im.update(); im.pack(); nt = m.node_tree; t = nt.nodes.new('ShaderNodeTexImage'); t.image = im; nt.links.new(t.outputs[0], next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED').inputs['Base Color']); return m
+def tinte_(*c): import numpy as np; return [np.array(srgb(k)) for k in c]
+def sopra_(K, c, q): return K + (c - K) * q[..., None]      # mette un colore sopra il disegno, dove q vale 1
+def pelliccia(nome, punti, r, m, passo=0.030, n=9, lungo=1.55, seme=3, chiuso=False, vox=0.0060, verso=1):
+    """un bordo di pelo folto: un tubo morbido con tanti ciuffetti che vanno un po' di qua e un po' di la'"""
+    import random
+    z = random.Random(seme); P = catmull([tuple(p) for p in punti], 10); L = [0.0]; D_ = [sweep('p', punti, r * 0.80, None, 1.0, None, 12, 8, not chiuso)]
+    for a, b in zip(P, P[1:]): L.append(L[-1] + (b - a).length)
+    k = 0; s_ = 0.0
+    while s_ < L[-1]:
+        i = next((j for j in range(len(L) - 1) if L[j + 1] >= s_), len(L) - 2); t = (s_ - L[i]) / max(1e-6, L[i + 1] - L[i]); c = P[i].lerp(P[i + 1], t); T_ = (P[min(len(P) - 1, i + 1)] - P[max(0, i - 1)]).normalized(); a_ = V(0, 1, 0) if abs(T_.y) < 0.9 else V(1, 0, 0); e1 = (a_ - T_ * a_.dot(T_)).normalized(); e2 = T_.cross(e1)
+        for j in range(n):
+            f = 2 * math.pi * (j + 0.5 * (k % 2)) / n + z.uniform(-0.25, 0.25); e = e1 * math.cos(f) + e2 * math.sin(f); g = T_ * (0.75 + z.uniform(-0.25, 0.25)) * verso + V(0, -0.45, 0); g = g - e * g.dot(e); l = r * lungo * z.uniform(0.60, 0.95); q = c + e * r * 0.52
+            D_.append(sweep('p', [q, q + e * l * 0.46 + g * l * 0.10, q + e * l * 0.70 + g * l * 0.42, q + e * l * 0.66 + g * l * 0.80], lambda t: r * (0.40 + 0.06 * math.sin(math.pi * t)) * (1 - 0.66 * t ** 1.5), None, 1.0, None, 9, 3))
+        k += 1; s_ += passo
+    return fuse(nome, D_, vox, 1, m)
+def piumaggio(nome, b_, d_, nor, piega, L, W, asta, cols=('#ffffff', '#d5dbfa', '#a3addf'), curva=0.42, rough=0.5):
+    """una piuma di struzzo: l'asta parte verso d_ e ricade verso piega, le barbe salgono inclinate, il bordo ha qualche taglio; la faccia piatta guarda nor"""
+    import numpy as np
+    d = V(*d_).normalized(); z_ = V(*nor); z_ = (z_ - d * z_.dot(d)).normalized(); l = V(*piega); l = (l - d * l.dot(d) - z_ * l.dot(z_)).normalized(); N, M = 48, 9; b_ = V(*b_)
+    asse = lambda t: b_ + d * (L * (t - 0.34 * t ** 3.2)) + l * (L * curva * t ** 2.4) + z_ * (L * 0.05 * math.sin(math.pi * t)); tg = lambda t: (asse(min(1, t + 0.012)) - asse(max(0, t - 0.012))).normalized()
+    TA = {1: (0.30, 0.52, 0.71, 0.87), -1: (0.40, 0.62, 0.80)}; W_ = lambda t: W * 0.5 * math.sin(math.pi * (0.06 + 0.86 * t ** 0.92)) ** 0.62
+    def largo(t, s): k = max([max(0.0, 1 - abs(t - c) / 0.050) for c in TA[s]]); return W_(t) * (1 - 0.42 * k ** 1.5) * (1 + 0.05 * math.sin(95 * t + s))
+    su, gi, U1, U2 = [], [], [], []
+    for i in range(N + 1):
+        t = i / N; T_ = tg(t); e = T_.cross(z_).normalized(); e = e if e.dot(l) > 0 else -e; c = asse(t); a, b, ua, ub = [], [], [], []
+        for j in range(M):
+            u = 2 * j / (M - 1) - 1; s = 1 if u >= 0 else -1; w = largo(t, s) * abs(u); p = c + e * (s * w) + T_ * (w * 0.62 * (1 - 0.35 * t)) + z_ * (0.010 * u * u * math.sin(19 * t + 1.5 * s) - 0.016 * u * u); q = 0.0040 * (1 - u * u) + 0.0006; a.append(p + z_ * q); b.append(p - z_ * q); ua.append((t, 0.5 + 0.5 * u)); ub.append((t, 0.5 + 0.5 * u))
+        su.append(a); gi.append(b); U1.append(ua); U2.append(ub)
+    righe = [a + b[::-1] for a, b in zip(su, gi)]; UV = [q for a, b in zip(U1, U2) for q in a + b[::-1]]
+    def barbe(u, v): a, b, c = tinte_(*cols); k = np.abs(v - 0.5) * 2; x = (u * 62 - k * 7.5) % 1; f = np.clip(1 - np.abs(x - 0.5) * 3.2, 0, 1); K = b + (a - b) * np.clip(k * 1.25, 0, 1)[..., None]; K = sopra_(K, c, f * 0.42); return sopra_(K, a, np.clip((u - 0.80) / 0.2, 0, 1) * 0.6)
+    o = mesh(nome, *grid(righe), disegno('barbe_' + nome, 384, 96, barbe, rough, 0.1)); me = o.data; uv = me.uv_layers.new(name='UVMap') if not me.uv_layers else me.uv_layers[0]
+    for f in me.polygons:
+        for k in f.loop_indices: q = UV[me.loops[k].vertex_index]; uv.data[k].uv = (min(0.998, max(0.002, q[0])), min(0.995, max(0.005, q[1])))
+    for g in (1, -1): sweep(nome + '_asta', [asse(t) + z_ * g * 0.0042 for t in (0, 0.2, 0.4, 0.6, 0.8, 0.94)], lambda t: 0.0036 * (1 - 0.78 * t), asta, 1.0, None, 6, 3)
+    o['conta'] = 2.0; return o
 # ============================================================ LEI
 def maga():
     ind, vio, lil = M_('stoffa_indaco', '#3d2bb8'), M_('stoffa_viola', '#6a3fe0'), M_('lilla', '#d9c4ff'); busto('abito', vio, (0.062, 0.058), 0.45);
@@ -246,49 +305,93 @@ def astronauta():
     a = surf(-10, 88, 0.09); sweep('microfono', [a, surf(-30, 62, 0.075), surf(-36, 34, 0.055)], 0.006, gr); ell('microfono', surf(-36, 32, 0.052), (0.017, 0.013, 0.013), dark)
     q = surf(84, 0, 0.07); sweep('antenna', [q, q + V(0.0, 0.10, 0.01), q + V(0.02, 0.19, 0.0)], (0.008, 0.005), gr); ell('antenna_luce', q + V(0.021, 0.205, 0), (0.026,) * 3, og); shoes('#f7f9ff', '#ff7a1a', h=0.19, sole='#aab4cc')
 def guerriera():
-    """Guerriera delle Piume, con la sciarpa zafferano: giubba blu trapuntata d'oro, spallacci di piume d'argento, diadema con le piume della cresta e una grossa treccia"""
+    """Guerriera delle piume: corazza leggera di scaglie fatte come piume, verde acqua e rame, gonna di piume, diadema con tre piume di rame per lato, piccolo scudo di legno con la piuma dipinta; la cresta di ricci e' il suo ciuffo"""
     global TB
-    bl, b2, cu = M_('manica_blu', '#27488c', 0.55, 0.2), M_('falda_blu', '#1b3268', 0.5, 0.3), M_('cuoio', '#6d4326', 0.4, 0.5); ag, a2, a3 = M_('argento', '#dfe6f4', 0.24, 0.45, metal=1.0), M_('piuma_argento', '#b9c5de', 0.3, 0.6), M_('piuma_blu', '#5f7fc6', 0.35, 0.6); ro, cr = M_('sciarpa', '#f6a11f', 0.5, 0.2), M_('panna', '#fff1d8', 0.5, 0.2)
-    def losanga(u, v):      # trapunta: rombi gonfi, con la cucitura dorata
-        p, q = (u * 14 + v * 5.5) % 1, (u * 14 - v * 5.5) % 1; e = min(p, 1 - p, q, 1 - q)
-        if e < 0.045: return '#e3b552'
-        t = min(1.0, (e - 0.045) / 0.32); return '#%02x%02x%02x' % tuple(int(lerp(a, b, t)) for a, b in ((24, 48), (44, 86), (92, 158)))
-    o = lathe('giubba', [(r + (0.014 if r > 0.05 else 0), y) for r, y in PF], None, sz=0.84, n=72); texmat('trapunta', 512, 256, losanga, lambda x, y, z: ((math.atan2(z, x) / (2 * math.pi)) % 1, (y - 0.50) * 2.0), o, rough=0.5, coat=0.2); TB = bvh(o)
+    te, tm, ac = M_('piuma_petrolio', '#1b6268', 0.42, 0.35), M_('piuma_verdeacqua', '#36988f', 0.40, 0.40), M_('piuma_acqua', '#9adccb', 0.42, 0.35); ra, rs = M_('rame', '#d9946a', 0.27, 0.4, metal=1.0), M_('rame_scuro', '#a8684a', 0.34, 0.3, metal=1.0); cu, cr, sc = M_('cuoio', '#6c4a39', 0.5, 0.3), M_('panna', '#fdeed6', 0.55, 0.2), M_('calzamaglia', '#1d3b43', 0.55, 0.15)
+    busto('busto', sc, (0.0590, 0.0520), 0.56); cuffs('manica_bordo', 0.0505, 0.0085, ra, 0.56)
+    for j, (y, m) in enumerate(((0.726, te), (0.764, tm), (0.802, te), (0.840, tm), (0.878, te), (0.912, ac))):      # le scaglie, dal basso: ogni fila copre l'attacco di quella sotto
+        n = 15 if j < 5 else 13
+        for i in range(n):
+            a = 360 * (i + 0.25 + 0.5 * (j % 2)) / n; p, nn = around(TB, a, y, 0.0055)
+            if abs(p.x) > 0.112 and y > 0.83: continue
+            penna('scaglia', p + V(0, 0.014, 0), V(nn.x * 0.20, -1, nn.z * 0.20), 0.070 - 0.010 * (j == 5), 0.064, m, nn, 0.13, 8, 3)
+    torus('gorgiera', (0, 0.944, 0.003), 0.099, 0.088, 0.0150, ra, (0.10, 0, 0)); torus('gorgiera_filo', (0, 0.962, 0.002), 0.088, 0.078, 0.0070, rs, (0.10, 0, 0))
+    c_ = on(0, 0.872, 0.0200); place(ell('medaglione', (0, 0, 0), (0.0330, 0.0330, 0.0090), ra, seg=26), c_, (0, 0.08, 1)).__setitem__('conta', 2.5); place(torus('medaglione_giro', (0, 0, 0.003), 0.0325, 0.0325, 0.0050, rs, (math.pi / 2, 0, 0), 28, 8), c_, (0, 0.08, 1)).__setitem__('conta', 3.0); penna('medaglione_piuma', c_ + V(-0.010, -0.020, 0.0100), (0.42, 1, 0.08), 0.050, 0.0230, ac, (0, 0.05, 1), 0.04, 10, 4)
+    shell('cintura', [(0.1440, 0.702), (0.1530, 0.682), (0.1440, 0.660)], cu, th=0.010, n=72); [hem('cintura_filo', 0.1500, y, 0.0045, ra) for y in (0.699, 0.663)]; star(0.030, ra, V(0, 0.681, 0.1400), (0, 0, 1), 0.38, 'fibbia_stella')
+    for tier, (n, L, y0, r0, m, w) in enumerate(((13, 0.235, 0.668, 0.112, cr, 2.4), (13, 0.190, 0.672, 0.124, te, 2.4), (13, 0.135, 0.676, 0.136, ra, 2.4))):      # la gonna: tre giri di piume lunghe
+        for i in range(n):
+            q = 2 * math.pi * (i + 0.5 * (tier % 2) + 0.25) / n; e = V(math.cos(q), 0, math.sin(q) * 0.88); P0 = e * r0 + V(0, y0, 0); sweep('gonna_%d' % tier, [P0, P0 + e * L * (0.34, 0.40, 0.50)[tier] + V(0, -L * 0.44, 0), P0 + e * L * (0.52, 0.60, 0.74)[tier] + V(0, -L * 0.96, 0)], lambda t: max(0.0016, 0.0212 * math.sin(math.pi * (0.10 + 0.875 * t ** 1.15)) ** 0.66), m, w, e + V(0, 0.5, 0), n=12, res=6)
+    spalline((ra, tm, te), 4, 4, 6, 0.0700, 0.0740, 0.0520, 0.48)
+    for s in SS:      # bracciali di cuoio col bordo di rame
+        P = [V(s * p.x, p.y, p.z) for p in armpts()]; sweep('polsino_bracciale' + sd(s), [P[20], P[24], P[29]], (0.0555, 0.0530), cu, res=4); [cuff('polsino_filo' + sd(s), P[i], 0.0545, 0.0068, ra, P[min(32, i + 1)] - P[i - 1]) for i in (20, 29)]
+    # lo scudo piccolo, sull'avambraccio sinistro: assi di legno, cerchio e borchia di rame, una piuma dipinta
+    P = armpts(); c_ = V(P[24].x, P[24].y, P[24].z) + V(0.072, 0.018, 0.010); d_ = V(1, 0.24, 0.10); import random
+    z = random.Random(4); le = [hexc(k) for k in ('#a5724a', '#96633e', '#b58257', '#8a5a39')]; o = mesh('scudo', *grid([[(r * math.cos(a), r * math.sin(a), h) for a in (2 * math.pi * j / 48 for j in range(48))] for r, h in ((0.001, 0.016), (0.030, 0.0155), (0.060, 0.013), (0.085, 0.0095), (0.101, 0.006), (0.101, -0.006), (0.060, -0.004), (0.001, -0.002))]), mat('scudo_legno', '#ffffff', 0.55, 0.2, vc=True)); paint(o, lambda x, y, zz: mix(le[int((x + 0.2) / 0.034) % 4], hexc('#5c3a25'), 0.75 * smooth((abs(((x + 0.2) / 0.034) % 1 - 0.5) - 0.40) / 0.08))); place(o, c_, d_); o['conta'] = 4.0
+    place(torus('scudo_cerchio', (0, 0, 0.002), 0.1010, 0.1010, 0.0095, ra, (math.pi / 2, 0, 0), 40, 9), c_, d_)['conta'] = 4.5; place(ell('scudo_borchia', (0, 0, 0.015), (0.0190, 0.0190, 0.0120), ra, seg=20), c_, d_); place(penna('scudo_piuma', (-0.034, -0.066, 0.0165), (0.42, 1, 0), 0.150, 0.0560, ac, (0, 0, 1), 0.0, 12, 5), c_, d_); place(sweep('scudo_piuma_asta', [(-0.042, -0.084, 0.0160), (-0.010, -0.010, 0.0240), (0.016, 0.052, 0.0180)], lambda t: 0.0030 * (1 - 0.7 * t), cr, 1.0, None, 8, 4), c_, d_)
+    pants(sc, 0.235, (0.0760, 0.0600)); shoes('#6c4a39', '#d9946a', 'boot', 0.245, '#3a251b')
+    # diadema: fascia di rame con la goccia, e tre piume per lato che vanno indietro come il ciuffo di una calopsita
+    sweep('diadema', [surf(37 - 0.0019 * lo * lo, lo, 0.0050 + 0.0240 * smooth((abs(lo) - 24) / 30)) for lo in range(-84, 85, 12)], 0.0078, ra, 2.0, out)['conta'] = 2.0; ell('diadema_goccia', surf(33.5, 0, 0.0110), (0.0135, 0.0200, 0.0090), M_('goccia', '#58d6c8', 0.06, 1), seg=20)
     for s in SS:
-        P = [V(s * p.x, p.y, p.z) for p in armpts()]; sweep('manica_giubba' + sd(s), [V(s * 0.10, 0.895, 0), P[12], P[20], P[29]], (0.072, 0.058), bl); sweep('bracciale' + sd(s), [P[19], P[24], P[29]], (0.0755, 0.0670), cu); [cuff('bracciale_bordo' + sd(s), P[i], 0.0745 - 0.0008 * (i - 19), 0.0080, gold, P[min(32, i + 1)] - P[i - 1]) for i in (19, 29)]
-    spalline((ag, a2, a3), 4, 4, 7, 0.074, 0.072, 0.046)
-    sweep('abbottonatura', [on(0, y, 0.004) for y in (0.93, 0.86, 0.78, 0.71)], 0.0075, b2, 1.8, (0, 0, 1)); buttons((0.885, 0.825, 0.765), gold, r=0.0125); belt(0.672, 0.150, cu, None, 0.021); stellina('fibbia_stella', 0.036, 0.22, gold, V(0, 0.672, 0.146), (0, 0.05, 1), 0.35)
-    for a0 in (64, 124, 184, 244, 304, 4): shell('gonna_falda', [(0.146, 0.665), (0.176, 0.58), (0.206, 0.46)], b2, a0, a0 + 52, 0.012, soft=4, n=16); sweep('gonna_orlo', [V(math.cos(a) * 0.202, 0.462, math.sin(a) * 0.202 * 0.84) for a in (math.radians(a0 + 52 * i / 10) for i in range(11))], 0.0085, gold, res=1)
-    pants(M_('calzamaglia', '#39415f', 0.45, 0.3), 0.30, (0.078, 0.062)); shoes('#6d4326', '#fbf1df', h=0.31)
-    for k, (y, r) in enumerate(((0.932, 0.122), (0.966, 0.111), (0.996, 0.100))): torus('sciarpa', (0, y, 0.006), r, r * 0.94, 0.035, ro, (0.10 - 0.1 * k, 0, 0.05 * (k - 1)))
-    for x, L, z in ((-0.055, 0.23, 0.155), (-0.105, 0.16, 0.140)):
-        q = [V(x, 0.950, 0.118), V(x - 0.010, 0.935 - L * 0.45, z + 0.010), V(x - 0.016, 0.935 - L, z + 0.004)]; sweep('sciarpa_coda', q, (0.019, 0.024), ro, 2.0, (0, 0, 1)); f = q[1].lerp(q[2], 0.55); sweep('sciarpa_riga', [f, f.lerp(q[2], 0.15), f.lerp(q[2], 0.30)], 0.0290, cr, 2.0, (0, 0, 1), res=3); [sweep('frangia', [q[2] + V(0.015 * j, -0.012, 0), q[2] + V(0.018 * j, -0.044, 0)], 0.0055, ro) for j in (-2, -1, 0, 1, 2)]
-    D = [V(-0.05, 0.955, -0.115), V(-0.12, 0.885, -0.215), V(-0.17, 0.745, -0.315), V(-0.25, 0.655, -0.395), V(-0.30, 0.600, -0.470)]; sweep('sciarpa_dietro', D, (0.026, 0.036), ro, 2.3, (0, 0.6, -1)); sweep('sciarpa_dietro', [D[3].lerp(D[4], 0.25), D[3].lerp(D[4], 0.60)], 0.0355, cr, 2.3, (0, 0.6, -1), res=2)
-    sweep('diadema', [surf(31 + 4 * math.cos(math.radians(lo)), lo, 0.066) for lo in range(-104, 105, 13)], 0.0085, gold, 1.7, out); ell('diadema_gemma', surf(35.5, 0, 0.074), (0.017, 0.022, 0.010), M_('zaffiro', '#2f6bff', 0.05, 1), seg=22)
-    for s in SS:
-        b = surf(28, s * 82, 0.070)
-        for k, (m, L) in enumerate(((yellow, 0.20), (orange, 0.165), (yellow, 0.125))): penna('diadema_piuma' + sd(s), b + V(0, -0.012 * k, -0.018 * k), (s * (0.42 + 0.10 * k), 0.95 - 0.28 * k, -0.62 - 0.10 * k), L, 0.050, m, (s, 0.1, 0.5), 0.12)
+        b = surf(23, s * 74, 0.034)
+        for k, (m, L, la, lo) in enumerate(((ra, 0.190, 56, 138), (tm, 0.168, 36, 136), (ac, 0.142, 17, 132))): d = surf(la, s * lo, 0.110) - b; penna('diadema_piuma' + sd(s), b + V(0, -0.010 * k, -0.006 * k), d, L, 0.056, m, (s, 0.25, 0.10), 0.10, 12, 6)
+        place(ell('diadema_borchia' + sd(s), (0, 0, 0), (0.0200, 0.0200, 0.0090), ra, seg=18), b + V(s * 0.008, -0.006, 0.004), (s, 0.1, 0.35)); e = surf(-17, s * 92, 0.040); torus('orecchino', e + V(0, -0.016, 0), 0.0190, 0.0190, 0.0046, ra, (math.pi / 2, 0.5 * s, 0), 24, 8)['conta'] = 3.0; penna('orecchino_piuma', e + V(0, -0.032, 0), (s * 0.10, -1, 0), 0.066, 0.0230, tm, (s * 0.5, 0, 1), 0.02, 8, 4)
+        for k in range(3): sweep('segno_viso' + sd(s), [surf(-16.0 - 4.6 * k, s * (38.5 + 1.0 * k), 0.0016), surf(-17.4 - 4.6 * k, s * (43.5 + 0.6 * k), 0.0020), surf(-16.8 - 4.6 * k, s * (49.0 - 1.2 * k), 0.0016)], lambda t: 0.0008 + 0.0034 * math.sin(math.pi * (0.10 + 0.82 * t)), ac, 1.5, out, 10, 4)      # tre pennellate verde acqua sulle guance
 def monaca():
-    """Monaca stregona: cappa lilla col cappuccio, le fasi della luna d'argento sul petto, maniche larghe viola e una lanternina alla cintura"""
-    li, vi, v2 = M_('cappa_lilla', '#b9a3e6', 0.45, 0.35), M_('tonaca', '#6a4bb0', 0.42, 0.4), M_('viola_scuro', '#43307c', 0.4, 0.45); ag, pe = M_('argento', '#e6ebf6', 0.18, 0.5, metal=1.0), M_('perla', '#fbf6ff', 0.12, 1); lu = mat('luce_lanterna', '#ffd879', 0.3, 0.4, emit=1.2)
-    busto('tonaca', vi, (0.064, 0.066), 0.6); GP = [(0.124, 0.69), (0.158, 0.55), (0.185, 0.35), (0.205, 0.15)]; shell('tonaca_gonna', GP, vi, th=0.012, wave=0.008, nw=8, sz=0.88); hem('tonaca_orlo', 0.203, 0.152, 0.011, li, 0.88, 0.008); f = sulprofilo(GP, 0.88, 0.008, 8)
-    for i in range(12): p, n = f(15 + 30 * i, 0.215 + 0.035 * (i % 2), 0.002); star(0.016, ag, p, n, 0.35, 'tonaca_stella')
-    for s in SS:
-        P = [V(s * p.x, p.y, p.z) for p in armpts()]; sweep('manica_larga' + sd(s), [P[9], P[17], P[25], P[31]], (0.062, 0.092), vi); cuff('bordo_manica' + sd(s), P[31], 0.087, 0.0115, li, P[31] - P[25]); cuff('bordo_manica_filo' + sd(s), P[29], 0.088, 0.0045, ag, P[31] - P[25])
-    # cappuccio: gira intorno al viso, scende sulle spalle e finisce a punta morbida sulla nuca
-    bordo = hl([(0, 60), (22, 55), (42, 40), (58, 16), (70, -14), (84, -44), (120, -58), (180, -60)]); c = cap(bordo, 0.104, True); sp = shell('s', [(0.150, 1.055), (0.182, 0.985), (0.220, 0.910), (0.242, 0.835)], li, 122, 418, 0.020, 0.90)
-    fuse('cappuccio', [c, sp, sweep('p', [surf(66, 180, 0.05), surf(52, 180, 0.12), surf(34, 180, 0.17), surf(20, 180, 0.185)], (0.105, 0.030))], 0.0075, 5, li)
-    giro = [surf(bordo(lo) - 1.0, lo, 0.096) for lo in range(-88, 89, 8)]; sweep('cappuccio_bordo', giro, 0.0145, v2, 1.3, out); sweep('cappuccio_filo', [surf(bordo(lo) + 4.0, lo, 0.116) for lo in range(-86, 87, 8)], 0.0045, ag, 1.4, out)
-    falce('cappuccio_luna', V(0, 1.612, 0.226), 0.030, 0.0095, ag, V(0, 0.42, 1), 90)
-    # le fasi della luna, in fila sul petto lungo una catenella
-    kt = [V(x, 0.900 - 0.052 * math.cos(x / 0.088 * math.pi / 2), 0) for x in (-0.088, -0.066, -0.044, -0.022, 0, 0.022, 0.044, 0.066, 0.088)]; sweep('catena', [on(p.x, p.y, 0.012) for p in kt], 0.0035, ag)
-    for i, r, g_ in ((1, 0.0125, 180), (2, 0.0150, 180), (6, 0.0150, 0), (7, 0.0125, 0)): falce('luna', on(kt[i].x, kt[i].y - 0.012, 0.016), r, 0.0050 + 0.0012 * (i in (2, 6)), ag, giro=g_)
-    q = on(0, kt[4].y - 0.022, 0.017); ell('luna_piena', q, (0.024, 0.024, 0.009), pe, seg=24); torus('luna_giro', q, 0.0245, 0.0245, 0.0042, ag, (math.pi / 2, 0, 0), 28, 8)
-    torus('cordone', (0, 0.690, 0), 0.137, 0.117, 0.0115, ag)
-    for x, L in ((0.030, 0.20), (0.052, 0.155)): sweep('cordone_capo', [(x, 0.690, 0.122), (x + 0.004, 0.690 - L * 0.5, 0.150), (x + 0.006, 0.690 - L, 0.166)], 0.0068, ag); ell('cordone_nappa', (x + 0.006, 0.675 - L, 0.168), (0.012, 0.022, 0.012), li, seg=14)
-    l = V(-0.165, 0.560, 0.085); sweep('lanterna_gancio', [(-0.125, 0.690, 0.075), (-0.160, 0.668, 0.086), l + V(0, 0.055, 0)], 0.0045, gold); lathe('lanterna', [(0.001, 0.058), (0.016, 0.050), (0.034, 0.030), (0.036, 0.026), (0.030, 0.022)], gold, l, n=24, soft=0); ell('lanterna_luce', l + V(0, -0.005, 0), (0.0235, 0.029, 0.0235), lu, seg=18); lathe('lanterna', [(0.001, -0.046), (0.030, -0.044), (0.035, -0.034), (0.029, -0.028), (0.001, -0.028)], gold, l, n=24, soft=0)
-    for i in range(5): a = 2 * math.pi * i / 5; sweep('lanterna_asta', [l + V(math.cos(a) * 0.029, 0.026, math.sin(a) * 0.029), l + V(math.cos(a) * 0.029, -0.032, math.sin(a) * 0.029)], 0.0030, gold, n=8, res=1)
-    legs(M_('calze', '#efe6ff')); shoes('#43307c', '#b9a3e6', 'scarpa', sole='#2a1d52')
+    """Strega delle erbe: un'erborista dei boschi. Mantella verde col cappuccio abbassato e il fermaglio a foglia, camicetta panna con le maniche a sbuffo, corpetto di cuoio allacciato, grembiule di lino con la tasca piena di lavanda, cestino di erbe; capelli rossi raccolti con margherite, foglie e rametti"""
+    global TB
+    import random
+    ve, v2, v3, v4 = M_('mantella', '#4a8052', 0.62, 0.12), M_('mantella_scura', '#2c573b', 0.62, 0.10), M_('foglia', '#6ea84c', 0.50, 0.2), M_('foglia_chiara', '#a5c96b', 0.50, 0.2); pa, li, l2 = M_('camicetta', '#fff4e0', 0.62, 0.10), M_('lino', '#ecdcb8', 0.70, 0.05), M_('lino_scuro', '#d0b98c', 0.70, 0.05); cu, la, lc, st = M_('corpetto_cuoio', '#87593e', 0.50, 0.25), M_('lavanda', '#8f6fd0', 0.55, 0.15), M_('lavanda_chiara', '#bfa4ee', 0.55, 0.15), M_('gambo', '#5f8a48', 0.55, 0.15); pr, ot, bi, gi = M_('gonna_prugna', '#77567f', 0.62, 0.10), M_('ottone', '#dfae4e', 0.24, 0.5, metal=1.0), M_('petalo', '#fffaf0', 0.5, 0.2), M_('cuore_margherita', '#ffc02e', 0.45, 0.3); z = random.Random(8)
+    o = lathe('camicetta', PF, pa, sz=0.84, n=64); TB = bvh(o)
+    for s in SS:      # maniche a sbuffo, strette al gomito, poi morbide fino al polso
+        P = [V(s * p.x, p.y, p.z) for p in armpts()]; sweep('manica_sbuffo' + sd(s), [V(s * 0.085, 0.905, 0), P[9], P[13], P[17]], lambda t: 0.058 + 0.034 * math.sin(math.pi * min(1, 0.10 + 0.85 * t)) ** 0.8, pa); cuff('manica_nastro' + sd(s), P[17], 0.0640, 0.0110, v3, P[18] - P[16]); sweep('manica_sotto' + sd(s), [P[16], P[21], P[26], P[29]], lambda t: 0.052 + 0.014 * math.sin(math.pi * t), pa); cuff('manica_polso' + sd(s), P[29], 0.0505, 0.0085, l2, P[30] - P[28])
+    for i in range(26): q = 2 * math.pi * i / 26; ell('colletto_arricciato', (math.cos(q) * 0.098, 0.948 + 0.006 * (i % 2), 0.004 + math.sin(q) * 0.088), (0.0185, 0.0130, 0.0185), pa, seg=12)
+    CO = [(0.1400, 0.838), (0.1425, 0.790), (0.1360, 0.730), (0.1350, 0.690), (0.1440, 0.655)]; shell('corpetto', CO, cu, th=0.010, n=80); c_ = sulprofilo(CO); hem('corpetto_filo', 0.1410, 0.838, 0.0055, ot)
+    # grembiule: pettorina con la tasca piena di lavanda, e la falda davanti
+    BP = [(0.868, -0.054, 0.054), (0.800, -0.062, 0.062), (0.730, -0.070, 0.070), (0.680, -0.080, 0.080)]; panel('grembiule', BP, li, 0.0200, 0.004, n=18, k=12); sweep('grembiule_bordo', [on(-0.054, 0.866, 0.0235), on(0, 0.870, 0.0260), on(0.054, 0.866, 0.0235)], 0.0062, l2, 1.3, (0, 0, 1), 10, 5)
+    for s in SS: sweep('grembiule_laccio' + sd(s), [on(s * 0.048, 0.862, 0.0230), on(s * 0.060, 0.905, 0.0130), V(s * 0.072, 0.962, 0.030), V(s * 0.066, 0.968, -0.030)], 0.0055, l2, 2.6, lambda p: V(p[0] * 0.4, max(0, p[1] - 0.91) * 8, p[2]), 12, 5)
+    panel('grembiule_tasca', [(0.784, -0.046, 0.046), (0.745, -0.048, 0.048), (0.706, -0.044, 0.044)], l2, 0.0300, 0.006, n=12, k=10); sweep('grembiule_tasca_bordo', [on(-0.046, 0.784, 0.0330), on(0, 0.782, 0.0420), on(0.046, 0.784, 0.0330)], 0.0060, li, 1.4, (0, 0, 1), 10, 5)
+    def lavanda(p0, d, L, g=1.0, nome='lavanda'):      # un rametto: gambo sottile e spighetta di chicchi
+        d = V(*d).normalized(); p0 = V(*p0); sweep(nome + '_gambo', [p0, p0 + d * L * 0.5, p0 + d * L], 0.0023 * g, st, 1.0, None, 6, 3); a_ = V(0, 0, 1) if abs(d.z) < 0.9 else V(1, 0, 0); e1 = (a_ - d * a_.dot(d)).normalized(); e2 = d.cross(e1); D_ = []
+        for i in range(6):
+            t = 0.50 + 0.095 * i; r = 0.0098 * g * (1 - 0.095 * i)
+            for j in range(3): f = 2 * math.pi * j / 3 + i * 1.05; D_.append(ell('l', p0 + d * L * t + (e1 * math.cos(f) + e2 * math.sin(f)) * r * 0.62, (r * 0.86, r * 0.86, r * 0.86), seg=8))
+        D_.append(ell('l', p0 + d * L * 1.06, (0.0052 * g,) * 3, seg=8)); o = fuse(nome, D_, 0.0028 * g, 1, (la, lc)[z.random() < 0.4]); return o
+    for i, x in enumerate((-0.034, -0.021, -0.008, 0.006, 0.020, 0.033)): lavanda(on(x, 0.772, 0.0330), (x * 4.6, 1, 0.24 - 0.10 * (i % 2)), 0.092 + 0.013 * ((i * 2) % 3), 1.05)
+    for x, a in ((-0.040, -0.55), (0.041, 0.50)): penna('tasca_foglia', on(x, 0.776, 0.0340), (a, 1, 0.20), 0.066, 0.030, v3, (0, 0, 1), 0.10, 10, 4)
+    GP = [(0.140, 0.676), (0.178, 0.560), (0.209, 0.420), (0.225, 0.300)]; o = shell('gonna', GP, pr, th=0.011, wave=0.013, nw=9, sz=0.88, n=126); hem('gonna_orlo', 0.2245, 0.302, 0.0095, lc, 0.88, 0.013, 9)
+    import numpy as np
+    def stoffa(u, v):      # u gira intorno (davanti 0.25), v sale dall'orlo alla vita
+        pr_, p2, li_, l2_, ve_, bi_, gi_, la_ = tinte_('#77567f', '#654670', '#ecdcb8', '#cdb486', '#6ea84c', '#fffaf0', '#ffc02e', '#a68ae0'); K = pr_ + (p2 - pr_) * (0.5 + 0.5 * np.cos(u * 2 * np.pi * 9 + 1.57))[..., None] * 0.55
+        x = (u * 18) % 1; k_ = np.floor(u * 18).astype(int); X = (x - 0.5) * 1.30; Y = (v - 0.17) * 6.6; r = np.hypot(X, Y); an = np.arctan2(Y, X); fi = (k_ % 2 == 0); pet = r < 0.235 + 0.075 * np.cos(an * 6); K = sopra_(K, bi_, (fi & pet) * 1.0); K = sopra_(K, gi_, (fi & (r < 0.095)) * 1.0)      # margherite
+        for s_ in (-1, 1): a_ = X * 0.80 * s_ + Y * 0.60; b_ = -X * 0.60 * s_ + Y * 0.80; K = sopra_(K, ve_, ((~fi) & (((a_ - 0.20) / 0.20) ** 2 + (b_ / 0.085) ** 2 < 1)) * 1.0)      # foglie a coppie
+        K = sopra_(K, la_, (np.abs(v - 0.30) < 0.010) * 1.0); q = np.abs(u - 0.25); L = 0.108 + 0.012 * (1 - v); dentro = (q < L) & (v > 0.115 + 0.20 * np.clip((q - L + 0.022) / 0.022, 0, 1) ** 2 * 0.35); K = sopra_(K, li_ * (0.97 + 0.03 * np.cos(u * 2 * np.pi * 26))[..., None], dentro * 1.0); bordo = (q < L) & ((q > L - 0.0060) | (v < 0.145)) & dentro; K = sopra_(K, l2_, bordo * 1.0); return K
+    o.data.materials.clear(); o.data.materials.append(disegno('gonna_stoffa', 768, 192, stoffa, 0.62, 0.10)); uv_giro(o, lambda p: V(p.x, p.y, p.z / 0.88), 0.296, 0.682); o['conta'] = 1.6
+    sweep('gonna_cintura', [V(math.cos(a) * 0.149, 0.676, math.sin(a) * 0.149 * 0.86) for a in (2 * math.pi * i / 40 for i in range(41))], 0.0105, l2, 1.5, out, 10, 1, False)
+    for s in SS: ell('gonna_fiocco', V(s * 0.026, 0.672, -0.142), (0.030, 0.019, 0.012), l2, (0, 0, s * 0.3), 16)
+    # mantella sulle spalle e dietro, cappuccio abbassato, fermaglio con due foglie
+    MP = [(0.112, 0.962), (0.182, 0.920), (0.216, 0.850), (0.238, 0.720), (0.258, 0.560), (0.270, 0.460)]; shell('mantello', MP, ve, 172, 368, 0.011, 0.88, 0.012, 9, n=90); m_ = sulprofilo(MP, 0.88, 0.012, 9); sweep('mantello_bordo', [m_(172, y, 0.002)[0] for y in (0.93, 0.86, 0.76, 0.66, 0.56)] + [m_(a, 0.463, 0.002)[0] for a in range(174, 368, 8)] + [m_(368, y, 0.002)[0] for y in (0.56, 0.66, 0.76, 0.86, 0.93)], 0.0070, v2, 1.0, None, 8, 2)
+    fuse('cappuccio', [sweep('c', [V(-0.040, 0.915, 0.140), V(-0.112, 0.948, 0.112), V(-0.172, 0.978, 0.018), V(-0.150, 0.992, -0.118), V(0, 1.000, -0.186), V(0.150, 0.992, -0.118), V(0.172, 0.978, 0.018), V(0.112, 0.948, 0.112), V(0.040, 0.915, 0.140)], lambda t: 0.026 + 0.028 * math.sin(math.pi * t), None, 1.0, None, 14, 8), ell('c', (0, 0.930, -0.185), (0.140, 0.085, 0.062)), sweep('c', [(0, 0.930, -0.205), (0, 0.850, -0.235), (0.004, 0.775, -0.240)], (0.085, 0.022), None, 1.3, (0, 0, 1))], 0.0070, 5, ve)
+    sweep('cappuccio_bordo', [V(-0.046, 0.932, 0.152), V(-0.112, 0.974, 0.124), V(-0.170, 1.015, 0.024), V(-0.150, 1.042, -0.108), V(0, 1.054, -0.176), V(0.150, 1.042, -0.108), V(0.170, 1.015, 0.024), V(0.112, 0.974, 0.124), V(0.046, 0.932, 0.152)], 0.0085, v2, 1.2, None, 10, 7)
+    p = V(0, 0.912, 0.168); [penna('fermaglio_foglia', p + V(s * 0.004, 0, 0), (s, 0.16, 0.05), 0.058, 0.034, v3 if s > 0 else v4, (0, 0, 1), 0.10, 12, 5) for s in SS]; ell('fermaglio', p + V(0, 0, 0.007), (0.0140, 0.0140, 0.0090), ot, seg=18)
+    # cestino di vimini al fianco, con le erbe
+    b = V(-0.222, 0.545, 0.060); im = M_('vimini', '#b98a54', 0.55, 0.15); i2 = M_('vimini_scuro', '#8c6238', 0.55, 0.15); [torus('cesto_cestino', b + V(0, 0.018 * k - 0.044, 0), 0.046 + 0.0042 * k, 0.038 + 0.0036 * k, 0.0105, (im, i2)[k % 2], n=26, k=8) for k in range(6)]; ell('cesto_fondo', b + V(0, -0.040, 0), (0.050, 0.014, 0.042), i2, seg=18); sweep('cesto_manico', [b + V(0, 0.050, 0.058), b + V(0.004, 0.120, 0.040), b + V(0.010, 0.142, 0), b + V(0.004, 0.120, -0.040), b + V(0, 0.050, -0.058)], 0.0066, i2, 1.0, None, 8, 6)
+    for i in range(7): a = 2 * math.pi * i / 7; penna('cesto_foglia', b + V(math.cos(a) * 0.022, 0.030, math.sin(a) * 0.018), (math.cos(a) * 0.9, 1.1, math.sin(a) * 0.8), 0.066, 0.034, (v3, v4, v2)[i % 3], (math.cos(a), -0.3, math.sin(a)), 0.16, 10, 4)
+    flower(0.0210, bi, gi, b + V(-0.012, 0.072, 0.026), (-0.3, 0.7, 0.6), 7, 'cesto_fiore'); flower(0.0180, bi, gi, b + V(0.016, 0.070, -0.014), (0.2, 0.8, -0.3), 7, 'cesto_fiore')
+    legs(M_('calze', '#fff0d8', 0.62, 0.08)); shoes('#87593e', '#ecdcb8', 'boot', 0.225, '#4a2f20')
+    # il nodo dei capelli: margherite, foglie, lavanda e uno spillone di legno
+    hb = bvh(bpy.data.objects['capelli']); vers = lambda la, lo: V(math.cos(math.radians(la)) * math.sin(math.radians(lo)), math.sin(math.radians(la)), math.cos(math.radians(la)) * math.cos(math.radians(lo)))
+    AX = vers(47, 180); BU = surf(47, 180, 0.030) + AX * 0.088; u_ = V(1, 0, 0); v_ = AX.cross(u_).normalized()
+    def nodo(fi, h_, off=0.0): e = (u_ * math.cos(fi) + v_ * math.sin(fi)); d = (e * math.cos(h_) + AX * math.sin(h_)).normalized(); q = hb.ray_cast(G(BU + d * 0.5), G(-d)); p_ = V(q[0].x, q[0].z, -q[0].y) if q[0] else BU + d * 0.16; return p_ + d * off, d
+    for i in range(11):      # la ghirlanda intorno al nodo (davanti si vede sopra la testa)
+        fi = 2 * math.pi * i / 11 + 0.2; p, d = nodo(fi, -0.34, 0.012); t_ = (-u_ * math.sin(fi) + v_ * math.cos(fi))
+        if i % 3 == 0: flower(0.0400, bi, gi, p, d, 8, 'ghirlanda_fiore')
+        elif i % 3 == 1: [penna('ghirlanda_foglia', p, t_ * k + d * 0.55, 0.092, 0.042, m, d, 0.14, 10, 4) for k, m in ((1, v3), (-0.8, v4))]
+        else: lavanda(p - t_ * 0.02, t_ * 0.75 + d * 0.75, 0.105, 1.25, 'ghirlanda_lavanda'); penna('ghirlanda_foglia', p, -t_ + d * 0.35, 0.076, 0.034, v2, d, 0.12, 10, 4)
+    p, d = nodo(0.45, 0.55); q, e = nodo(0.45 + math.pi, -0.05); sweep('spillone', [q + e * 0.060, q.lerp(p, 0.5), p + d * 0.075], (0.0062, 0.0085), M_('legno', '#9a6840', 0.5, 0.3), 1.0, None, 10, 4); ell('spillone_testa', p + d * 0.082, (0.0165, 0.0165, 0.0165), ot, seg=16)
+    for lt, ln, r in ((33, 58, 0.0400), (46, 47, 0.0320), (21, 66, 0.0300)):      # il mazzetto sulla tempia sinistra
+        p, n = chioma(vers(lt, ln), 0.010); flower(r, bi, gi, p, n, 8, 'fiore_tempia')
+    for lt, ln, a, b_, m in ((40, 53, 0.1, 1, v3), (27, 62, 1, 0.1, v4), (15, 69, 0.3, -1, v3), (53, 40, -0.5, 1, v4)): p, n = chioma(vers(lt, ln), 0.006); penna('foglia_tempia', p, V(a, b_, -0.1) + n * 0.45, 0.074, 0.036, m, n, 0.12, 10, 4)
+    for lt, ln, a, b_ in ((44, 56, 0.25, 1), (30, 68, 0.8, 0.7)): p, n = chioma(vers(lt, ln), 0.006); lavanda(p, V(a, b_, 0) + n * 0.55, 0.100, 1.2, 'lavanda_tempia')
 def felina(devil=False):
     k = mat('tuta_lucida', '#15131c' if devil else '#2f2560', 0.16, 1.0); busto('tuta', k, (0.062, 0.053), 0.97); pants(k, 0.16, (0.077, 0.06)); acc_ = M_('rosso_lucido', '#ff1f45', 0.12, 1) if devil else gold
     belt(0.69, 0.134, acc_, None if devil else gold, 0.014); cuffs('polsino', 0.045, 0.0125, acc_, 0.97); shoes('#15131c', '#ff1f45' if devil else '#ffc02e', h=0.33)
@@ -407,6 +510,172 @@ def mirtilla():
     for a, L, W_ in ((0.62, 0.185, 0.104), (2.75, 0.130, 0.078)):      # due foglioline con la vena
         d = V(math.cos(a), 0.34, math.sin(a)); q0 = V(math.cos(a) * 0.066, 0.238, math.sin(a) * 0.066); nn = Q_ @ V(-math.cos(a) * 0.34, 1, -math.sin(a) * 0.34); penna('basco_foglia', w_(q0), Q_ @ d, L, W_, fo, nn, -0.10, 12, 6); u_ = (Q_ @ d).normalized(); k_ = (nn - u_ * nn.dot(u_)).normalized()
         sweep('basco_vena', [(lambda f: V(f.x, f.z, -f.y))(bpy.data.objects['basco_foglia' if a < 1 else 'basco_foglia.001'].matrix_world @ bvh(bpy.data.objects['basco_foglia' if a < 1 else 'basco_foglia.001']).ray_cast(G(w_(q0) + u_ * L * t + k_ * 0.2), G(-k_))[0]) + k_ * 0.0006 for t in (0.06, 0.20, 0.36, 0.54, 0.72, 0.88)], lambda t: 0.0040 * (1 - 0.7 * t), f2, 1.0, None, 8, 4)
+# ============================================================ LUI
+def comandante():
+    """Comandante delle mongolfiere, Ottocento: cappotto bordeaux a doppio petto coi bottoni d'ottone, mantellina color crema trapuntata, foulard verde mare, cappello a spicchi come un pallone che sale, occhialoni da aeronauta, baffi castani arricciati"""
+    global TB
+    import numpy as np
+    bo, b2, b3 = M_('cappotto', '#8a3446', 0.58, 0.16), M_('cappotto_scuro', '#5b2130', 0.58, 0.16), M_('fodera', '#3b1721', 0.6, 0.1); cr, ca, fo = M_('panna', '#f3e0bd', 0.6, 0.15), M_('camicia', '#fffaf0', 0.5, 0.2), M_('foulard', '#2f8a90', 0.5, 0.25); ot, cu, c2 = M_('ottone', '#e0ad4a', 0.24, 0.5, metal=1.0), M_('cuoio', '#7a4e37', 0.5, 0.3), M_('cuoio_scuro', '#4b2f23', 0.5, 0.3)
+    busto('giacca', bo, (0.0710, 0.0600), 0.88)
+    for s in SS: c_, d_ = end(s, 0.94); d_ = d_.normalized(); sweep('polsino_paramano' + sd(s), [c_ - d_ * 0.040, c_ - d_ * 0.020, c_ + d_ * 0.003], (0.0690, 0.0735), cr, res=3, cap=False); cuff('polsino_orlo' + sd(s), c_ + d_ * 0.002, 0.0685, 0.0085, cr, d_); place(ell('polsino_fondo' + sd(s), (0, 0, 0), (0.0690, 0.0690, 0.0060), cr, seg=24), c_ + d_ * 0.001, d_); cuff('polsino_filo' + sd(s), c_ - d_ * 0.0470, 0.0700, 0.0125, ot, d_)['conta'] = 2.0; [ell('bottone', c_ - d_ * (0.014 + 0.024 * k) + V(s * 0.052, 0.030, 0.034), (0.0100, 0.0100, 0.0100), ot, seg=14) for k in (0, 1)]
+    panel('camicia', [(0.958, -0.058, 0.058), (0.90, -0.050, 0.050), (0.850, -0.026, 0.026), (0.825, -0.002, 0.002)], ca, 0.0035, 0.003)
+    fuse('foulard', [ell('f', on(0, 0.926, 0.012), (0.0270, 0.0190, 0.0170)), sweep('f', [on(-0.050, 0.950, 0.004), on(-0.022, 0.936, 0.012), on(0, 0.928, 0.014), on(0.022, 0.936, 0.012), on(0.050, 0.950, 0.004)], 0.0130, None, 1.3, (0, 0, 1))] + [sweep('f', [on(x * 0.30, 0.918, 0.016), on(x * 0.72, 0.886, 0.021), on(x, 0.850 + 9.0 * x * x, 0.017)], (0.0075, 0.0112), None, 1.0, None, 10, 5) for x in (-0.031, -0.0155, 0, 0.0155, 0.031)], 0.0036, 2, fo); ell('foulard_spilla', on(0, 0.926, 0.0300), (0.0120, 0.0120, 0.0090), ot, seg=18)
+    PT = [(0.872, -0.040, 0.060), (0.830, -0.060, 0.082), (0.760, -0.064, 0.086), (0.690, -0.060, 0.082)]; panel('petto', PT, bo, 0.0075, 0.0045, n=22, k=12)
+    for q in (1, 2): sweep('petto_filo', [on(r[q], r[0], 0.0100) for r in PT], 0.0040, b2, 1.4, (0, 0, 1), 10, 4)
+    for s in SS:
+        panel('risvolto_giacca' + sd(s), [(0.968, s * 0.050, s * 0.094), (0.930, s * 0.050, s * 0.128), (0.898, s * 0.046, s * 0.106), (0.846, s * 0.026, s * 0.072), (0.806, s * 0.008, s * 0.030)], cr, 0.0135, 0.0045, n=20, k=9)
+        for y in (0.796, 0.752, 0.710): place(ell('bottone', (0, 0, 0), (0.0155, 0.0155, 0.0085), ot, seg=20), on(s * 0.050 + 0.010, y, 0.0160), (s * 0.28, 0.05, 1))
+    # mantellina trapuntata: rombi gonfi con la cucitura color miele
+    MA = [(0.098, 0.984), (0.158, 0.986), (0.214, 0.954), (0.264, 0.890), (0.292, 0.806)]; o = shell('mantellina', MA, cr, 120, 420, 0.0130, 0.70, 0.004, 9, n=100)
+    def rombi(u, v): a, b, c = tinte_('#fdf0d2', '#e6cd9d', '#c39a58'); p, q = (u * 30 + v * 3.5) % 1, (u * 30 - v * 3.5) % 1; e = np.minimum(np.minimum(p, 1 - p), np.minimum(q, 1 - q)); K = b + (a - b) * np.clip((e - 0.05) / 0.26, 0, 1)[..., None]; return sopra_(K, c, (e < 0.055) * 1.0)
+    o.data.materials.clear(); o.data.materials.append(disegno('trapunta_crema', 768, 144, rombi, 0.6, 0.12)); setuv(o, lambda x, y, z: (min(0.999, max(0.001, ((math.degrees(math.atan2(z / 0.70, x)) - 120) % 360) / 300)), min(0.999, max(0.001, (y - 0.800) / 0.200)))); f = sulprofilo(MA, 0.70, 0.004, 9)
+    sweep('mantellina_bordo', [f(120, y, 0.002)[0] for y in (0.975, 0.940, 0.890, 0.840)] + [f(a, 0.807, 0.002)[0] for a in range(122, 420, 8)] + [f(420, y, 0.002)[0] for y in (0.840, 0.890, 0.940, 0.975)], 0.0078, bo, 1.0, None, 10, 2)['conta'] = 1.6
+    for s in SS: ell('fermaglio', f(90 - s * 32, 0.925, 0.010)[0], (0.0165, 0.0165, 0.0100), ot, seg=18)
+    sweep('fermaglio_catena', [f(58, 0.925, 0.012)[0], on(0.042, 0.862, 0.040), on(0, 0.842, 0.044), on(-0.042, 0.862, 0.040), f(122, 0.925, 0.012)[0]], 0.0046, ot, 1.0, None, 8, 6)
+    shell('cintura', [(0.1705, 0.702), (0.1765, 0.682), (0.1705, 0.660)], cu, th=0.010, n=80); z_ = 0.1765 * 0.84 + 0.009; sweep('fibbia', [(-0.026, 0.702, z_), (0.026, 0.702, z_), (0.026, 0.662, z_), (-0.026, 0.662, z_), (-0.026, 0.702, z_)], 0.0055, ot, 1.0, None, 10, 4, False)
+    FA = [(0.166, 0.690), (0.188, 0.580), (0.220, 0.470), (0.244, 0.368)]; shell('gonna_cappotto', FA, bo, 100, 440, 0.0095, 0.86, 0.010, 7, n=100); shell('gonna_fodera', [(r - 0.0105, y + 0.006) for r, y in FA], b3, 102, 438, 0.004, 0.86, 0.010, 7, n=80); g = sulprofilo(FA, 0.86, 0.010, 7); sweep('gonna_filo', [g(100, y, 0.001)[0] for y in (0.66, 0.56, 0.46)] + [g(a, 0.371, 0.001)[0] for a in range(102, 440, 8)] + [g(440, y, 0.001)[0] for y in (0.46, 0.56, 0.66)], 0.0058, cr, 1.0, None, 8, 2)
+    pants(M_('pantaloni', '#e6d4ae', 0.62, 0.1), 0.232, (0.081, 0.058), None, -0.006); shoes('#5d3a29', '#8a3446', 'boot', 0.245, '#2e1c14')
+    # cappello: dodici spicchi gonfi come la tela di un pallone aerostatico, fascia di cuoio, valvola d'ottone in cima
+    w_, i_, v_ = testiera(0.150, -0.030, 0.0, -0.15, 0.05); N = 16; PR_ = catmull([(0.266, 0.014, 0), (0.281, 0.060, 0), (0.298, 0.125, 0), (0.300, 0.190, 0), (0.276, 0.255, 0), (0.216, 0.312, 0), (0.128, 0.350, 0), (0.046, 0.362, 0)], 4); sp = (M_('spicchio_bordeaux', '#8f3044', 0.45, 0.25), M_('spicchio_crema', '#f6e4c0', 0.45, 0.25), M_('spicchio_mare', '#2f8288', 0.45, 0.25), M_('spicchio_crema', '#f6e4c0', 0.45, 0.25))
+    for g_ in range(N):
+        o = mesh('cappello_spicchio', *grid([[w_(((c_.x * (1 + 0.034 * math.sin(math.pi * j / 8) ** 0.7)) * math.cos(a), c_.y + 0.010 * math.sin(math.pi * j / 8) ** 0.7 * smooth((c_.y - 0.10) / 0.1), (c_.x * (1 + 0.034 * math.sin(math.pi * j / 8) ** 0.7)) * math.sin(a) * 0.985)) for j in range(9) for a in (2 * math.pi * (g_ + j / 8) / N,)] for c_ in PR_], False), sp[g_ % 4]); o['conta'] = 2.6; o['liscio'] = 1
+    tornito('cappello_valvola', [(0.050, 0.352), (0.060, 0.362), (0.054, 0.374), (0.030, 0.379), (0.001, 0.380)], w_, cu, 26)
+    tornito('cappello_fascia', [(0.262, -0.026), (0.286, -0.026), (0.294, -0.004), (0.293, 0.026), (0.280, 0.044), (0.264, 0.040)], w_, cu, 64)['conta'] = 2.0; sweep('cappello_cinghia', [w_((math.cos(a) * 0.2975, 0.010, math.sin(a) * 0.2975 * 0.985)) for a in (2 * math.pi * j / 48 for j in range(49))], 0.0070, c2, 2.5, lambda p: V(*p) - w_((0, 0.010, 0)), 10, 1, False)
+    ve = M_('lente_verde', '#2c8f95', 0.04, 1.0)
+    for s in SS:
+        a = math.radians(90 - s * 19.5); p = w_((0.306 * math.cos(a), 0.034, 0.306 * math.sin(a) * 0.985)); d = v_((math.cos(a) * 0.9, 0.10, math.sin(a))); place(torus('occhialoni_cuoio', (0, 0, 0), 0.0520, 0.0490, 0.0165, c2, (math.pi / 2, 0, 0), 30, 9), p, d)['conta'] = 3.0; place(torus('occhialoni', (0, 0, 0.0155), 0.0480, 0.0450, 0.0105, ot, (math.pi / 2, 0, 0), 34, 9), p, d)['conta'] = 6.0; place(ell('occhialoni_vetro', (0, 0, 0.0130), (0.0440, 0.0410, 0.0110), ve, seg=26), p, d)['conta'] = 2.5; place(sweep('occhialoni_luce', [(-0.026, 0.010, 0.0235), (-0.016, 0.024, 0.0230), (0.002, 0.030, 0.0225)], 0.0038, glint, 1.0, None, 8, 3), p, d)
+    sweep('occhialoni_ponte', [w_((0.046, 0.036, 0.318)), w_((0, 0.042, 0.324)), w_((-0.046, 0.036, 0.318))], 0.0070, ot, 1.0, None, 10, 4)
+    # baffi: due virgole folte che si arricciano in punta
+    B_ = []
+    for s in SS: B_.append(sweep('l', [surf(-24.2, s * 0.2, 0.0060), surf(-25.8, s * 6.0, 0.0180), surf(-28.2, s * 13.5, 0.0200), surf(-29.2, s * 21.5, 0.0190), surf(-25.6, s * 29.6, 0.0225), surf(-19.6, s * 33.6, 0.0270), surf(-14.6, s * 31.6, 0.0310), surf(-14.0, s * 27.2, 0.0330)], lambda t: 0.0188 * (0.52 + 0.56 * math.sin(math.pi * min(1, 0.10 + 1.25 * t)) ** 0.9) * max(0.27, 1 - 0.80 * smooth((t - 0.36) / 0.62)), None, 1.22, out, 14, 7))
+    for s in SS: [B_.append(sweep('l', [surf(-23.6 - 0.8 * k, s * 0.8, 0.0120), surf(-25.2 - 1.3 * k, s * 8, 0.0265 - 0.003 * k), surf(-27.0 - 1.5 * k, s * 17, 0.0270 - 0.003 * k), surf(-27.0 - 0.6 * k, s * 25, 0.0250)], lambda t: 0.0062 * math.sin(math.pi * (0.12 + 0.80 * t)), None, 1.2, out, 10, 5)) for k in range(3)]
+    b = fuse('barba_baffi', B_, 0.0038, 2, mat('barba', '#ffffff', 0.50, 0.18, vc=True)); tinta_solchi(b, None, 0.0030)
+def impiegato():
+    """Capitan Brina, esploratore dei ghiacci: giaccone azzurro ghiaccio col cappuccio di pelo e gli alamari di legno, maglione nordico, bussola al collo, berretto di lana blu a coste, muffole color senape, barba bianca con un velo di brina"""
+    global TB
+    import numpy as np, random
+    gh, g2, bl, cr = M_('giacca_ghiaccio', '#9cc9dc', 0.58, 0.16), M_('giacca_ghiaccio_scuro', '#5b8fae', 0.58, 0.16), M_('blu_notte', '#2c3f6b', 0.68, 0.08), M_('pelo', '#f8f2e6', 0.78, 0.03); le, ot, co, cu = M_('legno', '#8e5d3b', 0.45, 0.4), M_('ottone', '#dfae4e', 0.24, 0.5, metal=1.0), M_('corda', '#efe1c2', 0.7, 0.05), M_('cuoio', '#744a33', 0.5, 0.3); gl = mat('brina', '#e6f9ff', 0.12, 0.9, emit=0.22)
+    busto('giacca', gh, (0.0780, 0.0690), 0.90); z = random.Random(6)
+    for s in SS:      # cuciture del piumino sulle maniche, e il polso di pelo
+        P = [V(s * p.x, p.y, p.z) for p in armpts()]; [cuff('manica_cucitura' + sd(s), P[i], 0.0792 - 0.0010 * (i - 12), 0.0034, g2, P[i + 1] - P[i - 1]) for i in (14, 19, 24)]
+        c_, d_ = end(s, 0.90); d_ = d_.normalized(); a_ = V(0, 0, 1); e1 = (a_ - d_ * a_.dot(d_)).normalized(); e2 = d_.cross(e1); pelliccia('polsino_pelo' + sd(s), [c_ + d_ * 0.004 + (e1 * math.cos(a) + e2 * math.sin(a)) * 0.0560 for a in (2 * math.pi * j / 10 for j in range(11))], 0.0215, cr, 0.0160, 10, 1.30, 5 + s, True, 0.0050)
+    # maglione nordico nell'apertura del giaccone
+    def nordico(u, v):
+        n_, c, se, az = tinte_('#2a3c68', '#fbf3e2', '#e2a63c', '#7fb4d2'); K = np.broadcast_to(n_, (*u.shape, 3)).copy(); x = (u * 7) % 1; t = np.abs(x - 0.5) * 2
+        K = sopra_(K, c, (np.abs(v - 0.80 - 0.05 * (t - 0.5)) < 0.018) * 1.0); K = sopra_(K, c, (np.abs(v - 0.30 - 0.05 * (0.5 - t)) < 0.018) * 1.0); d = np.abs(x - 0.5) * 0.9 + np.abs(v - 0.55) * 4.2; K = sopra_(K, c, (d < 0.42) * 1.0); K = sopra_(K, se, (d < 0.24) * 1.0); d2 = ((((u * 7 + 0.5) % 1) - 0.5) * 0.9) ** 2 + ((v - 0.55) * 3.4) ** 2; K = sopra_(K, az, (d2 < 0.010) * 1.0)
+        m = ((v * 46) % 1 - 0.5) + 0.9 * np.abs((u * 46) % 1 - 0.5); return K * (0.93 + 0.10 * np.clip(np.cos(m * 2 * np.pi), -1, 1))[..., None]      # la maglia rasata: tante piccole V
+    o = panel('maglione', [(0.958, -0.064, 0.064), (0.900, -0.062, 0.062), (0.840, -0.052, 0.052), (0.795, -0.036, 0.036), (0.770, -0.016, 0.016)], bl, 0.0045, 0.004, n=22, k=14); o.data.materials.clear(); o.data.materials.append(disegno('maglia_nordica', 384, 384, nordico, 0.7, 0.05)); setuv(o, lambda x, y, zz: (min(0.999, max(0.001, (x + 0.066) / 0.132)), min(0.999, max(0.001, (y - 0.765) / 0.195))))
+    torus('collo_maglione', (0, 0.962, 0.010), 0.090, 0.082, 0.0250, bl, (0.10, 0, 0))
+    for s in SS: sweep('bordo_apertura' + sd(s), [on(s * 0.070, 0.935, 0.0100), on(s * 0.067, 0.885, 0.0100), on(s * 0.052, 0.830, 0.0110), on(s * 0.024, 0.780, 0.0120), on(0.001, 0.748, 0.0120)], 0.0100, g2, 1.3, (0, 0, 1), 10, 5)
+    sweep('bordo_apertura', [on(0, y, 0.0100) for y in (0.752, 0.700, 0.650, 0.600)], 0.0100, g2, 1.9, (0, 0, 1), 10, 4)
+    for y in (0.728, 0.626): sweep('alamaro_corda', [on(-0.066, y, 0.0100), on(-0.040, y + 0.010, 0.0160), on(0, y + 0.002, 0.0230), on(0.040, y + 0.010, 0.0160), on(0.066, y, 0.0100), on(0.040, y - 0.010, 0.0160), on(0, y - 0.004, 0.0230), on(-0.040, y - 0.010, 0.0160), on(-0.066, y, 0.0100)], 0.0048, co, 1.0, None, 8, 3); p = on(0, y, 0.0310); sweep('alamaro', [p + V(-0.030, 0.003, -0.004), p + V(-0.012, 0, 0), p + V(0.012, 0, 0), p + V(0.030, 0.003, -0.004)], lambda t: 0.0060 + 0.0050 * math.sin(math.pi * t) ** 0.6, le, 1.0, None, 12, 4); [ell('alamaro_attacco', on(x, y, 0.0110), (0.0150, 0.0130, 0.0055), cu, seg=14) for x in (-0.070, 0.070)]
+    belt(0.682, 0.1690, cu, None, 0.0165); z_ = 0.1690 * 0.84 + 0.020; sweep('fibbia', [(-0.025, 0.702, z_), (0.025, 0.702, z_), (0.025, 0.662, z_), (-0.025, 0.662, z_), (-0.025, 0.702, z_)], 0.0055, ot, 1.0, None, 10, 4, False)
+    FA = [(0.170, 0.690), (0.190, 0.590), (0.206, 0.500)]; shell('gonna_giacca', FA, gh, th=0.012, sz=0.86, n=80); pelliccia('gonna_pelo', [(math.cos(a) * 0.206, 0.500, math.sin(a) * 0.206 * 0.86) for a in (2 * math.pi * j / 20 for j in range(21))], 0.0250, cr, 0.0185, 10, 1.30, 9, True, 0.0056)
+    # cappuccio di pelo, aperto dietro la testa
+    K_ = [V(-0.082, 0.915, 0.128), V(-0.148, 0.968, 0.088), V(-0.212, 1.022, -0.020), V(-0.190, 1.062, -0.165), V(0, 1.085, -0.262), V(0.190, 1.062, -0.165), V(0.212, 1.022, -0.020), V(0.148, 0.968, 0.088), V(0.082, 0.915, 0.128)]; pelliccia('cappuccio_pelo', K_, 0.0430, cr, 0.021, 12, 1.25, 21, False, 0.0062)
+    shell('cappuccio', [(0.105, 0.955), (0.185, 0.975), (0.222, 1.010), (0.232, 1.050)], gh, 178, 362, 0.012, 1.08, n=60); fuse('cappuccio_sacco', [ell('c', (0, 0.945, -0.190), (0.155, 0.105, 0.070)), ell('c', (0, 0.870, -0.200), (0.090, 0.075, 0.050))], 0.0080, 6, gh)
+    # bussola appesa al collo
+    sweep('bussola_cordino', [V(-0.088, 0.965, 0.078), on(-0.052, 0.900, 0.0200), on(-0.014, 0.858, 0.0230), on(0.014, 0.858, 0.0230), on(0.052, 0.900, 0.0200), V(0.088, 0.965, 0.078)], 0.0042, cu, 1.0, None, 8, 5); c_ = on(0, 0.826, 0.0280); d_ = (0, 0.16, 1)
+    place(ell('bussola', (0, 0, 0), (0.0330, 0.0330, 0.0110), ot, seg=28), c_, d_); place(torus('bussola_giro', (0, 0, 0.0070), 0.0300, 0.0300, 0.0052, ot, (math.pi / 2, 0, 0), 30, 8), c_, d_)['conta'] = 2.0; place(ell('bussola_quadrante', (0, 0, 0.0085), (0.0270, 0.0270, 0.0040), M_('quadrante', '#fffaf0', 0.2, 0.9), seg=24), c_, d_); torus('bussola_anello', c_ + V(0, 0.040, -0.002), 0.0085, 0.0085, 0.0032, ot, (math.pi / 2, 0, 0), 16, 6)
+    for a, m in ((0.55, '#e2483a'), (0.55 + math.pi, '#33507f')): place(sweep('bussola_ago', [(0, 0, 0.0135), (math.cos(a) * 0.020, math.sin(a) * 0.020, 0.0130)], lambda t: 0.0044 * (1 - t) + 0.0004, M_('ago_' + m[1:3], m, 0.3, 0.6), 1.0, None, 8, 3), c_, d_)
+    pants(bl, 0.232, (0.0850, 0.0580), None, -0.006); shoes('#744a33', '#f8f2e6', 'boot', 0.245, '#3d281c')
+    # berretto di lana a coste, col risvolto alto e una fascia nordica
+    w_, i_, v_ = testiera(0.136, -0.028, 0.0, -0.17, -0.05); P_ = [(0.266, 0.030), (0.290, 0.060), (0.300, 0.112), (0.288, 0.170), (0.250, 0.222), (0.185, 0.262), (0.100, 0.286), (0.040, 0.292), (0.001, 0.292)]
+    def lana(u, v):
+        n_, l_, c, se, sc = tinte_('#2f4478', '#4b69a8', '#fbf3e2', '#e2a63c', '#1f2f56'); x = np.cos(u * 2 * np.pi * 46); K = n_ + (l_ - n_) * np.clip(0.5 + 0.6 * x, 0, 1)[..., None]; K = sopra_(K, sc, np.clip(-x - 0.35, 0, 1) * 1.2)
+        q = (v > 0.20) & (v < 0.47); K[q] = n_; t = np.abs(((u * 23) % 1) - 0.5) * 2; K = sopra_(K, c, ((np.abs(v - 0.225) < 0.014) | (np.abs(v - 0.445) < 0.014)) * 1.0); d = t * 1.0 + np.abs(v - 0.335) * 11; K = sopra_(K, c, (d < 0.95) * 1.0); K = sopra_(K, se, (d < 0.50) * 1.0); K = sopra_(K, c, (((1 - t) ** 2 * 0.16 + ((v - 0.335) * 3.2) ** 2) < 0.006) * 1.0); return K
+    o = tornito('berretto', P_, w_, bl, 110); o.data.materials.clear(); o.data.materials.append(disegno('lana_berretto', 1024, 192, lana, 0.72, 0.04)); uv_giro(o, i_, 0.028, 0.296); o['conta'] = 1.6
+    def coste(u, v): a, b, c = tinte_('#5f83c2', '#3c5796', '#2a3f74'); x = np.cos(u * 2 * np.pi * 46); return sopra_(b + (a - b) * np.clip(x, 0, 1)[..., None], c, np.clip(-x, 0, 1))
+    o = tornito('berretto_risvolto', [(0.262, -0.034), (0.288, -0.040), (0.308, -0.022), (0.313, 0.010), (0.309, 0.042), (0.296, 0.060), (0.276, 0.056), (0.266, 0.030)], w_, bl, 110); o.data.materials.clear(); o.data.materials.append(disegno('lana_risvolto', 1024, 64, coste, 0.72, 0.04)); uv_giro(o, i_, -0.042, 0.062); o['conta'] = 1.5
+    # barba piena, baffi e sopracciglia con la brina
+    su = hl([(0, -41.5), (8, -41.0), (15, -38.5), (20, -33.0), (28, -29.0), (42, -24.0), (58, -16.0), (72, -5.0), (84, 6.0), (92, 8)]); B_ = []; rows = []
+    fondo = lambda lo: V(0.172 * math.sin(math.radians(lo * 1.08)), 0.942 + 0.150 * (abs(lo) / 84) ** 1.7, 0.020 + 0.196 * math.cos(math.radians(lo * 0.92)))
+    for i in range(13): v = i / 12; rows.append([(lambda a_, b_: a_.lerp(b_, v) + out(a_.lerp(b_, v)).normalized() * 0.030 * math.sin(math.pi * v))(surf(su(lo), lo, -0.004), fondo(lo) + V(0, 0.030, -0.020)) for lo in range(-84, 85, 6)])
+    for i in range(1, 7): rows.append([(lambda a_: a_.lerp(C + V(0, -0.20, 0), 0.16 * i))(fondo(lo) + V(0, 0.030, -0.020)) for lo in range(-84, 85, 6)])
+    B_.append(mesh('b', *grid(rows + [[surf(su(lo), lo, -0.030) for lo in range(-84, 85, 6)], rows[0]], False)))
+    for k in range(33):      # ciocche fini che nascono basse sulla guancia, scendono e si chiudono in punta
+        lo = -82 + 5.125 * k; w = (4, -3, 2, -4)[k % 4]; f_ = fondo(lo + 1.2 * w) + V(0, (-0.040, -0.004, -0.026, 0.010, -0.016)[k % 5], 0.010 * (k % 2) - 0.004); a_ = surf(su(lo) + 1.0, lo, -0.002); a2 = surf(su(lo) - 5, lo + 0.4 * w, 0.013); m_ = surf(su(lo) - 13, lo + w, 0.031 + 0.006 * (k % 2)); B_.append(sweep('b', [a_, a2, m_, m_.lerp(f_, 0.55) + out(f_).normalized() * (0.020 + 0.006 * (k % 2)), f_], lambda t: 0.0180 * (0.30 + 0.75 * math.sin(math.pi * min(1, 0.06 + 0.9 * t)) ** 0.8) * max(0.10, (1 - smooth((t - 0.64) / 0.36)) ** 0.8), None, 1.30, out, 12, 6))
+    for k in range(15):
+        lo = -56 + 8 * k; w = (5, -4, 3)[k % 3]; a_ = surf(su(lo) - 9, lo - 0.5 * w, 0.030); f2 = fondo(lo) + V(0, 0.046 + 0.012 * (k % 3), 0.012); B_.append(sweep('b', [a_, a_.lerp(f2, 0.5) + out(f2).normalized() * 0.030 + V(0.004 * w, 0, 0), f2 + out(f2).normalized() * 0.012], lambda t: 0.0160 * (0.45 + 0.6 * math.sin(math.pi * min(1, 0.08 + t))) * max(0.10, (1 - smooth((t - 0.55) / 0.45)) ** 0.8), None, 1.30, out, 12, 6))
+    gel = lambda P: (np.clip((1.000 - P[:, 2]) / 0.070, 0, 1) * 0.55, hexc('#bfe4f4')); bm_ = mat('barba', '#ffffff', 0.55, 0.08, vc=True); b = fuse('barba', B_, 0.0050, 2, bm_); tinta_solchi(b, None, 0.0045, gel)
+    M2 = []
+    for s in SS: [M2.append(sweep('l', [surf(-23.8 + 0.2 * k, s * 0.4, 0.008 + 0.004 * k), surf(-25.4 - 1.5 * k, s * 7.0, 0.0230 - 0.002 * k), surf(-28.5 - 2.2 * k, s * 14.5, 0.0260 - 0.002 * k), surf(-34.0 - 2.0 * k, s * 20.5, 0.0300), surf(-41.0 - 2.5 * k, s * (23.0 - 2 * k), 0.0380)], lambda t: (0.0165 - 0.0035 * k) * (0.60 + 0.50 * math.sin(math.pi * min(1, 0.10 + t))) * max(0.10, (1 - smooth((t - 0.62) / 0.38)) ** 0.8), None, 1.30, out, 12, 6)) for k in range(3)]
+    b2 = fuse('barba_baffi', M2, 0.0040, 2, bm_); tinta_solchi(b2, None, 0.0035)
+    bb = bvh(b)
+    for k in range(13):      # cristalli di ghiaccio, piccoli, sulla barba e sul berretto
+        if k < 8: lo = -56 + 16 * k + z.uniform(-4, 4); d = (fondo(lo) + V(0, z.uniform(0.01, 0.09), 0.02) - (C + V(0, -0.12, 0))).normalized(); h_ = bb.ray_cast(G(C + V(0, -0.12, 0) + d * 0.6), G(-d)); p, n = (V(h_[0].x, h_[0].z, -h_[0].y), d) if h_[0] else (None, d)
+        else: a = z.uniform(0.3, 2.84); p, n = w_((0.311 * math.cos(a), z.uniform(-0.01, 0.04), 0.311 * math.sin(a) * 0.985)), v_((math.cos(a), 0.2, math.sin(a)))
+        if p: r = z.uniform(0.0075, 0.0115); place(mesh('brina', [(r * 0.5 * math.cos(q), r * 0.5 * math.sin(q), 0) for q in (math.pi / 3 * i for i in range(6))] + [(0, 0, r * 1.3), (0, 0, -r * 0.5)], [(i, (i + 1) % 6, 6) for i in range(6)] + [((i + 1) % 6, i, 7) for i in range(6)], gl), p, n).data.shade_flat()
+def stregone():
+    """Stregone delle stelle, un astronomo del Rinascimento: veste di velluto notte che sfuma nel viola, stelle e lune ricamate d'oro, la costellazione della calopsita sul petto, mazzocchio fiorentino col drappo che scende sulla spalla, barba riccia blu notte, bastone con la sfera armillare e una stella accesa dentro"""
+    global TB
+    import numpy as np, random
+    no, vi, ne = M_('velluto_notte', '#28305f', 0.62, 0.12), M_('velluto_viola', '#54418f', 0.62, 0.12), M_('fodera_notte', '#14173a', 0.62, 0.08); orr, o2 = M_('oro_ricamo', '#e9ba55', 0.28, 0.5, metal=1.0), M_('seta_oro', '#d9a040', 0.42, 0.35); lu, le = mat('stella_luce', '#ffe7a0', 0.3, 0.4, emit=1.2), M_('legno_scuro', '#4a3128', 0.42, 0.45); z = random.Random(12)
+    def cometa(nome, p, n, r, giro=0.0):      # una stella con tre scie sottili
+        star(r, orr, p, n, 0.36, nome); n = V(*n).normalized(); a_ = V(0, 1, 0) - n * n.y; a_ = a_.normalized(); b_ = n.cross(a_); u_ = a_ * math.cos(giro) + b_ * math.sin(giro); l_ = n.cross(u_)
+        for k, (q, L) in enumerate(((0.0, 3.1), (0.42, 2.3), (-0.42, 2.3))): sweep(nome + '_scia', [p + u_ * r * 0.7 + l_ * r * q + n * 0.003, p + u_ * r * (0.7 + L * 0.5) + l_ * r * q * 1.25 + n * 0.0035, p + u_ * r * (0.7 + L) + l_ * r * q * 1.9 + n * 0.003], lambda t: r * 0.15 * (1 - 0.8 * t), orr, 1.5, n, 8, 3)
+    notte = lambda x, y, zz: mix(hexc('#5b4596'), hexc('#28305f'), smooth((y - 0.20) / 0.42)); vs = mat('velluto_sfumato', '#ffffff', 0.62, 0.12, vc=True)
+    busto('tunica', no, (0.0680, 0.0720), 0.60); GP = [(0.146, 0.700), (0.172, 0.570), (0.200, 0.370), (0.222, 0.165)]; o = shell('tunica_gonna', GP, vs, th=0.012, wave=0.011, nw=8, sz=0.88, n=128); paint(o, notte); hem('tunica_orlo', 0.2215, 0.168, 0.0105, orr, 0.88, 0.011); f = sulprofilo(GP, 0.88, 0.011, 8)
+    for i in range(15): a = 11 + 24 * i; p, n = f(a, 0.245 + 0.085 * (i % 3) + z.uniform(-0.01, 0.01), 0.002); cometa('tunica_cometa', p, n, 0.0160, 0.7 if i % 2 else -0.7) if i % 5 == 2 else star(0.0190 - 0.004 * (i % 2), orr, p, n, 0.34, 'tunica_stella')
+    for s in SS:      # maniche larghe col bordo d'oro
+        P = [V(s * p.x, p.y, p.z) for p in armpts()]; u_ = (P[29] - P[23]).normalized(); sweep('manica_larga' + sd(s), [P[8], P[14], P[21], P[28]], lambda t: 0.066 + 0.032 * t ** 1.5, no, n=22, res=5, cap=False); place(ell('manica_fodera' + sd(s), (0, 0, 0), (0.0960, 0.0960, 0.0050), ne, seg=30), P[28] - u_ * 0.004, u_); cuff('manica_bordo' + sd(s), P[28], 0.0940, 0.0105, orr, u_)['conta'] = 2.0; cuff('manica_filo' + sd(s), P[25], 0.0932, 0.0050, orr, u_); sweep('manica_sotto' + sd(s), [P[25], P[28], P[31]], (0.0520, 0.0500), vi, res=4); cuff('manica_polso' + sd(s), P[31], 0.0480, 0.0070, orr, u_)
+        for k, i in enumerate((14, 21)): d = (P[i + 2] - P[i - 2]).normalized(); e = V(0.25 * s, 0.30, 1); e = (e - d * e.dot(d)).normalized(); star(0.0150, orr, P[i] + e * (0.0735 + 0.010 * k), e, 0.34, 'manica_stella')
+    shell('colletto', [(0.098, 0.930), (0.128, 0.945), (0.150, 0.968), (0.160, 0.994)], vi, 118, 422, 0.010, 0.86, n=72); g = sulprofilo([(0.098, 0.930), (0.128, 0.945), (0.150, 0.968), (0.160, 0.994)], 0.86); sweep('colletto_filo', [g(a, 0.992, 0.001)[0] for a in range(118, 423, 8)], 0.0062, orr, 1.0, None, 8, 1)
+    sweep('scollo_filo', [on(-0.058, 0.945, 0.006), on(-0.034, 0.905, 0.008), on(0, 0.880, 0.009), on(0.034, 0.905, 0.008), on(0.058, 0.945, 0.006)], 0.0062, orr, 1.3, (0, 0, 1), 10, 5)
+    # la costellazione della calopsita, cucita sul petto: stelle accese e fili d'oro
+    ST = {'ciuffo': (-0.072, 0.868), 'testa': (-0.048, 0.838), 'becco': (-0.078, 0.822), 'petto': (-0.030, 0.790), 'ala': (0.022, 0.812), 'zampa': (-0.018, 0.752), 'coda': (0.076, 0.752)}
+    for a, b in (('ciuffo', 'testa'), ('testa', 'becco'), ('becco', 'petto'), ('testa', 'ala'), ('ala', 'coda'), ('petto', 'zampa'), ('zampa', 'coda'), ('petto', 'ala')): p, q = ST[a], ST[b]; sweep('costellazione', [on(lerp(p[0], q[0], t), lerp(p[1], q[1], t), 0.0060) for t in (0, 0.33, 0.67, 1)], 0.0017, orr, 1.0, None, 6, 2)
+    for k, p in ST.items(): star(0.0165 if k in ('testa', 'coda') else 0.0120, lu, on(p[0], p[1], 0.0075), (p[0] * 3, 0.05, 1), 0.42, 'costellazione_stella')
+    shell('fascia', [(0.1480, 0.722), (0.1580, 0.692), (0.1500, 0.660)], o2, th=0.011, n=80); ell('fascia_nodo', (0.075, 0.690, 0.118), (0.026, 0.024, 0.018), o2, (0, 0, 0.3), 18)
+    for x, L in ((0.064, 0.215), (0.092, 0.165)): sweep('gonna_fascia', [(x, 0.690, 0.122), (x + 0.006, 0.690 - L * 0.5, 0.152), (x + 0.010, 0.690 - L, 0.176)], (0.0050, 0.0068), o2, 5.0, (0.3, 0, 1), 14, 6); star(0.0190, orr, V(x + 0.012, 0.684 - L, 0.186), (0.2, 0, 1), 0.4, 'gonna_ciondolo')
+    shoes('#28305f', '#e9ba55', 'bassa', sole='#14173a'); legs(M_('calze', '#3a3470', 0.6, 0.1))
+    # mazzocchio: un cerchio di velluto attorcigliato col cordone d'oro, la cupola e il drappo che scende sulla spalla destra
+    w_, i_, v_ = testiera(0.172, -0.018, 0.0, -0.21, 0.08); R0, r0 = 0.262, 0.0640; an = lambda a, b, k=0.0: w_(((R0 + (r0 + k) * math.cos(b)) * math.cos(a), 0.034 + (r0 + k) * math.sin(b), (R0 + (r0 + k) * math.cos(b)) * math.sin(a) * 0.985)); vc_ = mat('velluto_cappello', '#ffffff', 0.60, 0.14, vc=True)
+    NT = 9; o = mesh('cappello_mazzocchio', *grid([[an(2 * math.pi * i / 108, b, 0.0062 * abs(math.sin((NT * 2 * math.pi * i / 108 + b) / 2 * 1.0)) ** 0.6 - 0.002) for b in (2 * math.pi * j / 26 for j in range(26))] for i in range(109)]), vc_); o['conta'] = 2.2
+    def col_(x, y, zz): p = i_(V(x, y, zz)); a = math.atan2(p.z / 0.985, p.x); b = math.atan2(p.y - 0.034, math.hypot(p.x, p.z / 0.985) - R0); return mix(hexc('#1d2350'), mix(hexc('#3a4484'), hexc('#6a56ae'), 0.5 + 0.5 * math.sin(a * 2)), abs(math.sin((NT * a + b) / 2)) ** 0.7)
+    paint(o, col_); sweep('cappello_cordone', [an(2 * math.pi * i / 198, -NT * 2 * math.pi * i / 198, 0.0035) for i in range(199)], 0.0062, orr, 1.0, None, 8, 1, False)['conta'] = 2.0
+    o = tornito('cappello_cupola', [(0.238, 0.050), (0.238, 0.112), (0.214, 0.172), (0.158, 0.214), (0.080, 0.234), (0.030, 0.238), (0.001, 0.238)], w_, vc_, 60, lambda a, t, r, y: (0.007 * math.sin(6 * a + 4 * t) * min(1, r / 0.1), 0.004 * math.sin(5 * a))); paint(o, lambda x, y, zz: mix(hexc('#4d459c'), hexc('#7565c0'), 0.5 + 0.5 * math.sin(7 * x + 9 * zz)))
+    for a_, r_, y_, k_ in ((268, 0.233, 0.140, 0.026), (232, 0.205, 0.188, 0.019), (308, 0.200, 0.192, 0.020), (60, 0.205, 0.188, 0.018)): a_ = math.radians(a_); star(k_, orr, w_((r_ * math.cos(a_), y_, r_ * math.sin(a_) * 0.985)), v_((math.cos(a_), 0.55 + 2.2 * (y_ - 0.14) / 0.05 * 0.3, math.sin(a_))), 0.34, 'cappello_stella')
+    TR = catmull([(-0.040, 0.168, 0.004), (-0.150, 0.190, 0.004), (-0.268, 0.146, 0.0), (-0.348, 0.056, -0.006), (-0.366, -0.070, -0.014), (-0.352, -0.200, -0.016), (-0.330, -0.330, -0.010)], 6); L_ = len(TR) - 1; righe = []; sotto = []; centro = i_(C)
+    for i, c_ in enumerate(TR):      # il drappo, con le pieghe lunghe e il fondo a festoni
+        t = i / L_; d = (TR[min(L_, i + 1)] - TR[max(0, i - 1)]).normalized(); fz = V(0, 0, 1); n_ = d.cross(fz).normalized(); n_ = -n_ if (c_ - centro).dot(n_) < 0 else n_; W = lerp(0.050, 0.158, smooth(t * 1.9)) * (1 - 0.08 * smooth((t - 0.8) / 0.2)); r1, r2 = [], []
+        for j in range(25): u = j / 12 - 1; pg = 0.0170 * smooth(t * 1.8) * math.sin(u * 10.5 + 1.4 * t); dn = d * (0.020 * abs(math.sin(u * math.pi * 2.0)) * smooth((t - 0.86) / 0.14)); p = c_ + fz * (u * W) + n_ * (pg + 0.006 - 0.020 * u * u * smooth(t * 2)) + dn; r1.append(w_(p)); r2.append(w_(p - n_ * 0.0085))
+        righe.append(r1); sotto.append(r2)
+    o = mesh('cappello_drappo', *grid([a + b[::-1] for a, b in zip(righe, sotto)] + [righe[-1] + righe[-1][::-1]]), vc_); o['conta'] = 1.6; paint(o, lambda x, y, zz: mix(hexc('#28305f'), hexc('#5b4a9c'), smooth((C.y + 0.12 - y) / 0.30))); sweep('cappello_drappo_filo', righe[-1][::1], 0.0062, orr, 1.0, None, 8, 1); R2 = [(0.34, 0.42, 1), (0.50, -0.45, 0), (0.60, 0.38, 0), (0.72, -0.20, 2), (0.85, 0.48, 1), (0.88, -0.58, 0)]
+    for t, u, k in R2:
+        i = int(t * L_); j = int((u + 1) * 12); p = righe[i][j]; q = (righe[i][j + 1] - righe[i][j - 1]).cross(righe[i + 1][j] - righe[i - 1][j]).normalized(); q = -q if q.dot(p - (C + V(0, 0.05, 0))) < 0 else q; cometa('cappello_cometa', p + q * 0.002, q, 0.0190, 0.6) if k == 2 else star(0.0170 + 0.006 * k, orr, p + q * 0.002, q, 0.34, 'cappello_stella')
+    a = math.radians(112); p = an(a, 0.30, 0.010); d = v_((math.cos(a), 0.28, math.sin(a))); stellina('cappello_spilla', 0.0480, 0.34, orr, p + d * 0.002, d, 0.26, 8); place(ell('cappello_spilla_gemma', (0, 0, 0.0100), (0.0165, 0.0165, 0.0100), lu, seg=20), p, d)
+    a = math.radians(36); piumaggio('cappello_piuma', an(a, 0.95, -0.020), v_((0.34, 0.94, -0.16)), v_((-0.10, 0.05, 1.0)), v_((1.0, -0.15, 0.0)), 0.400, 0.158, orr); ell('cappello_piuma_bottone', an(a, 0.95, 0.008), (0.0190, 0.0190, 0.0190), orr, seg=18)
+    # barba lunga e riccia, con tre stelline rimaste impigliate
+    su = hl([(0, -41.5), (8, -41.0), (15, -38.5), (20, -33.0), (28, -29.5), (42, -25.5), (58, -18.0), (72, -7.0), (84, 4.0), (92, 6)]); B_ = []; rows = []
+    fondo = lambda lo: V(0.140 * math.sin(math.radians(lo * 1.10)), 0.870 + 0.205 * (abs(lo) / 84) ** 1.25, 0.022 + 0.190 * math.cos(math.radians(lo * 0.92)))
+    for i in range(13): v = i / 12; rows.append([(lambda a_, b_: a_.lerp(b_, v) + out(a_.lerp(b_, v)).normalized() * 0.026 * math.sin(math.pi * v))(surf(su(lo), lo, -0.004), fondo(lo) + V(0, 0.034, -0.020)) for lo in range(-84, 85, 6)])
+    for i in range(1, 7): rows.append([(lambda a_: a_.lerp(C + V(0, -0.20, 0), 0.16 * i))(fondo(lo) + V(0, 0.034, -0.020)) for lo in range(-84, 85, 6)])
+    B_.append(mesh('b', *grid(rows + [[surf(su(lo), lo, -0.030) for lo in range(-84, 85, 6)], rows[0]], False)))
+    for k in range(150):      # ricci a virgola sopra la massa, piu' fitti verso il mento
+        v = 0.10 + 0.90 * ((k * 0.61803) % 1) ** 0.85; lo = -80 + 160 * ((k * 0.75488) % 1); a_, b_ = surf(su(lo) - 2.0, lo, 0.004), fondo(lo) + V(0, 0.014, -0.006); c_ = a_.lerp(b_, v); e_ = out(c_); e_ = V(e_.x, e_.y * 0.30, e_.z).normalized(); P0 = c_ + e_ * (0.006 + 0.028 * math.sin(math.pi * min(1, v * 0.92 + 0.06)))
+        B_.append(virgola(P0, e_ + V(0, -0.25 * v, 0), z.uniform(0, 2 * math.pi), 1 if k % 2 else -1, z.uniform(0.0235, 0.0290), z.uniform(0.0160, 0.0190), z.uniform(0.006, 0.014), 1.15))
+    bm_ = mat('barba', '#ffffff', 0.45, 0.20, vc=True); b = fuse('barba', B_, 0.0048, 2, bm_); tinta_solchi(b, None, 0.0045)
+    M2 = []
+    for s in SS: [M2.append(sweep('l', [surf(-23.9 + 0.2 * k, s * 0.4, 0.007 + 0.004 * k), surf(-25.4 - 1.4 * k, s * 6.5, 0.0215 - 0.002 * k), surf(-28.6 - 1.8 * k, s * 13.5, 0.0240 - 0.002 * k), surf(-32.5 - 1.6 * k, s * 19.5, 0.0280), surf(-35.5 - 1.0 * k, s * (25.0 - k), 0.0330), surf(-34.0, s * (29.5 - 2 * k), 0.0360)], lambda t: (0.0140 - 0.0030 * k) * (0.60 + 0.50 * math.sin(math.pi * min(1, 0.10 + t))) * max(0.14, (1 - smooth((t - 0.60) / 0.40)) ** 0.8), None, 1.28, out, 12, 6)) for k in range(3)]
+    b2 = fuse('barba_baffi', M2, 0.0040, 2, bm_); tinta_solchi(b2, None, 0.0035); bb = bvh(b)
+    for lo, dy, r in ((-24, 0.10, 0.0125), (13, 0.045, 0.0150), (33, 0.115, 0.0110)): d = (fondo(lo) + V(0, dy, 0.02) - (C + V(0, -0.14, 0))).normalized(); h_ = bb.ray_cast(G(C + V(0, -0.14, 0) + d * 0.6), G(-d))[0]; h_ and star(r, lu, V(h_.x, h_.z, -h_.y) + d * 0.003, d, 0.45, 'barba_stella')
+    # il bastone: legno scuro, anelli d'oro, e in cima la sfera armillare con una stella accesa
+    A_, E_ = V(0.262, 0.300, -0.205), V(0.392, 1.330, -0.212); ax = (E_ - A_).normalized(); sweep('bastone', [A_, A_.lerp(E_, 0.35) + V(0.006, 0, 0), A_.lerp(E_, 0.70) - V(0.004, 0, 0), E_], lambda t: 0.0150 + 0.0030 * math.sin(9 * t), le, 1.0, None, 12, 8); [cuff('bastone_anello', A_.lerp(E_, t), 0.0165, 0.0062, orr, ax) for t in (0.80, 0.86, 0.985)]
+    Q = E_ + ax * 0.098; import mathutils
+    for i, (rx, rz, k) in enumerate(((0.0, 0.0, 0.0840), (1.15, 0.35, 0.0800), (0.55, -0.95, 0.0760))): o = torus('bastone_sfera', (0, 0, 0), k, k, 0.0066 if i else 0.0078, orr, (math.pi / 2 if not i else rx, 0.0, rz), 34, 8); o.data.transform(Matrix.Translation(G(Q))); o['conta'] = 2.2
+    o = stellina('bastone_stella', 0.0440, 0.34, lu, Q, (0.15, 0.05, 1), 0.60, 8); stellina('bastone_stella', 0.0440, 0.34, lu, Q, (0.15, 0.05, -1), 0.60, 8); ell('bastone_pomo', E_ + ax * 0.008, (0.0180, 0.0180, 0.0180), orr, seg=16)
+def elfo():
+    g, g2, le = M_('tunica', '#3f9a3f', 0.35, 0.5), M_('tunica_scura', '#256b33', 0.35, 0.5), M_('cuoio', '#8a5228', 0.3, 0.7); busto('tunica', g, (0.064, 0.058), 0.5); cr = M_('lino', '#fff0cf', 0.45, 0.3)
+    for s in SS: P = [V(s * p.x, p.y, p.z) for p in armpts()]; sweep('manica_lino' + sd(s), [P[12], P[20], P[28]], (0.055, 0.05), cr); sweep('bracciale' + sd(s), [P[20], P[26], P[30]], (0.056, 0.0505), le); cuff('manica_bordo' + sd(s), P[16], 0.060, 0.0105, gold, P[17] - P[14]); [cuff('bracciale_laccio', P[i], 0.0565 - 0.0006 * (i - 20), 0.0045, gold, P[i + 1] - P[i - 1]) for i in (22, 25, 28)]
+    shell('tunica_falda', [(0.155, 0.68), (0.180, 0.58), (0.215, 0.44)], g, wave=0.010, nw=8); hem('tunica_orlo', 0.214, 0.441, 0.0105, gold, wave=0.010, nw=8); panel('scollo', [(0.955, -0.045, 0.045), (0.87, -0.016, 0.016), (0.84, -0.001, 0.001)], cr, 0.003, 0.002); [[sweep('laccio', [on(-s * w, y + 0.012, 0.009), on(s * w, y - 0.012, 0.009)], 0.004, le) for s in SS] for y, w in ((0.925, 0.034), (0.895, 0.026))]
+    belt(0.675, 0.168, le, gold, 0.019); sweep('tracolla', [on(-0.12, 0.90, 0.010), on(-0.05, 0.82, 0.010), on(0.04, 0.75, 0.010), on(0.11, 0.69, 0.010)], 0.0075, le, 2.4, (0, 0, 1)); ell('spilla', on(0.075, 0.905, 0.014), (0.022, 0.022, 0.010), M_('smeraldo', '#19d27a', 0.05, 1)); torus('spilla_bordo', on(0.075, 0.905, 0.011), 0.024, 0.024, 0.0055, gold, (math.pi / 2, 0, 0), 24, 8)
+    for s in SS: b = surf(-3, s * 88, 0.004); fuse('orecchio_elfo' + sd(s), [sweep('e', [b, b + V(s * 0.055, 0.035, -0.02), b + V(s * 0.115, 0.095, -0.05), b + V(s * 0.15, 0.15, -0.075)], lambda t: 0.040 * (1 - t) ** 0.75 + 0.004, None, 0.62, (0, 0, 1))], 0.005, 2, skin); sweep('orecchio_interno' + sd(s), [b + V(s * 0.025, 0.012, 0.012), b + V(s * 0.062, 0.042, -0.004), b + V(s * 0.108, 0.09, -0.034)], (0.012, 0.004), M_('rosa_orecchio', '#ff9a80', 0.4, 0.3), 1.0, (0, 0, 1))
+    sweep('diadema', [surf(27 - 5 * math.cos(math.radians(lo * 1.0)) + 5 , lo, 0.052 if abs(lo) > 40 else 0.026) for lo in range(-96, 97, 12)], 0.006, gold); ell('diadema_gemma', surf(24, 0, 0.028), (0.0125, 0.018, 0.009), M_('smeraldo', '#19d27a', 0.05, 1))
+    q0, q1 = V(-0.09, 0.62, -0.42), V(0.10, 0.98, -0.47); d = (q1 - q0).normalized(); sweep('faretra', [q0, q1], (0.044, 0.053), le); cuff('faretra_bordo', q1, 0.051, 0.0095, gold, d)
+    for i in range(5): o_ = V(0.024 * math.cos(i * 1.26), 0, 0.024 * math.sin(i * 1.26)); sweep('freccia', [q1 + o_, q1 + o_ + d * 0.13], 0.0045, M_('legno', '#c98a45')); [sweep('freccia_piuma', [q1 + o_ + d * 0.08, q1 + o_ + d * 0.135], 0.0035, M_('piume', '#ff5a4d') if i % 2 else cr, 4.0, (math.cos(z), 0, math.sin(z))) for z in (0, 1.57)]
+    A = lambda a: V(0.40 + 0.115 * math.cos(a), 0.60 + 0.46 * math.sin(a), 0.07); sweep('arco', [A(-1.5) + V(0.0, 0, 0)] + [A(x / 10) for x in range(-12, 13, 3)] + [A(1.5)], lambda t: 0.008 + 0.009 * math.sin(math.pi * t), M_('legno', '#c98a45')).data.transform(Matrix.Translation(G((-0.135, -0.06, -0.005)))); sweep('corda', [A(-1.5), A(1.5)], 0.0026, white).data.transform(Matrix.Translation(G((-0.135, -0.06, -0.005))))
+    pants(M_('pantaloni', '#7a5a38', 0.4, 0.35), 0.31, (0.082, 0.062)); shoes('#8a5228', '#256b33', h=0.33)
 def laguna():
     """Agente Laguna: l'investigatore della laguna. Trench blu petrolio col bavero alzato e la mantellina, cravatta corallo a pois, lente nel taschino, barchetta di carta sul risvolto, stivali corallo da acqua alta, occhiali tondi, barba corta"""
     import random

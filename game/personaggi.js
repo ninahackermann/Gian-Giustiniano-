@@ -88,7 +88,7 @@ function decode(d) {
   const tex = d.tex.map(u => { const t = new THREE.TextureLoader().load(u); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; });
   return { d, parts, tex };
 }
-const BIONDI = new Set(['gabri', 'comandante', 'elfo']), LISCE = new Set(['maga', 'gattina', 'piratessa', 'kimono', 'fata', 'astronauta', 'guerriera', 'monaca', 'felina', 'diavoletta', 'dama', 'abito_nero']); // her other looks: the same clean hair as the first one
+const BIONDI = new Set(['gabri', 'elfo']), LISCE = new Set(['maga', 'gattina', 'piratessa', 'kimono', 'fata', 'astronauta', 'felina', 'diavoletta', 'dama', 'abito_nero']); // her other looks: the same clean hair as the first one
 // glossy cartoon materials: warm light of their own in the shade, a soft bright rim, a clear coat on what shines
 function material(g, tex, id) {
   if (g.u) { const o = { vertexColors: true, roughness: 1, metalness: 1 }, m = isMobile ? new THREE.MeshStandardMaterial(o) : new THREE.MeshPhysicalMaterial({ ...o, clearcoat: 0.7, clearcoatRoughness: 0.12 }); m.onBeforeCompile = sh => unisci(sh, '0.17', '0.10', '(diffuseColor.rgb * 0.75 + 0.12) * 0.5', '2.6'); m.customProgramCacheKey = () => 'pulliunito'; return m; }

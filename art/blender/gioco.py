@@ -20,6 +20,8 @@ def weights(n, P):
     w = np.zeros((len(P), len(BONES))); c = (P.min(0) + P.max(0)) / 2; x, y, z = P.T
     if n.startswith(EYES) and c[1] > 1.1 and not n.startswith('occhiali') and not n.startswith('occhialoni'): w[:, BI['occhioL' if c[0] > 0 else 'occhioR']] = 1; return w
     if n.startswith(MOUTH) and c[1] > 1: w[:, BI['bocca']] = 1; return w
+    if n.startswith(('bastone', 'cesto_')): w[:, BI['corpo']] = 1; return w      # il bastone sta sulla schiena anche se la cima arriva sopra la testa, il cestino al fianco non si piega
+    if n.startswith('scudo'): w[:, BI['avambraccioL' if c[0] > 0 else 'avambraccioR']] = 1; return w
     if n.startswith('capelli'):
         b = sm((1.10 - y) / .16) * sm((.07 - z) / .10); w[:, BI['capelli']] = b; w[:, BI['testa']] = 1 - b; return w
     if c[1] >= 1.06: w[:, BI['testa']] = 1; return w
@@ -28,7 +30,7 @@ def weights(n, P):
     sk = n.startswith(SKIRT); L = sm((x + .035) / .07)
     if not sk and P[:, 1].max() > .5:                                  # braccia: spalla, gomito, polso
         q = np.abs(x); lim = np.interp(y, [.5, .6, .7, .8, .9, 1.0], [.265, .24, .20, .165, .13, .13]); a = sm((q - lim + .025) / .06) * (y > .40)
-        if n.startswith(('braccio', 'guanto', 'polsino')): a = np.maximum(a, sm((q - .085) / .05))
+        if n.startswith(('braccio', 'guanto', 'polsino', 'manica_')): a = np.maximum(a, sm((q - .085) / .05))
         if n.startswith('custodia') or n.startswith('marsupio'): a *= 0
         Q = np.stack([q, y, z], 1); lo = sm(((Q - E) @ unit(unit(E - S) + unit(W - E)) + .04) / .08); ha = sm(((Q - W) @ unit(np.array([.16, -1, .25])) + .02) / .035)
         if n.startswith('manica'): ha *= 0
@@ -55,6 +57,8 @@ for F in FILES:
         me = bpy.data.meshes.new_from_object(o.evaluated_get(dg)); me.transform(o.matrix_world)
         # bocca aperta e denti sono foglietti senza spessore: se guardano indietro il gioco non li disegna (davanti e' -y)
         if o.name.startswith(('bocca', 'denti', 'lingua', 'narice')) and sum(p.normal.y * p.area for p in me.polygons) > 0.3 * sum(p.area for p in me.polygons): me.flip_normals()
+        if o.name.startswith('lentiggini'):      # la testa semplificata e' appena piu' gonfia: le lentiggini stanno un pelo piu' su
+            for v in me.vertices: v.co += (v.co - Vector((0, -.01, 1.27))).normalized() * .0026
         src.append((o.name.split('.')[0], me, sum(len(p.vertices) - 2 for p in me.polygons))); CONTA.append(float(o.get('conta', 1)))      # conta: quanto pesa un pezzo che si vede molto (occhiali, basco, righe)
     want = []
     for (n, me, t), cnt in zip(src, CONTA):

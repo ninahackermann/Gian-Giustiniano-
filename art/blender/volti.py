@@ -1,8 +1,7 @@
 # Un viso per ogni personaggio (eseguito dentro personaggi.py). La base e' quella dei due viaggiatori veri (ritratti.py): qui cambiano
 # testa, taglio e colore degli occhi, sopracciglia, naso, bocca, trucco e carnagione, cosi' non ci sono due facce uguali.
 # Regola per tutti: l'iride e' sempre coperta sopra e sotto dalle palpebre (niente occhi sbarrati) e la bocca e' chiusa o sorride appena.
-# Capitan Brina viene da una caricatura disegnata a mano: ha gia' un viso suo e non passa di qui. Mirtilla e l'Agente Laguna sono stati ridisegnati da zero (gennaio 2027).
-# Nemmeno lo stregone, che ha gli occhi sotto la benda.
+# Gennaio 2027: Mirtilla, Agente Laguna, Guerriera, Comandante, Capitan Brina, Stregone e Strega delle erbe ridisegnati da zero.
 def piano(x1, y1, x2, y2): n = math.hypot(y1 - y2, x1 - x2); a, b = (y1 - y2) / n, (x2 - x1) / n; return a, b, x1 * a + y1 * b      # retta per due punti: direzione verso fuori e distanza dal centro
 LEI = dict(SK='#f2b48c', zig=.034, masc=.108, lato=.026, mento=.052, naso=.112, nw=.074, nla=-.265, ponte=.064, lar=.975, alt=1.07, guance=0.0,
     EA=13.2, EB=9.4, low=.62, tilt=3.4, iris=8.6, iy=.6, ix=-.4, EL=-3.0, EO=24.5, I=('#120805', '#4a2413', '#a5693a'), lash='#0c080e', lid='#b0705a', brow='#17100f',
@@ -52,16 +51,16 @@ VOLTI = {
         EA=12.4, EB=8.9, low=.64, tilt=.6, iris=8.4, iy=.4, I=('#122638', '#3c6c92', '#abd6ea'), lash='#120d12', lid='#b57a5c', brow='#1a1211',
         B=((12.8, 8.6), (14.0, 15), (15.2, 24), (14.6, 32), (11.0, 40)), bt=.0064, bw=1.8, coda=(1.8, 1.0), folte=.6, ombra=('#b5705a', .22), gote=('#f58a62', .36, -22, 43, 8, 11),
         W=14.4, YB=-28.8, sor=4.8, sto=.4, su=2.4, giu=3.3, col='#c8695f', luc=(.35, .5), aperta=3.0),
-    # decisa: occhi grigi, sopracciglia basse, bocca seria
-    'guerriera': dict(SK='#f5c8ab', zig=.036, masc=.100, lato=.030, mento=.060, naso=.112, nw=.070, nla=-.272, ponte=.072, lar=.970, alt=1.085,
-        EA=13.2, EB=8.0, low=.58, tilt=2.4, iris=7.9, iy=.4, I=('#14171d', '#4b5464', '#a9b4c6'), lash='#0d0b10', lid='#b98070', brow='#141016',
-        B=((11.6, 8.8), (13.2, 15), (15.2, 24), (15.2, 32), (11.8, 41)), bt=.0050, coda=(4.2, 2.4), folte=.8, ombra=('#8d6a6a', .28), gote=('#f09a86', .22, -22, 44, 8, 11),
-        W=11.2, YB=-30.6, sor=2.4, sto=.3, su=2.8, giu=3.8, col='#bb6a6c', luc=(.35, .5)),
-    # misteriosa: palpebre basse, neo sotto l'occhio, viso lungo
-    'monaca': dict(SK='#f1c9b0', zig=.030, masc=.108, mento=.056, naso=.106, nw=.066, nla=-.275, ponte=.068, lar=.965, alt=1.09,
-        EA=13.8, EB=7.5, low=.54, tilt=1.8, iris=7.8, iy=.2, I=('#171022', '#4d3f66', '#a596c2'), lash='#0d0a12', lid='#a0707c', brow='#1b141f',
-        B=((13.4, 9.0), (14.6, 15), (16.0, 24), (15.6, 32), (12.6, 41)), bt=.0040, bw=1.6, coda=(5.6, 3.6), ombra=('#6f5384', .46), gote=('#e88a90', .26, -22, 44, 8, 11), neo=(-13.5, 31),
-        W=10.8, YB=-30.4, sor=2.2, sto=-1.2, su=3.0, giu=4.0, col='#a23f58', luc=(.3, .6)),
+    # guerriera delle piume: pelle bruna e calda, zigomi alti, occhi d'ambra, sguardo fiero ma gentile, un velo verde acqua sulle palpebre
+    'guerriera': dict(SK='#966a58', zig=.036, masc=.098, lato=.030, mento=.050, naso=.106, nw=.088, nla=-.268, ponte=.050, lar=.985, alt=1.070,
+        EA=13.4, EB=9.2, low=.62, tilt=3.0, iris=8.5, iy=.5, I=('#1d0f05', '#8f5d17', '#f0c456'), lash='#0d0709', lid='#6c4030', brow='#1a0f0c',
+        B=((12.8, 8.6), (14.6, 15), (16.8, 24), (16.6, 32), (12.6, 41)), bt=.0058, bw=1.8, coda=(5.6, 4.6), folte=1.0, ombra=('#2b8f88', .46), gote=('#b5523a', .40, -22, 45, 8, 11),
+        W=13.2, YB=-30.4, sor=3.4, sto=.7, su=3.6, giu=4.7, col='#a04a45', dentro='#4d1a1a', luc=(.28, .7), spesse=1.05),
+    # strega delle erbe: pelle chiara e rosata con le lentiggini, occhi verde foglia, guance fresche, sorriso dolce
+    'monaca': dict(SK='#f6cbb2', zig=.022, masc=.092, lato=.034, mento=.036, naso=.094, nw=.070, nla=-.256, ponte=.046, lar=.990, alt=1.055, guance=.018,
+        EA=13.0, EB=9.8, low=.64, tilt=2.0, iris=8.9, iy=.5, I=('#14260f', '#5a8f3c', '#cbe596'), lash='#3a1c12', lid='#d38a6c', brow='#9a5436',
+        B=((13.0, 9.0), (14.8, 15), (16.6, 24), (16.0, 32), (12.4, 40)), bt=.0046, bw=1.6, coda=(4.2, 3.0), folte=.8, ombra=('#c98a5e', .28), gote=('#ff7b62', .46, -23, 44, 8.5, 11), lent=1,
+        W=12.0, YB=-30.4, sor=3.8, sto=-.6, su=2.6, giu=3.5, col='#cf5d57', dentro='#7c2529', luc=(.3, .6), spesse=.9),
     # sorniona: zigomi alti, occhi d'oro molto all'insu', riga di trucco lunga, sorriso da un lato
     'felina': dict(SK='#e5ab84', zig=.052, masc=.128, mento=.054, naso=.102, nw=.066, nla=-.262, ponte=.070, lar=.975, alt=1.07,
         EA=14.0, EB=8.2, low=.50, tilt=6.4, iris=8.1, iy=.6, I=('#251504', '#94651a', '#efc25a'), lash='#09070b', lid='#92604e', brow='#120d12',
@@ -82,10 +81,18 @@ VOLTI = {
         EA=13.6, EB=9.0, low=.60, tilt=4.0, iris=8.5, iy=.6, I=('#140a10', '#522a34', '#b07a6c'), lash='#0a070c', lid='#a8687a', brow='#150f14',
         B=((12.2, 8.2), (14.0, 15), (16.8, 24), (16.8, 31.5), (12.2, 41.5)), bt=.0050, coda=(7.6, 6.0), ombra=('#8a3f62', .52), gote=('#f0786e', .38, -23, 45, 8, 10), neo=(-12.5, 36),
         W=12.0, YB=-30.0, sor=3.0, sto=1.2, su=3.6, giu=4.7, col='#b62a4c', luc=(.16, 1.0)),
-    # ---- lui: comandante, nobile e sicuro: mascella larga, sopracciglia folte, fossetta sul mento
-    'comandante': dict(SK='#f3b892', viso=(7, 20, piano(.259, -.010, .238, -.200), piano(.238, -.200, .140, -.300), piano(.262, -.120, .240, -.292), .300, .020, .014, .026), naso=.124, nw=.104, ponte=.088, fossetta=.016, barba=.18, occhiaia=0,
-        EA=12.4, EB=7.8, low=.62, tilt=-.8, iris=7.5, iy=.3, EL=1.0, I=('#123a66', '#3f86c4', '#b5e0f5'), lash='#6a4222', lid='#cf8a6c', palp='#e8a583', brow='#b07a24',
-        B=((13.2, 8.2), (14.8, 14), (16.2, 23), (16.0, 32), (12.6, 41)), bt=.0085, bw=2.1, W=16.6, YB=-34.0, sor=2.6, sto=.2, su=1.55, giu=2.15, spesse=.62, col='#c98270', dentro='#8a4032'),
+    # comandante delle mongolfiere: gioviale, guance rosse di vento, occhi nocciola che sorridono, naso tondo, baffoni castani
+    'comandante': dict(SK='#f2b898', viso=(5, 15, piano(.262, -.010, .240, -.190), piano(.240, -.190, .136, -.300), piano(.263, -.120, .242, -.293), .300, .014, .022, .016), occhiaia=1, naso=.138, nw=.122, nh=.084, nla=-.276, ponte=.070, pw=.064, fossetta=0.0, barba=0.0,
+        EA=12.4, EB=9.0, low=.60, tilt=-.6, iris=8.0, iy=.4, ix=-.5, EL=1.2, I=('#1f0f06', '#7d4a1c', '#d9a052'), lash='#4a2815', lid='#cf8468', palp='#e5a484', brow='#63402f',
+        B=((16.6, 9.0), (19.0, 15), (20.8, 23), (20.0, 31.5), (15.6, 40)), bt=.0074, bw=1.9, W=13.0, YB=-34.6, sor=4.0, sto=.5, su=1.5, giu=2.4, spesse=.8, col='#c5705c', dentro='#84392d'),
+    # Capitan Brina: pelle chiara arrossata dal freddo, occhi azzurri come il ghiaccio, rughe buone, sopracciglia bianche folte
+    'impiegato': dict(SK='#f2bea6', viso=(6, 17, piano(.260, -.010, .236, -.190), piano(.236, -.190, .134, -.298), piano(.262, -.120, .240, -.292), .298, .016, .020, .022), occhiaia=1, naso=.134, nw=.112, nh=.082, nla=-.280, ponte=.076, pw=.062, fossetta=0.0, barba=0.0,
+        EA=12.0, EB=8.4, low=.62, tilt=-1.0, iris=7.8, iy=.3, ix=-.5, EL=1.0, I=('#173a58', '#5fa3cf', '#d8f4ff'), lash='#8d8578', lid='#d98a74', palp='#e9a890', brow='#e9eef3',
+        B=((17.6, 8.8), (19.0, 14), (20.2, 22), (18.6, 31), (13.4, 41)), bt=.0095, bw=1.9, W=12.6, YB=-33.6, sor=4.0, sto=.4, su=1.5, giu=2.3, spesse=.8, col='#cc7866', dentro='#8a4034'),
+    # stregone delle stelle: astronomo di mezza eta', pelle ambrata, naso lungo e diritto, sopracciglia ad arco, occhi caldi con una luce d'oro
+    'stregone': dict(SK='#b08064', viso=(6, 18, piano(.258, -.010, .231, -.188), piano(.231, -.188, .126, -.298), piano(.262, -.120, .237, -.294), .300, .022, .018, .036), occhiaia=0, naso=.136, nw=.094, nh=.080, nla=-.290, ponte=.096, pw=.056, fossetta=0.0, barba=0.0,
+        EA=12.8, EB=8.6, low=.60, tilt=1.4, iris=8.0, iy=.4, ix=-.5, EL=1.2, I=('#170a05', '#744114', '#e2a64b'), lash='#120a08', lid='#7d503c', palp='#9f6e54', brow='#1b1420',
+        B=((18.4, 9.4), (20.2, 15), (21.8, 23), (20.2, 32), (15.2, 42)), bt=.0070, bw=1.8, W=13.0, YB=-33.4, sor=4.0, sto=.8, su=1.7, giu=2.5, spesse=.85, col='#93523f', dentro='#54241c'),
     # elfo: bello e fine: viso ovale, zigomi alti, naso dritto e sottile con la punta leggera, mento affusolato ma non aguzzo, sguardo calmo verde acqua
     'elfo': dict(SK='#fbd6be', viso=(5, 12, piano(.253, -.010, .225, -.175), piano(.225, -.175, .076, -.300), piano(.262, -.120, .240, -.298), .304, .026, .021, .020), lar=.92, occhiaia=0, naso=.128, nw=.066, nh=.062, nla=-.284, ponte=.082, pw=.047, barba=0,
         EA=13.8, EB=9.3, low=.64, tilt=1.9, iris=9.0, iy=.5, I=('#12353f', '#3f93a3', '#b6e8e6'), lash='#4f331f', lid='#dc9a84', palp='#f4bfa8', brow='#a87c3c',

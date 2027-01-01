@@ -11,14 +11,14 @@ const CURVA = Float32Array.from({ length: 2049 }, (_, i) => { const x = (i / 102
 const caso = L => L[Math.random() * L.length | 0], tra = (s, a, b, m = 70) => sstep(a - m, a, s) * sstep(b + m, b, s);
 
 // ---------- which sounds a course needs
-const BASE = 'tasto1 tasto2 tasto3 spiga stellina cubo rulletta oggetto lancio uovo colpito carica conto via tocco conferma indietro turbo salto atterra legno vela tuffo spruzzo tonfo strido cip1 cip2 cip3 trillo richiamo chiacchiera gioia festa motore_basso motore_alto corsa gomme'.split(' ');
+const BASE = 'tasto1 tasto2 tasto3 spiga stellina cubo rulletta oggetto lancio uovo colpito carica conto via tocco conferma indietro turbo salto atterra varco legno vela tuffo spruzzo tonfo strido cip1 cip2 cip3 trillo richiamo chiacchiera gioia festa motore_basso motore_alto corsa gomme'.split(' ');
 const DI = {
   isola: 'cascata mare riva giungla ruote_acqua attraverso goccia1 goccia2 goccia3 gabbiano1 gabbiano2 vento schianto pietra delfino1 delfino2 delfino_clic sbuffo',
   costa: 'mare bosco giungla ruote_acqua gabbiano1 gabbiano2 delfino1 delfino2 delfino_clic vento fuoco cinque scimmia1 scimmia2 scimmia3 liana fruscio fenicottero1 fenicottero2 stormo farfalle',
   faro: 'vento mare fuoco pecora1 pecora2 pecora3 cane campanello balena1 balena2 gabbiano1 gabbiano2 fischio sbuffo treno catena ferro pietra nave ingranaggi campana',
   citta: 'citta metro folla ingranaggi campana nave clacson vetro ferro catena fischietto frulla tuba fuoco_su fuoco_1 fuoco_2 crepitio bancone schiuma spazzola risciacquo soffiante',
   neve: 'vento bufera valanga valanga_parte ghiaccio neve_ruote pietra neve_tump boato_pinguini oh_pinguini',
-  vulcano: 'lava fuoco sterrato tuono_lontano pietra schianto sbuffo',
+  vulcano: 'lava fuoco sterrato tuono_lontano pietra schianto sbuffo camino goccia1 goccia2 goccia3',
   deserto: 'vento sterrato pietra vetro schianto sbuffo rotola coccio1 coccio2 coccio3 giara tappeto ossa',
   roma: 'folla riva campana stoviglie',
   jazz: 'citta folla tom_a tom_b tom_c rullante1 rullante2 rullata cassa_grande piatto_grande badumtss bacchette timpano',
@@ -98,7 +98,7 @@ const LETTI = {
   faro: s => ({ vento: 0.42 + 0.42 * tra(s, 300, 790) + 0.25 * tra(s, 2700, 3100), mare: 0.20 + 0.42 * tra(s, 2660, 3620, 160) + 0.25 * tra(s, 3620, 4500) }),
   citta: s => ({ citta: 0.95 * (1 - 0.8 * tra(s, 420, 600, 30)) * (1 - 0.85 * tra(s, 3350, 3680, 30)), folla: 0.30 * tra(s, 430, 600, 30) + 0.42 * tra(s, 2960, 3260) }),
   neve: s => ({ vento: 0.62, bufera: 0.40 * tra(s, 2950, 3950, 200), valanga: 0.85 * tra(s, 1385, 1590, 60) }), // the avalanche of snowballs is between 1398 and 1606
-  vulcano: s => ({ lava: 0.30 + 0.45 * sstep(1600, 4100, s), fuoco: 0.10 + 0.40 * sstep(3000, 4200, s) }),
+  vulcano: s => ({ lava: 0.30 + 0.45 * sstep(1600, 4100, s) + 0.34 * tra(s, 244, 338, 24) + 0.22 * tra(s, 1190, 1300, 60), fuoco: 0.10 + 0.40 * sstep(3000, 4200, s) + 0.22 * tra(s, 244, 338, 24) }), // (the pools at the foot of the walls of the cave, and the shore of the chimneys)
   deserto: s => ({ vento: 0.60 }),
   roma: s => ({ folla: 0.34 }),
   jazz: s => ({ citta: 0.30 }),
@@ -113,9 +113,24 @@ const OGNI = {
   costa: [[5.5, 0, 4400, ['richiamo', 'trillo', 'cip1', 'cip3', 'chiacchiera'], 0.30], [12, 2700, 3560, ['gabbiano1', 'gabbiano2'], 0.30], [7, 40, 760, ['scimmia1', 'scimmia2', 'scimmia3'], 0.20], [4, 3060, 3240, ['fenicottero1', 'fenicottero2'], 0.22]],
   faro: [[8, 200, 1300, ['gabbiano1', 'gabbiano2'], 0.32], [7, 2650, 4400, ['gabbiano1', 'gabbiano2'], 0.32]],
   dolci: [[9, 20, 380, ['civetta'], 0.30], [8, 420, 760, ['zucchero', 'trillo'], 0.35], [7, 1060, 1500, ['zucchero', 'caramello'], 0.28], [9, 2680, 2900, ['zucchero', 'trillo'], 0.30], [11, 3220, 3430, ['strega', 'civetta'], 0.40]],
+  vulcano: [[0.55, 244, 334, ['goccia1', 'goccia2', 'goccia3'], 0.6]],
   villa: [[1.7, 1590, 2560, ['goccia1', 'goccia2', 'goccia3'], 0.45], [9, 2700, 3100, ['pagina', 'legno'], 0.35], [7, 3240, 3690, ['legno', 'gufo'], 0.26], [15, 20, 100, ['gufo'], 0.34], [5, 190, 430, ['chiacchiera', 'trillo'], 0.20], [4, 530, 760, ['stoviglie', 'brindisi2', 'brindisi3'], 0.24], [10, 1660, 2030, ['sussurro', 'catena'], 0.26], [12, 2090, 2540, ['sussurro'], 0.24], [3.5, 3990, 4420, ['brindisi1', 'brindisi2', 'brindisi3', 'chiacchiera', 'trillo'], 0.30]],
   citta: [[13, 650, 1900, ['clacson'], 0.20], [13, 2060, 2900, ['clacson'], 0.18]],
 };
+// what one drives through, or past so near that the air is squeezed between it and the kart: a door, a gate, a pillar: [metre, side (1 left, -1 right, 0 all around), how loud, which sound]
+const VARCHI = {
+  costa: [[96, 0, 0.5], [1084, 0, 0.7], [3500, 0, 0.5]],
+  citta: [[392, 0, 0.7], [608, 0, 0.6], [1113, 0, 0.5], [3320, 0, 0.8], [3692, 0, 0.7], [3706, 0, 0.35], [3743, 0, 0.35], [3780, 0, 0.35], [3902, 0, 0.6]],
+  faro: [[1400, 0, 0.8], [2436, 0, 0.8], [2540, 0, 0.6]],
+  isola: [[1692, 0, 0.8], [1850, 0, 0.6]],
+  neve: [[3796, 0, 0.8], [3916, 0, 0.6]],
+  jazz: [[138, 0, 0.5]],
+  roma: [[170, 0, 0.8], [1948, 0, 0.8]],
+  villa: [52, 440, 1006, 1556, 2572, 3636, 3880].map(s => [s, 0, 0.7]),
+  dolci: [[3440, 0, 0.7]],
+  vulcano: [[236, 0, 0.8], ...[247.5, 267, 286, 305.5, 324, 341].map(s => [s, 1, 0.6]), [1205, -1, 0.9, 'camino'], [1241, -1, 1.1, 'camino'], [1278, -1, 1, 'camino']], // the six pillars of the cave, on the side of the sea; the chimneys of lava
+};
+let soglia = null; // where the kart will be when the air is at its loudest
 const SCADE = new Map(), TEMPI = new Map();
 // a loop that lasts only a while: the gears of the bridge, the train that leaves
 export function durata(n, sec, vol, { da = 1, a = 1, pan, chiave = n } = {}) { if (!pezzi.has(n) || !acceso) return false; TEMPI.set(chiave, { n, sec, vol, da, a, pan, t: 0 }); return true; }
@@ -141,6 +156,7 @@ export function rumoriCura(dt, q) { // q: { st, fase, nuoto, sotto, bots, cam, f
     // where one is
     const L = LETTI[THEME]?.(GIRO ? 0 : st.s) || {}, piano = (q.sotto ? 0.35 : 1) * (fase === 'finish' ? 0.75 : 1); if (GIRO) for (const n in L) L[n] = Math.min(0.7, L[n]); for (const n in L) if (L[n] > 0.004) anello(n, L[n] * piano);
     if (gara) (OGNI[GIRO ? '' : THEME] || []).forEach((o, i) => { const c = THEME + i, t = (SCADE.get(c) ?? o[0] * Math.random()) - dt; if (st.s > o[1] && st.s < o[2] && t < 0) { rumore(o[3], o[4] * (0.6 + 0.6 * Math.random()), 0.94 + 0.14 * Math.random(), Math.random() * 1.6 - 0.8); SCADE.set(c, o[0] * (0.6 + 0.8 * Math.random())); } else SCADE.set(c, Math.max(0, t)); });
+    const V = gara && !GIRO && VARCHI[THEME]; if (V) { const s = st.s + v * 0.17; if (soglia !== null && s > soglia && s - soglia < 30) for (const [m, l, k, n = 'varco'] of V) if (m > soglia && m <= s) rumore(n, 0.55 * k * clamp((v - 8) / 30, 0, 1.15), (0.86 + 0.24 * clamp(v / 50, 0, 1.1)) * (0.96 + 0.08 * Math.random()), l * 0.65); soglia = s; } else soglia = null;
   }
   // what happens to the kart: it leaves the ground, comes back, gets a push
   const ora = { aria: !!(st.air && !st.glide), v: st.hopV || 0, h: st.hopY || 0, boost: st.boost || 0, vela: !!st.glide };

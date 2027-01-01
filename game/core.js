@@ -209,6 +209,9 @@ export const inBorgo = (s, u) => s > 3540 && s < 3870 && BORGO.some(([n, a, b, ,
 // the gorge of basalt in the volcano (giro.js): on the right it goes on along the whole bend, one piece built on the true road; the ground there is as high as the road
 export const BASALTO = [['organo', 2300, 0, 0, 1], ['canne_a', 2174, 35, 0.95, 1], ['canne_b', 2174, -35, 0.95, 1], ['canne_b', 2205, 20, 0.04, 1], ['canne_a', 2237, 20.5, -0.04, 1.02], ['canne_a', 2196, -20, 0, 1]];
 export const inBasalto = (s, u) => s > 2156 && s < 2404 && Math.abs(u) < 58 && (u < 21 || s < 2262), altoBas = (s, u) => sstep(2088, 2136, s) * sstep(2452, 2402, s) * sstep(74, 54, Math.abs(u));
+// the giant fig tree of the island (giro.js): where it stands; where nothing else can grow (tutto: not even under the crown, where a palm would come out of its roof); the hill it stands on
+export const ALBERO = 1960, inAlbero = (s, u, tutto) => s > 1920 && s < 2000 && (tutto ? Math.abs(u) < 54 : s > 1938 && s < 1984 && Math.abs(u) < (u > 0 ? 42 : 34));
+const alberoY = (s, u, h) => s < 1886 || s > 2034 || Math.abs(u) < 15.6 ? h : lerp(h, roadY(s) - 0.4 - 0.06 * (Math.abs(u) - 15) + 0.5 * vnoise(s * 0.11, u * 0.12), sstep(1886, 1926, s) * sstep(2034, 1992, s) * sstep(66, 38, Math.abs(u)));
 export const tourI = s => { let i = 0; while (i < TOUR.length - 1 && s >= TOUR[i + 1][0]) i++; return i; };
 export function useTheme(t) { const o = THEME; THEME = t; return o; } // only for one stretch of the Gran Tour
 export const trackNow = () => GIRO ? 'giro' : THEME;
@@ -362,7 +365,7 @@ export function heightAt(s, u) {
   return lerp(h0, roadY(s) - (z ? GIU[z.tipo] || 15 : 26), ck * sstep(46, 30, Math.abs(u)));
 }
 // Gran Tour: the ground is that of the landscape the stretch belongs to; where two of them meet, a bit of both
-function heightAt0(s, u) { if (!GIRO) return heightAt1(s, u); const { a, b, w } = tourMix(s), o = THEME; THEME = a; let h = heightAt1(s, u); if (w > 0) { THEME = b; h = Math.abs(u) < 15.6 ? h : lerp(a === 'citta' ? -0.5 : h, heightAt1(s, u), w); } THEME = o; return h; }
+function heightAt0(s, u) { if (!GIRO) return heightAt1(s, u); const { a, b, w } = tourMix(s), o = THEME; THEME = a; let h = heightAt1(s, u); if (w > 0) { THEME = b; h = Math.abs(u) < 15.6 ? h : lerp(a === 'citta' ? -0.5 : h, heightAt1(s, u), w); } THEME = o; return alberoY(s, u, h); }
 export function groundMix(s, u) { if (!GIRO) return heightAt(s, u); const { a, b, w } = tourMix(s); if (a !== 'citta' || !w) return heightAt(s, u); const o = THEME; THEME = b; const h = heightAt1(s, u); THEME = o; return lerp(-0.5, h, w) - (Math.abs(u) < 15.6 ? 0.25 : 0); }
 // the Origini course: the metre where each age begins (vita.js), and the age at a metre
 export const ERE_S = [0, 620, 1500, 1880, 2540, 3170, 3610, 4130], LAB = [3170, 3610], MARE = [1900, 2525], eraDi = s => { let i = 0; while (i < 7 && s >= ERE_S[i + 1]) i++; return i; };

@@ -369,7 +369,7 @@ function boat(r) {
 export const QV = isMobile ? 0.35 : 1, QB = isMobile ? 0.6 : 1;
 export const CH = 40; // samples per chunk -> 160 m
 export const chunks = new Map();
-const COLS = [112, 95, 82, 70, 60, 52, 45, 39, 34, 29.5, 25.5, 22, 18.5, 15.5, 13, 10.8, 8.8, 7, 5.0, -5.0, -6.5, -8.2, -10, -12, -14.5, -17.5, -21, -25, -30, -36, -43, -51, -60, -70, -81, -93, -106, -122, -140].map(u => Math.abs(u) <= 22 ? u + Math.sign(u) * RD : u);
+export const COLS = [112, 95, 82, 70, 60, 52, 45, 39, 34, 29.5, 25.5, 22, 18.5, 15.5, 13, 10.8, 8.8, 7, 5.0, -5.0, -6.5, -8.2, -10, -12, -14.5, -17.5, -21, -25, -30, -36, -43, -51, -60, -70, -81, -93, -106, -122, -140].map(u => Math.abs(u) <= 22 ? u + Math.sign(u) * RD : u);
 const COLS_V = [140, 116, 96, 80, 67, 56, 47, 40, 34.5, 30, 26.5, 23.8, 21.6, 19.9, 18.4, 17.3, 15.8, 14.2, 12.6, 11, 5].flatMap(u => [u, -u]).sort((a, b) => b - a); // Origini: closer together at the banks
 const millets = []; export const pads = [], S00 = ci => ci * 160;
 // the ground of the first people's valley is never one flat lawn: darker undergrowth, bare earth, scree at the foot of the cliffs

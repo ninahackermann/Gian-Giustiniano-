@@ -34,12 +34,12 @@ import { createMusic } from './music.js'; import { createStrumenti, gradino } fr
 import { trampolino, inVolo, LUNGHI } from './salto.js';
 import { salti } from './salti_pista.js';
 import { tamburiVista, tamburiLancio } from './tamburi.js';
-import { passiTick, passiStato } from './passi.js';
-import { lavaggioTick, lavaggioStato } from './lavaggio.js'; // the City: the giant car wash
+import { passiTick, passiStato } from './tamburi.js';
+import { lavaggioTick, lavaggioStato } from './semafori.js'; // the City: the giant car wash
 import { sipChiudi, sipApri, sipDice } from './sipario.js';
 import { ripresaVia, ripresaSegna, ripresaCe, ripresaLeggi } from './sipario.js';
 import './salti_costa.js';
-import { ondeTick } from './onde.js';
+import { ondeTick } from './castello.js';
 import { geyserTick } from './geyser.js';
 import { greggeTick } from './gregge.js';
 import { lanaTick, lanaVerso, lanaStato } from './lana.js';
@@ -59,13 +59,13 @@ import { lavora, lavoriTick, daDipingere, prepara as inCoda } from './core.js'; 
 import { dominoTick, dominoVerso } from './mulino.js';
 import { ponteTick, ponteVerso, ponteVolo, ponteQ } from './ponte.js';
 import { semaforiTick, semaforiVerso, semaforiVolo, direttaDopo } from './semafori.js';
-import { luccioleTick } from './lucciole.js';
+import { luccioleTick } from './castello.js';
 import { mulinoTick, mulinoVerso } from './mulino.js';
 import { setCaldo } from './world.js';
 import { setBuio, setGrotta } from './world.js';
 import { inLucc, inMulino } from './core.js';
 import { inCastello, inStazione } from './core.js';
-import { aquiloniTick } from './aquiloni.js';
+import { aquiloniTick } from './lana.js';
 import { lianeTick, lianeVista, lianeCade, lianeStato } from './liane.js';
 import { pergolaTick } from './pergola.js';
 import { vetrina, vetrinaVia } from './vetrina.js';
@@ -398,8 +398,8 @@ const GUARDIA_S = { sveglia: i => { if (phase === 'race') suona('guardia_testa',
 // the geysers on the hill of the island (geyser.js)
 const GEYSER = {
   sole: sunDir, bolle: () => { const f = 90 + Math.random() * 120; beep(f, f * 1.9, 0.07, 0.035, 'sine'); },
-  salta: () => { suona('attraverso', 0.55, 0.6); soffio(0.2, 1.3, 500, 2600); }, // the egg goes up
-  uovo: () => { if (phase !== 'race') return; for (const [f, v, d] of [[196, 0.11, 1.9], [294, 0.07, 1.5], [523, 0.045, 1.1], [787, 0.025, 0.7]]) beep(f, f * 0.998, d, v, 'sine'); suona('pietra', 0.5, 1.3); buzz(40); st.boost = Math.max(st.boost, 1); boostKick = 1; cheerT = 2; spighe(3); }, // whoever flies up touches it: it rings like a bell
+  salta: () => suona('geyser_colpo', 0.6), ricade: () => suona('geyser_ricade', 0.42), // the egg goes up, and comes down again on its water
+  uovo: () => { if (phase !== 'race') return; suona('uovo_campana', 0.72, intona(0, 62) / 330); segna('uovoballa', 150); meta.ev('uovoballa'); buzz(40); st.boost = Math.max(st.boost, 1); boostKick = 1; cheerT = 2; spighe(3); }, // whoever flies up touches it: it rings like a bell
   scoppio: d => { suona('attraverso', 0.75 * clamp(1 - d / 90, 0.15, 1), 0.72); soffio(0.26 * clamp(1 - d / 90, 0.2, 1), 1.9, 700, 5200); beep(60, 130, 0.5, 0.09, 'sine'); },
   lancia: alto => { if (phase !== 'race') return; if (st.drift) sospendi(); st.hopV = alto ? 17 : 14.5; st.air = true; st.tricked = false; st.gs = st.s; st.v = Math.max(st.v, 36); st.boost = Math.max(st.boost, 0.7); boostKick = 0.8; cheerT = 1.6; buzz(35); beep(160, 760, 0.55, 0.09, 'triangle'); segna('geyser', 200); bagnaSchermo(0.45); for (let k = 0; k < 16; k++) emit(carW.clone().add(tv.set((Math.random() - .5) * 3, 0.4, (Math.random() - .5) * 3)), new THREE.Vector3((Math.random() - .5) * 6, 7 + Math.random() * 6, (Math.random() - .5) * 6).addScaledVector(fwd, st.v * 0.5), 0xffffff, 0.9, 0.8, false, 14); } };
 // the pasta of Rome (pasta.js)

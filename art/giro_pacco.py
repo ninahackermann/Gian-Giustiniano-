@@ -1,7 +1,7 @@
 # The Gran Tour: from the sheet of the letters (five pictures taken in the game, the address, the postmark, the numbers) and from what Blender made, to the one file the game reads, game/modelli/giro.json
 #   python -I art/giro_pacco.py <folder> <game/modelli/giro.json> [quality]
 # what has been built by hands (art/blender/giro_case.py): c1/*.npz the photographed pieces, c2/forme_case.npz the shapes; they share one sheet of colours and one of relief (R, G how each dot is turned, B its own light)
-# In the folder: lettere.png (2048 x 2048) and the shapes: posta.npz (art/blender/giro_posta.py), r1/rocce.npz, r2/... (giro_rocce.py): <name>_p points, _N normals, _i triangles, and if there are _c colours with their shade
+# b1/basalto_*.npz the gorge of the volcano (giro_basalto.py). In the folder: lettere.png (2048 x 2048) and the shapes: posta.npz (art/blender/giro_posta.py), r1/rocce.npz, r2/... (giro_rocce.py): <name>_p points, _N normals, _i triangles, and if there are _c colours with their shade
 import sys, os, json, base64, zlib, numpy as np, OpenImageIO as oiio
 D, OUT = sys.argv[1:3]; Q = int(sys.argv[3]) if len(sys.argv) > 3 else 82; QUI = os.path.dirname(os.path.abspath(__file__)); src = open(QUI + '/batteria_pacco.py', encoding='utf-8').read(); exec(src[src.index('b64 = lambda'):src.index('def leggi(')]); exec(src[src.index('def ordina('):src.index('def forma(')])
 b = oiio.ImageBufAlgo.channels(oiio.ImageBuf(D + '/lettere.png'), (0, 1, 2)); b.specmod().attribute('Compression', f'webp:{Q}'); b.write(D + '/lettere.webp'); print('lettere', os.path.getsize(D + '/lettere.webp') // 1024, 'KB')
@@ -27,5 +27,11 @@ if os.path.exists(D + '/c1/spec_case.json'):
     for n in sorted({k.rsplit('.', 1)[0] for k in Z.files}):
         P, N, UV, C, K, I, J, O, V = (Z[f'{n}.{k}'] for k in ('P', 'N', 'UV', 'C', 'K', 'I', 'J', 'O', 'W')); q = np.array([POS[k] for k in K], float); u = np.stack([(q[:, 0] + UV[:, 0] * q[:, 3]) / W, 1 - (q[:, 1] + (q[:, 2] - UV[:, 1]) * q[:, 3]) / H], 1); assert u.min() >= 0 and u.max() <= 1, (n, u.min(), u.max()); I = np.concatenate([I, O, J]); lo = P.min(0); s = float((P.max(0) - lo).max() / PASSI)
         riga = np.hstack([np.round((P - lo) / s), np.round(N * 127), np.round(u * 8192), np.round(np.sqrt(np.clip(C, 0, 1)) * 255) - 128, V[:, None].astype(float) - 128]).astype(np.int64); riga, inv = np.unique(riga, axis=0, return_inverse=True); o, I = ordina(inv.ravel()[I.astype(np.int64)], len(riga)); riga = riga[o]
+        CASE[n] = dict(n=len(riga), t=len(I), lo=[round(float(x), 5) for x in lo], s=s, p=colonne(riga[:, :3], 16), N=colonne(riga[:, 3:6], 8), u=colonne(riga[:, 6:8], 16), c=colonne(riga[:, 8:12], 8), i=indici(I))
+for f in sorted(glob.glob(D + '/b*/basalto_*.npz')): # the pipes of basalt and the lava (art/blender/giro_basalto.py): no picture, the game draws the stone
+    Z = np.load(f)
+    for n in sorted({k.rsplit('_', 1)[0] for k in Z.files}):
+        P, N, U, C, I = (Z[f'{n}_{a}'] for a in 'pNuci'); lo = P.min(0); s = float((P.max(0) - lo).max() / PASSI); assert U.min() >= 0 and U.max() < 7.9, (n, U.min(), U.max())
+        riga = np.hstack([np.round((P - lo) / s), np.round(N / np.linalg.norm(N, axis=1, keepdims=True) * 127), np.round(U * (1024, 8192)) * (8, 1), np.round(np.clip(C, 0, 1) * 255) - 128]).astype(np.int64); riga, inv = np.unique(riga, axis=0, return_inverse=True); o, I = ordina(inv.ravel()[I.astype(np.int64)], len(riga)); riga = riga[o]
         CASE[n] = dict(n=len(riga), t=len(I), lo=[round(float(x), 5) for x in lo], s=s, p=colonne(riga[:, :3], 16), N=colonne(riga[:, 3:6], 8), u=colonne(riga[:, 6:8], 16), c=colonne(riga[:, 8:12], 8), i=indici(I))
 s = json.dumps(dict(foto=[b64(open(D + '/' + f, 'rb').read()) for f in foto], forme=F, case=CASE), separators=(',', ':')).encode(); open(OUT, 'wb').write(s); print('giro', len(s) // 1024, 'KB;', {k: (q['t'] // 3, '%d KB' % (len(json.dumps(q)) // 1024)) for k, q in {**F, **CASE}.items()})

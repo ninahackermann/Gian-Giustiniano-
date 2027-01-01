@@ -206,6 +206,9 @@ export const BORGO = [['casaporta', 3712, 0, 0, 1],
 export const ARENARIA = [['arco', 3118, 0, 0, 1], ['pinna_a', 3009, 21.5, 0.14, 1], ['pinna_b', 3047, 20.5, -0.04, 1], ['pinna_c', 3084, 21, 0.04, 1], ['pinna_c', 2992, -23.5, 0.26, 1.05], ['pinna_a', 3031, -20.5, 0, 1], ['pinna_b', 3070, -20.5, 0.03, 1.06], ['guglie', 2964, 50, 0.95, 1], ['guglie', 3176, -46, 0.5, 0.9], ['mesa', 3060, 128, 0.3, 1], ['mesa', 3290, -150, 1.2, 1.15], ['mesa', 3134, 150, 1.9, 0.92], ['mesa', 2900, 210, 0.2, 1.3]];
 export const inGola = (s, u) => s > 2930 && s < 3205 && ARENARIA.some(([n, a, b, , k]) => n === 'arco' ? Math.abs(s - a) < 15 && Math.abs(u) < 64 : n !== 'mesa' && u * b > 0 && Math.hypot((s - a) / 23, (Math.abs(u) - Math.abs(b) - 5) / (n === 'guglie' ? 19 : 12)) < k);
 export const inBorgo = (s, u) => s > 3540 && s < 3870 && BORGO.some(([n, a, b, , k]) => n === 'casaporta' ? Math.abs(s - a) < 11 && Math.abs(u) < 31 : Math.hypot(s - a, u - b) < PIANTA[n] * k);
+// the gorge of basalt in the volcano (giro.js): on the right it goes on along the whole bend, one piece built on the true road; the ground there is as high as the road
+export const BASALTO = [['organo', 2300, 0, 0, 1], ['canne_a', 2174, 35, 0.95, 1], ['canne_b', 2174, -35, 0.95, 1], ['canne_b', 2205, 20, 0.04, 1], ['canne_a', 2237, 20.5, -0.04, 1.02], ['canne_a', 2196, -20, 0, 1]];
+export const inBasalto = (s, u) => s > 2156 && s < 2404 && Math.abs(u) < 58 && (u < 21 || s < 2262), altoBas = (s, u) => sstep(2088, 2136, s) * sstep(2452, 2402, s) * sstep(74, 54, Math.abs(u));
 export const tourI = s => { let i = 0; while (i < TOUR.length - 1 && s >= TOUR[i + 1][0]) i++; return i; };
 export function useTheme(t) { const o = THEME; THEME = t; return o; } // only for one stretch of the Gran Tour
 export const trackNow = () => GIRO ? 'giro' : THEME;
@@ -419,7 +422,7 @@ export function conoY(x, z) { const c = TB.cono, S = largoCono(), dx = x - c[0],
   for (let i = 0; i < 4; i++) r = (q / (1 + A * r + gl * 0.08) - 0.045) / 0.96; const rr = r * 0.96 + 0.045; return rr >= 1 ? -6 : 430 * (Math.pow(Math.max(0, 1 - rr), 2.15) * 1.09 + gl * 0.13 * sstep(0, 0.25, r) * (1 - r) * (1 - r)) - 6; }
 // black ground with pools: the lava lies level at lavaY and shows wherever the ground dips under it
 function neraY(s, a, ry, n) { const bed = ry - 0.7 + 1.5 * vnoise(s * 0.045, a * 0.06 + 4) + 0.7 * vnoise(s * 0.13, a * 0.16), hill = sstep(66, 96, a) * (9 + 9 * vnoise(s * 0.012 + 80, a * 0.02) + 7 * Math.pow(1 - Math.abs(vnoise(s * 0.03, a * 0.04)), 3)); return lerp(lerp(ry - 0.12, bed, sstep(17, 23, a)) + hill, -2, sstep(122, 140, a)); }
-function vulcanoY(s, u, ry, n) { const K = u < 0 ? lavaK(s) : 0; if (Math.abs(u) < 15.6) return ry - 0.1; return K <= 0 ? beachY(s, u, ry, n) : lerp(beachY(s, u, ry, n), neraY(s, -u, ry, n), K); }
+function vulcanoY(s, u, ry, n) { const K = u < 0 ? lavaK(s) : 0; if (Math.abs(u) < 15.6) return ry - 0.1; const y = K <= 0 ? beachY(s, u, ry, n) : lerp(beachY(s, u, ry, n), neraY(s, -u, ry, n), K); return GIRO && s > 2088 && s < 2452 ? lerp(y, ry - 0.4 + 0.7 * n * sstep(20, 30, Math.abs(u)), altoBas(s, u)) : y; }
 // the last stretch: the ridge runs into the mountain between two walls that grow, with a river of lava along each of them, up to the gate.
 // Inside: the gallery, then a causeway over the lake of lava and the island of the nest
 export const GOLA = 3560, CUORE = { is: 4398, iu: 7, ir: 52, giu: 13, asfalto: 4428, rampa: 4143, da: 4157, a: 4262 }, _cv = new THREE.Vector3();

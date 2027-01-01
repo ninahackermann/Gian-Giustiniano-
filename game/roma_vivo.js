@@ -2,7 +2,8 @@
 // the two striped guards who wait for her, and the houses that close the view wherever the street has no front of its own.
 // Models: art/blender/roma_due.py
 import * as THREE from 'three';
-import { worldAt, pathAt, roadY, heightAt, sstep, lerp, clamp, rng, isMobile, GFX, camera, scene, SOLO_OMBRA } from './core.js';
+import { worldAt, pathAt, roadY, heightAt, sstep, lerp, clamp, rng, isMobile, GFX, camera, scene, SOLO_OMBRA, RUMORE, rumoreU } from './core.js';
+import { floor } from './world.js';
 import { build } from './modelli.js';
 import { vivi, PAPPA } from './pasta.js';
 import { foglioLoad, palazzo, ornamento } from './facciate.js';
@@ -61,6 +62,39 @@ export function strade(F, fuori) {
     sole ||= scene.children.find(o => o.isDirectionalLight); { const t = sole.target.position, s = sole.position, sx = s.x - t.x, sz = s.z - t.z, sl = Math.hypot(sx, sz) || 1, ux = sx / sl, uz = sz / sl, al = Math.max(0.12, (s.y - t.y) / sl), A = B.instanceMatrix.array; let n = 0; for (const o of ombre) { const x = o.x - t.x, z = o.z - t.z, su = x * ux + z * uz; if (su < -62 || su > 62 + o.h / al || Math.abs(x * uz - z * ux) > 66 || n >= 48) continue; A.set(o.m, n++ * 16); } B.count = n; B.visible = n > 0; B.instanceMatrix.needsUpdate = true; } };
   guarda(true); return { g: fuoriG, guarda, conta: () => K.map(k => k.me.visible ? k.me.count : 0).concat(B.count) };
 }
+
+// ---------- the ground of the city, as far as one can see ----------
+// The road carries its own strip of land along, a few hundred metres at a time: without this sheet every house further away would hang over the plain. It follows the same hills, and it is put away
+// where the real ground is. In front of Saint Peter's it becomes a square: the avenue with its lamps, the oval with the lines of travertine, the lawns with their paths and their hedges
+const PZ = [202, 95]; export const VIALE = { z: PZ[1], da: 54, passo: 14, n: 8 }; let terraMat = null;
+function terraM() { if (terraMat) return terraMat; const m = terraMat = new THREE.MeshStandardMaterial({ roughness: 0.94 }); m.onBeforeCompile = sh => { sh.uniforms.tNz = rumoreU; sh.uniforms.uSeT = sera; sh.uniforms.uPr = { value: floor.material.color };
+    sh.vertexShader = 'attribute float lungi; varying vec3 vTr;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vTr=vec3((modelMatrix*vec4(position,1.)).xz,lungi);');
+    sh.fragmentShader = 'uniform float uSeT; uniform vec3 uPr; varying vec3 vTr; vec3 luceT; float caR(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); } float riga(float d,float l,float w){ return 1.-smoothstep(l,l+w,abs(d)); }\n' + RUMORE + sh.fragmentShader.replace('#include <color_fragment>', `{ vec2 p=vTr.xy; float fw=clamp(max(length(dFdx(p)),length(dFdy(p))),.05,8.), n1=vn(p*.043+11.), n2=vn(p*.29+7.), n3=vn(p*1.7+3.), po;
+ vec3 sel=vec3(.235,.215,.222)*(.80+.40*n2)*(.90+.2*n3), tra=vec3(.66,.58,.47)*(.84+.30*n3), pra=mix(vec3(.115,.175,.060),vec3(.205,.250,.095),n2)*(.84+.32*n3), gh=vec3(.50,.42,.32)*(.86+.28*n3);
+ float verde=smoothstep(0.,16.,min(min(p.x-10.,372.-p.x),min(p.y+150.,300.-p.y))); vec3 k=mix(sel*vec3(1.35,1.25,1.15),pra*mix(1.,.90+.2*n2,verde),max(verde,smoothstep(.50,.58,n1))); { vec2 g=p/30., c=floor(g), o=(g-c-.5)*30.-(vec2(caR(c),caR(c+9.))-.5)*16.; po=exp(-dot(o,o)/42.)*.85*(1.-.72*verde); } /* the town: streets, gardens here and there, a lamp every thirty metres */
+ vec2 q=p-vec2(${PZ[0].toFixed(1)},${PZ[1].toFixed(1)}); float z=abs(q.y), e=length(q/vec2(50.6,46.)), zona=smoothstep(0.,6.,min(min(p.x-30.,322.-p.x),min(p.y+46.,236.-p.y)));
+ if (zona>0.) { po*=1.-zona; float xs=(fract((p.x-61.)/28.+.5)-.5)*28., pa=max(riga(z-25.,1.5,fw),riga(xs,1.3,fw)*step(15.,z)), si=max(riga(abs(z-25.)-2.3,.45,fw),riga(abs(xs)-2.1,.45,fw)*step(27.5,z));
+  vec3 g=mix(pra*(.92+.16*step(.5,fract(p.x/7.))),gh,pa); g=mix(g,vec3(.060,.115,.042)*(.7+.6*n3),si*(1.-pa)); po+=.9*exp(-(xs*xs+(z-25.)*(z-25.))/46.)*step(18.,z); /* (a lamp where two paths meet) */
+  float xl=(fract((p.x-${VIALE.da}.)/${VIALE.passo}.+.5)-.5)*${VIALE.passo}., via=step(z,15.)*step(p.x,166.); vec3 v=mix(sel*1.05,tra,max(max(riga(z-14.5,.5,fw),riga(z-9.,.22,fw)),max(riga(z,.55,fw),riga(xl,.25,fw)*step(z,9.)))); g=mix(g,v,via); po+=via*1.25*exp(-(xl*xl+(z-11.8)*(z-11.8))/30.)*step(47.,p.x)*step(p.x,159.);
+  if (e<1.42) { float a=atan(q.y/46.,q.x/50.6), r=abs(fract(a*16./6.2831853+.5)-.5)*6.2831853/16.*e*48., li=max(riga(r,.42,fw)*step(.10,e),max(max(riga((e-.30)*48.,.45,fw),riga((e-.62)*48.,.45,fw)),riga((e-.94)*48.,.7,fw)));
+   vec3 o=mix(sel*.98,tra,max(li,step(e,.10))); o=mix(o,tra*.78,smoothstep(.965,.975,e)*smoothstep(1.20,1.19,e)); g=mix(g,o,smoothstep(1.34,1.33,e)); po+=.55*exp(-pow((e-1.06)*48.,2.)/90.)+.40*exp(-e*e*14.4); }
+  if (p.x>222.&&p.x<266.&&z<46.) { g=mix(g,mix(sel,tra,.55+.45*step(.5,fract((p.x-222.)/2.6))),smoothstep(1.,1.02,e)); po=max(po,.5); }
+  k=mix(k,g,zona); }
+ float f=smoothstep(185.,250.,vTr.z); diffuseColor.rgb=k*(1.-f); luceT=diffuseColor.rgb*uSeT*(vec3(1.,.60,.27)*po*1.5+vec3(.15,.14,.13))+uPr*f; }`).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance+=luceT;'); }; m.customProgramCacheKey = () => 'terra roma'; return m; }
+// punti: the points of the road, [x, z, direction, metre], every twelve metres
+export function terra(punti, [x0, x1, z0, z1]) { const P = 16, R = 262, G = new THREE.Group(), nx = Math.ceil((x1 - x0) / P), nz = Math.ceil((z1 - z0) / P), N = nx + 1, n = N * (nz + 1), D = new Float32Array(n).fill(1e9), I = new Int16Array(n), Y = new Float32Array(n).fill(18.7), M = terraM();
+  punti.forEach(([x, z], k) => { const a = Math.max(0, Math.ceil((x - R - x0) / P)), b = Math.min(nx, Math.floor((x + R - x0) / P)), c = Math.max(0, Math.ceil((z - R - z0) / P)), d = Math.min(nz, Math.floor((z + R - z0) / P)); for (let j = c; j <= d; j++) for (let i = a; i <= b; i++) { const q = (x0 + i * P - x) ** 2 + (z0 + j * P - z) ** 2, w = j * N + i; if (q < D[w]) { D[w] = q; I[w] = k; } } });
+  const piano = (x, z) => x < 20 ? 0 : sstep(-70, -36, z) * sstep(290, 240, z) * sstep(390, 326, x); // (the square is flat, whatever the hill behind it does)
+  for (let w = 0; w < n; w++) { const d = D[w] = Math.sqrt(D[w]); if (d > R) continue; const x = x0 + (w % N) * P, z = z0 + Math.floor(w / N) * P, [px, pz, h, s] = punti[I[w]], l = (x - px) * Math.cos(h) - (z - pz) * Math.sin(h); Y[w] = lerp(heightAt(s, Math.sign(l) * d), 18.9, sstep(205, R, d)); }
+  for (let t = 0; t < 3; t++) { const A = Y.slice(); for (let j = 1; j < nz; j++) for (let i = 1; i < nx; i++) { const w = j * N + i, k = D[w] > R ? 0 : sstep(75, 125, D[w]); if (k) Y[w] = lerp(A[w], (A[w - 1] + A[w + 1] + A[w - N] + A[w + N]) / 4, k); } } // (where two roads of different height meet, a slope and not a step)
+  const p = new Float32Array(n * 3), L = new Float32Array(n), T = {}; for (let w = 0; w < n; w++) { const x = x0 + (w % N) * P, z = z0 + Math.floor(w / N) * P; p.set([x, lerp(Y[w], 20.08, piano(x, z)) - 0.25, z], w * 3); L[w] = D[w]; }
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = j * N + i, b = a + 1, c = a + N, d = c + 1, m = Math.min(D[a], D[b], D[c], D[d]); if (m > R - 8) continue; const k = m < 104 ? Math.floor(punti[I[a]][3] / 160) : 'f' + Math.floor(i * 3 / nx) + Math.floor(j * 3 / nz); (T[k] ||= []).push(a, c, b, b, c, d); }
+  const g0 = new THREE.BufferGeometry(); g0.setAttribute('position', new THREE.BufferAttribute(p, 3)); g0.setAttribute('lungi', new THREE.BufferAttribute(L, 1)); g0.setIndex(Object.values(T).flat()); g0.computeVertexNormals(); const qui = [];
+  for (const k in T) { const g = new THREE.BufferGeometry(), b = new THREE.Box3(), v = new THREE.Vector3(); for (const a in g0.attributes) g.setAttribute(a, g0.attributes[a]); g.setIndex(T[k]); for (const w of T[k]) b.expandByPoint(v.fromArray(p, w * 3)); g.boundingBox = b; g.boundingSphere = b.getBoundingSphere(new THREE.Sphere()); const m = new THREE.Mesh(g, M); m.userData.keep = true; G.add(m); if (k[0] !== 'f') qui.push([+k, m]); }
+  // near the nest the square lies on the ground of the road itself, one step higher
+  { const X = [44, 44.01, 60, 78, 96, 120], Z = [-46, -20, 6, 32, 58, 79.9, 80.1, 109.9, 110.1, 140, 172, 204, 236], q = [], ix = []; Z.forEach((z, j) => X.forEach((x, i) => { q.push(x, i ? 20.0 : 19.8, z); if (i && j) { const a = (j - 1) * X.length + i - 1, b = a + 1, c = a + X.length, d = c + 1; ix.push(a, c, b, b, c, d); } })); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(q, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(q.map((_, i) => i % 3 === 1 ? 1 : 0), 3)); g.setAttribute('lungi', new THREE.Float32BufferAttribute(new Float32Array(q.length / 3), 1)); g.setIndex(ix); const m = new THREE.Mesh(g, M); m.receiveShadow = true; m.userData.keep = true; G.add(m); }
+  const quota = (x, z) => { const a = clamp((x - x0) / P, 0, nx - 1.001), b = clamp((z - z0) / P, 0, nz - 1.001), i = Math.floor(a), j = Math.floor(b), u = a - i, v = b - j, h = (k, l) => p[((j + l) * N + i + k) * 3 + 1]; return lerp(lerp(h(0, 0), h(1, 0), u), lerp(h(0, 1), h(1, 1), u), v); };
+  let t0 = -9; return { g: G, quota, guarda(T) { if (T >= t0 && T - t0 < 0.25) return; t0 = T; const vivi = new Set(); for (const o of scene.children) if (o.userData.ciR !== undefined) vivi.add(o.userData.ciR); for (const [c, m] of qui) m.visible = !vivi.has(c); } }; }
 
 // two rows of houses, the second one taller, as if it stood on its hill: [x, z, turn, height, which palazzo]
 export function corona({ lungo, cleared, parco, dentro, vicino }) {

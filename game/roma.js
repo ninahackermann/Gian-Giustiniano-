@@ -14,7 +14,7 @@ import { alMercato } from './mercato.js';
 import { monumento, campata, busto, panchina, mongolfiera, orizzonte, luceAcqua, altare, luceBandiere } from './monumenti.js';
 import { semeDi, primaDi } from './lesto.js';
 import { sfuma } from './velo.js';
-import { pappamobile, corona, strade, pianta, caseLoad, caseSera, casePronte, caseVesti } from './roma_vivo.js';
+import { pappamobile, corona, strade, pianta, caseLoad, caseSera, casePronte, caseVesti, terra, VIALE } from './roma_vivo.js';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z), C = h => new THREE.Color(h);
 const q0 = new THREE.Quaternion(), e0 = new THREE.Euler();
@@ -27,7 +27,7 @@ const MATS = { pietra: real('pietra', { roughness: 0.84 }), muro: real('muro', {
   finestra: real('liscio', { roughness: 0.08, metalness: 0.25, emissive: 0xffb347, emissiveIntensity: 0 }), luce: mat({ roughness: 0.3, emissive: 0xffc860, emissiveIntensity: 0.4 }), acqua: mat({ roughness: 0.05, metalness: 0.05, emissive: 0x1a8ca4, emissiveIntensity: 0.06 }, 0.05, 0.1),
   marmo: real('marmo', { roughness: 0.8 }), mattone: real('mattone', { roughness: 0.92 }), liscia: real('liscio', { roughness: 0.55 }), tetto: real('casa', { roughness: 0.9 }) };
 // the Vittoriano is of Botticino marble, much whiter than travertine: it must stand out against the warm sky
-const BIANCO = { ...MATS, pietra: real('marmo', { roughness: 0.62, color: new THREE.Color(1.24, 1.29, 1.40), emissive: 0xf2f4ff, emissiveIntensity: 0.1 }) };
+const BIANCO = { ...MATS, pietra: real('marmo', { roughness: 0.62, color: new THREE.Color(0.98, 1.02, 1.11), emissive: 0xf2f4ff, emissiveIntensity: 0.05 }) };
 const vittoriano = () => { const g = build(K.vittoriano, { mats: BIANCO }); g.traverse(o => { if (!o.isMesh || o.material !== BIANCO.pietra || o.geometry.userData.tinto) return; const G = o.geometry, P = G.attributes.position, N = G.attributes.normal, K0 = G.attributes.color; G.userData.tinto = true;
     for (let i = 0; i < P.count; i++) { const R = K0.getX(i), g0 = K0.getY(i), b = K0.getZ(i), x = P.getX(i), y = P.getY(i), z = Math.abs(P.getZ(i)); if (g0 > R * 1.5) K0.setXYZ(i, 0.030, 0.062, 0.050); // dark bronze: horses, chariots, the king
       else if (b < R * 0.42 && y > 19) K0.setXYZ(i, 0.13, 0.065, 0.032); else { let k = 1; if (x > 29 && z < 37 && y > 19 && y < 37.6) k = 0.42 + 0.25 * (y - 19) / 18; else if (y < 1) k = 0.86; if (N.getY(i) < -0.5) k *= 0.7; K0.setXYZ(i, R * k, g0 * k, b * k); } } K0.needsUpdate = true; }); return g; }; // the portico behind the columns is in the shade
@@ -42,7 +42,7 @@ export function romaNight(n) {
   MATS.finestra.emissiveIntensity = n * 0.95; MATS.luce.emissiveIntensity = 0.4 + n * 2.2; glowMat.opacity = n; glowMat.visible = n > 0.02;
   luceAcqua.value = 1 - 0.42 * n; insegneNotte(n); caseSera(n); seraU.value = n;
   for (const k of ['pietra', 'muro', 'marmo', 'mattone', 'liscia', 'tetto']) { MATS[k].emissive.setHex(0xffa860); MATS[k].emissiveIntensity = n * 0.09; }
-  MATS.acqua.emissiveIntensity = 0.12 + n * 0.5; BIANCO.pietra.emissive.setHex(0xf2f4ff).lerp(C0.set(0xffe2b8), n); BIANCO.pietra.emissiveIntensity = 0.10 + n * 0.42; luceBandiere(n);
+  MATS.acqua.emissiveIntensity = 0.12 + n * 0.5; BIANCO.pietra.emissive.setHex(0xf2f4ff).lerp(C0.set(0xffe2b8), n); BIANCO.pietra.emissiveIntensity = 0.05 + n * 0.45; luceBandiere(n);
 }
 
 // ---------- the models ----------
@@ -168,7 +168,7 @@ let plaque = null;
 // steam rising from the giant plate and two warm searchlights crossing above it, so that it can be seen from far away
 let show = null; const carbShow = () => { if (!show) { show = new THREE.Group(); const n = 14, p = new Float32Array(n * 3); for (let i = 0; i < n; i++) { p[i * 3] = i / n; p[i * 3 + 1] = (i * 0.618) % 1; p[i * 3 + 2] = (i * 0.377) % 1; }
     const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.BufferAttribute(p, 3)); const st = new THREE.Points(q, new THREE.ShaderMaterial({ uniforms: { uT: timeU, uGr: { value: grana } }, transparent: true, depthWrite: false, vertexShader: 'uniform float uT; varying float vK,vS; void main(){ float t=fract(position.x+uT*.07); vK=t; vS=position.y; float a=position.y*6.28; vec3 q=vec3(cos(a)*(3.+3.*position.z)+sin(uT*.5+a)*t*1.6,18.+t*17.,sin(a)*(3.+3.*position.z)+t*2.); vec4 mv=modelViewMatrix*vec4(q,1.); gl_Position=projectionMatrix*mv; gl_PointSize=min(420.,projectionMatrix[1][1]*(7.+13.*t)*900./-mv.z); }', fragmentShader: 'uniform sampler2D uGr; varying float vK,vS; void main(){ vec2 c=gl_PointCoord-.5; float d=texture2D(uGr,gl_PointCoord*.35+vS*7.).r; gl_FragColor=vec4(1.,.97,.92,smoothstep(.5,.05,length(c)+(d-.5)*.35)*sin(3.14*vK)*.42); }' })); st.frustumCulled = false; st.renderOrder = 4; show.add(st);
-    const cone = new THREE.CylinderGeometry(3.4, 0.5, 60, 20, 1, true).translate(0, 30, 0), bm = new THREE.ShaderMaterial({ uniforms: { uT: timeU }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, vertexShader: 'uniform float uT; varying float vK; void main(){ vec3 p=position; vK=p.y/60.; float s=modelMatrix[3].x>-1e9?1.:0.; float a=.42*sin(uT*.6+instanceMatrix[3].z), b=.3*sin(uT*.43+instanceMatrix[3].z*2.); p.x+=p.y*b; p.z+=p.y*(a-sign(instanceMatrix[3].z)*.12); gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(p,1.); }', fragmentShader: 'varying float vK; void main(){ gl_FragColor=vec4(1.,.80,.42,.10*pow(1.-vK,1.6)); }' }), be = new THREE.InstancedMesh(cone, bm, 2); be.setMatrixAt(0, mtx(-2, 1, 12)); be.setMatrixAt(1, mtx(-2, 1, -12)); be.frustumCulled = false; be.renderOrder = 4; show.add(be); for (const m of show.children) m.userData.keep = true; }
+    const cone = new THREE.CylinderGeometry(3.4, 0.5, 60, 20, 1, true).translate(0, 30, 0), bm = new THREE.ShaderMaterial({ uniforms: { uT: timeU, uSe: seraU }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, vertexShader: 'uniform float uT; varying float vK, vB; void main(){ vec3 p=position; vK=p.y/60.; float s=modelMatrix[3].x>-1e9?1.:0.; float a=.42*sin(uT*.6+instanceMatrix[3].z), b=.3*sin(uT*.43+instanceMatrix[3].z*2.); p.x+=p.y*b; p.z+=p.y*(a-sign(instanceMatrix[3].z)*.12); vec4 q=modelViewMatrix*instanceMatrix*vec4(p,1.); vec3 n=normalize(normalMatrix*mat3(instanceMatrix)*vec3(normal.x,0.,normal.z)); vB=abs(dot(n,normalize(q.xyz))); gl_Position=projectionMatrix*q; }', fragmentShader: 'uniform float uSe; varying float vK, vB; void main(){ gl_FragColor=vec4(1.,.80,.42,.15*uSe*pow(1.-vK,1.6)*vB*vB); }' }), be = new THREE.InstancedMesh(cone, bm, 2); be.setMatrixAt(0, mtx(-2, 1, 12)); be.setMatrixAt(1, mtx(-2, 1, -12)); be.frustumCulled = false; be.renderOrder = 4; show.add(be); for (const m of show.children) m.userData.keep = true; }
   return show.clone(); };
 function placeMon(m) {
   if (m.id === 'vittoriano') { const g = new THREE.Group(), v = vittoriano(); v.scale.setScalar(VIT); v.position.y = VIT_H; g.add(v, altare(MATS, VIT_H)); g.position.copy(m.pos); g.rotation.y = m.rot; return g; }
@@ -206,7 +206,8 @@ let vG = null; function viale(S0, S1) {
   return Object.entries(L).filter(([, m]) => m.length).flatMap(([k, m]) => vG[k].map(a => [a, m, k !== 'a' && k !== 'h']));
 }
 // what stays around the whole lap: the skyline of roofs, towers and domes, and three hot-air balloons
-let cielo = null; export function romaIntorno() {
+const COLLE = [[72, -58, 1], [92, -66, 0], [99, -60, 0], [118, -74, 1], [140, -62, 0], [158, -78, 1], [181, -66, 0], [188, -73, 0], [208, -82, 1], [232, -64, 1], [256, -78, 0], [263, -70, 0], [284, -84, 1], [312, -66, 1], [84, -92, 0], [134, -96, 0], [196, -98, 1], [246, -100, 0]]; // x, z, umbrella pine or cypress
+let cielo = null, quotaT = null; export function romaIntorno() {
   if (cielo) return cielo; layout(); cielo = new THREE.Group(); const P = [], t = {}; for (let s = 0; s < ROMA_L; s += 12) { pathAt(s, t); P.push([t.x, t.z, t.h, s]); }
   const near = (x, z) => { let d = 1e9, b = null; for (const p of P) { const q = (p[0] - x) ** 2 + (p[1] - z) ** 2; if (q < d) { d = q; b = p; } } return [Math.sqrt(d), b]; }, X = P.map(p => p[0]), Z = P.map(p => p[1]);
   const BIG = { foro: 128, castello: 60, sanPietro: 0, colosseo: 75, fori: 80, navona: 75, vittoriano: 122, carbonara: 60, pantheon: 75, popolo: 40, gemella: 32, trevi: 50, trinita: 50, marcello: 60 };
@@ -220,15 +221,15 @@ let cielo = null; export function romaIntorno() {
   const dentro = (x, z) => davanti(x, z) || BB.some(([m, a0, a1, c0, c1]) => { const dx = x - m.pos.x, dz = z - m.pos.z, a = Math.cos(m.rot) * dx - Math.sin(m.rot) * dz, c = Math.sin(m.rot) * dx + Math.cos(m.rot) * dz; return a > a0 && a < a1 && c > c0 && c < c1; });
   const fissi = corona({ lungo: ROMA_L, cleared, parco: romaPark, dentro, vicino: (x, z) => near(x, z)[0] });
   for (const b of [[x0, xm, z0, zm], [xm, x1, z0, zm], [x0, xm, zm, z1], [xm, x1, zm, z1]]) { const g = orizzonte(MATS, dist, b, yAt, casa, fissi); g.traverse(o => { o.castShadow = o.receiveShadow = false; }); cielo.add(g); }
-  const grandi = strade(case_(), fuori); cielo.add(grandi.g); cielo.userData.case = grandi;
+  const grandi = strade(case_(), fuori); cielo.add(grandi.g); cielo.userData.case = grandi; const suolo = terra(P, [x0, x1, z0, z1]); cielo.add(suolo.g); quotaT = suolo.quota;
   cielo.userData.palloni = [[150, 90, 48, 0xd8323c, 0xffd9a0], [1010, -90, 62, 0xf2a71b, 0xb3202e], [1690, 60, 58, 0x3f8fd0, 0xfff3d8], [2330, 95, 60, 0x3fa58a, 0xfff0c8]].map(([s, u, h, a, b], i) => { s = rs(s); const m = mongolfiera(MATS, a, b), p = worldAt(s, u); m.position.set(p.x, roadY(s) + h, p.z); m.userData = { y: m.position.y, k: i * 1.7 }; m.traverse(o => { o.castShadow = false; }); cielo.add(m); return m; });
-  cielo.userData.tick = T => { for (const m of cielo.userData.palloni) { m.position.y = m.userData.y + Math.sin(T * 0.35 + m.userData.k) * 2.2; m.rotation.y = T * 0.06 + m.userData.k; } grandi.guarda(); };
+  cielo.userData.tick = T => { for (const m of cielo.userData.palloni) { m.position.y = m.userData.y + Math.sin(T * 0.35 + m.userData.k) * 2.2; m.rotation.y = T * 0.06 + m.userData.k; } grandi.guarda(); suolo.guarda(T); };
   return cielo;
 }
 
 // everything Roman in one chunk (yields between the heavy parts so streaming stays smooth)
 export function* romaChunk(ci, grp, extras) {
-  layout(); const r = rng(ci * 131 + 7), S0 = ci * 160, S1 = S0 + 160;
+  layout(); const r = rng(ci * 131 + 7), S0 = ci * 160, S1 = S0 + 160; grp.userData.ciR = ci; // (roma_vivo.js, terra: here is the real ground)
   const B = { st: new M(), lf: new M(), tmp: {} }, glow = [], T = new Copies(), P = new Copies();
   stairsInChunk(B, S0, S1);
   // a model beside the road: side +1 = left, its front (-x) towards the road
@@ -245,6 +246,10 @@ export function* romaChunk(ci, grp, extras) {
       if (inStairs(s, 3) || (s > 140 && s < 200) || nearNest(s, side * 20) || tubo(s, 6) || alMercato(s, side * (ROAD_HW + 2.5), 0.6)) continue;
       const u = ROAD_HW + 2.5; P.add('lampione', at(s, side, u)); const g = worldAt(s, side * (u - 2.1)); glow.push(g.x, heightAt(s, side * u) + 5.9, g.z);
     }
+    // behind the nest, the avenue that leads to Saint Peter's: lamps on both sides, and cypresses between one and the next
+    if (ci === 0) for (let i = 0; i < VIALE.n; i++) for (const l of [1, -1]) { const x = VIALE.da + VIALE.passo * i, z = VIALE.z + l * 13.9; P.add('lampione', mtx(x, 20, z, -l * Math.PI / 2)); glow.push(x, 25.9, z - l * 2.1); if (i < VIALE.n - 1) T.add('v_cipresso', mtx(x + 7, 19.9, VIALE.z + l * 19.5, i, 1.05, 1.25 + 0.12 * (i % 3), 1.05)); }
+    // and the hill under the houses: umbrella pines and cypresses on the grass
+    if (ci === 0 && quotaT) COLLE.forEach(([x, z, k], i) => T.add(k ? 'v_pino' + (i & 1) : 'v_cipresso', mtx(x, quotaT(x, z) - 0.15, z, i * 1.7, k ? 1 + 0.12 * (i % 3) : 1.15, k ? 1 + 0.10 * (i % 4) : 1.35 + 0.15 * (i % 3), k ? 1 + 0.12 * (i % 3) : 1.15)));
     // street life on the pavement: a little drinking fountain, flower pots and lemon trees, scooters, café tables, market stalls
     const free = (s, side, m = 8) => !cleared(s, side) && !inStairs(s, m) && !romaPark(s) && !tubo(s, m + 2), used = [];
     // the houses are shops: trattorie, gelaterie, fresh pasta. Two or three in each stretch have their tables and people outside
@@ -282,7 +287,7 @@ export function* romaChunk(ci, grp, extras) {
       tree(s, u, 0.8 + r() * 0.45); if (i % 12 === 11) yield;
     }
     if (ci >= 2 && ci <= 5) { const m = MON.find(q => q.id === 'foro'), cs = Math.cos(m.rot), sn = Math.sin(m.rot); for (const [x, z, k] of [[45, -4, 1], [60, -4, 1.15], [70, -66, 1.2], [46, 52, 0.9], [58, 76, 1.2], [24, 66, 0.8], [40, -70, 0.9], [72, -34, 1.1], [82, -8, 1.2], [9, 24, 0.6], [25, 40, 0.55], [24, -76, 0.8]]) { const X = m.pos.x + cs * x + sn * z, Z = m.pos.z - sn * x + cs * z, p = project(X, Z, m.s); if (Math.floor(p.s / 160) === ci) tree(p.s, p.u, k); } }
-    if (ci === 0) for (let i = 0; i < 7; i++) tree(i === 3 ? 160 : 40 + i * 17, 58 + (i % 3) * 7, 0.9 + (i % 2) * 0.2); // a green backdrop far behind the nest
+    if (ci === 0) for (let i = 0; i < 7; i++) tree([38, 52, 66, 160, 148, 124, 137][i], 58 + (i % 3) * 7, 0.9 + (i % 2) * 0.2); // a green backdrop far behind the nest
     // near the car the full models, further away the light ones
     const G = new THREE.Group(); grp.add(G);
     yield; const prop = P.group(G, '', null, (id, k) => id !== 'lampione' && k !== 'acqua');

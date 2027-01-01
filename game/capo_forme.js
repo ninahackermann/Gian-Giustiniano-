@@ -3,11 +3,13 @@
 // capoSera.value, from 0 to 1, lights the windows one after the other: the shops first.
 import * as THREE from 'three';
 import { rumoreU, RUMORE } from './core.js';
-import { foglioLoad, casa, torre, arredo, isolato, giardino } from './facciate.js';
+import { foglioLoad, casa, torre, arredo, isolato, giardino, alza } from './facciate.js';
 import { anticipa } from './rete.js'; import { seraU as capoSera } from './manto.js';
 
 const BLOCCO = [['casa2', 'casa5', 'casa4', 'casa5', 'casa2', 'casa4'], ['casa3', 'casa1'], ['casa6', 'casa1', 'casa4', 'casa3', 'casa1'], ['casa1', 'casa3']];
 const FORME = { angolo: o => torre(F, 'casa1', o), portico: o => casa(F, 'casa6', { ...o, portico: 4.2 }), isolato: o => isolato(F, BLOCCO, { povera: o.lontana }), giardino: () => giardino(F) };
+// the houses are taller than the ones that were photographed: which floor of each comes again (from, to, in metres), and how many more times. Seen from the kart their roofs are out of the picture
+export const ALTE = { casa1: [11.2, 15.5, 2], casa2: [14.9, 18.6, 3], casa3: [11.75, 16.25, 2], casa4: [10.5, 14.7, 2], casa5: [9.15, 13.55, 3], casa6: [11.45, 15.5, 1] }; export const cresce = nome => { const q = ALTE[nome === 'portico' ? 'casa6' : nome === 'angolo' ? 'casa1' : nome]; return q ? (q[1] - q[0]) * q[2] : 0; };
 export { capoSera }; let F = null, chiesta = null; const G = {};
 // ---------- the seasons ----------
 // Two mirrors stand side by side across the road, and in each of them the town is in another season; past them it stays in the one we have gone through (capovolta.js says when).
@@ -37,7 +39,7 @@ const STAG_X = { nome: 'stag2', veste(sh) { Object.assign(sh.uniforms, STAG); sh
   sh.fragmentShader = STAG_F + sh.fragmentShader.replace('#include <alphatest_fragment>', `if (uStM > 0.) { vec3 q = stagione(); if (q.x + q.y > .001) { vec3 o = diffuseColor.rgb; float fo = smoothstep(.012, .05, o.g - max(o.r, o.b * 1.25)), l = dot(o, vec3(.3, .59, .11)) * 3.3, h = fract(vLo.y * 7.31 + .37 * floor(vTe.x * .11)); vec3 c = mix(mix(uSb1, uSa1, q.z), mix(uSb2, uSa2, q.z), h); diffuseColor.rgb = mix(o, c * (.22 + .78 * l), fo * q.x);
   float su = dot(normalize(vNormal), normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.78, .85, .95), q.y * max(smoothstep(.12, .36, su), fo * .45)); } }
  #include <alphatest_fragment>`); } };
-export const capoLoad = () => chiesta ||= foglioLoad('capovolta', capoSera, STAG_X).then(f => { F = f; return f; }).catch(e => { chiesta = null; throw e; });
+export const capoLoad = () => chiesta ||= foglioLoad('capovolta', capoSera, STAG_X).then(f => { F = f; for (const n in ALTE) alza(f, n, ...ALTE[n]); return f; }).catch(e => { chiesta = null; throw e; });
 export const capoPronta = () => !!F;
 export const capoForma = nome => { const l = nome.endsWith('_l'), k = l ? nome.slice(0, -2) : nome; return { geo: G[nome] ||= F.forme[nome] ? arredo(F, nome) : (FORME[k] || (o => casa(F, k, o)))({ lontana: l }), mat: F.mat, foglio: F }; };
 export const capoLieve = nome => F?.forme[nome + '_s'] ? nome + '_s' : null; // the version for very far away, for the things that have one (trees, street lamps)

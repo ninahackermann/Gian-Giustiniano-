@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { roadY, worldAt, pathAt, bordo, sstep, lerp, clamp } from './core.js';
 import { CU } from './villa_casa.js';
 import { tipo } from './villa_gente.js';
-import { cose } from './villa_salti.js';
+import { cose, piccolo } from './villa_salti.js';
 import { semeDi, segnaposto } from './lesto.js';
 // the arches of the ball room (s 4197-4202): two of their four pillars stand on the parquet. Where one can go through, for a kart that is at u (the sidecar is on its right)
 export const ARCHI = { da: 4146, a: 4203, u: [-5.0, 4.6] };
@@ -40,6 +40,6 @@ export function indagine(id, X) { if (id === 'passaggio') orme(X); if (id === 'b
 export function indagineVia() { vetro = null; grande = -1; preso = 0; bravo = 0; for (const q of ARM) { q.a = q.w = q.giu = 0; q.colpo = -9; q.visto = false; q.p = null; } orma?.dispose(); orma = null; }
 let scalato = false; export function indagineTick(dt, T, st, car, attivo, corre, K) { if (!attivo) { if (scalato) { car.scale.setScalar(1); scalato = false; } return; } if (Math.abs(st.s - 2300) < 420) corre_(dt, T, st, corre, K); else if (st.s < 1800) bravo = 0;
   // through the glass: bigger, for a while
-  if (corre && grande < 0 && !preso && st.s > LENTE.s && st.s < LENTE.s + 14) { grande = 0; preso = 1; K.lente(); } if (st.s < LENTE.s - 40) preso = 0; if (grande >= 0) { grande += dt; const k = sstep(0, 0.35, grande) * sstep(4.6, 4.1, grande), g = 1 + (0.46 + (grande < 1 ? 0.10 * Math.sin(grande * 22) * Math.exp(-grande * 4) : 0)) * k; car.scale.setScalar(g); scalato = true; if (vetro) vetro.material.uniforms.uK.value = 0.20 * sstep(0.45, 0, grande); if (grande > 4.7) { grande = -1; car.scale.setScalar(1); scalato = false; } } }
+  if (corre && grande < 0 && !preso && st.s > LENTE.s && st.s < LENTE.s + 14) { grande = 0; preso = 1; K.lente(); } if (st.s < LENTE.s - 40) preso = 0; if (grande >= 0) { grande += dt; const k = sstep(0, 0.35, grande) * sstep(4.6, 4.1, grande), g = 1 + (0.46 + (grande < 1 ? 0.10 * Math.sin(grande * 22) * Math.exp(-grande * 4) : 0)) * k; car.scale.setScalar(g * piccolo()); scalato = true; if (vetro) vetro.material.uniforms.uK.value = 0.20 * sstep(0.45, 0, grande); if (grande > 4.7) { grande = -1; car.scale.setScalar(1); scalato = false; } } }
 export const ingrandito = () => grande >= 0;
 semeDi(102, () => [vetroM(), veleniM(), terraM(segnaposto, 0xffffff, 0.9), cose()]); // made ready before the start, not when one arrives in the room

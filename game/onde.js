@@ -73,7 +73,7 @@ aggiungi('surf', 190, function* (grp, items, s0, v, x) { const o = nuova(s0, { H
   for (let i = 0; i < 7; i++) { const s = s0 + 16 + 11 * i, u = 8.2, p = worldAt(s, u), q = x.makeMillet(); q.position.set(p.x, roadY(s) + parete(u) + 1.15, p.z); grp.add(q); items.push({ kind: 'millet', m: q, s, u, air: 1 }); } }); // (at its end a swell throws the kart out of it, on to the beach; the ears of millet call it up the wall)
 export function ondeTick(dt, T, st, attivo, waterU, suoni) {
   const A = waterU.uOa.value, B = waterU.uOb.value; let n = 0; if (!attivo) { waterU.uOk.value = 0; if (verde) setVerde(verde = 0); return; } su = st.u;
-  { const v = quanta(st.s) * 0.9; if (Math.abs(v - verde) > 0.03 || v === 0 && verde) { setVerde(verde = v, 1); suoni.luce(); } } // the colour of the light inside it
+  { const v = quanta(st.s) * 0.9; if (Math.abs(v - verde) > 0.03 || v === 0 && verde) { setVerde(verde = v, 1); suoni.luce(v); } } // the colour of the light inside it
   for (const o of ONDE.values()) { const da = o.s0 - st.s; if (o.stato === 9 || da > 175 || !o.it || o.pista !== trackNow()) continue; const v = Math.max(8, st.v || 0);
     if (!o.surf) { // towards the kart, so that they meet at s0
       if (o.stato === 0) { o.stato = 1; o.s = o.s0 + Math.max(0, da) * 0.30; suoni.arriva(0.6); } o.s -= Math.max(3.5, 0.30 * v) * dt; o.k += ((o.s - st.s < -26 ? 0 : 1) - o.k) * (1 - Math.exp(-dt * (o.s - st.s < -26 ? 1.6 : 1.9))); if (o.s - st.s < -70) o.stato = 9; }

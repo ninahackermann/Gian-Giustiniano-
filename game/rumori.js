@@ -14,7 +14,7 @@ const caso = L => L[Math.random() * L.length | 0], tra = (s, a, b, m = 70) => ss
 const BASE = 'tasto1 tasto2 tasto3 spiga stellina cubo rulletta oggetto lancio uovo colpito carica conto via tocco conferma indietro turbo salto atterra varco legno vela tuffo spruzzo tonfo strido cip1 cip2 cip3 trillo richiamo chiacchiera gioia festa motore_basso motore_alto corsa gomme'.split(' ');
 const DI = {
   giro: 'post_drin post_timbro',
-  isola: 'cascata mare riva giungla ruote_acqua attraverso goccia1 goccia2 goccia3 gabbiano1 gabbiano2 vento schianto pietra delfino1 delfino2 delfino_clic sbuffo assi guardia_testa guardia_ali guardia_nota uovo_campana geyser_colpo geyser_ricade',
+  isola: 'cascata mare riva giungla ruote_acqua attraverso goccia1 goccia2 goccia3 gabbiano1 gabbiano2 vento schianto pietra delfino1 delfino2 delfino_clic sbuffo assi guardia_testa guardia_ali guardia_nota uovo_campana geyser_colpo geyser_ricade tubo_sale tubo tubo_esce',
   costa: 'mare bosco giungla ruote_acqua gabbiano1 gabbiano2 delfino1 delfino2 delfino_clic vento fuoco cinque scimmia1 scimmia2 scimmia3 liana fruscio fenicottero1 fenicottero2 stormo farfalle ghirlanda1 ghirlanda2 ghirlanda3 petali_via',
   faro: 'vento mare fuoco pecora1 pecora2 pecora3 cane campanello balena1 balena2 gabbiano1 gabbiano2 fischio sbuffo treno catena ferro pietra nave ingranaggi campana',
   citta: 'citta metro folla ingranaggi campana nave clacson vetro ferro catena fischietto frulla tuba fuoco_su fuoco_1 fuoco_2 crepitio bancone schiuma spazzola risciacquo soffiante',
@@ -95,7 +95,7 @@ export function dove(p, cam, r = 16) { _d.copy(p).applyMatrix4(cam.matrixWorldIn
 
 // ---------- the bed of every course, metre by metre: what one hears there even standing still
 const LETTI = {
-  isola: s => ({ mare: 0.58 * (1 - 0.82 * tra(s, 1200, 2540, 140)) * (1 - 0.85 * tra(s, 3130, 3430)), riva: 0.5 * tra(s, 2590, 2830) + 0.4 * tra(s, 0, 260), giungla: 0.85 * tra(s, 1080, 1640, 120) + tra(s, 1900, 2560), vento: 0.75 * tra(s, 3130, 3430) }),
+  isola: s => ({ mare: 0.58 * (1 - 0.82 * tra(s, 1200, 2540, 140)) * (1 - 0.85 * tra(s, 3130, 3430)) * (1 - 0.75 * tra(s, 3766, 3886, 20)), tubo: 0.95 * tra(s, 3766, 3886, 24), riva: 0.5 * tra(s, 2590, 2830) + 0.4 * tra(s, 0, 260), giungla: 0.85 * tra(s, 1080, 1640, 120) + tra(s, 1900, 2560), vento: 0.75 * tra(s, 3130, 3430) }),
   costa: s => ({ mare: 0.28 + 0.30 * tra(s, 1480, 1920) + 0.34 * tra(s, 2700, 3560), bosco: 0.95 * (1 - 0.5 * tra(s, 1480, 1920)) * (1 - 0.6 * tra(s, 2720, 3540)), giungla: 0.55 * tra(s, 820, 1060) + 0.5 * tra(s, 2280, 2640) }),
   faro: s => ({ vento: 0.42 + 0.42 * tra(s, 300, 790) + 0.25 * tra(s, 2700, 3100), mare: 0.20 + 0.42 * tra(s, 2660, 3620, 160) + 0.25 * tra(s, 3620, 4500) }),
   citta: s => ({ citta: 0.95 * (1 - 0.8 * tra(s, 420, 600, 30)) * (1 - 0.85 * tra(s, 3350, 3680, 30)), folla: 0.30 * tra(s, 430, 600, 30) + 0.42 * tra(s, 2960, 3260) }),

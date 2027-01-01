@@ -21,7 +21,7 @@ export const isMobile = matchMedia('(hover:none)').matches;
 export const GFX = ['hd', 'normale', 'risparmio'].includes(localStorage.getItem('pulli_gfx')) ? localStorage.getItem('pulli_gfx') : 'normale';
 export const C = h => new THREE.Color(h);
 // a scene made during the race, at metre s: its surfaces and pictures are prepared in the background, and it is seen when they are ready (game.js)
-export const SCENE = { scopri: (s, g) => {} };
+export const SCENE = { scopri: (s, g) => {}, spighe: {} }; // (spighe: a course that lays its ears by hand, and not by lot, puts here its own function)
 // a scene made for one race gives back what it holds in the memory of the phone: its shapes, and the pictures marked userData.mia (whoever is still in use is simply sent again)
 // what the stretches and the scenes left behind were made of: the start of a race gives it back (sgombera, in game.js)
 export const RESTI = { M: new Set(), G: new Set() };
@@ -89,7 +89,7 @@ function romaK(s) { s = rw(s); let k = 0;
   for (const [w0, w1, A] of ROMA_WIG) if (s > w0 && s < w1) k += A * Math.sin(2 * Math.PI * (s - w0) / (w1 - w0));
   return k; }
 // the highways (strade.js): long sweeping bends, an even road, no hills and no gaps
-export const isStrada = () => ['citta', 'deserto', 'neve', 'vulcano', 'faro', 'isola', 'costa', 'jazz', 'vita', 'libro', 'villa', 'dolci', 'arena'].includes(THEME);
+export const isStrada = () => ['citta', 'deserto', 'neve', 'vulcano', 'faro', 'isola', 'costa', 'jazz', 'vita', 'libro', 'villa', 'dolci', 'capovolta', 'arena'].includes(THEME);
 // shape and climbs of each of them come from the tables of forme.js
 let TB = null; export const forma = () => RO ? null : TB;
 const stradaK = s => leggi(TB.K, s);
@@ -124,7 +124,7 @@ export const balziFra = (a, b) => RO || !TB ? [] : TB.balzi.filter(z => z.b > a 
 export const NIN = { giu: 1.55, dx: -38, sx: 25 }, ninLivello = z => roadY((z.a + z.b) / 2) - NIN.giu;
 export const ninE = (s, u, z) => Math.pow(Math.pow(Math.abs(s - (z.a + z.b) / 2) / ((z.b - z.a) / 2 + 1.5), 5) + Math.pow(Math.abs(u - (NIN.sx + NIN.dx) / 2) / ((NIN.sx - NIN.dx) / 2), 5), 0.2); // under 1: in the water
 function lagoNin(s, u, h, z) { const y = ninLivello(z), e = ninE(s, u, z), k = sstep(z.a - 2, z.a + 9, s) * sstep(z.b + 2, z.b - 9, s); if (u > NIN.sx - 3) h = Math.min(h, lerp(h, y - 0.5, k)); return lerp(h, y - 3.2, sstep(1.02, 0.93, e)); }
-const GIU = { blocchi: 15, nuvole: 34, ghiaccio: 30, gelatina: 10 }, SULMARE = { nuvole: 1, balene: 1, fune: 1 }, PIENI = { bolla: 1, aquilone: 1, liane: 1 }; // over the sea: no ravine, the land just ends
+const GIU = { blocchi: 15, nuvole: 34, ghiaccio: 30, gelatina: 10 }, SULMARE = { nuvole: 1, balene: 1, fune: 1 }, PIENI = { bolla: 1, aquilone: 1, liane: 1, gravita: 1, levita: 1 }; // over the sea: no ravine, the land just ends
 // the great cliff of the coast (forme.js: dirupo): from its first metre to the second there is no road, the kart flies down over another country, pale
 // dunes blown by the wind and tongues of old lava between two seas (mongolfiere_costa.js). One height for all of it, in the coordinates of the world
 // the Desert course (sabbia.js): where its creatures are; the quicksand [from, to], its old boards [metre, sideways, length] and its whirls [metres from its start, sideways, radius]
@@ -296,11 +296,13 @@ export const STEP_H = 0.34;
 export function stairExtra(s) { if (THEME !== 'roma') return 0; s = rw(s); for (const [a, b] of STAIRS) if (s > a - 7 && s < b + 7) return STEP_H * sstep(a - 7, a, s) * sstep(b + 7, b, s); return 0; }
 export function flatAt(s) { if (isStrada()) return Math.abs(roadY(s + 25) - roadY(s - 25)) < 1.1; return THEME === 'roma' ? Math.abs(roadY(s + 25) - roadY(s - 25)) < 0.9 && !inStairs(s, 50) : !hillY(s); }
 export function chasmK(s, pad = 0) { if (voidK(s, pad)) return 1; const z = balzoDi(s, pad + 0.01); if (z && !PIENI[z.tipo]) return sstep(z.a - pad - 0.01, z.a, s) * sstep(z.b + pad + 0.01, z.b, s); const ci = Math.floor(s / 160); if (!chasmChunk(ci)) return 0; const d = s - ci * 160 - CHASM.off; return sstep(-pad - 0.01, 0, d) * sstep(CHASM.len + pad + 0.01, CHASM.len, d); }
-export function ensure(i) { while (PX.length <= i + 2) { const n = PX.length, s = (n - 1) * DS; if (RO && n < RO.n) { PX.push(RO.x[n]); PZ.push(RO.z[n]); PH.push(RO.h[n]); continue; } const h = PH[n - 1] + pathK(s) * DS; PH.push(h); const q = THEME === 'roma' ? 1 : 0; PX.push(PX[n - 1] + Math.sin(h) * DS + q * 0.000493174796); PZ.push(PZ[n - 1] + Math.cos(h) * DS - q * 0.000353640923); /* (Rome: the lap is walked in steps of four metres and ended half a metre beside its start: a hair at each step, and it closes) */ } }
+// the town that folds (capovolta.js): at this metre the kart, in the air, leaves one avenue for the one that hangs over it, upside down: on the map the road goes on from there, dx and dz metres away
+export const CAPO = { salto: 1692, dx: 0, dz: -249.31 }; const varcoI = () => THEME === 'capovolta' && !RO ? CAPO.salto / DS : -9;
+export function ensure(i) { while (PX.length <= i + 2) { const n = PX.length, s = (n - 1) * DS; if (RO && n < RO.n) { PX.push(RO.x[n]); PZ.push(RO.z[n]); PH.push(RO.h[n]); continue; } const h = PH[n - 1] + pathK(s) * DS; PH.push(h); const q = THEME === 'roma' ? 1 : 0; PX.push(PX[n - 1] + Math.sin(h) * DS + q * 0.000493174796); PZ.push(PZ[n - 1] + Math.cos(h) * DS - q * 0.000353640923); /* (Rome: the lap is walked in steps of four metres and ended half a metre beside its start: a hair at each step, and it closes) */ if (n === varcoI() + 1) { PX[n] += CAPO.dx; PZ[n] += CAPO.dz; } } }
 export function pathAt(s, out = {}) {
   let lap = 0; if (THEME === 'roma') { lap = Math.floor(s / ROMA_L); s -= lap * ROMA_L; } else s = Math.max(0, s); // Rome: the loop repeats exactly
   const f = s / DS, i = Math.floor(f), t = f - i; ensure(i + 1);
-  out.x = lerp(PX[i], PX[i + 1], t); out.z = lerp(PZ[i], PZ[i + 1], t); out.h = lerp(PH[i], PH[i + 1], t); out.y = roadY(s);
+  out.x = lerp(PX[i], PX[i + 1], t); out.z = lerp(PZ[i], PZ[i + 1], t); out.h = lerp(PH[i], PH[i + 1], t); out.y = roadY(s); if (i === varcoI()) { const b = (1 - t) * DS; out.x = PX[i + 1] - Math.sin(PH[i + 1]) * b; out.z = PZ[i + 1] - Math.cos(PH[i + 1]) * b; }
   if (lap) { ensure(ROMA_L / DS); out.h += lap * PH[ROMA_L / DS]; }
   return out;
 }
@@ -409,6 +411,7 @@ function heightAt1(s, u) {
   const ry = roadY(s), n = fbm(s * 0.012, u * 0.03);
   if (THEME === 'vita') return vitaY(s, u, ry);
   if (THEME === 'arena') return ry + 0.02; // the town has its own ground
+  if (THEME === 'capovolta') return ry - 0.1; // (a level town: capovolta.js)
   if (THEME === 'villa') return Math.abs(u) < viaV(s, 1) + 1.4 || s > 4000 ? ry - 0.1 : Math.min(ry - 0.1, viaV(s, 2)); // over the edge of the table there is the floor
   if (THEME === 'dolci') return dolciY(s, u, ry, n);
   if (THEME === 'libro') { const a = Math.abs(u); if (a < 15.6) return ry - 0.1; const pk = u > 0 ? padD(s) : 0, k = sstep(44, 78, a + 5 * n), h = (1 - pk) * k * (7 + 17 * vnoise(s * 0.009 + (u > 0 ? 7 : 60), a * 0.013) + 2.5 * n); return lerp(ry - 0.1 + h, 1.7, u > 0 ? sstep(92, 111, a) : sstep(106, 138, a)); } // a flat page, hills of cut paper, then the edge of the sheets down to the desk

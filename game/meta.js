@@ -21,8 +21,8 @@ P.stats = Object.assign({ races: 0, wins: 0, millet: 0, drifts: 0, ultra: 0, hit
 if (!P.v3d) { P.v3d = 1; if (P.paint === 'platino') P.paint = 'originale'; } // the karts now have colours of their own
 const save = () => localStorage.setItem(KEY, JSON.stringify(P));
 export const profile = P;
-export const routeKey = (sec, track) => sec === 89 ? 's89' : ['roma', 'citta', 'deserto', 'neve', 'vulcano', 'faro', 'isola', 'giro', 'jazz', 'vita', 'libro', 'villa', 'dolci'].includes(track) ? track : 's' + sec;
-const ROUTE_NAME = { s30: 'Sfida in volo', s89: 'In aereo', s60: 'Costa', s100: 'Costa', roma: 'Roma', citta: 'Città', deserto: 'Deserto', neve: 'Neve', vulcano: 'Vulcano', faro: 'Faro', isola: 'Isola', giro: 'Gran Tour', jazz: 'Jazz', vita: 'Evoluzione', libro: 'Fiabe di Carta', villa: 'Cena con delitto', dolci: 'Marzapane' };
+export const routeKey = (sec, track) => sec === 89 ? 's89' : ['roma', 'citta', 'deserto', 'neve', 'vulcano', 'faro', 'isola', 'giro', 'jazz', 'vita', 'libro', 'villa', 'dolci', 'capovolta'].includes(track) ? track : 's' + sec;
+const ROUTE_NAME = { s30: 'Sfida in volo', s89: 'In aereo', s60: 'Costa', s100: 'Costa', roma: 'Roma', citta: 'Città', deserto: 'Deserto', neve: 'Neve', vulcano: 'Vulcano', faro: 'Faro', isola: 'Isola', giro: 'Gran Tour', jazz: 'Jazz', vita: 'Evoluzione', libro: 'Fiabe di Carta', villa: 'Cena con delitto', dolci: 'Marzapane', capovolta: 'Capovolta' };
 export const xpNeed = l => 4000 + 3000 * (l - 1);
 const NUM = new Intl.NumberFormat('it-IT'), fmtN = n => NUM.format(Math.round(n)); // (one for all: made anew it held the picture still for seven milliseconds)
 
@@ -70,6 +70,7 @@ const MT = [
   { id: 'lavaggio', k: 'lavaggio', txt: () => 'Passa tutte e tre le spazzole dell’autolavaggio', n: () => 1, only: 'citta' },
   { id: 'disegno', k: 'disegno', txt: () => 'Unisci tutti i puntini', n: () => 1, only: 'libro' },
   { id: 'claudy', k: 'claudy', txt: () => 'Trova tutte le lettere di CLAUDY', n: () => 1, only: 'libro' },
+  { id: 'lume', k: 'lume', txt: n => `Raccogli ${n} luci dove non c'è più peso`, n: (f, t) => Math.min(15, 8 + 2 * t), only: 'capovolta' },
   { id: 'strega', k: 'strega', txt: () => 'Prendi al volo Hansel e Gretel', n: () => 1, only: 'dolci' },
   { id: 'segreto', k: 'segreto', txt: () => 'Trova il passaggio segreto nella casa della strega', n: () => 1, only: 'dolci' },
   { id: 'tesoro', k: 'tesoro', txt: () => 'Trova il tesoro in cantina', n: () => 1, only: 'dolci' },

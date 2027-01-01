@@ -79,11 +79,12 @@ const DISCHI = { jazz: { l: 101.0526304, bpm: 152, v: 0.86, dati: () => scarica(
   arena: { l: 87.2727273, bpm: 132, v: 0.84, al: 'space', dati: () => scarica('./suoni/arena.mp3', 2) } }; // «Neon e gusci» (art/suoni/arena_musica.py)
 // every course its own piece, all written and recorded by us (art/suoni/<name>_musica.py): [file, beats, bpm, what is played when the disc does not arrive, volume]
 for (const [k, [f, b, bpm, al, v = 0.84]] of Object.entries({ costa: ['costa', 192, 126, 'fiesta'], citta: ['citta_notte', 192, 120, 'space'], roma: ['roma', 192, 126, 'race1'], isola: ['isola', 160, 116, 'funky'], faro: ['faro', 160, 114, 'celtic'], neve: ['neve', 192, 130, 'magic'],
-  vulcano: ['vulcano', 192, 138, 'hero'], deserto: ['deserto', 160, 116, 'mystic'], vita: ['vita', 192, 124, 'vita1'], libro: ['libro', 240, 178, 'libro1'], giro: ['giro', 192, 132, 'race3'], spia: ['spia', 224, 148, 'spy1'], tema: ['tema', 96, 96, 'menu', 0.8] })) DISCHI[k] = { l: b * 60 / bpm, bpm, v, al, dati: () => scarica('./suoni/' + f + '.mp3', 2) };
+  vulcano: ['vulcano', 192, 138, 'hero'], deserto: ['deserto', 160, 116, 'mystic'], vita: ['vita', 192, 124, 'vita1'], libro: ['libro', 240, 178, 'libro1'], giro: ['giro', 192, 132, 'race3'], capovolta: ['capovolta', 160, 128, 'libro1'], spia: ['spia', 224, 148, 'spy1'], tema: ['tema', 96, 96, 'menu', 0.8] })) DISCHI[k] = { l: b * 60 / bpm, bpm, v, al, dati: () => scarica('./suoni/' + f + '.mp3', 2) };
 const INCISI = { menu: 'tema', intro: 'tema', joy: 'tema' }; // the tune of the game («Pul-li!») is heard in the menus, while the course is presented and under the result
 // opened at 32 kHz it takes a third less memory (26 MB instead of 39) and on a phone nothing is lost
 const leggero = matchMedia?.('(pointer: coarse)').matches;
 import { accordoDi } from './strumenti.js';
+const SPECCHIO = '047 047 047 047 9047 9047 9047 9047 5904 5904 9047 9047 2590 2590 7b25 7b25 047 047 047 047 2590 2590 7b25 7b25 47b2 47b2 9047 9047 2590 7b25 047 b369 48b 48b 48b 48b 148b 148b 148b 148b 9148 9148 148b 148b 6914 6914 b369 b369 48b 48b 48b 48b 6914 6914 b369 b369 8b36 8b36 148b 148b 6914 b369 48b 37a1 803 803 803 803 5803 5803 5803 5803 1580 1580 5803 5803 a158 a158 37a1 37a1 803 803 803 803 a158 a158 37a1 37a1 037a 037a 5803 5803 a158 37a1 803 7b25 047 047 9047 9047 47b2 47b2 47b2 47b2 7b25 7b25 47b2 47b2 5904 5904 2590 2590 047 047 5904 5904 7b25 7b25 2590 2590 9047 9047 47b2 47b2 7b25 2590 047 7b25 047 047 047 047 9047 9047 47b2 47b2 5904 5904 9047 9047 2590 2590 702 702 047 047 5904 5904 2590 2590 702 702 47b2 47b2 9047 9047 2590 702 047 7b25'.split(' '); // the harmony of «Il viale allo specchio», half a bar at a time (art/suoni/capovolta_musica.py writes it): the bells of the course are in tune with it
 export function createMusic(AC, out) {
   const bus = AC.createGain(); bus.gain.value = 0.0; bus.connect(out);
   const comp = AC.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 4; comp.connect(bus);
@@ -206,7 +207,7 @@ export function createMusic(AC, out) {
     // where the band is, in beats: the dancers follow it
     battito() { if (!nastro || AC.state !== 'running') return null; return nastro.b0 + (AC.currentTime - nastro.t0) * rate * nastro.bpm / 60; },
     // the notes of the chord that is being played now (0 = C ... 11 = B): whoever plays along is always in tune
-    accordo() { const b = nastro && io.battito(); if (b != null && nastro && disco === DISCHI.jazz) return accordoDi(b + 0.2); return song && song.prog ? song.prog[Math.floor(Math.max(0, step - 1) / 16) % 4].map(c => (((song.root + c) % 12) + 12) % 12) : null; },
+    accordo() { const b = nastro && io.battito(); if (b != null && nastro && disco === DISCHI.jazz) return accordoDi(b + 0.2); if (b != null && nastro && disco === DISCHI.capovolta) return [...SPECCHIO[Math.floor(b + 0.2) % 160]].map(c => parseInt(c, 12)); return song && song.prog ? song.prog[Math.floor(Math.max(0, step - 1) / 16) % 4].map(c => (((song.root + c) % 12) + 12) % 12) : null; },
     play(name, theme, vivo) { // (vivo: the small combo, while the disc is on its way)
       const inciso = vivo ? null : name === 'race' ? DISCHI[theme] && theme : INCISI[name]; if (inciso) { if (disco !== DISCHI[inciso]) { togli(); suona(inciso); } return; }
       if (name === 'race') { const L = THEMES[theme] || RACE; name = L[Math.random() * L.length | 0]; }

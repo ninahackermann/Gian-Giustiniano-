@@ -1,7 +1,7 @@
 # All the sounds in one go: python tutti.py -> game/suoni/*.mp3 + game/suoni/elenco.js
 import json, base
 from base import *
-import acqua, motore, animali, cose, origini, batteria, costa, citta, dolci, arena, deserto, villa_festa, draghetto, palla_neve, passaggi, ghirlande
+import acqua, motore, animali, cose, origini, batteria, costa, citta, dolci, arena, deserto, villa_festa, draghetto, palla_neve, passaggi, ghirlande, capovolta
 for m in (acqua, motore, animali, cose, origini, batteria, costa, citta, dolci, arena, deserto, villa_festa, draghetto, palla_neve, passaggi, ghirlande):
     for f in m.TUTTI: f()
 # the common ones: every course has them

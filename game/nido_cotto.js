@@ -5,11 +5,15 @@
 import * as THREE from 'three';
 import { RUMORE, renderer, rumoreU } from './core.js';
 import { conLuce } from './calopsite.js';
+import { figura } from './batteria_forme.js';
 import { geo } from './famiglia.js';
 import { segnaposto } from './lesto.js';
 import { timeU } from './strade.js';
+import { testo } from './rete.js';
 
 export const foto = (nome, colore) => new Promise((ok, no) => { const im = new Image(); im.onload = () => { const t = new THREE.Texture(im); if (colore) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy()); t.needsUpdate = true; ok(t); }; im.onerror = () => no(new Error(nome)); im.src = './foto/' + nome; });
+// a thing baked in the oven travels in one file: its shapes and, as text, its two pictures (art/unisci_foto.py). [colour, relief, shapes]
+export const cotta = nome => fetch(`./modelli/${nome}.json`).then(r => { if (!r.ok) throw new Error(nome); return testo(r, `modelli/${nome}.json`); }).then(async t => { const d = JSON.parse(t), [a, b] = await Promise.all([figura(d.foto[0], true), figura(d.foto[1])]); delete d.foto; return [a, b, d]; });
 // velo: leaves, twigs and feathers cut out of a picture; the third number of their points says how far they swing in the wind instead of how bright they are
 const superficie = (U, velo) => { const m = new THREE.MeshStandardMaterial({ vertexColors: true, ...(velo ? { side: THREE.DoubleSide, alphaTest: 0.5 } : {}) }); m.onBeforeCompile = sh => { Object.assign(sh.uniforms, U, { uT: timeU, tNz: rumoreU });
   sh.vertexShader = `attribute vec3 aL; attribute vec2 aQ; uniform float uT, uVe;${velo ? '' : ' uniform float uCr[5];'} varying vec3 vL; varying vec2 vQ; varying vec3 vP;\n` + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n vL = aL; vQ = aQ; vP = position;${velo ? '' : ' if (aL.z > 0.5) vL.z = uCr[int(clamp((aL.z - 0.5) * 10.0, 0.0, 4.0))];'}${velo ? '\n { float k = aL.z * aL.z * uVe, f = position.x * 0.9 + position.z * 1.3; transformed += k * vec3(sin(uT * 1.5 + f), 0.55 * sin(uT * 2.1 + f * 1.7), cos(uT * 1.2 + f)); }' : ''}`);
@@ -24,13 +28,13 @@ const superficie = (U, velo) => { const m = new THREE.MeshStandardMaterial({ ver
 const media = im => { const k = document.createElement('canvas'); k.width = 256; k.height = 128; const x = k.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, 256, 128); return x.getImageData(0, 0, 256, 128).data; };
 const veste = (d, m, vista) => { const g = geo(d), n = g.attributes.position.count, L = g.attributes.color.array, u = g.attributes.uv, C = new Float32Array(n * 3), A = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const x = Math.min(255, u.getX(i) * 256 | 0), y = Math.min(127, (1 - u.getY(i)) * 128 | 0), q = (y * 256 + x) * 4; for (let j = 0; j < 3; j++) { A[i * 3 + j] = Math.pow(L[i * 3 + j], 1 / 2.2); C[i * 3 + j] = Math.pow(vista[q + j] / 255, 2.2); } }
   g.setAttribute('aL', new THREE.BufferAttribute(A, 3)); g.setAttribute('aQ', u); g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.deleteAttribute('uv'); const o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = true; return o; };
-// other things baked in the same way: foto/<name>.webp, foto/<name>_n.webp, modelli/<name>.json. forma(key) = a new mesh of that shape, all with the same surface
+// other things baked in the same way: modelli/<name>.json. forma(key) = a new mesh of that shape, all with the same surface
 export function cosaCotta(nome, { lampada = [0, 0, 0], oro = 0 } = {}) { const U = { uCo: { value: segnaposto }, uNo: { value: segnaposto }, uLa: { value: new THREE.Vector3(...lampada) }, uVe: { value: 0 }, uCr: { value: [0, 0, 0, 0, 0] }, uOro: { value: oro } }, m = superficie(U, false), fatte = {}; let F = null, viaggio = null, vista = null;
-  const carica = () => viaggio ||= Promise.all([foto(nome + '.webp', true), foto(nome + '_n.webp'), fetch(`./modelli/${nome}.json`).then(r => { if (!r.ok) throw new Error(nome); return r.json(); })]).then(([a, b, d]) => { U.uCo.value = a; U.uNo.value = b; F = d; vista = media(a.image); }).catch(e => { viaggio = null; throw e; });
+  const carica = () => viaggio ||= cotta(nome).then(([a, b, d]) => { U.uCo.value = a; U.uNo.value = b; F = d; vista = media(a.image); }).catch(e => { viaggio = null; throw e; });
   return { carica, U, pronta: () => !!F, forma: k => (fatte[k] ||= veste(F[k], m, vista)).clone() }; }
 
 // (own light above 0.5 is a name: 0.55, 0.65 ... 0.95 = the five things that U.uCr lights one by one)
 // lampada: colour and strength of the light of the lamps; vento: metres that the tips of the leaves swing; via(group): living things to add, only of that nest
 export function nidoCotto(nome, { lampada = [0, 0, 0], vento = 0.1, carica: altro = null, casa: aggiungi = null } = {}) { const U = { uCo: { value: segnaposto }, uNo: { value: segnaposto }, uLa: { value: new THREE.Vector3(...lampada) }, uVe: { value: vento }, uCr: { value: [0, 0, 0, 0, 0] }, uOro: { value: 0 } }, M = { solido: superficie(U, false), velo: superficie(U, true) }; let F = null, viaggio = null, vista = null, pezzi = null;
-  const carica = () => viaggio ||= Promise.all([foto(`nido_${nome}.webp`, true), foto(`nido_${nome}_n.webp`), fetch(`./modelli/nido_${nome}.json`).then(r => { if (!r.ok) throw new Error('nido_' + nome); return r.json(); }), altro?.()]).then(([a, b, d]) => { U.uCo.value = a; U.uNo.value = b; if (d.pelle) { U.pelle = d.pelle; delete d.pelle; } F = d; /* pelle: a part of the picture that something else wears (the meatballs of Rome) */ vista = media(a.image); }).catch(e => { viaggio = null; throw e; });
+  const carica = () => viaggio ||= Promise.all([cotta('nido_' + nome), altro?.()]).then(([[a, b, d]]) => { U.uCo.value = a; U.uNo.value = b; if (d.pelle) { U.pelle = d.pelle; delete d.pelle; } F = d; /* pelle: a part of the picture that something else wears (the meatballs of Rome) */ vista = media(a.image); }).catch(e => { viaggio = null; throw e; });
   const casa = () => { pezzi ||= Object.keys(F).map(k => veste(F[k], M[k], vista)); const g = new THREE.Group(); for (const q of pezzi) { const o = q.clone(); o.userData = { keep: true, vivo: true }; g.add(o); } aggiungi?.(g, U); return g; }; return { carica, casa, U }; }

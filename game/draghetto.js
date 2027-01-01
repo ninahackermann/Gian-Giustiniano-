@@ -5,13 +5,13 @@
 import * as THREE from 'three';
 import { clamp, isMobile, lerp, renderer, sstep } from './core.js';
 import { chiudi, fiamma, geo, lanaM, letto, mantello, occhi } from './famiglia.js';
-import { foto } from './nido_cotto.js';
+import { cotta } from './nido_cotto.js';
 
 const PI = Math.PI, V = (x, y, z) => new THREE.Vector3(x, y, z), caso = (a, b) => a + Math.random() * (b - a), molla = (dt, k) => 1 - Math.exp(-dt * k), gira = (a, b, k) => { let d = (b - a) % (2 * PI); if (d > PI) d -= 2 * PI; if (d < -PI) d += 2 * PI; return a + d * k; };
 const UX = 0.94, UZ = 1.27, KU = 1.10, ALTO = 0.27 * KU, PICCOLO = 0.60, GRANDE = 1.10, ORLO = 0.655, CIMA = 1.139, SOPRA = 0.98, VISTA = Math.atan2(-0.902, 0.432); // where the egg stands, how big; the dragon in the egg and out of it; the edge of the shell; how high the white eggs are and how big it is when it sits on one; the side of who looks
 const salto = (q, da, dura, h) => { const x = (q - da) / dura; return x > 0 && x < 1 ? 4 * h * x * (1 - x) : 0; }, colpo = q => q < 0 ? 0 : Math.exp(-7 * q) * Math.cos(19 * q);
 let D = null, MT = null, viaggio = null; const F = {}, byte = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
-export const carica = () => viaggio ||= Promise.all([foto('draghetto.webp', true), foto('draghetto_n.webp'), fetch('./modelli/draghetto.json').then(r => { if (!r.ok) throw new Error('draghetto'); return r.json(); })]).then(([a, b, d]) => { for (const t of [a, b]) renderer.initTexture(t);
+export const carica = () => viaggio ||= cotta('draghetto').then(([a, b, d]) => { for (const t of [a, b]) renderer.initTexture(t);
   for (const k in d.forme) { F[k] = geo(d.forme[k]); F[k].deleteAttribute('color'); } const p = d.forme.pelle; F.pelle.setAttribute('skinIndex', new THREE.BufferAttribute(byte(p.b), 4)); F.pelle.setAttribute('skinWeight', new THREE.BufferAttribute(byte(p.w), 4, true)); MT = mantello(a, b); D = d; }).catch(e => { viaggio = null; throw e; });
 export const pronto = () => !!D;
 

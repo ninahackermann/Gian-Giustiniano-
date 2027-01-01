@@ -46,7 +46,7 @@ const U3 = (a, b, c) => ({ value: new THREE.Vector3(a, b, c) });
 export const nightU = { value: 1 }; // how dark it is
 // how a surface lies on the screen: from the point seen, the way it looks and its two numbers, the directions in which those grow
 export const TELAIO = 'mat3 telaio(vec3 p,vec3 N,vec2 w){ vec3 a=dFdx(p), b=dFdy(p); vec2 c=dFdx(w), d=dFdy(w); vec3 q=cross(b,N), r=cross(N,a), T=q*c.x+r*d.x, B=q*c.y+r*d.y; float k=max(dot(T,T),dot(B,B)); k=k==0.?0.:inversesqrt(k); return mat3(T*k,B*k,N); }';
-export const orlo = n => piastra(n).r, orliLoad = (...L) => Promise.all(L.map(chiedi)); // one plate by itself (the paper of carta.js)
+export const piastre = n => piastra(n), orlo = n => piastra(n).r, orliLoad = (...L) => Promise.all(L.map(chiedi)); // one plate by itself (the paper of carta.js)
 export function vesti(sh, t, d) { // the pieces common to all; d = the row of the table
   if (d.notte) sh.uniforms.uNo = nightU; const mezza = (d.mezza || RWS).toFixed(2);
   const a = d.p && piastra(d.p); if (a) Object.assign(sh.uniforms, { tP: a.c, tR: a.r }); Object.assign(sh.uniforms, { uAu: autoU, uPa: U3(...(d.vernice || [.80, .78, .72])) }); if (d.o) Object.assign(sh.uniforms, { tO: piastra(d.o).r, uBo: { value: new THREE.Color(d.b) } }); if (d.segni) sh.uniforms.tZ = piastra('segni').r; if (d.fuoco || /uLv/.test(d.dentro || '')) Object.assign(sh.uniforms, { uLv: lavaR, uTi: caldoT });

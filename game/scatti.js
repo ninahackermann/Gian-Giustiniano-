@@ -43,7 +43,7 @@ export function scattiDopo(disegna) {
 // ---------- the postcard ----------
 // o: sec (which course), tempo, stelle, posto, vista(camera, k): puts the camera where the picture is taken from; k = how wide the picture is against the height of the screen
 let cart = null, bollo = null; export function cartolina(o) { cart = o; }
-const SALUTI = { 92: 'dal Gran Tour', 100: 'dalla Costa', 90: 'da Roma', 95: 'dalla Città', 91: 'dal Jazz', 99: 'dalla Preistoria', 96: 'dal Deserto', 97: 'dalla Neve', 98: 'dal Vulcano', 93: 'dal Faro', 94: "dall'Isola", 101: 'dalle Fiabe', 102: 'dalla Villa', 103: 'dal Marzapane', 104: 'da Antigravità' }, TESSERE = [92, 100, 90, 95, 91, 99, 96, 101, 97, 98, 93, 94, 202, 201, 30, 89, 102, 103, 104];
+const SALUTI = { 92: 'dal Gran Tour', 100: 'dai Tropici Selvaggi', 90: 'da Roma', 95: 'dalla Città', 91: 'dal Jazz', 99: 'dalla Preistoria', 96: 'dal Deserto', 97: 'dalla Neve', 98: 'dal Vulcano', 93: 'dal Faro', 94: "dall'Isola", 101: 'dalle Fiabe', 102: 'dalla Villa', 103: 'dal Marzapane', 104: 'da Antigravità' }, TESSERE = [92, 100, 90, 95, 91, 99, 96, 101, 97, 98, 93, 94, 202, 201, 30, 89, 102, 103, 104];
 const CW = 1080, CH = 1350, FX = 46, FY = 46, FW = CW - 2 * FX, FH = 1010;
 // one more drawing of the scene, seen from beside the road; then everything goes back as it was before anybody sees it
 function imbuca(disegna) { const o = cart; cart = null; const R = K.renderer, c = R.domElement, C = K.camera, era = [C.position.clone(), C.quaternion.clone(), C.fov, C.zoom, C.view], k = document.createElement('canvas'), x = k.getContext('2d'); k.width = CW; k.height = CH; x.imageSmoothingQuality = 'high';

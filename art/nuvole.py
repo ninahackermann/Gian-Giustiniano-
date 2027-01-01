@@ -85,7 +85,7 @@ for x, y, w in ((800, 330, 250), (1420, 392, 300), (60, 470, 220), (1960, 300, 1
 T = compone(L); dice('nubi', len(L)); T[-int(40 * Q):] *= np.linspace(1, 0, int(40 * Q))[:, None, None] ** 1.5; A = T[..., 5:6]; P = np.where(A > 1e-4, T[..., :5] / np.maximum(A, 1e-4), 0)
 # where there is no cloud the light goes on with the colour of the nearest cloud, so that the edges do not darken
 num, den = P * A, A + 1e-6
-for s in (1, 2, 4, 8, 16, 32):
+for s in (1, 2, 4, 8, 16, 32, 64, 128, 256): # (as far as the picture goes: where the colour stops the format leaves thin lines in the empty sky)
     for ax in (0, 1): num = num + .5 * (np.roll(num, s, ax) + np.roll(num, -s, ax)); den = den + .5 * (np.roll(den, s, ax) + np.roll(den, -s, ax))
 P = np.where(A > .03, P, num / den); np.savez_compressed(os.path.join(OUT, 'T.npz'), P=(np.clip(P, 0, 1) * 255).astype(np.uint8), A=(A * 255).astype(np.uint8))
 webp(CHE + '_a', P[..., :3], 80); webp(CHE + '_b', np.concatenate([P[..., 3:4], A, P[..., 4:5]], -1), 82) # (how much cloud there is goes in the green: it is the one the format keeps sharp); dice('media dove c e nube', [round(float((P[..., i] * A[..., 0]).sum() / A.sum()), 3) for i in range(5)], 'coperto', round(float(A.mean()), 3))

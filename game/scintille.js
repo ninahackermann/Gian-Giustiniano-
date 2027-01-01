@@ -1,19 +1,20 @@
 // The drift as one sees it: a wisp of smoke when the tail swings out, a burst and a ring of light on the road at every new colour, and then needles of light that fly off the rear wheels for as long as it lasts.
 // It is one single drawing, always there: N little cards in the axes of the kart (so nothing is left behind at forty metres a second), moved by the graphics card from where, when and how fast they were thrown. Here only the throwing is done.
 import * as THREE from 'three'; import { scene, isMobile, GFX } from './core.js';
-const N = GFX === 'risparmio' ? 26 : isMobile ? 44 : 64, K = N / 44, AGO = 0, ANELLO = 1, LUME = 2, FUMO = 3; // needle, ring on the road, glow, smoke
+const N = GFX === 'risparmio' ? 26 : isMobile ? 44 : 64, K = N / 44, AGO = 0, ANELLO = 1, LUME = 2, FUMO = 3, CERCHIO = 4; // needle, ring on the road, glow, smoke, ring of light around the kart
 const M = new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 } }, transparent: true, depthWrite: false, premultipliedAlpha: true, side: THREE.DoubleSide,
   vertexShader: `attribute vec2 aQ; attribute vec4 aP, aV, aC; attribute vec2 aS; uniform float uT; varying vec2 vU; varying vec3 vC; varying float vK, vQ;
   void main(){ float t=uT-aP.w, q=t/max(aV.w,.001); vU=aQ; vK=aC.w; vQ=q; vC=aC.rgb; vec3 p=aP.xyz; vec4 m;
     if(t<0.||q>=1.){ gl_Position=vec4(2.,2.,2.,1.); return; }
     if(vK<.5){ vec3 w=aV.xyz; p+=w*t; p.y-=5.*t*t; w.y-=10.*t; if(p.y<.04){ p.y=.04; w.y=0.; } m=modelViewMatrix*vec4(p,1.); vec2 d=(modelViewMatrix*vec4(w,0.)).xy; float l=length(d); d=l>.01?d/l:vec2(0.,1.); float L=aS.y*(.4+.6*min(1.,l/5.))*(1.-.45*q); m.xy+=d*aQ.y*L+vec2(d.y,-d.x)*aQ.x*aS.x*(1.-.5*q); }
     else if(vK<1.5){ float e=1.-(1.-q)*(1.-q); p.xz+=aQ*mix(.5,aS.x,e); m=modelViewMatrix*vec4(p,1.); }
-    else { p+=aV.xyz*t*(1.-.35*q); m=modelViewMatrix*vec4(p,1.); m.xy+=aQ*aS.x*(vK>2.5?.45+1.05*sqrt(q):1.); }
+    else { p+=aV.xyz*t*(1.-.35*q); m=modelViewMatrix*vec4(p,1.); m.xy+=aQ*aS.x*(vK>3.5?1.-.5*(1.-q)*(1.-q)*(1.-q)*(1.-q):vK>2.5?.45+1.05*sqrt(q):1.); }
     gl_Position=projectionMatrix*m; }`,
   fragmentShader: `varying vec2 vU; varying vec3 vC; varying float vK, vQ;
   void main(){ float s=1.-vQ;
     if(vK<.5){ float h=.5+.5*vU.y, b=mix(.16,1.,h)*(1.-smoothstep(.72,1.,h)*.999), x=1.-abs(vU.x)/max(b,.001); if(x<=0.) discard; float a=smoothstep(0.,.35,x)*smoothstep(0.,.25,h)*min(1.,s*2.2), w=smoothstep(.35,.95,x)*(.35+.65*h); gl_FragColor=vec4(mix(vC,vec3(1.),w*.8)*a,a*.9); }
     else if(vK<1.5){ float r=length(vU), a=smoothstep(.60,.88,r)*smoothstep(1.,.92,r)*s*sqrt(s); if(a<=.002) discard; gl_FragColor=vec4(mix(vC,vec3(1.),.45*smoothstep(.8,.9,r))*a,a*.45); }
+    else if(vK>3.5){ float r=length(vU), a=smoothstep(.80,.93,r)*smoothstep(1.,.955,r)*min(1.,s*1.7); if(a<=.003) discard; vec3 c=mix(vec3(1.),.72+.28*cos(atan(vU.y,vU.x)*2.+vec3(0.,2.1,4.2)+vQ*5.),.75); gl_FragColor=vec4(c*a*.85,a*.3); } // (mother of pearl)
     else { float r=dot(vU,vU); if(r>=1.) discard; if(vK<2.5){ float a=exp(-r*4.5)*(1.-r)*min(1.,s*1.6); gl_FragColor=vec4(mix(vC,vec3(1.),.75*exp(-r*16.))*a*.9,a*.25); } else { float a=(1.-r)*(1.-r)*.34*s*min(1.,vQ*9.)*(.8+.2*sin(vU.x*5.+vC.r*9.)*cos(vU.y*6.)); gl_FragColor=vec4(vec3(.96,.95,.93)*a,a); } } }` });
 const A = (n, v = 0) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(N * n).fill(v), n); a.setUsage(THREE.DynamicDrawUsage); return a; }, G = new THREE.InstancedBufferGeometry(), aP = A(4, -99), aV = A(4), aC = A(4), aS = A(2);
 G.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(12), 3)); G.attributes.position.version = 1; /* (vista.js: it has no far copy) */ G.setAttribute('aQ', new THREE.Float32BufferAttribute([-1, -1, 1, -1, 1, 1, -1, 1], 2)); G.setIndex([0, 1, 2, 0, 2, 3]); for (const [n, a] of [['aP', aP], ['aV', aV], ['aC', aC], ['aS', aS]]) G.setAttribute(n, a); G.instanceCount = N;
@@ -35,5 +36,7 @@ export function scintilleTick(dt, tempo, q) {
     if (terra && q.fuma && (fumo > 0 ? R() < dt * 26 * K : R() < dt * 5 * K)) { const w = ruote[R() < 0.5 ? 0 : 1], v = 5 + 5 * R(); getta(FUMO, w.x, 0.3, w.z - 0.3, -d[0] * v - l[0] * D * 1.5, 0.5 + 0.5 * R(), -d[1] * v - l[1] * D * 1.5, 0.45 + 0.2 * R(), [R(), 0, 0], 0.75); } fumo -= dt; }
   else if (q.attesa && (lume -= dt) <= 0) { lume = 0.1; for (const w of ruote) getta(LUME, w.x, 0.12, w.z - 0.1, 0, 0, 0, 0.17, COL[q.attesa], 0.42 + 0.08 * q.attesa); }
   volo = terra ? 0 : volo + dt; prima = st.drift; livello = st.drift ? liv : 0; }
+// a trick in the air, or the wings that open: a thin ring of light around the kart, for half a second
+export const cerchio = (R_ = 2.3, y = 0.95) => getta(CERCHIO, 0, y, 0, 0, 0, 0, 0.55, COL[0], R_);
 // the finger is lifted: what was in the tyres goes off behind the kart
 export function scintilleVia(liv, st, ruote) { const s = -st.slip, d = [Math.sin(s), Math.cos(s)], l = [Math.cos(s), -Math.sin(s)]; for (let n = Math.round((10 + 3 * liv) * K); n--;) ago(ruote[n & 1], d, l, n & 2 ? 1 : -1, COL[liv], 1.5, 0.1); getta(ANELLO, 0, 0.07, ruote[0].z, 0, 0, 0, 0.4, COL[liv], 2.6); }

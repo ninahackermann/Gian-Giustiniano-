@@ -158,11 +158,14 @@ def calopsita_d_oro(l=False): # the realistic cockatiel of the nests, in flight,
     _C[l] = Pz([Patch(v, t, np.zeros((len(v), 2)), 'm', ORO, np.zeros((len(v), 2)))]) + Pz(q for a in (-.62, -.31, 0, .31, .62) for q in tubo([(0, .050, .205), (.075 * a, .066, .285), (.19 * a, .058, .400 - .05 * abs(a))], [.012, .013, .003], 4 if l else 6, 'm', ORO)); return Pz(p.copia() for p in _C[l])
 VERE = 'C:/Users/luces/Documents/Pulli Island - Blender/blend/calopsite/calopsite_vere.blend'
 FORME = dict(lampione=lampione, albero=albero, tavolino=tavolino, chiosco=chiosco, specchio=specchio)
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'canale.py'), encoding='utf-8').read()); FORME.update(CANALE)
 if 'libreria' not in ARG:
     lavora({}, TOPPE, dict(bianco=16, globo=16, foglie=40, ciuffo=72, mazzo=84, fregio=52, manifesti=64), 'spec_arredi')
     if not SOLO or 'forme' in SOLO:
-        X = {}
+        X = {}; Q_ = os.environ.get('QUALI', '').split(',') if os.environ.get('QUALI') else None # QUALI=battello,statua: only these, the others stay as they were
+        if Q_ and os.path.exists(os.environ.get('PRIMA', '')): X = dict(np.load(os.environ['PRIMA'], allow_pickle=True))
         for n, f in FORME.items():
+            if Q_ and n not in Q_: continue
             for l in (False, True):
                 q = forma(f(l)); k = n + ('_l' if l else ''); X.update({f'{k}.{a}': b for a, b in q.items()}); dice(k, len(q['I']) + len(q['J']) + len(q['O']), 'triangles', len(q['P']), 'points', q['P'].min(0).round(2), q['P'].max(0).round(2))
         np.savez(os.path.join(OUT, 'forme_arredi.npz'), **X)

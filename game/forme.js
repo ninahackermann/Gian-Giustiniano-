@@ -49,7 +49,7 @@ export const FORME = {
     quote: [[0, 76], [110, 76], [165, 80], [560, 80], [690, 95], [1034, 95], [1072, 98], [1575, 98], [1775, 8], [2030, 8], [2560, 80], [2790, 80], [3000, 125], [3070, 125], [3270, 186], [3748, 186], [3800, 153], [4020, 80], [5400, 80]], spigoli: [[3267, 186, 3232]], dirupo: [3712, 4012], salti: [[880, 'budino'], [1330, 'tostapane'], [3690, 'lenzuolo'], [4262, 'letto']], cubi: [420, 1200, 2010, 2600, 3130], pochi: true, balzi: [] },
   // «Capovolta» (capovolta.js): a city that folds. Half way one leaps on to the avenue that hangs overhead, goes through a mirror and drives back through the same town by evening; real metres
   capovolta: { vero: true, alza: 1, via: [[0, 0], [0, 372, 102], [-404, 372, 102], [-404, 862, 110], [798, 862, 110], [798, 1107, 110], [1268, 1107, 110], [1268, 617, 102], [864, 617, 102], [864, -900]],
-    quote: [[0, 20], [5400, 20]], cubi: [470, 1130, 2200, 2990, 3780], pochi: true, salti: [], quieto: [0, 400], balzi: [[1616, 'gravita', '', 152], [3316, 'levita', '', 392]] },
+    quote: [[0, 20], [5400, 20]], cubi: [470, 1130, 2200, 2990, 3780], pochi: true, salti: [[560, 'lembo'], [745, 'lembo'], [1188, 'lembo']], quieto: [0, 400], balzi: [[1616, 'gravita', '', 152], [3316, 'levita', '', 392]] },
   arena: {}, // (its lap is in arena_via.js)
   // the Gran Tour: a snail, one great bend for each landscape
   giro: { alza: 1.15, via: [[800, -160], [810, 200, 160], [600, 480, 150], [430, 790, 140], [40, 720, 140], [-300, 850, 140], [-620, 610, 140], [-600, 230, 140], [-840, -80, 140], [-680, -470, 140], [-320, -500, 140], [-60, -790, 140], [310, -690, 140], [400, -330, 140], [280, 40, 150], [330, 330]],

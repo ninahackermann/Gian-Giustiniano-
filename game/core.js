@@ -16,7 +16,7 @@ export function vnoise(x, y) {
   return lerp(lerp(a, b, u), lerp(c, d, u), v) * 2 - 1;
 }
 export const fbm = (x, y) => vnoise(x, y) * 0.5 + vnoise(x * 2.1, y * 2.1) * 0.27 + vnoise(x * 4.3, y * 4.3) * 0.15 + vnoise(x * 8.7, y * 8.7) * 0.08;
-export const isMobile = matchMedia('(hover:none)').matches;
+export const isMobile = matchMedia('(hover:none)').matches || navigator.maxTouchPoints > 1 && /Mac|iPad|iPhone/.test(navigator.platform || ''); // (a tablet with a keyboard says that it has a mouse: it is still a tablet)
 // graphics level from Impostazioni: 'hd' (sharper, more detail, more battery), 'normale', 'risparmio' (lighter, saves battery)
 export const GFX = ['hd', 'normale', 'risparmio'].includes(localStorage.getItem('pulli_gfx')) ? localStorage.getItem('pulli_gfx') : 'normale';
 export const C = h => new THREE.Color(h);
@@ -29,7 +29,7 @@ export const ricorda = (g, tutte) => g.traverse(o => { if (o.geometry && !o.isSp
 export const libera = (...G) => { for (const g of G) { if (!g) continue; g.removeFromParent(); ricorda(g); g.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.geometry && !o.isSprite) o.geometry.dispose?.(); for (const m of o.material ? [].concat(o.material) : []) if (m.map?.userData.mia) m.map.dispose(); }); } };
 
 export const renderer = new THREE.WebGLRenderer({ antialias: GFX !== 'risparmio', powerPreference: GFX === 'risparmio' ? 'low-power' : 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, GFX === 'hd' ? (isMobile ? 2.2 : 2.5) : GFX === 'risparmio' ? 1 : isMobile ? 1.5 : 2));
+renderer.setPixelRatio(Math.min(devicePixelRatio, GFX === 'hd' ? (isMobile ? 2.2 : 2.5) : GFX === 'risparmio' ? 1 : isMobile ? 1.5 : 2, isMobile ? Math.sqrt((GFX === 'hd' ? 2.5e6 : GFX === 'risparmio' ? 0.8e6 : 1.3e6) / Math.max(1, innerWidth * innerHeight)) : 9)); // (a tablet has three times the page of a phone and the same graphics card: the points drawn in all are limited too)
 renderer.setSize(innerWidth, innerHeight);
 renderer.debug.checkShaderErrors = /^(localhost|127\.)/.test(location.hostname); // on a phone every question to the graphics card stops the image: they are only asked while the game is being built
 // warm, saturated "kart game" look: filmic curve, then extra colour and a sunny tint

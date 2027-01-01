@@ -113,7 +113,7 @@ import { ossaLoad, ossaPronte, ossaPosa, ossaVia, ossaTick, taglio, frenaOssa, o
 import { vieDentro, vieRivale, casaVolo } from './dolci_vie.js'; // the witch's house: up, down, or through the shelf
 import { mano, appoggia, posa, stacca, leggi, deriva, linea, chiede, muso, prua } from './derapata.js';
 import { scintilleTick, scintilleVia, cerchio } from './scintille.js';
-import { capoLuce, capoRiflette, capoVerso, capoLoad, capoPronta, capoPosa, capoVia, capoTick, capoVista, capoVarca, capoOra, capoSu, capoGira, capoLei } from './capovolta.js';
+import { capoLuce, capoRiflette, capoVerso, capoLoad, capoPronta, capoPosa, capoVia, capoTick, capoVista, capoVarca, capoOra, capoSu, capoGira, capoTempo } from './capovolta.js';
 import { sagoma, semplifica, fantasmaM, ombraM, soloOmbra, lontanoM, snella, fondi } from './leggero.js';
 import { razzaDi } from './razze.js';
 import { stormoVola, stormoVia } from './stormo.js';
@@ -1458,7 +1458,9 @@ const POSTA = { ...DOLCE, arriva: e => { suona('post_drin', 0.62, 1, e * 0.55); 
 const CAPOV = { ...DOLCE, stagione: (i, n, nuova, tutte) => { flash(tutte ? 'Tutte e quattro le stagioni!' : n, ['#ff8fb4', '#8fb4ff', '#ffb03a', '#bfe2ff'][i], tutte ? 2400 : 1600); segna('stagione', 150); if (tutte) segna('stagioni', 400); suona('specchio_varco', 0.5); suona(['st_primavera', 'st_notte', 'st_autunno', 'st_inverno'][i], 0.95); [[0, 1, 2, 3, 4], [3, 2, 1, 0], [4, 3, 1, 2, 0], [3, 4, 3, 5]][i].forEach((k, j) => nota(intona(k), 0.5, 0.04 - 0.004 * j, 50 + 85 * j)); buzz(22); DOLCE.turbo(0.9, 44); }, sagoma: () => leg.lontana, pietra: (v, r) => { suona('piega_pietra', v, r); buzz(30); }, acqua: () => suona('acqua_anello', 0.85), cric: () => suona('case_cric', 0.6), gira: () => suona('gravita', 0.75, 0.83), aggancio: j => { suona('aggancio', 0.85, 0.96 + 0.02 * (j % 5)); if (j) nota(intona(j, 64), 0.5, 0.05, 60); buzz(16); }, fiume: k => { if (!k) { nota(intona(4), 0.6, 0.035); return; } segna('fiume', 80); bagnaSchermo(0.4); },
   parte: () => { if (st.drift) sospendi(); suona('gravita', 0.95) || soffio(0.16, 0.9, 400, 2600); cheerT = 1.6; }, lieve: () => { if (st.drift) sospendi(); st.gs = st.s; suona('lieve_su', 0.9) || soffio(0.14, 1.4, 300, 1500); cheerT = 1.4; }, posa: () => { const t = st.tricked; st.tricked = false; if (st.dSave) riprendi(); st.boost = Math.max(st.boost, t ? 1.3 : 0.8); boostKick = 1; segna(t ? 'trick' : 'jump', t ? 120 : 60); suona('lieve_giu', 0.95, 1, 0, 0) || beep(190, 90, 0.3, 0.10, 'sine'); buzz(26); },
   lume: (i, n, tutte) => { nota(intona(Math.min(i % 14, 14 - i % 14), 72), 0.6, 0.055); segna('lume', 25); meta.ev('lume'); spighe(1); for (let k = 0; k < 7; k++) emit(carW.clone().add(new THREE.Vector3((Math.random() - .5) * 1.4, 1 + Math.random(), (Math.random() - .5) * 1.4)), new THREE.Vector3((Math.random() - .5) * 5, 1 + Math.random() * 3, (Math.random() - .5) * 5).addScaledVector(fwd, st.v * 0.8), k % 2 ? 0xffd48a : 0xfff3cf, 0.45, 0.7, true, 2, true); if (n === tutte) { segna('lumi', 300); DOLCE.turbo(1.4, 44); [0, 1, 2, 3, 4].forEach(j => nota(intona(j + 1), 0.4, 0.05, 90 + j * 75)); } }, atterra: () => { const t = st.tricked; st.tricked = false; if (st.dSave) riprendi(); st.boost = Math.max(st.boost, t ? 1.5 : 0.9); boostKick = 1; segna(t ? 'trick' : 'jump', t ? 120 : 60); beep(250, 1000, 0.32, 0.07, 'sawtooth'); buzz(24); }, specchio: () => { segna('specchio', 80); suona('specchio_varco', 1) || soffio(0.22, 1.1, 5200, 900); buzz(18); },
-  insieme: () => { DOLCE.turbo(1.7, 46); segna('gemella', 160); for (let i = 0; i < 14; i++) emit(carW.clone().add(new THREE.Vector3((Math.random() - .5) * 2.4, 0.6 + Math.random() * 1.2, (Math.random() - .5) * 2.4)), new THREE.Vector3((Math.random() - .5) * 7, 2 + Math.random() * 4, (Math.random() - .5) * 7).addScaledVector(fwd, st.v * 0.8), i % 2 ? 0xffe9a8 : 0xbfe6ff, 0.5, 0.8, true, 5, true); [0, 1, 2, 4].forEach((n, i) => nota(intona(n, 76), 0.45, 0.05, i * 70)); } }; // the leap and the mirror of the town that folds
+  saluta: () => { cheerT = Math.max(cheerT, 1.7); if (music) { music.duck(0.55); setTimeout(() => music.duck(1), 1900); } suona('varco', 0.5, 0.7) || soffio(0.10, 1.2, 300, 900); [0, 2, 4, 5].forEach((k, j) => nota(intona(k, 76), 0.7, 0.03, 260 * j)); }, cercate: () => flash('Passa dove ti vedi!', '#bfe6ff', 2200), lembo: d => { const k = clamp(1.15 - d / 260, 0.25, 1); suona('piega_pietra', 0.5 * k, 1.3) || soffio(0.10 * k, 0.5, 700, 200); },
+  trovati: (ok, n, i) => { if (!ok) { suona('specchio_varco', 0.55, 0.72) || soffio(0.16, 0.5, 900, 300); flash('Qui non c\'eri!', '#a9b9da', 1100); beep(330, 220, 0.22, 0.05, 'sine'); buzz(14); return; } suona('specchio_varco', 0.9, 1.06 + 0.07 * n); segna('ritrovo', 100 * n); [0, 2, 4].forEach((k, j) => nota(intona(k + n - 1, 74), 0.42, 0.05, 60 * j)); cheerT = 1.5; buzz(22); DOLCE.turbo(n > 2 ? 1.7 : 1.0, 46); spighe(n); if (n > 2) { segna('ritrovi', 300); flash('Tre su tre!', '#ffe08a', 1700); } CAPOV.scintille(); },
+  scintille: () => { for (let i = 0; i < 12; i++) emit(carW.clone().add(new THREE.Vector3((Math.random() - .5) * 2.4, 0.6 + Math.random() * 1.2, (Math.random() - .5) * 2.4)), new THREE.Vector3((Math.random() - .5) * 7, 2 + Math.random() * 4, (Math.random() - .5) * 7).addScaledVector(fwd, st.v * 0.8), i % 2 ? 0xffe9a8 : 0xbfe6ff, 0.5, 0.8, true, 5, true); } }; // the leap and the mirrors of the town that folds
 function libroCura(dt) { scottaT = Math.max(0, scottaT - dt);
   if (THEME !== 'libro' || GIRO) { if (libroOn) { libroVia(scene); libroOn = false; setFiaba(null); } return; } if (!libroOn && libroPronto()) libroOn = libroPosa(scene);
   if (libroOn && libroTick(dt, T, st, bots, phase, car, camera, LIB)) { setFiaba(...libroLuce()); applyTimeK(dayK); dayKShown = dayK; } }
@@ -1837,7 +1839,7 @@ function wNote(f0, f1, t, dur, vol = 0.11) {
   g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.025); g.gain.setValueAtTime(vol, t + dur * 0.7); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   o.connect(g); g.connect(eng.canto); o.start(t); lf.start(t); o.stop(t + dur + 0.05); lf.stop(t + dur + 0.05);
 }
-let wIdx = 0;
+let wIdx = 0; const GRANDI = { deserto: [[3040, 3262]], capovolta: [[1860, 1962], [2392, 2792, 1]] }; let senzaM = false; // (where the boxes with the items and the little map would cover something that has to be seen whole; 1: only the map goes)
 // famous tunes that pet cockatiels are known to whistle (all public domain), sung in the cockatiel's high whistle range.
 // Each note: [semitones from C6 (null = rest), length in beats]
 const SONGS = {
@@ -1847,7 +1849,6 @@ const SONGS = {
   cucaracha: { beat: 0.19, n: [[-5, 1], [-5, 1], [-5, 1], [0, 2], [4, 3], [null, 1], [-5, 1], [-5, 1], [-5, 1], [0, 2], [4, 3], [null, 1], [0, 1.5], [0, .5], [-1, 1], [-1, 1], [-3, 1], [-3, 1], [-5, 4]] },
   // "Pop Goes the Weasel"
   weasel: { beat: 0.17, n: [[0, 2], [0, 1], [2, 2], [2, 1], [4, 1], [7, 1], [4, 1], [0, 3], [-5, 1], [0, 2], [0, 1], [2, 2], [2, 1], [4, 3], [0, 3], [0, 2], [0, 1], [2, 2], [2, 1], [4, 1], [7, 1], [4, 1], [0, 3], [9, 3], [2, 2], [5, 1], [4, 3], [0, 3]] },
-  // "Shave and a haircut... two bits!" followed by the classic cockatiel wolf whistle
   // the first bars of Chopin's funeral march: in the villa, for whoever comes with a single star
   funebre: { beat: 0.42, n: [[-2, 1], [-2, .75], [-2, .25], [-2, 1], [1, .75], [0, .25], [0, .75], [-2, .25], [-2, .75], [-3, .25], [-2, 1.5]] },
   // Cena con delitto, for whoever comes among the first: the king of the mountain goes on tiptoe, then faster and faster (Grieg, 1875); a click of the beak on the long notes
@@ -1856,7 +1857,8 @@ const SONGS = {
   toccata: { beat: 0.30, n: [[9, .25], [7, .25], [9, 3], [null, .6], [7, .25], [5, .25], [4, .25], [2, .25], [1, 1.2], [2, 2.4], [null, .5], [-3, .25], [-5, .25], [-3, 2], [null, .4], [-8, .75], [-7, .75], [-11, .9], [-10.4, 2.4]] },
   // a soft call to the chicks
   richiamo: { beat: 0.3, n: [[7, 1], [4, 1.6], [null, .6], [7, 1], [4, 1.8]] },
-  barba: { beat: 0.22, n: [[0, 1], [-5, .5], [-5, .5], [-3, 1], [-5, 1], [null, 1], [-1, 1], [0, 1.5]], wolf: true },
+  // "Shave and a haircut... two bits!"
+  barba: { beat: 0.22, n: [[0, 1], [-5, .5], [-5, .5], [-3, 1], [-5, 1], [null, 1], [-1, 1], [0, 1.5]] },
 };
 // what is sung at the nest has a voice of its own: whoever sets off again while the mother is still whistling takes it away (two tunes are never heard together)
 const canto = k => { const g = eng?.canto?.gain; if (g) { g.cancelScheduledValues(AC.currentTime); g.setTargetAtTime(k, AC.currentTime, 0.05); } };
@@ -1865,9 +1867,12 @@ const quanto = (name, beat = SONGS[name].beat) => SONGS[name].n.reduce((a, x, i,
 function sing(name, beat = SONGS[name].beat) {
   if (!AC || !soundOn) return 2; const song = SONGS[name]; let tt = AC.currentTime + 0.05;
   song.n.forEach(([sm, len, toc], i) => { const d = len * beat * (1 - (song.va || 0) * i / song.n.length); if (sm !== null) { const f = 1047 * Math.pow(2, sm / 12); wNote(f * 0.96, f, tt, d * 0.9, 0.1); } if (toc) becco(tt + d * 0.5); tt += d; });
-  if (song.wolf) { tt += 0.4; wNote(1300, 3000, tt, 0.42, 0.1); wNote(1700, 2500, tt + 0.6, 0.25, 0.1); wNote(2500, 1100, tt + 0.82, 0.5, 0.1); tt += 1.4; }
   return tt - AC.currentTime;
 }
+// and every time, when the tune is over, the whistle that every cockatiel learns first: fiu... fiuuu! One clean voice: it runs up, stops for a breath, leaps up again and slides slowly down. da: in how many seconds; it says when all is over
+function fiuFiu(da, vol = 0.11) { if (!AC || !soundOn || !eng?.canto) return da; const t = AC.currentTime + da, N = 48, soffia = (t0, dur, f) => { const F = new Float32Array(N), V = new Float32Array(N); for (let i = 0; i < N; i++) { const x = i / (N - 1); F[i] = f(x) * (1 + 0.006 * Math.sin(x * dur * 2 * Math.PI * 26)); V[i] = Math.max(0.0001, vol * Math.min(1, x * dur / 0.03) * Math.min(1, (1 - x) * dur / 0.07) * (0.82 + 0.18 * Math.sin(Math.PI * x))); }
+    for (const [m, v] of [[1, 1], [2, 0.10], [3, 0.025]]) { const o = AC.createOscillator(), g = AC.createGain(); o.type = 'sine'; o.frequency.setValueCurveAtTime(F.map(q => q * m), t0, dur); g.gain.setValueCurveAtTime(V.map(q => q * v), t0, dur); o.connect(g); g.connect(eng.canto); o.start(t0); o.stop(t0 + dur + 0.02); } };
+  soffia(t, 0.40, x => 1180 * (2950 / 1180) ** (x * x * (3 - 2 * x))); soffia(t + 0.56, 0.86, x => x < 0.30 ? 1350 * (2650 / 1350) ** Math.sin(x / 0.30 * Math.PI / 2) : 2650 * (1020 / 2650) ** (((x - 0.30) / 0.70) ** 1.25)); return da + 1.46; }
 function whistle(kind) {
   if (!AC) return 2; const t = AC.currentTime + 0.02;
   if (kind === 'sad') { wNote(1400, 900, t, 0.6, 0.09); wNote(1100, 650, t + 0.7, 0.9, 0.08); return 1.4; }
@@ -1904,7 +1909,7 @@ const nidoPresto = () => { const U = nest.userData; if (U.fam || U.pronto || !fa
 // It starts when the chicks are born, or at once if somebody touches the screen to go on (the card used to arrive before her). Only when she has finished does the music come back
 const canzone = n => (THEME === 'villa' ? ['', 'funebre', 'toccata', 'toccata', 'antro', 'antro'] : ['', '', 'richiamo', 'barba', 'cucaracha', 'auguri'])[n]; // the villa has tunes of its own
 function mammaFischia() { if (!fin || fin.fischio || phase !== 'finish' || VOLO()) return; fin.fischio = true; const n = fin.stars, F = nest.userData.fam, su = soundOn && sfxOn && AC && eng?.wb && carillon, poi = (tra, f) => setTimeout(() => { if (phase === 'finish') f(); }, tra * 1000), brano = (id, r, tra) => music && poi(tra, () => { music.play(id); music.setRate(r); });
-  const c = canzone(n), d = c ? sing(c, c === 'auguri' ? BATT : undefined) : whistle('sad'); if (c === 'auguri' && su) carillon.accompagna(BATT);
+  const c = canzone(n), d0 = c ? sing(c, c === 'auguri' ? BATT : undefined) : whistle('sad'), d = fiuFiu(d0 + 0.28, n === 1 ? 0.07 : 0.11); if (c === 'auguri' && su) carillon.accompagna(BATT); if (F && n === 5) poi(d0 + 0.2, () => { F.M.canta = Math.max(F.M.canta, 1.6); });
   if (F && n < 5) { F.M.canta = d - 0.3; F.dura = Math.max(F.dura, finishT - fin.vT + d + 0.9); }
   if (n === 5) brano('joy', 1, d + 1.2); else if (n > 2) brano('joy', n === 4 ? 0.85 : 0.75, d + 0.4); else if (n === 1) brano('sad', 1, d + 0.3); else if (su) poi(d + 0.3, () => carillon.ninna()); }
 function nidoVia() { const F = nidoVivo(), n = fin.stars, su = soundOn && sfxOn && AC && eng?.wb; if (su) carillon ||= suoniNido(AC, eng.canto, eng.wb); const stella = i => { const q = $('verdict').children[i]; if (q) q.className = 'si'; }; if (!F) { for (let i = 0; i < n; i++) setTimeout(() => stella(i), 300 * i); return; }
@@ -2189,7 +2194,7 @@ function updateVolFinish(dt) {
       if (ch.userData.wings) for (const w of ch.userData.wings) w.rotation.z = w.userData.wing * (0.4 + 0.4 * Math.abs(Math.sin(T * 14 + i)));
       if (walk >= 1 && Math.random() < dt * 0.8) beep(3000 + Math.random() * 600, 3800, 0.05, 0.025, 'sine'); });
     const mom = ud.mom, b = Math.max(0, Math.sin(T * Math.PI * 3)), mk = sstep(h0, h0 + 1, t); mom.position.y = 2.1 + 0.3 * b * mk; ud.beam.visible = false; for (const w of mom.userData.wings) w.piv.rotation.z = w.sx * (0.3 + 0.5 * Math.abs(Math.sin(T * 6))) * mk; if (mom.userData.crest) mom.userData.crest.rotation.x = 0.35 * mk;
-    if (!fin.sang && t > h0 + 1.3) { fin.sang = true; fin.whT = whistle('joy'); }
+    if (!fin.sang && t > h0 + 1.3) { fin.sang = true; fin.whT = fiuFiu(whistle('joy') + 0.28); }
     cheerT = Math.max(cheerT, 0.6); }
   // give the ending its time: the nest, the mother and all the chicks are the stars of it
   const showAt = h0 + (R.inNest ? 8 : 5.5);
@@ -2273,7 +2278,7 @@ function frame(now) {
   if (scaldando) { last = now; return; }
   if (!window.__ts && !battuta(now, phase === 'race' && !paused, st.s, phase === 'menu')) return; // the steady step of the pictures (fluido.js)
   lavoriTick(phase === 'race' ? 3 : 8);
-  ritmo = phase === 'race' ? CLASSI[classe] * piroLento() : phase === 'finish' ? lerp(CLASSI[classe], 1, sstep(0.1, 2.2, finishT)) /* past the line time does not change its pace in one picture */ : 1; const dt = paused ? 0 : clamp(regolare(now - last, battito()) / 1000, 0, 0.05) * (window.__ts || 1) * ritmo; last = now; T += dt;
+  ritmo = phase === 'race' ? CLASSI[classe] * piroLento() * capoTempo() : phase === 'finish' ? lerp(CLASSI[classe], 1, sstep(0.1, 2.2, finishT)) /* past the line time does not change its pace in one picture */ : 1; const dt = paused ? 0 : clamp(regolare(now - last, battito()) / 1000, 0, 0.05) * (window.__ts || 1) * ritmo; last = now; T += dt;
   if (bangOra) { // the Big Bang has the screen all for itself
     if (bangOn ||= bangParte(BANG)) { if (!bangTick(dt)) { bangDisegna(renderer); return; } bangOn = false; bangFine(); dopoBang = true; introT = 0; firstCam = true; bagliore('#fff3dc', 1.1); vulcaniScoppio(st, VITA); }
     bangOra = false; if (music) music.play('intro'); }
@@ -2504,7 +2509,7 @@ function frame(now) {
       continue;
     }
     if (it.kind === 'pad' && phase === 'race' && THEME !== 'arena') for (const b of bots) if (b.on) rivalePiastra(b, it); // they go for the pads too
-    const ge = it.kind === 'millet' ? capoLei() : null; /* (in the town that folds the twin picks up ears for us) */ if (Math.abs(it.s - st.s) < 2.4 && (Math.abs(it.u - st.u) < (it.largo || (it.air ? 2.8 : it.kind === 'pad' ? 2.2 : 2.15)) || ge !== null && Math.abs(it.u - ge) < 2.15) && (it.air ? Math.abs(it.m.position.y - carW.y - 0.8) < (RT ? 3 : 2.2) : st.hopY < 1.5) && phase !== 'menu') {
+    if (Math.abs(it.s - st.s) < 2.4 && Math.abs(it.u - st.u) < (it.largo || (it.air ? 2.8 : it.kind === 'pad' ? 2.2 : 2.15)) && (it.air ? Math.abs(it.m.position.y - carW.y - 0.8) < (RT ? 3 : 2.2) : st.hopY < 1.5) && phase !== 'menu') {
       if (it.kind === 'millet') { it.taken = true; it.m.visible = false; collectMillet(it.m.position); }
       else if (st.boost < 0.6) { st.boost = 1.3; st.v = Math.max(st.v, 40); flash('Turbo!', '#ffd23f'); beep(400, 1200, 0.3, 0.07, 'sawtooth'); cheerT = 1; }
     }
@@ -2581,7 +2586,7 @@ function frame(now) {
   volaV = lerp(volaV, st.glide && !nestW ? 1 : 0, 1 - Math.exp(-dt * 1.8)); // on a glide the flock opens in a V and flies along
   // while somebody is on stage in front of the kart, the flock keeps beside and behind, so nobody covers the show
   scenaV = lerp(scenaV, phase === 'race' && !nestW && (THEME === 'vita' && !GIRO && st.s > LAB[0] - 60 && st.s < LAB[0] + 292 || sognoOn && st.s > 2090 && st.s < 3150 || cuoreOn && st.s > forma().porta - 170) ? 1 : 0, 1 - Math.exp(-dt * 2.2));
-  { const h = scenaV > 0.4 && THEME === 'jazz'; if (h !== scenaH) { scenaH = h; $('hud').classList.toggle('scena', h); } } // while the dancers are up there, the items go down into the corner
+  { const g = phase === 'race' && !GIRO && GRANDI[THEME]?.find(([a, b]) => st.s > a && st.s < b), h = scenaV > 0.4 && THEME === 'jazz' || !!g && !g[2], m = h || !!g; if (m !== senzaM) { senzaM = m; $('hud').classList.toggle('largo', m); } if (h !== scenaH) { scenaH = h; $('hud').classList.toggle('scena', h); } } // while the dancers are up there, or the mountain opens its eyes, the items go down into the corner
   for (const b of extraBirds) if (b.userData.caccia) caccia(b, dt);
   VOLO_.s = st.s; VOLO_.u = st.u; VOLO_.alto = carW.y - roadY(st.s); VOLO_.vola = volaV; VOLO_.scena = scenaV; VOLO_.casa = nestW; VOLO_.quanto = nestW ? sstep(0, 3, finishT) : 0; stormoVola(dt, T, TUTTE, VOLO_); // (stormo.js: they fly with the kart, they are not tied to it)
   chirpT -= dt; if (chirpT < 0) { if (started) chirp(); chirpT = frenzyT > 0 ? 0.8 + Math.random() : 2 + Math.random() * 5; }
@@ -2643,7 +2648,7 @@ function frame(now) {
     if (THEME === 'jazz' && !GIRO && phase === 'race') { const k = tamburiVista(st.s); if (k > 0) { suo = Math.max(suo, k); camTarget.addScaledVector(cf, -2.2 * k).add(tv.set(0, 1.3 * k, 0)); lookTarget.addScaledVector(cf, 7 * k).add(tv.set(0, 0.2 * k, 0)); stiff = lerp(stiff, 5.5, k); const q = tamburiLancio(); if (q > 0) { camTarget.addScaledVector(cf, -2.2 * q).add(tv.set(0, -1.1 * q, 0)); lookTarget.addScaledVector(cf, 8 * q).add(tv.set(0, 0.6 * q, 0)); } } } // on the giant drums it follows calmly, and shows the next one; over the roofs it stays farther back
     if (THEME === 'costa' && !GIRO && phase === 'race' && !st.fly) { const k = lianeVista(st.s); if (k > 0) { suo = Math.max(suo, k); const giu = lianeCade(); camTarget.addScaledVector(cf, 1.5 * k).add(tv.set(0, (-2.0 - 0.10 * giu) * k, 0)); lookTarget.addScaledVector(cf, 5 * k).add(tv.set(0, (2.1 - 0.15 * giu) * k, 0)); stiff = lerp(stiff, 6.5, k); }
       const q = farfalleVista(dt); if (q > 0.01) { suo = Math.max(suo, q); camTarget.addScaledVector(cf, -2.8 * q).add(tv.set(0, -2.5 * q, 0)); lookTarget.addScaledVector(cf, 4 * q).add(tv.set(0, -0.2 * q, 0)); stiff = lerp(stiff, 6, q); } } // from liana to liana the eye is low, and looks up at the next monkey; carried by the butterflies it stays under the kart
-    if (THEME === 'capovolta' && !GIRO) { const k = capoVista(); if (k > 0.002) { suo = Math.max(suo, k); camTarget.addScaledVector(cf, -1.6 * k).add(tv.set(0, -0.7 * k, 0)); lookTarget.add(tv.set(0, 3.0 * k, 0)); } camTarget.y += capoSu(st.s); } // where the town folds the eye is lower and looks up: the kart is small at the foot of the picture
+    if (THEME === 'capovolta' && !GIRO) { const k = capoVista(); if (k > 0.002) { suo = Math.max(suo, k); camTarget.addScaledVector(cf, -1.6 * k).add(tv.set(0, 1.9 * k, 0)); lookTarget.add(tv.set(0, 2.9 * k, 0)); } camTarget.y += capoSu(st.s); } // where the town folds the eye stays high over the road, so that one sees what is coming, and looks up as far as the horizon stands in the middle of the picture
     camSu = camAlta * (1 - suo); camTarget.addScaledVector(cf, -0.6 * camSu).add(tv.set(0, 1.55 * camSu, 0)); if (villaOn) { const k = vistaPiccola(); if (k < 0.999) for (const v of [camTarget, lookTarget]) v.sub(carW).multiplyScalar(k).add(carW); } /* (a tiny kart is seen from nearer: the house becomes enormous) */ // everywhere else it is higher still: over the heads of the two one sees the lanes, the ears and the boxes that are coming
   } else if (camMode === 1) { loc(-0.3 + Math.sin(T * 0.3) * 0.6, 1.65, 4.4, camTarget); loc(0, 1.35, -0.4, lookTarget); }
   else if (camMode === 2) { loc(-4.2, 1.5, 2 + Math.sin(T * 0.25) * 2, camTarget); loc(2, 1.1, -0.5, lookTarget); stiff = 5; }

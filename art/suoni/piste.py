@@ -6,7 +6,7 @@ from base import *
 GIOCO = os.path.join(QUI, '..', '..', 'game')
 Q = 80 # kbit/s. (Written at 32000 samples a second, like the game opens them, 64 would be enough for the notes, but every sharp blow gets a little ghost in front of it: measured, 16 dB louder)
 TOUR = 'citta faro isola vulcano deserto neve'.split() # the Gran Tour crosses six of them: one file for all, without repeating anything
-SOLI = {'fuoco_su', 'fuoco_1', 'fuoco_2', 'crepitio', 'bancone', 'schiuma', 'spazzola', 'risciacquo', 'soffiante', 'neve_tump', 'boato_pinguini', 'oh_pinguini', 'camino', 'assi'} # the fireworks are only over the city itself
+SOLI = {'fuoco_su', 'fuoco_1', 'fuoco_2', 'crepitio', 'bancone', 'schiuma', 'spazzola', 'risciacquo', 'soffiante', 'neve_tump', 'boato_pinguini', 'oh_pinguini', 'camino', 'assi', 'guardia_testa', 'guardia_ali', 'guardia_nota'} # the fireworks are only over the city itself
 
 def servono():
     t = open(os.path.join(GIOCO, 'rumori.js'), encoding='utf-8').read(); B = re.search(r"BASE = '([^']+)'", t)[1].split(); d = t[t.index('const DI = {'):]; d = d[:d.index('\n};')]

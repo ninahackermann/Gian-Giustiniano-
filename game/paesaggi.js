@@ -15,7 +15,7 @@ import { cut, flat, palms, frondMat, tuftMat, tuftG, PLANTS, fustoM } from './al
 import { monteIsola, monteCosta, isolotti, isolottoM } from './monti.js';
 import { moloChunk, salitaChunk, fontiChunk } from './isola.js'; import { inMolo, inSalita, inFonti } from './core.js';
 import { ricorda } from './core.js';
-import { SOLO_OMBRA, inBorgo, BORGO, inBasalto } from './core.js';
+import { SOLO_OMBRA, inBorgo, BORGO, inBasalto, inAlbero, ALBERO } from './core.js';
 
 const LOW = GFX === 'risparmio', QN = LOW ? 0.5 : isMobile ? 0.75 : 1;
 export const lightU = { uSd: { value: V3(0, 1, 0) }, uSc: { value: C(0xffffff) }, uAm: { value: C(0x8899aa) }, uHz2: { value: C(0xffffff) }, uNt: { value: 0 } };
@@ -122,7 +122,7 @@ export const shoreStone = stone.map((g, k) => { const q = g.clone(), c = q.attri
 
 export class Set2 { constructor(grp, seed) { this.by = {}; this.grp = grp; this.r = rng(seed); }
   add(key, geo, m, mat = plainMat, cast = true) { (this.by[key] ||= { geo, mat, cast, m: [] }).m.push(m); }
-  put(parts, s, u, sc, sy = sc, dy = 0, ry = this.r() * 6.28) { if (u > 0 && u < 50 && padK(s, 34) || GIRO && !this.ospite && this.r() > quota(s) + 0.02) return false; const p = worldAt(s, u), m = M4(p.x, heightAt(s, u) + dy, p.z, 0, ry, 0, sc, sy, sc); for (const [k, g, mt, c] of parts) this.add(k, g, m, mt, c); return true; }
+  put(parts, s, u, sc, sy = sc, dy = 0, ry = this.r() * 6.28) { if (u > 0 && u < 50 && padK(s, 34) || GIRO && inAlbero(s, u, /^(pl|pt|dead|v_palma|v_quercia|v_pino)/.test(parts[0][0])) || GIRO && !this.ospite && this.r() > quota(s) + 0.02) return false; const p = worldAt(s, u), m = M4(p.x, heightAt(s, u) + dy, p.z, 0, ry, 0, sc, sy, sc); for (const [k, g, mt, c] of parts) this.add(k, g, m, mt, c); return true; }
   plant(id, s, u, sc) { return this.put(PLANTS[id].map(([g, m, c], i) => [id + i, g, m, c]), s, u, sc, sc * (0.88 + this.r() * 0.24), -0.08); }
   flush() { for (const k in this.by) { const { geo, mat, cast, m } = this.by[k], q = inst(geo, mat, m); q.castShadow = !!cast; q.receiveShadow = true; q.name = k; if (cast === 2) q.layers.set(SOLO_OMBRA); if (k.startsWith('an_')) q.userData.fino = 1; /* an animal is a handful of points two stretches away */ this.grp.add(q); } } }
 export const side = r => r() < 0.5 ? -1 : 1;
@@ -168,9 +168,12 @@ export function* faroChunk(ci, grp, foamMat, trees) {
 const reedTex = tex(128, 128, (g, w, h) => { const r = rng(4); g.fillStyle = '#8a6c42'; g.fillRect(0, 0, w, h); for (let i = 0; i < 900; i++) { const v = 0.6 + r() * 0.7; g.strokeStyle = `rgb(${160 * v | 0},${126 * v | 0},${78 * v | 0})`; g.beginPath(); const x = r() * w, y = r() * h; g.moveTo(x, y); g.lineTo(x + (r() - 0.5) * 6, y + 12 + r() * 16); g.stroke(); } }, true); reedTex.repeat.set(6, 3);
 const reedMat = new THREE.MeshStandardMaterial({ map: reedTex, roughness: 1 }), reedG = new THREE.CylinderGeometry(0.4, 4.3, 3.2, 14, 1, true).translate(0, 5.6, 0);
 const bungalow = merge([[new THREE.CylinderGeometry(4, 4, 0.25, 14), M4(0, 1.6, 0), 0x8a6440], [new THREE.CylinderGeometry(2.9, 2.9, 2.6, 14), M4(0, 3, 0), 0xc9a877], ...Array.from({ length: 7 }, (_, i) => [new THREE.CylinderGeometry(0.13, 0.13, 6, 6), M4(Math.cos(i * 0.9) * 3.3, -1.4, Math.sin(i * 0.9) * 3.3), 0x5a3f28]), ...[0, 1.57, 3.14, 4.71].map(a => [new THREE.BoxGeometry(1.2, 1.3, 0.2), M4(Math.sin(a) * 2.86, 3.2, Math.cos(a) * 2.86, 0, a, 0), 0xffd28a])]);
+// the foot of the great fig tree (giro.js): where its trunks stand [to the right of who arrives, towards him, how wide]
+const FUSTI = [[-25.5, 0, 7.4], [-19.3, 12.2, 1.9], [-19.2, -12.8, 1.7], [24, 0, 3.3], [23.3, -13.2, 2.5], [24.4, 11.3, 2.4], [19.4, 1.4, 1.4], [28.8, 6.5, 2.1], [27.8, -7.4, 2], [-37.3, 9.4, 2.3], [20.6, 14.8, 1.2]];
+function sottobosco(S, r) { for (let i = 0; i < 150; i++) { const s = ALBERO - 24 + r() * 52, u = side(r) * (16.5 + Math.pow(r(), 1.4) * 21); if (FUSTI.some(([x, z, a]) => Math.hypot(-u - x, ALBERO - s - z) < a)) continue; const p = worldAt(s, u), sc = 0.8 + r() * 0.9, m = M4(p.x, heightAt(s, u) - 0.08, p.z, 0, r() * 6.28, 0, sc, sc * (0.85 + r() * 0.3), sc); (i % 5 > 2 ? [['tuft', tuftG, tuftMat, false]] : PLANTS[i % 10 === 1 ? 'v_agave' : 'v_felce'].map(([g, mt, c], j) => [(i % 10 === 1 ? 'v_agave' : 'v_felce') + j, g, mt, c])).forEach(([k, g, mt, c]) => S.add(k, g, m, mt, c)); } }
 export function* isolaChunk(ci, grp, foamMat) {
   const S = new Set2(grp, ci * 7127 + 9), r = S.r, i0 = ci * 40, i1 = i0 + 40, S0 = ci * 160;
-  for (let s = S0; s < S0 + 160; s += 8) for (const sd of [1, -1]) { const p = worldAt(s, sd * 15.5), w = wadeK(s); if (inMolo(s, 3) || inSalita(s, 3) || inFonti(s, 3) || balzoDi(s, 4) || inBottiglia(s, 1) || inCastello(s, 1) || inLucc(s, 8) || giunglaK(s) > 0.3 && s < forma().giungla.fine + 14) continue; if (w < 0.12) S.add('bol', bollard, M4(p.x, roadY(s) - 0.15, p.z)); else if (w > 0.75 && s % 16 === 0) S.add('buoy', buoy, M4(p.x, 0, p.z, 0, r() * 6, 0), buoyMat); } yield;
+  for (let s = S0; s < S0 + 160; s += 8) for (const sd of [1, -1]) { const p = worldAt(s, sd * 15.5), w = wadeK(s); if (GIRO && inAlbero(s, 20) || inMolo(s, 3) || inSalita(s, 3) || inFonti(s, 3) || balzoDi(s, 4) || inBottiglia(s, 1) || inCastello(s, 1) || inLucc(s, 8) || giunglaK(s) > 0.3 && s < forma().giungla.fine + 14) continue; if (w < 0.12) S.add('bol', bollard, M4(p.x, roadY(s) - 0.15, p.z)); else if (w > 0.75 && s % 16 === 0) S.add('buoy', buoy, M4(p.x, 0, p.z, 0, r() * 6, 0), buoyMat); } yield;
   const dry = (s, u) => heightAt(s, u) > 0.35 && !(inSalita(s, 5) && Math.abs(u) < 29) && !(inFonti(s, 8) && Math.abs(u) < 34) && giunglaK(s) < 0.3 && !nellaRoccia(s, u, 5) && !(inBottiglia(s, 22) && Math.abs(u) < 26) && !(inCastello(s, 12) && Math.abs(u) < 32) && !(termeK(s) > 0.15 && u < 0 && u > -82);
   for (let i = 0; i < 34 * QN; i++) { const s = S0 + r() * 160, sd = side(r), sh = shoreU(s, sd), u = sd * (18.5 + r() * (sh - 21)), k = (r() * 3) | 0, sc = 0.85 + r() * 0.5; if (dry(s, u)) S.put([['pl' + k, palms[k].leaf, frondMat], ['pt' + k, palms[k].trunk, fustoM]], s, u, sc, sc, -0.1); }
   for (let i = 0; i < 90 * QN; i++) { const s = S0 + r() * 160, u = side(r) * (17 + Math.pow(r(), 1.4) * 26); if (dry(s, u)) S.put([['tuft', tuftG, tuftMat, false]], s, u, 0.8 + r() * 0.8); }
@@ -179,7 +182,7 @@ export function* isolaChunk(ci, grp, foamMat) {
   yield; if (ci < 3) yield* moloChunk(ci, grp); else if (ci > 16 && ci < 20) yield* salitaChunk(ci, grp); else if (ci === 8 || ci === 9) yield* fontiChunk(ci, grp); if (ci % 2 === 1 && !inMolo(S0 + 80) && !padK(S0 + 80, 200) && !giunglaK(S0 + 80) && !giunglaK(S0 + 20)) { const sd = ci % 4 === 1 ? 1 : -1, s1 = S0 + 50; for (let i = 0; i < 4; i++) { const s = s1 + i * 14, u = sd * (shoreU(s1 + 21, sd) + 24 + (i % 2) * 9), p = worldAt(s, u), m = M4(p.x, 0, p.z, 0, r() * 6, 0); S.add('bun', bungalow, m); S.add('reed', reedG, m, reedMat); }
     const s = s1 + 21, sh = shoreU(s, sd); pathAt(s, TP); for (let u = sh - 3; u < sh + 30; u += 2) { const p = worldAt(s, sd * u); S.add('plank', plank, M4(p.x, 1.3, p.z, 0, TP.h, 0)); } } // houses on stilts and their pier
   for (let i = 0; i < 2; i++) { const s = S0 + r() * 160, u = side(r) * (200 + r() * 420), R = 40 + r() * 70, p = worldAt(s, u); if (farFrom(p, s, R + 90)) { const q = (r() * 3) | 0, k = R * (0.55 + 0.3 * r()); S.add('isl' + q, isolotti[q], M4(p.x, 0, p.z, 0, r() * 6.28, 0, k, 36 + r() * 58, k), isolottoM, false); } }
-  S.flush();
+  if (GIRO && ci === 12) sottobosco(S, r); S.flush();
 }
 const bollard = merge([[new THREE.CylinderGeometry(0.13, 0.16, 0.95, 8), M4(0, 0.45, 0), 0xf4efe2], [new THREE.CylinderGeometry(0.137, 0.137, 0.16, 8), M4(0, 0.74, 0), 0xd8553a]]), plank = merge([[new THREE.BoxGeometry(2.2, 0.12, 1.9), M4(0, 0, 0), 0x9a7650], ...[-0.9, 0.9].map(x => [new THREE.CylinderGeometry(0.08, 0.08, 3.6, 6), M4(x, -1.4, 0), 0x5a3f28])]);
 

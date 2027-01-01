@@ -69,15 +69,17 @@ def ringhiera(): # 2 x 1.1 m of carved boards between two rails
     R = cubo(2.4, .10, .12, 'm', MIELE, 'XxYyZz', b=.015).t(T(1, .98, 0)) + cubo(2.4, .085, .10, 'm', MIELE, 'XxYyZz', b=.015).t(T(1, .09, 0)); pr = [(.02, .060), (.16, .098), (.30, .070), (.42, .046), (.50, .060), (.58, .046), (.70, .070), (.84, .098), (1.0, .060)]; c = MIELE2
     for i in range(-1, 9): x = (i + .5) * .25; R += pelle([[(x + e * w, .12 + .88 * t, .01) for e in (-1, 0, 1)] for t, w in pr], 'm', c * (.93 + .12 * ((i * 7 % 5) / 5))) + cuore(x, .36, .62, .016, LARI2 * .22) + cuore(x, .80, .62, .016, LARI2 * .22)
     return R, 2, 1.1
-def ramo(): # a branch of fir seen from above, 2.1 x 1.5 m, its tip to the right: twigs with their needles, snow lying on them
-    g = g0(66); V, F, C = [], [], []; fq = griglia(1, 1); y0 = .75; W, H_ = 2.1, 1.5; rami = [(V3(0, y0, 0), V3(1, 0, .02), 2.0)]; ne = Pz()
-    for i in range(13):
-        for s in (-1, 1): x = .10 + 1.72 * (i + .3 * (s > 0)) / 13; L = (.72 * (1 - (x / 2.15) ** 1.5) + .10) * (.88 + .2 * g.random()); rami.append((V3(x, y0, 0), V3(.80, s * .78, .03), L))
-    for p, d, L in rami:
-        d = d / np.linalg.norm(d); n = int(L * 150); b0 = np.cross(d, (0, 0, 1)); b0 /= np.linalg.norm(b0)
-        for k in range(n): u = L * (k + g.random()) / n; s = 1 if k % 2 else -1; q = p + d * u; e = d * .75 + b0 * s * (.85 + .2 * g.normal()) + V3(0, 0, .30 * g.random()); e /= np.linalg.norm(e); l = (.085 + .03 * g.random()) * (1 - .35 * u / L); b = np.cross(e, (0, 0, 1)); b = b / max(1e-6, np.linalg.norm(b)) * .0085; c = h('#477a70') * (.72 + .75 * g.random()); F.append(fq + 4 * len(V)); V.append(np.array([q - b, q + b, q + e * l - b * .3, q + e * l + b * .3])); C.append(np.repeat(c[None], 4, 0))
-        m = max(4, int(L * 9)); t = np.linspace(.10 if L < 1.5 else .30, .80, m); la = .040 * np.sin(PI * np.clip((t - .06) / .80, 0, 1)) ** .6 * (1 + .6 * np.sin(t * 17 + p[0] * 9)); mid = [p + d * (L * a) + V3(0, 0, .045) for a in t]; ne += pelle(np.array([[q + b0 * e * w + V3(0, 0, .030 * (1 - e * e)) for q, w in zip(mid, la)] for e in (1, .5, 0, -.5, -1)]), 'm', NEVE)
-    R = Pz([Patch(np.concatenate(V), np.concatenate(F), np.zeros((4 * len(V), 2)), 'm', np.clip(np.concatenate(C), 0, 1), np.zeros((4 * len(V), 2)))]); R[0].f = np.concatenate([R[0].f, R[0].f[:, ::-1]]); return R + ne, W, H_
+def foglia(p, d, su, l, c, g): # one leaf of the giant fig tree: from p along d, folded along its rib, bending down, its rib pale
+    d = d / np.linalg.norm(d); b = np.cross(su, d); b /= max(1e-6, np.linalg.norm(b)); m = np.cross(d, b); u = np.linspace(0, 1, 9); s = np.linspace(1, -1, 7); w = .33 * np.sin(PI * u ** .80) ** .82; w[0] = .03; w[-1] = .004; o = .03 * math.sin(6 * g.random())
+    f = lambda a, e, q=0.: p + d * (a * l) + b * (e * l) + m * ((abs(e) * .46 - .26 * a * a + .018 * math.sin(a * 17) * abs(e) / .33 + q) * l); R = pelle([[f(a, e * k + o * math.sin(PI * a)) for e in s] for a, k in zip(u, w)], 'm', c); n = len(u); e_ = np.abs(np.tile(s, n)); a_ = np.repeat(u, 7); R[0].c = np.clip(np.repeat(np.array(c, float)[None], 7 * n, 0) * (.80 + .24 * e_ + .16 * a_)[:, None] * (1 + .05 * np.sin(a_ * 26 + e_ * 7))[:, None], 0, 1)
+    return R + pelle([[f(a, k * .020 * (1.15 - a) + o * math.sin(PI * a), .012) for k in (1, -1)] for a in np.linspace(0, .93, 7)], 'm', np.clip(np.array(c, float) * 1.25 + [.13, .16, .03], 0, 1))
+def fronda(seme): # a spray of leaves as the sun of the island shows them, 3.6 x 3.6 m: it can be laid at any angle
+    def f():
+        global SOLE; s0, e0 = SOLE, schermo.__defaults__; luce_((1.30, 1.20, 1.08), .58); g = g0(seme); R = Pz(); cs = [h(x) for x in ('#2f7d3c', '#43943f', '#5fa843', '#84bf4c', '#3a8a46')]; O = V3(1.8, 1.8, 0); i = 0
+        for n, r0, z, l, al, k in ((10, .52, 0., 1.22, .10, (0, 0, 1, 4)), (8, .30, .22, 1.18, .24, (0, 1, 1, 2, 4)), (6, .14, .46, 1.02, .42, (1, 2, 2, 3)), (3, .04, .70, .74, .80, (2, 3, 3))):
+            for j in range(n): a = i * 2.39996 + .35 * g.normal(); i += 1; d = V3(math.cos(a), math.sin(a), al + .12 * g.normal()); R += foglia(O + V3(math.cos(a), math.sin(a), 0) * r0 + V3(0, 0, z), d, V3(.25 * g.normal(), .25 * g.normal(), 1), l * (.84 + .28 * g.random()), cs[k[g.integers(len(k))]] * (.90 + .2 * g.random()), g)
+        SOLE = s0; schermo.__defaults__ = e0; _V.clear(); return R, 3.6, 3.6
+    return f
 def catasta(): # 2.4 x 1.3 m of logs, cut ends towards us, snow on top
     g = g0(68); R = piano((0, 0, -.22), (2.4, 0, 0), (0, 1.12, 0), 'm', LARI2 * .25)
     for j in range(7):
@@ -101,8 +103,8 @@ def scandole(): # 2 x 2 m of wooden shingles, grey with the years
         w = np.full(12, 2 / 12); X = np.concatenate([[0], np.cumsum(w)]) + (.08 if j % 2 else 0)
         for i in range(-1, 13): k = i % 12; a = X[k] + 2 * ((i - k) // 12); q = g0(900 + (j % 8) * 20 + k); c = cs[q.integers(3)] * (.85 + .3 * q.random()); d = .02 * q.random(); R += pelle([[(a + .006, j * .25 - d, .035), (a + w[k] - .006, j * .25 - d, .035)], [(a + .006, j * .25 + .30, .004), (a + w[k] - .006, j * .25 + .30, .004)]], 'm', c)
     return R, 2, 2
-TOPPE = dict(bianco=tinta_(), globo=tinta_(1.), assi=assi, pietre=pietre, finestra=finestra, finestra_v=finestra_v, portafinestra=portafinestra, porta=porta, ringhiera=ringhiera, ramo=ramo, catasta=catasta, orologio=orologio, insegna=insegna, scandole=scandole)
-D_T = dict(bianco=16, globo=16, assi=84, pietre=90, finestra=104, finestra_v=104, portafinestra=92, porta=84, ringhiera=120, ramo=110, catasta=84, orologio=84, insegna=84, scandole=96)
+TOPPE = dict(bianco=tinta_(), globo=tinta_(1.), assi=assi, pietre=pietre, finestra=finestra, finestra_v=finestra_v, portafinestra=portafinestra, porta=porta, ringhiera=ringhiera, fronda_a=fronda(61), fronda_b=fronda(64), catasta=catasta, orologio=orologio, insegna=insegna, scandole=scandole)
+D_T = dict(bianco=16, globo=16, assi=84, pietre=90, finestra=104, finestra_v=104, portafinestra=92, porta=84, ringhiera=120, fronda_a=71, fronda_b=71, catasta=84, orologio=84, insegna=84, scandole=96)
 MISURE = dict(assi=(3, 2.4), pietre=(2.4, 2.4), scandole=(2, 2))
 
 # ================= the shapes =================
@@ -130,7 +132,7 @@ def parete(mat, o, a, b, A, B, cw, ch, c=(1, 1, 1), cima=None, giro=(0, 0)): # a
             y0, y1 = j * ch, (j + 1) * ch; v0 = (y0 + giro[1]) % H_; v0 = 0 if v0 > H_ - 1e-6 else v0; q = [(x0, min(y0, t0)), (x1, min(y0, t1)), (x0, min(y1, t0)), (x1, min(y1, t1))]; R += pelle([[o + a * x + b * y for x, y in q[:2]], [o + a * x + b * y for x, y in q[2:]]], mat, c, uv=[(.01 + (u0 + x - x0) * .992, .01 + (v0 + y - y0) * .992) for x, y in q]); j += 1
     return R
 def quadro(mat, x, y, z, k=1., M=None): w, hh = TOPPE_M[mat]; q = pelle([[(x - w * k / 2, y, z), (x + w * k / 2, y, z)], [(x - w * k / 2, y + hh * k, z), (x + w * k / 2, y + hh * k, z)]], mat, (1, 1, 1), uv=[(.01, .01), (w - .01, .01), (.01, hh - .01), (w - .01, hh - .01)]); return q if M is None else q.t(M)
-TOPPE_M = dict(finestra=(2.5, 2.2), finestra_v=(2.5, 2.2), portafinestra=(2.9, 2.55), porta=(2.8, 3.2), ringhiera=(2, 1.1), ramo=(2.1, 1.5), catasta=(2.4, 1.3), orologio=(2.8, 2.8), insegna=(3.2, 2.0))
+TOPPE_M = dict(finestra=(2.5, 2.2), finestra_v=(2.5, 2.2), portafinestra=(2.9, 2.55), porta=(2.8, 3.2), ringhiera=(2, 1.1), fronda_a=(3.6, 3.6), fronda_b=(3.6, 3.6), catasta=(2.4, 1.3), orologio=(2.8, 2.8), insegna=(3.2, 2.0))
 BORDO_ = [(0, -.12), (.17, .02), (.30, .26), (.31, .52), (.17, .80), (-.12, .96), (-.62, 1.)]; BORDO_L = [(0, -.12), (.30, .34), (-.05, .92)]
 def coltre(W, Z0, Z1, y0, pend, sp, l, nx=6, nz=3, colmo=.9): # the snow on a roof with two slopes: a thick cushion, full and round at the edges, that comes out a little; W = half width, from Z0 to Z1, y0 = the height of the boards at the eaves
     E = BORDO_L if l else BORDO_; nx, nz = (2, 1) if l else (nx, nz); ba = lambda x: y0 + pend * (W - np.sqrt(x * x + colmo ** 2) + colmo * .55); ix = W + E[-1][0] * sp; iz = (Z1 - Z0) / 2 + E[-1][0] * sp; zm = (Z0 + Z1) / 2; xm = np.linspace(-ix, ix, 2 * nx + 1)[1:-1]; zs = np.linspace(-iz, iz, 2 * nz + 1)[1:-1]

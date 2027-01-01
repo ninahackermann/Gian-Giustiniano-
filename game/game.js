@@ -658,9 +658,9 @@ const tp = { id: null, x0: 0, y0: 0, x: 0, y: 0, t0: 0, steer: 0, pitch: 0, drif
 const tp2 = { id: null, x0: 0, y0: 0 };
 const tpRange = () => clamp(innerWidth * 0.25, 92, 210) * sensK(); // about a thumb's sweep for full lock
 const tpVolante = () => Math.min(tpRange(), 125 * sensK()); // on the road, where the thumb works like a steering wheel: a big screen does not make the thumb longer
-// On the road the finger is the steering wheel (derapata.js): the kart goes to the side where the finger is, for as long as it is there. In the air, under the wings, on a rope or on the curved glass
+// On the road the finger is the steering wheel (derapata.js): the kart goes to the side where the finger is, for as long as it is there. In the air, under the wings or on a rope
 // it is a stick, with the same middle
-const cloche = () => st.air || st.glide || st.fly || st.bz || concaK(st.s) > 0 && !st.drift;
+const cloche = () => st.air || st.glide || st.fly || st.bz;
 function tpSteer(dt) { // once per frame, with the real time: the hand does not know about the speed class
   const volo = st.air || st.glide || st.fly, range = tpRange() * (volo ? 1 : 1.3), dz = volo ? 7 : 4, slack = 14, x = leggi(dt, tp.x, tpVolante(), innerWidth); if (!cloche()) { tp.x0 = mano.a; tp.steer = linea.tira; return; } let dx = x - tp.x0;
   if (!st.drift) { if (dx > range + slack) tp.x0 = x - range - slack; else if (dx < -range - slack) tp.x0 = x + range + slack; } // well past the end the start point follows
@@ -2282,7 +2282,7 @@ function frame(now) {
   if (phase === 'finish') { const F = st.fly ? 1.45 : 1; if (VOLO() && !(volRes && volRes.inNest)) uVel = st.uv *= Math.exp(-dt * 4); else { const o = { x: st.u, v: st.uv * F }; passetto(o, VOLO() ? 0 : 8, 2.4, 11, 15, dt); uVel = st.uv = o.v / F; } } // over to the side of the nest, gently
   const arco = phase === 'race' && !st.fly && (st.drift || st.freddo < 0.6);
   if (tp.linea) { // where the finger takes it, with its weight; on the ice the tyres hold much less
-    deriva(dt, st, { dito: held, tasto: held || !st.drift ? 0 : tasti, HW: manual ? HW + 3.2 : HW, curva: uVel, manual, presa: st.drift ? 1 : 1 - 0.85 * geloN });
+    deriva(dt, st, { dito: held, tasto: held || !st.drift ? 0 : tasti, HW: manual ? HW + 3.2 : HW, curva: uVel, manual, presa: st.drift ? 1 : 1 - 0.62 * geloN });
   } else if (racing && !st.air && !st.glide && !st.fly) { // the kart has a weight: it leans on the tyres, moves across and settles
     const A = PESO * (manual ? 1.6 : 1) * (1 - 0.55 * geloN); st.uv += clamp((uVel - st.uv) * (6.5 - 4.7 * geloN), -A, A) * dt; // on the ice it answers late and goes on sliding
     if (!manual && st.uv * st.u > 0) { const m = Math.sqrt(30 * Math.max(0, HW - Math.abs(st.u))); st.uv = clamp(st.uv, -m, m); } // smart steering: it straightens up in time along the edge

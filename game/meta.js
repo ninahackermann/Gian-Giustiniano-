@@ -71,6 +71,7 @@ const MT = [
   { id: 'indizi', k: 'indizi', txt: () => 'Trova tutti e cinque gli indizi', n: () => 1, only: 'villa' },
   { id: 'colpevole', k: 'colpevole', txt: () => 'Scopri chi c’è sotto il lenzuolo', n: () => 1, only: 'villa' },
   { id: 'guardiani', k: 'guardiani', txt: () => 'Accendi i cinque medaglioni dei Guardiani', n: () => 1, only: 'isola' },
+  { id: 'fenice', k: 'fenice', txt: () => 'Vola nella scia della fenice', n: () => 1, only: 'giro' },
   { id: 'francobollo', k: 'francobollo', txt: n => `Prendi ${n} francobolli dalla postina del Gran Tour`, n: () => 4, only: 'giro' },
   { id: 'surfista', k: 'surfista', txt: () => 'Surfa sulla parete della grande onda', n: () => 1, only: 'isola' },
   { id: 'uovoballa', k: 'uovoballa', txt: () => 'In volo, fai suonare l’uovo che balla sul geyser', n: () => 1, only: 'isola' },
@@ -81,7 +82,7 @@ const MT = [
   { id: 'segreto', k: 'segreto', txt: () => 'Trova il passaggio segreto nella casa della strega', n: () => 1, only: 'dolci' },
   { id: 'tesoro', k: 'tesoro', txt: () => 'Trova il tesoro in cantina', n: () => 1, only: 'dolci' },
 ];
-const MIE = ['cinque', 'assolo', 'masso', 'colata', 'briciola', 'gabbia', 'strega', 'vaso', 'scarabeo', 'balena', 'primovolo', 'farfalle', 'strike', 'soffioni', 'gol', 'lavaggio', 'disegno', 'claudy', 'segreto', 'tesoro', 'lume', 'guardiani', 'uovoballa', 'francobollo', 'girocompleto', 'surfista', 'indizi', 'colpevole'];
+const MIE = ['cinque', 'assolo', 'masso', 'colata', 'briciola', 'gabbia', 'strega', 'vaso', 'scarabeo', 'balena', 'primovolo', 'farfalle', 'strike', 'soffioni', 'gol', 'lavaggio', 'disegno', 'claudy', 'segreto', 'tesoro', 'lume', 'guardiani', 'uovoballa', 'francobollo', 'fenice', 'girocompleto', 'surfista', 'indizi', 'colpevole'];
 const VOLI = ['s30', 's89'], fOf = key => ({ s30: 0.4, s89: 0.6 })[key] || 0.85;
 function newMission(key, tier, avoid) {
   const VOK = ['score', 'rocket', 'vortex', 'nest', 'coins', 'magic', 'pos', 'millet', 'hits'];

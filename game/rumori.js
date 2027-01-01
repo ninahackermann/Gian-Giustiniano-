@@ -13,7 +13,7 @@ const caso = L => L[Math.random() * L.length | 0], tra = (s, a, b, m = 70) => ss
 // ---------- which sounds a course needs
 const BASE = 'tasto1 tasto2 tasto3 spiga stellina cubo rulletta oggetto lancio uovo colpito carica conto via tocco conferma indietro turbo salto atterra varco legno vela tuffo spruzzo tonfo strido cip1 cip2 cip3 trillo richiamo chiacchiera gioia festa motore_basso motore_alto corsa gomme'.split(' ');
 const DI = {
-  giro: 'post_drin post_timbro',
+  giro: 'post_drin post_timbro fenice_esce fenice_grido fenice_botto',
   isola: 'cascata mare riva giungla ruote_acqua attraverso goccia1 goccia2 goccia3 gabbiano1 gabbiano2 vento schianto pietra delfino1 delfino2 delfino_clic sbuffo assi guardia_testa guardia_ali guardia_nota uovo_campana geyser_colpo geyser_ricade tubo_sale tubo tubo_esce cigno_coppia cigno_ali',
   costa: 'mare bosco giungla ruote_acqua gabbiano1 gabbiano2 delfino1 delfino2 delfino_clic vento fuoco cinque scimmia1 scimmia2 scimmia3 liana fruscio fenicottero1 fenicottero2 stormo farfalle ghirlanda1 ghirlanda2 ghirlanda3 petali_via',
   faro: 'vento mare fuoco pecora1 pecora2 pecora3 cane campanello balena1 balena2 gabbiano1 gabbiano2 fischio sbuffo treno catena ferro pietra nave ingranaggi campana',

@@ -10,7 +10,7 @@ SOLI = {'fuoco_su', 'fuoco_1', 'fuoco_2', 'crepitio', 'bancone', 'schiuma', 'spa
 
 def servono():
     t = open(os.path.join(GIOCO, 'rumori.js'), encoding='utf-8').read(); B = re.search(r"BASE = '([^']+)'", t)[1].split(); d = t[t.index('const DI = {'):]; d = d[:d.index('\n};')]
-    D = {k: v.split() for k, v in re.findall(r"^  (\w+): '([^']+)'", d, re.M)}; D['giro'] = list(dict.fromkeys(n for k in TOUR for n in D[k] if n not in SOLI)); return B, D
+    D = {k: v.split() for k, v in re.findall(r"^  (\w+): '([^']+)'", d, re.M)}; D['giro'] = list(dict.fromkeys([n for k in TOUR for n in D[k] if n not in SOLI] + D.get('giro', []))); return B, D
 
 # decoders disagree by a few hundredths of a second on where a file begins: the game finds the first sample louder than half of the loudest of the first 0.4 s, and here is where it should be (rumori.js, ritardo)
 def sale(nome, k): x = np.abs(base.COLPI[nome]).max(0)[:N_(.3)]; return int(np.argmax(x > k * x.max()))

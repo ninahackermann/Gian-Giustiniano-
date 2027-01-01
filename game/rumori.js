@@ -3,7 +3,7 @@
 // Every course loads only its own, all in one file (suoni/pista_<course>.mp3), besides those of everybody; until a sound has arrived rumore() answers false and the old little tones of the game play in its place
 import { ELENCO, PISTE } from './suoni/elenco.js';
 import * as THREE from 'three';
-import { THEME, GIRO, TOUR, clamp, sstep } from './core.js';
+import { THEME, GIRO, TOUR, clamp, inMolo, sstep } from './core.js';
 const pezzi = new Map(), giri = new Map(), viaggio = new Map(), voci = new Map(), servono = new Set(); // name -> buffer; name -> every how many seconds it goes round; file -> on its way; the loops that sound now; what this course needs
 let AC = null, BUS = null, suonano = 0, acceso = true, qui = ''; // (qui: the file of this course)
 const FORTE = 0.8, LETTO = 0.5; // how loud everything is, and the loops under the rest
@@ -13,7 +13,7 @@ const caso = L => L[Math.random() * L.length | 0], tra = (s, a, b, m = 70) => ss
 // ---------- which sounds a course needs
 const BASE = 'tasto1 tasto2 tasto3 spiga stellina cubo rulletta oggetto lancio uovo colpito carica conto via tocco conferma indietro turbo salto atterra varco legno vela tuffo spruzzo tonfo strido cip1 cip2 cip3 trillo richiamo chiacchiera gioia festa motore_basso motore_alto corsa gomme'.split(' ');
 const DI = {
-  isola: 'cascata mare riva giungla ruote_acqua attraverso goccia1 goccia2 goccia3 gabbiano1 gabbiano2 vento schianto pietra delfino1 delfino2 delfino_clic sbuffo',
+  isola: 'cascata mare riva giungla ruote_acqua attraverso goccia1 goccia2 goccia3 gabbiano1 gabbiano2 vento schianto pietra delfino1 delfino2 delfino_clic sbuffo assi',
   costa: 'mare bosco giungla ruote_acqua gabbiano1 gabbiano2 delfino1 delfino2 delfino_clic vento fuoco cinque scimmia1 scimmia2 scimmia3 liana fruscio fenicottero1 fenicottero2 stormo farfalle ghirlanda1 ghirlanda2 ghirlanda3 petali_via',
   faro: 'vento mare fuoco pecora1 pecora2 pecora3 cane campanello balena1 balena2 gabbiano1 gabbiano2 fischio sbuffo treno catena ferro pietra nave ingranaggi campana',
   citta: 'citta metro folla ingranaggi campana nave clacson vetro ferro catena fischietto frulla tuba fuoco_su fuoco_1 fuoco_2 crepitio bancone schiuma spazzola risciacquo soffiante',
@@ -24,7 +24,7 @@ const DI = {
   jazz: 'citta folla tom_a tom_b tom_c rullante1 rullante2 rullata cassa_grande piatto_grande badumtss bacchette timpano',
   vita: 'mare giungla vento lava sterrato tuono_vicino tuono_lontano pietra ruote_acqua passo_gigante filo guscio guscio_via nascita',
   libro: 'pagina vento mare drago_toc drago_su singhiozzo coriandoli ali_carta fiammella drago_felice', // (the little paper dragon in its nest)
-  capovolta: 'viale piega_pietra gravita specchio_varco aggancio acqua_anello lieve_su lieve_giu case_cric vento riva rintocco',
+  capovolta: 'viale piega_pietra gravita specchio_varco aggancio acqua_anello lieve_su lieve_giu case_cric vento riva rintocco st_primavera st_notte st_autunno st_inverno st_fruscio st_grillo st_gelo',
   dolci: 'biscotto cioccolato passetti rotola bosco vento gelatina caramello sportello strega zucchero omino1 omino2 omino3 crac tuffo tonfo scaffale barattoli scivolo monete soffice civetta saltello gnam cespuglio puff splat paracadute risatine evviva ehi_qui grazie molla_pala tonfo_panna colata_ciocco fuoco',
   villa: 'treno ferro pioggia vetri fuoco vento orologio padella strillo rintocco brindisi1 brindisi2 brindisi3 stoviglie porta portone tostapane budino lenzuolo lente indizio tuono_vicino tuono_lontano gufo grilli catena pagina legno schianto goccia1 goccia2 goccia3 tonfo ossa cigolio sussurro sussulto russo etciu molle folla gioiello scatto',
   arena: 'scoppio oro_su oro_preso in_testa superato uovone sirena nascita guscio_via folla',
@@ -149,7 +149,7 @@ export function rumoriCura(dt, q) { // q: { st, fase, nuoto, sotto, bots, cam, f
     // the air that rushes past
     anello('corsa', 0.75 * clamp(v / 50, 0, 1.15) ** 2 * (st.air || st.glide ? 1.25 : 1) * arrivo, { rate: 0.85 + 0.3 * clamp(v / 50, 0, 1.2) });
     // the wheels: what they roll on, and how they slide
-    const terra = !st.air && !st.glide && !(st.hopY > 0.3), T = TERRA[THEME], striscia = terra && st.drift && !q.nuoto ? 0.55 + 0.30 * (st.presa || 0) + 0.25 * Math.min(1, st.wigK || 0) : 0;
+    const terra = !st.air && !st.glide && !(st.hopY > 0.3), T = THEME === 'isola' && inMolo(st.s) ? 'assi' : TERRA[THEME], striscia = terra && st.drift && !q.nuoto ? 0.55 + 0.30 * (st.presa || 0) + 0.25 * Math.min(1, st.wigK || 0) : 0;
     if (T) anello(T, terra && !q.nuoto && corre ? 0.30 * clamp(v / 38, 0, 1) + 0.75 * striscia : 0, { rate: 0.75 + 0.4 * clamp(v / 45, 0, 1.2) });
     else anello('gomme', striscia * 0.62, { rate: 0.86 + 0.16 * Math.min(1, Math.abs(st.slip || 0) * 1.6) + 0.10 * clamp(v / 50, 0, 1) });
     anello('ruote_acqua', q.nuoto ? 0.62 * clamp(v / 30, 0, 1) : 0);

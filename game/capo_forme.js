@@ -9,7 +9,35 @@ import { anticipa } from './rete.js'; import { seraU as capoSera } from './manto
 const BLOCCO = [['casa2', 'casa5', 'casa4', 'casa5', 'casa2', 'casa4'], ['casa3', 'casa1'], ['casa6', 'casa1', 'casa4', 'casa3', 'casa1'], ['casa1', 'casa3']];
 const FORME = { angolo: o => torre(F, 'casa1', o), portico: o => casa(F, 'casa6', { ...o, portico: 4.2 }), isolato: o => isolato(F, BLOCCO, { povera: o.lontana }), giardino: () => giardino(F) };
 export { capoSera }; let F = null, chiesta = null; const G = {};
-export const capoLoad = () => chiesta ||= foglioLoad('capovolta', capoSera).then(f => { F = f; return f; }).catch(e => { chiesta = null; throw e; });
+// ---------- the seasons ----------
+// Two mirrors stand side by side across the road, and in each of them the town is in another season; past them it stays in the one we have gone through (capovolta.js says when).
+// uStM: 0 nothing, 1 only what is seen through the two openings, 2 the rest too, as much as uStF says (in the moment we go through: uStL 1 by the left one, 0 by the right one), 3 everything. uStP: where the mirrors stand (x, z) and which way one goes through them; uStO: the openings (how far from the
+// middle, their radius, where the round top begins, the height of the road). The left mirror has the colours A, the right one B: the two tones of the leaves, and uStK how much the leaves take them
+// (A, B) and how much snow there is (A, B)
+export const STAG = { uStM: { value: 0 }, uStF: { value: 0 }, uStL: { value: 1 }, uStP: { value: new THREE.Vector4(0, 0, 0, 1) }, uStO: { value: new THREE.Vector4(7.7, 6.6, 8.69, 0) }, uStK: { value: new THREE.Vector4(0, 0, 0, 0) }, uSa1: { value: new THREE.Color(1, 1, 1) }, uSa2: { value: new THREE.Color(1, 1, 1) }, uSb1: { value: new THREE.Color(1, 1, 1) }, uSb2: { value: new THREE.Color(1, 1, 1) } };
+export const STAG_V = `#include <begin_vertex>
+#ifdef USE_INSTANCING
+ vSt=(modelMatrix*instanceMatrix*vec4(position,1.)).xyz;
+#else
+ vSt=(modelMatrix*vec4(position,1.)).xyz;
+#endif`;
+// (x: how much leaf, y: how much snow, z: 1 the left mirror, 0 the right one)
+export const STAG_F = `uniform float uStM, uStF, uStL; uniform vec4 uStP, uStO, uStK; uniform vec3 uSa1, uSa2, uSb1, uSb2; varying vec3 vSt;
+vec3 stagione() { vec3 q = uStL > .5 ? vec3(uStK.x, uStK.z, 1.) : vec3(uStK.y, uStK.w, 0.); if (uStM > 2.5) return q; q.xy *= uStM > 1.5 ? uStF : 0.; vec3 r = vSt - cameraPosition; float D = dot(r.xz, uStP.zw), a = dot(uStP.xy - cameraPosition.xz, uStP.zw); if (a <= 0. || D <= a) return q; vec3 i = cameraPosition + r * (a / D); float u = dot(i.xz - uStP.xy, vec2(uStP.w, -uStP.z)); if (length(vec2(abs(u) - uStO.x, max(0., i.y - uStO.w - uStO.z))) > uStO.y) return q; return u > 0. ? vec3(uStK.x, uStK.z, 1.) : vec3(uStK.y, uStK.w, 0.); }
+`;
+// what lies on the ground in each season: petals or leaves, here and there, thicker where the wind has gathered them; snow, and on the road only along its edges. m: the surface of a pavement, or of the road (via)
+export function calpesta(m, via = false) { const prima = m.onBeforeCompile, chiave = m.customProgramCacheKey.call(m); m.onBeforeCompile = (sh, r) => { prima?.call(m, sh, r); Object.assign(sh.uniforms, STAG, { tNz: rumoreU }); sh.vertexShader = 'varying vec3 vSt;\n' + sh.vertexShader.replace('#include <begin_vertex>', STAG_V);
+    sh.fragmentShader = STAG_F + (sh.fragmentShader.includes('float vn(') ? '' : RUMORE) + sh.fragmentShader.replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
+ if (uStM > 0.) { vec3 q = stagione(); if (q.x + q.y > .001) { vec2 w = vSt.xz; float fw = length(fwidth(w)), n = vn(w * .085), m = vn(w * .55 + 7.), su = smoothstep(.55, .9, abs(normalize((vec4(vNormal, 0.) * viewMatrix).xyz).y));
+  float de = ${via ? 'smoothstep(.30, .72, n * .8 + m * .25) * mix(.10, .62, smoothstep(5., 13., e))' : 'mix(.12, .60, smoothstep(.25, .75, n * .8 + m * .25))'} * q.x * (1. - q.y) * su; if (de > .01) { vec2 g = w / .46, i = floor(g); float h = fract(sin(dot(i, vec2(12.9898, 78.233))) * 43758.5453), h2 = fract(h * 91.7), h3 = fract(h * 517.3), a = h * 40.; vec2 f = fract(g) - .5 - (vec2(h2, h3) - .5) * .5; f = vec2(f.x * cos(a) - f.y * sin(a), f.x * sin(a) + f.y * cos(a)) * vec2(1., 1.7);
+   float s = step(fract(h * 7.77), de) * smoothstep(.25 + fw, .25 - fw * .5, length(f)); s = mix(s, de * .13, smoothstep(.10, .26, fw)); diffuseColor.rgb = mix(diffuseColor.rgb, mix(mix(uSb1, uSa1, q.z), mix(uSb2, uSa2, q.z), h3) * (.62 + .25 * h2), s * .92); }
+  float ne = q.y * su * ${via ? 'clamp(smoothstep(8.6, 14.2, e + (m - .5) * 3. + (n - .5) * 3.) + .16 * smoothstep(.35, .7, m), 0., .96)' : '(.72 + .24 * smoothstep(.2, .6, m))'}; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.76, .83, .94), ne); roughnessFactor = mix(roughnessFactor, .92, ne); } }`); };
+  m.customProgramCacheKey = () => chiave + 'stag2' + via; return m; }
+const STAG_X = { nome: 'stag2', veste(sh) { Object.assign(sh.uniforms, STAG); sh.vertexShader = 'varying vec3 vSt;\n' + sh.vertexShader.replace('#include <begin_vertex>', STAG_V);
+  sh.fragmentShader = STAG_F + sh.fragmentShader.replace('#include <alphatest_fragment>', `if (uStM > 0.) { vec3 q = stagione(); if (q.x + q.y > .001) { vec3 o = diffuseColor.rgb; float fo = smoothstep(.012, .05, o.g - max(o.r, o.b * 1.25)), l = dot(o, vec3(.3, .59, .11)) * 3.3, h = fract(vLo.y * 7.31 + .37 * floor(vTe.x * .11)); vec3 c = mix(mix(uSb1, uSa1, q.z), mix(uSb2, uSa2, q.z), h); diffuseColor.rgb = mix(o, c * (.22 + .78 * l), fo * q.x);
+  float su = dot(normalize(vNormal), normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.78, .85, .95), q.y * max(smoothstep(.12, .36, su), fo * .45)); } }
+ #include <alphatest_fragment>`); } };
+export const capoLoad = () => chiesta ||= foglioLoad('capovolta', capoSera, STAG_X).then(f => { F = f; return f; }).catch(e => { chiesta = null; throw e; });
 export const capoPronta = () => !!F;
 export const capoForma = nome => { const l = nome.endsWith('_l'), k = l ? nome.slice(0, -2) : nome; return { geo: G[nome] ||= F.forme[nome] ? arredo(F, nome) : (FORME[k] || (o => casa(F, k, o)))({ lontana: l }), mat: F.mat, foglio: F }; };
 export const capoLieve = nome => F?.forme[nome + '_s'] ? nome + '_s' : null; // the version for very far away, for the things that have one (trees, street lamps)

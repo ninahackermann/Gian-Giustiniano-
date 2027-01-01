@@ -75,7 +75,7 @@ const MT = [
   { id: 'segreto', k: 'segreto', txt: () => 'Trova il passaggio segreto nella casa della strega', n: () => 1, only: 'dolci' },
   { id: 'tesoro', k: 'tesoro', txt: () => 'Trova il tesoro in cantina', n: () => 1, only: 'dolci' },
 ];
-const MIE = ['cinque', 'assolo', 'masso', 'colata', 'briciola', 'gabbia', 'strega', 'vaso', 'scarabeo', 'balena', 'primovolo', 'farfalle', 'strike', 'soffioni', 'gol', 'lavaggio', 'disegno', 'claudy', 'segreto', 'tesoro'];
+const MIE = ['cinque', 'assolo', 'masso', 'colata', 'briciola', 'gabbia', 'strega', 'vaso', 'scarabeo', 'balena', 'primovolo', 'farfalle', 'strike', 'soffioni', 'gol', 'lavaggio', 'disegno', 'claudy', 'segreto', 'tesoro', 'lume'];
 const VOLI = ['s30', 's89'], fOf = key => ({ s30: 0.4, s89: 0.6 })[key] || 0.85;
 function newMission(key, tier, avoid) {
   const VOK = ['score', 'rocket', 'vortex', 'nest', 'coins', 'magic', 'pos', 'millet', 'hits'];
@@ -127,6 +127,7 @@ const ACH = [
   { id: 'clean', name: 'Senza un graffio', txt: 'Vinci senza farti colpire', ok: s => s.clean >= 1, r: 120 },
   { id: 'lvl5', name: 'Pilota esperto', txt: 'Raggiungi il livello 5', ok: () => P.lvl >= 5, r: 150 },
   { id: 'lvl10', name: 'Pilota leggendario', txt: 'Raggiungi il livello 10', ok: () => P.lvl >= 10, r: 400 },
+  { id: 'stagioni', name: 'Quattro stagioni', txt: 'Vedi Capovolta in primavera, d’estate, in autunno e in inverno', ok: () => { try { return +localStorage.pulli_stagioni === 15; } catch { return false; } }, r: 200 },
   { id: 'streak3', name: 'Tre giorni di fila', txt: 'Completa la sfida del giorno 3 giorni di fila', ok: () => P.streak >= 3, r: 150 },
   { id: 'streak7', name: 'Una settimana', txt: 'Completa la sfida del giorno 7 giorni di fila', ok: () => P.streak >= 7, r: 400 },
   { id: 'buy', name: 'Nuovo look', txt: "Compra qualcosa in officina", ok: s => s.buys >= 1, r: 40 },

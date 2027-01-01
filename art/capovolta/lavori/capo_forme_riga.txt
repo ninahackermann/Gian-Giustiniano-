@@ -1,0 +1,3 @@
+  // «Capovolta» (capovolta.js): a city that folds. Half way one goes through a mirror, and the second half is the first one reflected; real metres
+  capovolta: { vero: true, alza: 1, via: [[0, 0], [0, 372, 102], [-404, 372, 102], [-404, 862, 110], [798, 862, 110], [798, 1142, 110], [1268, 1142, 110], [1268, 652, 102], [864, 652, 102], [864, -900]],
+    quote: [[0, 20], [5400, 20]], cubi: [470, 1130, 2130], pochi: true, salti: [], quieto: [0, 400] },

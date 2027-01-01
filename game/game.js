@@ -61,7 +61,7 @@ import { semaforiTick, semaforiVerso, semaforiVolo, direttaDopo } from './semafo
 import { luccioleTick } from './lucciole.js';
 import { mulinoTick, mulinoVerso } from './mulino.js';
 import { setCaldo } from './world.js';
-import { setBuio } from './world.js';
+import { setBuio, setGrotta } from './world.js';
 import { inLucc, inMulino } from './core.js';
 import { inCastello, inStazione } from './core.js';
 import { aquiloniTick } from './aquiloni.js';
@@ -1115,6 +1115,7 @@ const COLATE = {
     for (let i = 0; i < 12; i++) emit(q.clone(), new THREE.Vector3((Math.random() - .5) * 11, 3 + Math.random() * 7, (Math.random() - .5) * 11).addScaledVector(fwd, st.v * 0.7), i % 3 ? 0xffb347 : 0xfff0c0, 0.55, 0.8, true, 10, i % 3 === 0); },
   altri: (p, b, d) => { if (Math.abs(d) < 130) suona('schianto', 0.5 * (1 - Math.abs(d) / 130), 1.2); b.v = Math.max(b.v, 43); } };
 const LAVA = { // what burns, and the notes of the basalt (lava.js, basalto.js)
+  grotta: k => { setGrotta(k); applyTimeK(dayK); dayKShown = dayK; if (eng && eng.ecoW) eng.ecoW.gain.setTargetAtTime(0.34 * k, AC.currentTime, 0.25); }, // in and out of the cave of basalt
   // one second of flames, then a puff of smoke
   fuoco: () => { fiammata(car, 1, 1.1); soffio(0.25, 0.9, 5200, 1400); beep(700, 240, 0.3, 0.07, 'sawtooth'); buzz(30); setTimeout(() => { if (THEME === 'vulcano') fumo(4, [0x9a948c], 2, 1.6); }, 1000); },
   // a pipe of the great organ of basalt, one higher than the other; the crust that cracks under the wheels

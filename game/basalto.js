@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { GIRO, worldAt, pathAt, roadY, heightAt, isMobile, clamp, lerp, sstep, rng, vnoise, rumoreU, forma, lavaK, lavaY } from './core.js';
 import { vulcanoChunk } from './paesaggi.js';
 import { carU, timeU, NOISE } from './strade.js'; import { griglia } from './cuore.js'; import { lavaChunk, CALDO } from './lava.js'; import { aggiungi } from './salti_pista.js';
-import { colateChunk } from './colate.js';
+import { colateChunk } from './colate.js'; import { canne, canneTick } from './canne.js';
 
 export const ONDA = { L: 24, G: 8, H: 2.7, W: 14.5 }, CROSTA = [2078, 2222], ORGANO = [2728, 2962], MARE = 520, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), tp = {}, M = new THREE.Matrix4(), MR = new THREE.Matrix4(), MS = new THREE.Matrix4();
 const viva = (m, dove, r = 0) => { m.userData.keep = true; m.userData.vivo = 1; m.renderOrder = r; dove.add(m); return m; };
@@ -48,7 +48,7 @@ function* organo(ci, grp) { const a = Math.max(ORGANO[0], ci * 160), b = Math.mi
   const m = viva(istanze(colonna(0.012), organoM, L, D), grp); m.receiveShadow = !isMobile; yield; }
 
 // ---------- where the lava falls into the sea ----------
-const vaporeM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uT: timeU, tNz: rumoreU }, vertexShader: 'attribute vec4 aP,aQ; uniform float uT; varying vec2 vU; varying vec2 vK; void main(){ float t=fract(uT*aQ.z+aP.w); vec3 c=aP.xyz+vec3(0.,aQ.x*t,0.)+vec3(aQ.w,0.,aQ.w*.4)*t*t; float s=aQ.y*(.30+1.15*t); vec4 m=viewMatrix*vec4(c,1.); m.xy+=position.xy*s; vU=uv; vK=vec2(t,aP.w); gl_Position=projectionMatrix*m; }',
+export const vaporeM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uT: timeU, tNz: rumoreU }, vertexShader: 'attribute vec4 aP,aQ; uniform float uT; varying vec2 vU; varying vec2 vK; void main(){ float t=fract(uT*aQ.z+aP.w); vec3 c=aP.xyz+vec3(0.,aQ.x*t,0.)+vec3(aQ.w,0.,aQ.w*.4)*t*t; float s=aQ.y*(.30+1.15*t); vec4 m=viewMatrix*vec4(c,1.); m.xy+=position.xy*s; vU=uv; vK=vec2(t,aP.w); gl_Position=projectionMatrix*m; }',
   fragmentShader: 'uniform float uT; varying vec2 vU,vK;\n' + NOISE + 'void main(){ vec2 p=vU*2.-1.; float n=vn(p*1.6+vK.y*31.+vec2(0.,-uT*.25))*.6+vn(p*4.2+vK.y*17.-vec2(0.,uT*.4))*.4, d=smoothstep(1.,.15,length(p)+(n-.5)*.9), a=d*smoothstep(0.,.10,vK.x)*pow(1.-vK.x,1.1)*.95; vec3 c=mix(vec3(1.,.55,.26),vec3(.93,.93,.95),smoothstep(.0,.26,vK.x+p.y*.06))*(.74+.36*n+.10*p.y); gl_FragColor=vec4(c,a);\n#include <colorspace_fragment>\n}' });
 function* mare(ci, grp) { if (Math.floor(MARE / 160) !== ci) return; pathAt(MARE, tp); const h = tp.h, sn = Math.sin(h), co = Math.cos(h), O = worldAt(MARE, 0).clone(), y0 = roadY(MARE), P = (x, y, z) => V(O.x + co * x + sn * z, y, O.z - sn * x + co * z), r = rng(77), Z = 128, TOP = y0 + 47; // x to the left of the straight, z ahead of it: the headland stands across the end of the straight
   const alto = x => TOP - 6 * vnoise(x * 0.07 + 3, 2) - 5 * vnoise(Math.round(x / 3.4) * 4.3, 9) - 30 * sstep(14, 30, x) - 26 * sstep(-44, -74, x), bordo = (x, y) => 9 * vnoise(x * 0.06, y * 0.035 + 5) + 3 * vnoise(x * 0.21, y * 0.16) + 5.5 * vnoise(Math.round(x / 3.4) * 3.7, Math.floor(y / 13 + 2 * vnoise(Math.round(x / 3.4) * 5.1, 1)) * 2.3) - (alto(x) - y) * 0.16;
@@ -62,10 +62,10 @@ const FALLE = [[-30, 3.6], [-9, 5.0], [9, 2.6]], rocciaM = new THREE.MeshStandar
    { float cr=smoothstep(.055,.0,abs(vn(vec2(vPo.x+vPo.z,vPo.y)*.16+vn(vec2(vPo.x-vPo.z,vPo.y)*.4))-.5)); totalEmissiveRadiance+=vec3(1.,.24,.04)*vD.x*vD.x*.42+caldo(.55)*cr*vD.y*.9; }`); }; rocciaM.customProgramCacheKey = () => 'rupe';
 const colataM = new THREE.ShaderMaterial({ transparent: true, side: THREE.DoubleSide, uniforms: { uT: timeU, tNz: rumoreU }, vertexShader: 'varying vec2 vU; void main(){ vU=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'uniform float uT; varying vec2 vU;\n' + NOISE + CALDO + `void main(){ float x=vU.x,y=vU.y,b=.80+.34*(vn(vec2(y*.15-uT*.95,3.+x*.6))-.5),e=smoothstep(b,b-.09,abs(x)+(vn(vec2(x*5.,y*.45-uT*3.4))-.5)*.22); float w=vn(vec2(y*.07-uT*.45,1.))*1.6,st=vn(vec2(x*4.6+w,y*.085-uT*.95))*.6+vn(vec2(x*12.+w,y*.22-uT*2.3))*.4,cr=smoothstep(.56,.74,vn(vec2(x*2.6+w,y*.20-uT*1.05+7.))); float h=1.0-.42*x*x-.42*cr+(st-.5)*1.05; gl_FragColor=vec4(caldo(h)*1.05,e);\n#include <colorspace_fragment>\n}` });
 
-export function* vulcanoTutto(ci, grp, spuma) { yield* vulcanoChunk(ci, grp, spuma); yield* lavaChunk(ci, grp); yield* colateChunk(ci, grp); if (GIRO || !forma()) return; yield* organo(ci, grp); yield* mare(ci, grp);
+export function* vulcanoTutto(ci, grp, spuma) { yield* vulcanoChunk(ci, grp, spuma); yield* lavaChunk(ci, grp); yield* colateChunk(ci, grp); if (GIRO || !forma()) return; yield* organo(ci, grp); yield* mare(ci, grp); yield* canne(ci, grp);
   const a = Math.max(CROSTA[0], ci * 160), b = Math.min(CROSTA[1], ci * 160 + 160); if (a < b) { const m = viva(new THREE.Mesh(tappeto(a, b, [-14.85, -10, -5, 0, 5, 10, 14.85], 0.04), crostaM), grp); m.receiveShadow = true; yield; } }
 
 // what changes while the race goes on. suoni: canna(i) a pipe plays, crepa() the crust cracks under the wheels
-let canna = -1, tC = 0; export function basaltoTick(dt, st, attivo, corre, suoni) { if (!attivo) return; const s = st.s; uS.value = s; uA.value = lerp(uA.value, sstep(-135, -55, s - S0), 1 - Math.exp(-dt * 3)); if (S0 < 0) uA.value = 0; if (GIRO) return;
+let canna = -1, tC = 0; export function basaltoTick(dt, st, attivo, corre, suoni) { if (!attivo) return; const s = st.s; uS.value = s; uA.value = lerp(uA.value, sstep(-135, -55, s - S0), 1 - Math.exp(-dt * 3)); if (S0 < 0) uA.value = 0; if (GIRO) return; canneTick(st, true, suoni);
   const i = Math.floor((s - ORGANO[0] - 4) / 28); if (s < ORGANO[0] || s > ORGANO[1]) canna = -1; else if (i !== canna && i >= 0 && i < 8) { canna = i; if (corre) suoni.canna(i); }
   if (corre && s > CROSTA[0] + 3 && s < CROSTA[1] - 3 && !st.air) { tC -= dt * Math.max(8, st.v || 0) / 9; if (tC <= 0) { tC = 0.7 + Math.random() * 0.8; suoni.crepa(); } } }

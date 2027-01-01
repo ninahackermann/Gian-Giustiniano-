@@ -66,7 +66,7 @@ export function deriva(dt, st, o) {
   if (dt <= 0) return; const { HW } = o, vk = clamp(st.v / 15, 0, 1), corsa = clamp(st.v / 38, 1, 1.4), tiene = o.presa ?? 1, dir = st.dDir || 0; // corsa: in a turbo it goes across faster too, with the same angle to the road
   let s = o.dito ? m.s : o.tasto ? o.tasto * 0.9 : m.coda; if (!o.dito) { m.coda *= Math.exp(-dt / 0.15); if (Math.abs(m.coda) < 0.02) m.coda = 0; }
   d.tira = lerp(d.tira, s, 1 - Math.exp(-dt * 24)); d.vuole = lerp(d.vuole, s, 1 - Math.exp(-dt * 13));
-  const g = st.drift ? sstep(SCIVOLA[0], SCIVOLA[1], st.driftT) : 0, P = (st.drift ? lerp(PRONTO[1], PRONTO[2], g) : PRONTO[0]) * lerp(0.2, 1, tiene), A = (st.drift ? lerp(FORZA[1], FORZA[2], g) : FORZA[0]) * corsa * (o.manual ? 1.3 : 1) * (st.air ? 0.6 : 1) * lerp(0.42, 1, tiene);
+  const g = st.drift ? sstep(SCIVOLA[0], SCIVOLA[1], st.driftT) : 0, P = (st.drift ? lerp(PRONTO[1], PRONTO[2], g) : PRONTO[0]) * lerp(0.2, 1, tiene), A = (st.drift ? lerp(FORZA[1], FORZA[2], g) : FORZA[0]) * corsa * (o.manual ? 1.3 : 1) * (st.air ? 0.85 : 1) * lerp(0.42, 1, tiene);
   const L = (st.drift ? s * dir >= 0 ? LARGO[1] : LARGO[2] : LARGO[0]) * corsa * (o.manual ? 1.3 : 1), n = Math.max(1, Math.ceil(dt / 0.009)), h = dt / n; let u = st.u, w = st.uv;
   for (let i = 0; i < n; i++) { let v = s * L * vk + o.curva; if (v * u > 0) { const M = Math.sqrt(2 * ORLO * Math.max(0, HW - 0.12 - Math.abs(u))); v = clamp(v, -M, M); } w += clamp((v - w) * P, -A, A) * h; if (w * u > 0) { const M = Math.sqrt(2 * ORLO * 1.5 * Math.max(0, HW - Math.abs(u))) + 0.05; w = clamp(w, -M, M); } u += w * h; }
   m.sponda = o.dito && Math.abs(u) > HW - 0.7 && s * u > 0;

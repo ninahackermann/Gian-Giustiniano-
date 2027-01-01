@@ -2,7 +2,7 @@
 // one drives into it as into a painting, and on the other side everything is already as it was in the picture, with its own light (luceMix in core.js). From far away the picture is printed on paper; from near it becomes a
 // window, because it is a photograph of what will really be seen from there (art/giro_pacco.py, taken in the game). Everything depends on the metres, not on the seconds: who slows down finds the letter waiting.
 import * as THREE from 'three';
-import { scene, camera, worldAt, pathAt, roadY, heightAt, project, clamp, lerp, TOUR, BORGO, luceMix, rumoreU, RUMORE } from './core.js';
+import { scene, camera, worldAt, pathAt, roadY, heightAt, project, clamp, lerp, TOUR, BORGO, ARENARIA, luceMix, rumoreU, RUMORE } from './core.js'; import { pietraU } from './roccia.js';
 import { calopsitaVolo } from './calopsite.js'; import { timeU } from './strade.js'; import { figura, colonne, indici } from './batteria_forme.js'; import { testo, anticipa } from './rete.js'; import { allaScheda } from './mattoni.js'; import { segnaposto, semeDi, primaDi } from './lesto.js';
 
 const PI = Math.PI;
@@ -67,7 +67,7 @@ void main(){ vec2 p=vP; float px=max(fwidth(p.x),fwidth(p.y)), lu=0.;
 #endif
 }` }); Object.assign(letteraM.uniforms, uL, { uT: timeU, tNz: rumoreU });
 const letteraG = (() => { const nx = 24, ny = 48, p = [], ix = []; for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) p.push(-LARGO + 2 * LARGO * i / nx, CIMA - ALTO * j / ny, 0); for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + nx + 1; ix.push(a, b, a + 1, a + 1, b, b + 1); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 16, 0), 48); g.attributes.position.version = 1; return g; })();
-semeDi(92, () => [letteraM, casaM, pozzaM]); primaDi(92, function* () { for (const v of ['lutino', 'pastello']) { calopsitaVolo(v); yield; } });
+semeDi(92, () => [letteraM, casaM, pozzaM, arenaM]); primaDi(92, function* () { for (const v of ['lutino', 'pastello']) { calopsitaVolo(v); yield; } });
 
 // the shapes made in Blender: points, normals, colours with their shade (written as square roots: the dark ones keep their steps)
 const FORME = {}; export const forma = n => FORME[n];
@@ -88,8 +88,8 @@ vec3 pende(vec3 n,vec3 vP,vec2 uv,vec2 sl,float k){ vec3 q0=dFdx(vP),q1=dFdy(vP)
  totalEmissiveRadiance+=mix(vec3(1.,.46,.14),vec3(1.,.78,.42),daC.b)*daC.b*1.35*(1.-prC)+vC.rgb*vC.rgb*prC*1.45+diffuseColor.rgb*caC*vec3(1.05,.56,.22);`); };
 const CASE = {}; function pezzo(q) { const g = new THREE.BufferGeometry(), p = colonne(q.p, q.n, 3, Uint16Array), P = new Float32Array(p.length), u = colonne(q.u, q.n, 2, Uint16Array), U = new Float32Array(u.length), c = colonne(q.c, q.n, 4, Int8Array), C = new Uint8Array(c.length); for (let i = 0; i < p.length; i++) P[i] = q.lo[i % 3] + p[i] * q.s; for (let i = 0; i < u.length; i++) U[i] = u[i] / 8192; for (let i = 0; i < c.length; i++) C[i] = c[i] + 128; g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(colonne(q.N, q.n, 3, Int8Array), 3, true)); g.setAttribute('aQ', new THREE.BufferAttribute(U, 2)); g.setAttribute('aC', new THREE.BufferAttribute(C, 4, true)); g.setIndex(new THREE.BufferAttribute(indici(q.i, q.t), 1)); g.attributes.position.version ||= 1; g.computeBoundingSphere(); return g; }
 // many of a kind: the near ones and the far ones in two drawings; only the near ones cast a shade
-class Fila { constructor(nome, L, vede, dove) { this.L = L; this.vede = vede; this.chi = ''; const fa = (g, om) => { const m = new THREE.InstancedMesh(g, casaM, L.length); m.count = 0; m.visible = false; m.frustumCulled = false; m.castShadow = om; m.receiveShadow = true; m.userData.keep = true; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); dove.add(m); return m; }; this.V = fa(CASE[nome], true); this.F = fa(CASE[nome + '_l'], false); }
-  tick(s) { const v = [], f = []; let k = ''; this.L.forEach((o, i) => { const d = o.s - s; if (d < -32 || d > 460) return; const qui = d < this.vede; (qui ? v : f).push(o); k += (qui ? 'v' : 'f') + i; }); if (k === this.chi) return; this.chi = k; for (const [m, l] of [[this.V, v], [this.F, f]]) { l.forEach((o, i) => m.setMatrixAt(i, o.m)); m.count = l.length; m.visible = l.length > 0; if (l.length) { m.instanceMatrix.clearUpdateRanges(); m.instanceMatrix.addUpdateRange(0, l.length * 16); m.instanceMatrix.needsUpdate = true; } } }
+class Fila { constructor(nome, L, vede, dove, mat = casaM, di = CASE, oltre = 460) { this.L = L; this.vede = vede; this.oltre = oltre; this.chi = ''; const fa = (g, om) => { const m = new THREE.InstancedMesh(g, mat, L.length); m.count = 0; m.visible = false; m.frustumCulled = false; m.castShadow = om; m.receiveShadow = true; m.userData.keep = true; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); dove.add(m); return m; }; this.V = fa(di[nome], true); this.F = fa(di[nome + '_l'] || di[nome], false); }
+  tick(s) { const v = [], f = []; let k = ''; this.L.forEach((o, i) => { const d = o.s - s; if (d < -32 || d > this.oltre) return; const qui = d < this.vede; (qui ? v : f).push(o); k += (qui ? 'v' : 'f') + i; }); if (k === this.chi) return; this.chi = k; for (const [m, l] of [[this.V, v], [this.F, f]]) { l.forEach((o, i) => m.setMatrixAt(i, o.m)); m.count = l.length; m.visible = l.length > 0; if (l.length) { m.instanceMatrix.clearUpdateRanges(); m.instanceMatrix.addUpdateRange(0, l.length * 16); m.instanceMatrix.needsUpdate = true; } } }
   via() { this.V.dispose(); this.F.dispose(); } }
 // the warm light that lies on the snow under a lantern, before a door, under the arch of the post office
 const pozzaM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, premultipliedAlpha: true, fog: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, uniforms: { uC: { value: new THREE.Color(0.60, 0.43, 0.22) } }, vertexShader: `varying vec2 vU; varying float vK;
@@ -108,16 +108,45 @@ function borgoPosa() { const g = new THREE.Group(), D = {}; g.name = 'borgo'; co
   B = { g, P, file: Object.entries(D).map(([n, L]) => new Fila(n, L, VEDE[n], g)) }; scene.add(g); }
 function borgoVia() { if (!B) return; scene.remove(B.g); for (const f of B.file) f.via(); B.P.dispose(); B = null; }
 
+// ---------- the desert: a gorge of sandstone with its arch (art/blender/giro_rocce.py) ----------
+// The layers are drawn here, with the same folds the sculpture was made with (piega, letti): cream where the stone is hard, rust in the thin soft ones, a groove between one and the next; the grain is the picture of the
+// stone that the other landscapes use, laid from three sides
+const arenaM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }); arenaM.customProgramCacheKey = () => 'giro arena'; arenaM.onBeforeCompile = sh => { sh.uniforms.tRo = pietraU;
+  sh.vertexShader = 'varying vec3 vO, vNo, vAx;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+ vO=position; vNo=normal; { vec4 a_=vec4(1.,0.,0.,0.);
+#ifdef USE_INSTANCING
+ a_=instanceMatrix*a_;
+#endif
+ vAx=(modelViewMatrix*a_).xyz; }`);
+  sh.fragmentShader = `varying vec3 vO, vNo, vAx; uniform sampler2D tRo; vec3 pS; float pF, sa;
+float leA(float s){ return .5+.5*sin(s*.92+1.1*sin(s*.37+.6)); }
+float leB(float s){ return .5+.5*sin(s*2.9+1.7*sin(s*.61+2.)); }
+` + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+ { vec3 nO=normalize(vNo), w=abs(nO); w*=w; w*=w; w/=w.x+w.y+w.z; vec3 q=vO*.060; vec3 a=texture2D(tRo,q.zy).rgb, b=texture2D(tRo,q.xy+vec2(.37,.0)).rgb, c=texture2D(tRo,q.xz+.71).rgb; float gr=a.b*w.x+b.b*w.z+c.b*w.y;
+   float s=vO.y+1.35*sin(vO.x*.115+vO.z*.063)+.95*sin(vO.z*.141-vO.x*.052+1.7)+.5*(gr-.55), px=fwidth(s), vi=1.-smoothstep(.55,.85,nO.y), A=leA(s), D=leB(s), li=texture2D(tRo,vec2(vO.x*.0045+vO.z*.0052,s*.19)).b-.55, e=.09;
+   sa=smoothstep(.22,.52,nO.y)*smoothstep(5.,2.4,vO.y); vi*=1.-sa; // sand lies at the foot: no layers there
+   vec3 t=mix(vec3(1.),vec3(1.24,1.50,1.50),.66*smoothstep(.50,.82,A)*vi); t=mix(t,vec3(.70,.58,.58),.55*smoothstep(.56,.88,D)*(1.-smoothstep(.40,.72,A))*vi);
+   t*=mix(vec3(1.),vec3(1.00,.80,.72),.80*smoothstep(-.1,.7,sin(s*.235+.9))*(1.-sa)); t=mix(t,t*vec3(1.05,1.10,1.06),smoothstep(-.1,-.8,sin(s*.235+.9))*vi); // some of the great layers are redder, some paler
+   diffuseColor.rgb*=t*(1.+.42*li*smoothstep(.9,.2,px)*vi)*mix(.80+.36*gr,1.02,sa);
+   vec3 ay=normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz), ax=normalize(vAx), az=cross(ax,ay); a.xy=(a.xy-.5)*1.7; b.xy=(b.xy-.5)*1.7; c.xy=(c.xy-.5)*1.7; pS=w.x*(az*a.x+ay*a.y)+w.z*(ax*b.x+ay*b.y)+w.y*(ax*c.x+az*c.y);
+   pF=(smoothstep(.08,.46,leB(s+e))-smoothstep(.08,.46,leB(s-e)))/(2.*e)*.20*vi*smoothstep(.8,.15,px)+(smoothstep(.10,.50,leA(s+e))-smoothstep(.10,.50,leA(s-e)))/(2.*e)*.34*vi*smoothstep(1.6,.4,px); pS=pS*(1.-.88*sa)*.85-ay*pF; }`)
+    .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+ normal=normalize(normal+pS-normal*dot(normal,pS)*.6);`).replace('#include <aomap_fragment>', `{ vec3 a=reflectedLight.indirectDiffuse/max(diffuseColor.rgb,vec3(.004)); float g=dot(a,vec3(.30,.55,.15)); a=mix(vec3(g),a,.20)*vec3(1.16,.98,.84); reflectedLight.indirectDiffuse=diffuseColor.rgb*a*(1.12+.30*max(normal.z,0.)); reflectedLight.indirectSpecular*=.3; } // between two walls of sandstone the shade is warm: they light each other`); };
+let R = null; const QUANDO = { arco: 210, pinna_a: 120, pinna_b: 120, pinna_c: 120, guglie: 150, mesa: 0 };
+function roccePosa() { const g = new THREE.Group(), D = {}; g.name = 'rocce'; for (const [n, s, u, gira, k] of ARENARIA) { const p = worldAt(s, u), h = pathAt(s, q).h, r = u ? h - Math.sign(u) * (PI / 2 + gira) : h + PI; let y = u ? 1e9 : roadY(s) - 0.15; if (u) for (const x of [-16, 0, 16]) { const o = project(p.x + Math.cos(r) * x * k, p.z - Math.sin(r) * x * k, s); y = Math.min(y, heightAt(o.s, o.u) + 0.1); } _o.position.set(p.x, y, p.z); _o.rotation.set(0, r, 0); _o.scale.setScalar(k); _o.updateMatrix(); (D[n] ||= []).push({ s, u, m: _o.matrix.clone() }); }
+  R = { g, file: Object.entries(D).map(([n, L]) => new Fila(n, L, QUANDO[n], g, arenaM, FORME, n === 'mesa' ? 900 : 460)) }; scene.add(g); }
+function rocceVia() { if (!R) return; scene.remove(R.g); for (const f of R.file) f.via(); R = null; }
+
 // ---------- the scene ----------
 let G = null, X = null; const q = {}, K = 30;
 function crea() { G = new THREE.Group(); G.name = 'busta'; G.rotation.order = 'YXZ'; const L = new THREE.Mesh(letteraG, letteraM); L.userData.keep = L.userData.vivo = true; G.add(L); const U = [-1, 1].map(l => { const o = calopsitaVolo(l < 0 ? 'lutino' : 'pastello'); o.scale.setScalar(K); o.rotation.order = 'YXZ'; o.traverse(f => { f.userData.keep = f.userData.vivo = true; if (f.isMesh) { f.castShadow = f.receiveShadow = false; if (f.geometry) f.geometry.attributes.position.version ||= 1; } }); G.add(o); return { o, l }; }); G.visible = false; scene.add(G); X = { L, U, i: -1, n: 0, s: new Map(), detto: 0 }; }
-export function giroVia() { borgoVia(); if (!G) return; scene.remove(G); G = X = null; }
+export function giroVia() { borgoVia(); rocceVia(); if (!G) return; scene.remove(G); G = X = null; }
 // the middle of the stamp of the letter i, for whoever wants to do something there
 export function posto(i) { const b = BUSTE[i], p = worldAt(b, 0), h = pathAt(b, q).h; return { x: p.x, y: roadY(b) + 10.7, z: p.z, h }; }
 function metti(i) { const b = BUSTE[i], p = worldAt(b, 0), h = pathAt(b, q).h; X.i = i; X.h = h; X.y = roadY(b); X.detto = 0; X.s.clear(); G.position.set(p.x, X.y, p.z); G.rotation.set(0, h + PI, 0); uL.uC.value.set((i % 2) * 1024 + 8, (i >> 1) * 696 + 6); uL.uI.value = i; uL.uM.value = (roadY(b + 34) - roadY(b + 2)) / 32; uL.uMe.value.set(...LUCE[i]); for (const o of uL.uO.value) o.set(0, 0, 9, 0); }
 const anello = (x, y, k) => { const o = uL.uO.value[X.n++ % 6]; o.set(x, y, 0, k); }, posa = t => t >= 1 ? 1 : 1 - Math.cos(t * PI * 2.5) * (1 - t) ** 2.2;
 // attivo: this course, out of the menu; corre: the race is on. F: what the game does (sounds)
-export function giroTick(dt, T, st, bots, attivo, corre, F) { if (!attivo || !pronto) { if (G) giroVia(); return; } if (!G) crea(); if (!B) borgoPosa(); for (const f of B.file) f.tick(st.s); B.P.visible = st.s > 3330 && st.s < 3900; let i = 0; while (i < BUSTE.length && st.s > BUSTE[i] + 15) i++; if (i >= BUSTE.length) { G.visible = false; return; } if (i !== X.i) metti(i);
+export function giroTick(dt, T, st, bots, attivo, corre, F) { if (!attivo || !pronto) { if (G) giroVia(); return; } if (!G) crea(); if (!B) borgoPosa(); if (!R) roccePosa(); for (const f of B.file) f.tick(st.s); for (const f of R.file) f.tick(st.s); B.P.visible = st.s > 3330 && st.s < 3900; let i = 0; while (i < BUSTE.length && st.s > BUSTE[i] + 15) i++; if (i >= BUSTE.length) { G.visible = false; return; } if (i !== X.i) metti(i);
   const b = BUSTE[i], a = st.s - (b - 335); G.visible = a > 0; if (!G.visible) return; const k1 = clamp(a / 75, 0, 1), k2 = clamp((a - 62) / 84, 0, 1), giu = (1 - (1 - (1 - k1) ** 3)) * 105;
   if (corre && a > 4 && X.detto < 1) { X.detto = 1; F.arriva(i); } if (corre && k2 > 0.02 && X.detto < 2) { X.detto = 2; F.srotola(i); } if (corre && k2 > 0.40 && X.detto < 3) { X.detto = 3; F.tocca(i); }
   { const w = st.s >= b ? 1 : luceMix(st.s).w, A = CARTA[i], B = CARTA[i + 1]; uL.uTi.value.set(lerp(A[0], B[0], w), lerp(A[1], B[1], w), lerp(A[2], B[2], w), lerp(A[3], B[3], w)); } // the paper takes the light of the new landscape together with everything else

@@ -24,5 +24,5 @@ for n in nomi:
 p = f'{QUI}/rete_tavola.js'; t = open(p, encoding='utf-8', newline='').read()
 for n, kb in pesi.items():
     t = re.sub(rf'foto/{n}(_n)?\.webp \d+ ?', '', t); t, q = re.subn(rf'(modelli/{n}\.json) \d+', rf'\1 {kb}', t); print(n, 'righe', q)
-t = t.replace(" '", "'"); t = re.sub(r"(\n  \d+:)'", r"\1 '", t) if pesi else t
+t = re.sub(r"(?m)^(  \d+: '.*\S) +'(,?)(\r?)$", r"\1'\2\3", t) # only inside the rows of the table: the code under it has spaces of its own
 if pesi: open(p, 'w', encoding='utf-8', newline='').write(t)

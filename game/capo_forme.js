@@ -9,6 +9,6 @@ const FORME = { angolo: o => torre(F, 'casa1', o), portico: o => casa(F, 'casa6'
 export { capoSera }; let F = null, chiesta = null; const G = {};
 export const capoLoad = () => chiesta ||= foglioLoad('capovolta', capoSera).then(f => { F = f; return f; }).catch(e => { chiesta = null; throw e; });
 export const capoPronta = () => !!F;
-export const capoForma = nome => { const l = nome.endsWith('_l'), k = l ? nome.slice(0, -2) : nome; return { geo: G[nome] ||= F.forme[nome] ? arredo(F, nome) : (FORME[k] || (o => casa(F, k, o)))({ lontana: l }), mat: F.mat }; };
+export const capoForma = nome => { const l = nome.endsWith('_l'), k = l ? nome.slice(0, -2) : nome; return { geo: G[nome] ||= F.forme[nome] ? arredo(F, nome) : (FORME[k] || (o => casa(F, k, o)))({ lontana: l }), mat: F.mat, foglio: F }; };
 export const capoVia = () => { for (const k in G) { G[k].dispose(); delete G[k]; } };
 anticipa(104, capoLoad);

@@ -10,17 +10,26 @@ const V = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], X = (a, b) => [a[1]
 const BI = [1, 1, 1], AV = [0, 0, 1], SU = [0, 1, 0], GIU = [0, -1, 0], SX = [-1, 0, 0], DX = [1, 0, 0], tinta = (t, k) => [t[0] * k, t[1] * k, t[2] * k], BUIO = k => [k, k, k];
 
 // ---------- the surfaces ----------
-function superfici(F) {
-  const veste = (m, ferro) => { m.onBeforeCompile = sh => { sh.uniforms.tDa = F.uDa; sh.uniforms.uSera = F.sera;
+function superfici(F, porta = null) {
+  const veste = (m, ferro) => { m.onBeforeCompile = sh => { sh.uniforms.tDa = F.uDa; sh.uniforms.uSera = F.sera; if (porta) attraverso(sh, porta);
       sh.vertexShader = 'varying vec2 vLo;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vLo=vec2(position.x*.25+40.5,0.);\n#ifdef USE_INSTANCING\n vLo.y=fract(dot(instanceMatrix[3].xz,vec2(.1317,.0733)));\n#else\n vLo.y=fract(dot(modelMatrix[3].xz,vec2(.1317,.0733)));\n#endif');
       sh.fragmentShader = 'uniform sampler2D tDa; uniform float uSera; varying vec2 vLo; vec4 daF; float accF;\n' + sh.fragmentShader
         .replace('#include <color_fragment>', 'diffuseColor.rgb*=vColor.rgb;\n daF=texture2D(tDa,vMapUv); { float id=floor(daF.a*255.+.5); float q=fract(sin(id*12.9898+floor(vLo.x)*78.233+vLo.y*437.1)*43758.5453); accF=smoothstep(q*.9,q*.9+.06,uSera*.96); }')
         .replace('#include <roughnessmap_fragment>', 'float vetF=smoothstep(.10,.30,daF.b)*step(.5,vColor.a); float roughnessFactor=mix(roughness,.10,vetF);')
-        .replace('#include <normal_fragment_maps>', ferro ? '' : 'if(vColor.a>.5){ vec2 s=daF.rg*2.-1.; vec3 Y=normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz), Z=normal; normal=normalize(cross(Y,Z)*s.x+Y*s.y+Z*sqrt(max(.04,1.-dot(s,s)))); }')
+        .replace('#include <normal_fragment_maps>', ferro ? '' : 'if(vColor.a>.5){ vec2 s=daF.rg*2.-1.; vec3 Y=normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz), Z=normal; normal=normalize(cross(Y,Z)*s.x+Y*s.y+Z*sqrt(max(.04,1.-dot(s,s)))); }'.replace('cross(Y,Z)', porta ? 'cross(Z,Y)' : 'cross(Y,Z)')) // (a city upside down is lit by its own sky, which is below it: its normals are written mirrored)
         .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance+=vetF*accF*daF.b*vec3(1.55,.83,.33)*(.55+.75*daF.b); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.13,.24,.36),vetF*(1.-accF)*.30)*(1.-.55*vetF*accF);'); };
-    m.customProgramCacheKey = () => 'facciate3' + ferro; return m; };
+    m.customProgramCacheKey = () => 'facciate3' + ferro + (porta ? 'porta' : ''); return m; };
   return [veste(new THREE.MeshStandardMaterial({ map: F.map, vertexColors: true, roughness: 0.86, metalness: 0 }), false), veste(new THREE.MeshStandardMaterial({ map: F.map, vertexColors: true, roughness: 0.55, metalness: 0, alphaTest: 0.42, side: THREE.DoubleSide }), true), veste(new THREE.MeshStandardMaterial({ map: F.map, vertexColors: true, roughness: 0.3, metalness: 0.92 }), false)];
 }
+// Things seen through an opening with a round top, as through a window on another world (the mirror of the nest of course 104): they stand where the picture wants them, as far as it wants, but
+// only what the eye sees through the opening is drawn, and for everything else they are as thin as a painting behind the frame. U: uPoO the middle of its foot, uPoN straight into it, uPoX
+// its right (all in the world), uPoM = half width, height where the arch begins, how thick the painting is
+export function attraverso(sh, U) { Object.assign(sh.uniforms, U); sh.vertexShader = 'uniform vec3 uPoO, uPoN, uPoM; varying vec3 vPo;\n' + sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+ { vPo = (modelMatrix * vec4(transformed, 1.)).xyz; vec3 r = vPo - cameraPosition; float D = max(.01, dot(r, uPoN)), M = max(.01, dot(uPoO - cameraPosition, uPoN)), a = 1. / (M + uPoM.z), q = a + (1. / (M + .03) - a) * M / D; vec4 c = projectionMatrix * viewMatrix * vec4(cameraPosition + r / (D * q), 1.); gl_Position.z = c.z / c.w * gl_Position.w; }`);
+  sh.fragmentShader = 'uniform vec3 uPoO, uPoN, uPoX, uPoM; varying vec3 vPo;\n' + sh.fragmentShader.replace('void main() {', `void main() {
+ { vec3 r = vPo - cameraPosition; vec3 Q = cameraPosition + r * (dot(uPoO - cameraPosition, uPoN) / dot(r, uPoN)) - uPoO; vec2 q = vec2(dot(Q, uPoX), Q.y); if (q.y < 0. || abs(q.x) > uPoM.x || (q.y > uPoM.y && length(q - vec2(0., uPoM.y)) > uPoM.x)) discard; }`); }
+// the same surfaces with windows of their own, and if one likes behind an opening
+export const vestiti = (F, sera, porta = null) => superfici({ ...F, sera }, porta);
 // the sheet of a course: { case, toppe, map, sera, mat: [wall, iron] }
 export const foglioLoad = (nome, sera = { value: 0 }) => fetch(new URL('./modelli/' + nome + '.json', import.meta.url)).then(async r => { if (!r.ok) throw new Error(nome); const F = JSON.parse(await testo(r, 'modelli/' + nome + '.json')); const [a, b] = await Promise.all([figura(F.foto.colore, true), figura(F.foto.dati)]); F.foto = null; F.map = a; F.uDa = { value: b }; F.sera = sera; a.anisotropy = 8; allaScheda(b); F.mat = superfici(F); return F; });
 

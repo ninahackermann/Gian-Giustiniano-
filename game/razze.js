@@ -24,7 +24,7 @@ export const RAZZE = {
   scura: { perla: true, lu: [0.30, 0.56, 0.76, 0.90], g: ['#231d1a', '#51473f', '#7a6c5e', '#f4e7c4'], y: '#e6c95f', o: '#e2662a', an: '#8f827a', be: [0.92, 0.86, 0.82], za: [0.92, 0.80, 0.80] }, // the dark pearl: grey-brown almost black, with cream and yellow pearls
   caramella: { perla: true, g: ['#6e4a32', '#a67a55', '#cda981', '#fbf3e4'], y: '#f0d79a', o: '#ee7a34', an: '#d6b9a4', ir: '#54281a', be: [1.75, 1.36, 1.14], za: [1.40, 1.06, 0.96] }, // cinnamon and pearl together
 };
-const DI = { vulcano: 'perla', isola: 'lutino', neve: 'bianco', deserto: 'scura', roma: 'pezzata', costa: 'smeraldo', jazz: 'argento', faro: 'facciagialla', citta: 'colomba', libro: 'pastello', villa: 'albina', dolci: 'caramella', vita: 'grigia' };
+const DI = { vulcano: 'perla', isola: 'lutino', neve: 'bianco', deserto: 'scura', roma: 'pezzata', costa: 'smeraldo', jazz: 'argento', faro: 'facciagialla', citta: 'colomba', libro: 'pastello', villa: 'albina', dolci: 'caramella', vita: 'grigia', capovolta: 'cannella' };
 export const razzaDi = (tema, giro) => giro ? 'fulva' : DI[tema] || '';
 export const perlata = r => r === 'perla' || !!RAZZE[r]?.perla; // the pearl family has shapes and pictures of its own
 

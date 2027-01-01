@@ -1,0 +1,73 @@
+// The nest of «Capovolta»: a basin of pale granite, like the fountains of its squares, lit from below as monuments are in the evening (art/blender/nido_capovolta.py). Behind the mother stands the
+// golden mirror of the course, and inside it there is the city upside down: a street that hangs from above, its roofs pointing at the sky. It is a true window on another world: whoever moves sees
+// more of it on one side and less on the other. At every chick that is born more of its windows light up. And the eggs spin on their tips, like tops, and never fall.
+import * as THREE from 'three';
+import { RUMORE, rumoreU, sstep } from './core.js';
+import { nidoCotto } from './nido_cotto.js';
+import { capoForma, capoLoad } from './capo_forme.js'; import { vestiti } from './facciate.js';
+import { timeU } from './strade.js';
+
+const { sin, cos, PI, min, max } = Math, V = (x, y, z) => new THREE.Vector3(x, y, z), M4 = () => new THREE.Matrix4();
+// the axes of the nest: LA to the right of whoever looks, DE towards them; the place from where they look at last (famiglia.js)
+const LA = V(0.432, 0, 0.902), DE = V(-0.902, 0, 0.432), SU = V(0, 1, 0), OCCHIO = V(-7.3, 4.3, 3.5);
+// the mirror: how big (K nest units for a metre of the great one), how much taller, where its foot is
+const K = 0.27, ALZA = 1.476, FUSTO = 12.6, FOOT = DE.clone().multiplyScalar(-4.25).addScaledVector(LA, -0.62).setY(1.05), MEZZA = 9.4 * K, ARCO = FUSTO * ALZA * K;
+// the street in the mirror: S nest units for a metre; its road hangs H metres over the eye, LARGA = half its width; VIA = degrees to the left of straight ahead
+const S = 0.28, H = 28, LARGA = 7, VIA = -7.5 * PI / 180, AV = DE.clone().multiplyScalar(-cos(VIA)).addScaledVector(LA, sin(VIA)), DX = V(0, 0, 0).crossVectors(AV, SU);
+
+const sera = { value: 0.3 }, PO = { uPoO: { value: V(0, 0, 0) }, uPoN: { value: V(0, 0, 1) }, uPoX: { value: V(1, 0, 0) }, uPoM: { value: V(1, 1, 1) } }, uAv = { value: V(0, 0, 1) };
+// many shapes of the sheet in one: each with its place and its tint; the wall, the ironwork and the gold stay apart
+class Insieme { constructor(F) { this.F = F; this.p = []; this.n = []; this.u = []; this.c = []; this.G = [[], [], []]; }
+  metti(g, M, t = 1) { const { position: p, normal: n, uv: u, color: c } = g.attributes, b = this.p.length / 3, v = V(0, 0, 0), R = new THREE.Matrix3().setFromMatrix4(M), I = g.index.array; for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(M); this.p.push(v.x, v.y, v.z); v.fromBufferAttribute(n, i).applyMatrix3(R).normalize(); this.n.push(v.x, v.y, v.z); this.u.push(u.getX(i), u.getY(i)); this.c.push(c.getX(i) * t, c.getY(i) * t, c.getZ(i) * t, c.getW(i)); }
+    for (const q of g.groups.length ? g.groups : [{ start: 0, count: I.length, materialIndex: 0 }]) for (let i = 0; i < q.count; i++) this.G[q.materialIndex].push(b + I[q.start + i]); return this; }
+  // a flat piece in one colour: corners counterclockwise for whoever looks at it
+  lastra(P, N, col, c4 = 0) { const [px, py, , h, m] = this.F.toppe.bianco, L = this.F.L, b = this.p.length / 3; for (const q of P) { this.p.push(q.x, q.y, q.z); this.n.push(N.x, N.y, N.z); this.u.push((px + 0.5 * m) / L, 1 - (py + (h - 0.5) * m) / L); this.c.push(...col, c4); } for (let i = 2; i < P.length; i++) this.G[0].push(b, b + i - 1, b + i); return this; }
+  blocco(M, x0, x1, y0, y1, z0, z1, col) { const q = (x, y, z) => V(x, y, z).applyMatrix4(M), d = (x, y, z) => V(x, y, z).transformDirection(M), C = (s, v) => s ? v : v.reverse(); for (const s of [1, 0]) { const k = s * 2 - 1, x = s ? x1 : x0, y = s ? y1 : y0, z = s ? z1 : z0; this.lastra(C(s, [q(x0, y0, z), q(x1, y0, z), q(x1, y1, z), q(x0, y1, z)]), d(0, 0, k), col); this.lastra(C(s, [q(x, y0, z1), q(x, y0, z0), q(x, y1, z0), q(x, y1, z1)]), d(k, 0, 0), col); this.lastra(C(s, [q(x0, y, z1), q(x1, y, z1), q(x1, y, z0), q(x0, y, z0)]), d(0, k, 0), col); } return this; }
+  specchiata() { for (let i = 1; i < this.n.length; i += 3) this.n[i] *= -1; return this; } // (lit by a sky that is below)
+  fatta(mat) { const g = new THREE.BufferGeometry(), A = (k, a, n) => g.setAttribute(k, new THREE.Float32BufferAttribute(a, n)); A('position', this.p, 3); A('normal', this.n, 3); A('uv', this.u, 2); A('color', this.c, 4); g.setIndex(this.G.flat()); let a = 0; this.G.forEach((q, i) => { if (q.length) g.addGroup(a, q.length, i); a += q.length; }); g.attributes.position.version ||= 1; const o = new THREE.Mesh(g, mat); o.userData = { keep: true, vivo: true, sempre: true }; return o; } } // (sempre: what is seen through an opening cannot be made coarse from afar, leggero.js)
+const senzaOmbra = o => Object.defineProperty(o, 'castShadow', { get: () => false, set() {} }); // (what is only seen in the mirror throws no shadow on the square)
+
+const assi = (x, y, z, o, k = 1) => M4().makeBasis(x.clone().multiplyScalar(k), y.clone().multiplyScalar(k), z.clone().multiplyScalar(k)).setPosition(o);
+// the city upside down. X metres to the right of the street, D metres from the eye, Y over it
+const la = (X, Y, D) => OCCHIO.clone().addScaledVector(DX, X * S).addScaledVector(SU, Y * S).addScaledVector(AV, D * S);
+function citta(F) { const Q = new Insieme(F), GIU = V(0, -1, 0), no = v => v.clone().negate(), via = no(AV);
+  const fila = (s, D, L) => { for (const [n, l] of L) { const { geo } = capoForma(n + (D + l < 72 ? '' : '_l')), z = s < 0 ? DX : no(DX); Q.metti(geo, assi(V(0, 0, 0).crossVectors(GIU, z), GIU, z, la(s * LARGA, H, D + l / 2), S), 0.74); D += l + 0.4; } };
+  fila(-1, 46, [['casa3', 20], ['casa1', 20], ['casa4', 16], ['casa2', 16], ['casa6', 20], ['casa5', 16], ['casa3', 20], ['casa4', 16], ['casa1', 20], ['casa2', 16]]); fila(1, 52, [['casa5', 16], ['casa6', 20], ['casa2', 16], ['casa3', 20], ['casa1', 20], ['casa4', 16], ['casa5', 16], ['casa6', 20], ['casa2', 16], ['casa3', 20]]);
+  Q.metti(capoForma('angolo').geo, assi(V(0, 0, 0).crossVectors(GIU, via), GIU, via, la(0, H, 224), S * 1.25), 0.74); // at the end of the street, a tower with its dome
+  for (const s of [-1, 1]) for (let D = 62; D < 216; D += 19) { const z = s < 0 ? DX : no(DX); Q.metti(capoForma(D < 80 ? 'lampione' : 'lampione_l').geo, assi(V(0, 0, 0).crossVectors(GIU, z), GIU, z, la(s * (LARGA - 1.7), H - 0.15, D), S)); }
+  const striscia = (x0, x1, y, col, a = 40, b = 236, n = 1) => { for (let i = 0; i < n; i++) { const d0 = a + (b - a) * i / n, d1 = a + (b - a) * (i + 1) / n; Q.lastra([la(x0, y, d1), la(x1, y, d1), la(x1, y, d0), la(x0, y, d0)], GIU, col); } };
+  { const nx = 12, nz = 64, b = Q.p.length / 3, [px, py, , ph, pm] = F.toppe.bianco, lume = (x, d) => { let k = 0; for (let e = 62; e < 216; e += 19) for (const s of [-1, 1]) k += Math.exp(-(((x - s * (LARGA - 1.7)) / 3.4) ** 2 + ((d - e) / 5.2) ** 2)); return k; }; // the stones of the street: the lamps leave their light on them
+    for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const x = LARGA * (i / nx * 2 - 1), d = 40 + 196 * j / nz, k = lume(x, d), m = Math.abs(x) > 5.2, c = m ? [0.66, 0.58, 0.49] : [0.44, 0.41, 0.385], q = la(x, H - (m ? 0.15 : 0), d); Q.p.push(q.x, q.y, q.z); Q.n.push(0, -1, 0); Q.u.push((px + 0.5 * pm) / F.L, 1 - (py + (ph - 0.5) * pm) / F.L); Q.c.push(c[0] * (1 + 1.25 * k), c[1] * (1 + 0.85 * k), c[2] * (1 + 0.38 * k), 0); if (i && j) { const a = b + j * (nx + 1) + i; Q.G[0].push(a, a - nx - 2, a - 1, a - nx - 1, a - nx - 2, a); } } }
+  striscia(-0.15, 0.15, H - 0.02, [0.66, 0.61, 0.54], 40, 236, 12); for (const D of [92, 151]) for (let i = -4; i <= 4; i++) striscia(i * 1.08 - 0.3, i * 1.08 + 0.3, H - 0.03, [0.72, 0.67, 0.60], D, D + 3.4, 1);
+  const o = Q.specchiata().fatta(vestiti(F, sera, PO)); o.frustumCulled = false; return senzaOmbra(o); }
+
+// the sky behind the hanging street: warm where the sun has just gone down, deep blue below, a thin moon
+const cieloM = new THREE.ShaderMaterial({ uniforms: { uAv, uT: timeU, tNz: rumoreU, uSe: sera }, side: THREE.DoubleSide, vertexShader: 'varying vec3 vW;\nvoid main(){ vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+  fragmentShader: `uniform vec3 uAv; uniform float uT, uSe; varying vec3 vW;\n${RUMORE}\nvoid main(){ vec3 d = normalize(vW - cameraPosition), x = vec3(-uAv.z, 0., uAv.x); float e = -d.y, a = dot(d, x) / max(.1, dot(d, uAv)); float k = smoothstep(-.02, .20, e);
+ vec3 c = mix(vec3(1., .70, .42), vec3(.86, .46, .44), smoothstep(-.01, .055, e)); c = mix(c, vec3(.40, .31, .56), smoothstep(.03, .11, e)); c = mix(c, vec3(.13, .18, .42), smoothstep(.08, .20, e));
+ float n = .6 * vn(vec2(a * 9. + uT * .01, e * 34.)) + .4 * vn(vec2(a * 23. - uT * .012, e * 80. + 3.)); c = mix(c, vec3(1., .78, .62), .55 * smoothstep(.50, .80, n) * (1. - smoothstep(.04, .17, e))); vec2 m = vec2(a + .075, e - .098); c += vec3(1., .93, .78) * (smoothstep(.0155, .0140, length(m)) * smoothstep(.0135, .0160, length(m - vec2(.007, .004))) + .22 * exp(-length(m) * 30.));
+ gl_FragColor = vec4(c * .92, 1.);\n#include <colorspace_fragment>\n}` });
+cieloM.toneMapped = false;
+function cielo() { const s = new THREE.Shape(), w = MEZZA + 0.5; s.moveTo(-w, 0); s.lineTo(w, 0); s.lineTo(w, ARCO); s.absarc(0, ARCO, w, 0, PI, false); s.lineTo(-w, 0); const o = new THREE.Mesh(new THREE.ShapeGeometry(s, 20), cieloM); o.userData = { keep: true, vivo: true, sempre: true }; return senzaOmbra(o); }
+
+// the golden frame, taller than the one of the course; its stone; the flower beds round the basin and two lamps
+function intorno(F, mat) { const Q = new Insieme(F), c = capoForma('specchio').geo.clone(), p = c.attributes.position, P = new Float32Array(p.count * 3), z = V(0, 0, 0); for (let i = 0; i < p.count; i++) { const y = p.getY(i); P[i * 3] = p.getX(i); P[i * 3 + 1] = y < FUSTO ? y * ALZA : y + FUSTO * (ALZA - 1); P[i * 3 + 2] = p.getZ(i); } c.setAttribute('position', new THREE.BufferAttribute(P, 3)); { const I = c.index.array, fuori = i => Math.abs(P[i * 3]) > 12.36 && P[i * 3 + 1] > 8; for (let i = 0; i < I.length; i += 3) if (fuori(I[i]) && fuori(I[i + 1]) && fuori(I[i + 2])) I[i + 1] = I[i + 2] = I[i]; } /* without the scrolls at its sides */
+  const A = assi(LA, SU, DE, FOOT); Q.metti(c, assi(LA, SU, DE, FOOT, K)); Q.blocco(A, -4.05, 4.05, -0.20, 0, -0.62, 0.62, [0.76, 0.70, 0.61]).blocco(A, -3.9, 3.9, -1.0, -0.20, -0.50, 0.50, [0.66, 0.60, 0.52]).blocco(A, -4.15, 4.15, -1.3, -1.0, -0.72, 0.72, [0.74, 0.68, 0.59]);
+  for (let i = -3; i <= 3; i++) { const a = i * 0.66, u = DE.clone().multiplyScalar(cos(a)).addScaledVector(LA, sin(a)); Q.metti(capoForma('aiuola').geo, assi(z.clone().crossVectors(SU, u), SU, u, u.clone().multiplyScalar(4.45).setY(0.24), 0.5)); }
+  for (const s of [-1, 1]) Q.metti(capoForma('lampione').geo, assi(LA, SU, DE, LA.clone().multiplyScalar(s * 5.5).addScaledVector(DE, -2.6).setY(0.24), 0.5)); c.dispose(); const o = Q.fatta(mat); o.castShadow = o.receiveShadow = true; return o; }
+
+const N = nidoCotto('capovolta', { lampada: [0.5, 0.33, 0.16], vento: 0, carica: capoLoad, casa(g) { const F = capoForma('specchio'), f = F.foglio, sp = new THREE.Group(); sp.matrix.copy(assi(LA, SU, DE, FOOT)); sp.matrix.decompose(sp.position, sp.quaternion, sp.scale); sp.userData = { keep: true, vivo: true }; const ci = cielo(), ct = citta(f); ci.position.z = -0.85; sp.add(ci); g.add(intorno(f, F.mat), sp, ct);
+  const E = []; ct.onBeforeRender = () => { const e = sp.matrixWorld.elements, k = Math.hypot(e[4], e[5], e[6]); PO.uPoO.value.set(e[12], e[13], e[14]); PO.uPoN.value.set(-e[8], -e[9], -e[10]).normalize(); PO.uPoX.value.set(e[0], e[1], e[2]).normalize(); PO.uPoM.value.set(MEZZA * k, ARCO * k, 0.80 * k); uAv.value.copy(AV).transformDirection(g.matrixWorld); }; ci.onBeforeRender = ct.onBeforeRender; } }), L = N.U.uLa.value;
+export const { carica, casa } = N;
+// The eggs spin on their tips, like tops: two threads of gold climb round each of them. (An egg is round: it is its drawing that turns, so that it opens towards whoever looks all the same.) The one
+// that is about to open slows down, staggers as a top does when it is going to fall, and instead of falling it stands up and opens
+const uGiro = { value: new Float32Array(5) }; let uovoM = null;
+export function guscio(g, pz) { for (const m of pz) { const q = m.geometry; if (!q.attributes.aE) { const p = q.attributes.position, o = q.userData.o, A = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { A[i * 3] = p.getX(i) + o[0]; A[i * 3 + 1] = p.getY(i) + o[1]; A[i * 3 + 2] = p.getZ(i) + o[2]; } q.setAttribute('aE', new THREE.BufferAttribute(A, 3)); } }
+  uovoM ||= (() => { const m = g.clone(); m.onBeforeCompile = sh => { g.onBeforeCompile(sh); sh.uniforms.uGiro = uGiro; sh.vertexShader = 'attribute vec3 aE; uniform float uGiro[5]; varying vec4 vEg;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vEg = vec4(aE, uGiro[gl_InstanceID]);');
+    sh.fragmentShader = 'varying vec4 vEg; float oroE;\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+ { float r = length(vEg.xz), q = (atan(vEg.z, vEg.x) + vEg.w) * .3183 + vEg.y * 3.1, f = abs(fract(q) - .5) * 3.1416 * r, w = fwidth(vEg.y) + .0015; float s = smoothstep(.0135 + w, .0135 - w * .5, f * .9) * smoothstep(.10, .17, r); oroE = s; diffuseColor.rgb = mix(diffuseColor.rgb * mix(1., .80, smoothstep(.040, .012, f) * (1. - s)), vec3(.86, .56, .19), s); }`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor, .26, oroE);').replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n metalnessFactor = mix(metalnessFactor, .92, oroE);'); }; m.customProgramCacheKey = () => 'guscio-trottola'; return m; })(); for (const m of pz) m.material = uovoM; for (let i = 0; i < 5; i++) uGiro.value[i] = i * 1.3; }
+export function caldo(i, e, dt) { if (e.rotto) { e.k = undefined; e.incz = undefined; return; } const k = e.k === undefined ? 0 : sstep(-0.72, 0.16, e.k), f = 1 - k, A = (0.060 + 0.52 * k * f) * sstep(0, 0.30, f); uGiro.value[i] += dt * (7.4 + 0.7 * sin(i * 2.4)) * f; e.fa = (e.fa ?? i * 1.9) + dt * (1.9 + 7.5 * k); e.incl = A * sin(e.fa); e.incz = A * cos(e.fa); if (k < 0.9) e.r = 0; }
+export function vivo() { let nati = 0, luce = 0, colpo = 0; const zero = () => { nati = luce = colpo = 0; sera.value = 0.30; }; zero(); return { via: zero,
+  suono(nome) { if (nome === 'nato') { nati++; colpo = 1; } },
+  tick(t, dt, T) { colpo *= Math.exp(-dt * 1.2); luce += (min(5, nati) - luce) * (1 - Math.exp(-dt * 1.1)); sera.value = 0.30 + 0.14 * luce; const k = 0.62 + 0.16 * luce + 0.5 * colpo; L.set(1.0 * k, 0.68 * k, 0.36 * k); } }; }

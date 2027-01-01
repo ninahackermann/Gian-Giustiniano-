@@ -5,7 +5,7 @@
 # After a new bake: copy the two pictures and the JSON into game/ as always, then run it again. It also corrects the weights in rete_tavola.js.
 import base64, json, os, re, sys
 QUI = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'game')
-NOMI = 'nido_deserto nido_dolci nido_isola nido_libro nido_neve nido_roma nido_villa nido_vulcano castello draghetto scrivania tavolo'.split()
+NOMI = 'nido_capovolta nido_deserto nido_dolci nido_isola nido_libro nido_neve nido_roma nido_villa nido_vulcano castello draghetto scrivania tavolo'.split()
 apri = '--apri' in sys.argv; nomi = [a for a in sys.argv[1:] if not a.startswith('--')] or NOMI
 pesi = {}
 for n in nomi:

@@ -67,7 +67,7 @@ void main(){ vec2 p=vP; float px=max(fwidth(p.x),fwidth(p.y)), lu=0.;
 #endif
 }` }); Object.assign(letteraM.uniforms, uL, { uT: timeU, tNz: rumoreU });
 const letteraG = (() => { const nx = 24, ny = 48, p = [], ix = []; for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) p.push(-LARGO + 2 * LARGO * i / nx, CIMA - ALTO * j / ny, 0); for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + nx + 1; ix.push(a, b, a + 1, a + 1, b, b + 1); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 16, 0), 48); g.attributes.position.version = 1; return g; })();
-semeDi(92, () => [letteraM, casaM, pozzaM, arenaM, basaltoM, colaM, ...BRACE, fiammeM, legnoM, fogliaM, terraM, stormoM, faroM, granitoM, ericaM, raggioM, tondoM]); primaDi(92, function* () { for (const v of ['lutino', 'pastello', 'fenice']) { calopsitaVolo(v); yield; } });
+semeDi(92, () => [letteraM, casaM, pozzaM, arenaM, basaltoM, colaM, ...BRACE, fiammeM, legnoM, fogliaM, terraM, stormoM, faroM, granitoM, ericaM, raggioM, tondoM, gobboM]); primaDi(92, function* () { for (const v of ['lutino', 'pastello', 'fenice']) { calopsitaVolo(v); yield; } });
 
 // the shapes made in Blender: points, normals, colours with their shade (written as square roots: the dark ones keep their steps)
 const FORME = {}; export const forma = n => FORME[n];

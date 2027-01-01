@@ -3,7 +3,8 @@
 import sys, os, json, base64, struct, math
 import numpy as np, bpy, mathutils
 from mathutils.bvhtree import BVHTree
-from scipy.spatial import cKDTree
+try: from scipy.spatial import cKDTree
+except ImportError: cKDTree = None # only the guests need it
 DA, OUT = sys.argv[-2:]; ORD = ['maggiordomo', 'cantante', 'mago', 'giardiniera', 'capitano', 'pittrice', 'conte', 'nonna', 'detective', 'baffi', 'cuoco', 'dama', 'signore']; K = 0.40
 def leggi(s, t): return np.frombuffer(base64.b64decode(s), t)
 def sfera(n, seme=1): i = np.arange(n) + .5; z = 1 - 2 * i / n; a = i * 2.399963 + seme; r = np.sqrt(1 - z * z); return np.stack([np.cos(a) * r, np.sin(a) * r, z], 1)

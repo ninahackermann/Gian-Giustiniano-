@@ -28,3 +28,11 @@ I quattro disegni sono quelli mandati all'utente, in quest'ordine:
 - tende: #a8322c #1f5c57 #d98f2b #2d4a7c #efe2c8; finestre accese: ambra calda; oro delle statue #e2ab45
 - selciato #bdb8b4, marciapiedi #dccfba, prato #7c9c46, canale #1d5560
 - cielo del mattino: pesca all'orizzonte (#ffe0b8), azzurro in alto (#3a7cc4); sole #ffd29a, alto 14-16 gradi
+
+## Chiesto dall'utente il 1 gennaio 2027: si piegano anche i personaggi
+«Sarebbe bello se nel percorso a un certo punto ci fosse l'illusione che anche i personaggi si piegassero con il panorama».
+- Un momento solo, di circa 2 secondi (proposta: appena passato lo specchio, quando la citta' e' sopra la testa): kart,
+  personaggi, avversari e calopsite si curvano insieme alla strada e ai palazzi, come disegnati sullo stesso foglio.
+- Oggi il kart sta sempre nel punto dove la piega vale zero, quindi resta dritto: in quel momento il punto zero si sposta
+  qualche metro davanti al kart e la curva diventa piu' stretta (raggio 14-18 m), cosi' la testa e il muso seguono l'arco.
+- Entra e esce morbido, con una molla (niente scatti); la guida, la strada sotto le ruote e gli urti restano quelli di sempre.

@@ -70,7 +70,7 @@ const MT = [
   { id: 'lavaggio', k: 'lavaggio', txt: () => 'Passa tutte e tre le spazzole dell’autolavaggio', n: () => 1, only: 'citta' },
   { id: 'disegno', k: 'disegno', txt: () => 'Unisci tutti i puntini', n: () => 1, only: 'libro' },
   { id: 'claudy', k: 'claudy', txt: () => 'Trova tutte le lettere di CLAUDY', n: () => 1, only: 'libro' },
-  { id: 'strega', k: 'strega', txt: () => 'Schiva la pala della strega', n: () => 1, only: 'dolci' },
+  { id: 'strega', k: 'strega', txt: () => 'Prendi al volo Hansel e Gretel', n: () => 1, only: 'dolci' },
   { id: 'segreto', k: 'segreto', txt: () => 'Trova il passaggio segreto nella casa della strega', n: () => 1, only: 'dolci' },
   { id: 'tesoro', k: 'tesoro', txt: () => 'Trova il tesoro in cantina', n: () => 1, only: 'dolci' },
 ];

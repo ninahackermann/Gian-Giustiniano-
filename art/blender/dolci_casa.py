@@ -84,7 +84,7 @@ va_e_torna = lambda z, a, b, l: sm((z - a) / l) - sm((z - b) / l)
 Usu = lambda z: 8.5 + 12 * va_e_torna(z, 12, 206, 48); Ysu = lambda z: 9.5 * (dolce_((z - 54) / 40) - dolce_((z - 172) / 40))
 Ugi = lambda z: -8.5 - 12 * va_e_torna(z, 12, 206, 48) + 3.6 * va_e_torna(z, 92, 148, 26); Ygi = lambda z: -Ysu(z)
 Ula = lambda z: 8.5 + 12.4 * va_e_torna(z, 78, 150, 40); piatto = lambda z: 0.
-TELAI = (25, 55, 90, 112, 134, 156, 178, 209, 242); BX = 17.0 # the frames of the hall; where the gallery begins
+TELAI = (25, 55, 90, 112, 134, 156, 178); BX = 17.0 # the frames of the hall; where the gallery begins
 BUCHI = ((54, 78), (186, 214)); BU = (16.2, 24.8) # the openings in the floor on the right
 def gallone(z0, U, Y, c, w=2.4, luce=.85): # an arrow of icing on the floor, along a way
     a = math.atan(U(z0 + .5) - U(z0 - .5)); o = Pz()
@@ -119,10 +119,46 @@ PARETE_ = (1.16, 1.26, 1.36) # (the gingerbread of the walls, a little paler tha
 def cuore_(r, c, i): # a gingerbread heart with its icing, as at a fair
     P = [(16 * math.sin(t) ** 3 / 16 * r, (13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t)) / 16 * r) for t in np.linspace(2 * PI, 0, 29)[:-1]]; o = sagoma(P, .36, 'panpepato', (1.3, 1.2, 1.1), .10); g = lambda k: [(x * k, y * k + .05 * r, .42) for x, y in P + P[:1]]
     o += filo(g(.84), .13, BIANCO, n=5) + sum((dote(lente(.24, .2, CARA[(i + j) % 7], 7), .1).t(T(P[k][0] * .68, P[k][1] * .68 + .05 * r, .32) @ RX(PI / 2)) for j, k in enumerate(range(0, 28, 4))), Pz()); return o + filo([(-.55 * r, .1, .42), (-.25 * r, .3, .44), (0, .02, .42), (.25 * r, .3, .44), (.55 * r, .1, .42)], .11, c, n=5)
+def mattone(q, n, sp, c, g=.035, mat='panpepato', b=.13): # one brick of gingerbread on a surface q(0..1, 0..1): raised along n(point), with soft edges
+    k = (g, g + b, 1 - g - b, 1 - g); P = np.array([[np.array(q(x, y), float) + np.array(n(*q(x, y)), float) * (sp if 0 < i < 3 and 0 < j < 3 else 0) for j, y in enumerate(k)] for i, x in enumerate(k)]); return volta(pelle(P, mat, c), n(*q(.5, .5)))
+def fronte(): # the oven of the witch, as tall as the hall: rings of gingerbread bricks round a mouth on fire, two round panes that glow like eyes, a dial for a nose, icing that drips from the top
+    r = np.random.default_rng(3); o = Pz(); Z0, Z1 = H1, H1 - 4.2; anello = lambda k, t: ((FX + .5 + 8.3 * k) * math.cos(t), FI * (1 - k) * 1. + (FA - FI + .5 + 16.4 * k) * math.sin(t) + FI * k * .4)
+    P = np.array([[(x, max(0, soffitto(x)) * j / 6, Z0) for j in range(7)] for x in np.linspace(-MX, MX, 15)]); q = [f for f in range(0)]
+    xs = [(x, 0) for x in np.linspace(-MX, -FX, 6)] + [(-FX * math.cos(t), 1) for t in np.linspace(0, PI, 25)] + [(x, 0) for x in np.linspace(FX, MX, 6)]; P = np.array([[(x, (bocca(x) if k else 0) + (soffitto(x) - (bocca(x) if k else 0)) * j / 9, Z0) for j in range(10)] for x, k in xs]); o += volta(pelle(P, 'panpepato', PARETE_, uv=XY(P)), (0, 0, -1))
+    # the body of the oven stands out of the wall: cream of mortar behind, bricks before
+    for k0, k1, n, off in ((.0, .30, 15, 0), (.32, .64, 17, .5), (.66, 1.0, 19, 0)):
+        for i in range(-1, n + 1):
+            t0, t1 = PI * (i + off) / n, PI * (i + 1 + off) / n; t0, t1 = max(0, t0), min(PI, t1)
+            if t1 - t0 < .05: continue
+            tinta = 1.06 + .34 * r.random(); o += mattone(lambda a, b: (*anello(k0 + (k1 - k0) * b, t0 + (t1 - t0) * a), Z1 + 1.6 * (k0 + (k1 - k0) * b) ** 2), lambda *q: (0, 0, -1), .85, (tinta * .46, tinta * .235, tinta * .10), mat='glassa')
+        for s in (-1, 1):
+            for j in range(2): x0, x1, y0, y1 = FX + .5 + 8.3 * k0, FX + .5 + 8.3 * k1, FI * (1 - .6 * k0) * j / 2, FI * (1 - .6 * k0) * (j + 1) / 2; tinta = 1.06 + .34 * r.random(); o += mattone(lambda a, b: (s * (x0 + (x1 - x0) * b), y0 + (y1 - y0) * a, Z1 + 1.6 * (k0 + (k1 - k0) * b) ** 2), lambda *q: (0, 0, -1), .85, (tinta * .46, tinta * .235, tinta * .10), mat='glassa')
+    tt = np.linspace(0, PI, 41); via = lambda k: [(anello(k, 0)[0], y) for y in (0, FI * (1 - .6 * k) * .5)] + [anello(k, t) for t in tt] + [(-anello(k, 0)[0], y) for y in (FI * (1 - .6 * k) * .5, 0)]
+    M_ = np.array([[(x, y, Z1 + .25 + 1.6 * k * k) for x, y in via(k)] for k in np.linspace(0, 1, 6)]); o += volta(pelle(M_, 'glassa', (.96, .80, .62)), (0, 0, -1)) # the mortar
+    o += volta(pelle(np.array([[(x * f, y * f, z) for x, y in via(1.)] for f, z in ((1., Z1 + 1.85), (1.035, Z1 + 2.5), (1.05, Z0))]), 'panpepato', (1.3, 1.2, 1.05)), lambda q: (q[0], q[1] + 4, 0)) # its round shoulder
+    o += dote(volta(pelle(np.array([[(x, y, z) for x, y in via(0.)] for z in (Z1 - .5, Z1 + 1.4, Z0 + .3)]), 'glassa', (.78, .30, .07)), lambda q: (-q[0], 6 - q[1], 0)), 0, .62) # the lip of the mouth, lit by the fire
+    o += spinta([(x * 1.012, y * 1.012 + .1, Z1 - .75) for x, y in via(0.)], .62, lambda a, k: 1 + .16 * np.cos(4 * a + k * 110), 8, 'glassa', BIANCO, False)
+    # icing over its top: a thick, smooth cap with a few fat drips
+    C_ = np.linspace(.50, PI - .50, 45); orlo = lambda i: 1.5 + .9 * math.sin(i * .9) + .5 * math.sin(i * .37 + 1); R_ = []
+    for f, dz, dy, g in ((1.07, 3.6, .4, 0), (1.06, 1.6, 1.1, 0), (1.025, .1, 1.1, .25), (.985, -.35, .2, .7), (.965, .1, -.3, 1)): R_.append([(anello(1., t)[0] * f, anello(1., t)[1] * f + dy - orlo(i) * g, Z1 + dz) for i, t in enumerate(C_)])
+    o += volta(pelle(np.array(R_), 'glassa', BIANCO), lambda q: (0, .6, -1))
+    for i in range(3, 43, 5): x, y = anello(1., C_[i]); y = y * .965 - .3 - orlo(i); l = 1.6 + 2.2 * r.random(); o += tubo([(x * .965, y + 1.6, Z1 - .1), (x * .965, y - l * .4, Z1 - .15), (x * .965, y - l, Z1 - .15)], [.95, .62, .74], 9, 'glassa', BIANCO) + tonda(.74, 9, 6, 'glassa').t(T(x * .965, y - l, Z1 - .15))
+    # the eyes: round panes of boiled sugar with the fire behind; the nose: a dial that says how hot it is
+    for s in (-1, 1):
+        x, y = s * 8.0, 23.4
+        for i in range(4): t = np.linspace(i / 4, (i + 1) / 4, 7) * 2 * PI + PI / 4; o += dote(volta(pelle(np.stack([np.stack([x + k * 3.1 * np.cos(t), y + k * 3.1 * np.sin(t), Z1 - .55 - .5 * (1 - k * k) + 0 * t], 1) for k in (.02, .6, 1.)]), 'caramella', ((.70, .15, .012), (.80, .22, .02))[i % 2]), (0, 0, -1)), .2, .97)
+        o += spinta([(x + 3.35 * math.cos(t), y + 3.35 * math.sin(t), Z1 - .6) for t in np.linspace(0, 2 * PI, 29)], .62, lambda a, k: 1 + .16 * np.cos(4 * a + k * 70), 8, 'glassa', BIANCO, False)
+        for a in (0, PI / 2): o += filo([(x - 3.1 * math.cos(a), y - 3.1 * math.sin(a), Z1 - .75), (x, y, Z1 - 1.25), (x + 3.1 * math.cos(a), y + 3.1 * math.sin(a), Z1 - .75)], .24, n=6)
+        o += tubo([(x - 3.4, y + 4.6 + s * .5, Z1 - .5), (x, y + 5.3, Z1 - .7), (x + 3.4, y + 4.6 - s * .5, Z1 - .5)], [.4, .62, .4], 7, 'cioccolato', LATTE) # brows of chocolate
+    o += tornio([(2.5, 0), (2.5, .5), (2.1, .8)], 24, 'glassa', LIMONE).t(T(0, 20.3, Z1 - .2) @ RX(-PI / 2)) + dote(tornio([(2.15, 0), (.01, .05)], 24, 'glassa', (1, .97, .9)), 0, .6).t(T(0, 20.3, Z1 - .85) @ RX(-PI / 2))
+    for i in range(7): a = PI * (1.15 - i * .215); o += dote(tonda(.19, 7, 5, 'caramella', (MENTA, MENTA, LIMONE, LIMONE, ARAN, RAPA, RAPA)[i]), 0, .7).t(T(1.62 * math.cos(a), 20.3 + 1.62 * math.sin(a), Z1 - 1.0))
+    o += tubo([(-.3, 20.1, Z1 - 1.05), (1.2, 20.9, Z1 - 1.05)], [.22, .06], 6, 'cioccolato', SCURO)
+    for s in (-1, 1): o += dote(cubo(3.4, 1.2, 3.0, 'biscotto', (1.2, 1.1, .95), 'XxYyZz', .3)).t(T(s * (FX + 1.9), 0, Z1 - .6))
+    return o
 def dentro(): # (the building, and the small things in it: those are drawn only from nearer)
     r = np.random.default_rng(11); o = Pz(); A = Pz(); LZ = H1 - H0
     for s in (-1, 1):
-        o += telo(lambda a, b: (s * MX, MY * b, H0 + LZ * a), 64, 7, 'panpepato', PARETE_, (-s, 0, 0), ZY) + telo(lambda a, b: (s * MX * (1 - b), soffitto(MX * (1 - b)), H0 + LZ * a), 58, 6, 'cialda', (.84, .90, 1.0), (0, -1, 0), XZ)
+        o += telo(lambda a, b: (s * MX, MY * b, H0 + LZ * a), 64, 7, 'panpepato', PARETE_, (-s, 0, 0), ZY) + telo(lambda a, b: (s * MX * (1 - b), soffitto(MX * (1 - b)), H0 + LZ * a), 58, 6, 'glassa', (.93, .78, .58), (0, -1, 0), XZ)
         # the floor beside the road; on the right it is open over the two ramps of the cellar
         zz = [H0]
         for b in ([54, 78, 186, 214] if s < 0 else []) + [H1]: a = zz[-1]; n = max(1, round((b - a) / 4.2)); zz += [a + (b - a) * (i + 1) / n for i in range(n)]
@@ -131,18 +167,10 @@ def dentro(): # (the building, and the small things in it: those are drawn only 
             for j in range(len(xx) - 1):
                 x0, x1, z0, z1 = xx[j], xx[j + 1], zz[i], zz[i + 1]
                 if s < 0 and x0 > 16 and x1 < 24.9 and any(a - .1 < (z0 + z1) / 2 < b + .1 for a, b in BUCHI): continue
-                o += telo(lambda a, b: (s * (x0 + (x1 - x0) * b), .05, z0 + (z1 - z0) * a), 1, 1, ('panpepato', 'torrone')[(i + j) % 2], (1.1, 1.05, .95), (0, 1, 0), XZ)
+                o += telo(lambda a, b: (s * (x0 + (x1 - x0) * b), .05, z0 + (z1 - z0) * a), 1, 1, 'biscotto', ((1.02, .96, .90), (.95, .90, .84))[i % 2], (0, 1, 0), XZ)
         o += telo(lambda a, b: (s * (MX - .5 * math.sin(b * PI)), .1 + 1.5 * b, H0 + LZ * a), 40, 2, 'glassa', BIANCO, (-s, .4, 0)) # skirting of icing
         for i in range(36): A += dote(goccia(.75, 1.0, CARA[(i * 3 + (s > 0)) % 7], 7), .5).t(T(s * 24.2, 1.5, 8 + i * 6.9)) # gumdrops all along it
-    # the end wall round the mouth of the oven: bricks of nougat, and slabs of chocolate round the arch
-    xs = [(x, 0) for x in np.linspace(-MX, -FX, 6)] + [(-FX * math.cos(t), 1) for t in np.linspace(0, PI, 25)] + [(x, 0) for x in np.linspace(FX, MX, 6)]; P = np.array([[(x, (bocca(x) if k else 0) + (soffitto(x) - (bocca(x) if k else 0)) * j / 9, H1) for j in range(10)] for x, k in xs]); o += volta(pelle(P, 'torrone', PIETRA, uv=XY(P) * GRANDE), (0, 0, -1))
-    o += tubo([(-(FX + 1.4) * math.cos(t), FI + (FA - FI + 1.5) * math.sin(t), H1 - .35) for t in np.linspace(0, PI, 26)], 1.0, 7, 'cioccolato', SCURO, False) # (chocolate cream between one block and the next)
-    for i, t in enumerate(np.linspace(.04, PI - .04, 17)): o += cubo(2.9, 1.5, 3.2, 'cioccolato', LATTE, 'XxYyZz', .35).t(T(-(FX + 1.4) * math.cos(t), FI + (FA - FI + 1.5) * math.sin(t), H1 - .7) @ RZ(PI / 2 - t) @ RX(-PI / 2) @ T(0, -.7, 0))
-    for s in (-1, 1):
-        for i in range(2): o += cubo(3.2, 2.4, 1.6, 'cioccolato', LATTE, 'XxYyZz', .35).t(T(s * (FX + 1.5), .1 + 2.5 * i, H1 - .7))
-    o += cubo(40, 1.6, 3.4, 'biscotto', (1.2, 1.1, .95), 'XxYyZz', .3).t(T(0, 21.0, H1 - 1.6)) # the mantelpiece, full of good things
-    for i, x in enumerate((-17, -13, -8.6, 8.4, 12.6, 17)): A += barattolo(1.5, 4.2 + (i % 3) * .7, CARA[i], 11).t(T(x, 22.6, H1 - 1.8))
-    A += dote(ciuffo(2.6, 3.4, 2.2, 7, 'panna', BIANCO, 22, 12), .4).t(T(-2.6, 22.6, H1 - 1.8)) + dote(tonda(2.2, 14, 9, 'fragola', BIANCO), .3).t(T(2.6, 24.7, H1 - 1.8))
+    o += fronte()
     # the frames: columns of candy cane and beams of chocolate; lamps like sweets between them
     for k, z in enumerate(TELAI):
         for s in (-1, 1): o += dote(canna([(s * 15.8, y, z) for y in np.linspace(.2, 20.4, 13)], 1.1, [(BIANCO, 1.2), ((RAPA, h_('#3f9f6a'), ARAN)[k % 3], 1.2)] * 2, .085, 'caramella', 2, False), .3) + tornio([(1.7, 0), (1.8, .5), (1.4, 1.1)], 16, 'glassa', BIANCO).t(T(s * 15.8, .05, z)) + tornio([(1.3, 0), (2.0, .8), (2.1, 1.5)], 18, 'glassa', BIANCO).t(T(s * 15.8, 19.4, z))
@@ -165,7 +193,7 @@ def dentro(): # (the building, and the small things in it: those are drawn only 
     for i in range(20): z = 96 + 4 * i; A += dote(lente(.42, .35, CARA[i % 7], 8), .1).t(T(BX - .12, Ysu(z) - .56, z) @ RZ(PI / 2))
     o += volta(pelle(np.array([[(BX + (MX - BX) * b, Ysu(z) - .75, z) for b in (0, .5, 1)] for z in np.linspace(80, 178, 34)]), 'cialda', (.95, .88, .80), uv=XZ(np.array([[(BX + (MX - BX) * b, 0, z) for b in (0, .5, 1)] for z in np.linspace(80, 178, 34)]))), (0, -1, 0)) # from below
     for a, b in ((54, 90), (176, 212)): P = np.array([[(BX + .02, max(0, Ysu(z) - .7) * k / 4, z) for k in range(5)] for z in np.linspace(a, b, 15)]); o += volta(pelle(P, 'panpepato', PANE, uv=ZY(P)), (-1, 0, 0))
-    P = np.array([[(BX + (MX - BX) * a, 8.8 * b, 176) for b in np.linspace(0, 1, 5)] for a in np.linspace(0, 1, 5)]); o += volta(pelle(P, 'torrone', PIETRA, uv=XY(P) * GRANDE), (0, 0, -1)) # where the secret passage ends: the way is to the right
+    P = np.array([[(BX + (MX - BX) * a, 8.8 * b, 176) for b in np.linspace(0, 1, 5)] for a in np.linspace(0, 1, 5)]); o += volta(pelle(P, 'panpepato', PARETE_, uv=XY(P)), (0, 0, -1)) # where the secret passage ends: the way is to the right
     o += dote((sagoma([(-1.7, -1.7), (.1, 0), (-1.7, 1.7)], .3, 'glassa', LIMONE, .12) + sagoma([(.4, -1.7), (2.2, 0), (.4, 1.7)], .3, 'glassa', LIMONE, .12)).t(T(20.8, 4.2, 175.9) @ RY(PI)), 0, .85)
     o += ringhiera([(BX + .3, Ysu(z), z) for z in np.linspace(60, 94, 10)], 4.) + ringhiera([(BX + .3, Ysu(z), z) for z in np.linspace(94, 174, 21)], 2.6) + ringhiera([(BX + .3, Ysu(z), z) for z in np.linspace(174, 206, 9)], 4.)
     for z in (62, 70, 78, 86): o += gallone(z, lambda q: 20.9, Ysu, LIMONE, 2.8)
@@ -213,10 +241,10 @@ def accendi(L, amb, rif, alb=.55, camp=96): # the light of a closed room, point 
         ob.data.materials.append(mt); sc.cycles.samples = camp; sc.cycles.max_bounces = 4; E = cuoci(ob, 'DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}); E = appiana(v, f_, np.maximum(E, 0), 2); I = E.max(1, keepdims=True) + 1e-6; print('   luce: mediana %.3f  90%% %.3f' % (np.median(I), np.quantile(I, .9))); acceso = m[:, 2:3] > .5
         t = np.clip(I / rif, 0, 1.6) ** .95 / 1.6 ** .95; h = E / I; h = h.mean(1, keepdims=True) * .42 + h * .58; c = np.where(acceso, c, c * h); m[:, 2] = np.where(acceso[:, 0], m[:, 2], t[:, 0]); return c
     return f
-AMBRA, CALDA, VERDE = (1., .74, .46), (1., .90, .76), (.42, 1., .30); chiara = lambda c, k=.5: tuple(k + (1 - k) * v / max(c) for v in c)
+FUOCO = (1., .50, .17); AMBRA, CALDA, VERDE = (1., .74, .46), (1., .90, .76), (.42, 1., .30); chiara = lambda c, k=.5: tuple(k + (1 - k) * v / max(c) for v in c)
 @pezzo
 def casa_dentro():
-    r = np.random.default_rng(23); L = [((0, 22, z), CALDA, 10500, 2.2) for z in LUMI] + [((0, 8, 268), AMBRA, 30000, 5), ((0, 13, 249), AMBRA, 6000, 4), ((-15, 9, 143), VERDE, 5000, 2.5), ((0, 14, -6), (1., .86, .74), 26000, 6)]
+    r = np.random.default_rng(23); L = [((0, 22, z), CALDA, 10500, 2.2) for z in LUMI] + [((0, 9, 262), FUOCO, 62000, 5), ((0, 10, 244), FUOCO, 11000, 4), ((0, 26, 240), FUOCO, 5200, 3), ((-15, 9, 143), VERDE, 5000, 2.5), ((0, 14, -6), (1., .86, .74), 26000, 6)]
     L += [((s * 21.5, 14.4, z), chiara(CARA[(k * 2 + (s > 0)) % 7]), 2100, 1.5) for s in (-1, 1) for k, z in enumerate(FINESTRE)] + [((21, 7.6, z), CALDA, 620, .8) for z in (98, 109, 120, 131, 142, 153, 164, 172)] # (and the small lamps of the secret passage)
     L += [((-20.5, -4, z), c, 1500, 1.5) for z, c in ((66, (1., .55, .42)), (200, (1., .78, .50)))]; o, A = dentro(); return {'': (o, (0, 0, 0)), 'arredo': (A, (0, 0, 0)), 'scaffale': (scaffale(91.9, 110.1, r), (0, 0, 0)), 'luci': accendi(L, (.07, .06, .06), 1.25)}
 
@@ -239,10 +267,10 @@ def casa_cantina():
         for x in (-a_ - .35, -b_ + .35): o += dote(goccia(.42, .7, CARA[int(z / 6) % 7], 8), .4, .95).t(T(x, min(-1.3, Ygi(z) + 4.6), z) @ RZ(PI / 2 if x > -20 else -PI / 2))
     # the room
     for i in range(22):
-        for j in range(4): x0 = -8 - 4.25 * j; z0 = 92 + 86 / 22 * i; o += telo(lambda a, b: (x0 - 4.25 * b, KY, z0 + 86 / 22 * a), 1, 1, ('cioccolato', 'torrone')[(i + j) % 2], ((1.5, 1.3, 1.15), (.92, .85, .78))[(i + j) % 2], (0, 1, 0), XZ)
+        for j in range(4): x0 = -8 - 4.25 * j; z0 = 92 + 86 / 22 * i; o += telo(lambda a, b: (x0 - 4.25 * b, KY, z0 + 86 / 22 * a), 1, 1, 'cioccolato', ((1.5, 1.3, 1.15), (1.36, 1.2, 1.06))[i % 2], (0, 1, 0), XZ)
     o += telo(lambda a, b: (-25 + 17 * b, KS - .3 * math.sin(b * PI) * 0, 78 + 108 * a), 30, 5, 'cialda', (.86, .78, .70), (0, -1, 0), XZ)
     for x, v in ((-25, 1), (-8, -1)): o += telo(lambda a, b: (x, KY + (KS - KY) * b, 92 + 86 * a), 26, 4, 'panpepato', SCU, (v, 0, 0), ZY)
-    P = np.array([[(-8 - 8.2 * a, KY + (KS - KY) * b, 178) for b in np.linspace(0, 1, 5)] for a in np.linspace(0, 1, 4)]); o += volta(pelle(P, 'torrone', PIETRA, uv=XY(P) * GRANDE), (0, 0, -1))
+    P = np.array([[(-8 - 8.2 * a, KY + (KS - KY) * b, 178) for b in np.linspace(0, 1, 5)] for a in np.linspace(0, 1, 4)]); o += volta(pelle(P, 'panpepato', PARETE_, uv=XY(P)), (0, 0, -1))
     for x in (-8, -25): o += telo(lambda a, b: (x + (-.45 if x > -20 else .45) * math.sin(b * PI), KY + .05 + 1.1 * b, 92 + 86 * a), 20, 2, 'glassa', BIANCO, (-1 if x > -20 else 1, .4, 0))
     # ribs of chocolate, like the staves of a barrel
     for z in (94, 111, 128, 145, 162, 176): o += tubo([(-24.6, KY, z), (-24.5, -3.6, z), (-22.8, -1.5, z), (-16.5, -1.15, z), (-10.2, -1.5, z), (-8.5, -3.6, z), (-8.4, KY, z)], .62, 7, 'cioccolato', (1.3, 1.2, 1.1), False)
@@ -283,29 +311,51 @@ def sezione(a, z): # the vault: a 0..1 from the left foot to the right one
     elif a > 1 - l: x, y = -w, i * (1 - a) / l
     else: q = (a - l) / (1 - 2 * l) * PI; x, y = w * math.cos(q), i + (t - i) * math.sin(q)
     return x, y0 + y, z
+def ometto_(r, i): # a flat gingerbread man with his icing, 4 m tall, facing -z
+    q = Pz(); C1 = (1.22, 1.06, .90)
+    for p in (cerchio_(.86, 14, 0, 1.25), capsula(0, .45, 0, -.45, .68, .62, 6), capsula(-.3, .25, -1.40, .62, .36, .33, 5), capsula(.3, .25, 1.40, .62, .36, .33, 5), capsula(-.28, -.55, -.66, -1.70, .38, .38, 5), capsula(.28, -.55, .66, -1.70, .38, .38, 5)):
+        a = np.array(p); ar = sum(a[j][0] * a[(j + 1) % len(a)][1] - a[(j + 1) % len(a)][0] * a[j][1] for j in range(len(a))); q += sagoma(p if ar > 0 else p[::-1], .42, 'biscotto', C1, .16)
+    q += tonda(.14, 7, 5, 'glassa').t(T(-.30, 1.42, .46)) + tonda(.14, 7, 5, 'glassa').t(T(.30, 1.42, .46)) + filo([(-.40, 1.02, .46), (-.2, .88, .48), (.2, .88, .48), (.40, 1.02, .46)], .08, n=5) + sum((tonda(.17, 7, 5, 'caramella', CARA[(i + j) % 7]).t(T(0, .40 - .48 * j, .46)) for j in range(3)), Pz())
+    for s in (-1, 1): q += filo([(s * 1.50, .32, .46), (s * 1.32, .90, .46)], .08, n=5) + filo([(s * .34, -1.60, .46), (s * 1.0, -1.48, .46)], .08, n=5)
+    return q
+def teglia_(r, k): # a baking tray that stands upright, 6 x 8 m, with four giant biscuits on it; its face looks to -z
+    o = Pz(); FE = (.62, .56, .56); o += cubo(6.6, 8.4, .25, 'cioccolato', FE, 'XxYyZz', .06).t(T(0, -4.2, .3))
+    q = [(-3.3, -4.2), (3.3, -4.2), (3.3, 4.2), (-3.3, 4.2)]
+    for i in range(4): a, b = q[i], q[(i + 1) % 4]; o += tubo([(a[0], a[1], -.05), (b[0], b[1], -.05)], .24, 7, 'cioccolato', (1.0, .9, .86))
+    for i, (x, y) in enumerate(((-1.62, 2.1), (1.62, 2.1), (-1.62, -2.1), (1.62, -2.1))):
+        g = .22 * (r.random() - .5); w = (k + i + (i > 1)) % 3
+        if w == 0: q = ometto_(r, i + k).t(S(.98, .98, 1))
+        elif w == 1: q = cuore_(1.45, CARA[(i * 2 + k) % 7], i)
+        else: q = sagoma(cerchio_(1.45, 18), .5, 'biscotto', (1.0, .88, .72), .18) + sum((tonda(.25, 7, 4, 'cioccolato', SCURO).t(T(.95 * math.cos(j * 2.4) * (.35 + .1 * j), .95 * math.sin(j * 2.4) * (.35 + .1 * j), .50) @ S(1, 1, .5)) for j in range(7)), Pz())
+        o += q.t(T(x, y, .12) @ RY(PI) @ RZ(g))
+    return o
 @pezzo
-def casa_forno():
-    r = np.random.default_rng(5); o = telo(lambda a, b: sezione(b, H1 + (F2 - H1) * a), 40, 20, 'torrone', PIETRA, lambda q: (-q[0], rampa(q[2]) + 7 - q[1], 0), lambda P: GRANDE * np.stack([P[..., 2], np.cumsum(np.concatenate([np.zeros((P.shape[0], 1)), np.linalg.norm(np.diff(P, axis=1), axis=2)], 1), 1)], -1))
-    # ribs of chocolate
-    for z in np.arange(H1 + 9, F2, 15): o += volta(pelle(np.stack([np.array([V3(*sezione(b, z + d)) * V3(k, 1, 1) - V3(0, (1 - k) * 8, 0) for b in np.linspace(0, 1, 21)]) for d, k in ((-.8, 1.), (-.6, .955), (.6, .955), (.8, 1.))]), 'cioccolato', LATTE), lambda q: (-q[0], rampa(q[2]) + 6 - q[1], 0))
-    # no fire today: along the sides what she has baked is cooling: loaves, tarts, little cakes with cream
+def casa_forno(): # lit by its own fire: a vault of gingerbread bricks, beds of embers along both sides, trays of giant biscuits over them, and the way up into the flames of the chimney
+    r = np.random.default_rng(5); Z1 = H1 - 1.; LU = F2 - Z1; o = telo(lambda a, b: V3(*sezione(b, Z1 + LU * a)) * V3(1.03, 1.02, 1), 30, 20, 'glassa', (.93, .70, .46), lambda q: (-q[0], rampa(q[2]) + 7 - q[1], 0))
+    M_, N_ = 17, 21 # bricks round the vault and along it
+    for i in range(N_):
+        for j in range(M_ + 1):
+            b0, b1 = (j - .5 * (i % 2)) / M_, (j + 1 - .5 * (i % 2)) / M_; b0, b1 = max(0, b0), min(1, b1)
+            if b1 - b0 < .02: continue
+            z0, z1 = Z1 + LU * i / N_, Z1 + LU * (i + 1) / N_; f = 1.25 + .42 * r.random(); cz = (z0 + z1) / 2
+            def nn(x, y, z): d = V3(-x, rampa(z) + 6.5 - y, 0); return d / max(1e-6, np.linalg.norm(d))
+            o += mattone(lambda a, b: sezione(b0 + (b1 - b0) * b, z0 + (z1 - z0) * a), nn, .55, (f * .44, f * .225, f * .095), .03, 'glassa', b=.10)
+    # the embers: behind a low kerb, higher towards the wall
     for s in (-1, 1):
-        o += cubo(3.2, .9, F1 - H1 - 6, 'biscotto', (1.2, 1.1, .95), 'XxYyZz', .15).t(T(s * 13.7, 0, (H1 + F1) / 2 - 1)) + tubo([(s * 12.1, .95, z) for z in np.linspace(H1 + 2.4, F1 - 5, 12)], .16, 5, 'glassa', BIANCO, False)
-        for i in range(11):
-            z = H1 + 5.4 + i * 5.2; x = s * 13.7
-            if i % 3 == (0 if s > 0 else 1): o += dote(tonda(1.35, 13, 7, 'biscotto', (1.1, .98, .84), .05, 1.2, i, .72, -.5), .1).t(T(x, 1.55, z) @ S(.95, 1, 1.45)) + sum((filo([(x - .8, 2.42, z + d), (x, 2.56, z + d + .25), (x + .8, 2.42, z + d + .4)], .11, n=4) for d in (-.9, -.1, .7)), Pz())
-            elif i % 3 == (1 if s > 0 else 2): o += tornio([(1.15, 0), (1.45, .7), (1.5, .8), (1.3, .95), (1.15, .85)], 14, 'panpepato', (1.3, 1.2, 1.05)).t(T(x, .9, z)) + dote(tornio([(1.2, 0), (.01, .06)], 14, 'caramella', (RAPA, LIMONE, LAMPO)[i % 3]), .4, .35).t(T(x, 1.76, z))
-            else: o += tornio([(.8, 0), (1.05, 1.0), (1.2, 1.25)], 12, 'panpepato', (1.2, 1.1, 1.0)).t(T(x, .9, z)) + dote(ciuffo(1.25, 1.5, 2., 6, 'panna', (ROSA, BIANCO, MENTA)[i % 3], 13, 8), .4).t(T(x, 2.0, z)) + dote(tonda(.30, 8, 5, 'fragola'), .3).t(T(x, 3.5, z))
-    # a string of sweets that shine, along the top of the vault
-    for i in range(9): z = H1 + 5 + i * 7.2; o += dote(tonda(.62, 10, 7, 'caramella', (LIMONE, ROSA, MENTA, h_('#ffd9a0'))[i % 4]), .4, .95).t(T(0, FA - 1.5, z)) + tubo([(0, FA, z), (0, FA - 1, z)], .06, 4, 'cioccolato', SCURO)
-    # the way up: planks of biscuit with arrows of icing
-    P = np.array([[(x, rampa(z) + .04, z) for x in np.linspace(-14.4, 14.4, 9)] for z in np.linspace(F1 - 1, F1 + 36, 20)]); o += volta(pelle(P, 'biscotto', (1.15, 1.1, 1), uv=XZ(P)), (0, 1, 0))
-    for k in range(4):
-        z = F1 + 5 + k * 8
-        for s in (-1, 1): o += dote(volta(pelle(np.array([[(s * x, rampa(z + 4.4 - x * .62 + d) + .10, z + 4.4 - x * .62 + d) for d in (0, 1.5)] for x in np.linspace(0, 7, 6)]), 'glassa', LIMONE), (0, 1, 0)), 0, .85)
-    # its mouth, with a collar of icing
-    o += dote(spinta([V3(*sezione(b, F2 + .2)) * V3(1.03, 1, 1) + V3(0, .3, 0) for b in np.linspace(0, 1, 31)], [1.2 + .3 * math.sin(i * 2.1) for i in range(31)], lambda a, k: 1 + 0 * a * k, 8, 'glassa', BIANCO), 0, 0)
-    L = [((0, FA - 3.2, H1 + 5 + i * 7.2), (CALDA, (1., .72, .50))[i % 2], 1500, 1.2) for i in range(9)] + [((0, 24, 370), (1., .88, .80), 22000, 6), ((0, 9, 250), CALDA, 5000, 4)]; return {'': (o, (0, 0, 0)), 'luci': accendi(L, (.05, .04, .035), 1.9)}
+        for i in range(13): z0 = H1 + 1 + i * 5.0; o += mattone(lambda a, b: (s * 12.0, 1.25 * b, z0 + 5.0 * a), lambda *q: (-s, 0, 0), .30, (1.5, 1.3, 1.1), .02, b=.08) + mattone(lambda a, b: (s * (12.0 + .9 * b), 1.25, z0 + 5.0 * a), lambda *q: (0, 1, 0), .16, (1.5, 1.3, 1.1), .02, b=.08)
+        o += dote(telo(lambda a, b: (s * (12.7 + 2.9 * b), .95 + .9 * b, H1 + 1 + 65 * a), 26, 2, 'caramella', (.55, .07, .006), (-s * .3, 1, 0)), .0, .92)
+        for i in range(58):
+            z = H1 + 1.6 + i * 1.11 + .5 * r.random(); x = 13.0 + 2.2 * r.random(); k = .62 + .5 * r.random(); brace = r.random() < .55
+            o += dote(tonda(k, 7, 4, 'caramella' if brace else 'cioccolato', ((.72, .09 + .09 * r.random(), .008) if brace else (.55, .38, .32)), .16, 1.5, i), 0, .93 if brace else 0).t(T(s * x, .9 + .32 * (x - 12.6) + .1, z) @ S(1.1, .8, 1.2))
+        for i in range(3): o += teglia_(r, i * 2 + (s > 0)).t(T(s * 13.3, 5.9, H1 + 12 + i * 19.5) @ RY(-s * .72)) # the trays stand over the fire, turned towards who comes in
+    # the way up: the same chocolate as the road, with a border of caramel
+    P = np.array([[(x, rampa(z) + .04, z) for x in np.linspace(-14.4, 14.4, 9)] for z in np.linspace(F1 - 1, F1 + 36, 20)]); o += volta(pelle(P, 'cioccolato', (.98, .80, .70), uv=XZ(P)), (0, 1, 0))
+    for s in (-1, 1): o += dote(spinta([(s * 13.9, rampa(z) + .25, z) for z in np.linspace(F1 - 1, F1 + 36, 20)], .55, lambda a, k: 1 + .2 * np.cos(3 * a + k * 60), 7, 'caramella', (1.7, .78, .20), False), .3, .55) + dote(volta(pelle(np.array([[(s * x, rampa(z) + .10, z) for x in (10.3, 10.75)] for z in np.linspace(F1 - 1, F1 + 36, 20)]), 'glassa', BIANCO), (0, 1, 0)), 0, .5)
+    for k in range(3):
+        z = F1 + 7 + k * 9
+        for s in (-1, 1): o += dote(volta(pelle(np.array([[(s * x, rampa(z + 2.2 - x * .62 + d) + .10, z + 2.2 - x * .62 + d) for d in (0, .9)] for x in np.linspace(0, 3.6, 5)]), 'glassa', (1., .93, .80)), (0, 1, 0)), 0, .7)
+    o += dote(spinta([V3(*sezione(b, F2 + .2)) * V3(1.03, 1, 1) + V3(0, .3, 0) for b in np.linspace(0, 1, 31)], [1.2 + .3 * math.sin(i * 2.1) for i in range(31)], lambda a, k: 1 + 0 * a * k, 8, 'glassa', BIANCO), 0, 0) # its mouth, with a collar of icing
+    L = [((s * 12.0, 3.4, H1 + 2 + i * 7.6), (1., .58, .26), 1700, 1.0) for i in range(9) for s in (-1, 1)] + [((0, 15, 358), (1., .66, .32), 34000, 6), ((0, 9, 246), (1., .72, .44), 9000, 4)]; return {'': (o, (0, 0, 0)), 'luci': accendi(L, (.055, .035, .028), 1.7)}
 
 # ================= the witch =================
 PELLE, VIOLA, NERO = h_('#f2b48c'), h_('#6d4a9c'), (.05, .04, .06)
@@ -336,6 +386,14 @@ def strega(): # a plump, merry old lady, 17 m tall with her hat; she looks towar
     def braccio(s): a = G(tubo([(0, 0, .3), (0, -.1, -1.6), (0, -.1, -3.6), (0, -.05, -4.3)], [.86, .92, 1.12, 1.35], 12, 'glassa', VIOLA)) + G(spinta([(1.36 * math.cos(k), -.05 + 1.36 * math.sin(k), -4.35) for k in np.linspace(0, 2 * PI, 19)], .24, lambda a, k: 1 + .2 * np.cos(4 * a + k * 60), 5, 'panna', BIANCO, False)); a += G(tubo([(0, 0, -4.1), (0, 0, -5.3)], [.42, .40], 9, 'glassa', PELLE), .5) + G(tonda(.72, 12, 8, 'glassa', PELLE), .5).t(T(0, 0, -5.8) @ S(1, .9, 1.1)); return a + sum((G(tubo([(.42 * j, .35, -6.0), (.44 * j, .1, -6.65), (.40 * j, -.45, -6.6)], .20, 6, 'glassa', PELLE), .5) for j in (-1, 0, 1)), Pz())
     for q in h + b: q.luce = q.luce if q.luce and q.luce[1] > .2 else ((q.luce or (0,))[0], .30, 0)
     return {'': (b, (0, 0, 0)), 'testa': (h, (0, 12.2, 0)), 'braccio_d': (braccio(-1), (-2.35, 10.9, -.2)), 'braccio_s': (braccio(1), (2.35, 10.9, -.2))}
+@pezzo
+def tinozza(): # a tub of biscuit staves with two hoops of red sugar, full of whipped cream
+    o = Pz(); n = 20; R0, R1, Hh = 4.7, 5.5, 4.4
+    for i in range(n): t0, t1 = 2 * PI * i / n, 2 * PI * (i + 1) / n; f = 1.25 + .18 * (i % 2) + .05 * math.sin(i * 2.3); rr = lambda y: R0 + (R1 - R0) * y / Hh; o += mattone(lambda a, b: (rr(Hh * b) * math.cos(t0 + (t1 - t0) * a), Hh * b, rr(Hh * b) * math.sin(t0 + (t1 - t0) * a)), lambda x, y, z: V3(x, 0, z) / max(.1, math.hypot(x, z)), .22, (f, f * .93, f * .82), .01, 'biscotto', .08)
+    for y in (.9, 3.3): k = R0 + (R1 - R0) * y / Hh + .28; o += spinta([(k * math.cos(a), y, k * math.sin(a)) for a in np.linspace(0, 2 * PI, 31)], .26, lambda a, k: 1 + 0 * a * k, 6, 'caramella', RAPA, False)
+    t = np.linspace(0, 2 * PI, 37); P = np.array([[(k * 5.45 * math.cos(a), 4.0 + h + .34 * math.sin(a * 5 + k * 7) * (.3 + k * .7), k * 5.45 * math.sin(a)) for a in t] for k, h in ((1.03, .25), (.92, .75), (.72, 1.25), (.45, 1.65), (.2, 1.85), (.01, 1.95))]); o += dote(volta(pelle(P, 'panna', BIANCO), (0, 1, 0)), .4)
+    for i in range(9): a = i * 2 * PI / 9; o += dote(ciuffo(1.35, 1.7, 1.8, 6, 'panna', (BIANCO, ROSA)[i % 2], 12, 8), .4).t(T(4.35 * math.cos(a), 4.35, 4.35 * math.sin(a)))
+    return o
 @pezzo
 def pala(): # the baker's shovel: the blade lies flat at the origin (7 x 8 m), its handle goes back along +z
     B_ = sagoma([(-3.5, -3.0), (-2.6, -4.0), (2.6, -4.0), (3.5, -3.0), (3.5, 2.6), (2.0, 4.0), (-2.0, 4.0), (-3.5, 2.6)], .55, 'biscotto', (1.25, 1.12, .95), .05).t(RX(PI / 2) @ S(1, 1, -1) @ T(0, 0, 0)); volta(B_, lambda q: (0, q[1] - .27, 0)); Q = np.array([[(x * (1 if abs(z) < 2.6 else .78 if abs(z) > 3.4 else .93), -.02, z) for x in np.linspace(-3.5, 3.5, 6)] for z in np.linspace(-4, 4, 8)]); B_ += volta(pelle(Q, 'biscotto', (1.25, 1.12, .95), uv=XZ(Q)), (0, -1, 0)); B_ += filo([(-2.6, .0, -4), (2.6, .0, -4), (3.5, 0, -3), (3.5, 0, 2.6), (2, 0, 4), (-2, 0, 4), (-3.5, 0, 2.6), (-3.5, 0, -3), (-2.6, 0, -4)], .22, n=5); B_ += tubo([(0, .3, 4.4), (0, -.05, 2.2), (0, -.06, -.6)], [.42, .38, .16], 7, 'cialda', (1.05, .95, .8)); L = tubo([(0, .3, 3.2), (0, .45, 6), (0, .5, 32)], [.42, .40, .46], 9, 'cialda', (1.05, .95, .8)) + tubo([(0, .5, 32), (0, .5, 32.6)], [.62, .5], 10, 'cioccolato')

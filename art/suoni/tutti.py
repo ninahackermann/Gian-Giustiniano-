@@ -2,7 +2,7 @@
 import json, base
 from base import *
 import acqua, motore, animali, cose, origini, batteria, costa, citta, dolci, arena, deserto, villa_festa, draghetto, palla_neve, passaggi, ghirlande, capovolta
-for m in (acqua, motore, animali, cose, origini, batteria, costa, citta, dolci, arena, deserto, villa_festa, draghetto, palla_neve, passaggi, ghirlande):
+for m in (acqua, motore, animali, cose, origini, batteria, costa, citta, dolci, arena, deserto, villa_festa, draghetto, palla_neve, passaggi, ghirlande, capovolta):
     for f in m.TUTTI: f()
 # the common ones: every course has them
 raccolta('colpi', 'tasto1 tasto2 tasto3 spiga stellina cubo rulletta oggetto lancio uovo colpito carica conto via tocco conferma indietro turbo salto atterra varco tonfo legno vela tuffo spruzzo cip1 cip2 cip3 trillo richiamo chiacchiera gioia strido festa motore_basso motore_alto corsa gomme'.split(), 80)

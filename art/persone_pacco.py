@@ -5,7 +5,7 @@
 #   python -I art/persone_pacco.py <folder> <game/modelli/villa_persone.json> [quality of the colours = 76]
 import sys, os, json, base64, zlib, numpy as np, OpenImageIO as oiio
 D, OUT = sys.argv[1:3]; QC = int(sys.argv[3]) if len(sys.argv) > 3 else 76; QUI = os.path.dirname(os.path.abspath(__file__)); src = open(QUI + '/batteria_pacco.py', encoding='utf-8').read(); exec(src[src.index('b64 = lambda'):src.index('def leggi(')]); exec(src[src.index('def ordina('):src.index('def forma(')])
-CHI = ['conte', 'conte_giu', 'maggiordomo', 'cuoca', 'diva', 'mago', 'capitano', 'pittrice', 'investigatore']; FOTO = [n for n in CHI if n != 'conte_giu']
+CHI = ['conte', 'conte_giu', 'maggiordomo', 'cuoca', 'diva', 'mago', 'capitano', 'pittrice', 'investigatore']; FOTO = ['maggiordomo', 'cuoca', 'diva', 'conte', 'investigatore', 'mago', 'capitano', 'pittrice']  # (the board in the library takes its six photographs from the places 0, 1, 2, 5, 6, 7: villa_casa.js)
 CHI = [n for n in CHI if os.path.exists(f'{D}/{n}.npz') or print('MANCA', n)]; FOTO = [n for n in FOTO if n in CHI]
 def pic(a): a = np.ascontiguousarray(a); b = oiio.ImageBuf(oiio.ImageSpec(a.shape[1], a.shape[0], 3, oiio.FLOAT)); b.set_pixels(oiio.ROI(0, a.shape[1], 0, a.shape[0], 0, 1, 0, 3), a.astype(np.float32)); return b
 def piccola(a, w, h): r = oiio.ImageBufAlgo.resize(pic(a), filtername='lanczos3', roi=oiio.ROI(0, w, 0, h, 0, 1, 0, 3)); return np.clip(r.get_pixels(oiio.FLOAT).reshape(h, w, 3), 0, 1)

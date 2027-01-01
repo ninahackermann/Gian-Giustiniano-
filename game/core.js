@@ -198,6 +198,11 @@ export function tourMix(s) { const i = tourI(s), n = TOUR[i + 1]; TM.a = TM.b = 
 export function luceMix(s) { const i = tourI(s), n = TOUR[i + 1]; TM.a = TM.b = TOUR[i][1]; TM.w = 0; if (n && s > n[0] - 88) { TM.b = n[1]; TM.w = sstep(n[0] - 88, n[0] - 10, s); } return TM; }
 // how much of this landscape there is at s
 export const quotaDi = (t, s) => { if (!GIRO) return 1; const m = tourMix(s); return t === m.a ? 1 - m.w : t === m.b ? m.w : 0; }, quota = s => quotaDi(THEME, s);
+// the village in the snow (giro.js): [shape, metre, sideways, turned towards who arrives by, size]; nothing grows where a house stands
+export const BORGO = [['casaporta', 3712, 0, 0, 1],
+  ['baita_a', 3574, -27, 0.75, 1], ['abete', 3606, -33, 0, 1], ['baita_b', 3632, -25, 0.60, 1], ['chiesa', 3664, -45, 1.0, 1], ['baita_a', 3676, -27, 0.55, 0.96], ['baita_b', 3586, 25, 0.7, 1.04], ['baita_a', 3618, 27, 0.65, 1], ['baita_b', 3650, 25, 0.5, 1], ['baita_a', 3682, 27.5, 0.5, 0.94],
+  ['baita_b', 3744, -25, 0.5, 1], ['baita_a', 3772, -28, 0.85, 1], ['baita_b', 3802, -26, 0.8, 1.05], ['baita_a', 3834, -28, 0.9, 1.02], ['baita_a', 3750, 28, 0.45, 1], ['baita_b', 3786, 26, 0.5, 1]], PIANTA = { casaporta: 30, baita_a: 14, baita_b: 12, chiesa: 17, abete: 11 };
+export const inBorgo = (s, u) => s > 3540 && s < 3870 && BORGO.some(([n, a, b, , k]) => n === 'casaporta' ? Math.abs(s - a) < 11 && Math.abs(u) < 31 : Math.hypot(s - a, u - b) < PIANTA[n] * k);
 export const tourI = s => { let i = 0; while (i < TOUR.length - 1 && s >= TOUR[i + 1][0]) i++; return i; };
 export function useTheme(t) { const o = THEME; THEME = t; return o; } // only for one stretch of the Gran Tour
 export const trackNow = () => GIRO ? 'giro' : THEME;

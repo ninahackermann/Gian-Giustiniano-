@@ -39,7 +39,7 @@ import { lavaggioTick, lavaggioStato } from './semafori.js'; // the City: the gi
 import { sipChiudi, sipApri, sipDice } from './sipario.js';
 import { ripresaVia, ripresaSegna, ripresaCe, ripresaLeggi } from './sipario.js';
 import './salti_costa.js';
-import { ondeTick } from './castello.js';
+import { ondeTick, ondaPiega, ondaTira } from './onde.js';
 import { geyserTick } from './geyser.js';
 import { greggeTick } from './gregge.js';
 import { lanaTick, lanaVerso, lanaStato } from './lana.js';
@@ -389,6 +389,7 @@ let anelli = 0; function prendiAnello(it) {
 const ONDA = {
   arriva: v => { soffio(0.10 * v, 2.6, 380, 1500); },
   surf: () => { segna('surf', 200); st.boost = Math.max(st.boost, 1.2); boostKick = 1; cheerT = 2; buzz(25); soffio(0.22, 1.2, 900, 3600); [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, f, 0.16, 0.045, 'triangle'), i * 85)); },
+  luce: () => { applyTimeK(dayK); dayKShown = dayK; },
   corre: dt => { st.boost = Math.max(st.boost, 0.35); st.v = Math.max(st.v, 41); if (Math.random() < dt * 4) soffio(0.05, 0.5, 2600, 900); for (const e of [-1, 1]) if (Math.random() < dt * 26) emit(carW.clone().addScaledVector(left, e * 1.5).add(tv.set(0, 0.35, 0)), new THREE.Vector3(0, 1.6 + Math.random() * 1.6, 0).addScaledVector(left, e * (3 + Math.random() * 2)).addScaledVector(fwd, st.v * 0.62), 0xffffff, 0.75, 0.6, false, 9); } };
 // the flying fish over the pier of the island (isola.js)
 // the kiss of the two rocks of the Island: whoever passes under the beaks takes it along
@@ -1503,7 +1504,7 @@ function updateBot(b, dt) {
   if (THEME !== 'arena') m3.rotation.y += rivalePosa(b, dt, gap, T); if (b.face) m3.rotation.y += Math.PI;
   if (b.hit > 0) { if (b.hit > (b.hitP || 0)) b.hitM = b.hit + dt; m3.rotation.y += giravolta(1 - b.hit / b.hitM) * Math.PI * 4; } b.hitP = b.hit;
   if (neveOn && racing) { if (!b.piro && !b.hy && concaK(b.s) > 0.85 && Math.abs(b.u) > 11.6) { b.hy = 0.05; b.hv = 13.5; b.piro = { t: 0, T: 1.35, giri: 2, verso: -Math.sign(b.u) }; } if (b.piro) { b.piro.t += dt; b.u += b.piro.verso * 7 * dt * sstep(0.2, 0.7, b.piro.t); if (b.piro.t > 0.1 && !b.hy) b.piro = null; else m3.rotation.y += piroGiro(b.piro); } } // the rivals too fly off the walls of ice, turning
-  if (b.stun > 0) { m3.rotation.z = Math.sin(T * 14) * 0.08 * Math.min(1, b.stun * 3); if (Math.random() < 0.5) { const a = T * 8 + Math.random(); emit(m3.position.clone().add(new THREE.Vector3(Math.cos(a) * 1.1, 3.1, Math.sin(a) * 1.1)), new THREE.Vector3(0, 0.3, 0), [0xffe14d, 0xffffff][Math.random() * 2 | 0], 0.45, 0.35, true, 0, true); } } else m3.rotation.z = 0; if (concaK(b.s) > 0) m3.rotation.z += concaPiega(b.s, b.u) * (b.face ? -1 : 1) * Math.exp(-(b.hy || 0) * 0.22);
+  if (b.stun > 0) { m3.rotation.z = Math.sin(T * 14) * 0.08 * Math.min(1, b.stun * 3); if (Math.random() < 0.5) { const a = T * 8 + Math.random(); emit(m3.position.clone().add(new THREE.Vector3(Math.cos(a) * 1.1, 3.1, Math.sin(a) * 1.1)), new THREE.Vector3(0, 0.3, 0), [0xffe14d, 0xffffff][Math.random() * 2 | 0], 0.45, 0.35, true, 0, true); } } else m3.rotation.z = 0; if (concaK(b.s) > 0) m3.rotation.z += concaPiega(b.s, b.u) * (b.face ? -1 : 1) * Math.exp(-(b.hy || 0) * 0.22); else if (THEME === 'isola') m3.rotation.z += ondaPiega(b.s, b.u) * (b.face ? -1 : 1);
   if (R) { m3.rotation.order = 'YXZ'; const su = b.ap || 0, sl = (R.q(b.s + 6) - R.q(b.s - 2)) / 8; m3.rotation.x = -Math.atan(sl) * 0.6 * su - 0.05 * su; m3.rotation.z += -clamp((b.u - u0) / Math.max(dt, 1e-3) * 0.05, -0.4, 0.4) * su; m3.updateMatrixWorld(); alaBot(b, R, dt); } else { /* the slope of the road, and in the air the way it flies */ const o = b.bec ||= { x: 0, v: 0 }, su = (b.hy || 0) + hop; o.x = Math.abs(gap) < 130 ? molla(o, su > 0.06 ? -clamp((su - (b.suP ?? su)) / Math.max(dt, 1e-3) * 0.022, -0.28, 0.28) : -Math.atan((suolo(b.s + 1.4, b.u, b.tg) - suolo(b.s - 1.4, b.u, b.tg)) / 2.8), su > 0.06 ? 10 : 22, dt) : 0; b.suP = su; m3.rotation.x = b.face ? -o.x : o.x; } { const D = THEME === 'arena' ? [0] : dirupo(); if (D && (b.ap > 0.01 || vuoto(b.s))) { m3.updateMatrixWorld(); alaBot(b, { pedana: D[0] }, dt); } } // off the cliff they open their wings too
   if (b.giu > 0.04) { m3.rotation.x = -b.giu * (0.28 + 0.13 * Math.sin(T * 8 + b.k)); m3.rotation.z += b.giu * 0.18 * Math.sin(T * 6.3 + b.k * 2); }
   for (const w of m3.userData.wheels) w.rotation.x += b.v * dt / 0.35;
@@ -2305,7 +2306,7 @@ function frame(now) {
   }
   if (sabbiaOn && racing && !st.air) uVel += raffica();
   if (geloN > 0.02 && racing && !st.drift) { slipTo += geloN * (st.steer * 0.24 + clamp(st.uv, -9, 9) * 0.014); if (st.bz && st.bz.posa && st.bz.su) uVel -= (st.bz.su.tilt || 0) * 62; } // the nose turns, the kart follows when it can; a slab that leans pulls it down its slope
-  if (st.lancioU && !st.air) st.lancioU = 0; if (racing && !st.drift && !st.fly && !st.glide && concaK(st.s) > 0) uVel += st.air ? st.lancioU || 0 : concaTira(st.s, st.u); // on the curved glass the weight brings the kart back down; off the wall it flies towards the other one
+  if (st.lancioU && !st.air) st.lancioU = 0; if (racing && !st.air && !st.drift && THEME === 'isola') uVel += ondaTira(st.s, st.u); if (racing && !st.drift && !st.fly && !st.glide && concaK(st.s) > 0) uVel += st.air ? st.lancioU || 0 : concaTira(st.s, st.u); // on the curved glass the weight brings the kart back down; off the wall it flies towards the other one
   if (phase === 'finish') { const F = st.fly ? 1.45 : 1; if (VOLO() && !(volRes && volRes.inNest)) uVel = st.uv *= Math.exp(-dt * 4); else { const o = { x: st.u, v: st.uv * F }; passetto(o, VOLO() ? 0 : 8, 2.4, 11, 15, dt); uVel = st.uv = o.v / F; } } // over to the side of the nest, gently
   const arco = phase === 'race' && !st.fly && (st.drift || st.freddo < 0.6);
   if (tp.linea) { // where the finger takes it, with its weight; on the ice the tyres hold much less
@@ -2383,7 +2384,7 @@ function frame(now) {
   if (RT && st.glide) { if (st._py !== undefined) st.hopY = Math.max(fondo || 0.001, st.hopY + st._py - st.y); st._py = st.y; } else st._py = undefined; // in the courses that are flown the height is kept above the sea, not above the ground
   carW.set(st.x, st.y + st.hopY + st.rampY - (st.giu || 0) + (GR.x || 0), st.z); car.position.copy(carW);
   const gF = suolo(st.s + 2, st.u, tg), gB = suolo(st.s - 2, st.u, tg), gL = suolo(st.s, st.u + 0.9, tg), gR = suolo(st.s, st.u - 0.9, tg);
-  const pitch = -Math.atan2(gF - gB, 4) * Math.cos(st.h - roadH), conca = concaPiega(st.s, st.u), roll = conca || concaK(st.s) > 0 ? 0 : Math.atan2(gL - gR, 1.8) * 0.6 + (st.bz && st.bz.posa && st.bz.su ? st.bz.su.tilt || 0 : 0);
+  const pitch = -Math.atan2(gF - gB, 4) * Math.cos(st.h - roadH), conca = concaPiega(st.s, st.u) + ondaPiega(st.s, st.u), roll = conca || concaK(st.s) > 0 ? 0 : Math.atan2(gL - gR, 1.8) * 0.6 + (st.bz && st.bz.posa && st.bz.su ? st.bz.su.tilt || 0 : 0);
   if (st.spin > 0) { st.spin -= dt; if (Math.random() < 0.5) emit(carW.clone().add(new THREE.Vector3(0, 0.4, 0)), new THREE.Vector3((Math.random() - .5) * 2, 1, (Math.random() - .5) * 2), 0x666666, 1, 0.8, false, -0.3); }
   const spin = st.piro ? piroGiro(st.piro) : st.trick > 0 ? sstep(0, 1, 1 - st.trick / 0.6) * Math.PI * 2 : st.spin > 0 ? giravolta(1 - st.spin / 1.3) * Math.PI * 2 : 0, rampP = st.assiA ? -st.assiA : 0;
   const sta = assetto(st.glide ? -0.06 - (st.glidePitch || 0) * 0.22 + Math.sin(T * 1.7) * 0.03 - (RT ? Math.atan2(st.hopV, Math.max(st.v, 20)) * 0.45 : 0) : st.air ? clamp(-st.hopV * 0.025, -0.3, 0.3) : pitch + rampP - (st.giu || 0) * (0.27 + 0.13 * Math.sin(T * 8.3)), st.glide ? -st.steer * (RT ? RT.aereo ? 0.62 : 0.42 : 0.28) + Math.sin(T * 1.3) * 0.04 : (st.giu || 0) * 0.17 * Math.sin(T * 6.1), st.glide || st.hopY > 0.03, st.hopV, dt);

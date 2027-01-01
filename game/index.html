@@ -175,7 +175,7 @@ body.film #count{font-family:Georgia,'Times New Roman',serif;font-size:min(27vw,
 /* courses */
 #routeInfo{padding:40px 16px 12px;background:linear-gradient(rgba(29,17,48,0),rgba(29,17,48,.62));text-shadow:0 1px 12px rgba(24,13,44,.85)}#routeInfo b{display:block;font:900 30px/1.05 Nunito,sans-serif;letter-spacing:-.01em}#routeInfo span{display:block;margin-top:2px;font-size:14.5px;font-weight:800}#routeInfo em{display:block;margin-top:2px;font-style:normal;font-size:13px;font-weight:800;color:var(--oro)}
 #dist{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:8px;height:clamp(214px,calc(100dvh - 440px),396px)}
-#dist[data-g=piste] button[data-mode],#dist[data-g=giochi] button:not([data-mode]){display:none}#dist[data-g=giochi]{grid-template-columns:repeat(2,minmax(0,1fr))}
+#dist[data-g=piste] button[data-mode],#dist[data-g=giochi] button:not([data-mode]){display:none}#dist[data-g=giochi]{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto repeat(2,minmax(0,1fr)) auto minmax(0,1fr);gap:7px 8px}#dist h4{display:none;margin:0;grid-column:1/-1;font:900 14px/1.1 Nunito,sans-serif;color:var(--panna);opacity:.92;padding-left:3px}#dist[data-g=giochi] h4{display:block}#start .scelte.carte>div{display:none}#dist[data-g=giochi] h4:nth-of-type(n+2){margin-top:2px}
 #start #dist button{position:relative;min-width:0;min-height:0;padding:0;overflow:hidden;border-radius:15px;text-align:left}
 #start #dist button::before{content:'';position:absolute;inset:0;background:linear-gradient(rgba(24,13,44,0) 38%,rgba(24,13,44,.84))}
 #dist button b{position:absolute;left:9px;right:6px;bottom:7px;font:900 14.5px/1.1 Nunito,sans-serif;color:var(--panna);text-shadow:0 1px 4px rgba(24,13,44,.8)}#dist button small{position:absolute;left:9px;top:6px;font:900 10.5px/1 Nunito,sans-serif;letter-spacing:.04em;color:var(--oro);text-shadow:0 0 4px rgba(24,13,44,.95),0 1px 2px rgba(24,13,44,.95)}
@@ -274,10 +274,13 @@ body.film #count{font-family:Georgia,'Times New Roman',serif;font-size:min(27vw,
    <button data-sec="98" data-track="vulcano"><b>Vulcano</b><small></small></button>
    <button data-sec="93" data-track="faro"><b>Faro</b><small></small></button>
    <button data-sec="94" data-track="isola"><b>Isola</b><small></small></button>
+   <h4>Azione</h4>
    <button data-sec="202" data-mode="gioco"><b>Battaglia delle uova</b><small></small></button>
    <button data-sec="201" data-mode="gioco"><b>Pallavolo in deltaplano</b><small></small></button>
    <button data-sec="30" data-mode="volo"><b>Sfida in volo</b><small></small></button>
    <button data-sec="89" data-mode="volo"><b>In aereo</b><small></small></button>
+   <h4>Logica</h4>
+   <button data-sec="204" data-mode="gioco"><b>Poker delle piume</b><small></small></button>
   </div>
   <div class="scelte">
    <div><span>Velocità</span><div class="seg" id="cc" role="group" aria-label="Velocità della gara"><button data-cc="100">100</button><button data-cc="150">150</button><button data-cc="200">200</button></div></div>

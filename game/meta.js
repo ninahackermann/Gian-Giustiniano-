@@ -73,6 +73,7 @@ const MT = [
   { id: 'colpevole', k: 'colpevole', txt: () => 'Scopri chi c’è sotto il lenzuolo', n: () => 1, only: 'villa' },
   { id: 'guardiani', k: 'guardiani', txt: () => 'Accendi i cinque medaglioni dei Guardiani', n: () => 1, only: 'isola' },
   { id: 'fenice', k: 'fenice', txt: () => 'Vola nella scia della fenice', n: () => 1, only: 'giro' },
+  { id: 'lucefaro', k: 'lucefaro', txt: () => 'Passa nella luce del faro', n: () => 1, only: 'giro' },
   { id: 'francobollo', k: 'francobollo', txt: n => `Prendi ${n} francobolli dalla postina del Gran Tour`, n: () => 4, only: 'giro' },
   { id: 'surfista', k: 'surfista', txt: () => 'Surfa sulla parete della grande onda', n: () => 1, only: 'isola' },
   { id: 'uovoballa', k: 'uovoballa', txt: () => 'In volo, fai suonare l’uovo che balla sul geyser', n: () => 1, only: 'isola' },
@@ -83,7 +84,7 @@ const MT = [
   { id: 'segreto', k: 'segreto', txt: () => 'Trova il passaggio segreto nella casa della strega', n: () => 1, only: 'dolci' },
   { id: 'tesoro', k: 'tesoro', txt: () => 'Trova il tesoro in cantina', n: () => 1, only: 'dolci' },
 ];
-const MIE = ['cinque', 'assolo', 'masso', 'colata', 'briciola', 'gabbia', 'strega', 'vaso', 'scarabeo', 'balena', 'primovolo', 'farfalle', 'strike', 'soffioni', 'gol', 'lavaggio', 'disegno', 'claudy', 'segreto', 'tesoro', 'lume', 'guardiani', 'uovoballa', 'francobollo', 'fenice', 'notaperfetta', 'girocompleto', 'surfista', 'indizi', 'colpevole'];
+const MIE = ['cinque', 'assolo', 'masso', 'colata', 'briciola', 'gabbia', 'strega', 'vaso', 'scarabeo', 'balena', 'primovolo', 'farfalle', 'strike', 'soffioni', 'gol', 'lavaggio', 'disegno', 'claudy', 'segreto', 'tesoro', 'lume', 'guardiani', 'uovoballa', 'francobollo', 'fenice', 'lucefaro', 'notaperfetta', 'girocompleto', 'surfista', 'indizi', 'colpevole'];
 const VOLI = ['s30', 's89'], fOf = key => ({ s30: 0.4, s89: 0.6 })[key] || 0.85;
 function newMission(key, tier, avoid) {
   const VOK = ['score', 'rocket', 'vortex', 'nest', 'coins', 'magic', 'pos', 'millet', 'hits'];
@@ -375,7 +376,7 @@ export function finishRun({ pos, stars, seeds, time, nested, classe = 150 }) {
 export function rareGot(id) { const isNew = !P.rare[id]; P.rare[id] = (P.rare[id] || 0) + 1; if (isNew) P.piume += 50; save(); return isNew; }
 export const rareHave = () => Object.keys(P.rare);
 // the two games with the eggs (giochi.js)
-export const GIOCHI = { 201: { nome: 'Pallavolo', cosa: 'Due deltaplani, una rete e sempre più uova: rimandale di là col tappeto elastico. Perde chi ne spiaccica 15!' }, 202: { nome: 'Battaglia', cosa: 'Tre uova legate al kart, novanta secondi: ogni uovo che rompi agli altri è un pulcino che ti segue. Vince chi ne ha di più!' } };
+export const GIOCHI = { 201: { nome: 'Pallavolo', cosa: 'Due deltaplani, una rete e sempre più uova: rimandale di là col tappeto elastico. Perde chi ne spiaccica 15!' }, 202: { nome: 'Battaglia', cosa: 'Tre uova legate al kart, novanta secondi: ogni uovo che rompi agli altri è un pulcino che ti segue. Vince chi ne ha di più!' }, 204: { nome: 'Poker', cosa: 'Cinque carte contro la calopsita: cambia quelle che vuoi e punta le tue piume.' } };
 export function premio(n) { P.piume += n; save(); } // feathers won in the games with the eggs
 export function goldGot(key, i) { const had = (P.gold[key] || 0) >> i & 1; if (!had) { P.gold[key] = (P.gold[key] || 0) | 1 << i; P.piume += 30; save(); } return !had; }
 export const goldMask = key => P.gold[key] || 0;

@@ -6,7 +6,7 @@ import { loadModel } from './modelli.js';
 import { Pallavolo } from './pallavolo.js';
 
 const D = {}, MODELLI = { 201: ['fritto_a', 'fritto_b', 'fritto_c', 'rete', 'tappeto', 'isola', 'sedia', 'arbitro'] }, ALTRI = { 201: ['deltaplano_petali'] };
-export const giocoLoad = n => Promise.all([...MODELLI[n].map(id => D[id] || loadModel('gio_' + id).then(d => { D[id] = d; })), ...ALTRI[n].map(id => D[id] || loadModel(id).then(d => { D[id] = d; }))]);
+export const giocoLoad = n => Promise.all([...(MODELLI[n] || []).map(id => D[id] || loadModel('gio_' + id).then(d => { D[id] = d; })), ...(ALTRI[n] || []).map(id => D[id] || loadModel(id).then(d => { D[id] = d; }))]);
 export const DOVE = { s: 2100, u: 215, verso: 2160 }; // off the beach, with the hill of the balloons in front
 
 const css = `body.gio #hud,body.gio #speedFx,body.gio #manTip{display:none!important}#gio{position:fixed;inset:0;z-index:30;pointer-events:none;font-family:Nunito,system-ui,sans-serif;color:#fffaf1;display:none;user-select:none;-webkit-user-select:none}#gio.on{display:block}

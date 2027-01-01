@@ -92,8 +92,8 @@ void main(){
   #ifdef MAPPA
    #ifdef NODI
     // the runner: near the eye every dot of its picture is a knot of wool, a little lighter or darker than the next, dark where two of them meet
-    vec2 Dn=vec2(1024.,512.), gx=dFdx(vU), gy=dFdy(vU), qn=vU*Dn; float zn=1.-smoothstep(.28,.80,max(length(gx*Dn),length(gy*Dn))), fila=.5*mod(floor(qn.y),2.); qn.x+=fila; vec2 cn=floor(qn), fn=qn-cn-.5; float hn=fract(sin(dot(mod(cn,Dn),vec2(12.9898,78.233)))*43758.5453);
-    vec3 fi=textureGrad(tA,mix(vU,(cn+.5-vec2(fila,0.))/Dn,zn),gx,gy).rgb*(1.+zn*((hn-.5)*.40+.14-dot(fn,fn)*1.05+fn.y*.30));
+    vec2 Dn=vec2(1024.,512.), qn=vU*Dn; float zn=1.-smoothstep(.28,.80,max(length(dFdx(qn)),length(dFdy(qn)))), fila=.5*mod(floor(qn.y),2.); qn.x+=fila; vec2 cn=floor(qn), fn=qn-cn-.5; float hn=fract(sin(dot(mod(cn,Dn),vec2(12.9898,78.233)))*43758.5453);
+    vec3 fi=texture2D(tA,vU).rgb; if(zn>0.) fi=textureLod(tA,mix(vU,(cn+.5-vec2(fila,0.))/Dn,zn),0.).rgb; fi*=(1.+zn*((hn-.5)*.40+.14-dot(fn,fn)*1.05+fn.y*.30));
    #else
     vec3 fi=texture2D(tA,vU).rgb;
    #endif

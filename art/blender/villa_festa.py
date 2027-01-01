@@ -49,6 +49,34 @@ def cuscino(w, h, d, M, o, col=LINO, g=12): # swollen in the middle, pinched at 
             for i in range(g - 1): a = s * g * g + j * g + i; f = [[a, a + g, a + 1], [a + 1, a + g, a + g + 1]]; F += f if s == 0 else [t[::-1] for t in f]
     o.piu((V, np.array(F)), M, col, 0, 80); B = [(L[i], -1) for i in range(g)] + [(1, L[i]) for i in range(1, g)] + [(L[-1 - i], 1) for i in range(1, g)] + [(-1, L[-1 - i]) for i in range(1, g)]; ec_ = lambda x, z: 1 - .10 * (1 - max(abs(x), abs(z)) ** 6 * min(abs(x), abs(z)) ** 2)
     o.piu(tubo([(x * w * ec_(x, z), 0, z * d * ec_(x, z)) for x, z in B], .10, 6), M, ORO, 0, 70)
+# ---------- the blanket: thick cream wool knitted in cables, as the fishermen of the islands wear it. Every cable is a true strand that goes over and under the others, laid on the cloth ----------
+CHIARO, FONDO, MIELE = srgb(0xecdfc0), srgb(0x8f7148), srgb(0xe6d3a8)
+def maglia(o, M, col, verso=1): # a grid of points M[j][i] with a colour for each of them
+    M = np.array(M, float); h, m = M.shape[:2]; K_ = {}; V = M.reshape(-1, 3); [K_.setdefault(tuple(np.round(p, 5)), q) for p, q in zip(V, np.array(col, float).reshape(-1, 3))]
+    F = np.array([q for j in range(h - 1) for i in range(m - 1) for q in ([j * m + i, (j + 1) * m + i, j * m + i + 1], [j * m + i + 1, (j + 1) * m + i, (j + 1) * m + i + 1])]); o.piu((V, F if verso > 0 else F[:, ::-1]), None, 0, 0, 180, colore=lambda p, n: K_[tuple(np.round(p, 5))])
+class Coperta:
+    def __init__(s, o, tl, largo): s.o, s.t, s.w = o, tl, largo # tl(z, u) -> a point of the cloth; largo(z): half of its flat part
+    def u(s, z, c): # c: metres from the middle, along the cloth; over the edge a number from 0 to 1 more: how far down the side
+        w = s.w(z); return c / w * .58 if abs(c) <= w else math.copysign(.58 + .42 * min(1, abs(c) - w), c)
+    def p(s, z, c, h=0.):
+        u = s.u(z, c); P = np.array(s.t(z, u)); A_, B_ = np.array(s.t(z, u + .006)) - s.t(z, u - .006), np.array(s.t(z + .05, u)) - s.t(z - .05, u); n = np.cross(B_, A_); n /= np.linalg.norm(n) + 1e-12; return P + n * h, n
+    def filo(s, Z, C, H, W, A, tinta_, n=5, passo=0): # a strand of wool along the points (z, c), h above the cloth, W wide and A thick
+        m = len(Z); W, A, H = (np.broadcast_to(np.asarray(q, float), m) for q in (W, A, H)); Q = [s.p(z, c, h) for z, c, h in zip(Z, C, H)]; P = np.array([q[0] for q in Q]); N = np.array([q[1] for q in Q]); T_ = np.gradient(P, axis=0); T_ /= np.linalg.norm(T_, axis=1)[:, None] + 1e-12; B_ = np.cross(N, T_); g = np.radians(np.linspace(-104, 104, n + 1)); R, K_ = [], []
+        for j in range(m):
+            v = .5 + .5 * math.cos(PI * (j + passo)); al = lambda q: v if abs(q) < .6 else 1 - v; R.append([P[j] + (B_[j] * math.sin(q) * W[j] + N[j] * math.cos(q) * A[j]) * (.93 + .14 * al(q)) for q in g]); K_.append([FONDO * (1 - k) + tinta_ * k for q in g for k in [np.clip(-.04 + .72 * max(0, math.cos(q * .86)) ** .8 + .40 * al(q), 0, 1.08)]]) # the stitches: on every other row the middle is swollen and light, on the others the sides
+        maglia(s.o, R, K_)
+    def corda(s, z0, z1, c0, A, W, giro_, P=2.3, passo=.215, alto=None, tinta_=CHIARO): # two strands that twist round each other
+        Z = np.linspace(z0, z1, max(3, round((z1 - z0) / passo) + 1)); k = np.ones(len(Z)) if alto is None else np.array([alto(z) for z in Z])
+        for f in (0, PI): q = giro_ * 2 * PI * Z / P + f; s.filo(Z, c0 + A * np.sin(q), (.05 + .10 * (1 + np.cos(q))) * k, W * (1 - .18 * np.abs(np.cos(q)) ** 2 + .10), .20 * k, tinta_, 5, 0 if f else 1)
+    def costa(s, z0, z1, c, W, A, n=24, tinta_=CHIARO, alto=None): Z = np.linspace(z0, z1, n); k = np.ones(n) if alto is None else np.array([alto(z) for z in Z]); s.filo(Z, np.full(n, c), 0., W, A * k, tinta_, 4)
+    def spiga(s, z0, z1, L, passo=.98, alto=None): # the cable of the ear of wheat: arms that climb towards the middle, one over the other. It points up the slope, like an arrow
+        for i, z in enumerate(np.arange(z0, z1 - 1.3, passo)):
+            for e in (1, -1):
+                q = np.linspace(0, 1, 10); k = 1. if alto is None else alto(z + .6); so = (i % 2 == 0) == (e > 0); g_ = np.clip(np.minimum(q / .16, (1 - q) / .14), 0, 1) ** .5; c = e * (L * (1 - q) ** 1.04 + .10 - .46 * q ** 2.4); s.filo(z + 1.75 * q ** .86, c, (.02 + .16 * np.sin(PI * np.clip(q * .86, 0, 1)) + (.10 if so else -.02) * q) * k, (.20 + .16 * np.sin(PI * np.clip(.08 + q * .86, 0, 1))) * g_ + .004, (.12 + .13 * np.sin(PI * np.clip(.10 + q * .80, 0, 1))) * g_ * k + .002, MIELE, 5, i) # the two arms cross in the middle: once one is on top, once the other
+    def tela_(s, z0, z1, nu, nv, k=1.): # the cloth under the cables: grains of rice
+        Z = np.linspace(z0, z1, nv + 1); U = np.r_[np.linspace(-1, -.58, nu // 2 - 2), np.linspace(-.45, .45, 4), np.linspace(.58, 1, nu // 2 - 2)]; nu = len(U) - 1; maglia(s.o, [[s.t(z, u) for u in U] for z in Z], [[(FONDO * .45 + CHIARO * .55) * k * (.80 + .26 * ((i + j) % 2)) for i in range(nu + 1)] for j in range(nv + 1)])
+    def frangia(s, Z, e): # tassels along the side
+        for z in Z: p = np.array(s.t(z, e * .999)); s.o.piu(giro([(.0, .10), (.085, .05), (.060, -.03), (.120, -.28), (0, -.42)], 9), T(*(p + [e * .03, 0, 0])) @ RZ(e * .10) @ RX(.18 * math.sin(z * 7)), 0xe9dbba, 0, 80)
 def letto():
     o = Cosa(); W = 4.7
     # the frame: ivory lacquer and gold, on four turned feet; under it a pleated skirt that comes down to the floor
@@ -57,16 +85,14 @@ def letto():
         o.piu(verso_(griglia(lambda u, v, e=e: [e * (W - .05 + (.05 + .14 * v) * math.sin(u * LB * 5.2)), 1.75 - 1.70 * v, .4 + u * (LB - .7)], 84, 2), lambda p, n, e=e: e * n[0]), None, 0, 0, 180, colore=lambda p, n: srgb(ORO) * .9 if p[1] < .06 else srgb(CREMA) * .95)
         for z in (.5, LB - .4): o.piu(giro([(0, 0), (.42, 0), (.50, .25), (.30, .7), (.46, 1.1), (.42, 1.6), (.56, 1.8)], 14), T(e * (W + .05), 0, z), ORO, 2)
     o.piu(scatola(2 * W + .2, 1.5, LB - .8, .5, 3), T(0, 3.55, LB / 2), LINO, 0, 60) # the mattress
-    # the quilt: petrol blue satin, quilted, with golden hems
-    o.piu(verso_(griglia(lambda u, v: tela(-.45 + v * 12.15, u * 2 - 1, RIM + .03, .02 + 1.73 * ss(-.45, 1.2, -.45 + v * 12.15), 4.45, 0., .13 * ss(-.45, .6, -.45 + v * 12.15)), 34, 22), lambda p, n: n[1]), None, 0, 0, 180, colore=raso(PETR))
-    o.piu(verso_(griglia(lambda u, v: tela(-LR + v * (LR + .04), u * 2 - 1, Y(-LR + v * LR), .02, 4.1), 34, 22), lambda p, n: n[1]), None, 0, 0, 180, colore=lambda p, n: srgb(PETR) * (.50 + .28 * max(0, n[1]) + .42 * capiton(p[0], p[2], 2.3)))
+    # the blanket: from the floor, up the slope, over the mattress
+    wz = lambda z: 4.1 + .35 * ss(-.6, .6, z); C_ = Coperta(o, lambda z, u: tela(z, u, Y(z) if z < 0 else RIM + .03 * ss(0, .5, z), .02 + 1.73 * ss(-.45, 1.2, z), wz(z)), wz); giu_ = lambda z: 1 - .78 * ss(3.3, 4.3, z) * (1 - ss(5., 6.4, z)) # (under the edge of the turned end of the blanket the cables are flat)
+    C_.tela_(-LR, 11.6, 20, 42); C_.spiga(-LR + .15, 11.2, 1.66, alto=giu_)
     for e in (1, -1):
-        o.piu(verso_(griglia(lambda u, v, e=e: [e * (3.55 + .34 * u), Y(-LR + v * LR) + .135, -LR + v * LR], 1, 16), lambda p, n: n[1]), None, ORO, 0, 80); o.piu(tubo([tela(z, e * .999, Y(z), .02 if z < -.6 else .02 + 1.7 * ss(-.6, 1.2, z), 4.1 if z < 0 else 4.45) for z in np.linspace(-LR, 11.6, 40)], .11, 5), None, ORO, 0, 70)
-    o.piu(tubo([(x, .10, -LR + .05) for x in np.linspace(-4.0, 4.0, 5)], .12, 6), None, ORO, 0, 70)
-    # golden feathers that show the way up
-    for z in (-8.7, -6.3, -3.9, -1.5):
-        for e in (1, -1):
-            P = [(e * .14, z), (e * .9, z - .95), (e * 2.0, z - 1.55), (e * 2.6, z - 1.5), (e * 2.0, z - .85), (e * 1.0, z - .1), (e * .14, z + .55)]; V = np.array([[x, Y(q) + .15, q] for x, q in P]); F = np.array([[0, i, i + 1] for i in range(1, len(P) - 1)]); F = F if np.cross(V[1] - V[0], V[2] - V[0])[1] > 0 else F[:, ::-1]; o.piu((V, F), None, 0xf0c050, 7, 60)
+        C_.costa(-LR, 11.6, e * 1.98, .17, .15, 32, alto=giu_); C_.corda(-LR + .05, 11.2, e * 2.72, .31, .29, e, passo=.23, alto=giu_); C_.costa(-LR, 11.6, e * 3.46, .17, .15, 32, alto=giu_); C_.costa(-LR, 11.6, e * 3.86, .17, .15, 32, MIELE, giu_)
+        C_.corda(-.2, 11.6, e * (4.44 + .46), .085, .27, e, passo=.30, alto=lambda z: ss(-.3, .9, z)); C_.costa(-.2, 11.6, e * (4.44 + .22), .15, .12, 18, alto=lambda z: ss(-.3, .9, z)); C_.costa(-.2, 11.6, e * (4.44 + .74), .15, .12, 18, alto=lambda z: ss(-.3, .9, z)); C_.frangia(np.arange(1.2, 11.5, .92), e)
+    for x in np.arange(-4.14, 4.2, .46): o.piu(giro([(.0, .02), (.105, .08), (.072, .17), (.135, .46), (.095, .62), (0, .66)], 9), T(x, .13, -LR + .02) @ RZ(.16 * math.sin(x * 11)) @ RX(-PI / 2 - .10), 0xe9dbba, 0, 80)
+    o.piu(tubo([(x, .14, -LR + .06) for x in np.linspace(-4.25, 4.25, 9)], .14, 9), S(1, .8, 1), 0xefe2c4, 0, 80)
     # the pillows, and the head of the bed: padded velvet in a golden frame, with a shell in the middle
     cuscino(4.0, .95, 2.3, T(0, 4.75, 15.1) @ RX(-.16), o); cuscino(3.1, .80, 1.9, T(.7, 5.55, 16.6) @ RY(.10) @ RX(-.62), o)
     P = curva([(-4.9, 0), (-5.0, 3.0), (-5.05, 4.7), (-4.5, 5.35), (-3.3, 5.35), (-2.0, 5.7), (0, 6.25), (2.0, 5.7), (3.3, 5.35), (4.5, 5.35), (5.05, 4.7), (5.0, 3.0), (4.9, 0)], 4)[:, :2]; o.piu(lastra(P, .55, .16), T(0, 0, LB - .28), LACCA, 1, 40)
@@ -79,10 +105,13 @@ def letto():
     return o
 def foglia_(l, w): V = np.array([[0, 0, 0], [w, l * .55, -.10], [0, l * .6, -.20], [-w, l * .55, -.10], [0, l, 0]]); return V, np.array([[0, 2, 1], [0, 3, 2], [2, 4, 1], [2, 3, 4]])
 def lembo(): # the end of the quilt with the sheet turned down over it: its edge is the line z = 0. It moves by itself: when the Count is frightened he pulls it over his head
-    o = Cosa(); f = lambda z: 1.30 * ss(-7.4, -2.5, z)
-    o.piu(verso_(griglia(lambda u, v: tela(-7.4 + v * 7.4, u * 2 - 1, RIM + .16 * ss(-7.4, -6.6, -7.4 + v * 7.4), 1.62, 4.55, f(-7.4 + v * 7.4), .13), 34, 14), lambda p, n: n[1]), None, 0, 0, 180, colore=raso(PETR))
+    o = Cosa(); f = lambda z: 1.30 * ss(-7.4, -2.5, z); wz = lambda z: 4.55
+    C_ = Coperta(o, lambda z, u: tela(z, u, RIM + .16 * ss(-7.4, -6.6, z), 1.62, 4.55, f(z)), wz); C_.tela_(-7.4, 0., 20, 16); k = lambda z: ss(-7.5, -6.7, z) * (1 - ss(-2.5, -1.9, z)); C_.spiga(-7.3, -1.2, 1.66, alto=k)
+    for e in (1, -1):
+        C_.costa(-7.4, -1.9, e * 1.98, .17, .15, 14, alto=k); C_.corda(-7.35, -1.9, e * 2.72, .31, .29, e, alto=k); C_.costa(-7.4, -1.9, e * 3.46, .17, .15, 14, alto=k); C_.costa(-7.4, -1.9, e * 3.86, .17, .15, 14, MIELE, k)
+        C_.corda(-7.4, -.2, e * (4.55 + .46), .085, .27, e, passo=.30); C_.costa(-7.4, -.2, e * (4.55 + .22), .15, .12, 14); C_.costa(-7.4, -.2, e * (4.55 + .74), .15, .12, 14)
     def risvolto(u, v): z = -2.3 + v * 2.55; p = tela(min(z, .02), u * 2 - 1, RIM + .30, 2.3, 4.60, f(0) + .02, .02); p[1] -= .55 * ss(-.12, .25, z) + .10 * ss(-2.0, -2.3, z); p[2] = z + .05 * math.sin(u * 40); return p
-    o.piu(verso_(griglia(risvolto, 34, 9), lambda p, n: n[1]), None, 0, 0, 180, colore=lambda p, n: srgb(ORO) if -1.98 < p[2] < -1.55 else srgb(LINO))
+    o.piu(verso_(griglia(risvolto, 34, 9), lambda p, n: n[1]), None, 0, 0, 180, colore=lambda p, n: srgb(0xe6cb96) if -1.98 < p[2] < -1.55 else srgb(LINO))
     return o
 def pezzuola(): # a wet cloth, folded, to put on a forehead
     o = Cosa(); f = lambda dy, m: (lambda u, v: [(u * 2 - 1) * m, dy - .95 * (abs(u * 2 - 1) ** 2.2) - .10 * math.sin(v * 9 + u * 4) * .5, (v * 2 - 1) * 1.0])

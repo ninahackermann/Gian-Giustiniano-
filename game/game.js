@@ -105,7 +105,9 @@ import { golVerso, golVista, golStato } from './gol.js';
 import { dueLoad, duePronta, duePosa, dueVia, dueTick, dueVarco, muroGiara, voloTappeto } from './deserto_due.js'; // the Desert: rugs, jar, vases, scarab
 import { ossaLoad, ossaPronte, ossaPosa, ossaVia, ossaTick, taglio, frenaOssa, ossaRivale } from './ossa.js'; // the Desert: the whale
 import { vieDentro, vieRivale, casaVolo } from './dolci_vie.js'; // the witch's house: up, down, or through the shelf
-import { mano, appoggia, posa, stacca, leggi, deriva, linea, chiede, muso, prua } from './derapata.js'; import { scintilleTick, scintilleVia } from './scintille.js'; import { sagoma, semplifica, fantasmaM, ombraM, soloOmbra, lontanoM, snella, fondi } from './leggero.js';
+import { mano, appoggia, posa, stacca, leggi, deriva, linea, chiede, muso, prua } from './derapata.js';
+import { scintilleTick, scintilleVia } from './scintille.js';
+import { sagoma, semplifica, fantasmaM, ombraM, soloOmbra, lontanoM, snella, fondi } from './leggero.js';
 import { razzaDi } from './razze.js';
 import { stormoVola, stormoVia } from './stormo.js';
 import { doniPronti, doniVia, doniTick, doniUsa, portato, doniStato } from './stormo.js';

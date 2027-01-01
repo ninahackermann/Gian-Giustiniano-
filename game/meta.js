@@ -22,7 +22,7 @@ if (!P.v3d) { P.v3d = 1; if (P.paint === 'platino') P.paint = 'originale'; } // 
 const save = () => localStorage.setItem(KEY, JSON.stringify(P));
 export const profile = P;
 export const routeKey = (sec, track) => sec === 89 ? 's89' : ['roma', 'citta', 'deserto', 'neve', 'vulcano', 'faro', 'isola', 'giro', 'jazz', 'vita', 'libro', 'villa', 'dolci', 'capovolta'].includes(track) ? track : 's' + sec;
-const ROUTE_NAME = { s30: 'Sfida in volo', s89: 'In aereo', s60: 'Costa dei Pappagalli', s100: 'Costa dei Pappagalli', roma: 'Roma', citta: 'Città', deserto: 'Deserto', neve: 'Neve', vulcano: 'Vulcano', faro: 'Faro', isola: 'Isola', giro: 'Gran Tour', jazz: 'Jazz', vita: 'Evoluzione', libro: 'Fiabe di Carta', villa: 'Cena con delitto', dolci: 'Marzapane', capovolta: 'Antigravità' };
+const ROUTE_NAME = { s30: 'Sfida in volo', s89: 'In aereo', s60: 'Tropici Selvaggi', s100: 'Tropici Selvaggi', roma: 'Roma', citta: 'Città', deserto: 'Deserto', neve: 'Neve', vulcano: 'Vulcano', faro: 'Faro', isola: 'Isola', giro: 'Gran Tour', jazz: 'Jazz', vita: 'Evoluzione', libro: 'Fiabe di Carta', villa: 'Cena con delitto', dolci: 'Marzapane', capovolta: 'Antigravità' };
 export const xpNeed = l => 4000 + 3000 * (l - 1);
 const NUM = new Intl.NumberFormat('it-IT'), fmtN = n => NUM.format(Math.round(n)); // (one for all: made anew it held the picture still for seven milliseconds)
 
@@ -126,7 +126,7 @@ const ACH = [
   { id: 'millet1k', name: 'Granaio', txt: 'Raccogli 1.000 spighe in tutto', ok: s => s.millet >= 1000, r: 150 },
   { id: 'hits50', name: 'Lanciatore', txt: 'Colpisci 50 avversarie in tutto', ok: s => s.hits >= 50, r: 150 },
   { id: 'gold3', name: 'Cercatore', txt: "Trova le 3 piume d'oro di un percorso", ok: () => Object.values(P.gold).some(m => m === 7), r: 150 },
-  { id: 'goldAll', name: 'Collezionista', txt: "Trova le piume d'oro di Costa, Roma e Gran Tour", ok: () => ['s100', 'roma', 'giro'].every(k => P.gold[k] === 7), r: 500 },
+  { id: 'goldAll', name: 'Collezionista', txt: "Trova le piume d'oro di Tropici Selvaggi, Roma e Gran Tour", ok: () => ['s100', 'roma', 'giro'].every(k => P.gold[k] === 7), r: 500 },
   { id: 'roma', name: 'Turista a Roma', txt: 'Completa la Visita Roma', ok: s => s.roma >= 1, r: 60 },
   { id: 'clean', name: 'Senza un graffio', txt: 'Vinci senza farti colpire', ok: s => s.clean >= 1, r: 120 },
   { id: 'lvl5', name: 'Pilota esperto', txt: 'Raggiungi il livello 5', ok: () => P.lvl >= 5, r: 150 },

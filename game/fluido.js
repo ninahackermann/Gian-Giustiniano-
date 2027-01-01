@@ -39,7 +39,7 @@ export class Passo {
     else this.bene = Math.max(0, this.bene - 1); }
 }
 
-const PR0 = renderer.getPixelRatio(), GIU = RISP ? 0.75 : 1, SU = Math.min(devicePixelRatio, GFX === 'hd' ? isMobile ? 2.2 : 2.5 : RISP ? 1 : 2), nitido = g => clamp(PR0 * GRADI[g][1], Math.min(GIU, PR0), Math.max(PR0, SU));
+const PR0 = renderer.getPixelRatio(), GIU = RISP ? 0.75 : isMobile && innerWidth * innerHeight > 6e5 ? 0.72 : 1, /* (on a tablet the points of the page are many: it can go lower) */ SU = isMobile && innerWidth * innerHeight > 6e5 ? PR0 * 1.2 : Math.min(devicePixelRatio, GFX === 'hd' ? isMobile ? 2.2 : 2.5 : RISP ? 1 : 2), nitido = g => clamp(PR0 * GRADI[g][1], Math.min(GIU, PR0), Math.max(PR0, SU));
 export const cura = { lontano: 0 }; // how early the small far things go: 0, 1, 2 (game.js, vista.js)
 // To give the canvas another size stops the picture for three or six hundredths of a second. So it is done only in the menu: while they race the canvas keeps the size it has, the picture is drawn in its lower left corner
 // and the page enlarges that corner to the whole window (the corner is taken one point smaller: at its edge there is the nothing around it)

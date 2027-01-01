@@ -2,7 +2,7 @@
 // fans (art/blender/manto.py). They repeat every few metres and are at their true size, so from afar they become one calm tone by themselves. The painted lines are not a picture:
 // they are drawn by the surface, sharp at every distance, and worn where the stones stick out. Along the sides gravel, sand or ash come in stone by stone.
 import * as THREE from 'three';
-import { isMobile, GFX, renderer, RUMORE, ROAD_HW } from './core.js'; import { allaScheda } from './mattoni.js'; import { anticipa } from './rete.js';
+import { GETTI, isMobile, GFX, renderer, RUMORE, ROAD_HW } from './core.js'; import { allaScheda } from './mattoni.js'; import { anticipa } from './rete.js';
 export const RWS = 14.9, lavaR = { value: new THREE.Vector2(800, 1250) }, caldoT = { value: 0 }, autoU = { value: new THREE.Vector3() }; // half the width of the road; where the lava comes near; the time; where the player's kart is
 const POCO = GFX === 'risparmio', f = x => x.toFixed(4), ANISO = Math.min(POCO ? 3 : isMobile && GFX !== 'hd' ? 6 : 16, renderer.capabilities.getMaxAnisotropy()), tinta = (a, b, c, srgb) => { const t = new THREE.DataTexture(new Uint8Array([a, b, c, 255]), 1, 1); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; }, GRIGIO = tinta(138, 136, 134, true), PIANO = tinta(128, 128, 0), MEZZO = tinta(128, 128, 128);
 // ---------- the plates ----------
@@ -58,6 +58,9 @@ const NOTTE = { jazz: [1.05, .34, 26, 1.5, ''], citta: [3.4, .55, 34, 3.1, 'w*=s
   float bk=-c.x-1.8; if(bk>0.) em+=vec3(1.,.05,.04)*uAu.z*.10*smoothstep(0.,1.4,bk)*exp(-bk*.55)*exp(-c.y*c.y*.7); totalEmissiveRadiance+=em*uNo; }`;
 // the mountain road is all snow: combed by the snow-cat, pressed and a little bluer where the wheels go, shiny where it has turned to ice
 MANTI.neve = { o: 'neve', c: [1, 1, 1], b: 0xe4ebf6, riva: 0, onda: 0, vernice: [.10, .22, .46], dentro: `float co=abs(abs(mod(vSU.y+3.5,7.)-3.5)-1.25), sol=smoothstep(.62,.22,co+(n2-.5)*.55+(n3-.5)*.25)*smoothstep(12.6,11.,e); sc=uBo*(.80+.40*po.b)*(.92+.16*n1)*mix(vec3(1.),vec3(.70,.80,.93),sol*(.55+.45*n2)); col=sc; pen=(po.xy*2.-1.)*(1.-sol*.72); ruv=mix(.92,.40,sol*(.35+.65*n2)); li0=.72;` };
+// the hill of the geysers: pale mineral in small ripples, and around every spring the colours it leaves: yellow, orange, apricot, with fingers that end in the pale
+MANTI.fonti = { o: 'sabbia', c: [1, 1, 1], b: 0xf0e0bd, riva: 0, onda: 0, vernice: [.24, .50, .48], calda: [1.07, 1.0, .90, .50], dentro: `col=sc; pen=po.xy*2.-1.; ruv=.95; { vec2 b=vec2(99.), g; ${GETTI.map(([s, u]) => `g=vSU-vec2(${f(s)},${f(u)}); if(dot(g,g)<dot(b,b)) b=g;`).join(' ')} float r=length(b), a=atan(b.y,b.x), di=vn(vec2(a*3.2+b.x*.05,r*.45))*.6+vn(vec2(a*9.,r*.8))*.4, q=r+(di-.5)*2.6*smoothstep(2.4,5.2,r), gr=smoothstep(.34,.5,abs(fract(q*1.35)-.5));
+  vec3 k=mix(vec3(1.0,.70,.25),vec3(.97,.54,.20),smoothstep(3.0,3.9,q)); k=mix(k,vec3(.94,.62,.38),smoothstep(4.0,4.9,q)); float al=smoothstep(5.5,4.7,q)*clamp(1.-vSk*1.5,0.,1.); col=mix(col,k*(.45+.95*po.b)*(1.-.10*gr),al*.80); li0=1.-.8*al; }` };
 const U3 = (a, b, c) => ({ value: new THREE.Vector3(a, b, c) });
 export const nightU = { value: 1 }, seraU = { value: 0 }; // how dark it is; the evening of the folding city
 // how a surface lies on the screen: from the point seen, the way it looks and its two numbers, the directions in which those grow
@@ -88,4 +91,4 @@ export function vesti(sh, t, d) { // the pieces common to all; d = the row of th
 export function mantoDi(t) { const d = MANTI[t], m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 }); m.color.setRGB(...d.c); m.onBeforeCompile = sh => vesti(sh, t, d); m.customProgramCacheKey = () => 'manto ' + t; return m; }
 const DI = t => { const d = MANTI[t]; return d ? [d.p, d.o, d.segni && 'segni'].filter(Boolean) : []; };
 export const mantoLoad = (...L) => Promise.all([...new Set(L.flatMap(DI))].map(chiedi));
-for (const [k, ...t] of [[93, 'faro'], [98, 'vulcano'], [100, 'costa'], [201, 'costa'], [94, 'isola', 'pontile', 'salita'], [89, 'isola'], [96, 'deserto'], [91, 'jazz'], [90, 'roma', 'marciapiede'], [95, 'citta'], [97, 'neve'], [104, 'capovolta'], [92, 'neve', 'citta', 'faro', 'isola', 'vulcano', 'deserto']]) anticipa(k, () => mantoLoad(...t));
+for (const [k, ...t] of [[93, 'faro'], [98, 'vulcano'], [100, 'costa'], [201, 'costa'], [94, 'isola', 'pontile', 'salita', 'fonti'], [89, 'isola'], [96, 'deserto'], [91, 'jazz'], [90, 'roma', 'marciapiede'], [95, 'citta'], [97, 'neve'], [104, 'capovolta'], [92, 'neve', 'citta', 'faro', 'isola', 'vulcano', 'deserto']]) anticipa(k, () => mantoLoad(...t));

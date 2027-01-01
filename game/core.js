@@ -106,7 +106,10 @@ export const moloK = (s, u = 0) => { if (!inMolo(s, 30)) return 0; const a = Mat
 export const sabbiaMolo = s => inMolo(s, 40) ? s < 196 ? sstep(MOLO.a - 36, MOLO.a - 4, s) : sstep(MOLO.b + 34, MOLO.b + 4, s) : 0; // the sand that the feet have carried onto the road, at its two ends
 // the climb of the guardians (isola.js): an avenue of old slabs, from its first metre to its last
 export const SALITA = { a: 2816, b: 3116 }, inSalita = (s, m = 0) => THEME === 'isola' && !GIRO && s > SALITA.a - m && s < SALITA.b + m;
-export const sabbiaSalita = s => inSalita(s, 30) ? s < 2966 ? sstep(SALITA.a - 26, SALITA.a - 2, s) : sstep(SALITA.b + 26, SALITA.b + 2, s) : 0;
+// the hill of the geysers (geyser.js): a crust of pale mineral instead of the asphalt; GETTI: where the water comes out of the road [metre, side], the last one holds up the egg
+export const FONTI = { a: 1388, b: 1526 }, inFonti = (s, m = 0) => THEME === 'isola' && !GIRO && s > FONTI.a - m && s < FONTI.b + m, GETTI = [[1424, -5.4], [1424, 4.8], [1454, 0.2], [1508, -5], [1508, 5], [1482, 0]];
+const giunta = (s, Z) => s > Z.a - 30 && s < Z.b + 30 ? s < (Z.a + Z.b) / 2 ? sstep(Z.a - 26, Z.a - 2, s) : sstep(Z.b + 26, Z.b + 2, s) : 0;
+export const sabbiaSalita = s => THEME === 'isola' && !GIRO ? Math.max(giunta(s, SALITA), giunta(s, FONTI)) : 0;
 export const sottoMolo = (s, u, y) => { const k = Math.abs(u) < 15.6 ? moloK(s) : 0; return k ? lerp(y, MOLO.giu, k) : y; };
 export const fondale = (s, u, y) => { const f = Math.abs(u) < 15.7 ? fondoK(s, u) : 0; return f ? lerp(y, PROF_Y, f) : y; };
 const stradaY = s => { const y = stradaY0(s), k = wadeK(s); return k ? lerp(y, WADE_Y, k) : y; };

@@ -1851,7 +1851,7 @@ function updateFinish(dt) {
   if (F && fin.stars < 5 && since > F.nati + 0.1) mammaFischia();
   if (fin.verdict && (since > (F ? F.dura : 5) || fin.salta) && !fin.shown) { fin.shown = true; mammaFischia(); $('verdict').classList.remove('show'); $('result').classList.remove('hide'); $('hud').classList.remove('racing'); }
 }
-function resetRace(toHome) { RIP = null; ripresaVia(); arena.via(); canto(0); compagnieVia(); vistaVia(); ricorda(scene, true); if (gioco) { giocoFine(gioco, GIO); gioco = null; } nuovaGara(); colateVia(); stellineVia(scene);
+function resetRace(toHome) { RIP = null; ripresaVia(); arena.via(); canto(0); if (eng && eng.ecoW) eng.ecoW.gain.setTargetAtTime(0, AC.currentTime, 0.1); /* whoever leaves from inside a cave does not carry its echo along */ compagnieVia(); vistaVia(); ricorda(scene, true); if (gioco) { giocoFine(gioco, GIO); gioco = null; } nuovaGara(); colateVia(); stellineVia(scene);
   volPeopleBack();
   planataEsce(); aereiEsce(); tuttiInAereo(false); setRotta(null); st.volRoll = false;
   for (const [, g] of chunks) dropChunk(g);

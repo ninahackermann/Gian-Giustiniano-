@@ -438,7 +438,7 @@ export function poseArms(p, t, wheelA) {
       if (k === 1 && p.wave > 0.01) hP.lerp(V3(-0.36, 1.0 + Math.sin(t * 10) * 0.05, 0.05 + Math.sin(t * 9) * 0.12), p.wave);
       if (k === 0 && p.relax > 0.01) hP.lerp(V3(0.3, 0.42 + Math.sin(t * 5) * 0.01, 0.2), p.relax); // one hand resting on the door
       if (p.walk > 0.01) hP.lerp(V3(sx * 0.27, 0.1, Math.sin(t * 9 + k * Math.PI) * 0.18), p.walk);
-      if (k === 1 && p.cheer > 0.01) hP.lerp(V3(-0.2, 1.1, 0.2), p.cheer);
+      if (p.cheer > 0.01) hP.lerp(V3(sx * 0.5, 1.22 + Math.sin(t * 13 + k * 2) * 0.04, 0.02), k ? p.cheer : sstep(0.55, 1, p.cheer)); // in the joy of a jump both hands leave the wheel, open like a V: from behind they are seen on the two sides of the big head
     } else {
       hP.set(sx * 0.16, 0.14, 0.38);
       if (k === 1) hP.set(-0.3, 0.28, 0.18);
@@ -446,11 +446,11 @@ export function poseArms(p, t, wheelA) {
       if (k === 0 && p.wave > 0.01) hP.lerp(V3(0.08 + Math.sin(t * 9) * 0.14, 1.05, 0.1), p.wave);
       if (k === 0 && p.point > 0.01) hP.lerp(V3(0.55, 0.74 + Math.sin(t * 3) * 0.02, 0.42), p.point); // pointing out to sea
       if (k === 1 && p.talk > 0.5) hP.lerp(V3(-0.12 + Math.sin(t * 4) * 0.06, 0.42 + Math.abs(Math.sin(t * 5)) * 0.08, 0.32), 0.7); // talking with her hands
-      if (p.cheer > 0.01) hP.lerp(V3(sx * 0.3, 1.1, 0.15), p.cheer);
+      if (p.cheer > 0.01) hP.lerp(V3(sx * 0.5, 1.22 + Math.sin(t * 12 + k * 2.4) * 0.05, 0.02), p.cheer);
     }
     if (p.hug > 0.01) { const inner = p === driver ? k === 1 : k === 0, d = p === driver ? -1 : 1; hP.lerp(inner ? V3(d * 0.62, 0.5, -0.06) : V3(d * 0.3, 0.42, 0.24), p.hug); }
     if (p.model) { // the model's own shoulders; the arm never gets longer than it can look good
-      sP.set(sx * SHOULDER[0] * c, SHOULDER[1], -sx * SHOULDER[0] * s); if (hP.y > 0.6 && p.hug < 0.1) hP.x += sx * 0.34 * Math.min(1, (hP.y - 0.6) / 0.4); /* raised hands stay clear of the big head */ tv.subVectors(hP, sP); const L = tv.length(); if (L > 0.62) hP.copy(sP).addScaledVector(tv, 0.62 / L);
+      sP.set(sx * SHOULDER[0] * c, SHOULDER[1], -sx * SHOULDER[0] * s); if (hP.y > 0.6 && p.hug < 0.1) hP.x += sx * 0.34 * Math.min(1, (hP.y - 0.6) / 0.4); /* raised hands stay clear of the big head */ tv.subVectors(hP, sP); const L = tv.length(), M = 0.62 + 0.13 * p.cheer; if (L > M) hP.copy(sP).addScaledVector(tv, M / L);
       const bend = Math.max(0.25, 1 - Math.max(0, L - 0.3) / 0.36); eP.addVectors(sP, hP).multiplyScalar(0.5).add(tv.set(sx * 0.1 * bend, -0.1 * bend, -0.05 * bend)); p.model.arm(k, sP, eP, hP); continue; }
     eP.addVectors(sP, hP).multiplyScalar(0.5).add(tv.set(sx * 0.08, -0.08, -0.04));
     limb(a.up, sP, eP, 0.058); limb(a.sl, sP, tv2.lerpVectors(sP, eP, 0.62), 0.078); limb(a.lo, eP, hP, 0.05); a.hand.position.copy(hP);

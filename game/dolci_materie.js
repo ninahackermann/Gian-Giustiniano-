@@ -58,15 +58,15 @@ const LATTE = [1, 1, 1], SCURO = [0.88, 0.90, 0.94], ORO = [0.66, 0.335, 0.105],
   [D.torta[0], 2, VANIGLIA, 0.60, 0.16, 2, ROSA, BRUNO], [D.scivolo[0], 2, ROSA, 0.56, 0.20, 2, VANIGLIA, BIANCO], [D.scivolo[1], 1, LATTE, 0.92, 0.10, 0, [0.95, 0.92, 0.90], BIANCO], [D.ciambelle[1] + 30, 0, SCURO, 0.62, 0.02, 2, [0.60, 0.50, 0.40], BIANCO],
   [D.casa[0] - 1, 0, [1.10, 1.30, 1.50], 0.40, 0.06, 2, ORO, BIANCO], [D.forno[0], 0, [0.62, 0.66, 0.72], 0.60, 0.0, 0, [0.30, 0.24, 0.24], [0.98, 0.74, 0.46]], [D.forno[1], 1, LATTE, 0.92, 0.10, 0, [0.95, 0.92, 0.90], BIANCO], [4010, 2, VANIGLIA, 0.66, 0.20, 2, ROSA, BRUNO], [4140, 1, LATTE, 0.92, 0.10, 0, [0.95, 0.92, 0.90], BIANCO]];
 const STRADA = `uniform sampler2D tLa,tLr,tFa,tFr,tGa,tGr; float emS=0.,moS=0.; const vec3 MEDIA=vec3(.239,.161,.155);
-void pia(float k,vec2 p,vec2 gx,vec2 gy,out vec3 c,out vec3 r){ p.y=-p.y; gx.y=-gx.y; gy.y=-gy.y; if(k<.5){ c=textureGrad(tLa,p*.2,gx*.2,gy*.2).rgb; r=textureGrad(tLr,p*.2,gx*.2,gy*.2).rgb; } else if(k<1.5){ c=textureGrad(tFa,p*.278,gx*.278,gy*.278).rgb; r=textureGrad(tFr,p*.278,gx*.278,gy*.278).rgb; } else { c=textureGrad(tGa,p*.1667,gx*.1667,gy*.1667).rgb; r=textureGrad(tGr,p*.1667,gx*.1667,gy*.1667).rgb; } }
+void pia(float k,vec2 p,out vec3 c,out vec3 r){ vec2 a=vec2(p.x,-p.y)*.2, b=vec2(p.x,-p.y)*.278, d=vec2(p.x,-p.y)*.1667; if(k<.5){ c=texture2D(tLa,a).rgb; r=texture2D(tLr,a).rgb; } else if(k<1.5){ c=texture2D(tFa,b).rgb; r=texture2D(tFr,b).rgb; } else { c=texture2D(tGa,d).rgb; r=texture2D(tGr,d).rgb; } }
 void zona(float z,out vec4 a,out vec4 b,out vec4 d,out vec3 e){ ${ZONE.map((q, i) => `${i ? 'else ' : ''}${i < ZONE.length - 1 ? `if(z<${i}.5)` : ''}{ a=vec4(${F2(q[2])},${q[1]}.); b=vec4(${F2(q[6])},${q[5]}.); d=vec4(${q[3].toFixed(3)},${q[4].toFixed(3)},0.,0.); e=${F2(q[7])}; }`).join(' ')} }
-void strada(vec2 p,vec2 gx,vec2 gy,out vec3 co,out vec2 pe,out float ru){ float s=p.x,u=p.y,a=abs(u),n=vn(p*.055)-.5,on=6.*(vn(vec2(u*.13,3.))-.5)+1.5*(vn(vec2(u*.52,9.))-.5),z=0.,d0=99.;
+void strada(vec2 p,out vec3 co,out vec2 pe,out float ru){ float s=p.x,u=p.y,a=abs(u),n=vn(p*.055)-.5,on=6.*(vn(vec2(u*.13,3.))-.5)+1.5*(vn(vec2(u*.52,9.))-.5),z=0.,d0=99.;
   ${ZONE.slice(1).map(([q], i) => `{ float d=s-${F1(q)}+on; if(d>-.7) z=${i + 1}.; if(abs(d)<abs(d0)) d0=d; }`).join(' ')}
   vec4 A,B,C; vec3 E,c,r; zona(z,A,B,C,E); float w=1.,lip=0.; vec2 q=p; pe=vec2(0.); // the lip of what has been poured last
   if(d0<0.&&d0>-.7){ vec4 A1,B1,C1; vec3 E1; zona(z-1.,A1,B1,C1,E1); float fw=fwidth(s)+.02; w=smoothstep(-.42-fw,-.42+fw,d0); if(w<.5){ A=A1; B=B1; C=C1; E=E1; lip=-smoothstep(-.70,-.42,d0)*.34; } else lip=.0; }
   float sp=w>.5&&d0<.35&&d0>-.5?1.-smoothstep(-.42,.35,d0):0.;
   float bo=a-13.15+.34*sin(s*1.05)+.9*(vn(vec2(s*.11,u>0.?4.:8.))-.5),fb=fwidth(a)+.02,wb=smoothstep(-fb,fb,bo); vec4 M=wb>.5?B:A; float lb=wb>.5?1.-smoothstep(0.,.42,bo):0.;
-  pia(M.a,q,gx,gy,c,r); if(s>3520.&&s<${F1(D.forno[1])}&&M.a<.5){ float li=.82*smoothstep(3520.,3590.,s); c=mix(c,MEDIA*(.90+.28*vn(p*vec2(.11,.20)+3.)),li); r.rg=mix(r.rg,vec2(.5)+.10*vec2(vn(p*.55)-.5,vn(p*.55+7.)-.5),li); } co=c*M.rgb*(1.+.16*n)*(1.+lip)*(1.-.30*smoothstep(-.34,0.,bo)*(1.-wb)); pe=(r.xy*2.-1.)*(M.a>1.5?.42:M.a>.5?.55:1.1); pe.x-=sp*1.1; pe.y-=sign(u)*lb*1.0; ru=C.x+(wb>.5?-.08:0.); moS=C.y;
+  pia(M.a,q,c,r); if(s>3520.&&s<${F1(D.forno[1])}&&M.a<.5){ float li=.82*smoothstep(3520.,3590.,s); c=mix(c,MEDIA*(.90+.28*vn(p*vec2(.11,.20)+3.)),li); r.rg=mix(r.rg,vec2(.5)+.10*vec2(vn(p*.55)-.5,vn(p*.55+7.)-.5),li); } co=c*M.rgb*(1.+.16*n)*(1.+lip)*(1.-.30*smoothstep(-.34,0.,bo)*(1.-wb)); pe=(r.xy*2.-1.)*(M.a>1.5?.42:M.a>.5?.55:1.1); pe.x-=sp*1.1; pe.y-=sign(u)*lb*1.0; ru=C.x+(wb>.5?-.08:0.); moS=C.y;
   // the lines: icing piped along both sides and in the middle, with its round back
   float l=abs(a-10.5),m=mod(s+5.,16.)-8.,t=length(vec2(max(abs(m)-2.7,0.),a-3.5)),la=.15+fb*.5; float f1=smoothstep(la+fb,la-fb,l),f2=smoothstep(la-.02+fb,la-.02-fb,t),f=max(f1,f2); co*=1.-.28*(1.-f)*smoothstep(la+.20,la,min(l,t)); if(f>0.){ co=mix(co,E*(.92+.08*n),f); vec2 v=f1>f2?vec2(0.,sign(u)*(a-10.5)):vec2(sign(m)*max(abs(m)-2.7,0.),sign(u)*(a-3.5)); pe=mix(pe,v/la*.95,f); ru=mix(ru,.5,f); }
   if(s>${F1(D.forno[0])}&&s<${F1(D.forno[1])}) emS=.10+.9*smoothstep(11.,15.,a)*(.6+.4*vn(vec2(s*.5,uT*.9))); }
@@ -74,10 +74,10 @@ void strada(vec2 p,vec2 gx,vec2 gy,out vec3 co,out vec2 pe,out float ru){ float 
 const dove = n => piastre(n), veste = { get tLa() { return dove('latte').c; }, get tLr() { return dove('latte').r; }, get tFa() { return dove('frolla').c; }, get tFr() { return dove('frolla').r; }, get tGa() { return dove('glassa').c; }, get tGr() { return dove('glassa').r; } };
 let sM = null; export const stradaDolci = () => sM ||= (() => { const m = base({ envMapIntensity: 0.7 });
   m.onBeforeCompile = sh => { Object.assign(sh.uniforms, DU, veste); sh.vertexShader = 'varying vec2 vSU;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vSU=vec2(uv.y*16.,(.5-uv.x)*29.8);');
-    sh.fragmentShader = 'varying vec2 vSU;\n' + LEGGI + STRADA + sh.fragmentShader.replace('#include <color_fragment>', 'vec3 coS; vec2 pe; float ruS; strada(vSU,dFdx(vSU),dFdy(vSU),coS,pe,ruS); diffuseColor.rgb*=coS;')
+    sh.fragmentShader = 'varying vec2 vSU;\n' + LEGGI + STRADA + sh.fragmentShader.replace('#include <color_fragment>', 'vec3 coS; vec2 pe; float ruS; strada(vSU,coS,pe,ruS); diffuseColor.rgb*=coS;')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(ruS,.12,1.);').replace('#include <normal_fragment_maps>', '{ float vic=smoothstep(110.,16.,length(vViewPosition)); if(vic>0.) normal=piega(normal,-vViewPosition,vSU,pe*.8*vic); }')
       .replace('#include <emissivemap_fragment>', MOLLE('moS') + ' totalEmissiveRadiance+=diffuseColor.rgb*emS*vec3(1.6,.62,.20);'); };
-  m.customProgramCacheKey = () => 'dolceStrada4'; return m; })();
+  m.customProgramCacheKey = () => 'dolceStrada5'; return m; })();
 
 // ---------- the ground ----------
 // world.js gives metre, sideways and height over the road in 'color', a soft noise in 'tw'. Meadows of green sugar, smooth and bright, lighter on the backs of the hills; icing only on the tops, with a round edge; where it is steep one sees the cake below

@@ -8,6 +8,7 @@ import { floor, sun } from './world.js';
 import { NOISE, stradaRoad } from './strade.js';
 import { ALTRI, MODO } from './rimbalzi.js';
 import { molla } from './moto.js';
+import { lontanoM } from './leggero.js';
 import { capoForma, capoLieve, capoLoad as formeLoad, capoSera, tagliataM } from './capo_forme.js';
 // ---------- stanze.js ----------
 // Houses cut with a clean blade, like a doll's house: on the side wall one sees the rooms inside, one over the other, with the lamps lit, and the cockatiels that live there. The rooms are not
@@ -232,7 +233,8 @@ function specchio() { const g = new THREE.Group(), q = una('specchio'), c = new 
 const specchiato = new THREE.Matrix4().set(-1, 0, 0, 2 * XM, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1); let GEM = null;
 /* she is not another kart: every thing of ours is drawn a second time on the other side of the mirror, with the same bones (ossatura.js), so she moves exactly as we do and costs as little */
 function gemello(car) { const g = new THREE.Group(); g.matrixAutoUpdate = false; g.userData.keep = true; const A = []; car.traverse(o => { if (o.isMesh) A.push(o); }); return { g, A, B: new Map(), car }; }
-const copia = q => { const su = o => { for (let p = o; p && p !== q.car; p = p.parent) if (!p.visible) return false; return true; }; for (const a of q.A) { let b = q.B.get(a); const m = Array.isArray(a.material) ? a.material[0] : a.material, si = (a.layers.mask & 1) && m.colorWrite && su(a);
+const copia = (q, sola = null) => { if (sola && !q.f) { q.f = new THREE.Mesh(sola, lontanoM); q.f.matrixAutoUpdate = q.f.frustumCulled = false; q.f.userData.keep = q.f.userData.vivo = true; q.g.add(q.f); } if (q.f) { q.f.visible = !!sola; if (sola) { q.f.geometry = sola; q.f.matrix.copy(q.car.matrixWorld); for (const b of q.B.values()) b.visible = false; q.g.matrixWorldNeedsUpdate = true; return; } } /* (sola: her light shape, all in one, when she is far) */
+  const su = o => { for (let p = o; p && p !== q.car; p = p.parent) if (!p.visible) return false; return true; }; for (const a of q.A) { let b = q.B.get(a); const m = Array.isArray(a.material) ? a.material[0] : a.material, si = (a.layers.mask & 1) && m.colorWrite && su(a);
     if (!si) { if (b) b.visible = false; continue; }
     if (!b) { if (a.isSkinnedMesh) { b = new THREE.SkinnedMesh(a.geometry, a.material); b.bindMode = 'detached'; b.bind(a.skeleton, new THREE.Matrix4()); b.boundingSphere = new THREE.Sphere(); } else if (a.isInstancedMesh) continue; else b = new THREE.Mesh(a.geometry, a.material); b.matrixAutoUpdate = false; b.frustumCulled = false; b.castShadow = a.castShadow; b.receiveShadow = a.receiveShadow; b.renderOrder = a.renderOrder; b.userData.keep = b.userData.vivo = true; b.onBeforeRender = a.onBeforeRender; q.B.set(a, b); q.g.add(b); }
     b.visible = true; b.geometry = a.geometry; b.material = a.material; if (!a.isSkinnedMesh) b.matrix.copy(a.matrixWorld); } q.g.matrixWorldNeedsUpdate = true; };
@@ -443,4 +445,4 @@ export function capoTick(dt, T, st, bots, fase, car, cam, H, o) { if (!G) return
     ora('acqua', s > 2230 && s < 2400, () => H.acqua?.()); ora('sotto', s > AN.s - 1 && s < AN.s + 60, () => H.fiume?.(1)); ora('cric1', s > 2648 && s < 2720, () => H.cric?.()); ora('cric2', s > 2728 && s < 2810, () => H.cric?.()); ora('gira', s > 3060 && s < 3240, () => H.gira?.()); }
   // the mirror
   const d = META - s, u = veloM.uniforms.uC.value; G.specchio.visible = corre && d < 700 && d > -260; if (d > 0) { u.z = 0; u.w = 0; } else { if (!u.z) { u.z = 1; u.x = st.u; u.y = 1.4; H.specchio?.(); } u.w += dt; }
-  const g = corre && lei(s, st, dt, H); if (!corre) LEI.u = null; if (g && !GEM) { GEM = gemello(car); G.scene.add(GEM.g); } if (GEM) { GEM.g.visible = g; if (g) { car.updateMatrixWorld(); GEM.g.matrix.copy(LEI.R); copia(GEM); } } }
+  const g = corre && lei(s, st, dt, H); if (!corre) LEI.u = null; if (g && !GEM) { GEM = gemello(car); G.scene.add(GEM.g); } if (GEM) { GEM.g.visible = g; if (g) { car.updateMatrixWorld(); GEM.g.matrix.copy(LEI.R); piegaPunto(w1_.copy(car.position).applyMatrix4(LEI.R)); const d = w1_.distanceTo(cam.position); GEM.lungi = d > (GEM.lungi ? 30 : 33); copia(GEM, GEM.lungi && H.sagoma?.() || null); } } }

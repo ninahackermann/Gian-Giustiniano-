@@ -126,7 +126,7 @@ const ARIA = [[1226, 0.4], [1244, 2.6], [1262, 1.2], [1280, -2.2], [1298, -3.4],
 aggiungi('farfalle', 210, function* (grp, items, s0, v, extras) { const e = Math.random() < 0.5 ? 1 : -1; for (const [s, u] of ARIA) { const m = extras.makeMillet(), a = volo(s, 1337) + 0.8, p = worldAt(s, u * e); m.position.set(p.x, roadY(s) + a, p.z); grp.add(m); items.push({ kind: 'millet', m, s, u: u * e, air: a }); } yield; });
 
 // ---------- the butterflies ----------
-const NT = LOW ? 120 : isMobile ? 205 : 270, NA = LOW ? 54 : isMobile ? 112 : 165, NL = LOW ? 5 : 10, PG = LOW ? 4 : 5, SCORTA = LOW ? 7 : 14, PRESA = 1.9, GRUPPI = [1104, 1124, 1144, 1164, 1184], P2 = 2 * PI, caso = (a, b) => a + (b - a) * Math.random(), un = L => L[Math.random() * L.length | 0];
+const NT = LOW ? 120 : isMobile ? 205 : 270, NA = LOW ? 44 : isMobile ? 74 : 150, NL = LOW ? 4 : isMobile ? 7 : 10, PG = LOW ? 4 : 5, SCORTA = LOW ? 6 : isMobile ? 9 : 14, PRESA = 1.9, GRUPPI = [1104, 1124, 1144, 1164, 1184], P2 = 2 * PI, caso = (a, b) => a + (b - a) * Math.random(), un = L => L[Math.random() * L.length | 0];
 const v1 = V(), v2 = V(), v3 = V(), vx = V(), vz = V(), qc = new THREE.Quaternion(), q1 = new THREE.Quaternion(), qi = new THREE.Quaternion(), e1 = new THREE.Euler(0, 0, 0, 'YXZ'), m1 = new THREE.Matrix4(), pa = {};
 const base = (q, n, d) => { vz.copy(d).addScaledVector(n, -d.dot(n)); if (vz.lengthSq() < 1e-5) vz.set(n.y, n.z, n.x).addScaledVector(n, -(n.y * n.x + n.z * n.y + n.x * n.z)); vz.normalize(); vx.crossVectors(n, vz); return q.setFromRotationMatrix(m1.makeBasis(vx, n, vz)); };
 let aliMat = null; const ali = () => { aliMat ||= aliM(); if (foto && aliMat.map !== foto) aliMat.map = foto; return aliMat; };

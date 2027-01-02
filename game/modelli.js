@@ -98,6 +98,7 @@ const leggi = id => { const k = dove[id]; return k ? pacco(k).then(L => () => { 
 // one model after the other, with a breath in between: forty of them that arrive together must not stop the picture
 const respiro = () => new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); r(); }; c.port2.postMessage(0); });
 let fila = Promise.resolve(); const inFila = f => { const p = fila.then(respiro).then(f); fila = p.catch(() => {}); return p; };
+export const soloFile = id => dove[id] ? pacco(dove[id]) : import('./modelli/' + id + '.js'); // only the file, ahead of time (the workshop): nobody waits for it
 // loads a model once; answers the decoded data (throws when the file is missing)
 const PILOTI = /^(?:kart|deltaplano|vagone)_|^(?:mirtilla|biscotto)$/; // whoever drives, and what they drive: every start waits for them (rete.js)
 export const loadModel = id => loading[id] ||= (p => PILOTI.test(id) ? segui(p) : p)(leggi(id).then(dati => inFila(() => { const d = decode(dati()); return /^(roma|isola|kart)_|^artico_berg|^camb_|^dune_(?:testa|lamina)|^gio_(?:fritto|padella)|^pasta_(?!nonna|sgabello|stendino|ortolano|fioraia)/.test(id) ? d : compatta(d, id.startsWith('ori_')); })).catch(e => { delete loading[id]; throw e; }));

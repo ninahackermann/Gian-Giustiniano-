@@ -136,7 +136,7 @@ body.film #count{font-family:Georgia,'Times New Roman',serif;font-size:min(27vw,
 #sndHome .x{display:none}#sndHome.off .x{display:inline}#sndHome.off .w{display:none}
 #mTop{display:flex;align-items:center;gap:11px;flex:none;box-sizing:border-box;padding:calc(10px + env(safe-area-inset-top)) 14px 8px}
 #mTit{flex:1;min-width:0;margin:0;font:900 22px/1.1 Nunito,sans-serif;text-shadow:0 1px 12px rgba(24,13,44,.55)}
-#start[data-screen=garage] #mTit::before{content:'Officina'}#start[data-screen=modes] #mTit::before{content:'Percorso'}#start[data-screen=ach] #mTit::before{content:'Traguardi'}#start[data-screen=settings] #mTit::before{content:'Impostazioni'}#start[data-screen=help] #mTit::before{content:'Come si gioca'}
+#start[data-screen=garage] #mTit::before{content:'Officina'}#start[data-screen=modes] #mTit::before{content:'Percorso'}#start.giochi[data-screen=modes] #mTit::before{content:'Minigiochi'}#start[data-screen=ach] #mTit::before{content:'Traguardi'}#start[data-screen=settings] #mTit::before{content:'Impostazioni'}#start[data-screen=help] #mTit::before{content:'Come si gioca'}
 #start[data-screen=title] #mBack,#start:not([data-screen=title]) #sndHome{display:none}#start[data-screen=title] #profBar{order:-1}
 #start[data-screen=settings] #profBar,#start[data-screen=help] #profBar{display:none}
 #profBar{display:flex;align-items:center;gap:12px;height:44px;box-sizing:border-box;padding:0 15px;border-radius:22px;background:var(--vetro);font:800 13.5px/1 Nunito,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -152,37 +152,37 @@ body.film #count{font-family:Georgia,'Times New Roman',serif;font-size:min(27vw,
 #logo b,#logo span{display:block;font-weight:900}#logo span{margin:.62em -.34em 0 0;font-size:.25em;line-height:1;letter-spacing:.34em;text-transform:uppercase;color:var(--oro);text-shadow:0 1px 10px rgba(24,13,44,.7)}
 #homeBtns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;width:100%;max-width:430px;margin:0 auto}
 #toModes{grid-column:1/-1}#start #homeBtns button:not(#toModes){display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:68px;padding:0 4px;border-radius:18px;background:var(--vetro);font-size:13.5px;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
-/* panels, choices in a row, pages of tiles */
+/* panels, choices in a row, lists of tiles */
 .pan{position:relative;flex:none;box-sizing:border-box;display:flex;flex-direction:column;gap:11px;padding:13px 14px calc(14px + env(safe-area-inset-bottom));border-radius:24px 24px 0 0;background:var(--vetro);box-shadow:0 -1px 0 var(--riga);-webkit-backdrop-filter:blur(18px) saturate(1.2);backdrop-filter:blur(18px) saturate(1.2)}
 .seg{display:flex;gap:2px;padding:3px;border-radius:15px;background:var(--velo)}
 #start .seg button,#pauseO .seg button{flex:1 1 auto;min-width:0;min-height:38px;padding:0 7px;border-radius:12px;font-size:14px;white-space:nowrap;color:rgba(255,250,241,.82)}
 #start .seg button.sel,#pauseO .seg button.sel{background:var(--panna);color:var(--ink)}
-.sotto{display:flex;justify-content:center;gap:22px;margin:-3px 0 -1px}#start .sotto button{position:relative;min-height:34px;padding:0 1px;border-radius:0;font-size:14px;color:rgba(255,250,241,.72)}
-#start .sotto button.sel{color:var(--panna)}#start .sotto button.sel::after{content:'';position:absolute;left:0;right:0;bottom:2px;height:3px;border-radius:2px;background:var(--oro)}
-.grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:repeat(2,auto);gap:8px;touch-action:pan-y;align-content:start}
-#start .tes{position:relative;aspect-ratio:1;min-width:0;min-height:0;padding:0;overflow:hidden;border-radius:15px;background:var(--velo);display:grid;place-items:center}
+/* a list one scrolls with the finger (the workshop, the goals): it goes down to the edge of the screen, so the last row is cut and one sees that there is more. No blurred glass behind it: it would be made again at every picture */
+.rullo{position:relative;flex:none;box-sizing:border-box;min-height:0;height:clamp(214px,40dvh,480px);margin:0 -14px;padding:5px 14px calc(26px + env(safe-area-inset-bottom));overflow:hidden auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:var(--riga) transparent}#s4 .pan,#s5 .pan{padding-bottom:0;background:rgba(43,29,62,.96);-webkit-backdrop-filter:none;backdrop-filter:none}#start [hidden]{display:none!important}
+#gGrid h4{margin:20px 3px 9px;font:900 15.5px/1.1 Nunito,sans-serif}#gGrid section:first-child h4{margin-top:1px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(clamp(64px,19vw,104px),1fr));gap:9px}[data-t=hair] .grid,[data-t=hairm] .grid{grid-template-columns:repeat(auto-fill,minmax(50px,1fr));gap:8px}[data-t=paint] .grid{grid-template-columns:repeat(auto-fill,minmax(62px,1fr))}
+#start .tes{position:relative;aspect-ratio:1;min-width:0;min-height:0;padding:0;overflow:hidden;border-radius:17px;background:var(--velo);display:grid;place-items:center}
 #start .tes.sel{background:rgba(255,250,241,.9);box-shadow:0 0 0 3px var(--oro)}#start .tes.vista{box-shadow:0 0 0 3px var(--panna)}
 .tes .fo{position:absolute;inset:0}.tes .tinta{width:62%;aspect-ratio:1;border-radius:50%;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.35),0 2px 7px rgba(24,13,44,.35)}
 .tes .scia{position:relative;width:78%;height:34%}.tes .scia u{position:absolute;top:50%;border-radius:50%;transform:translate(-50%,-50%)}
 .tes small{position:absolute;left:4px;right:4px;bottom:4px;display:flex;align-items:center;justify-content:center;gap:2px;padding:2px 0;border-radius:9px;background:rgba(29,17,48,.82);color:var(--panna);font:800 11.5px/1.25 Nunito,sans-serif}#start .tes small svg{width:12px;height:12px}
 #start .tes .no{width:44%;height:44%;opacity:.7;stroke-width:1.700}#start .tes.sel .no{color:var(--ink)}.tes input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;padding:0}
-.pag{display:flex;align-items:center;justify-content:center;gap:10px;margin:-3px 0 -4px}.pag.una{visibility:hidden}.pag i{display:flex;gap:7px}.pag u{width:7px;height:7px;border-radius:50%;background:rgba(255,250,241,.32);transition:background .2s,width .2s}.pag u.sel{width:20px;border-radius:4px;background:var(--oro)}
-#start .pag button{width:44px;min-height:36px;padding:0;display:grid;place-items:center}#start .pag button:disabled{opacity:.25}
+#start .tes.attende::after{content:'';position:absolute;inset:0;background:rgba(255,250,241,.45);animation:attende .55s ease-in-out infinite alternate}@keyframes attende{from{opacity:.1}}@keyframes appare{from{opacity:0}} /* (what one has touched is still on its way) */
 /* workshop: name and what it does, between the model and the panel */
-#gNome{padding:26px 16px 13px;text-align:center;background:linear-gradient(rgba(29,17,48,0),rgba(29,17,48,.5));text-shadow:0 1px 12px rgba(24,13,44,.75)}#gNome>b{display:block;font:900 25px/1.1 Nunito,sans-serif}#gNome>span{display:block;margin-top:3px;font-weight:800;color:var(--oro)}#gNome>em{display:block;margin-top:4px;font-style:normal;font-weight:800;opacity:.92}
+#gNome{padding:26px 16px 13px;text-align:center;background:linear-gradient(rgba(29,17,48,0),rgba(29,17,48,.5));text-shadow:0 1px 12px rgba(24,13,44,.75)}#gNome>b{display:block;font:900 25px/1.1 Nunito,sans-serif;animation:appare .22s}#gNome>span{display:block;margin-top:3px;font-weight:800;color:var(--oro)}#gNome>em{display:block;margin-top:4px;font-style:normal;font-weight:800;opacity:.92}
 #start #gNome button{margin-top:8px;text-shadow:none}#start #gNome .oro{width:auto;min-height:48px;padding:0 22px;font-size:17px;display:inline-flex;align-items:center;gap:6px}#start #gNome .oro .piu{color:var(--ink);width:17px;height:17px}#start #gNome .tenue{background:var(--vetro);font-size:14px}
 #gNome .ab{display:flex;align-items:center;gap:11px;max-width:400px;margin:8px auto 0;padding:9px 14px 9px 9px;border-radius:17px;background:var(--vetro);text-align:left;text-shadow:none;box-sizing:border-box}#gNome .ab img{width:46px;height:46px;flex:none;object-fit:contain}#gNome .ab p{margin:0;font-size:13.5px;line-height:1.3}#gNome .ab p b{display:block;font-size:14.5px;font-weight:900;color:var(--oro)}
 /* courses */
 #routeInfo{padding:40px 16px 12px;background:linear-gradient(rgba(29,17,48,0),rgba(29,17,48,.62));text-shadow:0 1px 12px rgba(24,13,44,.85)}#routeInfo b{display:block;font:900 30px/1.05 Nunito,sans-serif;letter-spacing:-.01em}#routeInfo span{display:block;margin-top:2px;font-size:14.5px;font-weight:800}#routeInfo em{display:block;margin-top:2px;font-style:normal;font-size:13px;font-weight:800;color:var(--oro)}
 #dist{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:8px;height:clamp(214px,calc(100dvh - 440px),396px)}
-#dist[data-g=piste] button[data-mode],#dist[data-g=giochi] button:not([data-mode]){display:none}#dist[data-g=giochi]{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:auto repeat(2,minmax(0,1fr)) auto minmax(0,1fr);gap:7px 8px}#dist .due{grid-column:span 2}#dist h4{display:none;margin:0;grid-column:1/-1;font:900 14px/1.1 Nunito,sans-serif;color:var(--panna);opacity:.92;padding-left:3px}#dist[data-g=giochi] h4{display:block}#start .scelte.carte>div{display:none}#dist[data-g=giochi] h4:nth-of-type(n+2){margin-top:2px}
+#mCat{display:grid;grid-template-columns:1fr 1.42fr 1fr;gap:8px}#mCat.via{display:none}#start #mCat button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;min-height:55px;padding:0 3px;border-radius:15px;background:var(--velo);font-size:clamp(12px,3.45vw,14px);white-space:nowrap}#start #mCat .sel{box-shadow:0 0 0 3px var(--oro);background:rgba(255,194,61,.17)}#start #mCat .sel svg{color:var(--oro)}#dist[data-g=giochi]{--h:clamp(148px,calc(100dvh - 506px),330px);height:var(--h)}#dist[data-c=tavolo]{height:calc(var(--h) + 75px)}#dist[data-c=tavolo],#dist[data-c=volo]{grid-template-columns:repeat(2,minmax(0,1fr))}#dist .due{grid-row:span 2}#start .scelte.carte>div{display:none}
 #start #dist button{position:relative;min-width:0;min-height:0;padding:0;overflow:hidden;border-radius:15px;text-align:left}
 #start #dist button::before{content:'';position:absolute;inset:0;background:linear-gradient(rgba(24,13,44,0) 38%,rgba(24,13,44,.84))}
 #dist button b{position:absolute;left:9px;right:6px;bottom:7px;font:900 14.5px/1.1 Nunito,sans-serif;color:var(--panna);text-shadow:0 1px 4px rgba(24,13,44,.8)}#dist button small{position:absolute;left:9px;top:6px;font:900 10.5px/1 Nunito,sans-serif;letter-spacing:.04em;color:var(--oro);text-shadow:0 0 4px rgba(24,13,44,.95),0 1px 2px rgba(24,13,44,.95)}
-#start #dist button.sel{box-shadow:0 0 0 3px var(--oro)}#dist[data-g=giochi] button b{line-height:1.08;left:7px;right:3px;font-size:clamp(10.4px,3.05vw,14.5px)}#dist[data-g=giochi] .due b{font-size:14.5px}
+#start #dist button.sel{box-shadow:0 0 0 3px var(--oro)}#dist[data-g=giochi] button b{font-size:clamp(12.5px,3.7vw,15.5px)}#dist[data-c=volo] b,#dist .due b{font-size:17px!important}
 .scelte{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.28fr);gap:10px}.scelte span{display:block;margin:0 0 4px 4px;font-size:12.5px;font-weight:800;color:rgba(255,250,241,.8)}.scelte .oro,.scelte.solo>div:first-child{grid-column:1/-1}.scelte.solo>div:nth-child(2){display:none}
 /* goals */
-#achN{margin:0 2px -2px;font-weight:800;color:rgba(255,250,241,.85)}#achL{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;touch-action:pan-y;align-content:start}
+#achN{margin:0 2px -2px;font-weight:800;color:rgba(255,250,241,.85)}#achL{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-content:start;height:clamp(300px,58dvh,640px)}
 #achL div{display:grid;grid-template-columns:26px minmax(0,1fr);gap:2px 9px;align-content:center;min-height:86px;box-sizing:border-box;padding:9px 11px;border-radius:15px;background:var(--velo);font-size:12.5px;line-height:1.25}#achL div>svg{grid-row:1/4;width:26px;height:26px;stroke-width:1.700;opacity:.6}
 #achL b{font-size:14px;font-weight:900}#achL em{display:flex;align-items:center;gap:3px;font-style:normal;font-weight:800;color:var(--oro)}#achL em svg{width:13px;height:13px}#achL .si{background:rgba(255,194,61,.2)}#achL .si>svg{opacity:1;color:var(--oro);fill:rgba(255,194,61,.3)}
 /* settings and help */
@@ -190,15 +190,16 @@ body.film #count{font-family:Georgia,'Times New Roman',serif;font-size:min(27vw,
 #start .inte{position:relative;flex:none;width:56px;min-height:32px;padding:0;border-radius:16px;background:rgba(255,250,241,.24)}#start .inte::after{content:'';position:absolute;left:4px;top:4px;width:24px;height:24px;border-radius:50%;background:var(--panna);transition:transform .2s}#start .inte.sel{background:var(--oro)}#start .inte.sel::after{transform:translateX(24px);background:var(--ink)}#start .inte::before{content:'';position:absolute;inset:-8px}
 #s8 p{margin:0;font-size:14.5px;font-weight:700;line-height:1.35}#s8 p b{display:block;font-size:15.5px;font-weight:900;color:var(--oro)}@media (hover:none){#s8 .tasti{display:none}}
 /* a wide screen: the panel on the right (home: on the left), the model beside it */
+@media (max-height:600px) and (max-aspect-ratio:1/1){#routeInfo{padding-top:14px}#routeInfo b{font-size:23px}#routeInfo span{font-size:12.5px;line-height:1.25}#dist[data-g=piste] button b{font-size:12px;bottom:4px}}
 @media (min-aspect-ratio:1/1){
  #card>section{justify-content:flex-start}.pan{position:absolute;right:0;bottom:0;top:0;width:min(440px,50vw);justify-content:safe center;border-radius:24px 0 0 24px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--riga) transparent}
  #s1{align-items:flex-start;padding-left:max(28px,4vw)}#start[data-screen=title] #s1{justify-content:center;gap:clamp(18px,6vh,46px)}#logo{margin:0;text-align:left;font-size:clamp(56px,16vh,104px)}#homeBtns{width:min(380px,44vw);margin:0}
- #gNome,#routeInfo{position:absolute;left:0;right:min(440px,50vw);bottom:0;padding-bottom:18px}#routeInfo{padding-left:max(20px,3vw)}.grid{grid-template-columns:repeat(5,minmax(0,1fr))}
- #dist{height:clamp(116px,calc(100dvh - 330px),400px)}}
+ #gNome,#routeInfo{position:absolute;left:0;right:min(440px,50vw);bottom:0;padding-bottom:18px}#routeInfo{padding-left:max(20px,3vw)}#s4 .pan,#s5 .pan{justify-content:flex-start;overflow:hidden}.rullo,#achL{flex:1;height:auto}.grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #dist{height:clamp(116px,calc(100dvh - 330px),400px)}#dist[data-g=giochi]{--h:clamp(116px,calc(100dvh - 396px),334px)}#start #mCat button{font-size:14px}#dist[data-g=giochi] button b{font-size:15px}}
 @media (min-aspect-ratio:1/1) and (max-height:480px){
- .pan{gap:8px;padding:8px 14px}#s2 .pan{width:min(520px,60vw)}#routeInfo{right:min(520px,60vw)}#dist{grid-template-columns:repeat(6,minmax(0,1fr));height:auto;flex:1;min-height:104px}#dist[data-g=giochi]{gap:5px 8px}#dist[data-g=giochi] h4:nth-of-type(n+2){margin-top:0}#dist button b{font-size:12.5px;left:7px;bottom:5px}#dist[data-g=giochi] button b{font-size:12.5px;bottom:4px}
+ .pan{gap:8px;padding:8px 14px}#s2 .pan{width:min(520px,60vw)}#routeInfo{right:min(520px,60vw)}#dist{grid-template-columns:repeat(6,minmax(0,1fr));height:auto;flex:1;min-height:104px}#dist[data-g=giochi]{grid-template-columns:repeat(3,minmax(0,1fr))}#dist[data-g][data-c]{height:auto}#dist[data-c=volo][data-c]{grid-template-columns:repeat(2,minmax(0,1fr))}#dist .due{grid-row:auto}#dist[data-c=volo] b,#dist .due b{font-size:13.5px!important}.scelte.carte{grid-template-columns:1fr}#start #mCat button{flex-direction:row;gap:6px;min-height:36px;font-size:12.5px}#start #mCat svg{width:17px;height:17px}#dist button b{font-size:11.7px;left:6px;right:2px;bottom:5px}#dist[data-g=giochi] button b{font-size:12.5px;bottom:5px}
  .scelte{grid-template-columns:1fr 1.300fr .8fr;align-items:end}.scelte .oro{grid-column:auto;min-height:44px;font-size:17px;border-radius:15px}.scelte.solo>div:first-child{grid-column:1/3}.scelte span{margin-bottom:2px}
- .grid{width:min(100%,calc((100dvh - 232px)*2.500 + 24px));margin:0 auto}#homeBtns button:not(#toModes){min-height:58px!important}#start .oro{min-height:50px}#achL div{min-height:64px}.rg{min-height:40px}#routeInfo b{font-size:25px}
+ #homeBtns button:not(#toModes){min-height:58px!important}#start .oro{min-height:50px}#achL div{min-height:64px}.rg{min-height:40px}#routeInfo b{font-size:25px}
  #s8 .pan{display:block;columns:2;column-gap:20px;width:min(600px,68vw);padding-top:14px}#s8 p{break-inside:avoid;margin-bottom:9px;font-size:13px}#s8 p b{font-size:14px}}
 /* the end of a race: a low panel, so that the nest and its family stay in sight */
 #result{position:fixed;inset:0;z-index:6;display:flex;align-items:flex-end;justify-content:center;background:linear-gradient(rgba(24,13,44,0) 46%,rgba(24,13,44,.5));transition:opacity .4s}#result.hide{opacity:0;pointer-events:none}body:has(#result:not(.hide)) #hud{visibility:hidden}
@@ -248,17 +249,16 @@ body.film #count{font-family:Georgia,'Times New Roman',serif;font-size:min(27vw,
 <section id="s4">
  <div id="gNome"></div>
  <div class="pan">
-  <div class="seg" id="gCat"><button data-cat="lei">Lei</button><button data-cat="lui">Lui</button><button data-cat="kart">Kart</button><button data-cat="extra">Extra</button></div>
-  <div class="sotto" id="gSub"></div>
-  <div class="grid" id="gGrid"></div>
-  <div class="pag" id="gPag"><button aria-label="Pagina prima"><svg viewBox="0 0 24 24"><path d="M14.500 5.500 8 12l6.500 6.500"/></svg></button><i></i><button aria-label="Pagina dopo"><svg viewBox="0 0 24 24"><path d="M9.500 5.500 16 12l-6.500 6.500"/></svg></button></div>
+  <div class="seg" id="gCat"><button data-cat="chi">Personaggi</button><button data-cat="pelo">Capelli</button><button data-cat="kart">Kart</button><button data-cat="extra">Extra</button></div>
+  <div class="rullo" id="gGrid"></div>
  </div>
 </section>
 <section id="s2">
  <div id="routeInfo"></div>
  <div class="pan">
-  <div class="seg" id="mGen"><button data-g="piste">Piste</button><button data-g="giochi">Giochi e voli</button></div>
-  <div id="dist" data-g="piste">
+  <div class="seg" id="mGen"><button data-g="piste">Piste</button><button data-g="giochi">Minigiochi</button></div>
+  <div id="mCat" class="via"><button data-c="azione"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.500 3 5.500 13.500H11L10 21l8.500-10.800H13z"/></svg>Azione</button><button data-c="tavolo"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.600" y="5.200" width="10" height="14.400" rx="2" transform="rotate(-9 8.600 12.400)"/><path d="M14.800 4.700l3.700 1a1.900 1.900 0 0 1 1.300 2.300l-2.600 9.800a1.900 1.900 0 0 1-1.600 1.400M7 12.700l1.700-2.300 1.700 2-1.700 2.300z"/></svg>Giochi da tavolo</button><button data-c="volo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.300 13.300 12 5.200l9.700 8.100L12 10.600z"/><path d="M8 11.800 12 19l4-7.200"/></svg>Volo</button></div>
+  <div id="dist" data-g="piste" data-c="piste">
    <button data-sec="92" data-track="giro"><b>Gran Tour</b><small></small></button>
    <button data-sec="100" data-track="coast"><b>Tropici Selvaggi</b><small></small></button>
    <button data-sec="90" data-track="roma"><b>Roma</b><small></small></button>
@@ -274,19 +274,17 @@ body.film #count{font-family:Georgia,'Times New Roman',serif;font-size:min(27vw,
    <button data-sec="98" data-track="vulcano"><b>Vulcano</b><small></small></button>
    <button data-sec="93" data-track="faro"><b>Faro</b><small></small></button>
    <button data-sec="94" data-track="isola"><b>Isola</b><small></small></button>
-   <h4>Azione</h4>
-   <button data-sec="209" data-mode="gioco"><b>Uova al nido</b><small></small></button>
-   <button data-sec="207" data-mode="gioco"><b>Lago ghiacciato</b><small></small></button>
-   <button data-sec="208" data-mode="gioco"><b>Fuga sul ghiaccio</b><small></small></button>
-   <button data-sec="203" data-mode="gioco"><b>Il vassoio</b><small></small></button>
-   <button data-sec="202" data-mode="gioco"><b>Battaglia delle uova</b><small></small></button>
-   <button data-sec="201" data-mode="gioco"><b>Pallavolo in deltaplano</b><small></small></button>
-   <button data-sec="30" data-mode="volo"><b>Sfida in volo</b><small></small></button>
-   <button data-sec="89" data-mode="volo"><b>In aereo</b><small></small></button>
-   <h4>Logica</h4>
-   <button data-sec="204" data-mode="gioco" class="due"><b>Poker delle piume</b><small></small></button>
-   <button data-sec="205" data-mode="gioco"><b>Coppie al volo</b><small></small></button>
-   <button data-sec="206" data-mode="gioco"><b>Ti ricordi?</b><small></small></button>
+   <button data-sec="209" data-mode="gioco" data-c="azione"><b>Uova al nido</b><small></small></button>
+   <button data-sec="207" data-mode="gioco" data-c="azione"><b>Lago ghiacciato</b><small></small></button>
+   <button data-sec="208" data-mode="gioco" data-c="azione"><b>Fuga sul ghiaccio</b><small></small></button>
+   <button data-sec="203" data-mode="gioco" data-c="azione"><b>Il vassoio</b><small></small></button>
+   <button data-sec="202" data-mode="gioco" data-c="azione"><b>Battaglia delle uova</b><small></small></button>
+   <button data-sec="201" data-mode="gioco" data-c="azione"><b>Pallavolo in deltaplano</b><small></small></button>
+   <button data-sec="30" data-mode="volo" data-c="volo"><b>Sfida in volo</b><small></small></button>
+   <button data-sec="89" data-mode="volo" data-c="volo"><b>In aereo</b><small></small></button>
+   <button data-sec="204" data-mode="gioco" data-c="tavolo" class="due"><b>Poker delle piume</b><small></small></button>
+   <button data-sec="205" data-mode="gioco" data-c="tavolo"><b>Coppie al volo</b><small></small></button>
+   <button data-sec="206" data-mode="gioco" data-c="tavolo"><b>Ti ricordi?</b><small></small></button>
   </div>
   <div class="scelte">
    <div><span>Velocità</span><div class="seg" id="cc" role="group" aria-label="Velocità della gara"><button data-cc="100">100</button><button data-cc="150">150</button><button data-cc="200">200</button></div></div>
@@ -297,8 +295,7 @@ body.film #count{font-family:Georgia,'Times New Roman',serif;font-size:min(27vw,
 </section>
 <section id="s5"><div class="pan">
  <p id="achN"></p>
- <div id="achL"></div>
- <div class="pag" id="achP"><button aria-label="Pagina prima"><svg viewBox="0 0 24 24"><path d="M14.500 5.500 8 12l6.500 6.500"/></svg></button><i></i><button aria-label="Pagina dopo"><svg viewBox="0 0 24 24"><path d="M9.500 5.500 16 12l-6.500 6.500"/></svg></button></div>
+ <div id="achL" class="rullo"></div>
 </div></section>
 <section id="s7"><div class="pan">
  <div class="rg"><span>Grafica</span><div id="setGfx" class="seg"><button data-v="hd">HD</button><button data-v="normale">Normale</button><button data-v="risparmio">Risparmio</button></div></div>

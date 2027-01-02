@@ -4,6 +4,8 @@ import * as THREE from 'three';
 const c = new THREE.Vector3(), p = new THREE.Vector3(), S = { x: 0, y: 0, z: 0, d: 0, a: 0, e: 0, ox: 0, oy: 0, su: false, sc: '' };
 const TAN = f => Math.tan(f * Math.PI / 360);
 let L = [0, 0, 1, 1], quando = -1e9, chi = '';
+// whoever gets a new look swells for a moment and settles
+const figure = []; function balzo(K, sc) { for (const q of [K.driver, K.passenger]) { if (!figure.includes(q)) figure.push(q); const m = q.model; if (m !== q.visto) { if (q.visto && m && sc === 'garage') q.balzo = K.T; q.visto = m; } if (q.balzo === undefined) continue; const t = K.T - q.balzo; q.P.scale.setScalar(t < 0.7 && t >= 0 ? 1 - 0.13 * Math.exp(-8 * t) * Math.cos(13 * t) : 1); if (t >= 0.7 || t < 0) delete q.balzo; } }
 // the free rectangle in pixels: [left, top, right, bottom]
 function libero(sc) {
   const W = innerWidth, H = innerHeight, largo = W >= H, q = s => { const e = document.querySelector(s); return e ? e.getBoundingClientRect() : null; };
@@ -17,7 +19,7 @@ function libero(sc) {
 const giro = (a, b) => { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; };
 export function vetrina(camera, camPos, camLook, sc, tab, K) {
   const { T, dt, h } = K, now = performance.now(), nome = sc + tab + innerWidth + 'x' + innerHeight; if (nome !== chi || now - quando > 350) { chi = nome; quando = now; L = libero(sc); }
-  const W = innerWidth, H = innerHeight, fw = Math.max(80, L[2] - L[0]) / H, fh = Math.max(60, L[3] - L[1]) / H; // the free space, in heights of the screen
+  balzo(K, sc); const W = innerWidth, H = innerHeight, fw = Math.max(80, L[2] - L[0]) / H, fh = Math.max(60, L[3] - L[1]) / H; // the free space, in heights of the screen
   let w, a, e = 0.12, k = 0.94, alto, fov = 36; const testa = q => q.head.getWorldPosition(c);
   if (sc === 'garage' && (tab === 'cos' || tab === 'hair')) { testa(K.passenger); c.y -= 0.34; w = 0.62; alto = 0.86; a = h - 0.42 + Math.sin(T * 0.4) * 0.45; e = 0.24; }
   else if (sc === 'garage' && (tab === 'cosm' || tab === 'hairm')) { testa(K.driver); c.y -= 0.36; w = 0.62; alto = 0.86; a = h + 0.52 + Math.sin(T * 0.4) * 0.18; e = 0.38; } // from the side and a little higher: the steering wheel does not cover the drawing on his T-shirt
@@ -34,4 +36,4 @@ export function vetrina(camera, camPos, camLook, sc, tab, K) {
   camera.fov = fov; camera.setViewOffset(W, H, Math.round(S.ox), Math.round(S.oy), W, H);
 }
 // out of the menus: back to the camera of the race
-export function vetrinaVia(camera) { if (!S.su) return; S.su = false; chi = ''; camera.clearViewOffset(); camera.fov = 60; }
+export function vetrinaVia(camera) { if (!S.su) return; S.su = false; for (const q of figure) { q.P.scale.setScalar(1); delete q.balzo; } chi = ''; camera.clearViewOffset(); camera.fov = 60; }

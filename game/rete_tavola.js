@@ -19,6 +19,7 @@ const T = {
   104: 'foto/famiglia_col.webp 420 foto/famiglia_nor.webp 341 foto/famiglia_pcol.webp 153 foto/famiglia_pnor.webp 128 foto/manto_viale.webp 243 modelli/capovolta.json 1483 modelli/famiglia.js 912 modelli/nido_capovolta.json 1292',
   201: 'foto/farfalle.webp 77 foto/manto_lastre.webp 368 foto/manto_sabbia.webp 186 foto/roccia_vera.webp 272 foto/tartaruga_pelle.jpg 71 foto/tartaruga_rilievo.jpg 60 modelli/camaleonte.js 158 modelli/costa_animali.js 302 modelli/delfino.js 58 modelli/pacco_gio_fritto_1.json 119 modelli/pacco_gio_rete_1.json 477 modelli/pavone.js 166 modelli/tartaruga.js 117',
   202: 'foto/arena_regole.webp 20 modelli/arena.json 462',
+  203: 'modelli/vassoio.json 1003',
 };
 const TUTTE = 'foto/cubo_calopsita.webp 252'; // the same for all of them
 export const RETE = {}; for (const k in T) { const q = (T[k] + ' ' + TUTTE).trim().split(' '), o = RETE[k] = {}; for (let i = 0; i + 1 < q.length; i += 2) o[q[i]] = +q[i + 1]; }

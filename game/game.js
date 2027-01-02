@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { pappagalliTick } from './pappagalli.js'; import { saliciTick } from './scimmie.js';
-import { luceNubi, sfiocca } from './nubi.js'; import { giunglaTick } from './giungla.js'; import { baleneTick } from './balene.js'; import { mongolfiereTick, voloBot } from './mongolfiere_costa.js'; import { delfiniTick } from './pavone.js'; import { ninfeeTick, ninfeeTuffo } from './ninfee.js'; import { gocceDisegna, bagnaSchermo, asciuga } from './balene.js'; import { balza, balziTick, balzoAlto, balzoVerso, balzoPasso } from './rimbalzi.js';
+import { luceNubi, sfiocca } from './nubi.js'; import { giunglaTick } from './giungla.js'; import { baleneTick } from './balene.js'; import { mongolfiereTick, voloBot } from './mongolfiere_costa.js'; import { delfiniTick } from './pavone.js'; import { ninfeeTick, ninfeeTuffo } from './farfalle.js'; import { gocceDisegna, bagnaSchermo, asciuga } from './balene.js'; import { balza, balziTick, balzoAlto, balzoVerso, balzoPasso } from './rimbalzi.js';
 import { dirupo, balzoDi, CUORE, vuoto, forma, incroci, ROAD_HW, isMobile, $, lerp, clamp, sstep, renderer, scene, camera, DS, pathAt, worldAt, project, roadY, heightAt, groundAt, chasmK, chasmChunk, CHASM, seaDip, pianuraRoma, THEME, setTheme, bordo, fossoK, sulPonte, MARE, inTunnel, inStairs, rotta, setRotta, ROMA_L, GFX, isStrada, setPad, GIRO, TOUR, tourI as tourSeg, useTheme, trackNow, lucePasso, LAB, CHITARRA } from './core.js';
 import { SCENE, libera, ricorda, rendi, rendiFogli, RESTI } from './core.js';
 import { gocceScena } from './balene.js';
@@ -18,7 +18,7 @@ import { peakAt, ahead, aheadTick } from './paesaggi.js'; import { uovoG, uovoM,
 import { famigliaCarica, famigliaPronta, famiglia, suoniNido } from './famiglia.js';
 import { colateTick, colateVia, colateVerso } from './colate.js';
 import { fiumeTick, fiumePosa, fiumePiega, fiumeCorre, fiumeVerso, fiumeBot, fiumeQuota, fiumeSu, fiumeStato } from './fiume.js';
-import { VIA as VERDE, verdePiuma, verdeDentro, verdeVolo, verdeRivale, verdeBot, verdeTick, verdePiega, verdeStato } from './smeraldo.js';
+import { VIA as VERDE, verdePiuma, verdeDentro, verdeVolo, verdeRivale, verdeBot, verdeTick, verdePiega, verdeStato } from './fiume.js';
 import { disgeloTick, disgeloPosa, disgeloPiega, disgeloVerso, disgeloQuota, disgeloSalto, disgeloVista, disgeloStato } from './disgelo.js';
 import { cambLoad, cambPronto, cambPosa, cambVia, cambTick, cambVista, cambCerchio, cambGiu, cambStato, cambSpruzzi, cambBot, cambBotPiega, cambVerso, cambOcchio, cambUovo, cambPluf, cambPosto, inMare, MAR } from './cambriano.js';
 import { vermeLoad, vermePronto, vermePosa, vermeVia, vermeTick, vermePiega, vermeVerso, vermeQuota, vermeVista, vermeVolo, vermeSguardo, vermeStato } from './verme.js';
@@ -33,7 +33,7 @@ import { pokerParti } from './tavolo.js'; // 204: the poker with the feathers
 import { coppieParti, ricordiParti } from './tavolo.js'; // 205: the pairs that fly away, 206: the game of memory
 import { scuolaVia, scuolaTick, scuolaPrima, scuolaAccesa } from './scuola.js'; // the first race, guided
 import { cinemaLoad, cinemaPronto, cinemaPosa, cinemaVia, cinemaTick, cinemaBuio } from './film.js';
-import { aggira } from './ritmo.js'; import { striscione } from './valle.js'; import { mongoLoad, mongoPronta, mongoPosa, mongoVia, mongoTick } from './mongolfiere.js'; import { cade, dona, stellineTick, stellineVia, stellineSpegni, stellineProva, VALE } from './stelline.js'; import { bandaLoad, bandaPronta, bandaPosa, bandaVia, bandaTick } from './banda.js'; import { sognoLoad, sognoPronto, sognoPosa, sognoVia, sognoTick } from './sogno.js'; import { parataLoad, parataPronta, parataPosa, parataVia, parataTick, varco } from './parata.js'; import { vitaLoad, vitaPronto, vitaPosa, vitaVia, vitaTick, largo } from './vita.js'; import { balloLoad, balloPronto, balloPosa, balloVia, balloTick } from './ballo.js';
+import { aggira } from './ritmo.js'; import { striscione } from './valle.js'; import { mongoLoad, mongoPronta, mongoPosa, mongoVia, mongoTick } from './mongolfiere.js'; import { cade, dona, stellineTick, stellineVia, stellineSpegni, stellineProva, VALE } from './scintille.js'; import { bandaLoad, bandaPronta, bandaPosa, bandaVia, bandaTick } from './banda.js'; import { sognoLoad, sognoPronto, sognoPosa, sognoVia, sognoTick } from './sogno.js'; import { parataLoad, parataPronta, parataPosa, parataVia, parataTick, varco } from './parata.js'; import { vitaLoad, vitaPronto, vitaPosa, vitaVia, vitaTick, largo } from './vita.js'; import { balloLoad, balloPronto, balloPosa, balloVia, balloTick } from './ballo.js';
 import { isolaLoad, isolaReady, isolaGoal, moloTick, guardiTick } from './isola.js';
 import { acquaTick } from './acqua.js';
 import { riflessiTick, setTourS, depthTick, chunks, CH, buildChunk, buildChunkSteps, boats, foamMat, water, floor, sky, clouds, sun, hemi, sunDir, waterU, swayU, applyTime, applyTimeK, setNotte, setCuore, TIMES, farHills, applyTheme, floorY } from './world.js';
@@ -45,7 +45,7 @@ import { passiTick, passiStato } from './tamburi.js';
 import { lavaggioTick, lavaggioStato } from './semafori.js'; // the City: the giant car wash
 import { sipChiudi, sipApri, sipDice } from './sipario.js';
 import { ripresaVia, ripresaSegna, ripresaCe, ripresaLeggi } from './sipario.js';
-import './salti_costa.js';
+import './farfalle.js';
 import { ondeTick, ondaPiega, ondaTira } from './onde.js';
 import { geyserTick } from './geyser.js';
 import { greggeTick } from './fune.js';
@@ -85,10 +85,10 @@ import { camaleonteTick, camaleonteVerso } from './camaleonte.js';
 import { pavoneTick, pavoneVerso } from './pavone.js';
 import { calonaTick, calonaVerso } from './calopsitona.js';
 import { semiTick, semiOra, semiResto, semiVivi, semiStato } from './semi.js';
-import { ruotaTick } from './ruota.js';
+import { ruotaTick } from './semafori.js';
 import { trafficoTick, trafficoVerso } from './traffico.js';
 import { bisarcaTick } from './bisarca.js';
-import { droniTick, reteColpo } from './droni.js';
+import { droniTick, reteColpo } from './semafori.js';
 import { spettacoloTick, fuochiTick } from './spettacolo.js';
 import { planataLoad, planataPronta, planataEntra, planataEsce, planataOn, planataTick, correntiVia, quota } from './planata.js'; import { valle, posaValle, deltaplano } from './volo.js'; import { nellaNube, aereiLoad, aereiPronti, arcipelago, aereiEntra, aereiEsce, aereiTick, posaIsole, aeroplano, urto, corsia } from './aerei.js';
 import { romaLayout, romaLoad, romaReady, romaIntorno } from './roma.js';
@@ -98,7 +98,7 @@ import { carU, timeU, air, airTick } from './strade.js';
 import { rumoriVia, rumoriAccesi, rumoriPer, rumoriFermi, rumoriCura, rumoriStato, rumore, anello, durata, alPosto, pronto as sonoro } from './rumori.js';
 import { villaLoad, villaPronta, villaPosa, villaVia, villaTick, villaLuce , villaLato } from './villa.js'; import { setStanza } from './world.js';
 import './dolci_omini.js'; // the gingerbread men (they hook themselves into dolci.js)
-import './dolci_ciambelle.js'; // the giant doughnuts
+import './dolci_omini.js'; // the giant doughnuts
 import './dolci_valle.js'; // the valley of chocolate: the falls and the arch
 import { hanselFilm, hanselCam, hanselSole } from './hansel.js'; // Hansel and Gretel along the sweets course: the film before its start, the ride on our kart
 import { dolciLoad, dolciPronta, dolciPosa, dolciVia, dolciTick, dolciLuce, dolciVarco } from './dolci.js';
@@ -2092,9 +2092,14 @@ function updateGhost(dt) {
   if (gShown <= 0 && raceT > 2) { gShown = 0.5; const diff = (gT - gJ / 10) / CLASSI[classe], el = $('ghostD'); el.textContent = 'Record ' + (diff > 0 ? '+' : '−') + Math.abs(diff).toFixed(1).replace('.', ',') + ' s'; el.style.color = diff > 0 ? '#ffb0a0' : '#a8ffb8'; }
 }
 // ---------- golden feathers: three hidden on each route, at the very edge of the road ----------
-const featherGeo = (() => { const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.quadraticCurveTo(0.55, 0.6, 0.18, 1.9); sh.quadraticCurveTo(0.05, 2.15, 0, 2.3); sh.quadraticCurveTo(-0.05, 2.15, -0.18, 1.9); sh.quadraticCurveTo(-0.5, 0.6, 0, 0);
-  const g = new THREE.ExtrudeGeometry(sh, { depth: 0.06, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.04, bevelSegments: 2, curveSegments: 10 }); g.translate(0, -1.1, -0.03); return g; })();
-const goldMat = new THREE.MeshStandardMaterial({ color: 0xffd54a, metalness: 0.9, roughness: 0.22, emissive: 0xffa000, emissiveIntensity: 0.55 });
+const featherGeo = (() => { const P = [], V = (x, y, z) => new THREE.Vector3(x, y, z), tri = (a, b, c) => P.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z), asse = t => V(0.46 * t * t - 0.14, 2.5 * t - 1.25, 0.26 * Math.sin(Math.PI * t) - 0.13); // a goldsmith's feather: a bent quill, two vanes with their barbs chased one by one (each a low roof that takes the light for itself) and a few of them parted, as on every feather that has really flown
+  const punto = (t, e, x, y, z = 0) => { const A = asse(t), B = asse(t + 0.01).sub(A).normalize(); return V(A.x + e * x * B.y + y * B.x, A.y - e * x * B.x + y * B.y, A.z + z - 0.42 * x * x); }, n = 26, T0 = 0.17, T1 = 0.985, tt = x => T0 + (T1 - T0) * x, L = (e, x) => (e > 0 ? 0.40 : 0.58) * Math.pow(Math.sin(Math.PI * Math.min(1, 0.07 + 0.93 * x)), 0.55) * (1.06 - 0.34 * x), su = (e, x) => L(e, x) * (0.42 + 0.62 * x) * (1 - x * x * 0.55);
+  for (const e of [1, -1]) for (let i = 0; i < n; i++) { const x0 = i / n, x1 = (i + 1) / n, rotta = e > 0 ? [14] : [7, 17], a = rotta.includes(i) ? 0.34 : 1, b = rotta.includes(i - 1) ? 0.45 : 0, l = (x, k) => punto(tt(x), e, L(e, x) * k, su(e, x) * k), r0 = l(x0, 0.07), r1 = l(x1, 0.07), m0 = l(x0, 0.62), m1 = l(x1, 0.62), o0 = l(x0 + (x1 - x0) * b, b ? 0.97 : 1), o1 = l(x0 + (x1 - x0) * a, a < 1 ? 0.97 : 1), c = (p, q, h, f = 1) => p.clone().lerp(q, 0.5).add(V(0, 0, h)), pt = l((x0 + x1) / 2 + (a - 1 + b) * 0.25 / n, 1.035);
+    for (const h of [0.030, -0.030]) { const R = c(r0, r1, h * 0.8), M = c(m0, m1, h), q = (A, B, D) => h * e > 0 ? tri(A, B, D) : tri(A, D, B); q(r0, m0, M); q(r0, M, R); q(R, M, m1); q(R, m1, r1); q(m0, o0, M); q(o0, pt, M); q(pt, o1, M); q(o1, m1, M); } }
+  for (const e of [1, -1]) for (let i = 0; i < 5; i++) { const t = 0.115 + 0.014 * i, w = 0.15 + 0.045 * i, A = punto(t, e, 0.01, -0.02), B = punto(t, e, 0.01, 0.035), C = punto(t, e, w * 0.6, 0.07 * (i % 2) - 0.02), D = punto(t, e, w, 0.15 * (i % 2) + 0.03, 0.05 * (i % 3 - 1)); tri(A, C, B); tri(A, B, C); tri(C, D, B); tri(C, B, D); } // (the down at its foot)
+  for (let i = 0; i < 9; i++) for (let j = 0; j < 5; j++) { const o = (t, a) => { const c = asse(t), r = 0.074 * (1 - 0.84 * t) * (t < 0.01 ? 0.3 : 1); return V(c.x + Math.cos(a) * r, c.y, c.z + Math.sin(a) * r * 1.5); }, t0 = i / 9 * 0.97, t1 = (i + 1) / 9 * 0.97, a0 = j * Math.PI * 0.4, a1 = a0 + Math.PI * 0.4; tri(o(t0, a0), o(t1, a1), o(t1, a0)); tri(o(t0, a0), o(t0, a1), o(t1, a1)); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals(); return g; })();
+const goldMat = new THREE.MeshStandardMaterial({ color: 0xffd257, metalness: 0.9, roughness: 0.28, emissive: 0xffc040, emissiveIntensity: 0.34 });
 const goldGhostMat = new THREE.MeshStandardMaterial({ color: 0xffe9a0, transparent: true, opacity: 0.45, emissive: 0xffc040, emissiveIntensity: 0.4 });
 let golds = [];
 function clearGold() { for (const g of golds) scene.remove(g.m); golds = []; }

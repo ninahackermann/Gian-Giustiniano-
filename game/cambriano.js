@@ -23,7 +23,7 @@ const FONDO = pal({ fog: 0x05324e, sun: 0x8fdcff, h: 0x4aa6cc, g: 0x14485e, sH: 
 const CIMA = pal({ fog: 0x1488a4, sun: 0xe8fff2, h: 0x9ceaf0, g: 0x3c8c90, sH: 0x3fb0dc, sZ: 0x0c4690 }, { si: 2.5, hi: 1.25, d: 0.0100, exp: 0.86, el: 74, env: 0.65 });
 const SOPRA = pal({ fog: 0x8cc8e4, sun: 0xfff4d8, h: 0xb8e2f6, g: 0x5c94a8, sH: 0xa8dcf0, sZ: 0x1660b8, cA: 0x8fc0dc, cB: 0xffffff }, { si: 3.1, hi: 0.85, d: 0.0017, exp: 0.66, el: 44, env: 0.95 });
 const GOLA = pal({ h: 0x9fdcf0, g: 0x4f8ea0, sun: 0xeafaff, sH: 0x8fd0ea, sZ: 0x1660b8 }, { si: 2.3, hi: 1.15, el: 66, d: 0.0024, exp: 0.74 });
-const U = { uT: timeU, tNz: rumoreU, uSu: { value: Y0 }, uSo: skyU.uSun, uHz: skyU.uHz, uZn: skyU.uZn, uFo: { value: C(0) }, uDe: { value: 0.01 }, uAc: { value: C(0x59d6de) }, uNo: { value: C(0x02141f) }, uOn: { value: Array.from({ length: 6 }, () => new THREE.Vector4(0, 0, 0, 0)) } };
+const U = { uT: timeU, tNz: rumoreU, uSu: { value: Y0 }, uSo: skyU.uSun, uHz: skyU.uHz, uZn: skyU.uZn, uFo: { value: C(0) }, uDe: { value: 0.01 }, uAc: { value: C(0x59d6de) }, uNo: { value: C(0x02141f) }, uOn: { value: Array.from({ length: 6 }, () => new THREE.Vector4(0, 0, 0, 0)) }, uKa: { value: new THREE.Vector4(0, 0, 0, 0) } }; /* uKa: the kart, and how clear the surface is between it and the eye */
 const RETE = 'float rete(vec2 p,float T){ float v=0.,a=.6; for(int i=0;i<3;i++){ p=mat2(.8,.6,-.6,.8)*p*1.55+vec2(T*.32,-T*.21); float w=sin(p.x+1.7*sin(p.y*.8+T*.7))*sin(p.y+1.5*sin(p.x*.7-T*.6)); v+=a*pow(1.-abs(w),7.); a*=.62; } return v; }\n';
 
 // ---------- the sea that stands up ----------
@@ -64,7 +64,7 @@ function muroG() { const P = [], f0 = MAR.fronte, r = 13, a = f0 + r, { abside: 
 // one sheet of water, from the front to beyond the beach. From above: waves, the sky, the sun in pieces, white water on the sand. From below: a mirror, and overhead the round window one sees the sky through
 const peloM = new THREE.ShaderMaterial({ uniforms: U, side: THREE.DoubleSide, transparent: true, depthWrite: true,
   vertexShader: 'attribute float aD; varying float vD; varying vec3 vW; uniform float uT,uSu; void main(){ vec3 p=position; p.y+=uSu; float d=length(p.xz-cameraPosition.xz), k=(1.-smoothstep(90.,300.,d))*smoothstep(0.,2.5,aD); p.y+=k*(.20*sin(dot(p.xz,vec2(.29,.09))-uT*1.1)+.13*sin(dot(p.xz,vec2(-.18,.42))-uT*1.5)+.08*sin(dot(p.xz,vec2(.71,.55))-uT*2.1)); vD=aD+p.y-uSu; vW=p; gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }',
-  fragmentShader: 'uniform float uT,uSu,uDe; uniform vec3 uSo,uHz,uZn,uFo,uAc,uNo; uniform vec4 uOn[6]; varying float vD; varying vec3 vW;\n' + NOISE + RETE + `
+  fragmentShader: 'uniform float uT,uSu,uDe; uniform vec3 uSo,uHz,uZn,uFo,uAc,uNo; uniform vec4 uOn[6],uKa; varying float vD; varying vec3 vW;\n' + NOISE + RETE + `
   float hs(vec2 p){ p=fract(p*vec2(.1031,.1030)); p+=dot(p,p.yx+33.33); return fract((p.x+p.y)*p.x*7.31+p.y*3.17); }
   vec3 nd(vec2 p){ vec2 i=floor(p),f=fract(p),u=f*f*(3.-2.*f),d=6.*f*(1.-f); float a=hs(i),b=hs(i+vec2(1,0)),c=hs(i+vec2(0,1)),e=hs(i+vec2(1,1)); return vec3(a+(b-a)*u.x+(c-a)*u.y+(a-b-c+e)*u.x*u.y, d*(vec2(b-a,c-a)+(a-b-c+e)*u.yx)); }
   void main(){ vec2 p=vW.xz; vec3 e=cameraPosition-vW; float D=length(e), t=uT, df=1.-smoothstep(30.,420.,D); e/=D; vec3 so=normalize(uSo); vec2 g=vec2(0.), q=p*.11+vec2(t*.16,t*.05); mat2 M=mat2(.8,.6,-.6,.8); float a=.55; for(int i=0;i<${LOW ? 3 : 4};i++){ vec3 w=nd(q); g+=a*w.yz; q=M*q*2.13+vec2(-t*.31,t*.22); a*=i==0?.62:.66; } g*=.21*df+.05;
@@ -77,6 +77,7 @@ const peloM = new THREE.ShaderMaterial({ uniforms: U, side: THREE.DoubleSide, tr
       if(vd<1.7&&D<420.){ float nz=nd(p*.30+vec2(t*.10,-t*.07)).x, nf=nd(p*2.1-t*.13).x*.6+nd(p*4.7+t*.17).x*.4, sw=.16+.11*sin(t*.8+nd(p*.045).x*9.), ed=smoothstep(sw+.16*nz,sw*.35,vd), ph=vd*5.2+t*.8+nz*3.4, ln=smoothstep(.72,.98,sin(ph))*smoothstep(1.5,.5,vd)*smoothstep(.02,.16,vd); fo=max(fo,clamp(ed*smoothstep(.22,.62,nf+ed*.35)*1.1+ln*smoothstep(.34,.66,nf)*.9,0.,1.)); }
       col=mix(col,vec3(.93,.98,1.),clamp(fo,0.,1.)*.94); al=max(al,fo*.95); if(vd<=0.) al=0.; }
     else { vec3 d=-e; float win=smoothstep(.52,.80,d.y+dot(g,d.xz)*.9+.10*(nd(p*.5+t*.4).x-.5)); float w=rete(p*.16+g*1.3,t*1.1); col=mix(uFo,uAc,.16+.55*w*smoothstep(-.02,.35,d.y)); vec3 rr=normalize(d+vec3(g.x,0.,g.y)*.55); float s=max(dot(rr,normalize(vec3(so.x*.7,so.y,so.z*.7))),0.); col=mix(col,mix(uAc*1.25,vec3(.90,1.,.98),.45),win*.85); col+=vec3(.95,1.,.90)*(pow(s,42.)*1.5+pow(s,7.)*.20); col=mix(col,vec3(.9,1.,1.),clamp(fo,0.,1.)*.7); }
+    if(uKa.w>0.) al*=1.-uKa.w*smoothstep(4.4,2.4,length(cross(e,uKa.xyz-cameraPosition))+g.x*3.); /* never lose sight of the kart when only one of the two has crossed the surface */
     col=mix(col,uFo,1.-exp(-pow(D*uDe,2.))); gl_FragColor=vec4(col,al);
     #include <colorspace_fragment>
   }` });
@@ -267,7 +268,7 @@ const pj = {}; export function cambTick(dt, T, st, bots, corre, E, luce) { if (!
   const g = clamp((Y0 - cy) / 38, 0, 1), W = [sotto ? 1 : 0, sotto ? 1 - sstep(0.02, 0.80, g) : 0, sopra || s >= MAR.b && s < 2700 ? 1 - sstep(MAR.b, MAR.b + 60, s) : 0, !dentro && s < 2040 ? sstep(1840, 1920, s) : 0], ch = W.map(w => Math.round(w * 250)).join(); if (ch !== X.chiave) { X.chiave = ch; setFiaba([[...FONDO, W[0]], [...CIMA, W[1]], [...SOPRA, W[2]], [...GOLA, W[3]]]); luce(); }
   U.uFo.value.copy(scene.fog.color); U.uDe.value = scene.fog.density; if (sotto) U.uAc.value.setRGB(lerp(0.10, 0.030, g), lerp(0.62, 0.26, g), lerp(0.66, 0.40, g)); else U.uAc.value.setRGB(0.1, 0.6, 0.64); U.uNo.value.copy(scene.fog.color).multiplyScalar(0.30);
   for (const o of U.uOn.value) if (o.w > 0) { o.z += dt; if (o.z > 5) o.w = 0; }
-  const kx = st.x, ky = st.y + st.hopY + st.rampY, kz = st.z; UV.uCar.value.set(kx, ky + 0.8, kz, 1);
+  const kx = st.x, ky = st.y + st.hopY + st.rampY, kz = st.z; U.uKa.value.set(kx, ky + 0.9, kz, sotto ? 0.9 * sstep(Y0 - 2.6, Y0 - 1.0, ky) : sopra ? 0.62 * sstep(Y0 - 0.3, Y0 - 1.9, ky) : 0); UV.uCar.value.set(kx, ky + 0.8, kz, 1);
   gigante(dt, te, s, st, corre, E, dentro, sotto); trilobiti(dt, te, s, st, bots, corre, E, dentro); passeggia(dt, te, s, st, bots, corre, E);
   // the jellyfish
   X.meM.visible = s > 1960 && s < 2540 && (dentro || s > 2000); if (X.meM.visible) { const L = X.N ? X.L ?? null : null; let vicina = 21; if (L !== null) for (const q of CAMPANE) vicina = Math.min(vicina, Math.abs(q[0] - L)); for (const q of CAMPANE) { const d = L !== null && vicina < 21 && Math.abs(Math.abs(q[0] - L) - vicina) < 7 ? L - q[0] : 0; q.vd += ((d - q.ds) * 32 - q.vd * 10.5) * Math.min(dt, 0.05); q.ds += q.vd * Math.min(dt, 0.05); }

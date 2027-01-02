@@ -166,13 +166,13 @@ def studio(lo, hi, bg='#5bc8f5', floor=None, aim=None, rad=None):
     for p, k in ((0.47, (0.55, 0.45, 0.42, 1)), (0.51, (1, 0.97, 0.9, 1)), (0.64, (0.62, 0.84, 1, 1))): ne = e.new(p); ne.color = k
     nt.links.new(tc.outputs['Generated'], se.inputs[0]); nt.links.new(se.outputs['Z'], mr.inputs['Value']); nt.links.new(mr.outputs['Result'], ra.inputs[0]); nt.links.new(ra.outputs[0], b.inputs[0]); b.inputs[1].default_value = 0.75
     for n, d, en, sz, k in (('Luce_principale', (-1.5, -2.0, 2.3), 62, 1.6, (1, 0.94, 0.85)), ('Luce_riempimento', (2.4, -1.5, 0.9), 20, 2.2, (0.8, 0.9, 1)),
-                            ('Controluce_sx', (1.9, 1.9, 1.7), 60, 0.9, (0.85, 0.93, 1)), ('Controluce_dx', (-2.0, 1.7, 1.2), 42, 0.9, (1, 0.85, 0.75))):
+                            ('Controluce_sx', (1.9, 1.9, 1.7), 60, 0.9, (0.85, 0.93, 1)), ('Controluce_dx', (-2.0, 1.7, 1.2), 42, 0.9, (1, 0.85, 0.75))) + ((('Luce_viso', (-0.5, -2.7, -0.45), float(os.environ['LUCE_VISO']), 1.8, (1, 0.96, 0.93)),) if os.environ.get('LUCE_VISO') else ()):
         L = bpy.data.lights.new(n, 'AREA'); L.energy = en * r * r; L.size = sz * r; L.color = k; o = bpy.data.objects.new(n, L); st.objects.link(o); o.location = c + Vector(d) * r; look(o, c)
     y1 = c.y + 8 * r; q = 2.5 * r; pr = [(-14 * r, 0)] + [(y1 - q + q * math.sin(a), q - q * math.cos(a)) for a in (i / 14 * math.pi / 2 for i in range(15))] + [(y1, 14 * r)]
     me = bpy.data.meshes.new('Fondale'); W = 16 * r; me.from_pydata([(s * W, y, z) for y, z in pr for s in (-1, 1)], [], [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(len(pr) - 1)]); me.shade_smooth()
     o = bpy.data.objects.new('Fondale', me); st.objects.link(o); me.materials.append(mat('fondale', floor or bg, 0.45, 0.15, emit=float(os.environ.get('FONDO', '0'))))
     cam = bpy.data.objects.new('Camera', bpy.data.cameras.new('Camera')); st.objects.link(cam); S.camera = cam; cam.data.lens = 70
-    S.render.engine = 'BLENDER_EEVEE'; S.eevee.taa_render_samples = 32; S.eevee.use_raytracing = True
+    S.render.engine = 'BLENDER_EEVEE'; S.eevee.taa_render_samples = int(os.environ.get('CAMPIONI', '32')); S.eevee.use_raytracing = True
     try: S.view_settings.view_transform = 'Khronos PBR Neutral'
     except TypeError: S.view_settings.view_transform = 'Standard'
     for sc in bpy.data.screens:

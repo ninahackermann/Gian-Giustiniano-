@@ -1,5 +1,5 @@
 # Acconciature (eseguito dentro personaggi.py: usa surf, lock, cap, fuse...)
-PAL = {'gabri': ('#d8b28a', '#edcfa2', '#fdeccb'), 'lei': ('#07060b', '#0f0d14', '#1c1927'), 'comandante': ('#36201a', '#70493a', '#b08a6c'), 'impiegato': ('#9fb4c8', '#dfe8ef', '#ffffff'), 'stregone': ('#10152e', '#25305c', '#7284c2'), 'guerriera': ('#17100f', '#35241f', '#8a5c45'), 'monaca': ('#74392a', '#ae6444', '#e6a880'), 'mirtilla': ('#3d291f', '#6f4c38', '#a98465'), 'elfo': ('#c79f58', '#ebcd88', '#fbecc0'), 'laguna': ('#1c1411', '#43302a', '#7f6252')}.get(WHO, ('#e58a12', '#ffb92e', '#ffdf6e') if ME else ('#07060b', '#120f1a', '#332a5c'))
+PAL = {'gabri': ('#d8b28a', '#edcfa2', '#fdeccb'), 'lei': ('#07060b', '#0f0d14', '#1c1927'), 'comandante': ('#36201a', '#70493a', '#b08a6c'), 'impiegato': ('#9fb4c8', '#dfe8ef', '#ffffff'), 'stregone': ('#10152e', '#25305c', '#7284c2'), 'guerriera': ('#17100f', '#35241f', '#8a5c45'), 'monaca': ('#74392a', '#ae6444', '#e6a880'), 'mirtilla': ('#3d291f', '#6f4c38', '#a98465'), 'elfo': ('#28120e', '#5a2c20', '#a4654a'), 'falena': ('#1e1026', '#43264e', '#8c6b9b'), 'rovi': ('#6c7186', '#c9ccd8', '#ffffff'), 'alba': ('#bd6647', '#f0a47b', '#ffd9b2'), 'laguna': ('#1c1411', '#43302a', '#7f6252')}.get(WHO, ('#e58a12', '#ffb92e', '#ffdf6e') if ME else ('#07060b', '#120f1a', '#332a5c'))
 def finish(S, vox=0.006, it=4, tips=False):
     h = fuse('capelli', S, vox, it, hairm); a, b, c3 = (hexc(q) for q in PAL)
     if tips: paint(h, lambda x, y, z: mix(mix(a, b, smooth((out((x, y, z)).length - 0.31) / 0.05)), c3, 0.75 * smooth((0.80 - y) / 0.28)))
@@ -53,7 +53,8 @@ def pulisci(o, quanti=400):      # butta via le briciole staccate che restano do
     bmesh.ops.delete(bm, geom=via_, context='VERTS'); bm.to_mesh(o.data); bm.free(); return o
 MHL = [(0, 40), (45, 33), (68, 10), (84, 0), (104, 6), (130, -22), (180, -30)]
 
-if HAIR == 'spazzola':      # Gabri: ciocche separate e opache, pettinate in su, indietro e verso la sua sinistra; lati corti e sfumati
+if HAIR in ('falena', 'rovi', 'alba', 'arciere'): exec(compile(open(os.path.join(HERE, 'capelli_fate.py'), encoding='utf-8').read(), 'capelli_fate.py', 'exec'))      # il mondo fatato
+elif HAIR == 'spazzola':      # Gabri: ciocche separate e opache, pettinate in su, indietro e verso la sua sinistra; lati corti e sfumati
     exec(compile(open(os.path.join(HERE, 'ciuffo_gabri.py'), encoding='utf-8').read(), 'ciuffo_gabri.py', 'exec'))
 elif HAIR == 'lisci':       # Lei: neri, lisci e lunghissimi, riga in mezzo; davanti scendono sul petto
     elf = WHO == 'elfo'      # l'elfo: gli stessi capelli lisci, ma passano dietro le orecchie e scendono sulla schiena

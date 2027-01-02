@@ -60,16 +60,18 @@ for F in FILES:
         if o.name.startswith('lentiggini'):      # la testa semplificata e' appena piu' gonfia: le lentiggini stanno un pelo piu' su
             for v in me.vertices: v.co += (v.co - Vector((0, -.01, 1.27))).normalized() * .0026
         src.append((o.name.split('.')[0], me, sum(len(p.vertices) - 2 for p in me.polygons))); CONTA.append(float(o.get('conta', 1)))      # conta: quanto pesa un pezzo che si vede molto (occhiali, basco, righe)
-    want = []
+    want = []; QN, SN = {}, {}      # i pezzi ripetuti (spine, petali, foglie, bottoni) valgono insieme come uno solo: se no i minimi di ognuno mangiano i capelli
+    for n, me, t in src: QN[n] = QN.get(n, 0) + 1; SN[n] = SN.get(n, 0) + t
+    MINI = lambda n: 4600 if n == 'testa' else 48 if QN[n] < 4 else max(12, min(48, 420 // QN[n]))
     for (n, me, t), cnt in zip(src, CONTA):
-        a = t ** .62 * cnt * (2.6 if n.startswith('capelli') else 1.6 if n.startswith('testa') else .8 if n.startswith(EYES + MOUTH) else .45 if n.startswith(('suola', 'riga_suola', 'scarpa', 'laccio')) else 1); want.append(a)
+        a = SN[n] ** .62 / QN[n] * cnt * (2.6 if n.startswith('capelli') else 1.6 if n.startswith('testa') else 2.2 if n.startswith('braccio') else .8 if n.startswith(EYES + MOUTH) else .45 if n.startswith(('suola', 'riga_suola', 'scarpa', 'laccio')) else 1); want.append(a)
     # quota per oggetto: mai sotto 48 triangoli, poi in proporzione
     lo, hi = 0, 1e4; VISO = 6400 if ID == 'gabri' else 4600; TOT = BUDGET + (7000 if any(n == 'capelli_ciocche' for n, _, _ in src) else 0) + VISO - 4600      # il viso di lui ha piani e spigoli: qualche triangolo in piu'
     for _ in range(50):
-        k = (lo + hi) / 2; tot = sum(min(t, t if n == 'capelli_ciocche' else max(VISO if n == 'testa' else 48, a * k)) for a, (n, _, t) in zip(want, src)); lo, hi = (k, hi) if tot < TOT else (lo, k)
+        k = (lo + hi) / 2; tot = sum(min(t, t if n == 'capelli_ciocche' else max(VISO if n == 'testa' else MINI(n), a * k)) for a, (n, _, t) in zip(want, src)); lo, hi = (k, hi) if tot < TOT else (lo, k)
     G = {}; pts = {}; info = []; images = []
     for a, (n, me, t) in zip(want, src):
-        r = 1 if n == 'capelli_ciocche' else min(1, max(VISO if n == 'testa' else 48, a * lo) / t); N = len(me.vertices); smooth = np.zeros(len(me.polygons), bool); me.polygons.foreach_get('use_smooth', smooth); smooth = smooth.mean() > .5
+        r = 1 if n == 'capelli_ciocche' else min(1, max(VISO if n == 'testa' else MINI(n), a * lo) / t); N = len(me.vertices); smooth = np.zeros(len(me.polygons), bool); me.polygons.foreach_get('use_smooth', smooth); smooth = smooth.mean() > .5
         kd = None
         if smooth and r < .95:
             kd = KDTree(N); [kd.insert(v.co, i) for i, v in enumerate(me.vertices)]; kd.balance(); vn = np.empty(N * 3); me.vertex_normals.foreach_get('vector', vn); vn = vn.reshape(-1, 3)

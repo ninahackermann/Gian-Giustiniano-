@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { paint, driver, passenger, wearCostume, toonAll, setBuddy, setPilot, setKart, setGlider, setHair } from './actors.js';
 import { HAIR } from './personaggi.js';
-import { fotoDi } from './tessere.js';
+import { fotoDi, inAttesa } from './tessere.js';
 import { sfoglia, PIUMA, MEDAGLIA } from './menu.js';
 import { abilita } from './abilita.js';
 import ICONE from './modelli/oggetti.js';
@@ -16,7 +16,7 @@ const KEY = 'pulli_profile';
 const today = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const P = Object.assign({ xp: 0, lvl: 1, piume: 0, owned: ['platino', 'nessuna'], paint: 'originale', trail: 'nessuna', hat: 'nessuno', cos: 'calopsita', cosM: 'base', hair: 'originale', hairM: 'originale', kart: 'spider', glider: 'classico', buddy: 'mirtilla', pilota: 'coppia', ach: {}, miss: {}, best: {}, gold: {}, rare: {}, daily: {}, streak: 0, lastDaily: '',
   stats: { races: 0, wins: 0, millet: 0, drifts: 0, ultra: 0, hits: 0, tricks: 0, glides: 0, perfect: 0, five: 0, roma: 0, marathon: 0, buys: 0, clean: 0 } }, JSON.parse(localStorage.getItem(KEY) || '{}'));
-if (P.cos === 'yor' || P.cos === 'mezzanotte') P.cos = 'abito_nero'; if (P.cosM === 'agente') P.cosM = 'laguna'; // looks replaced by new designs
+if (P.cos === 'yor' || P.cos === 'mezzanotte') P.cos = 'abito_nero'; if (P.cosM === 'agente') P.cosM = 'laguna'; if (P.cosM === 'elfo' && !inAttesa('cosm', 'arciere')) P.cosM = 'arciere'; // looks replaced by new designs
 P.stats = Object.assign({ races: 0, wins: 0, millet: 0, drifts: 0, ultra: 0, hits: 0, tricks: 0, glides: 0, perfect: 0, five: 0, roma: 0, marathon: 0, buys: 0, clean: 0 }, P.stats);
 if (!P.v3d) { P.v3d = 1; if (P.paint === 'platino') P.paint = 'originale'; } // the karts now have colours of their own
 const save = () => localStorage.setItem(KEY, JSON.stringify(P));
@@ -208,12 +208,14 @@ export const COS = [
   { id: 'astronauta', name: 'Astronauta', cost: 0, lvl: 1 },
   { id: 'guerriera', name: 'Guerriera delle piume', cost: 0, lvl: 1 },
   { id: 'monaca', name: 'Strega delle erbe', cost: 0, lvl: 1 },
+  { id: 'falena', name: 'Dama delle falene', cost: 0, lvl: 1 },
+  { id: 'alba', name: "Fata dell'alba", cost: 0, lvl: 1 },
   { id: 'felina', name: 'Ladra felina', cost: 0, lvl: 1 },
   { id: 'diavoletta', name: 'Diavoletta in vernice', cost: 0, lvl: 1 },
   { id: 'dama', name: 'Dama in nero', cost: 0, lvl: 1 },
   { id: 'abito_nero', name: 'Rosa di Mezzanotte', cost: 0, lvl: 1 },
   { id: 'mirtilla', name: 'Mirtilla', cost: 0, lvl: 1 }, // she sits beside Gabri; Biscotto in the wagon can come along or not (no effect on points)
-];
+].filter(c => !inAttesa('cos', c.id)); // who still waits for a yes is not shown (tessere.js)
 // cosplay for him (Gabri)
 export const COSM = [
   { id: 'base', name: 'Gabri', cost: 0, lvl: 1 },
@@ -221,8 +223,10 @@ export const COSM = [
   { id: 'impiegato', name: 'Capitan Brina', cost: 0, lvl: 1 },
   { id: 'stregone', name: 'Astronomo delle comete', cost: 0, lvl: 1 },
   { id: 'elfo', name: 'Arciere elfico', cost: 0, lvl: 1 },
+  { id: 'arciere', name: "Arciere d'autunno", cost: 0, lvl: 1 },
+  { id: 'rovi', name: 'Principe dei rovi', cost: 0, lvl: 1 },
   { id: 'laguna', name: 'Agente Laguna', cost: 0, lvl: 1 },
-];
+].filter(c => !inAttesa('cosm', c.id) && (c.id !== 'elfo' || inAttesa('cosm', 'arciere')));
 // karts: original designs modelled in Blender (free for now, to try them out)
 export const KARTS = [
   { id: 'spider', name: 'PULLI Spider', cost: 0, lvl: 1 },
@@ -283,12 +287,12 @@ export function applyGlider(done) { setGlider(P.glider, done); }
 export function applyHair() { setHair(passenger, herKid() ? 'originale' : P.hair); setHair(driver, kidDrives() ? 'originale' : P.hairM); }
 // the greeting bubbles at the start: each one introduces the look chosen in the garage (no voice)
 // every character introduces itself with its own name
-const SAY = { base: 'Gabri', comandante: 'il Comandante delle mongolfiere', impiegato: 'Capitan Brina', stregone: "l'Astronomo delle comete", elfo: "l'Arciere elfico", laguna: "l'Agente Laguna",
+const SAY = { base: 'Gabri', comandante: 'il Comandante delle mongolfiere', impiegato: 'Capitan Brina', stregone: "l'Astronomo delle comete", elfo: "l'Arciere elfico", arciere: "l'Arciere d'autunno", rovi: 'il Principe dei rovi', laguna: "l'Agente Laguna",
   calopsita: 'la Calopsita', maga: 'la Maghetta delle stelle', gattina: 'la Gattina arancione', piratessa: 'la Piratessa', kimono: 'la ragazza del Kimono dei fiori', fata: 'la Fata del bosco', astronauta: "l'Astronauta",
-  guerriera: 'la Guerriera delle piume', monaca: 'la Strega delle erbe', felina: 'la Ladra felina', diavoletta: 'la Diavoletta in vernice', dama: 'la Dama in nero', abito_nero: 'Rosa di Mezzanotte', mirtilla: 'Mirtilla' };
+  guerriera: 'la Guerriera delle piume', monaca: 'la Strega delle erbe', falena: 'la Dama delle falene', alba: "la Fata dell'alba", felina: 'la Ladra felina', diavoletta: 'la Diavoletta in vernice', dama: 'la Dama in nero', abito_nero: 'Rosa di Mezzanotte', mirtilla: 'Mirtilla' };
 // the race music follows the looks in the car: the agents get spy jazz, the others a song of their own world
-const THEME_HER = { piratessa: 'pirate', maga: 'magic', fata: 'magic', kimono: 'kimono', dama: 'tango', astronauta: 'space', guerriera: 'hero', monaca: 'celtic', gattina: 'cute', mirtilla: 'cute', felina: 'spy', diavoletta: 'funky', abito_nero: 'spy', mezzanotte: 'spy' };
-const THEME_HIM = { laguna: 'spy', comandante: 'hero', stregone: 'mystic', elfo: 'celtic', impiegato: 'pirate' };
+const THEME_HER = { piratessa: 'pirate', maga: 'magic', fata: 'magic', falena: 'mystic', alba: 'magic', kimono: 'kimono', dama: 'tango', astronauta: 'space', guerriera: 'hero', monaca: 'celtic', gattina: 'cute', mirtilla: 'cute', felina: 'spy', diavoletta: 'funky', abito_nero: 'spy', mezzanotte: 'spy' };
+const THEME_HIM = { laguna: 'spy', comandante: 'hero', stregone: 'mystic', elfo: 'celtic', arciere: 'celtic', rovi: 'celtic', impiegato: 'pirate' };
 export function musicTheme() { if (P.cosM === 'laguna' || P.cos === 'abito_nero') return 'spy'; return THEME_HER[P.cos] || THEME_HIM[P.cosM] || ''; }
 export function greetings() { return ['Ciao, sono ' + (SAY[P.cosM] || 'Gabri') + '!', 'Ciao, sono ' + (SAY[P.cos] || 'la Calopsita') + '!']; }
 export function applyCostume() { setPilot(kidDrives()); if (passenger && passenger.outfitG) wearCostume(passenger, COS.some(c => c.id === P.cos) ? P.cos : 'calopsita'); if (driver && driver.outfitG) wearCostume(driver, kidDrives() ? 'mirtilla' : COSM.some(c => c.id === P.cosM) ? P.cosM : 'base'); applyHat(); }
@@ -298,7 +302,7 @@ const worn = [];
 export function applyHat() {
   for (const w of worn) w.parent && w.parent.remove(w); worn.length = 0;
   if (!P.hat || P.hat === 'nessuno') return;
-  for (const p of [driver, passenger]) { if (!p || !p.head || (p === passenger ? ['maga', 'piratessa', 'mirtilla', 'guerriera', 'monaca'].includes(P.cos) : ['comandante', 'impiegato', 'stregone'].includes(P.cosM))) continue; const h = buildHat(P.hat, 0.275); const s = p === driver && P.cosM === 'base' && !kidDrives() && SU_GABRI[P.hat]; if (s) { h.scale.set(h.scale.x * s[0], h.scale.y * s[1], h.scale.z * s[2]); h.position.y += s[3]; } (h.userData.onTorso ? (p.body || p.torso) : p.head).add(h); toonAll(h); worn.push(h); }
+  for (const p of [driver, passenger]) { if (!p || !p.head || (p === passenger ? ['maga', 'piratessa', 'mirtilla', 'guerriera', 'monaca', 'falena', 'alba'].includes(P.cos) : ['comandante', 'impiegato', 'stregone', 'arciere', 'rovi'].includes(P.cosM))) continue; const h = buildHat(P.hat, 0.275); const s = p === driver && P.cosM === 'base' && !kidDrives() && SU_GABRI[P.hat]; if (s) { h.scale.set(h.scale.x * s[0], h.scale.y * s[1], h.scale.z * s[2]); h.position.y += s[3]; } (h.userData.onTorso ? (p.body || p.torso) : p.head).add(h); toonAll(h); worn.push(h); }
 }
 export function applyPaint() {
   const p = PAINTS.find(x => x.id === P.paint) || PAINTS[0]; paint.color.setHex(p.col); paint.metalness = p.m; paint.roughness = p.r; paint.userData.rainbow = !!p.rainbow; paint.userData.own = !!p.own;

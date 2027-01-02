@@ -4,8 +4,8 @@ import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from comune import *
 WHO, OUT, RD = sys.argv[sys.argv.index('--') + 1:][:3]; V1 = sys.argv[-1]
-HERE = os.path.dirname(os.path.abspath(__file__)); HIS = ('gabri', 'comandante', 'impiegato', 'stregone', 'elfo', 'laguna'); KID = WHO == 'mirtilla'; BASE = WHO in ('gabri', 'lei')
-HAIR = {'gabri': 'corto', 'lei': 'lisci', 'comandante': 'sotto', 'laguna': 'ricci', 'mezzanotte': 'chignon', 'mirtilla': 'trecce', 'impiegato': 'sotto', 'stregone': 'onda', 'elfo': 'lisci', 'guerriera': 'cresta', 'monaca': 'raccolti', 'astronauta': 'codini'}.get(WHO, 'lunghi')
+HERE = os.path.dirname(os.path.abspath(__file__)); HIS = ('gabri', 'comandante', 'impiegato', 'stregone', 'elfo', 'laguna', 'rovi'); KID = WHO == 'mirtilla'; BASE = WHO in ('gabri', 'lei')
+HAIR = {'gabri': 'corto', 'lei': 'lisci', 'comandante': 'sotto', 'laguna': 'ricci', 'mezzanotte': 'chignon', 'mirtilla': 'trecce', 'impiegato': 'sotto', 'stregone': 'onda', 'elfo': 'arciere', 'falena': 'falena', 'rovi': 'rovi', 'alba': 'alba', 'guerriera': 'cresta', 'monaca': 'raccolti', 'astronauta': 'codini'}.get(WHO, 'lunghi')
 PILOTA = os.environ.get('PILOTA') == '1'      # Mirtilla: PILOTA=1 -> modello intero che guida (personaggio_mirtilla), altrimenti la bimba del vagoncino
 exec(compile(open(os.path.join(HERE, 'volti.py'), encoding='utf-8').read(), 'volti.py', 'exec'))      # la scheda del viso di ognuno
 VO = dict(LUI if WHO in HIS else LEI, **VOLTI.get(WHO, {})) if BASE or WHO in VOLTI else None; VERO = VO is not None
@@ -78,7 +78,7 @@ def face_col(x, y, z):
         c = mix(c, bl, (0.16 if STERN else 0.42 if KID else 0.6) * math.exp(-(d / 0.045) ** 2) if ME else 0.95 * smooth((0.052 - d) / 0.016))
     return c
 paint(head, face_col)
-if (ME and WHO != 'elfo') or WHO in ('guerriera', 'monaca'):
+if (ME and WHO != 'elfo' and WHO != 'rovi') or WHO in ('guerriera', 'monaca'):
     for s in (-1, 1): fuse('orecchio' + ('_L' if s > 0 else '_R'), [ell('e', surf(-6, s * (93 if VERO else 92), 0.016 if VERO else 0.012), (0.027, 0.058, 0.042) if VERO else (0.026, 0.056, 0.042), rot=(0, 0, -s * 0.15))], 0.005, 2, skin)
 
 def patch(name, la, lo, a, b, off, m, bulge=0.0, col=None, nr=14, na=48):
@@ -156,7 +156,7 @@ def cap(line, off, full=False):
     for j in range(M, -1, -1): rows.append([surf(lerp(line(lo), 89.5, (j / M) ** 0.9), lo, -0.02) for lo in (-180 + 360 * i / N for i in range(N))])
     return mesh('c', *grid(rows + [rows[0]]))
 def lock(pts, r, wide=1.5, tip=0.03): return sweep('l', pts, lambda t: r * (0.7 + 0.45 * math.sin(math.pi * min(1, t * 1.25))) * max(tip, (1 - smooth((t - 0.5) / 0.5)) ** 0.8), None, wide, out)
-hairm = mat('capelli', '#ffffff', 0.50 if HAIR in ('ricci', 'cresta') else 0.42 if HAIR == 'corto' else 0.38 if HAIR in ('trecce', 'sotto', 'raccolti') else 0.33 if HAIR == 'onda' else 0.34 if WHO == 'elfo' else 0.27, 0.12 if HAIR in ('ricci', 'cresta') else 0.25 if HAIR == 'corto' else 0.35 if HAIR in ('trecce', 'sotto', 'raccolti') else 0.50 if HAIR == 'onda' else 0.45 if WHO == 'elfo' else 0.75, vc=True)
+hairm = mat('capelli', '#ffffff', 0.50 if HAIR in ('ricci', 'cresta') else 0.42 if HAIR == 'corto' else 0.38 if HAIR in ('trecce', 'sotto', 'raccolti') else 0.33 if HAIR in ('onda', 'falena', 'rovi', 'alba', 'arciere') else 0.27, 0.12 if HAIR in ('ricci', 'cresta') else 0.25 if HAIR == 'corto' else 0.35 if HAIR in ('trecce', 'sotto', 'raccolti') else 0.50 if HAIR in ('onda', 'falena', 'rovi', 'alba', 'arciere') else 0.75, vc=True)
 def hl(tab): return lambda lo: next(lerp(a[1], b[1], smooth((abs(lo) - a[0]) / (b[0] - a[0]))) for a, b in zip(tab, tab[1:]) if abs(lo) <= b[0])
 exec(compile(open(os.path.join(HERE, 'capelli.py'), encoding='utf-8').read(), 'capelli.py', 'exec'))
 
@@ -264,7 +264,7 @@ if KID and not PILOTA:        # bimba: corpo piu' piccolo sotto una testa grande
     dy = 0.985 * (kk - 1)
     for n, p in (('testa', (0, 0.985 + dy, 0)), ('occhi', (0, C.y + dy - 0.012, 0.2)), ('braccio_L', (0.135 * kk, 0.89 * kk, 0)), ('braccio_R', (-0.135 * kk, 0.89 * kk, 0)), ('gambe', (0, 0.5 * kk, 0))): e = bpy.data.objects.new('perno_' + n, None); e.empty_display_size = 0.02; e.location = G(p); bpy.context.scene.collection.objects.link(e)
 col, lo, hi = gather('modello_mirtilla' if KID and not PILOTA else 'personaggio_' + WHO)
-c, r, cam = studio(lo, hi, {'maga': '#ffc84a', 'gattina': '#5fd3e8', 'piratessa': '#3fc9d6', 'kimono': '#8fd6a8', 'fata': '#ffa6cf', 'astronauta': '#5a6cf0', 'guerriera': '#f7d9bb', 'monaca': '#dfeccb', 'felina': '#ffb43a', 'diavoletta': '#ffc0a0', 'dama': '#d8a0e0', 'mezzanotte': '#b9b4ec', 'mirtilla': '#ffdcb4', 'comandante': '#c9e4ee', 'impiegato': '#c6dff0', 'stregone': '#c3cdf0', 'elfo': '#ffd98a', 'laguna': '#b9e2e8'}.get(WHO, '#35b6f2' if ME else '#ff8fb8'))
+c, r, cam = studio(lo, hi, {'maga': '#ffc84a', 'gattina': '#5fd3e8', 'piratessa': '#3fc9d6', 'kimono': '#8fd6a8', 'fata': '#ffa6cf', 'astronauta': '#5a6cf0', 'guerriera': '#f7d9bb', 'monaca': '#dfeccb', 'felina': '#ffb43a', 'diavoletta': '#ffc0a0', 'dama': '#d8a0e0', 'mezzanotte': '#b9b4ec', 'mirtilla': '#ffdcb4', 'comandante': '#c9e4ee', 'impiegato': '#c6dff0', 'stregone': '#c3cdf0', 'elfo': '#f0dcba', 'falena': '#d9cdea', 'rovi': '#cfe2d3', 'alba': '#ffe2d2', 'laguna': '#b9e2e8'}.get(WHO, '#35b6f2' if ME else '#ff8fb8'))
 bpy.context.scene.render.resolution_percentage = int(os.environ.get('PERC', '100'))
 if os.environ.get('RENDER') != '0':
     if os.environ.get('RENDER') != 'volto':      # RENDER=volto: solo il viso, per provare in fretta

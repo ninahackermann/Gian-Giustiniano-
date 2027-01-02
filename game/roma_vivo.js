@@ -7,6 +7,11 @@ import { floor } from './world.js';
 import { build } from './modelli.js';
 import { vivi, PAPPA } from './pasta.js';
 import { foglioLoad, palazzo, ornamento } from './facciate.js';
+import { colonne, indici, figura } from './batteria_forme.js';
+import { testo } from './rete.js';
+import { allaScheda } from './mattoni.js';
+import { segnaposto } from './lesto.js';
+import { grana } from './vero.js';
 
 const PI = Math.PI, tp = {}, SC = 2.25, DA = 3500, A = 3596, U = -10.6, MEZZO = -5.4, GUARDIE = [[3588, -13.6], [3588, 13.6]];
 const intere = g => { g.traverse(o => { if (o.isMesh) { o.geometry.attributes.position.version ||= 1; o.castShadow = true; } }); return g; };
@@ -104,3 +109,44 @@ export function corona({ lungo, cleared, parco, dentro, vicino }) {
     for (const [d0, k] of pk ? [[113, 0.95], [142, 1.25]] : [[49, 0.86], [79, 1.12]]) { n++; const d = d0 + 9 * r(n), q = s + 7 * r(n * 3 + 1), p = worldAt(q, sd * d); if (vicino(p.x, p.z) < d0 - 3 || dentro(p.x, p.z) || F.some(o => Math.hypot(o[0] - p.x, o[1] - p.z) < 19)) continue; pathAt(q, tp); F.push([p.x, p.z, Math.atan2(Math.sin(tp.h) * sd, Math.cos(tp.h) * sd) + (r(n * 7) - 0.5) * 0.3, k * (0.92 + 0.22 * r(n * 5)), n % 6]); } }
   return F;
 }
+
+// ---------- the two giants astride the road (art/blender/roma_giganti.py, art/giganti_pacco.py) ----------
+// «La Lupa»: the bronze she-wolf of the Capitol, forty metres high, and the road passes under her belly. In place of the twins two chicks ask for food: in Latin «pulli» means just that. She follows the kart with her head.
+// «La Bocca della Verità»: the marble mask at the top of the last climb. The road goes in at its mouth, which opens when somebody comes; in the evening two lamps light it from below.
+// da, a: from where to where the houses stand back and make a square.
+export const GIGANTI = { lupa: { s: 1010, da: 926, a: 1036 }, bocca: { s: 3862, da: 3798, a: 3886 } };
+const uGi = { uCo: { value: segnaposto }, uNo: { value: segnaposto }, uGr: { value: grana }, uSe: sera, uTe: { value: new THREE.Vector3() }, uCd: { value: new THREE.Vector2() }, uAl: { value: new THREE.Vector4() }, uBo: { value: 0.8 }, uOc: { value: 0 } }, GI = {};
+// what moves: the neck and the head of the wolf, her tail, the wings and the heads of the two chicks (aT says which part a point belongs to; the places of the chicks are those of the packer)
+const PIEGA = `attribute float aT; uniform vec3 uTe; uniform vec2 uCd; uniform vec4 uAl;
+mat3 rX(float a){ float s=sin(a), c=cos(a); return mat3(1.,0.,0., 0.,c,s, 0.,-s,c); }
+mat3 rY(float a){ float s=sin(a), c=cos(a); return mat3(c,0.,-s, 0.,1.,0., s,0.,c); }
+mat3 rZ(float a){ float s=sin(a), c=cos(a); return mat3(c,s,0., -s,c,0., 0.,0.,1.); }
+mat3 lupa(inout vec3 p){ mat3 B=mat3(1.);
+  if(aT>110.){ bool z=aT<120.5; vec3 o=z?vec3(-14.3,2.3,2.3):vec3(14.,2.3,2.3); mat3 Y=rY(z?-.35:.40); vec3 l=((p-o)*Y)/.9; float e=sign(l.x), k=smoothstep(1.55,2.4,abs(l.x)), t=smoothstep(3.6,4.9,l.y)*(1.-k), a=z?uAl.x:uAl.y, b=z?uAl.z:uAl.w;
+    mat3 W=rZ(e*k*a)*rX(t*b); vec3 h=k>.001?vec3(e*1.5,3.2,0.):vec3(0.,4.4,.1); l=h+W*(l-h); l.y*=1.+.12*b; B=Y*W*transpose(Y); p=o+Y*l*.9; }
+  else if(aT>.5){ float t=aT*.01; B=rY(uTe.x*t)*rX(uTe.y*t)*rZ(uTe.z*t); vec3 o=vec3(-17.5,24.5,1.); p=o+B*(p-o); }
+  else if(aT<-.5){ float t=-aT*.01; B=rZ(uCd.x*t)*rX(uCd.y*t); vec3 o=vec3(21.5,26.,.6); p=o+B*(p-o); }
+  return B; }
+`, MASCHERA = 'uniform float uBo;\nvec3 parla(vec3 p){ float a=abs(p.x); p.y-=3.3*uBo*smoothstep(24.5,13.,p.y)*smoothstep(0.,10.5,p.y)*smoothstep(17.5,7.,a); p.y+=.9*(1.-uBo)*smoothstep(23.8,26.8,p.y)*smoothstep(32.5,29.,p.y)*smoothstep(16.5,11.,a); return p; }\n'; // (the upper lip comes down and goes up again, and the brows with it)
+const scolpito = (chiave, testa, muove, luci) => { const m = new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0, shadowSide: THREE.DoubleSide }); m.customProgramCacheKey = () => chiave; m.onBeforeCompile = sh => { Object.assign(sh.uniforms, uGi);
+  sh.vertexShader = testa + 'attribute vec2 aQ; varying vec2 vQ; varying vec3 vP, vX, vY, vZ;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vQ=aQ; vP=position; { mat3 gB=mat3(1.); ' + muove + ' vX=normalMatrix*gB[0]; vY=normalMatrix*gB[1]; vZ=normalMatrix*gB[2]; }');
+  sh.fragmentShader = 'uniform sampler2D uCo, uNo, uGr; uniform float uSe, uOc; varying vec2 vQ; varying vec3 vP, vX, vY, vZ; vec3 nS; float mB, gF;\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+  { diffuseColor.rgb=texture2D(uCo,vQ).rgb; nS=normalize(texture2D(uNo,vQ).rgb*2.-1.); { float q=(diffuseColor.r-diffuseColor.g)/max(diffuseColor.r,.02); mB=max(max(step(.5,vQ.y),step(.75,vQ.x)*step(.25,vQ.y))*smoothstep(-.06,.10,q),smoothstep(.20,.30,q)); } // (on the sheet the upper half is the wolf, a square under it the chicks: bronze wherever it is not green; on the stone only the letters)
+    vec3 w=abs(nS); w*=w; w/=w.x+w.y+w.z; vec4 g=texture2D(uGr,vP.zy*.17)*w.x+texture2D(uGr,vP.xz*.17)*w.y+texture2D(uGr,vP.xy*.17)*w.z, f=texture2D(uGr,vP.zy*.63+.3)*w.x+texture2D(uGr,vP.xz*.63+.3)*w.y+texture2D(uGr,vP.xy*.63+.3)*w.z; gF=g.r*.5+f.g*.5;
+    diffuseColor.rgb*=mix(1.,.62+.76*gF,smoothstep(95.,24.,length(vViewPosition))*mix(.85,.5,mB)); }`)
+   .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(.90,.40+.28*gF,mB);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=.78*mB;')
+   .replace('#include <normal_fragment_maps>', 'normal=normalize(vX*nS.x+vY*nS.y+vZ*nS.z);')
+   .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + luci)
+   .replace('#include <aomap_fragment>', `{ vec3 a=reflectedLight.indirectDiffuse/max(diffuseColor.rgb*(1.-metalnessFactor),vec3(.004)); float q=dot(a,vec3(.25,.60,.15)); a=mix(vec3(q),a,.34)*vec3(1.10,1.,.90); reflectedLight.indirectDiffuse=diffuseColor.rgb*a*(1.+.45*max(normal.z,0.))*mix(1.,.55,mB); }`); }; return m; };
+const bronzoM = scolpito('roma lupa', PIEGA, 'gB=lupa(transformed);', ''), marmoM = scolpito('roma bocca', MASCHERA, 'transformed=parla(transformed);', `{ vec3 a=vec3(-17.,1.,16.)-vP, b=vec3(17.,1.,16.)-vP, c=vec3(0.,7.,-2.4)-vP; float da=dot(a,a), db=dot(b,b), dc=dot(c,c);
+  vec3 l=vec3(1.,.64,.28)*1.25*(max(dot(nS,a),0.)/sqrt(da)/(1.+da*.0034)+max(dot(nS,b),0.)/sqrt(db)/(1.+db*.0034))+vec3(1.,.46,.14)*1.7*max(dot(nS,c),0.)/sqrt(dc)/(1.+dc*.016); totalEmissiveRadiance+=diffuseColor.rgb*l*uSe;
+  vec2 e=(vec2(abs(vP.x),vP.y)-vec2(8.,23.15))/vec2(3.7,2.2); totalEmissiveRadiance+=vec3(1.,.50,.12)*uOc*smoothstep(1.06,.5,length(e))*smoothstep(3.4,-2.4,vP.z)*1.5; }`); // (two lamps on the ground, one inside the mouth, the eyes)
+const lupaO = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }); lupaO.onBeforeCompile = sh => { Object.assign(sh.uniforms, uGi); sh.vertexShader = PIEGA + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n lupa(transformed);'); }; lupaO.customProgramCacheKey = () => 'roma lupa ombra';
+const scolpita = q => { const g = new THREE.BufferGeometry(), p = colonne(q.p, q.n, 3, Uint16Array), P = new Float32Array(p.length), u = colonne(q.u, q.n, 2, Uint16Array), U = new Float32Array(u.length); for (let i = 0; i < p.length; i++) P[i] = q.lo[i % 3] + p[i] * q.s; for (let i = 0; i < u.length; i++) U[i] = u[i] / 32768;
+  g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(colonne(q.N, q.n, 3, Int8Array), 3, true)); g.setAttribute('aQ', new THREE.BufferAttribute(U, 2)); if (q.c) g.setAttribute('aT', new THREE.BufferAttribute(Float32Array.from(colonne(q.c, q.n, 1, Int8Array)), 1)); g.setIndex(new THREE.BufferAttribute(indici(q.i, q.t), 1)); g.attributes.position.version ||= 1; g.computeBoundingSphere(); g.boundingSphere.radius += 3; return g; };
+let giganti = null; export const gigantiVesti = () => [bronzoM, marmoM], gigantiLoad = () => giganti ||= fetch(new URL('./modelli/roma_giganti.json', import.meta.url)).then(async r => { if (!r.ok) throw new Error('giganti'); const d = JSON.parse(await testo(r, 'modelli/roma_giganti.json')), [a, b] = await Promise.all([figura(d.foto[0], true), figura(d.foto[1])]); a.anisotropy = b.anisotropy = 4; uGi.uCo.value = a; uGi.uNo.value = b; allaScheda(a); allaScheda(b); for (const k in d.forme) GI[k] = scolpita(d.forme[k]); }).catch(e => { giganti = null; throw e; });
+export function gigante(m) { const g = new THREE.Group(), L = m.id === 'lupa', o = new THREE.Mesh(GI[m.id], L ? bronzoM : marmoM); o.rotation.y = PI; /* it looks at who arrives */ o.castShadow = o.receiveShadow = true; o.userData.keep = true; o.userData.vivo = 1; if (L) o.customDepthMaterial = lupaO; g.add(o); const te = uGi.uTe.value, al = uGi.uAl.value;
+  return vivi(g, (T, st, dt) => { const d = m.s - st.s, q = Math.min(1, dt * 2.4); o.visible = d > -46 && d < (L ? 330 : 250); if (!o.visible) return;
+    if (L) { const X = 23.8 - st.u, Z = Math.max(10, d - 2.6), k = sstep(175, 100, d), giu = clamp(Math.atan2(31, Math.hypot(X, Z)) - 0.265, 0, 0.42); te.x += (k * clamp(Math.atan2(X, Z) - 0.167, -0.1, 0.5) + 0.05 * Math.sin(T * 0.7) - te.x) * q; te.y += (k * giu + 0.03 * Math.sin(T * 0.9 + 1) - te.y) * q; te.z = 0.03 * Math.sin(T * 0.53);
+      uGi.uCd.value.set(0.10 * Math.sin(T * 1.6) + 0.05 * Math.sin(T * 2.7 + 1), 0.06 * Math.sin(T * 1.1)); const f = i => sstep(-0.1, 0.5, Math.sin(T * 1.3 + i * 2.1)); al.set(0.12 * Math.sin(T * 2) + 0.42 * f(0) * Math.sin(T * 14), 0.12 * Math.sin(T * 2 + 2) + 0.42 * f(1) * Math.sin(T * 15 + 1), 0.13 * f(0.4) * Math.sin(T * 7), 0.13 * f(1.4) * Math.sin(T * 7.7 + 2)); }
+    else { const viene = d < 86 && d > -16; uGi.uBo.value += ((viene ? 0 : 0.80 + 0.12 * Math.sin(T * 0.9)) - uGi.uBo.value) * Math.min(1, dt * (viene ? 3.2 : 1.1)); uGi.uOc.value += ((d < 125 && d > -16 ? 1 : 0.15) - uGi.uOc.value) * q; } }); }

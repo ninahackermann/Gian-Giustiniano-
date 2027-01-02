@@ -12,7 +12,7 @@ const PI = Math.PI, P2 = PI * 2, LOW = GFX === 'risparmio', V3 = (x = 0, y = 0, 
 export const PAPPA = { chunk: 22, s: 3446, on: false, u: -10.4 }; // the little white car of roma_vivo.js: where it is now
 // where things are: metres along the course (the bends, the steps and the monuments of roma.js are around them)
 export const RAV = [[322, [-6.3, 0, 6.3]], [346, [-3.3, 3.3]], [370, [-6.3, 0, 6.3]]], TENDE = [560, 584, 608], GNO = [750, 850], RIG = [1262, 1344], SFOGLIA = [1690, 1806], MAT = [[1722, -4.9, 0], [1772, 4.9, PI]], FARF = [2372, 2640], PEN = 2988, NONNA = [3404, 0], FUS = [[3904, 0.4, 1], [3926, -5.8, -1], [3926, 6.2, 1], [3948, 0, -1], [3970, -6.2, 1], [3970, 5.8, -1]];
-export const TRATTI = [[306, 392], [548, 622], [742, 858], [1684, 1812], [1956, 2246], [2972, 3024], [3380, 3424], [3892, 3984]]; // no ears of millet and no pads here
+export const TRATTI = [[306, 392], [548, 622], [742, 858], [1684, 1812], [1956, 2246], [2972, 3024], [3380, 3424], [3892, 3984], [984, 1034], [3836, 3886]]; // no ears of millet and no pads here
 const PIN = 0.70, HR = 1.32, RR = 2.85, RF = 1.62, RM = 1.78 * PIN, IS = { A: 10.5, B: 5.6, u: -0.4 };
 
 // ---------- materials: the sun shines through pasta, sauce is wet, flour is dull ----------

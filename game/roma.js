@@ -14,7 +14,7 @@ import { alMercato } from './mercato.js';
 import { monumento, campata, busto, panchina, mongolfiera, orizzonte, luceAcqua, altare, luceBandiere } from './monumenti.js';
 import { semeDi, primaDi } from './lesto.js';
 import { sfuma } from './velo.js';
-import { pappamobile, corona, strade, pianta, caseLoad, caseSera, casePronte, caseVesti, terra, VIALE } from './roma_vivo.js';
+import { pappamobile, corona, strade, pianta, caseLoad, caseSera, casePronte, caseVesti, terra, VIALE, GIGANTI, gigantiLoad, gigantiVesti, gigante } from './roma_vivo.js';
 
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z), C = h => new THREE.Color(h);
 const q0 = new THREE.Quaternion(), e0 = new THREE.Euler();
@@ -51,7 +51,7 @@ const NUOVI = ['cesare', 'pappamobile', 'guardia', 'rovina_a', 'rovina_b', 'rovi
 const K = {}; let ready = false, asked = null; // decoded models by id
 // loads all of Rome once; the course can be driven meanwhile, and the caller rebuilds the road when it answers
 export function romaLoad() {
-  return asked ||= Promise.all([...new Set([...MON.filter(m => !m.mio).map(m => m.id), ...PROPS, ...NUOVI, 'pino', 'pino_l', 'cipresso'])].map(id => loadModel('roma_' + id).then(d => { K[id] = d; })).concat(caseLoad()))
+  return asked ||= Promise.all([...new Set([...MON.filter(m => !m.mio).map(m => m.id), ...PROPS, ...NUOVI, 'pino', 'pino_l', 'cipresso'])].map(id => loadModel('roma_' + id).then(d => { K[id] = d; })).concat(caseLoad(), gigantiLoad()))
     .then(() => { ready = true; }).catch(e => { asked = null; throw e; });
 }
 export const romaReady = () => ready;
@@ -108,6 +108,8 @@ export const MON = [
   { s: 2662, u: 29, id: 'ercole', mio: true, small: true, clear: [2644, 2680, 1] },
   { bend: 6, L: 142, id: 'trevi', dopo: 90, name: 'Fontana di Trevi', fact: 'Plana sopra e lancia una moneta!', h: 32 },
   { s: 612, u: 36, id: 'piramide', mio: true, small: true, spazio: 36, name: 'Piramide Cestia', fact: 'Una piramide a Roma, da più di 2000 anni', h: 27, clear: [574, 650, 1] },
+  { s: GIGANTI.lupa.s, u: 0, fisso: true, id: 'lupa', mio: true, span: true, name: 'La Lupa', fact: 'Allatta due pulli: in latino vuol dire pulcini', h: 46 },
+  { s: GIGANTI.bocca.s, u: 0, fisso: true, id: 'bocca', mio: true, span: true, name: 'Bocca della Verità', fact: 'Morde la mano ai bugiardi!', h: 42 },
   { s: 95, u: 268, fisso: true, id: 'sanPietro', mio: true, lontano: true },
 ];
 // the cockatiels' nest sits just after the start/finish line on the left (s ≈ 92, u = 26): keep that corner open so it is always in view
@@ -116,6 +118,7 @@ for (const m of MON) if (m.bend === undefined && !m.fisso) { const d = rs(m.s) -
 const CLEAR = [[130, 210, 0], [2236, rs(2170 * RQ), 0], [18, 168, 1]];
 const nearNest = (s, u) => s > 20 && s < 165 && u > 8;
 const PARKS = [[2236, rs(2170 * RQ)]];
+const GIG = Object.values(GIGANTI), largo = s => GIG.some(g => s > g.da && s < g.a), sotto = (s, m = 0) => GIG.some(g => Math.abs(s - g.s) < 9 + m), sgombro = s => GIG.some(g => s > g.s - 47 && s < g.s + 18); // (where the houses stand back for the two giants astride the road; where their feet are; where nothing stands in front of them)
 // the ruins of the forums are everywhere in Rome: [metre of road, metres to the side (+ = left), model, size, turn]
 const FORI = [[438, 33, 'rovina_a', 1.25, 0.2], [492, 30, 'rovina_d', 1.1, -0.2], [1572, -27, 'rovina_d', 1.1, 0], [1690, 25, 'rovina_c', 1.15, 0.1], [2262, 31, 'rovina_a', 1.3, 0.1], [2296, -27, 'rovina_b', 1.2, 0], [2352, 29, 'rovina_d', 1.25, 0], [2398, -30, 'rovina_c', 1.35, -0.1], [2452, 30, 'rovina_b', 1.25, 0.1], [2560, 28, 'rovina_c', 1.3, 0], [2598, -29, 'rovina_a', 1.35, 0], [2662, 31, 'rovina_b', 1.3, 0], [2716, -28, 'rovina_d', 1.2, 0], [2768, 28, 'rovina_a', 1.2, 0], [3092, 31, 'rovina_a', 1.2, 0], [3186, 29, 'rovina_d', 1.1, 0], [3236, -34, 'rovina_b', 1.3, 0.15], [3662, -28, 'rovina_a', 1.2, 0], [3752, 30, 'rovina_b', 1.2, 0], [4100, 27, 'rovina_c', 1.2, 0], [4182, 26, 'rovina_a', 1.15, 0]];
 const accanto = (s, u, m) => FORI.some(f => Math.sign(f[1]) === Math.sign(u) && Math.abs(f[0] - s) < m * f[3]);
@@ -147,7 +150,7 @@ function layout() {
 export function romaLayout() { layout(); return TOUR; }
 // how far from the middle of the road the great houses stand, at every metre: nowhere near a monument; close to the road; further back around a ruin and at the market, where they make a square
 // (the two rigatoni you drive through, pasta.js, are as wide as the street: there the houses make room, and nothing stands on the pavement)
-const tubo = (s, m = 0) => s > 1222 - m && s < 1384 + m, VIA = 17, chiude = (s, side, u) => { const p = worldAt(s, side * u); return davanti(p.x, p.z); }, fronte = (s, side) => chiude(s, side, VIA) ? chiude(s, side, 47) ? 0 : 47 : cleared(s, side) || nearNest(s, side * 20) || romaPark(s) || MON.some(m => m.span && Math.abs(m.s - s) < 15) ? 0 : tubo(s) ? 23 : accanto(s, side, 13) ? 47 : s > 1936 && s < 2268 ? 25 : VIA;
+const tubo = (s, m = 0) => s > 1222 - m && s < 1384 + m, VIA = 17, chiude = (s, side, u) => { const p = worldAt(s, side * u); return davanti(p.x, p.z); }, fronte = (s, side) => largo(s) || chiude(s, side, VIA) ? chiude(s, side, 47) ? 0 : 47 : cleared(s, side) || nearNest(s, side * 20) || romaPark(s) || MON.some(m => m.span && Math.abs(m.s - s) < 15) ? 0 : tubo(s) ? 23 : accanto(s, side, 13) ? 47 : s > 1936 && s < 2268 ? 25 : VIA;
 // the pavements: a kerb of travertine and pale slabs (manto.js) from the gutter to the foot of the houses; at the market they lie level with the road and fill the square; none on the stairs nor under the rigatoni. marciapiede: how high they stand above the ground at a place
 const CORDOLO = 11.72, marciM = mantoDi('marciapiede'), senza = s => inStairs(s, 3) || tubo(s, 1), mercato_ = s => sstep(1930, 1944, s) * sstep(2274, 2260, s), fuoriM = (s, side) => romaPark(s) ? 14.2 : lerp(17.95, 25.6, mercato_(s)); marciM.envMapIntensity = 0.6;
 export const marciapiede = (s, u) => { s = ((s % ROMA_L) + ROMA_L) % ROMA_L; const a = Math.abs(u); return a < CORDOLO || a > fuoriM(s, u) || senza(s) || nearNest(s, u) ? 0 : 0.15 * (1 - mercato_(s)) + 0.02; };
@@ -171,6 +174,7 @@ let show = null; const carbShow = () => { if (!show) { show = new THREE.Group();
     const cone = new THREE.CylinderGeometry(3.4, 0.5, 60, 20, 1, true).translate(0, 30, 0), bm = new THREE.ShaderMaterial({ uniforms: { uT: timeU, uSe: seraU }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, vertexShader: 'uniform float uT; varying float vK, vB; void main(){ vec3 p=position; vK=p.y/60.; float s=modelMatrix[3].x>-1e9?1.:0.; float a=.42*sin(uT*.6+instanceMatrix[3].z), b=.3*sin(uT*.43+instanceMatrix[3].z*2.); p.x+=p.y*b; p.z+=p.y*(a-sign(instanceMatrix[3].z)*.12); vec4 q=modelViewMatrix*instanceMatrix*vec4(p,1.); vec3 n=normalize(normalMatrix*mat3(instanceMatrix)*vec3(normal.x,0.,normal.z)); vB=abs(dot(n,normalize(q.xyz))); gl_Position=projectionMatrix*q; }', fragmentShader: 'uniform float uSe; varying float vK, vB; void main(){ gl_FragColor=vec4(1.,.80,.42,.15*uSe*pow(1.-vK,1.6)*vB*vB); }' }), be = new THREE.InstancedMesh(cone, bm, 2); be.setMatrixAt(0, mtx(-2, 1, 12)); be.setMatrixAt(1, mtx(-2, 1, -12)); be.frustumCulled = false; be.renderOrder = 4; show.add(be); for (const m of show.children) m.userData.keep = true; }
   return show.clone(); };
 function placeMon(m) {
+  if (GIGANTI[m.id]) { const g = gigante(m); g.position.copy(m.pos); g.rotation.y = m.rot; return g; }
   if (m.id === 'vittoriano') { const g = new THREE.Group(), v = vittoriano(); v.scale.setScalar(VIT); v.position.y = VIT_H; g.add(v, altare(MATS, VIT_H)); g.position.copy(m.pos); g.rotation.y = m.rot; return g; }
   const g = m.mio ? monumento(m.id, MATS) : build(K[m.id], { mats: m.id === 'carbonara' ? { ...MATS, ...MP, marmo: TEMPIO } : MATS }); if (m.lontano) g.traverse(o => { o.castShadow = false; }); g.position.copy(m.pos); g.rotation.y = m.rot; if (m.sc) g.scale.setScalar(m.sc);
   if (m.id === 'carbonara') { plaque ||= scritta(); const p = plaque.clone(); p.userData.keep = true; g.add(p); g.add(carbShow(), sopraCarbonara(K.cesare, { ...MATS, ...MP })); }
@@ -243,7 +247,7 @@ export function* romaChunk(ci, grp, extras) {
     const fronti = case_().filter(f => f.s >= S0 && f.s < S1 && f.u < 20).map(f => [f.s, f.side, f.u, f.y, f.w, f.pende < 0.5 && !f.scala]);
     // street lamps on both sides, a warm glow after sunset
     for (const side of [-1, 1]) for (let s = S0 + (side > 0 ? 6 : 26); s < S1; s += 40) { // (the road, manto.js NOTTE.roma, knows where they are)
-      if (inStairs(s, 3) || (s > 140 && s < 200) || nearNest(s, side * 20) || tubo(s, 6) || alMercato(s, side * (ROAD_HW + 2.5), 0.6)) continue;
+      if (inStairs(s, 3) || (s > 140 && s < 200) || nearNest(s, side * 20) || tubo(s, 6) || sgombro(s) || alMercato(s, side * (ROAD_HW + 2.5), 0.6)) continue;
       const u = ROAD_HW + 2.5; P.add('lampione', at(s, side, u)); const g = worldAt(s, side * (u - 2.1)); glow.push(g.x, heightAt(s, side * u) + 5.9, g.z);
     }
     // behind the nest, the avenue that leads to Saint Peter's: lamps on both sides, and cypresses between one and the next
@@ -251,7 +255,7 @@ export function* romaChunk(ci, grp, extras) {
     // and the hill under the houses: umbrella pines and cypresses on the grass
     if (ci === 0 && quotaT) COLLE.forEach(([x, z, k], i) => T.add(k ? 'v_pino' + (i & 1) : 'v_cipresso', mtx(x, quotaT(x, z) - 0.15, z, i * 1.7, k ? 1 + 0.12 * (i % 3) : 1.15, k ? 1 + 0.10 * (i % 4) : 1.35 + 0.15 * (i % 3), k ? 1 + 0.12 * (i % 3) : 1.15)));
     // street life on the pavement: a little drinking fountain, flower pots and lemon trees, scooters, café tables, market stalls
-    const free = (s, side, m = 8) => !cleared(s, side) && !inStairs(s, m) && !romaPark(s) && !tubo(s, m + 2), used = [];
+    const free = (s, side, m = 8) => !cleared(s, side) && !inStairs(s, m) && !romaPark(s) && !tubo(s, m + 2) && !sgombro(s), used = [];
     // the houses are shops: trattorie, gelaterie, fresh pasta. Two or three in each stretch have their tables and people outside
     { const F = new Botteghe(ci * 53 + 11), T3 = ['trattoria', 'gelateria', 'trattoria', 'pasta']; let k = ci, n = 0; for (const [sm, side, u0, y0, w, piano] of fronti) { const pieno = piano && n < (isMobile ? 2 : 3) && !alMercato(sm, side * 17, w / 2 + 2) && !tubo(sm, 12) && !nearNest(sm, side * u0) && (n === 0 || side !== used[used.length - 1][1] || Math.abs(sm - used[used.length - 1][0]) > 40); yield* F.bottega(at(sm, side, u0, y0), w, T3[k++ % 4], pieno); if (pieno) { n++; used.push([sm, side, w]); yield; } } const [folla, ins] = F.meshes(); yield; if (ins) grp.add(ins); if (folla) { grp.add(folla); grp.userData.folla = folla; } if (folla && !ins) grp.userData.folla = null; }
     const spot = L => { for (let k = 0; k < 6; k++) { const s = S0 + 6 + r() * 146, side = r() < 0.5 ? -1 : 1; if (free(s, side) && !used.some(q => q[1] === side && Math.abs(q[0] - s) < (L + q[2]) / 2 + 1.5)) { used.push([s, side, L]); return [s, side]; } } return null; };
@@ -266,7 +270,7 @@ export function* romaChunk(ci, grp, extras) {
   // Romans and tourists on the pavement, waving at the car
   grp.userData.people ||= [];
   for (let i = 0; i < (isMobile ? 4 : 7); i++) { const s = S0 + r() * 160, side = r() < 0.5 ? -1 : 1, u = side * (13.5 + r() * 1.7);
-    if (inStairs(s, 4) || tubo(s, 12) || nearNest(s, u) || alMercato(s, u, 0.8) || (s > 160 && s < 180) || romaPark(s) && r() < 0.35 || MON.some(m => m.id === 'barcaccia' && s > m.s - 26 && s < m.s + 26 && side < 0) || occupato.some(q => q[1] === side && Math.abs(q[0] - s) < q[2] / 2 + 1)) continue;
+    if (inStairs(s, 4) || tubo(s, 12) || sotto(s, 2) || nearNest(s, u) || alMercato(s, u, 0.8) || (s > 160 && s < 180) || romaPark(s) && r() < 0.35 || MON.some(m => m.id === 'barcaccia' && s > m.s - 26 && s < m.s + 26 && side < 0) || occupato.some(q => q[1] === side && Math.abs(q[0] - s) < q[2] / 2 + 1)) continue;
     const pp = makePerson(r), q = worldAt(s, u); pathAt(s, B.tmp); pp.position.set(q.x, heightAt(s, u) - 0.05 + marciapiede(s, u), q.z); pp.rotation.y = facingRoad(B.tmp.h, side) + (r() - 0.5) * 0.6; pp.userData.s = s; grp.add(pp); grp.userData.people.push(pp); if (i % 2) yield; }
   // washing lines strung across the street
   for (let s = Math.max(S0, rs(1010 * RQ)) + 4; s < Math.min(S1, rs(1130 * RQ)); s += 27) {
@@ -282,7 +286,7 @@ export function* romaChunk(ci, grp, extras) {
     const tree = (s, u, k) => { const p = worldAt(s, u), y = heightAt(s, u) - 0.1, a = r() * 6.28, q = r(); if (q < 0.55) { const h = k * 2 * (0.9 + r() * 0.3); T.add('v_pino' + (r() * 2 | 0), mtx(p.x, y, p.z, a, h, h * 1.08, h)); } else if (q < 0.8) { const h = k * (1 + r() * 0.35); T.add('v_cipresso', mtx(p.x, y, p.z, a, k * 1.1, h * 1.1, k * 1.1)); } else { const h = k * 1.5; T.add('v_quercia' + (r() * 3 | 0), mtx(p.x, y, p.z, a, h, h, h)); } };
     for (let i = 0; i < n; i++) {
       const s = S0 + r() * 160, side = r() < 0.5 ? -1 : 1, u = side * (ROAD_HW + 6.5 + r() * (park ? 70 : 30));
-      if (!park && !cleared(s, side) || Math.abs(u) < 52 && accanto(s, u, 13) || nearNest(s, u) || alMercato(s, u, 3) || inStairs(s, 3) && Math.abs(u) < 16 || Math.abs(u) < 26 && tubo(s, 8)) continue;
+      if (!park && !cleared(s, side) || GIG.some(g => Math.abs(s - g.s) < 30 && Math.abs(u) < 42) || Math.abs(u) < 52 && accanto(s, u, 13) || nearNest(s, u) || alMercato(s, u, 3) || inStairs(s, 3) && Math.abs(u) < 16 || Math.abs(u) < 26 && tubo(s, 8)) continue;
       const p = worldAt(s, u); if (davanti(p.x, p.z) || MON.some(m => !m.span && Math.hypot(p.x - m.pos.x, p.z - m.pos.z) < (m.spazio || (m.small ? 14 : m.big ? 120 : 72)))) continue;
       tree(s, u, 0.8 + r() * 0.45); if (i % 12 === 11) yield;
     }
@@ -303,4 +307,4 @@ export function* romaChunk(ci, grp, extras) {
 }
 // the monuments are put together before the start, one at a time (the marble of the Vittoriano is tinted point by point): on the road each of them held the picture still for ten to forty thousandths of a second
 primaDi(90, function* () { for (let i = 0; !ready && i < 900; i++) yield; if (!ready) return; layout(); yield; case_(); yield; yield* casePronte(); for (const m of MON) { yield; placeMon(m).clear(); } });
-semeDi(90, () => { const L = plaque ? [plaque.material] : []; L.push(marciM, ...caseVesti()); carbShow().traverse(o => { if (o.material) L.push(o.material); }); return L; });
+semeDi(90, () => { const L = plaque ? [plaque.material] : []; L.push(marciM, ...caseVesti(), ...gigantiVesti()); carbShow().traverse(o => { if (o.material) L.push(o.material); }); return L; });

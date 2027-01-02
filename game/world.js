@@ -384,6 +384,7 @@ import { anticipa } from './rete.js';
 // A stretch under construction stands here, outside the scene, until its last step: whatever moves by itself in it (the blocks one bounces on, the boats, the whales) asks whether its stretch is still
 // somewhere, and must not believe that it has been taken down. Whoever gives up half way says it.return()
 const cantiere = new THREE.Group();
+const CUBI_ROMA = { 6: 128, 23: 20, 24: 0 }; // (in Rome never a row of cubes under the she-wolf nor in front of the Mouth of Truth, roma_vivo.js)
 export function* buildChunkSteps(ci, extras) { const grp = new THREE.Group(); cantiere.add(grp); try { return yield* costruisci(ci, extras, grp); } finally { cantiere.remove(grp); } }
 function* costruisci(ci, extras, grp) {
   if (THEME === 'roma') { const n = ROMA_L / (CH * DS); ci = ((ci % n) + n) % n; } // the Rome circuit repeats: chunk 21 is chunk 0 again
@@ -552,7 +553,7 @@ function* costruisci(ci, extras, grp) {
     const inVoid = chasmK(S0, 40) > 0 || chasmK(S0 + 160, 40) > 0 || chasmK(S0 + 80, 40) > 0;
     // the stretches of jumps (salto.js), chosen one by one: on level ground, clear of stairs and tunnels
     const SALTI = forma() ? forma().salti : [], sito = SALTI.find(([s]) => s >= S0 && s < S0 + 160) || null;
-    const cubi = forma() ? forma().cubi.find(s => s >= S0 && s < S0 + 160) : voidOn() ? [2, 6, 11, 14].includes(ci % 15) && S0 + 30 : (ci % 7 === 3 || ci % 7 === 6 && !glideHere && !afterGlide) && S0 + (sito ? 14 : 30);
+    const cubi = forma() ? forma().cubi.find(s => s >= S0 && s < S0 + 160) : voidOn() ? [2, 6, 11, 14].includes(ci % 15) && S0 + 30 : THEME === 'roma' && CUBI_ROMA[ci] !== undefined ? CUBI_ROMA[ci] && S0 + CUBI_ROMA[ci] : (ci % 7 === 3 || ci % 7 === 6 && !glideHere && !afterGlide) && S0 + (sito ? 14 : 30);
     const Q = forma() && forma().quieto, GIU = dirupo(); const libero = (a, b) => THEME !== 'arena' /* (there one plays for the chicks: no millet) */ && !(GIU && b > GIU[1] - 4 && a < GIU[1] + 110) /* (whoever comes down there bounces on the great cloth and flies over them) */ && !(THEME === 'roma' && !GIRO && PASTA.some(([p, q]) => b > p && a < q)) && !balzoDi(a, 45) && !balzoDi(b, 45) && !(sito && b > sito[0] - 25 && a < sito[0] + extras.LUNGHI[sito[1]] + 20) && !SALTI.some(([s, k]) => b > s - 25 && a < s + extras.LUNGHI[k] + 20) && !(cubi && b > cubi - 12 && a < cubi + 12) && !(Q && b > Q[0] && a < Q[1]);
     // few and tidy: one figure every couple of stretches, so that the road stays clear
     if (SCENE.spighe[THEME] && !GIRO) SCENE.spighe[THEME](S0, mil); else { const s0 = S0 + 20 + r() * 70; if (ci % 5 % 2 === 0 && !isChasm && !glideHere && !vuoto(s0) && !vuoto(s0 + 32) && libero(s0 - 4, s0 + 32)) {

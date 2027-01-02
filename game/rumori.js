@@ -28,6 +28,7 @@ const DI = {
   capovolta: 'viale piega_pietra gravita specchio_varco aggancio acqua_anello lieve_su lieve_giu case_cric vento riva rintocco st_primavera st_notte st_autunno st_inverno st_fruscio st_grillo st_gelo',
   dolci: 'biscotto cioccolato passetti rotola bosco vento gelatina caramello sportello strega zucchero omino1 omino2 omino3 crac tuffo tonfo scaffale barattoli scivolo monete soffice civetta saltello gnam cespuglio puff splat paracadute risatine evviva ehi_qui grazie molla_pala tonfo_panna colata_ciocco fuoco',
   villa: 'treno ferro pioggia vetri fuoco vento orologio padella strillo rintocco brindisi1 brindisi2 brindisi3 stoviglie porta portone tostapane budino lenzuolo lente indizio tuono_vicino tuono_lontano gufo grilli catena pagina legno schianto goccia1 goccia2 goccia3 tonfo ossa cigolio sussurro sussulto russo etciu molle folla gioiello scatto posate latta rimpicciolisce risatina smascherato',
+  artico: 'mare vento neve_ruote lago_crepa oh_pinguini saltello lastra_tocco lastra_rotta ponte_legno balena_sbuffo campana_nave corno_nave motore_nave', // (the steamer that breaks the pack)
   sala: 'argento tintinno pluf_denso blup cricchio cucchiaino sciolto rotola soffice tonfo_panna stoviglie folla', // (the silver tray on the hot chocolate)
   arena: 'scoppio oro_su oro_preso in_testa superato uovone sirena nascita guscio_via folla',
 };
@@ -140,7 +141,7 @@ const SCADE = new Map(), TEMPI = new Map();
 // a loop that lasts only a while: the gears of the bridge, the train that leaves
 export function durata(n, sec, vol, { da = 1, a = 1, pan, chiave = n } = {}) { if (!pezzi.has(n) || !acceso) return false; TEMPI.set(chiave, { n, sec, vol, da, a, pan, t: 0 }); return true; }
 // ---------- the kart and its surroundings, once per frame
-const TERRA = { neve: 'neve_ruote', deserto: 'sterrato', vita: 'sterrato', vulcano: 'sterrato', dolci: 'biscotto' };
+const TERRA = { neve: 'neve_ruote', artico: 'neve_ruote', deserto: 'sterrato', vita: 'sterrato', vulcano: 'sterrato', dolci: 'biscotto' };
 let era = null;
 export function rumoriCura(dt, q) { // q: { st, fase, nuoto, sotto, bots, cam, folle }
   if (!AC) return; const { st, fase } = q, v = Math.abs(st.v || 0), corre = fase === 'race' || fase === 'finish' || fase === 'gioco', gara = fase === 'race';
@@ -151,7 +152,7 @@ export function rumoriCura(dt, q) { // q: { st, fase, nuoto, sotto, bots, cam, f
     // the air that rushes past
     anello('corsa', 0.75 * clamp(v / 50, 0, 1.15) ** 2 * (st.air || st.glide ? 1.25 : 1) * arrivo, { rate: 0.85 + 0.3 * clamp(v / 50, 0, 1.2) });
     // the wheels: what they roll on, and how they slide
-    const terra = !st.air && !st.glide && !(st.hopY > 0.3), T = THEME === 'isola' && inMolo(st.s) ? 'assi' : q.zattera ? null : TERRA[THEME], striscia = terra && st.drift && !q.nuoto ? 0.55 + 0.30 * (st.presa || 0) + 0.25 * Math.min(1, st.wigK || 0) : 0;
+    const terra = !q.vola && !st.air && !st.glide && !(st.hopY > 0.3), T = THEME === 'isola' && inMolo(st.s) ? 'assi' : q.zattera ? null : TERRA[THEME], striscia = terra && st.drift && !q.nuoto ? 0.55 + 0.30 * (st.presa || 0) + 0.25 * Math.min(1, st.wigK || 0) : 0;
     if (T) anello(T, terra && !q.nuoto && corre ? 0.30 * clamp(v / 38, 0, 1) + 0.75 * striscia : 0, { rate: 0.75 + 0.4 * clamp(v / 45, 0, 1.2) });
     else anello('gomme', striscia * 0.62, { rate: 0.86 + 0.16 * Math.min(1, Math.abs(st.slip || 0) * 1.6) + 0.10 * clamp(v / 50, 0, 1) });
     anello('ruote_acqua', q.nuoto ? 0.62 * clamp(v / 30, 0, 1) : 0);

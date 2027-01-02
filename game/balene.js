@@ -64,6 +64,7 @@ const masso = (() => { const g = new THREE.BoxGeometry(1, 1, 1, 3, 3, 3), P = g.
 const torreG = new THREE.LatheGeometry([[0, 0], [0.95, 0], [0.95, 0.35], [0.62, 0.5], [0.50, 3.1], [0.74, 3.22], [0.74, 3.42], [0.42, 3.46], [0.42, 3.5]].map(([x, y]) => new THREE.Vector2(x, y)), 18), luceG = new THREE.SphereGeometry(0.40, 14, 10).scale(1, 1.25, 1);
 const M_ = c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.5 }), rossoM = M_(0xb92b22), verdeM = M_(0x23794a), L_ = c => new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 2.2, roughness: 0.3 }), rossoL = L_(0xff4a34), verdeL = L_(0x3dff9a);
 const bocca = (g, sc, h) => { m0.set(0, 1.62 * sc, 3.05 * sc).applyEuler(g.rotation).add(g.position); sbuffo(m0.x, Math.max(0.3, m0.y - 0.2), m0.z, h, 2.3); suoni?.soffia(m0); };
+export const balena = () => { const m = new THREE.Mesh(G || vuotaG, pelle); m.userData.keep = true; return m; }; // (one by itself, for whoever needs it: fuga_forme.js)
 let suoni = null; const DUR = 2.7;
 // every frame. s0: the sounds and the splashes (game.js)
 export function baleneTick(dt, T, st, attivo, s0) { suoni = s0; qui = attivo ? st.s : -1e9; for (let i = vive.length - 1; i >= 0; i--) if (!vive[i].parent.parent?.parent) vive.splice(i, 1); if (!attivo) { if (balzante) balzante.visible = false; return; }

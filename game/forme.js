@@ -51,6 +51,7 @@ export const FORME = {
   capovolta: { vero: true, alza: 1, via: [[0, 0], [0, 372, 102], [-404, 372, 102], [-404, 862, 110], [798, 862, 110], [798, 1107, 110], [1268, 1107, 110], [1268, 617, 102], [864, 617, 102], [864, -900]],
     quote: [[0, 20], [5400, 20]], cubi: [470, 1130, 2200, 2990, 3780], pochi: true, salti: [[560, 'lembo'], [745, 'lembo'], [1188, 'lembo']], quieto: [0, 400], balzi: [[1616, 'gravita', '', 152], [3316, 'levita', '', 392]] },
   arena: {}, // (its lap is in arena_via.js)
+  artico: { vero: true, alza: 1, via: [[0, 0], [0, 6000]], quote: [[0, 20], [5400, 20]], cubi: [], pochi: true, salti: [], quieto: [0, 5400], balzi: [] }, // (the slabs behind the ice-breaker: fuga.js)
   sala: { vero: true, alza: 1, via: [[0, 0], [0, 6000]], quote: [[0, 20], [5400, 20]], cubi: [], pochi: true, salti: [], quieto: [0, 5400], balzi: [] }, // no course at all: the room of the silver tray (vassoio.js), where one drives round and round
   // the Gran Tour: a snail, one great bend for each landscape
   giro: { alza: 1.15, via: [[800, -160], [810, 200, 160], [600, 480, 150], [430, 790, 140], [40, 720, 140], [-300, 850, 140], [-620, 610, 140], [-600, 230, 140], [-840, -80, 140], [-680, -470, 140], [-320, -500, 140], [-60, -790, 140], [310, -690, 140], [400, -330, 140], [280, 40, 150], [330, 330]],

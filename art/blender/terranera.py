@@ -50,6 +50,15 @@ def petali(seme, cs, verdi, n, W, H_, dove, l0=.17): # bracts by the hundred: do
         F.append(fq + 6 * len(V)); m = su * .30 * l; V.append(np.array([p - b * w * .5, p, p + b * w * .5, p + d * l * .55 - b * w + m, p + d * l * .62, p + d * l * .55 + b * w + m])); C.append(np.stack([c * .80, c * .86, c * .80, c, c * 1.05, c])); F.append(np.array([[3, 4, 6, 6], [4, 5, 6, 6]]) + 6 * (len(V) - 1)) if False else None; V[-1] = np.concatenate([V[-1], [p + d * l, p + d * l, p + d * l]]); F[-1] = np.array([[0, 1, 4, 3], [1, 2, 5, 4], [3, 4, 7, 6], [4, 5, 8, 7]]) + 9 * (len(V) - 1); C[-1] = np.concatenate([C[-1], [c * 1.10] * 3])
     return Pz([Patch(np.concatenate(V), np.concatenate(F), np.zeros((9 * len(V), 2)), 'm', np.clip(np.concatenate(C), 0, 1), np.zeros((9 * len(V), 2)))])
 vN_ = lambda a: a / max(1e-9, np.linalg.norm(a))
+def spruzzo(): # a spray of broom: thin green arcs that open like a fountain, gold all along
+    g = g0(247); R = Pz(); W, H_ = 2.6, 2.3; L = []
+    for i in range(150):
+        a = (g.random() * 2 - 1) * 1.45; l = (1.30 + .75 * g.random()) * (1 - .10 * abs(a)); x, y, z = 1.3 + .10 * g.normal(), .06, .4 * (g.random() - .5); b = a * .62; P = []
+        for k in range(9): P.append((x, y, z)); b += a * .060 + .012 * math.sin(i * 1.7); x += math.sin(b) * l / 8; y += math.cos(b) * l / 8; z += .02 * math.sin(i)
+        R += pelle([[(px - .010 * (1 - k / 10), py, pz) for k, (px, py, pz) in enumerate(P)], [(px + .010 * (1 - k / 10), py, pz) for k, (px, py, pz) in enumerate(P)]][::-1], 'm', h(('#7f9a4a', '#94ac58', '#68833e')[i % 3])); L.append(np.array(P))
+    cs = [h(x) for x in ('#f7c62a', '#ffdd58', '#eaa91c', '#ffd23c', '#ffe98c')]
+    def dove(g, t): P = L[g.integers(len(L))]; k = 1.2 + 6.8 * g.random() ** .72; i = min(7, int(k)); p = P[i] * (1 - k + i) + P[i + 1] * (k - i); return p + V3(g.normal() * .030, g.normal() * .026, .03 + .05 * g.random()), V3(g.normal() * .7, .4 + .6 * g.random(), .7)
+    return R + petali(249, cs, 0., 2900, W, H_, dove, .115), W, H_
 def boug(seme): # a cascade of bougainvillea
     cs = [h(x) for x in ('#c8358a', '#dd58a6', '#a92a77', '#e87db9', '#d1408f')]
     def dove(g, t):
@@ -90,9 +99,9 @@ def tondo_n(): # the roundel of the gate, in painted tiles: a cockatiel of gold 
     R += piatta(K_(np.vstack([liscia_(U, 4)[:-3], liscia_(cr, 4)[:-3], liscia_(D, 4)[:-3]])), .07, GIA) + piatta(K_(liscia_([(.30, 1.20), (-.06, .92), (-.62, .30), (-1.20, -.20), (-.72, -.02), (-.20, .28), (.26, .78)], 4)), .085, h('#f7e3a8')) + disco(.075, 16, 'm', h('#e2653a')).t(RX(PI / 2)).t(T(*K_([(.48, 1.62)])[0], .09)) + disco(.032, 12, 'm', h('#2a2a3c')).t(RX(PI / 2)).t(T(*K_([(.72, 1.84)])[0], .095))
     R += Pz(q for a, b, s in ((-.62, .52, 1), (.72, -.10, .8), (-.80, .02, .7), (.55, -.72, .9), (-.12, -.92, .7)) for q in poligono(np.array([(x + a + s * (.10 if m % 2 == 0 else .036) * math.cos(m * PI / 4), y + b + s * (.10 if m % 2 == 0 else .036) * math.sin(m * PI / 4), .055) for m in range(8)]), 'm', CAL))
     return R, 3.2, 3.2
-TOPPE = dict(bianco=tinta_(), globo=tinta_(1.), lava=lava, secco_n=secco_n, calce_n=calce_n, coppi_n=coppi_n, porta_a=lambda: porta_n(COR, 221), porta_b=lambda: porta_n(TEA, 223), fin_a=lambda: finestra_n(COB, 225, ['#e0443c', '#f0704c', '#c8303a']), fin_b=lambda: finestra_n(VRD, 227, ['#f0b0c4', '#e0558a', '#f5d6dc']), finestrella=finestrella, arcata=arcata, orologio_n=orologio_n, boug_a=boug(235), boug_b=boug(237), ginestra=ginestra_, tondo_n=tondo_n, canne_n=canne_n, ringhiera_n=ringhiera_n, maiolica=maiolica)
-D_T = dict(bianco=16, globo=16, lava=92, secco_n=84, calce_n=56, coppi_n=80, porta_a=80, porta_b=80, fin_a=92, fin_b=92, finestrella=92, arcata=80, orologio_n=92, boug_a=84, boug_b=84, ginestra=84, tondo_n=84, canne_n=56, ringhiera_n=96, maiolica=120)
-TOPPE_M.update(porta_a=(2.7, 3.7), porta_b=(2.7, 3.7), fin_a=(2.5, 2.35), fin_b=(2.5, 2.35), finestrella=(1.5, 2.1), arcata=(3.1, 4.0), orologio_n=(2.8, 2.8), boug_a=(2.8, 2.8), boug_b=(2.8, 2.8), ginestra=(3.4, 2.5), tondo_n=(3.2, 3.2), ringhiera_n=(2, 1.06)); MISURE.update(lava=(3.2, 2.8), secco_n=(3.2, 1.62), calce_n=(3.0, 2.4), coppi_n=(2.16, 2.1), canne_n=(2.4, 2.4), maiolica=(1.2, 1.2))
+TOPPE = dict(bianco=tinta_(), globo=tinta_(1.), lava=lava, secco_n=secco_n, calce_n=calce_n, coppi_n=coppi_n, porta_a=lambda: porta_n(COR, 221), porta_b=lambda: porta_n(TEA, 223), fin_a=lambda: finestra_n(COB, 225, ['#e0443c', '#f0704c', '#c8303a']), fin_b=lambda: finestra_n(VRD, 227, ['#f0b0c4', '#e0558a', '#f5d6dc']), finestrella=finestrella, arcata=arcata, orologio_n=orologio_n, boug_a=boug(235), boug_b=boug(237), ginestra=ginestra_, spruzzo=spruzzo, tondo_n=tondo_n, canne_n=canne_n, ringhiera_n=ringhiera_n, maiolica=maiolica)
+D_T = dict(bianco=16, globo=16, lava=92, secco_n=84, calce_n=56, coppi_n=80, porta_a=80, porta_b=80, fin_a=92, fin_b=92, finestrella=92, arcata=80, orologio_n=92, boug_a=84, boug_b=84, ginestra=84, spruzzo=84, tondo_n=84, canne_n=56, ringhiera_n=96, maiolica=120)
+TOPPE_M.update(porta_a=(2.7, 3.7), porta_b=(2.7, 3.7), fin_a=(2.5, 2.35), fin_b=(2.5, 2.35), finestrella=(1.5, 2.1), arcata=(3.1, 4.0), orologio_n=(2.8, 2.8), boug_a=(2.8, 2.8), boug_b=(2.8, 2.8), ginestra=(3.4, 2.5), spruzzo=(2.6, 2.3), tondo_n=(3.2, 3.2), ringhiera_n=(2, 1.06)); MISURE.update(lava=(3.2, 2.8), secco_n=(3.2, 1.62), calce_n=(3.0, 2.4), coppi_n=(2.16, 2.1), canne_n=(2.4, 2.4), maiolica=(1.2, 1.2))
 _t = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'giro_case.py'), encoding='utf-8').read(); exec(_t[_t.index('def calore('):_t.index('\ndef cumulo(')].replace("('finestra', 'finestra_v', 'portafinestra')", "('finestrella', 'arcata')")) # here the warm light comes out of the little windows and of the great arches
 
 # ================= the shapes =================
@@ -256,8 +265,25 @@ def fico(seme, n, l): # a prickly pear: flat pads one on the other, its fruits a
     for i in range(n): a = i * 2.4 + g.random(); r = .55 * math.sqrt(i); cresce(T(r * math.cos(a), -.25, r * math.sin(a)) @ RY(1.2 * (g.random() - .5)) @ RZ(.35 * g.normal()), 0, .80 + .18 * g.random())
     return R
 fico_a = lambda l=False: fico(401, 3, l); fico_b = lambda l=False: fico(417, 2, l)
+# ---- the broom of the volcano: little trees with a cloud of gold on top, that lean over the road (front +z)
+def fontane(g, c, r, n, l, giu=-.35): # n sprays that burst from the heart of a cloud: two in five stand on it like a fringe (the outline), the others lie on it and look outwards; lit as one round thing
+    R = Pz(); c = V3(*c)
+    for i in range(n):
+        y = giu + (1 - giu) * ((i + .5) / n) ** .85; a = i * 2.39996 + .5 * g.random(); q = math.sqrt(max(0, 1 - y * y)); d = V3(q * math.cos(a), y, q * math.sin(a)); w = r * (1.30 + .30 * g.random()); t = .5 + .5 * d[1]; ca = V3(.58, .60, .44) * (1 - t) + V3(1.0, .98, .92) * t; no = vN_(d + V3(0, .35, .25)); e = V3(g.normal(), g.normal(), g.normal())
+        if i % 5 < 2: nn = np.cross(d, V3(e[0], e[1] * .4, e[2])); nn = vN_(nn); nn = nn if nn[2] > 0 else -nn; R += lieve(carta(c + d * (w * .46), nn, d, w * 1.13, w, 'spruzzo', 2.6, 2.3, ca, nor=no))
+        else: R += lieve(carta(c + d * (r * .74), vN_(d + e * .24), vN_(V3(0, 1, 0) - d * d[1] + e * .45), w * 1.13, w, 'spruzzo', 2.6, 2.3, ca, nor=no))
+    return R
+def alberello(seme, P, tronco, l, n): # P: the clouds (x, y, z, radius); tronco: where it forks
+    g = g0(seme); R = Pz(); T_ = V3(*tronco); leg = h('#6b5646'); R += tubo([(0, -.9, 0), (.06, .4, .03), tuple(T_ * .55 + V3(.10, 0, -.05)), tuple(T_)], [.24, .17, .13, .11], 3 if l else 6, 'bianco', leg, False)
+    for i, (x, y, z, r) in enumerate(P):
+        c = V3(x, y, z); m = (T_ + c) / 2 + V3(.10 * math.sin(i * 2.), -.18, .10 * math.cos(i * 3.)); R += tubo([tuple(T_ - V3(0, .12, 0)), tuple(c - V3(0, .1, 0))] if l else [tuple(T_ - V3(0, .12, 0)), tuple(m), tuple(c - V3(0, .1, 0))], [.095, .05] if l else [.085, .065, .035], 3 if l else 4, 'bianco', leg, False)
+        q = sfera(1, 5 if l else 7, 3 if l else 4, 'bianco', h('#9a7c2a') if l else h('#6a5a24')); R += q.t(T(x, y - .04 * r, z) @ S(r * .64, r * .50, r * .64)); R += fontane(g, (x, y - .12 * r, z), r, 7 if l else n, l)
+    return R
+gin_a = lambda l=False: alberello(501, [(-1.15, 3.75, .25, 1.15), (1.20, 4.05, -.10, 1.20), (.05, 4.95, .35, 1.30), (.35, 3.55, 1.45, 1.05), (-.35, 4.20, -1.15, 1.05)], (.10, 2.05, .10), l, 22)
+gin_b = lambda l=False: alberello(517, [(-1.05, 2.75, .30, 1.05), (.95, 3.10, .35, 1.15), (-.10, 3.65, -.35, 1.15), (.10, 2.55, 1.35, .90)], (-.12, 1.40, .05), l, 22)
+def gin_c(l=False): g = g0(533); return sfera(1, 5 if l else 7, 3 if l else 4, 'bianco', h('#9a7c2a') if l else h('#6a5a24')).t(T(0, .45, 0) @ S(.95, .62, .85)) + fontane(g, (0, .35, 0), 1.20, 9 if l else 20, l, .05) # a bush
 SUOLO_ = lambda: piano((-40, .0, 40), (80, 0, 0), (0, 0, -80), 'terra'); SUOLI = dict(soglia=Pz, rudere=lambda: piano((-40, .8, 40), (80, 0, 0), (0, 0, -80), 'terra'), porta_paese=lambda: piano((-40, -.6, 40), (80, 0, 0), (0, 0, -80), 'terra'))
-FORME = dict(casa_na=casa_na, casa_nb=casa_nb, casa_nc=casa_nc, torre_n=torre_n, porta_paese=porta_paese, muretto_n=muretto_n, rudere=rudere, soglia=soglia, fico_a=fico_a, fico_b=fico_b)
+FORME = dict(casa_na=casa_na, casa_nb=casa_nb, casa_nc=casa_nc, torre_n=torre_n, porta_paese=porta_paese, muretto_n=muretto_n, rudere=rudere, soglia=soglia, fico_a=fico_a, fico_b=fico_b, gin_a=gin_a, gin_b=gin_b, gin_c=gin_c)
 if __name__ == '__main__':
     lavora({}, TOPPE, D_T, 'spec_case')
     if not SOLO or 'forme' in SOLO:

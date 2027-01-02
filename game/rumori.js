@@ -21,7 +21,7 @@ const DI = {
   neve: 'vento bufera valanga valanga_parte ghiaccio neve_ruote pietra neve_tump boato_pinguini oh_pinguini lago_crepa lago_canto lago_tonfo mammut_voce mammut_passo mammut_bomba mammut_getto',
   vulcano: 'lava fuoco sterrato tuono_lontano pietra schianto sbuffo camino goccia1 goccia2 goccia3 fiume_lava zattera_su zattera_tuffo zattera_urto zattera_rompe litofono canna crepa1 crepa2 campana_nera cascate_verdi pelo_acqua arcobaleno vampa cicale',
   deserto: 'vento sterrato pietra vetro schianto sbuffo rotola coccio1 coccio2 coccio3 giara tappeto ossa verme_sorge verme_scaglia verme_lancio verme_scia verme_sotto verme_esce verme_gnam verme_rutto mietitrice mietitrice_corno libellula voce_sabbia gong mostrino1 mostrino2 cammello etciu',
-  roma: 'folla riva campana stoviglie raviolo fettuccine gnocco matterello sfoglia gonfia penne1 penne2 penne_tutte fusillo rigatone pomodoro1 pomodoro2 ape trombetta venditore1 venditore2 venditore3 nonna mestolo sugo mandolino grattugia macinapepe',
+  roma: 'folla riva campana stoviglie raviolo fettuccine gnocco matterello sfoglia gonfia penne1 penne2 penne_tutte fusillo rigatone pomodoro1 pomodoro2 ape trombetta venditore1 venditore2 venditore3 nonna mestolo sugo mandolino grattugia macinapepe pulli_oro lupa_gira bocca_apre bocca_fiato bocca_chiude',
   jazz: 'citta folla tom_a tom_b tom_c rullante1 rullante2 rullata cassa_grande piatto_grande badumtss bacchette timpano fisa_nota fisa_lunga fisa_apre fisa_sospiro proiettore tacco1 tacco2 metro_tic metro_toc',
   vita: 'mare_tuffo mare_esce mare_entra medusa trilo_chiude trilo_botta gigante_passa gigante_salta gigante_cade pesce_verso sotto_mare muro_mare mare giungla vento lava sterrato tuono_vicino tuono_lontano pietra ruote_acqua passo_gigante guscio_via nascita ruggito scintilla glop mammut_voce specchio_varco',
   libro: 'pagina vento mare balena1 balena2 drago_toc drago_su singhiozzo coriandoli ali_carta fiammella drago_felice', // (the little paper dragon in its nest)
@@ -137,7 +137,7 @@ const VARCHI = {
   isola: [[1692, 0, 0.8], [1850, 0, 0.6]],
   neve: [[3796, 0, 0.8], [3916, 0, 0.6]],
   jazz: [[138, 0, 0.5]],
-  roma: [[170, 0, 0.8], [1224, 0, 0.7], [1303, 0, 0.4], [1383, 0, 0.7], [1948, 0, 0.8], [2948, 0, 0.7]],
+  roma: [[170, 0, 0.8], [1010, 0, 1], [1224, 0, 0.7], [1303, 0, 0.4], [1383, 0, 0.7], [1948, 0, 0.8], [2948, 0, 0.7]],
   villa: [52, 440, 1006, 1583, 2572, 3636, 3880].map(s => [s, 0, 0.7]),
   dolci: [[1046, 0, 0.75], [3440, 0, 0.7], [3652, 0, 0.6]],
   vulcano: [[236, 0, 0.8], ...[247.5, 267, 286, 305.5, 324, 341].map(s => [s, 1, 0.6]), [1205, -1, 0.9, 'camino'], [1241, -1, 1.1, 'camino'], [1278, -1, 1, 'camino'], [1600, 0, 1.1], [2872, 0, 0.9], [3036, 0, 1]], // the six pillars of the cave, on the side of the sea; the chimneys of lava

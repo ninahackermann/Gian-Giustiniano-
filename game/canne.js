@@ -6,7 +6,7 @@ import { GIRO, worldAt, pathAt, roadY, heightAt, isMobile, clamp, lerp, sstep, r
 import { colonne, indici, figura } from './batteria_forme.js'; import { anticipa, testo } from './rete.js'; import { semeDi } from './lesto.js';
 import { timeU, NOISE } from './strade.js'; import { CALDO, stagno, pozzeM, corde } from './lava.js'; import { vaporeM } from './basalto.js'; import { soloOmbra, ombraM } from './leggero.js'; import { allaScheda } from './mattoni.js';
 
-export const VOLTA = { da: 236, L: 110 }, ROSA = { s: 776, d: 100, x: -4 }; const tp = {}, v = new THREE.Vector3(); let D = null, chiesto = null; const G = {}, attesa = [];
+export const VOLTA = { da: 236, L: 110 }, ROSA = { s: 776, d: 91, x: -12 }; const tp = {}, v = new THREE.Vector3(); let D = null, chiesto = null; const G = {}, attesa = [];
 export const canneLoad = () => chiesto ||= fetch(new URL('./modelli/canne.json', import.meta.url)).then(async r => { if (!r.ok) throw new Error('canne'); const d = JSON.parse(await testo(r, 'modelli/canne.json')), t = await figura(d.foto); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = isMobile ? 4 : 8; uC.value = t; allaScheda(t); d.foto = null; D = d; for (const [ci, g] of attesa.splice(0)) lavora(canne(ci, g)); }).catch(e => { chiesto = null; throw e; });
 const viva = (m, dove, r = 0) => { m.userData.keep = true; m.userData.vivo = 1; m.renderOrder = r; dove.add(m); return m; };
 

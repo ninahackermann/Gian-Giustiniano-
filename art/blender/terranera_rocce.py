@@ -1,6 +1,7 @@
 """Il VULCANO (pista 98, game/terranera.js): quello che la montagna ha fatto da sola, scolpito con le distanze (attrezzi di scogli.py e giro_rocce.py). Disegno nostro.
   camino_a b c d   i camini di lava: torri fatte di gocce una sull'altra, come candele sciolte, con la bocca accesa e lo zolfo intorno (17, 13 + 8, 7, 4 metri)
   arso_a arso_b    gli alberi bruciati, con la brace nelle crepe
+  solfa_a solfa_b  le guglie di zolfo e di sale che crescono nell'acqua del cratere (6.5 e 3 metri)
 Misure in metri; y = su, 0 = il suolo; il fronte verso +z (chi guida arriva da li'). Ogni punto ha il suo colore, quanta luce del cielo vede, quanto e' acceso, a che punto della colata sta.
 blender --background --python terranera_rocce.py -- cartella_uscita [only=camino_a,arso_b]      poi art/terranera_pacco.py
 Scrive un file per forma, <nome>.npz: <nome>_p punti, _N verso, _u (acceso, metri di colata / 10), _c (colore, luce), _i triangoli; <nome>_l = la stessa da lontano."""
@@ -64,7 +65,26 @@ ARB = albero_([(.2, -.8, 0, 1.05), (0, .3, 0, .74), (-.5, 1.8, 0, .56), (-.3, 3.
 def carbone(nome, P, N, ao): # charred wood: black, silver where the bark has gone
     X, Y, Z = P.T.astype(f4); C = np.repeat(visto('#3a3132')[None], len(P), 0); mx = lambda s, k: C + (visto(s) - C) * np.clip(np.broadcast_to(k, (len(P),)), 0, 1)[:, None]; n1, n2 = fbm(X, Y * .4, Z, .9, 2, 71), fbm(X, Y * .25, Z, 3.1, 2, 72); C = mx('#7f7470', .75 * sm(.50, .68, n1)); C = mx('#211b1d', .6 * sm(.55, .7, n2)); return C
 def brace_(f, P, N): X, Y, Z = P.T.astype(f4); n = fbm(X, Y * .5, Z, 1.5, 2, 75); return np.clip(.62 - np.abs(n - .5) * 2.6 - .12 * Y, 0, 1), np.zeros(len(P))
-ROCCE = {'camino_a': (CA, (-9.5, -1.6, -9.5), (9.5, 18.8, 9.5), .20, 3600, 760, lavica), 'camino_b': (CB, (-10.5, -1.6, -8.5), (10.5, 14.6, 8.5), .19, 3800, 800, lavica), 'camino_c': (CC, (-10.5, -1.6, -10), (10.5, 8.6, 10), .19, 2800, 620, lavica), 'camino_d': (CD, (-5.6, -1.4, -4.6), (5.6, 5.8, 5.4), .12, 1700, 380, lavica),
+# ---------------- lo zolfo che cresce nell'acqua: guglie a terrazze, e cappelli di sale
+def guglia_(c, H, R, seme, cappello=0.):
+    def f(X, Y, Z):
+        x, z = X - c[0] - .05 * Y * math.sin(seme), Z - c[1] - .05 * Y * math.cos(seme); th = np.arctan2(z, x); t = np.clip(Y / H, 0, 1); n = rum(X, Y, Z, 1.1, seme)
+        r = R * (.20 + .80 * (1 - t) ** 1.25) + R * .55 * sm(.9, -.1, Y) ** 2; p = H / (4 + seme % 3); q = (Y / p + .22 * np.sin(th * 2 + seme)) % 1; r = r + R * .24 * q ** 2 * sm(1., .84, q) * (1 - .5 * t) # terraces: each one sticks out, and below it steps back
+        if cappello: r = R * .42 + cappello * np.exp(-((Y - H * .80) / (H * .15)) ** 2) + R * .5 * sm(.7, -.1, Y) ** 2
+        r = r * (1 + .09 * np.sin(th * 5 + seme * 2) + .06 * np.sin(th * 9 + 3 * seme)) + .16 * (n - .5); return tag((np.sqrt(x * x + z * z) - r) * .78, Y - H - .12 * np.cos(th * 3), .32)
+    f.q = (c, H, R); return f
+def mucchio_(*G):
+    def f(X, Y, Z):
+        d = G[0](X, Y, Z)
+        for g in G[1:]: d = fus(d, g(X, Y, Z), .45)
+        return d
+    f.C = (); f.solfa = G; return f
+SA = mucchio_(guglia_((0, 0), 6.5, 1.75, 2), guglia_((2.0, .9), 3.9, 1.25, 7), guglia_((-1.7, 1.2), 2.5, 1.10, 4), guglia_((.6, 2.3), 1.3, .85, 9))
+SB = mucchio_(guglia_((-.9, 0), 3.1, .95, 3, 1.15), guglia_((1.5, .5), 2.1, .80, 5, .95), guglia_((.2, 1.9), 1.2, .70, 8, .65))
+def solfa_(nome, P, N, ao): # green at the water, rust, then yellow, white where it is newest
+    X, Y, Z = P.T.astype(f4); ny = N[:, 1]; n1, n2, n3 = fbm(X, Y, Z, .55, 2, 61), fbm(X, Y * .5, Z, 1.6, 2, 62), fbm(X, Y, Z, 3.3, 2, 63); C = np.repeat(visto('#ecc122')[None], len(P), 0); mx = lambda s, k: C + (visto(s) - C) * np.clip(np.broadcast_to(k, (len(P),)), 0, 1)[:, None]
+    C = mx('#f7e79a', .80 * sm(.25, .75, ny + .6 * (n2 - .5))); C = mx('#d9742a', .85 * sm(.05, -.45, ny + .5 * (n1 - .5)) * sm(.3, .9, Y)); C = mx('#cf6a24', .60 * sm(1.9, .5, Y + 1.5 * (n1 - .5))); C = mx('#fff6cc', .45 * sm(.60, .74, n3)); C = mx('#8fdcc0', .85 * sm(.62, .18, Y + .3 * (n2 - .5))); return C
+ROCCE = {'solfa_a': (SA, (-4.2, -1.2, -3.0), (4.2, 7.2, 4.4), .09, 2600, 480, solfa_), 'solfa_b': (SB, (-3.6, -1.2, -2.4), (3.6, 3.9, 3.6), .07, 2000, 400, solfa_), 'camino_a': (CA, (-9.5, -1.6, -9.5), (9.5, 18.8, 9.5), .20, 3600, 760, lavica), 'camino_b': (CB, (-10.5, -1.6, -8.5), (10.5, 14.6, 8.5), .19, 3800, 800, lavica), 'camino_c': (CC, (-10.5, -1.6, -10), (10.5, 8.6, 10), .19, 2800, 620, lavica), 'camino_d': (CD, (-5.6, -1.4, -4.6), (5.6, 5.8, 5.4), .12, 1700, 380, lavica),
     'arso_a': (ARA, (-4.2, -1.2, -1.8), (3.9, 9.6, 3.0), .085, 1300, 340, carbone), 'arso_b': (ARB, (-4.4, -1.2, -1.5), (4.8, 7.9, 1.8), .085, 1250, 320, carbone)}
 def rotto(P, N): return np.zeros(len(P)), np.zeros(len(P))
 def fai(nome):
@@ -73,7 +93,7 @@ def fai(nome):
         pulito(); o = magra(oggetto('o', P, Q), t); p, i = legge(o); g = np.cross(p[i[:, 1]] - p[i[:, 0]], p[i[:, 2]] - p[i[:, 0]]); n = pendio(f, p, h * (.9 if not suf else 2.0)); i = i if (g * n[i].mean(1)).sum(1).mean() > 0 else i[:, ::-1]; i = i[p[i][:, :, 1].max(1) > -.9]; us, inv = np.unique(i, return_inverse=True); p, n, i = p[us], n[us], inv.reshape(-1, 3)
         if primo is None:
             ao = ombra(p, n, i, 7., 72, suolo=-.1); c = colore(nome, p, n, ao); gl, me = np.zeros(len(p)), np.zeros(len(p))
-            for q in (f.C or [None]): a, b = q.acceso(p, n) if q else brace_(f, p, n); me = np.where(a > gl, b, me); gl = np.maximum(gl, a)
+            for q in (f.C or [None]): a, b = q.acceso(p, n) if q else rotto(p, n) if hasattr(f, 'solfa') else brace_(f, p, n); me = np.where(a > gl, b, me); gl = np.maximum(gl, a)
             V0 = np.hstack([c, ao[:, None], gl[:, None], me[:, None]]); primo = KDTree(len(p)); [primo.insert(Vector(q), k) for k, q in enumerate(p)]; primo.balance(); V = V0
         else: V = np.array([np.mean([V0[k] for _, k, _ in primo.find_n(Vector(q), 3)], 0) for q in p])
         F.update({f'{nome}{suf}_p': p.astype(f4), f'{nome}{suf}_N': n.astype(f4), f'{nome}{suf}_u': np.stack([np.clip(V[:, 4], 0, 1), np.clip(V[:, 5] / 10, 0, 7)], 1).astype(f4), f'{nome}{suf}_c': np.clip(V[:, :4], 0, 1).astype(f4), f'{nome}{suf}_i': i.astype(np.int32)}); dice('RISULTATO', nome + suf, len(p), 'punti', len(i), 'triangoli, da', np.round(p.min(0), 1), 'a', np.round(p.max(0), 1), 'acceso', round(float(V[:, 4].mean()), 3))

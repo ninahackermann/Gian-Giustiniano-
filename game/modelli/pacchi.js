@@ -38,5 +38,6 @@ export default {
   "isola_1": "isola_tribuna isola_calopsita_nel_nido isola_chiosco_gelati isola_casa_1 isola_casa_4 isola_casa_0 isola_casa_2 isola_casa_3 isola_faro isola_mongolfiera_a isola_mongolfiera_b isola_mongolfiera_d isola_mongolfiera_c isola_barca_a isola_barca_b isola_barca_c isola_arancio_albero isola_limone isola_palma_1 isola_palma_2 isola_palma_0 isola_albero_a isola_albero_b isola_ombrellone_0 isola_ombrellone_1 isola_ombrellone_2 isola_ombrellone_3 isola_cespuglio_bianco isola_cespuglio_rosa isola_ibisco isola_margherita_bianca isola_margherita_gialla isola_margherita_rosa isola_margherita_blu",
   "sab_3": "sab_giara sab_vaso_a sab_vaso_c sab_vaso_b sab_vertebra",
   "artico_1": "artico_nave artico_berg_arco artico_berg_guglia artico_berg_tavola artico_berg_vela",
-  "dune_1": "dune_mietitrice dune_testa dune_libellula dune_lamina"
+  "dune_1": "dune_mietitrice dune_testa dune_libellula dune_lamina",
+  "camb_1": "camb_gigante camb_trilobite camb_passo"
 };

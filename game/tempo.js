@@ -46,7 +46,7 @@ const imbutoG = new THREE.LatheGeometry(Array.from({ length: 22 }, (_, i) => { c
 const anelloM = new THREE.ShaderMaterial({ uniforms: { uT: timeU, tNz: rumoreU }, transparent: true, depthWrite: false, vertexShader: 'uniform float uT; varying vec2 vU; varying vec3 vN, vV; void main(){ vU=uv; vec3 p=position+normal*(.28*sin(uv.x*50.+uT*2.)+.2*sin(uv.x*88.-uT*3.)); vec4 m=modelViewMatrix*vec4(p,1.); vN=normalMatrix*normal; vV=-m.xyz; gl_Position=projectionMatrix*m; }',
   fragmentShader: 'uniform float uT; varying vec2 vU; varying vec3 vN, vV;\n' + NOISE + 'void main(){ float b=sin(vU.y*18.85+vU.x*75.-uT*5.)*.5+.5; float r=pow(1.-abs(dot(normalize(vN),normalize(vV))),1.5); float f=smoothstep(.72,1.,b)*(.5+.5*vn(vec2(vU.x*160.,vU.y*9.-uT*3.))); vec3 c=mix(vec3(.05,.35,.52),vec3(.62,.93,1.),clamp(r*.8+f,0.,1.)); gl_FragColor=vec4(c,.28+.45*r+.4*f);\n#include <colorspace_fragment>\n}' });
 export const ANELLI = [MARE[0] + 345, MARE[0] + 455];
-export function mareChunk(S0, grp) {
+export function mareChunk(S0, grp) { return; /* (the sea is drawn by cambriano.js) */
   const a = Math.max(S0, MARE[0]), b = Math.min(S0 + 160, MARE[1]); if (b <= a) return; const r = rng(S0 + 5);
   for (const sd of [1, -1]) { const m = striscia(a, b, 2.5, parete(sd), acquaM, sd < 0), q = striscia(a, b, 5, pelo(sd), acquaM, sd < 0); m.renderOrder = 4; q.renderOrder = 2; grp.add(m, q); }
   for (let s = a + 20; s < b; s += 62) { const sd = r() < 0.5 ? 1 : -1, u = sd * (29 + r() * 9), w = alza(s); if (w < 0.6) continue; const p = worldAt(s, u), y = heightAt(s, u) - 0.5, m = new THREE.Mesh(imbutoG, imbutoM); m.position.set(p.x, y, p.z); m.scale.set(1, Math.max(0.5, (roadY(s) + 15.2 - y) / 16), 1); m.userData.keep = true; m.renderOrder = 3; grp.add(m); }

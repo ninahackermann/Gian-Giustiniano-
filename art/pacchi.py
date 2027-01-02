@@ -19,7 +19,7 @@ M = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'game', 'mode
 GRUPPI = [
     ('mongolfiere', r'ori_mongolfiera_'), ('mercato', r'pasta_(banco_[abc]|fioraia|ortolano|pomodoro|treruote)$'), ('pasta', r'pasta_'),
     ('gio_fritto', r'gio_fritto_'), ('gio_rete', r'gio_'),
-    ('ori', r'ori_'), ('jazz', r'jazz_'), ('roma', r'roma_'), ('lib', r'lib_'), ('sab', r'sab_'), ('nev', r'nev_'), ('isola', r'isola_'), ('artico', r'artico_'), ('dune', r'dune_')]
+    ('ori', r'ori_'), ('jazz', r'jazz_'), ('roma', r'roma_'), ('lib', r'lib_'), ('sab', r'sab_'), ('nev', r'nev_'), ('isola', r'isola_'), ('artico', r'artico_'), ('dune', r'dune_'), ('camb', r'camb_')]
 SOLI = {'ori_mammut', 'jazz_insegne_volanti', 'jazz_palazzi', 'jazz_tetti'}  # asked for by two courses, or by the name of the file
 
 leggi = lambda p: open(p, encoding='utf-8').read()

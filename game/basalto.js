@@ -1,6 +1,7 @@
 // What the road of the volcano meets on its way, all original and all alive: a black headland where the lava falls into the sea in a cloud of steam; a stretch of hexagonal basalt
 // columns that wake up and rise in a wave (the jump of this course); a thin crust over the lava, that cracks and glows under the wheels; a gorge of basalt pipes that plays like an organ.
 import * as THREE from 'three';
+import { pietraU } from './roccia.js';
 import { GIRO, worldAt, pathAt, roadY, heightAt, isMobile, clamp, lerp, sstep, rng, vnoise, rumoreU, forma, lavaK, lavaY } from './core.js';
 import { vulcanoChunk } from './paesaggi.js';
 import { carU, timeU, NOISE } from './strade.js'; import { griglia } from './cuore.js'; import { lavaChunk, CALDO } from './lava.js'; import { aggiungi } from './salti_pista.js';
@@ -29,14 +30,19 @@ let S0 = -1e9; aggiungi('basalto', ONDA.L + ONDA.G + 30, function* (grp, items, 
   items.push({ kind: 'ramp', tipo: 'basalto', s, u: 0, L: ONDA.L, H: ONDA.H, W: 29, viva: 1, salto: 1.12, prof: (z, T, x = 0) => ondaY(z, x) + 0.05 }); yield; });
 
 // ---------- the thin crust ----------
-const crostaM = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.2, envMapIntensity: 0.9, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -4 }); crostaM.onBeforeCompile = sh => { Object.assign(sh.uniforms, { uT: timeU, tNz: rumoreU, uCar: carU }); sh.vertexShader = 'varying vec2 vQ;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vQ=uv;').replace('#include <common>', '#include <common>\n#ifndef USE_UV\n#endif');
-  sh.fragmentShader = 'uniform float uT; uniform vec3 uCar; varying vec2 vQ; float cRo;\n' + NOISE + CALDO + `vec2 h2(vec2 p){ return vec2(h21(p+3.1),h21(p.yx+17.7)); }
-   vec3 zolle(vec2 p){ vec2 g=floor(p),f=fract(p); float a=9.,b=9.,id=0.; for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++){ vec2 o=vec2(float(i),float(j)),c=o+.12+.76*h2(g+o)-f; float d=dot(c,c); if(d<a){ b=a; a=d; id=h21(g+o+9.); } else if(d<b) b=d; } return vec3(sqrt(b)-sqrt(a),sqrt(a),id); }\n` + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-   float au=abs(vQ.y), bo=vn(vec2(vQ.x*.35,vQ.y*.5+3.)); if(vQ.x<${CROSTA[0]}.+5.*vn(vec2(vQ.y*.32,1.7))||vQ.x>${CROSTA[1]}.-5.*vn(vec2(vQ.y*.32,8.3))) discard; vec3 zo=zolle(vQ*vec2(.27,.31)+(vn(vQ*.55)-.5)*.5); float n=vn(vQ*2.3)*.6+vn(vQ*8.)*.4;
-   diffuseColor.rgb=mix(vec3(.016,.014,.018),vec3(.070,.055,.055),n*.8+zo.z*.25); cRo=mix(.10,.55,smoothstep(.45,.75,n+zo.z*.2));`).replace('#include <roughnessmap_fragment>', 'float roughnessFactor=cRo;')
+const crostaM = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8, envMapIntensity: 0.9, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -4 }); crostaM.onBeforeCompile = sh => { Object.assign(sh.uniforms, { uT: timeU, tNz: rumoreU, uCar: carU, tRo: pietraU }); sh.vertexShader = 'varying vec2 vQ;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vQ=uv;').replace('#include <common>', '#include <common>\n#ifndef USE_UV\n#endif');
+  sh.fragmentShader = 'uniform float uT; uniform vec3 uCar; uniform sampler2D tRo; varying vec2 vQ; float cRo, cPx; vec3 cZo; vec2 cSl;\n' + NOISE + CALDO + `vec2 h2(vec2 p){ return vec2(h21(p+3.1),h21(p.yx+17.7)); }
+   vec3 zolle(vec2 p){ vec2 g=floor(p),f=fract(p); float a=9.,b=9.,id=0.; for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++){ vec2 o=vec2(float(i),float(j)),c=o+.12+.76*h2(g+o)-f; float d=dot(c,c); if(d<a){ b=a; a=d; id=h21(g+o+9.); } else if(d<b) b=d; } return vec3(sqrt(b)-sqrt(a),sqrt(a),id); }
+   vec3 pendeC(vec3 n,vec3 vP,vec2 uv,vec2 sl){ vec3 q0=dFdx(vP),q1=dFdy(vP); vec2 a=dFdx(uv),b=dFdy(uv); vec3 r1=cross(q1,n),r2=cross(n,q0),T=r1*a.x+r2*b.x,B=r1*a.y+r2*b.y; float de=max(dot(T,T),dot(B,B)),q=de>0.?inversesqrt(de):0.; return normalize(n+(T*sl.x+B*sl.y)*q); }\n` + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+   float au=abs(vQ.y), bo=vn(vec2(vQ.x*.35,vQ.y*.5+3.)); if(vQ.x<${CROSTA[0]}.+5.*vn(vec2(vQ.y*.32,1.7))||vQ.x>${CROSTA[1]}.-5.*vn(vec2(vQ.y*.32,8.3))) discard;
+   vec2 fw=fwidth(vQ); cPx=max(fw.x,fw.y); float vic=smoothstep(.42,.04,cPx); cZo=zolle(vQ*vec2(.27,.31)+(vn(vQ*.55)-.5)*.5+(vn(vQ*2.3)-.5)*.13);
+   vec3 p1=texture2D(tRo,vQ*.115+cZo.z*3.).rgb, p2=texture2D(tRo,vQ.yx*.43+cZo.z*7.).rgb;
+   float ru=.55*p1.b+.45*p2.b, an=cZo.z*12.6, co=smoothstep(.30,.42,fract(cZo.z*7.3)); vec2 di=vec2(cos(an),sin(an)); float w=dot(vQ,di)*6.2+4.6*vn(vQ*.62+cZo.z*9.)+1.6*vn(vQ*1.9), on=sin(w), bd=smoothstep(.24,.05,cZo.x); // plates of set lava, some of them rolled up like ropes; crumbled along their edges
+   diffuseColor.rgb=mix(vec3(.020,.017,.019),vec3(.118,.098,.090),clamp(ru*1.25-.18+(cZo.z-.5)*.26,0.,1.))*(1.+.30*on*co*vic)*(1.-.45*bd)+vec3(.030,.012,.006)*bd; cRo=mix(.60,.92,ru);
+   cSl=((p1.rg-.5)*1.9+(p2.rg-.5)*1.5+di*cos(w)*.42*co)*vic;`).replace('#include <roughnessmap_fragment>', 'float roughnessFactor=cRo;').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n normal=pendeC(normal,-vViewPosition,vQ,cSl);')
    .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-   { float d=uCar.x-vQ.x, dl=(vQ.y-uCar.y)/(1.5+max(d,0.)*.035), sc=(d>0.?exp(-d/26.):exp(d/2.2))*exp(-dl*dl)*uCar.z*.86; float ap=mix(.030,.20,sc)+.035*bo, cr=smoothstep(ap,ap*.25,zo.x), or=smoothstep(13.1,14.6,au+bo*.9), fl=vn(vQ*vec2(.16,.22)+vec2(uT*.10,0.))*.65+vn(vQ*vec2(.5,.6)-vec2(uT*.16,2.))*.35;
-     totalEmissiveRadiance+=caldo(.34+.80*sc+.20*fl)*cr*(.75+1.0*sc)+caldo(fl*.95)*(.13+.55*sc)*smoothstep(.36,.80,fl)+caldo(.55+.6*fl)*or*1.0; }`); }; crostaM.customProgramCacheKey = () => 'crosta';
+   { float d=uCar.x-vQ.x, dl=(vQ.y-uCar.y)/(1.5+max(d,0.)*.035), sc=(d>0.?exp(-d/26.):exp(d/2.2))*exp(-dl*dl)*uCar.z*.86; float ap=mix(.030,.120,sc)+.030*bo, a2=max(ap,cPx*.50), cr=smoothstep(a2,a2*.25,cZo.x)*ap/a2, al=smoothstep(.30,.0,cZo.x), or=smoothstep(13.2,14.7,au+bo*.9), fl=vn(vQ*vec2(.16,.22)+vec2(uT*.10,0.))*.65+vn(vQ*vec2(.5,.6)-vec2(uT*.16,2.))*.35;
+     totalEmissiveRadiance+=caldo(min(.88,.38+.40*sc+.24*fl))*cr*(.95+.55*sc)+vec3(.62,.085,.008)*al*al*(.030+.055*fl+.50*sc)+caldo(.22+.48*fl)*or*(.50+.30*sc); }`); }; crostaM.customProgramCacheKey = () => 'crosta';
 
 // ---------- where the lava falls into the sea ----------
 export const vaporeM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uT: timeU, tNz: rumoreU }, vertexShader: 'attribute vec4 aP,aQ; uniform float uT; varying vec2 vU; varying vec2 vK; void main(){ float t=fract(uT*aQ.z+aP.w); vec3 c=aP.xyz+vec3(0.,aQ.x*t,0.)+vec3(aQ.w,0.,aQ.w*.4)*t*t; float s=aQ.y*(.30+1.15*t); vec4 m=viewMatrix*vec4(c,1.); m.xy+=position.xy*s; vU=uv; vK=vec2(t,aP.w); gl_Position=projectionMatrix*m; }',

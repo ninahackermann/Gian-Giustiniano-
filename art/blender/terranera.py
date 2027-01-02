@@ -253,18 +253,33 @@ def muretto_n(l=False): # 8 m of wall along the road: dry stones, a white top, t
     return R + pelle([[(x, 1.02 + q, z) for x in np.linspace(-4.03, 4.03, 2)] for z, q in ((.33, -.02), (.34, .10), (.22, .17), (-.22, .17), (-.34, .10), (-.33, -.02))], 'bianco', CAL) + (Pz() if l else vaso(-1.7, 1.18, 0, .24, '#e0443c', l) + vaso(2.5, 1.18, 0, .21, '#f0b0c4', l))
 def soglia(l=False): # a strip of pale stones across the road, where the paving of the village begins and where it ends
     g = g0(91); return Pz(q for r in (0, 1) for i in range(20 if not l else 10) for w in (29.9 / (20 if not l else 10),) for q in cubo(w - .05, .12, .78, 'bianco', CAL2 * (.90 + .14 * g.random()) * .86, 'YZ').t(T(-14.95 + (i + .5) * w + (w * .5 if False else 0), -.07, -.40 + r * .82)))
-def fico(seme, n, l): # a prickly pear: flat pads one on the other, its fruits along the edges
-    g = g0(seme); R = Pz(); P = []; cs = [h(x) for x in ('#7f9a5c', '#6c8a52', '#8fa866', '#5f7c4c')]; fr = [h(x) for x in ('#d8452f', '#e8702e', '#c23358', '#efa03a')]
-    def pala(M, a, b, t, c, liv):
-        k, m = (4, 2) if l else (7, 4); q = sfera(1., k, m, 'bianco', c); q = q.t(M @ T(0, a * .94, 0) @ S(b, a, t)); return q
+def pala_(M, a, b, t, c, l): # one pad: an egg pressed flat, paler along its edge
+    q = sfera(1., 8, 2 if l else 4, 'bianco').t(RX(PI / 2))
+    for p in q: r, y = np.hypot(p.v[:, 0], p.v[:, 1]), p.v[:, 1]; p.c = np.repeat(np.asarray(c, float)[None], len(p.v), 0) * (.78 + .36 * r ** 2)[:, None] * np.stack([1 + .10 * r ** 3, 1 + .05 * r ** 3, 1 - .12 * r ** 3], 1); p.v = p.v * np.stack([b * (.84 + .11 * (y + 1)), np.full(len(y), a), np.full(len(y), t)], 1)
+    return q.t(M @ T(0, a * .94, 0))
+def fico(seme, n, l, a0=.80, alto=2): # a prickly pear: flat pads one on the other, its fruits along the edges; alto: how many times it grows
+    g = g0(seme); R = Pz(); cs = [h(x) for x in ('#7f9a5c', '#6c8a52', '#8fa866', '#5f7c4c')]; fr = [h(x) for x in ('#d8352a', '#ee6a2a', '#c8285a', '#f09a30')]; gi = h('#f2c83a')
     def cresce(M, liv, a):
-        b = a * (.68 + .1 * g.random()); R.extend(pala(M, a, b, .085 if liv else .13, cs[g.integers(4)] * (.92 + .16 * g.random()) * (1 if liv else .8), liv)); m = (0 if liv >= 2 else [2, 3][liv]); w = np.sort(g.uniform(-1.05, 1.05, m)) if m > 1 else [.2 * g.normal()]
-        for i in range(m): t = w[i] + (i - (m - 1) / 2) * .35; cresce(M @ T(b * math.sin(t) * .93, a * .94 + a * math.cos(t) * .93, 0) @ RZ(-t * .80) @ RY(.9 * (g.random() - .5) + (.5 if i % 2 else -.4)) @ RX(.28 * g.normal()), liv + 1, a * (.80 + .12 * g.random()))
-        if liv == 2:
-            for i in range(3): t = (-.95 + .95 * i) + .3 * (g.random() - .5); c = fr[g.integers(4)] if i != 1 or l else cs[0]; c = c * (.9 + .2 * g.random()); R.extend(Pz() if (i != 1) == l else sfera(.22, 4, 2, 'bianco', c, 1.3) if l else tornio([(.06, -.12), (.125, .01), (.10, .17), (.0, .21)], 5, 'bianco', c, 180).t(M @ T(b * math.sin(t) * 1.02, a * .94 + a * math.cos(t) * 1.04, 0) @ RZ(-t)))
-    for i in range(n): a = i * 2.4 + g.random(); r = .55 * math.sqrt(i); cresce(T(r * math.cos(a), -.25, r * math.sin(a)) @ RY(1.2 * (g.random() - .5)) @ RZ(.35 * g.normal()), 0, .80 + .18 * g.random())
+        b = a * (.66 + .10 * g.random()); leg = max(0, .55 - .55 * liv) if alto > 2 else 0; c = cs[g.integers(4)] * (.92 + .16 * g.random()) * (1 if liv else .82); R.extend(pala_(M, a, b, (.17 if alto > 2 else .13, .11, .09, .085)[min(3, liv)] * a / .8, c * (1 - leg) + h('#6e5c48') * leg, l))
+        if liv < alto:
+            m = (2 if g.random() < .6 else 3) if liv < alto - 1 or g.random() < .75 else 1; w = np.linspace(-.78, .78, m) if m > 1 else np.array([.3 * g.normal()])
+            for i in range(m): t = w[i] + .26 * g.normal(); cresce(M @ T(b * math.sin(t) * .90, a * .94 + a * math.cos(t) * .92, 0) @ RZ(-t * .72) @ RY(.85 * (g.random() - .5) + (.28 if i % 2 else -.28)) @ RX(.20 * g.normal()), liv + 1, a * (.82 + .12 * g.random()))
+        if liv >= alto - 1:
+            for i in range(3 if liv == alto else 1):
+                t = (-.85 + .85 * i if liv == alto else 1.1 * (1 if g.random() < .5 else -1)) + .20 * g.normal(); c = fr[g.integers(4)] * (.9 + .2 * g.random()); f = g.random() < .16
+                if l and i != 1 and liv == alto: continue
+                F = sfera(.20, 4, 2, 'bianco', c, 1.35) if l else tornio([(.06, -.10), (.15, .06), (.12, .22), (.0, .25)], 5, 'bianco', c, 60) + (tornio([(.06, .22), (.16, .36), (.0, .30)], 5, 'bianco', gi, 30) if f else Pz())
+                R.extend(F.t(M @ T(b * math.sin(t) * 1.03, a * .94 + a * math.cos(t) * 1.03, 0) @ RZ(-t) @ S(a / .62, a / .62, a / .62)))
+    for i in range(n): a = i * 2.4 + g.random(); r = .55 * math.sqrt(i) * a0 / .8; cresce(T(r * math.cos(a), -.25, r * math.sin(a)) @ RY(.9 * (g.random() - .5)) @ RZ(.30 * g.normal() * (1 if alto < 3 else .35)), 0, a0 * (1 + .2 * g.random()))
     return R
-fico_a = lambda l=False: fico(401, 3, l); fico_b = lambda l=False: fico(417, 2, l)
+fico_a = lambda l=False: fico(401, 3, l); fico_b = lambda l=False: fico(417, 2, l); fico_c = lambda l=False: fico(431, 2, l, 1.08, 3) # (c: the giant, 7 m)
+def muro_t(l=False): # 8 m of the wall of a terrace: dry black stones, leaning back, big ones along its top
+    g = g0(95); R = Pz(); n = 3 if l else 5; d = 8.06 / n; Y = (-.55, .98, 2.5)
+    for j in (0, 1): R += Pz(q for i in range(n) for q in pelle([[(-4.03 + d * (i + a), y, .44 - .085 * (y + .55)) for a in (0, 1)] for y in Y[j:j + 2]], 'secco_n', (1, 1, 1), uv=[(.01 + (1.6 * (i % 2) if not l else 0), .01), (.01 + (1.6 * (i % 2) if not l else 0) + min(d, 3.16), .01), (.01 + (1.6 * (i % 2) if not l else 0), 1.58), (.01 + (1.6 * (i % 2) if not l else 0) + min(d, 3.16), 1.58)]))
+    R += pelle([[(x, 2.46, .22) for x in (-4.03, 4.03)], [(x, 2.50, -.9) for x in (-4.03, 4.03)]], 'bianco', h('#4a3f3c')); x = -4.03
+    if l: return R + pelle([[(s, y, z) for s in (-4.03, 4.03)] for y, z in ((2.42, .26), (2.74, .20), (2.72, -.25))], 'bianco', h('#55494a'))
+    while x < 3.8: w = .42 + .42 * g.random(); w = min(w, 4.03 - x); R += sfera(1, 7, 4, 'bianco', h(('#4c4248', '#5a4c4a', '#6b564c', '#433c42')[g.integers(4)]) * (.9 + .2 * g.random())).t(T(x + w / 2, 2.50 + .03 * g.normal(), .05 + .05 * g.normal()) @ RY(.4 * g.normal()) @ S(w * .58, .20 + .09 * g.random(), .33)); x += w
+    return R
 # ---- the broom of the volcano: little trees with a cloud of gold on top, that lean over the road (front +z)
 def fontane(g, c, r, n, l, giu=-.35): # n sprays that burst from the heart of a cloud: two in five stand on it like a fringe (the outline), the others lie on it and look outwards; lit as one round thing
     R = Pz(); c = V3(*c)
@@ -277,13 +292,13 @@ def alberello(seme, P, tronco, l, n): # P: the clouds (x, y, z, radius); tronco:
     g = g0(seme); R = Pz(); T_ = V3(*tronco); leg = h('#6b5646'); R += tubo([(0, -.9, 0), (.06, .4, .03), tuple(T_ * .55 + V3(.10, 0, -.05)), tuple(T_)], [.24, .17, .13, .11], 3 if l else 6, 'bianco', leg, False)
     for i, (x, y, z, r) in enumerate(P):
         c = V3(x, y, z); m = (T_ + c) / 2 + V3(.10 * math.sin(i * 2.), -.18, .10 * math.cos(i * 3.)); R += tubo([tuple(T_ - V3(0, .12, 0)), tuple(c - V3(0, .1, 0))] if l else [tuple(T_ - V3(0, .12, 0)), tuple(m), tuple(c - V3(0, .1, 0))], [.095, .05] if l else [.085, .065, .035], 3 if l else 4, 'bianco', leg, False)
-        q = sfera(1, 5 if l else 7, 3 if l else 4, 'bianco', h('#9a7c2a') if l else h('#6a5a24')); R += q.t(T(x, y - .04 * r, z) @ S(r * .64, r * .50, r * .64)); R += fontane(g, (x, y - .12 * r, z), r, 7 if l else n, l)
+        q = sfera(1, 5 if l else 7, 3 if l else 4, 'bianco', h('#b8983e') if l else h('#6a5a24')); R += q.t(T(x, y - .04 * r, z) @ S(r * .64, r * .50, r * .64) if not l else T(x, y - .02 * r, z) @ S(r * .56, r * .42, r * .56)); R += fontane(g, (x, y - .12 * r, z), r, 9 if l else n, l)
     return R
 gin_a = lambda l=False: alberello(501, [(-1.15, 3.75, .25, 1.15), (1.20, 4.05, -.10, 1.20), (.05, 4.95, .35, 1.30), (.35, 3.55, 1.45, 1.05), (-.35, 4.20, -1.15, 1.05)], (.10, 2.05, .10), l, 22)
 gin_b = lambda l=False: alberello(517, [(-1.05, 2.75, .30, 1.05), (.95, 3.10, .35, 1.15), (-.10, 3.65, -.35, 1.15), (.10, 2.55, 1.35, .90)], (-.12, 1.40, .05), l, 22)
 def gin_c(l=False): g = g0(533); return sfera(1, 5 if l else 7, 3 if l else 4, 'bianco', h('#9a7c2a') if l else h('#6a5a24')).t(T(0, .45, 0) @ S(.95, .62, .85)) + fontane(g, (0, .35, 0), 1.20, 9 if l else 20, l, .05) # a bush
 SUOLO_ = lambda: piano((-40, .0, 40), (80, 0, 0), (0, 0, -80), 'terra'); SUOLI = dict(soglia=Pz, rudere=lambda: piano((-40, .8, 40), (80, 0, 0), (0, 0, -80), 'terra'), porta_paese=lambda: piano((-40, -.6, 40), (80, 0, 0), (0, 0, -80), 'terra'))
-FORME = dict(casa_na=casa_na, casa_nb=casa_nb, casa_nc=casa_nc, torre_n=torre_n, porta_paese=porta_paese, muretto_n=muretto_n, rudere=rudere, soglia=soglia, fico_a=fico_a, fico_b=fico_b, gin_a=gin_a, gin_b=gin_b, gin_c=gin_c)
+FORME = dict(casa_na=casa_na, casa_nb=casa_nb, casa_nc=casa_nc, torre_n=torre_n, porta_paese=porta_paese, muretto_n=muretto_n, rudere=rudere, soglia=soglia, fico_a=fico_a, fico_b=fico_b, fico_c=fico_c, muro_t=muro_t, gin_a=gin_a, gin_b=gin_b, gin_c=gin_c)
 if __name__ == '__main__':
     lavora({}, TOPPE, D_T, 'spec_case')
     if not SOLO or 'forme' in SOLO:

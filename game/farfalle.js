@@ -2,14 +2,143 @@
 // seems full of leaves: they are butterflies. When the karts come they open, all together, and fly. Those one meets settle on the kart, on the hair, on the bonnet;
 // at the end of the glass house they lift it, and carry it over the slope: the more they are, the longer the flight.
 import * as THREE from 'three';
-import { worldAt, pathAt, roadY, heightAt, clamp, lerp, sstep, scene, libera, GFX, isMobile, SCENE, SOLO_OMBRA, SERRA } from './core.js';
-import { NOISE, inst } from './strade.js';
-import { PIANTE, CESTO, FIORI } from './orto.js';
-import { semeDi, primaDi, segnaposto } from './lesto.js';
+import { GFX, NIN, SCENE, SERRA, SOLO_OMBRA, balzoDi, clamp, heightAt, isMobile, lerp, libera, ninE, ninLivello, pathAt, rng, roadY, rumoreU, scene, sstep, worldAt } from './core.js';
+import { M4, NOISE, inst, plainMat, timeU } from './strade.js';
+import { CADUTA, CESTO, FIORI, PIANTE, ROCCE, VAPG, VAPORE, VELO } from './orto.js';
+import { primaDi, segnaposto, semeDi } from './lesto.js';
 import { ombraM } from './leggero.js';
-import { waterU, sunDir } from './world.js';
-import { anticipa } from './rete.js';
+import { sunDir, waterU } from './world.js';
+import { anticipa, seguiFoto } from './rete.js';
 import { aggiungi } from './salti_pista.js';
+import { QN, Set2 } from './paesaggi.js';
+import { ALTRI, MODO } from './rimbalzi.js';
+import { luceNubi } from './nubi.js';
+import { animale } from './animali.js';
+// ---------- ninfee.js ----------
+// The lake on the headland of the coast course: the road ends at the water, and the karts cross by bouncing on giant water lilies, big green trays with
+// a red rim that dip, tilt and send rings over the water. On the left the lake has no bank: it ends at a stone lip and beyond there is only the sea.
+// On the right a waterfall, the garden, flamingos and capybaras. Leaves and flowers are drawn in code.
+export const { ninfeeTuffo, ninfeeTick } = (() => {
+const PI = Math.PI, P2 = PI * 2, V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), LOW = GFX === 'risparmio';
+MODO.ninfee = { k: 0.14, max: 4.9, cima: 2.1, sosta: 7, affonda: 0.42, v: [27, 34], tuffo: 2.5, cade: 11 };
+// ---------- the leaf: radius 1, the rim turned up, two notches facing each other ----------
+const foglia = (n, m) => { const p = [], ix = [], q = []; for (let j = 0; j <= m; j++) { const v = j / m, r = v < 0.86 ? v / 0.86 * 0.935 : 0.935 + 0.065 * Math.sin((v - 0.86) / 0.14 * PI / 2), y = v < 0.86 ? 0.010 * Math.sin(v * 9) : 0.092 * Math.pow((v - 0.86) / 0.14, 1.3); q.push([r, y]); } q.push([1.012, 0.060], [0.985, -0.035]);
+  for (const [r, y] of q) for (let i = 0; i <= n; i++) { const a = i / n * P2, w = 1 + 0.012 * Math.sin(a * 5 + 1) + 0.008 * Math.sin(a * 11); p.push(Math.cos(a) * r * w, y * (1 + 0.16 * Math.sin(a * 7 + 2)), Math.sin(a) * r * w); } for (let j = 0; j < q.length - 1; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i, b = a + n + 1; ix.push(a, a + 1, b, a + 1, b + 1, b); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); g.computeVertexNormals(); return g; };
+const grande = foglia(isMobile ? 44 : 64, 10), piccola = foglia(isMobile ? 18 : 28, 5);
+const foglM = new THREE.MeshStandardMaterial({ roughness: 0.42, metalness: 0, side: THREE.DoubleSide, envMapIntensity: 0.9 }); foglM.onBeforeCompile = sh => { sh.uniforms.tNz = rumoreU;
+  sh.vertexShader = 'varying vec3 vOb,vTx,vTz;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n vOb=position; { mat4 im_=mat4(1.);\n#ifdef USE_INSTANCING\n im_=instanceMatrix;\n#endif\n vTx=(modelViewMatrix*im_*vec4(1.,0.,0.,0.)).xyz; vTz=(modelViewMatrix*im_*vec4(0.,0.,1.,0.)).xyz; }`);
+  sh.fragmentShader = 'varying vec3 vOb,vTx,vTz;\n' + NOISE + `
+   vec4 lem(vec2 p){ float r=length(p), a=atan(p.y,p.x); float det=1.-smoothstep(.02,.09,fwidth(r)*3.); // the ribs fork on the way out, thinner ones run across: between them the leaf swells like a quilt
+     float n1=22., k=a/6.2832*n1, f1=abs(fract(k)-.5)*2., w1=.030/max(r,.08); float q2=smoothstep(.40,.52,r), f2=abs(fract(k*2.+.5)-.5)*2.; float c=r*13.+.35*sin(a*n1)+a*.0, f3=abs(fract(c)-.5)*2.;
+     float co=max(smoothstep(1.-w1*3.2,1.-w1*.6,f1), q2*smoothstep(1.-w1*3.6,1.-w1*.8,f2)); co=max(co,.62*smoothstep(.80,.97,f3)*smoothstep(.10,.2,r)); float gon=(1.-f1*f1)*(1.-f3*f3); return vec4(co*det,gon*det,r,a); }
+  ` + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+   vec4 L=lem(vOb.xz); float n=vn(vOb.xz*2.3+3.)*.6+vn(vOb.xz*8.)*.4, su=smoothstep(.015,.075,vOb.y)*step(.90,L.z); vec3 c=mix(vec3(.055,.17,.030),vec3(.20,.36,.060),smoothstep(.2,.8,n)); c=mix(c,vec3(.33,.44,.10),smoothstep(.55,.0,L.z)*.55); c=mix(c,vec3(.36,.50,.17),L.x*.75); c*=.86+.30*L.y;
+   c=mix(c,vec3(.20,.14,.05),smoothstep(.72,.93,L.z)*.45*n); c=mix(c,mix(vec3(.36,.055,.06),vec3(.20,.30,.07),smoothstep(.070,.098,vOb.y)),su); c=mix(c,vec3(.34,.07,.07),step(1.0005,L.z)); float ma=smoothstep(.77,.84,vn(vOb.xz*5.+11.))*.35; c=mix(c,vec3(.30,.25,.08),ma);
+   { float an=abs(mod(L.w+1.5708,3.14159)-1.5708); if(an<.032&&L.z>.80) discard; } diffuseColor.rgb=c; float bagn=smoothstep(.50,.62,vn(vOb.xz*3.1+20.)*.7+vn(vOb.xz*9.)*.3)*(1.-su);`)
+   .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(roughness+.10*n,.10,bagn*.8);')
+   .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+   { vec2 p=vOb.xz; float e=.012; float h0=lem(p).y-lem(p).x*.6, h1=lem(p+vec2(e,0.)).y-lem(p+vec2(e,0.)).x*.6, h2=lem(p+vec2(0.,e)).y-lem(p+vec2(0.,e)).x*.6; vec2 g=clamp(vec2(h1-h0,h2-h0),-.5,.5)*(1.-bagn*.7)*step(vOb.y,.03); normal=normalize(normal-(normalize(vTx)*g.x+normalize(vTz)*g.y)*1.25*(gl_FrontFacing?1.:-1.)); }`); }; foglM.customProgramCacheKey = () => 'ninfea';
+// ---------- the flower: whorls of pointed petals, white at the foot and pink at the tip ----------
+const fiore = (() => { const p = [], c = [], ix = [], petalo = (a, inc, L, W, y0, r0, tono) => { const o = p.length / 3, ca = Math.cos(a), sa = Math.sin(a); for (let j = 0; j <= 4; j++) for (let i = -1; i <= 1; i++) { const v = j / 4, w = W * Math.pow(Math.sin(PI * Math.min(1, 0.16 + v * 0.84)), 0.8), k = inc + 0.75 * v * (1 - inc * 0.4), R = r0 + L * v * Math.cos(k), y = y0 + L * v * Math.sin(k) + 0.10 * W * Math.abs(i), x = i * w; p.push(ca * R - sa * x, y, sa * R + ca * x); const t = Math.pow(v, 1.4); c.push(lerp(0.96, 0.86, t * tono), lerp(0.86, 0.20, t * tono), lerp(0.88, 0.42, t * tono)); }
+    for (let j = 0; j < 4; j++) for (let i = 0; i < 2; i++) { const q = o + j * 3 + i; ix.push(q, q + 3, q + 1, q + 1, q + 3, q + 4); } };
+  for (const [n, inc, L, W, y, r, t] of [[11, 0.10, 0.62, 0.150, 0.03, 0.10, 0.95], [10, 0.42, 0.56, 0.145, 0.05, 0.08, 0.85], [8, 0.78, 0.46, 0.125, 0.07, 0.06, 0.6], [6, 1.10, 0.36, 0.10, 0.09, 0.04, 0.35]]) for (let i = 0; i < n; i++) petalo((i + (n % 3) * 0.4) / n * P2, inc, L, W, y, r, t);
+  { const o = p.length / 3; for (let j = 0; j <= 2; j++) for (let i = 0; i <= 8; i++) { const a = i / 8 * P2, r = [0.10, 0.12, 0][j], y = [0.05, 0.22, 0.25][j]; p.push(Math.cos(a) * r, y, Math.sin(a) * r); c.push(0.92, 0.62, 0.08); } for (let j = 0; j < 2; j++) for (let i = 0; i < 8; i++) { const q = o + j * 9 + i; ix.push(q, q + 9, q + 1, q + 1, q + 9, q + 10); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.setIndex(ix); g.computeVertexNormals(); return g; })();
+const fioreM = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.55 }); fioreM.onBeforeCompile = sh => { sh.uniforms.uS = luceNubi.uS; sh.fragmentShader = 'uniform vec3 uS;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance+=diffuseColor.rgb*uS*.16;'); };
+// ---------- the water: dark and still, it mirrors the sky; rings run out from a leaf when a kart lands on it ----------
+const acquaM = new THREE.ShaderMaterial({ side: THREE.DoubleSide, fog: true, transparent: true, depthWrite: false, uniforms: Object.assign(THREE.UniformsUtils.merge([THREE.UniformsLib.fog]), { uT: timeU, tNz: rumoreU, uS: luceNubi.uS, uO: luceNubi.uO, uL: { value: V3(0.3, 0.7, 0.4) }, uZ: { value: new THREE.Color(0.10, 0.27, 0.60) }, uH: { value: new THREE.Color(0.62, 0.78, 0.86) }, uA: { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, 0, -99, 1)) } }),
+  vertexShader: 'varying vec3 vW; varying float vB; attribute float aB;\n#include <fog_pars_vertex>\nvoid main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; vB=aB; vec4 mvPosition=viewMatrix*w; gl_Position=projectionMatrix*mvPosition;\n#include <fog_vertex>\n}',
+  fragmentShader: 'uniform float uT; uniform vec3 uS,uO,uL,uZ,uH; uniform vec4 uA[8]; varying vec3 vW; varying float vB;\n#include <fog_pars_fragment>\n' + NOISE + `
+   void main(){ vec2 p=vW.xz; vec3 v=normalize(cameraPosition-vW); float dist=length(cameraPosition-vW), k=1.-smoothstep(30.,160.,dist); vec2 g=vec2(vn(p*.55+uT*.22)-vn(p*.55+vec2(.3,0.)+uT*.22),vn(p*.55-uT*.18)-vn(p*.55+vec2(0.,.3)-uT*.18))*.55+vec2(vn(p*2.1-uT*.5)-vn(p*2.1+vec2(.2,0.)-uT*.5),vn(p*2.1+uT*.4)-vn(p*2.1+vec2(0.,.2)+uT*.4))*.30*k;
+    float sp=0.; for(int i=0;i<8;i++){ float t=uT-uA[i].z; if(t<0.||t>3.2) continue; vec2 d=p-uA[i].xy; float l=length(d), R=uA[i].w, f=l-R*.95-t*6.5, a=exp(-t*1.25)*smoothstep(R*.8,R,l); float w=sin(f*2.3)*exp(-f*f*.10)*a; g+=d/max(l,.1)*w*.42; sp+=smoothstep(.55,1.,w)*.5; }
+    vec3 n=normalize(vec3(-g.x,1.,-g.y)), r=reflect(-v,n); r.y=abs(r.y); float fr=.03+.97*pow(1.-max(dot(n,v),0.),4.2); vec3 cielo=mix(uH,uZ,clamp(pow(r.y,.55),0.,1.)); float nu=vn(r.xz/(r.y+.25)*1.7+uT*.01); cielo=mix(cielo,vec3(1.)*.92,smoothstep(.52,.80,nu)*.40);
+    float f0=vn(p*.10+5.); vec3 fondo=mix(vec3(.012,.060,.045),vec3(.030,.115,.070),f0)*(.55+uO*.9); fondo=mix(fondo,vec3(.10,.20,.10),smoothstep(.80,1.,vB)*.6); vec3 c=mix(fondo,cielo*(uS*.55+uO*.55),clamp(fr,0.,.93)); vec3 h=normalize(v+uL); c+=uS*pow(max(dot(n,h),0.),520.)*5.*k; c+=uS*sp*.35;
+    float al=mix(.93,.99,fr)*smoothstep(1.,.975,vB); gl_FragColor=vec4(c,al);
+#include <tonemapping_fragment>
+#include <colorspace_fragment>
+#include <fog_fragment>
+}` });
+const anelli = acquaM.uniforms.uA.value; let nA = 0; const cerchi = (x, z, R) => anelli[nA++ % 8].set(x, z, timeU.value, R);
+// where one falls in: rings, that is all (the splash is in game.js)
+const ninfeeTuffo = (x, z) => cerchi(x, z, 1.5);
+// ---------- a stretch of the lake ----------
+ALTRI.ninfee = function* (grp, z, S0, vivi) {
+  const dentro = s => s >= S0 && s < S0 + 160, r = rng(z.a + S0 * 3), t = {}, Y = ninLivello(z), c0 = (z.a + z.b) / 2, S = new Set2(grp, S0 * 7 + 1), sopra = [];
+  // the leaves one bounces on
+  for (const f of z.file) for (const p of f.p) { if (!dentro(f.s)) { continue; } const w = worldAt(f.s, p.u), g = new THREE.Group(), R = p.w / 2 * 1.06; g.position.set(w.x, Y + 0.30, w.z); g.rotation.y = r() * 6.28; const m = new THREE.Mesh(grande, foglM); m.scale.set(R, Math.min(R, 5.2) * 1.35, R); m.castShadow = !isMobile; m.receiveShadow = true; m.userData.keep = true; m.userData.fino = 2; g.add(m); grp.add(g); f.h = Y + 0.36 - roadY(f.s); p.k = 0; sopra.push([f.s, p.u, R]);
+    if (p.oro) { const q = new THREE.Mesh(fiore, fioreM); q.userData.keep = true; const a = g.rotation.y, l = R * 0.72; q.scale.setScalar(3.0); q.position.set(Math.cos(0.6) * l, 0.12, Math.sin(0.6) * l); g.add(q); }
+    let prima = 0, inc = 0; const q = { p, grp, y: g.position.y, f: r() * 6, g, vola: T => { const e = p.k > 0 ? p.t : 9; if (p.k > 0 && !prima) { prima = 1; cerchi(w.x, w.z, R); inc = Math.sign(p.u || 1) * 0.02; } else if (p.k <= 0) prima = 0; const giu = e < 0.24 ? 0.34 * Math.sin(PI * e / 0.24 * 0.5) : 0.34 * Math.exp(-(e - 0.24) * 2.6) * Math.cos((e - 0.24) * 8.5); g.position.y = q.y - (e < 6 ? giu : 0) + 0.035 * Math.sin(T * 0.9 + q.f); g.rotation.x = 0.012 * Math.sin(T * 0.7 + q.f) + (e < 6 ? 0.05 * giu : 0); g.rotation.z = 0.012 * Math.cos(T * 0.6 + q.f); } }; vivi.push(q); }
+  yield;
+  // the water, laid by the stretch where the middle of the lake is
+  if (dentro(c0)) { const n = 72, m = 4, P = [], B = [], ix = []; for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) { const a = i / n * P2, x = Math.cos(a), y = Math.sin(a), e = Math.pow(Math.pow(Math.abs(x), 5) + Math.pow(Math.abs(y), 5), -1 / 5), k = j / m, L = (z.b - z.a) / 2 + 1.5, um = (NIN.sx + NIN.dx) / 2, R = (NIN.sx - NIN.dx) / 2, s = c0 + x * e * L * k, u = um + y * e * R * k, w = worldAt(s, u); P.push(w.x, Y, w.z); B.push(k); }
+    for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i, b = a + n + 1; ix.push(a, b, a + 1, a + 1, b, b + 1); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aB', new THREE.Float32BufferAttribute(B, 1)); g.setIndex(ix); const w = new THREE.Mesh(g, acquaM); acquaM.side = THREE.DoubleSide; w.renderOrder = 2; w.frustumCulled = false; grp.add(w); }
+  // smaller leaves and flowers around, never on the way
+  const posti = [], B1 = [], F1 = []; for (let i = 0, k = 0; i < 700 && k < (LOW ? 16 : isMobile ? 26 : 44); i++) { const s = S0 + r() * 160, sd = r() < 0.45 ? 1 : -1, u = sd > 0 ? 12.5 + r() * 11.5 : -(12.5 + r() * 23), R = 0.9 + Math.pow(r(), 1.6) * 3.6; if (ninE(s, u, z) > 0.93 || Math.abs(u) - R < 10.4 || sopra.some(q => Math.hypot(q[0] - s, q[1] - u) < q[2] + R + 0.5) || posti.some(q => Math.hypot(q[0] - s, q[1] - u) < q[2] + R + 0.3)) continue; posti.push([s, u, R]); k++; const w = worldAt(s, u); B1.push(M4(w.x, Y + 0.05, w.z, 0, r() * 6.28, 0, R, R * 0.9, R)); if (r() < 0.55) { const v = worldAt(s + R + 0.9, u + 0.5), h = 1.5 + r() * 1.7; F1.push(M4(v.x, Y + 0.12, v.z, 0, r() * 6, 0, h, h, h)); } }
+  if (B1.length) { const m = inst(piccola, foglM, B1); m.receiveShadow = true; m.userData.fino = 2; grp.add(m); } if (F1.length) { const m = inst(fiore, fioreM, F1); m.castShadow = !isMobile; m.userData.fino = 1; grp.add(m); }
+  yield;
+  // the two banks where the road stops: a wide step of pale stone; and the lip over the sea
+  { const M = [], bl = (s, u, w, h, d, dy) => { const q = worldAt(s, u); M.push(M4(q.x, Y + dy, q.z, 0, pathAt(s, t).h, 0, w, h, d)); }; for (const [s, k] of [[z.a, 1], [z.b, -1]]) if (dentro(s - k * 1)) for (let u = -17; u <= 17; u += 3.4) { bl(s + k * 0.45, u, 3.36, 2.2, 1.5, NIN.giu - 1.02); bl(s + k * 1.55, u + 1.2, 3.36, 1.6, 1.2, 0.30 - 0.8); } for (let s = Math.max(S0 + 1.6, z.a + 8); s < Math.min(S0 + 160, z.b - 7); s += 3.2) bl(s, NIN.sx + 0.35, 0.9, 1.5, 3.17, -0.72);
+    if (M.length) { const m = inst(pietraG, pietraM, M); m.receiveShadow = true; m.castShadow = !isMobile; grp.add(m); } }
+  // on the garden side: the waterfall, flamingos and capybaras by the bank, plants that lean over the water
+  const riva = s => { const L = (z.b - z.a) / 2 + 1.5, um = (NIN.sx + NIN.dx) / 2, R = (NIN.sx - NIN.dx) / 2; return um - R * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(s - c0) / L, 5)), 1 / 5); };
+  if (dentro(c0 + 12)) { const s = c0 + 12, u = riva(s) - 1.5, q = worldAt(s, u), h = pathAt(s, t).h, W = (x, zz) => V3(x, 0, zz).applyMatrix4(M4(q.x, Y, q.z, 0, h, 0)); const el = (o, m) => { o.applyMatrix4(m); o.userData.keep = true; grp.add(o); return o; }, rk = (x, y, zz, sc, sy, k = (r() * 2) | 0) => { const w = W(x, zz); S.add('nr' + k, ROCCE[k], M4(w.x, Y + y, w.z, 0, r() * 6, 0, sc, sy, sc)); };
+    for (let k = 0; k < 6; k++) for (let j = -4; j <= 4; j++) rk(-2.6 - k * 0.35 + r(), k * 2.45 + r() * 0.8, j * 4.4 + (r() - 0.5) * 2, 2.8 + r() * 1.3, 2.2 + r() * 1.1); for (const v of [-6.2, 6.0, -7.6, 7.6]) for (let k = 0; k < 6; k++) rk(-0.3 + r() * 0.5, k * 2 + r(), v + (r() - 0.5), 1.4 + r() * 0.9, 1.5 + r() * 0.7, 2 + ((r() * 2) | 0));
+    el(new THREE.Mesh(CADUTA, VELO), M4(q.x, Y - 0.2, q.z, 0, h + PI / 2, 0)).renderOrder = 4; el(new THREE.Points(VAPG, VAPORE), M4(q.x, Y, q.z, 0, h + PI / 2, 0)).renderOrder = 5; for (let j = -6; j <= 6; j++) for (const x of [-5, -8.5]) { const w = W(x + r() * 2, j * 3.6 + r() * 2), id = ['felce', 'eli', 'mon1', 'banana', 'felce', 'palma1'][(r() * 6) | 0]; for (const [k, ge, mt, cs] of PIANTE[id]) S.add(k, ge, M4(w.x, Y + 13.4 + r(), w.z, 0, r() * 6, 0, 1.4, 1.4, 1.4), mt, cs); } }
+  for (let i = 0; i < 46 * QN; i++) { const s = z.a + 4 + r() * (z.b - z.a - 8), u = riva(s) - 1.6 - r() * 5; if (!dentro(s) || Math.abs(s - c0 - 12) < 21) continue; S.put(PIANTE[['eli', 'ster', 'mon0', 'felce', 'hib', 'banana', 'rav'][(r() * 7) | 0]], s, u, 0.95 + r() * 0.8, 0.95 + r() * 0.8, -0.12); if (i % 3 === 0) { const sc = 0.8 + r() * 1.0; S.put([['nr' + i % 2, ROCCE[i % 2]]], s, riva(s) - 0.3, sc, sc * 0.8, -0.4); } }
+  for (let i = 0; i < 7; i++) { const s = z.a + 26 + i * 7 + r() * 5, u = riva(s) + 3 + r() * 5, w = worldAt(s, u), sc = 1.75 + r() * 0.35; if (dentro(s)) for (const [k, g, m, c] of animale('fenico')) S.add(k, g, M4(w.x, Y - 0.45, w.z, 0, r() * 6.28, 0, sc, sc, sc), m, c); }
+  { const f = posti.filter(q => q[2] > 2.4).slice(0, 3); for (const [s, u] of f) { const w = worldAt(s, u), sc = 1.7; for (const [k, g, m, c] of animale('capi')) S.add(k, g, M4(w.x, Y + 0.12, w.z, 0, r() * 6.28, 0, sc, sc, sc), m, c); } }
+  S.flush();
+};
+const pietraG = new THREE.BoxGeometry(1, 1, 1), pietraM = new THREE.MeshStandardMaterial({ color: 0xd9ceb6, roughness: 0.78 }); pietraM.onBeforeCompile = sh => { sh.uniforms.tNz = rumoreU; sh.vertexShader = 'varying vec3 vWp;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vWp=(modelMatrix*instanceMatrix*vec4(position,1.)).xyz;'); sh.fragmentShader = 'varying vec3 vWp;\n' + NOISE + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n { float n=vn(vWp.xz*1.1+vWp.y)*.6+vn(vWp.xz*4.3-vWp.y*3.)*.4; diffuseColor.rgb*=.74+.42*n; }'); }; pietraM.customProgramCacheKey = () => 'nin-pietra';
+// the light of the sky in the water
+function ninfeeTick(attivo, sole, cieloZ, cieloH) { if (!attivo) return; const u = acquaM.uniforms; u.uL.value.copy(sole); u.uZ.value.setRGB(cieloZ.r ?? cieloZ.x, cieloZ.g ?? cieloZ.y, cieloZ.b ?? cieloZ.z); u.uH.value.setRGB(cieloH.r ?? cieloH.x, cieloH.g ?? cieloH.y, cieloH.b ?? cieloH.z); }
+return { ninfeeTuffo, ninfeeTick }; })();
+
+// ---------- salti_costa.js ----------
+// The jumps of the coast course: giant tortoises walking along the beach, whose shell is a ramp (they pull in head and legs when a kart climbs on),
+// and in the last greenhouse two giant leaves that bend and fling the karts. The tortoise is sculpted in art/blender/costa/tartaruga.py.
+export const { tartaLoad } = (() => {
+const PI = Math.PI, K = 4.2, A = 0.80, HG = 0.60, Y0 = 0.30, ZC = 2.0 + K * 0.98, V = 1.3; // K: metres of half a shell; ZC: from the beginning of the ramp to the middle of the shell; V: how fast they walk
+let G = null, chiesta = null, M = null; const b64 = (s, T) => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new T(u.buffer); };
+const figura = (src, col) => { const t = new THREE.Texture(), im = new Image(); im.onload = () => { t.needsUpdate = true; }; seguiFoto(im, 100); im.src = src; t.image = im; if (col) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
+const tartaLoad = () => chiesta ||= import('./modelli/tartaruga.js').then(({ default: d }) => { const g = new THREE.BufferGeometry(), p = b64(d.p, Int16Array), n = b64(d.n, Int8Array), c = b64(d.c, Uint8Array), u = b64(d.u, Uint16Array), N = p.length / 3, P = new Float32Array(N * 3), Q = new Float32Array(N * 3), C = new Float32Array(N * 3), U = new Float32Array(N * 2);
+  for (let i = 0; i < N; i++) { for (let k = 0; k < 3; k++) { P[i * 3 + k] = p[i * 3 + k] / d.k; Q[i * 3 + k] = n[i * 4 + k] / 127; C[i * 3 + k] = Math.pow(c[i * 4 + k] / 255, 2.2); } U[i * 2] = u[i * 2] / 65535; U[i * 2 + 1] = u[i * 2 + 1] / 65535; } for (const [k, a, m] of [['position', P, 3], ['normal', Q, 3], ['color', C, 3], ['uv', U, 2]]) g.setAttribute(k, new THREE.BufferAttribute(a, m)); g.setIndex(new THREE.BufferAttribute(b64(d.i, Uint16Array), 1));
+  M = new THREE.MeshStandardMaterial({ vertexColors: true, map: figura(d.pelle, true), bumpMap: figura(d.rilievo), bumpScale: 5, roughness: 0.62, envMapIntensity: 0.8 });
+  // walking: the legs swing in diagonal pairs; w.y pulls head and legs into the shell, w.z turns the head
+  M.onBeforeCompile = sh => { const mossa = `float gz=position.z>0.?1.:-1., wl=smoothstep(.35,.21,position.y)*smoothstep(.28,.42,abs(position.x)), wh=smoothstep(.88,1.12,position.z+position.y*.15)*(1.-wl), f_=aT.x+(position.x*gz>0.?0.:3.14159), an=.30*sin(f_)*wl*(1.-aT.y), ca=cos(an), sa=sin(an), yw=(aT.z+.10*sin(aT.x*.5))*wh*(1.-aT.y), cy=cos(yw), sy=sin(yw);`;
+    sh.vertexShader = 'attribute vec3 aT; varying vec3 vOb;\n' + sh.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n' + mossa + ' objectNormal=vec3(objectNormal.x,objectNormal.y*ca-objectNormal.z*sa,objectNormal.y*sa+objectNormal.z*ca); objectNormal=vec3(objectNormal.x*cy+objectNormal.z*sy,objectNormal.y,objectNormal.z*cy-objectNormal.x*sy);')
+      .replace('#include <begin_vertex>', `vOb=position; vec3 pv=vec3(0.,.34,.62*gz), q_=position-pv; q_=vec3(q_.x,q_.y*ca-q_.z*sa,q_.y*sa+q_.z*ca); vec3 transformed=pv+q_; transformed.y+=max(0.,-cos(f_))*.055*wl*(1.-aT.y); { vec3 h=position-vec3(0.,.34,.90); h=vec3(h.x*cy+h.z*sy,h.y+.02*sin(aT.x)*wh,h.z*cy-h.x*sy); transformed=mix(transformed,h+vec3(0.,.34,.90),wh); }
+       transformed=mix(transformed,vec3(transformed.x*.86,.255+(transformed.y-.255)*.22,transformed.z*.88),aT.y*wl); transformed=mix(transformed,vec3(transformed.x*.8,.36+(transformed.y-.5)*.35,.62+(transformed.z-.62)*.34),aT.y*wh);`);
+    sh.fragmentShader = 'varying vec3 vOb;\n' + NOISE + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n if(vMapUv.x<.05&&vMapUv.y<.05){ vec2 p=vec2(vOb.x*.8+vOb.z,vOb.y*1.2+vOb.x*.3); float n=vn(p*9.)*.5+vn(p*26.)*.5, r=vn(vec2(p.x*7.,p.y*34.)); diffuseColor.rgb*=.62+.62*n; diffuseColor.rgb*=1.-.35*smoothstep(.60,.75,r); }'); };
+  M.customProgramCacheKey = () => 'tartaruga'; G = g; }).catch(e => { console.error('tartaruga', e); chiesta = null; });
+// height of the shell above the ground, z from its middle, x to the side
+const guscio = (z, x) => { const q = Math.pow(Math.abs(z / K), 2.35) + Math.pow(Math.abs(x / (A * K)), 2.35); return q >= 1 ? 0 : K * (Y0 + HG * Math.pow(1 - q, 1 / 2.35)) + 0.04; };
+const Z1 = -0.80 * K; // where the kart is on the shell; before that it is lifted from the ground up to there
+aggiungi('tartarughe', 96, function* (grp, items, s0) {
+  tartaLoad(); const L = [[0, -4.9, 0.6], [15, 5.3, 2.4], [66, -0.3, 4.1]].map(([d, u, f], i) => ({ i, s: s0 + d + ZC, u0: u, u, f, R: 0, T: -1, chiusa: -9, testa: 0 })), t = {}, m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ'), pp = new THREE.Vector3(), sc = new THREE.Vector3(K, K, K); let im = null, aT = null;
+  for (const o of L) { const it = { kind: 'ramp', tipo: 'tartaruga', s: o.s - ZC, u: o.u, L: ZC + 0.4, H: K * 0.9, W: 6.0, muro: K * 0.9, salto: 0.82, giu: 0,
+      prof: (z, T, x = 0) => { const zz = z - ZC, a = Math.max(-1, Math.min(1, (z / (ZC + Z1)))); return Math.max(0, (zz < Z1 ? guscio(Z1, x) * a * a * (3 - 2 * a) : guscio(zz, x)) - 0.8 * o.R); }, sopra: () => { o.chiusa = o.T + 1.3; },
+      vola: T => { if (o.T < 0) o.T = T; const dt = clamp(T - o.T, 0, 0.1), ch = T < o.chiusa; o.T = T; o.R += ((ch ? 1 : 0) - o.R) * (1 - Math.exp(-dt * (ch ? 16 : 2.4))); const p = V * (1 - o.R) * dt; o.s += p; o.f += p * PI / 0.86; o.u = o.u0 + 0.7 * Math.sin((o.s - s0) * 0.16 + o.i * 2); it.s = o.s - ZC; it.u = o.u; o.testa = 0.32 * Math.sin(T * 0.5 + o.i * 2.2);
+        if (!im) { if (!G) return; const g = G.clone(); aT = new THREE.InstancedBufferAttribute(new Float32Array(9), 3); aT.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aT', aT); im = new THREE.InstancedMesh(g, M, L.length); im.frustumCulled = false; im.castShadow = im.receiveShadow = true; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); for (let i = 0; i < L.length; i++) im.setMatrixAt(i, m4.makeScale(0, 0, 0)); grp.add(im); }
+        const w = worldAt(o.s, o.u); pathAt(o.s, t); const di = 0.112 * Math.cos((o.s - s0) * 0.16 + o.i * 2); e.set(0, t.h + di, 0.018 * Math.sin(o.f) * (1 - o.R)); im.setMatrixAt(o.i, m4.compose(pp.set(w.x, roadY(o.s) - 0.02 - 0.80 * o.R + 0.03 * Math.abs(Math.sin(o.f)) * (1 - o.R), w.z), q.setFromEuler(e), sc)); aT.setXYZ(o.i, o.f, o.R, o.testa); im.instanceMatrix.needsUpdate = aT.needsUpdate = true; } }; items.push(it); }
+  yield;
+});
+// ---------- the giant leaves ----------
+const LF = 15, WF = 8.4, HF = 2.5, profF = z => HF * Math.pow(clamp(z / 12.4, 0, 1), 1.55); // length, width, height at the point where one leaves it
+const fogliaG = (() => { const n = 34, m = 12, P = [], U = [], ix = []; for (let i = 0; i <= n; i++) for (let j = -m; j <= m; j++) { const v = i / n, z = v * LF, q = j / m, w = WF / 2 * Math.pow(Math.sin(PI * Math.pow(lerp(0.012, 1, v), 0.72)), 0.62), x = q * w, y = profF(z) - (z > 12.4 ? 0.10 * (z - 12.4) ** 2 : 0) + 0.10 + 0.42 * Math.abs(q) * (1 - v * 0.4) * Math.sin(PI * Math.min(1, v * 1.4)) - 0.50 * Math.pow(Math.abs(q), 4) + 0.10 * Math.sin(z * 3.1 + j) * q * q * Math.abs(q); P.push(x, y, z); U.push(q, v); }
+  const r = m * 2 + 1; for (let i = 0; i < n; i++) for (let j = 0; j < r - 1; j++) { const a = i * r + j; ix.push(a, a + r, a + 1, a + 1, a + r, a + r + 1); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(ix); g.computeVertexNormals(); return g; })();
+const fogliaM = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.36, side: THREE.DoubleSide, envMapIntensity: 0.9 }); fogliaM.onBeforeCompile = sh => { sh.uniforms.uS = luceNubi.uS; sh.vertexShader = 'varying vec2 vQ;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vQ=uv;');
+  sh.fragmentShader = 'uniform vec3 uS; varying vec2 vQ;\n' + NOISE + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+   float a=abs(vQ.x), g=vQ.y*46.-a*3.4, fv=abs(fract(g)-.5)*2., ne=smoothstep(.80,.98,fv), co=smoothstep(.055,.030,a), n=vn(vec2(vQ.x*7.,vQ.y*16.)), fi=vn(vec2(vQ.x*5.,g*3.)); vec3 c=mix(vec3(.045,.19,.035),vec3(.13,.36,.06),n*.6+fi*.4); c=mix(c,vec3(.30,.50,.14),ne*.55); c=mix(c,vec3(.55,.66,.28),co); c=mix(c,vec3(.36,.36,.08),smoothstep(.86,1.,a)*.6*n); diffuseColor.rgb=c;`)
+   .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n { float s=(fract(vQ.y*46.-abs(vQ.x)*3.4)-.5)*.55*(1.-smoothstep(.03,.05,.05-abs(vQ.x))); vec3 t=normalize(dFdx(vViewPosition)*dFdy(vQ.y)-dFdy(vViewPosition)*dFdx(vQ.y)+1e-6); float d=fwidth(vQ.y*46.); normal=normalize(normal+t*s*(1.-smoothstep(.4,1.2,d))); }')
+   .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance+=diffuseColor.rgb*uS*.10;'); }; fogliaM.customProgramCacheKey = () => 'foglia-salto';
+aggiungi('foglie', 60, function* (grp, items, s0) { const t = {};
+  for (const [d, u, gi] of [[0, 5.4, -0.05], [17, -5.2, 0.06]]) { const s = s0 + d, w = worldAt(s, u), m = new THREE.Mesh(fogliaG, fogliaM), o = { t0: -9, T: 0 }; m.userData.keep = true; m.position.set(w.x, roadY(s) + 0.02, w.z); m.rotation.order = 'YXZ'; m.rotation.y = pathAt(s, t).h + gi; m.castShadow = m.receiveShadow = true; grp.add(m);
+    items.push({ kind: 'ramp', tipo: 'foglia', s, u, L: 12.4, H: HF, W: 6.6, salto: 1.12, prof: z => profF(z), sopra: () => { o.t0 = o.T; }, vola: T => { o.T = T; const e = T - o.t0; m.rotation.x = e < 0.06 ? 0.10 * e / 0.06 : e < 3 ? 0.10 * Math.exp(-e * 1.9) * Math.cos((e - 0.06) * 11) : 0.008 * Math.sin(T * 1.1 + s); } }); yield; } });
+primaDi(100, function* () { tartaLoad(); for (let i = 0; !M && i < 500; i++) yield; return M; }); semeDi(100, () => M || []);
+anticipa(100, tartaLoad); // asked for as soon as the course is chosen: nothing is left to download while one drives
+return { tartaLoad }; })();
 
 const PI = Math.PI, LOW = GFX === 'risparmio', V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), [SA, SB] = SERRA, NC = 16, PA = (SB - SA) / NC, SM = 1149, TU = -18.6, TS = 1151, FINE = 1345; // TU, TS: the old tree, side and metre
 const UC = 16.7, UW = 25.2, HC = 8.6, HW = 3.4, AC = 9.2, AD = 8.4, CESTI = [6.6, 9.4]; // columns, outer walls, height of the columns and of the walls, of the vault and what the dome adds

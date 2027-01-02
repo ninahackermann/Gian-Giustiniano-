@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { pappagalliTick } from './pappagalli.js'; import { saliciTick } from './scimmie.js';
-import { luceNubi, sfiocca } from './nubi.js'; import { giunglaTick } from './giungla.js'; import { baleneTick } from './balene.js'; import { mongolfiereTick, voloBot } from './mongolfiere_costa.js'; import { delfiniTick } from './pavone.js'; import { ninfeeTick, ninfeeTuffo } from './ninfee.js'; import { gocceDisegna, bagnaSchermo, asciuga } from './balene.js'; import { balza, balziTick, balzoAlto, balzoVerso, balzoPasso } from './rimbalzi.js';
+import { luceNubi, sfiocca } from './nubi.js'; import { giunglaTick } from './giungla.js'; import { baleneTick } from './balene.js'; import { mongolfiereTick, voloBot } from './mongolfiere_costa.js'; import { delfiniTick } from './pavone.js'; import { ninfeeTick, ninfeeTuffo } from './farfalle.js'; import { gocceDisegna, bagnaSchermo, asciuga } from './balene.js'; import { balza, balziTick, balzoAlto, balzoVerso, balzoPasso } from './rimbalzi.js';
 import { dirupo, balzoDi, CUORE, vuoto, forma, incroci, ROAD_HW, isMobile, $, lerp, clamp, sstep, renderer, scene, camera, DS, pathAt, worldAt, project, roadY, heightAt, groundAt, chasmK, chasmChunk, CHASM, seaDip, pianuraRoma, THEME, setTheme, bordo, fossoK, sulPonte, MARE, inTunnel, inStairs, rotta, setRotta, ROMA_L, GFX, isStrada, setPad, GIRO, TOUR, tourI as tourSeg, useTheme, trackNow, lucePasso, LAB, CHITARRA } from './core.js';
 import { SCENE, libera, ricorda, rendi, rendiFogli, RESTI } from './core.js';
 import { gocceScena } from './balene.js';
@@ -18,7 +18,7 @@ import { peakAt, ahead, aheadTick } from './paesaggi.js'; import { uovoG, uovoM,
 import { famigliaCarica, famigliaPronta, famiglia, suoniNido } from './famiglia.js';
 import { colateTick, colateVia, colateVerso } from './colate.js';
 import { fiumeTick, fiumePosa, fiumePiega, fiumeCorre, fiumeVerso, fiumeBot, fiumeQuota, fiumeSu, fiumeStato } from './fiume.js';
-import { VIA as VERDE, verdePiuma, verdeDentro, verdeVolo, verdeRivale, verdeBot, verdeTick, verdePiega, verdeStato } from './smeraldo.js';
+import { VIA as VERDE, verdePiuma, verdeDentro, verdeVolo, verdeRivale, verdeBot, verdeTick, verdePiega, verdeStato } from './fiume.js';
 import { disgeloTick, disgeloPosa, disgeloPiega, disgeloVerso, disgeloQuota, disgeloSalto, disgeloVista, disgeloStato } from './disgelo.js';
 import { cambLoad, cambPronto, cambPosa, cambVia, cambTick, cambVista, cambCerchio, cambGiu, cambStato, cambSpruzzi, cambBot, cambBotPiega, cambVerso, cambOcchio, cambUovo, cambPluf, cambPosto, inMare, MAR } from './cambriano.js';
 import { vermeLoad, vermePronto, vermePosa, vermeVia, vermeTick, vermePiega, vermeVerso, vermeQuota, vermeVista, vermeVolo, vermeSguardo, vermeStato } from './verme.js';
@@ -33,7 +33,7 @@ import { pokerParti } from './tavolo.js'; // 204: the poker with the feathers
 import { coppieParti, ricordiParti } from './tavolo.js'; // 205: the pairs that fly away, 206: the game of memory
 import { scuolaVia, scuolaTick, scuolaPrima, scuolaAccesa } from './scuola.js'; // the first race, guided
 import { cinemaLoad, cinemaPronto, cinemaPosa, cinemaVia, cinemaTick, cinemaBuio } from './film.js';
-import { aggira } from './ritmo.js'; import { striscione } from './valle.js'; import { mongoLoad, mongoPronta, mongoPosa, mongoVia, mongoTick } from './mongolfiere.js'; import { cade, dona, stellineTick, stellineVia, stellineSpegni, stellineProva, VALE } from './stelline.js'; import { bandaLoad, bandaPronta, bandaPosa, bandaVia, bandaTick } from './banda.js'; import { sognoLoad, sognoPronto, sognoPosa, sognoVia, sognoTick } from './sogno.js'; import { parataLoad, parataPronta, parataPosa, parataVia, parataTick, varco } from './parata.js'; import { vitaLoad, vitaPronto, vitaPosa, vitaVia, vitaTick, largo } from './vita.js'; import { balloLoad, balloPronto, balloPosa, balloVia, balloTick } from './ballo.js';
+import { aggira } from './ritmo.js'; import { striscione } from './valle.js'; import { mongoLoad, mongoPronta, mongoPosa, mongoVia, mongoTick } from './mongolfiere.js'; import { cade, dona, stellineTick, stellineVia, stellineSpegni, stellineProva, VALE } from './scintille.js'; import { bandaLoad, bandaPronta, bandaPosa, bandaVia, bandaTick } from './banda.js'; import { sognoLoad, sognoPronto, sognoPosa, sognoVia, sognoTick } from './sogno.js'; import { parataLoad, parataPronta, parataPosa, parataVia, parataTick, varco } from './parata.js'; import { vitaLoad, vitaPronto, vitaPosa, vitaVia, vitaTick, largo } from './vita.js'; import { balloLoad, balloPronto, balloPosa, balloVia, balloTick } from './ballo.js';
 import { isolaLoad, isolaReady, isolaGoal, moloTick, guardiTick } from './isola.js';
 import { acquaTick } from './acqua.js';
 import { riflessiTick, setTourS, depthTick, chunks, CH, buildChunk, buildChunkSteps, boats, foamMat, water, floor, sky, clouds, sun, hemi, sunDir, waterU, swayU, applyTime, applyTimeK, setNotte, setCuore, TIMES, farHills, applyTheme, floorY } from './world.js';
@@ -45,7 +45,7 @@ import { passiTick, passiStato } from './tamburi.js';
 import { lavaggioTick, lavaggioStato } from './semafori.js'; // the City: the giant car wash
 import { sipChiudi, sipApri, sipDice } from './sipario.js';
 import { ripresaVia, ripresaSegna, ripresaCe, ripresaLeggi } from './sipario.js';
-import './salti_costa.js';
+import './farfalle.js';
 import { ondeTick, ondaPiega, ondaTira } from './onde.js';
 import { geyserTick } from './geyser.js';
 import { greggeTick } from './fune.js';
@@ -85,10 +85,10 @@ import { camaleonteTick, camaleonteVerso } from './camaleonte.js';
 import { pavoneTick, pavoneVerso } from './pavone.js';
 import { calonaTick, calonaVerso } from './calopsitona.js';
 import { semiTick, semiOra, semiResto, semiVivi, semiStato } from './semi.js';
-import { ruotaTick } from './ruota.js';
+import { ruotaTick } from './semafori.js';
 import { trafficoTick, trafficoVerso } from './traffico.js';
 import { bisarcaTick } from './bisarca.js';
-import { droniTick, reteColpo } from './droni.js';
+import { droniTick, reteColpo } from './semafori.js';
 import { spettacoloTick, fuochiTick } from './spettacolo.js';
 import { planataLoad, planataPronta, planataEntra, planataEsce, planataOn, planataTick, correntiVia, quota } from './planata.js'; import { valle, posaValle, deltaplano } from './volo.js'; import { nellaNube, aereiLoad, aereiPronti, arcipelago, aereiEntra, aereiEsce, aereiTick, posaIsole, aeroplano, urto, corsia } from './aerei.js';
 import { romaLayout, romaLoad, romaReady, romaIntorno } from './roma.js';
@@ -98,7 +98,7 @@ import { carU, timeU, air, airTick } from './strade.js';
 import { rumoriVia, rumoriAccesi, rumoriPer, rumoriFermi, rumoriCura, rumoriStato, rumore, anello, durata, alPosto, pronto as sonoro } from './rumori.js';
 import { villaLoad, villaPronta, villaPosa, villaVia, villaTick, villaLuce , villaLato } from './villa.js'; import { setStanza } from './world.js';
 import './dolci_omini.js'; // the gingerbread men (they hook themselves into dolci.js)
-import './dolci_ciambelle.js'; // the giant doughnuts
+import './dolci_omini.js'; // the giant doughnuts
 import './dolci_valle.js'; // the valley of chocolate: the falls and the arch
 import { hanselFilm, hanselCam, hanselSole } from './hansel.js'; // Hansel and Gretel along the sweets course: the film before its start, the ride on our kart
 import { dolciLoad, dolciPronta, dolciPosa, dolciVia, dolciTick, dolciLuce, dolciVarco } from './dolci.js';

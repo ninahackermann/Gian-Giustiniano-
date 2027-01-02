@@ -3,7 +3,7 @@
 // (every card goes one place back, in the order of reading) and new ones come from the pile. Who empties the table wins. Every deal can be won: it is tried out before it is laid down.
 // «Ti ricordi?» (206): the cards are shown for a moment, then they turn their back; one finds the equal ones. Three eggs: every mistake cracks one. Further on the croupier swaps some before one's eyes.
 // (the rules are the old ones of the solitaires with pairs and of the games of memory; figures, cards, table and sounds are ours)
-import { FIG, carta, dico, vinte, conta, volano, apri, dorme, ricordo, PENNA, S, C, el, $$ } from './tavolo.js';
+import { FIG, SIMILI, VICINE, carta, dico, vinte, conta, volano, apri, dorme, ricordo, PENNA, S, C, el, $$ } from './tavolo.js';
 import ICONE from './modelli/oggetti.js';
 
 const G = 7, MAN = '<svg viewBox="0 0 24 24"><path d="M9 6 4 11l5 5M4.500 11H15a5 5 0 0 1 0 10h-3"/></svg>', GIRO = '<svg viewBox="0 0 24 24"><path d="M19.500 9A8 8 0 1 0 20 13.500M20 4v5.200h-5.200"/></svg>';
@@ -38,13 +38,18 @@ const bottone = t => { const b = $$('.via'); b.textContent = t; b.hidden = false
 const TESTA = '<div class="liv"></div>';
 
 // ================= 205: the pairs that fly away =================
+// the figures of a game: at the beginning as different from each other as they can be (hair, colours, cards); further on more and more of those that look alike
+const PESA = [7, 7, 2, 2, 3, 2, 1, 1, 1, 1, 1], ALIKE = liv => liv < 4 ? null : liv < 6 ? [2, 1] : liv < 8 ? [3, 2] : [4, 3];
+export function scelta(n, liv, r = Math.random) { const L = mescola(FIG.map((_, i) => i), r), q = ALIKE(liv), out = []; if (q) mescola([0, 1], r).forEach((g, i) => out.push(...L.filter(f => SIMILI[g].includes(FIG[f][0])).slice(0, q[i])));
+  const pari = f => VICINE.reduce((a, g, i) => a + (g.includes(FIG[f][0]) ? PESA[i] * out.filter(o => g.includes(FIG[o][0])).length : 0), 0); /* how much it looks like those already chosen: a second bird or a second head of dark hair counts most, the colour of the card least */
+  while (out.length < n) { let m = -1, k = 1e9; for (const f of L) if (!out.includes(f)) { const p = pari(f); if (p < k) { k = p; m = f; } } out.push(m); } return out.slice(0, n); }
 const COL = 5, N = 20, LIV = [[5, 4], [6, 4], [5, 6], [6, 6], [7, 6], [8, 6], [9, 4], [9, 6], [10, 4], [10, 6]];
 // two places that touch each other, also by a corner
 export const tocca = (i, j) => i !== j && Math.abs((i / COL | 0) - (j / COL | 0)) < 2 && Math.abs(i % COL - j % COL) < 2;
 export const mosse = T => { const L = []; for (let i = 0; i < T.length; i++) for (const d of [1, COL - 1, COL, COL + 1]) { const j = i + d; if (j < T.length && T[i] === T[j] && tocca(i, j)) L.push([i, j]); } return L; };
 // M: the figures of all the cards, in the order in which they come; T: those on the table; p: the next of the pile. A winning way from here, if some attempts at random find one: its first pair
 export function strada(M, T0, p0, volte = 260, r = Math.random) { for (let n = 0; n < volte; n++) { const T = T0.slice(); let p = p0, prima = null; for (;;) { const L = mosse(T); if (!L.length) break; const m = L[r() * L.length | 0]; prima ||= m; T.splice(m[1], 1); T.splice(m[0], 1); while (T.length < N && p < M.length) T.push(M[p++]); } if (!T.length) return prima; } return null; }
-export function distribuisci(liv, r = Math.random) { const [F, k] = LIV[Math.min(liv, LIV.length) - 1], fig = mescola(FIG.map((_, i) => i), r).slice(0, F); for (;;) { const M = []; for (const f of fig) for (let i = 0; i < k; i++) M.push(f); mescola(M, r); if (strada(M, M.slice(0, N), N, 400, r)) return M; } }
+export function distribuisci(liv, r = Math.random) { const [F, k] = LIV[Math.min(liv, LIV.length) - 1], fig = scelta(F, liv, r); for (;;) { const M = []; for (const f of fig) for (let i = 0; i < k; i++) M.push(f); mescola(M, r); if (strada(M, M.slice(0, N), N, 400, r)) return M; } }
 
 const figure = () => S.T.map(o => o.f);
 function pila() { const k = S.M.length - S.p, q = $$('.pila'), m = q.firstChild, p = q.lastChild, n = Math.min(3, Math.ceil(k / 6)); m.style.visibility = k ? '' : 'hidden'; while (m.children.length - 1 > n) m.firstChild.remove(); while (m.children.length - 1 < n) m.prepend(Object.assign(carta(0), { tabIndex: -1 })); m.lastChild.textContent = k; const poi = S.M.slice(S.p, S.p + 2); p.innerHTML = ''; for (const f of poi) { const c = carta(f); c.classList.add('fuori'); c.tabIndex = -1; p.append(c); } }
@@ -74,7 +79,7 @@ export const coppieParti = c => apri(c, COPPIE);
 // ================= 206: do you remember? =================
 const QUANTE = [[3, 3], [4, 4], [5, 5], [6, 4], [8, 4], [10, 5]]; // pairs, columns
 function vite() { [...$$('.vite').children].forEach((e, i) => e.classList.toggle('rotto', i >= S.uova)); }
-async function partita206(liv) { const io = ++S.volta, qui = () => S && S.volta === io; livello(liv); S.chiusa = true; S.sce = null; S.uova = 3; S.sba = 0; S.serie = 0; $$('.campo').innerHTML = ''; $$('.campo').classList.remove('fermo'); $$('.via').hidden = true; $$('.vite').hidden = false; vite(); dico(''); S.Q.fa = 'carte'; const [k, c] = QUANTE[Math.min(liv, QUANTE.length) - 1], fig = mescola(FIG.map((_, i) => i), sorte).slice(0, k), D = mescola([...fig, ...fig], sorte); misura(c, Math.ceil(D.length / c)); S.T = D.map(f => nasce(f, scegli206)); S.resta = k;
+async function partita206(liv) { const io = ++S.volta, qui = () => S && S.volta === io; livello(liv); S.chiusa = true; S.sce = null; S.uova = 3; S.sba = 0; S.serie = 0; $$('.campo').innerHTML = ''; $$('.campo').classList.remove('fermo'); $$('.via').hidden = true; $$('.vite').hidden = false; vite(); dico(''); S.Q.fa = 'carte'; const [k, c] = QUANTE[Math.min(liv, QUANTE.length) - 1], fig = scelta(k, liv, sorte), D = mescola([...fig, ...fig], sorte); misura(c, Math.ceil(D.length / c)); S.T = D.map(f => nasce(f, scegli206)); S.resta = k;
   const da = [S.x0 + (c - 1) / 2 * (S.w + G), -S.h * 1.4]; S.T.forEach((o, i) => va(o, i, { da, ms: 320, rit: i * 62 })); for (let i = 0; i < D.length; i++) { C.soffio(0.07, 0.05, 3000, 1200); await dorme(62); if (!qui()) return; } await dorme(380); if (!qui()) return;
   // they show their face for a moment
   const giu = async su => { for (let i = 0; i < S.T.length; i++) { S.T[i].b.classList.toggle('fuori', su); if (i % 2 === 0) C.suona('tasto' + (1 + i / 2 % 3), 0.24, su ? 1.2 : 0.9); await dorme(46); if (!qui()) return; } }; S.Q.fa = 'guarda'; dico('Guarda bene'); await giu(true); if (!qui()) return; const t = Math.max(1100, 1500 + 210 * k - 90 * Math.max(0, liv - 3)), b = $$('.tempo'); b.classList.add('si'); b.firstChild.getAnimations().forEach(a => a.cancel()); b.firstChild.animate([{ transform: 'none' }, { transform: 'scaleX(0)' }], { duration: t, fill: 'forwards' }); await dorme(t); if (!qui()) return; b.classList.remove('si'); await giu(false); if (!qui()) return; await dorme(330); if (!qui()) return;

@@ -19,7 +19,7 @@ const DI = {
   faro: 'vento mare fuoco pecora1 pecora2 pecora3 cane campanello balena1 balena2 gabbiano1 gabbiano2 fischio sbuffo treno catena ferro pietra nave ingranaggi campana fune campanaccio litofono',
   citta: 'citta metro folla ingranaggi campana nave clacson vetro ferro catena fischietto frulla tuba fuoco_su fuoco_1 fuoco_2 crepitio bancone schiuma spazzola risciacquo soffiante ala_grande',
   neve: 'vento bufera valanga valanga_parte ghiaccio neve_ruote pietra neve_tump boato_pinguini oh_pinguini lago_crepa lago_canto lago_tonfo mammut_voce mammut_passo mammut_bomba mammut_getto',
-  vulcano: 'lava fuoco sterrato tuono_lontano pietra schianto sbuffo camino goccia1 goccia2 goccia3 fiume_lava zattera_su zattera_tuffo zattera_urto zattera_rompe litofono canna crepa1 crepa2 campana_nera',
+  vulcano: 'lava fuoco sterrato tuono_lontano pietra schianto sbuffo camino goccia1 goccia2 goccia3 fiume_lava zattera_su zattera_tuffo zattera_urto zattera_rompe litofono canna crepa1 crepa2 campana_nera cascate_verdi pelo_acqua arcobaleno vampa cicale',
   deserto: 'vento sterrato pietra vetro schianto sbuffo rotola coccio1 coccio2 coccio3 giara tappeto ossa verme_sorge verme_scaglia verme_lancio verme_scia verme_sotto verme_esce verme_gnam verme_rutto mietitrice mietitrice_corno libellula voce_sabbia gong mostrino1 mostrino2 cammello etciu',
   roma: 'folla riva campana stoviglie raviolo fettuccine gnocco matterello sfoglia gonfia penne1 penne2 penne_tutte fusillo rigatone pomodoro1 pomodoro2 ape trombetta venditore1 venditore2 venditore3 nonna mestolo sugo mandolino grattugia macinapepe',
   jazz: 'citta folla tom_a tom_b tom_c rullante1 rullante2 rullata cassa_grande piatto_grande badumtss bacchette timpano fisa_nota fisa_lunga fisa_apre fisa_sospiro proiettore tacco1 tacco2 metro_tic metro_toc',
@@ -107,7 +107,7 @@ const LETTI = {
   faro: s => ({ vento: 0.42 + 0.42 * tra(s, 300, 790) + 0.25 * tra(s, 2700, 3100), mare: 0.20 + 0.42 * tra(s, 2660, 3620, 160) + 0.25 * tra(s, 3620, 4500) }),
   citta: s => ({ citta: 0.95 * (1 - 0.8 * tra(s, 420, 600, 30)) * (1 - 0.85 * tra(s, 3350, 3680, 30)), folla: 0.30 * tra(s, 430, 600, 30) + 0.42 * tra(s, 2960, 3260) }),
   neve: s => ({ vento: 0.62, bufera: 0.40 * tra(s, 2950, 3950, 200), valanga: 0.85 * tra(s, 1385, 1590, 60) }), // the avalanche of snowballs is between 1398 and 1606
-  vulcano: s => ({ lava: 0.30 + 0.45 * sstep(1600, 4100, s) + 0.34 * tra(s, 244, 338, 24) + 0.22 * tra(s, 1190, 1260, 60), fiume_lava: 0.95 * tra(s, 1215, 1500, 26), fuoco: 0.10 + 0.40 * sstep(3000, 4200, s) + 0.22 * tra(s, 244, 338, 24) }), // (the pools at the foot of the walls of the cave, and the shore of the chimneys)
+  vulcano: s => ({ lava: 0.30 + 0.45 * sstep(1600, 4100, s) + 0.34 * tra(s, 244, 338, 24) + 0.22 * tra(s, 1190, 1260, 60) + 0.26 * tra(s, 575, 655, 60), fiume_lava: 0.95 * tra(s, 1215, 1500, 26) + 0.22 * (tra(s, 572, 576, 24) + 1.7 * tra(s, 612, 618, 30) + tra(s, 653, 657, 24)), fuoco: 0.10 + 0.40 * sstep(3000, 4200, s) + 0.22 * tra(s, 244, 338, 24) + 0.52 * tra(s, 3440, 3683, 16) * Math.cos(Math.PI * (s - 3440) / 27) ** 4, cascate_verdi: 0.80 * tra(s, 900, 1078, 64), cicale: 0.70 * tra(s, 1936, 2082, 44) }), // (the pools at the foot of the walls of the cave, and the shore of the chimneys)
   deserto: s => ({ vento: 0.60 }),
   roma: s => ({ folla: 0.30 + 0.26 * tra(s, 1950, 2240) + 0.14 * tra(s, 3040, 3400), riva: 0.50 * tra(s, 1706, 1750, 26) + 0.62 * tra(s, 2096, 2166, 34) + 0.46 * tra(s, 3256, 3306, 26) + 0.34 * tra(s, 4150, 4236, 40) }), // the people; the fountains one passes: the Triton, the Barcaccia, the Four Rivers, Trevi
   jazz: s => ({ citta: 0.30 }),
@@ -124,7 +124,7 @@ const OGNI = {
   faro: [[8, 200, 1300, ['gabbiano1', 'gabbiano2'], 0.32], [7, 2650, 4400, ['gabbiano1', 'gabbiano2'], 0.32]],
   capovolta: [[8, 20, 1290, ['cip1', 'cip2', 'trillo', 'chiacchiera'], 0.26], [12, 1970, 3900, ['rintocco'], 0.30], [10, 2200, 3300, ['cip3', 'chiacchiera'], 0.18]],
   dolci: [[9, 20, 380, ['civetta'], 0.30], [8, 420, 760, ['zucchero', 'trillo'], 0.35], [7, 1060, 1500, ['zucchero', 'caramello'], 0.28], [9, 2680, 2900, ['zucchero', 'trillo'], 0.30], [11, 3220, 3430, ['strega', 'civetta'], 0.40]],
-  vulcano: [[0.55, 244, 334, ['goccia1', 'goccia2', 'goccia3'], 0.6]],
+  vulcano: [[0.55, 244, 334, ['goccia1', 'goccia2', 'goccia3'], 0.6], [1.9, 930, 1092, ['sbuffo'], 0.13]], // (the steam of the spires of sulphur)
   villa: [[1.7, 1590, 2560, ['goccia1', 'goccia2', 'goccia3'], 0.45], [9, 2700, 3100, ['pagina', 'legno'], 0.35], [7, 3240, 3690, ['legno', 'gufo'], 0.26], [15, 20, 100, ['gufo'], 0.34], [5, 190, 430, ['brindisi2', 'brindisi3'], 0.18], [4, 530, 760, ['stoviglie', 'brindisi2', 'brindisi3'], 0.24], [10, 1660, 2030, ['sussurro', 'catena'], 0.26], [9, 2090, 2540, ['risatina', 'sussurro'], 0.22], [3.5, 3990, 4420, ['brindisi1', 'brindisi2', 'brindisi3', 'stoviglie'], 0.26]],
   citta: [[13, 650, 1900, ['clacson'], 0.20], [13, 2060, 2900, ['clacson'], 0.18]],
   roma: [[1.9, 1566, 1668, ['grattugia', 'macinapepe'], 0.40], [7, 2380, 2900, ['richiamo', 'trillo', 'cip1', 'chiacchiera'], 0.24]], // over the giant carbonara the cheese and the pepper come down; the birds of the park
@@ -168,7 +168,7 @@ export function rumoriCura(dt, q) { // q: { st, fase, nuoto, sotto, bots, cam, f
     // where one is
     const L = LETTI[THEME]?.(GIRO ? 0 : st.s) || {}, piano = (q.sotto ? 0.35 : 1) * (fase === 'finish' ? 0.75 : 1); if (GIRO) for (const n in L) L[n] = Math.min(0.7, L[n]); for (const n in L) if (L[n] > 0.004) anello(n, L[n] * piano);
     if (gara) (OGNI[GIRO ? '' : THEME] || []).forEach((o, i) => { const c = THEME + i, t = (SCADE.get(c) ?? o[0] * Math.random()) - dt; if (st.s > o[1] && st.s < o[2] && t < 0) { rumore(o[3], o[4] * (0.6 + 0.6 * Math.random()), 0.94 + 0.14 * Math.random(), Math.random() * 1.6 - 0.8); SCADE.set(c, o[0] * (0.6 + 0.8 * Math.random())); } else SCADE.set(c, Math.max(0, t)); });
-    const V = gara && !GIRO && VARCHI[THEME]; if (V) { const s = st.s + v * 0.17; if (soglia !== null && s > soglia && s - soglia < 30) for (const [m, l, k, n = 'varco'] of V) if (m > soglia && m <= s) rumore(n, 0.55 * k * clamp((v - 8) / 30, 0, 1.15), (0.86 + 0.24 * clamp(v / 50, 0, 1.1)) * (0.96 + 0.08 * Math.random()), l * 0.65); soglia = s; } else soglia = null;
+    const V = gara && !GIRO && VARCHI[THEME]; if (V) { const s = st.s + v * 0.17; if (soglia !== null && s > soglia && s - soglia < 30) for (const [m, l, k, n = 'varco'] of V) if (m > soglia && m <= s) rumore(n, 0.55 * k * clamp((v - 8) / 30, 0, 1.15), (0.86 + 0.24 * clamp(v / 50, 0, 1.1)) * (0.96 + 0.08 * Math.random()), -l * 0.65); soglia = s; } else soglia = null;
   }
   // what happens to the kart: it leaves the ground, comes back, gets a push
   const ora = { aria: !!(st.air && !st.glide), v: st.hopV || 0, h: st.hopY || 0, boost: st.boost || 0, vela: !!st.glide };

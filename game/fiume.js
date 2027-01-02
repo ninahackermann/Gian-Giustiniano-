@@ -67,9 +67,9 @@ const pietraM = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8
    { float h=vI.z+y, gi=exp(-max(h,0.)*2.3)*(1.-su)*.80+su*smoothstep(-.10,-.55,vI.z)*.62, w=vI.w*(.30+.95*n)+vI.w*su*smoothstep(.70,.86,or)*.25; totalEmissiveRadiance+=caldo(gi)*smoothstep(.06,.4,gi)*.95+caldo(w)*smoothstep(.12,.50,w)*.85; }`); }; pietraM.customProgramCacheKey = () => 'pietrafiume';
 semeDi(98, () => [fiumeM, pietraM]);
 const M1 = new THREE.Matrix4(), M2 = new THREE.Matrix4(), M3 = new THREE.Matrix4(), v1 = new THREE.Vector3(), p1 = {};
-const schiera = (L, D, n = L.length) => { const g = colonnaG.clone(); g.setAttribute('iA', new THREE.InstancedBufferAttribute(new Float32Array(D), 4)); const o = new THREE.InstancedMesh(g, pietraM, n); L.forEach((m, i) => o.setMatrixAt(i, m)); o.frustumCulled = false; o.userData.keep = o.userData.vivo = true; return o; };
+export const schiera = (L, D, n = L.length) => { const g = colonnaG.clone(); g.setAttribute('iA', new THREE.InstancedBufferAttribute(new Float32Array(D), 4)); const o = new THREE.InstancedMesh(g, pietraM, n); L.forEach((m, i) => o.setMatrixAt(i, m)); o.frustumCulled = false; o.userData.keep = o.userData.vivo = true; return o; };
 // one of those that stay where they are: where it is, how high over the road its top is, how long and how wide it is
-const pianta = (L, D, s, u, y, h, R, rn) => { const w = worldAt(s, u); L.push(new THREE.Matrix4().makeRotationY(pathAt(s, p1).h + Math.floor(rn * 6) * Math.PI / 3).multiply(M2.makeScale(R * 0.965, h, R * 0.965)).setPosition(w.x, roadY(s) + y, w.z)); D.push(rn, h, s < A - 0.4 ? 2.5 : y - livello(s), 0); };
+export const pianta = (L, D, s, u, y, h, R, rn) => { const w = worldAt(s, u); L.push(new THREE.Matrix4().makeRotationY(pathAt(s, p1).h + Math.floor(rn * 6) * Math.PI / 3).multiply(M2.makeScale(R * 0.965, h, R * 0.965)).setPosition(w.x, roadY(s) + y, w.z)); D.push(rn, h, s < A - 0.4 ? 2.5 : y - livello(s), 0); };
 const rivaY = z => H0 * Math.pow(clamp(z / (A - DA), 0, 1), 1.5), spiaggiaY = z => lerp(0.45, H1, Math.pow(clamp(z / (C - B), 0, 1), 1.25));
 function* piazza(L, D, s0, s1, y, h) { const R = 1.27, dx = R * 1.5, dz = R * 1.7321, r = rng(s0 | 0); let c = 0; for (let x = -14.6 + R; x < 14.6; x += dx, c++) for (let s = s0 + (c & 1) * dz / 2 + 0.3; s < s1 - 0.4; s += dz) pianta(L, D, s, x, y(s) - 0.03 * r(), h, R, r()); yield; }
 

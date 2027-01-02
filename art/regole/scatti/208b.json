@@ -1,0 +1,40 @@
+{
+ "sec": 208,
+ "cc": "150",
+ "foto": [
+  {
+   "n": "208b",
+   "ogni": "const L=q.L.find(L=>L.spacca&&(L.st===0||L.st===1)); if(L&&k.L===L&&k.z>L.z-5){g.st.v=0;k.v=0;k.orlo=0} if(L) for(const o of q.K) if(!o.io&&o.L===L&&o.z>L.z+2*o.i-6){o.v=0;o.orlo=0;} if(L&&L.st===1) for(const o of q.K) if(o.L&&o.L.di===L){o.v=0;o.orlo=0;if(o.io)g.st.v=0;}",
+   "quando": "q.L.some(L=>L.st===1&&L.t>0.95) ",
+   "max": 1500,
+   "eye": "(()=>{const L=q.L.find(L=>L.st===1)||k;return [q.P.x+L.x+4, q.P.y+17, q.P.z+L.z-21]})()",
+   "at": "(()=>{const L=q.L.find(L=>L.st===1)||k;return [q.P.x+L.x-0.5, q.P.y+0.5, q.P.z+L.z+1.5]})()",
+   "fov": 52
+  },
+  {
+   "n": "208e",
+   "ogni": "const L=q.L.find(L=>L.di); for(const o of q.K) if(o.L&&o.L.di&&o.L.di.t<2.2){o.v=0;o.orlo=0;if(o.io)g.st.v=0;}",
+   "quando": "q.L.some(L=>L.st===1&&L.t>1.5)",
+   "max": 300,
+   "eye": "[q.P.x+k.x+5, q.P.y+8.5, q.P.z+k.z-10]",
+   "at": "[q.P.x+k.x-0.5, q.P.y+1, q.P.z+k.z+4]",
+   "fov": 60
+  },
+  {
+   "n": "208c",
+   "quando": "k.su==='su'&&k.L&&k.L.file&&q.pin.filter(p=>p.L===k.L&&p.y>0&&p.z>k.z-1&&Math.hypot(p.x-k.x,p.z-k.z)<9).length>=3",
+   "max": 2500,
+   "eye": "[q.P.x+k.x-6, q.P.y+6.0, q.P.z+k.z-8.0]",
+   "at": "[q.P.x+k.x+0.8, q.P.y+1.8, q.P.z+k.z+4.5]",
+   "fov": 58
+  },
+  {
+   "n": "208d",
+   "quando": "q.K.some(o=>!o.io&&o.su==='giu'&&o.t<0.25&&Math.abs(o.z-k.z)<40)",
+   "max": 2500,
+   "eye": "(()=>{const o=q.K.find(o=>!o.io&&(o.su==='giu'||o.su==='getto'))||k;return [q.P.x+o.x-5, q.P.y+6.5, q.P.z+o.z-9]})()",
+   "at": "(()=>{const o=q.K.find(o=>!o.io&&(o.su==='giu'||o.su==='getto'))||k;return [q.P.x+o.x+0.5, q.P.y+1, q.P.z+o.z+3]})()",
+   "fov": 58
+  }
+ ]
+}

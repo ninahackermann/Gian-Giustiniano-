@@ -1,0 +1,16 @@
+{
+ "sec": 203,
+ "cc": "150",
+ "foto": [
+  {
+   "n": "203a",
+   "ogni": "if(q.t>5&&!m.f){m.f=1;m.a=0.9;} if(m.f){const a=m.a,c=a+Math.PI/2;q.vx=q.vz=0;q.x=-Math.sin(a)*.20;q.z=-Math.cos(a)*.20;q.D.length&&q.D.forEach(d=>{});q.K.forEach((z,i)=>{if(i){const r=[0,11,15,13.5,18][i],l=[0,-5,-1.5,4,2.5][i];z.x=Math.sin(a)*r+Math.sin(c)*l;z.z=Math.cos(a)*r+Math.cos(c)*l;z.v=2;z.h=a+Math.PI+(i-2.5)*.25;}});k.x=-Math.sin(a)*7+Math.sin(c)*2;k.z=-Math.cos(a)*7+Math.cos(c)*2;k.h=a+Math.PI;g.st.h=k.h;g.st.v=9;}",
+   "quando": "m.f&&(m.n=(m.n||0)+1)>40",
+   "max": 3000,
+   "eye": "(()=>{const a=m.a,b=a+Math.PI/2;return [q.P.x+Math.sin(b)*25+Math.sin(a)*3.5, q.P.y+6.3, q.P.z+Math.cos(b)*25+Math.cos(a)*3.5]})()",
+   "at": "(()=>[q.P.x+Math.sin(m.a)*3.5, q.P.y+0.1, q.P.z+Math.cos(m.a)*3.5])()",
+   "fov": 42,
+   "dice": "''+q.stato().pende"
+  }
+ ]
+}

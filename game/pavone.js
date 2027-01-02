@@ -12,7 +12,7 @@ import { segnaposto, semeDi } from './lesto.js';
 import { anticipa } from './rete.js';
 import { sbuffo } from './balene.js';
 import { splash } from './acqua.js';
-import { bagnaSchermo } from './gocce.js';
+import { bagnaSchermo } from './balene.js';
 import { semplifica } from './leggero.js';
 const LOW = GFX === 'risparmio', K = 9, HB = 6.6, ZB = -0.6, AN = 5.2, PRIMA = 126; // its size; height of the middle of the body; where that is from the legs; height of the hips; from the beginning of the scene to the legs
 const RF = 32, SC = 19, BR = [0.055, -0.50]; // length of the longest feather; where the train, lying, touches the road; where it is planted on the body

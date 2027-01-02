@@ -11,20 +11,20 @@ const CURVA = Float32Array.from({ length: 2049 }, (_, i) => { const x = (i / 102
 const caso = L => L[Math.random() * L.length | 0], tra = (s, a, b, m = 70) => sstep(a - m, a, s) * sstep(b + m, b, s);
 
 // ---------- which sounds a course needs
-const BASE = 'tasto1 tasto2 tasto3 spiga stellina cubo rulletta oggetto lancio uovo colpito carica conto via tocco conferma indietro turbo salto atterra varco legno vela tuffo spruzzo tonfo strido cip1 cip2 cip3 trillo richiamo chiacchiera gioia festa motore_basso motore_alto corsa gomme'.split(' ');
+const BASE = 'tasto1 tasto2 tasto3 spiga stellina cubo rulletta oggetto lancio uovo colpito carica conto via tocco conferma indietro turbo salto atterra varco legno vela tuffo spruzzo tonfo strido cip1 cip2 cip3 trillo richiamo chiacchiera gioia festa slancio paraurti scatto blop allarme frenesia boing sparge traguardo arrivati motore_basso motore_alto corsa gomme'.split(' ');
 const DI = {
   giro: 'post_drin post_timbro fenice_esce fenice_grido fenice_botto albero_volo albero_passa albero_foglie',
-  isola: 'cascata mare riva giungla ruote_acqua attraverso goccia1 goccia2 goccia3 gabbiano1 gabbiano2 vento schianto pietra delfino1 delfino2 delfino_clic sbuffo assi guardia_testa guardia_ali guardia_nota uovo_campana geyser_colpo geyser_ricade tubo_sale tubo tubo_esce cigno_coppia cigno_ali',
-  costa: 'mare bosco giungla ruote_acqua gabbiano1 gabbiano2 delfino1 delfino2 delfino_clic vento fuoco cinque scimmia1 scimmia2 scimmia3 liana fruscio fenicottero1 fenicottero2 stormo farfalle ghirlanda1 ghirlanda2 ghirlanda3 petali_via',
-  faro: 'vento mare fuoco pecora1 pecora2 pecora3 cane campanello balena1 balena2 gabbiano1 gabbiano2 fischio sbuffo treno catena ferro pietra nave ingranaggi campana',
-  citta: 'citta metro folla ingranaggi campana nave clacson vetro ferro catena fischietto frulla tuba fuoco_su fuoco_1 fuoco_2 crepitio bancone schiuma spazzola risciacquo soffiante',
+  isola: 'cascata mare riva giungla ruote_acqua attraverso goccia1 goccia2 goccia3 gabbiano1 gabbiano2 vento schianto pietra delfino1 delfino2 delfino_clic sbuffo assi guardia_testa guardia_ali guardia_nota uovo_campana geyser_colpo geyser_ricade tubo_sale tubo tubo_esce cigno_coppia cigno_ali biglia cocco sughero',
+  costa: 'mare bosco giungla ruote_acqua gabbiano1 gabbiano2 delfino1 delfino2 delfino_clic vento fuoco cinque scimmia1 scimmia2 scimmia3 liana fruscio fenicottero1 fenicottero2 stormo farfalle ghirlanda1 ghirlanda2 ghirlanda3 petali_via pavone schiocco gnam',
+  faro: 'vento mare fuoco pecora1 pecora2 pecora3 cane campanello balena1 balena2 gabbiano1 gabbiano2 fischio sbuffo treno catena ferro pietra nave ingranaggi campana fune campanaccio litofono',
+  citta: 'citta metro folla ingranaggi campana nave clacson vetro ferro catena fischietto frulla tuba fuoco_su fuoco_1 fuoco_2 crepitio bancone schiuma spazzola risciacquo soffiante ala_grande',
   neve: 'vento bufera valanga valanga_parte ghiaccio neve_ruote pietra neve_tump boato_pinguini oh_pinguini lago_crepa lago_canto lago_tonfo mammut_voce mammut_passo mammut_bomba mammut_getto',
-  vulcano: 'lava fuoco sterrato tuono_lontano pietra schianto sbuffo camino goccia1 goccia2 goccia3 fiume_lava zattera_su zattera_tuffo zattera_urto zattera_rompe litofono',
-  deserto: 'vento sterrato pietra vetro schianto sbuffo rotola coccio1 coccio2 coccio3 giara tappeto ossa',
-  roma: 'folla riva campana stoviglie',
-  jazz: 'citta folla tom_a tom_b tom_c rullante1 rullante2 rullata cassa_grande piatto_grande badumtss bacchette timpano fisa_nota fisa_lunga fisa_apre fisa_sospiro',
-  vita: 'mare giungla vento lava sterrato tuono_vicino tuono_lontano pietra ruote_acqua passo_gigante filo guscio guscio_via nascita',
-  libro: 'pagina vento mare drago_toc drago_su singhiozzo coriandoli ali_carta fiammella drago_felice', // (the little paper dragon in its nest)
+  vulcano: 'lava fuoco sterrato tuono_lontano pietra schianto sbuffo camino goccia1 goccia2 goccia3 fiume_lava zattera_su zattera_tuffo zattera_urto zattera_rompe litofono canna crepa1 crepa2',
+  deserto: 'vento sterrato pietra vetro schianto sbuffo rotola coccio1 coccio2 coccio3 giara tappeto ossa verme_sorge verme_scaglia verme_lancio verme_scia verme_sotto verme_esce verme_gnam verme_rutto mietitrice mietitrice_corno libellula voce_sabbia gong mostrino1 mostrino2 cammello etciu',
+  roma: 'folla riva campana stoviglie raviolo fettuccine gnocco matterello sfoglia gonfia penne1 penne2 penne_tutte fusillo rigatone pomodoro1 pomodoro2 ape trombetta venditore1 venditore2 venditore3 nonna mestolo sugo mandolino grattugia macinapepe',
+  jazz: 'citta folla tom_a tom_b tom_c rullante1 rullante2 rullata cassa_grande piatto_grande badumtss bacchette timpano fisa_nota fisa_lunga fisa_apre fisa_sospiro proiettore tacco1 tacco2 metro_tic metro_toc',
+  vita: 'mare giungla vento lava sterrato tuono_vicino tuono_lontano pietra ruote_acqua passo_gigante filo guscio guscio_via nascita ruggito scintilla glop mammut_voce specchio_varco',
+  libro: 'pagina vento mare balena1 balena2 drago_toc drago_su singhiozzo coriandoli ali_carta fiammella drago_felice', // (the little paper dragon in its nest)
   capovolta: 'viale piega_pietra gravita specchio_varco aggancio acqua_anello lieve_su lieve_giu case_cric vento riva rintocco st_primavera st_notte st_autunno st_inverno st_fruscio st_grillo st_gelo',
   dolci: 'biscotto cioccolato passetti rotola bosco vento gelatina caramello sportello strega zucchero omino1 omino2 omino3 crac tuffo tonfo scaffale barattoli scivolo monete soffice civetta saltello gnam cespuglio puff splat paracadute risatine evviva ehi_qui grazie molla_pala tonfo_panna colata_ciocco fuoco',
   villa: 'treno ferro pioggia vetri fuoco vento orologio padella strillo rintocco brindisi1 brindisi2 brindisi3 stoviglie porta portone tostapane budino lenzuolo lente indizio tuono_vicino tuono_lontano gufo grilli catena pagina legno schianto goccia1 goccia2 goccia3 tonfo ossa cigolio sussurro sussulto russo etciu molle folla gioiello scatto posate latta rimpicciolisce risatina smascherato',
@@ -72,15 +72,20 @@ export function rumore(n, vol = 1, rate = 1, pan = 0, fra = 0) {
   u.connect(BUS); suonano++; s.onended = () => { suonano--; u.disconnect(); g.disconnect(); }; s.start(AC.currentTime + fra); return true; }
 
 // The little tones of the game pass here first. A steady note becomes a small bar of wood (and takes its own overtones with it), a low blow gets a body that
-// even a phone can play, the rising saw that went with every push gives way to the turbo. True: the real sound has taken its place
-let nota = { f: 1, t: -1, v: 0 }, botta = -1;
+// even a phone can play, a tone that climbs is a strap that lets go, a short rising one a bubble, a tick a tooth of wood. Several tones together are one thing only. True: the real sound has taken its place
+let nota = { f: 1, t: -1, v: 0 }, botta = -1, lancio = -1, goccia = -1, dente = -1;
 export function alPosto(f0, f1, dur, vol, tipo) {
-  if (!AC || !acceso) return false; const t = AC.currentTime;
-  if (Math.abs(f1 / f0 - 1) < 0.035 && dur > 0.09 && dur <= 0.5 && f0 > 190 && (tipo === 'triangle' || tipo === 'sine')) {
-    const r = f0 / nota.f; if (t - nota.t < 0.03 && vol < nota.v * 0.7 && r > 1.3) return true; const n = f0 < 450 ? 'tasto1' : f0 < 1300 ? 'tasto2' : 'tasto3', b = n === 'tasto1' ? 261.63 : n === 'tasto2' ? 783.99 : 2093;
+  if (!AC || !acceso) return false; const t = AC.currentTime, su = f1 / f0;
+  if (Math.abs(su - 1) < 0.035 && dur > 0.03 && dur <= 1.25 && f0 > 120 && (tipo === 'triangle' || tipo === 'sine')) {
+    const r = f0 / nota.f; if (t - nota.t < 0.03 && vol < nota.v * 0.7 && r > 1.3) return true; if (dur < 0.06) return tipo === 'triangle' && f0 >= 600 && rumore('scatto', clamp(vol * 3.2, 0.04, 0.4), clamp(f0 / 1600, 0.6, 1.9)); const n = f0 < 450 ? 'tasto1' : f0 < 1300 ? 'tasto2' : 'tasto3', b = n === 'tasto1' ? 261.63 : n === 'tasto2' ? 783.99 : 2093;
     if (!rumore(n, Math.min(0.6, vol * 2.6), f0 / b)) return false; nota = { f: f0, t, v: vol }; return true; }
-  if (f1 <= 74 && f0 <= 200 && f1 < f0 && vol >= 0.075 && dur < 1 && tipo !== 'square') { if (!pezzi.has('tonfo')) return false; if (t - botta > 0.05) { botta = t; rumore('tonfo', Math.min(0.55, vol * 3), clamp(f0 / 115, 0.75, 1.35)); } return tipo === 'sawtooth'; }
-  return tipo === 'sawtooth' && f0 >= 240 && f0 <= 420 && f1 >= 700 && pezzi.has('turbo'); }
+  if (f1 <= 74 && f0 <= 200 && f1 < f0 && vol >= 0.075 && dur < 1 && tipo !== 'square') { if (!pezzi.has('tonfo')) return false; if (t - botta > 0.05) { botta = t; rumore('tonfo', Math.min(0.55, vol * 3), clamp(f0 / 115, 0.75, 1.35)); } return tipo !== 'sine'; }
+  if (tipo === 'sawtooth' && f0 >= 240 && f0 <= 420 && f1 >= 700 && pezzi.has('turbo')) return true;
+  if (su >= 1.7 && f0 >= 80 && f0 <= 720 && f1 >= 300 && (dur >= 0.2 && dur <= 0.8)) { if (t - lancio < 0.14) return true; if (!rumore('slancio', clamp(vol * 5.5, 0.12, 0.55), clamp(0.72 + f1 / 3000, 0.78, 1.35))) return false; lancio = t; return true; }
+  if (su >= 1.25 && dur < 0.2 && f0 >= 60 && f0 <= 1000 && f1 <= 2000 && tipo !== 'square') { if (t - goccia < 0.03) return true; if (!rumore('blop', clamp(vol * 3, 0.05, 0.5), clamp(Math.sqrt(f0 * f1) / 270, 0.6, 2.2))) return false; goccia = t; return true; }
+  if ((su <= 0.86 || tipo === 'square') && dur <= 0.085 && f0 >= 600) { if (t - dente < 0.012) return true; if (!rumore('scatto', clamp(vol * 3.2, 0.04, 0.4), clamp(f0 / 1600, 0.6, 1.9))) return false; dente = t; return true; }
+  if (su <= 0.86 && f0 >= 60 && f0 <= 640 && f1 <= 240 && dur <= (tipo === 'sine' ? 0.6 : 1.3)) { if (t - botta < 0.05) return true; const r = Math.sqrt(f0 * f1); if (!(tipo === 'square' ? rumore('paraurti', clamp(vol * 3, 0.06, 0.5), clamp(r / 200, 0.7, 1.6)) : rumore('tonfo', clamp(vol * 2.8, 0.05, 0.5), clamp(r / 112, 0.7, 1.8)))) return false; botta = t; return true; }
+  return false; }
 
 function spegni(k) { const v = voci.get(k); if (!v) return; try { v.s.stop(); } catch (e) {} v.u.disconnect(); v.g.disconnect(); voci.delete(k); }
 export function anello(n, vol, { rate = 1, lp = 0, pan, chiave = n } = {}) {
@@ -104,7 +109,7 @@ const LETTI = {
   neve: s => ({ vento: 0.62, bufera: 0.40 * tra(s, 2950, 3950, 200), valanga: 0.85 * tra(s, 1385, 1590, 60) }), // the avalanche of snowballs is between 1398 and 1606
   vulcano: s => ({ lava: 0.30 + 0.45 * sstep(1600, 4100, s) + 0.34 * tra(s, 244, 338, 24) + 0.22 * tra(s, 1190, 1260, 60), fiume_lava: 0.95 * tra(s, 1215, 1500, 26), fuoco: 0.10 + 0.40 * sstep(3000, 4200, s) + 0.22 * tra(s, 244, 338, 24) }), // (the pools at the foot of the walls of the cave, and the shore of the chimneys)
   deserto: s => ({ vento: 0.60 }),
-  roma: s => ({ folla: 0.34 }),
+  roma: s => ({ folla: 0.30 + 0.26 * tra(s, 1950, 2240) + 0.14 * tra(s, 3040, 3400), riva: 0.50 * tra(s, 1706, 1750, 26) + 0.62 * tra(s, 2096, 2166, 34) + 0.46 * tra(s, 3256, 3306, 26) + 0.34 * tra(s, 4150, 4236, 40) }), // the people; the fountains one passes: the Triton, the Barcaccia, the Four Rivers, Trevi
   jazz: s => ({ citta: 0.30 }),
   vita: s => ({ lava: 0.65 * tra(s, -80, 540), mare: 0.28 * tra(s, 680, 1860) + 0.62 * tra(s, 1920, 2480), giungla: 0.80 * tra(s, 2600, 3110) + 0.62 * tra(s, 3680, 4070), vento: 0.42 * tra(s, 4170, 5200) }), // the newborn Earth, the microbes, the sea, the dinosaurs, the laboratory, the first apes, us
   libro: s => ({}),
@@ -122,6 +127,7 @@ const OGNI = {
   vulcano: [[0.55, 244, 334, ['goccia1', 'goccia2', 'goccia3'], 0.6]],
   villa: [[1.7, 1590, 2560, ['goccia1', 'goccia2', 'goccia3'], 0.45], [9, 2700, 3100, ['pagina', 'legno'], 0.35], [7, 3240, 3690, ['legno', 'gufo'], 0.26], [15, 20, 100, ['gufo'], 0.34], [5, 190, 430, ['brindisi2', 'brindisi3'], 0.18], [4, 530, 760, ['stoviglie', 'brindisi2', 'brindisi3'], 0.24], [10, 1660, 2030, ['sussurro', 'catena'], 0.26], [9, 2090, 2540, ['risatina', 'sussurro'], 0.22], [3.5, 3990, 4420, ['brindisi1', 'brindisi2', 'brindisi3', 'stoviglie'], 0.26]],
   citta: [[13, 650, 1900, ['clacson'], 0.20], [13, 2060, 2900, ['clacson'], 0.18]],
+  roma: [[1.9, 1566, 1668, ['grattugia', 'macinapepe'], 0.40], [7, 2380, 2900, ['richiamo', 'trillo', 'cip1', 'chiacchiera'], 0.24]], // over the giant carbonara the cheese and the pepper come down; the birds of the park
 };
 // what one drives through, or past so near that the air is squeezed between it and the kart: a door, a gate, a pillar: [metre, side (1 left, -1 right, 0 all around), how loud, which sound]
 const VARCHI = {
@@ -131,7 +137,7 @@ const VARCHI = {
   isola: [[1692, 0, 0.8], [1850, 0, 0.6]],
   neve: [[3796, 0, 0.8], [3916, 0, 0.6]],
   jazz: [[138, 0, 0.5]],
-  roma: [[170, 0, 0.8], [1948, 0, 0.8]],
+  roma: [[170, 0, 0.8], [1224, 0, 0.7], [1303, 0, 0.4], [1383, 0, 0.7], [1948, 0, 0.8], [2948, 0, 0.7]],
   villa: [52, 440, 1006, 1583, 2572, 3636, 3880].map(s => [s, 0, 0.7]),
   dolci: [[1046, 0, 0.75], [3440, 0, 0.7], [3652, 0, 0.6]],
   vulcano: [[236, 0, 0.8], ...[247.5, 267, 286, 305.5, 324, 341].map(s => [s, 1, 0.6]), [1205, -1, 0.9, 'camino'], [1241, -1, 1.1, 'camino'], [1278, -1, 1, 'camino']], // the six pillars of the cave, on the side of the sea; the chimneys of lava

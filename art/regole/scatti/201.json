@@ -1,0 +1,36 @@
+{
+ "sec": 201,
+ "cc": "200",
+ "foto": [
+  {
+   "n": "201a",
+   "ogni": "for(const o of q.L)o.m.layers.mask=1; const o=q.L.filter(o=>o.verso===1&&!o.perso).sort((a,b)=>a.k-b.k)[0]; if(o&&!m.ferma) q.io.tx=o.a.x;",
+   "quando": "q.t>6 && (q.L.filter(o=>o.verso===1&&!o.perso).sort((a,b)=>a.k-b.k)[0]||{k:9}).k<0.50 && (q.L.filter(o=>o.verso===1&&!o.perso).sort((a,b)=>a.k-b.k)[0]||{k:9}).k>0.36 && Math.abs(q.io.x)>0.8",
+   "max": 3000,
+   "veri": 1,
+   "eye": "[q.G.position.x+q.io.x*0.9+1.5, q.G.position.y+10.8, q.G.position.z+20.5]",
+   "at": "[q.G.position.x+q.io.x*0.8+0.9, q.G.position.y+7.2, q.G.position.z+1]",
+   "fov": 46
+  },
+  {
+   "n": "201b",
+   "ogni": "for(const o of q.L)o.m.layers.mask=1; const o=q.L.filter(o=>o.verso===1&&!o.perso).sort((a,b)=>a.k-b.k)[0]; if(o&&!m.ferma) q.io.tx=o.a.x;",
+   "quando": "(q.L.filter(o=>o.verso===1&&!o.perso).sort((a,b)=>a.k-b.k)[0]||{k:9}).k<0.20",
+   "max": 1500,
+   "veri": 1,
+   "eye": "[q.G.position.x+q.io.x+3.5, q.G.position.y+9.3, q.G.position.z+17.5]",
+   "at": "[q.G.position.x+q.io.x+0.8, q.G.position.y+7.0, q.G.position.z+4.5]",
+   "fov": 46
+  },
+  {
+   "n": "201c",
+   "ogni": "if(q.t>20)m.ferma=q.rotte[0]<2; for(const o of q.L)o.m.layers.mask=1; const o=q.L.filter(o=>o.verso===1&&!o.perso).sort((a,b)=>a.k-b.k)[0]; if(o&&!m.ferma) q.io.tx=o.a.x;",
+   "quando": "q.t>24 && q.rotte[0]>=2 && q.L.filter(o=>o.p.y>5&&o.p.y<14).length>=4",
+   "max": 9000,
+   "veri": 1,
+   "eye": "[q.G.position.x+1.5, q.G.position.y+12.0, q.G.position.z+24]",
+   "at": "[q.G.position.x+q.io.x*0.3, q.G.position.y+8.2, q.G.position.z+1]",
+   "fov": 50
+  }
+ ]
+}

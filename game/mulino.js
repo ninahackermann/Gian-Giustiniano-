@@ -35,7 +35,7 @@ import { luceNubi } from './nubi.js';
 import { makeMillet } from './actors.js';
 import { pietraLoad } from './roccia.js';
 import { anticipa } from './rete.js';
-import { greggeLoad, pecora } from './gregge.js';
+import { greggeLoad, pecora } from './fune.js';
 import { Gente, guarda, nonnaLoad } from './villa_gente.js';
 import { ALTRI, MODO } from './rimbalzi.js';
 import { cavoM } from './fune.js';

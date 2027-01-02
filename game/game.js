@@ -54,6 +54,8 @@ import { soffioniTick, soffioniVerso, soffioniStato } from './mulino.js';
 import { fenicotteriTick, fenicotteriVerso, fenicotteriStato } from './pavone.js';
 import { postaTick, postaVia, postaStato, postaPresi, POSTE } from './postina.js';
 import { luceMix } from './core.js';
+import { CELLA as CEL_M, NUCLEO as NUC_M } from './core.js';
+import { cellulaPasso, cellulaLato, cellulaPoro, CELLA_MITI, CELLA_FILO, CELLA_SCALA } from './cellula.js';
 import { giroTick, giroVia, BUSTE, luceFaro } from './giro.js';
 import { neraTick } from './terranera.js';
 import { farfalleTick, farfalleVola, farfalleVista, farfalleVerso, farfalleStato } from './farfalle.js';
@@ -1445,6 +1447,15 @@ let cambOn = false; const TUFFO = {
   pesce: q => { suona('pesce_verso', 0.55, q.k > 0.6 ? 0.9 : 1.35); },
   sotto: (k, mare) => { ACQUA.sotto(k); if (k) asciuga(); else if (mare && phase === 'race') bagnaSchermo(0.75); } };
 function cambCura(dt) { const q = THEME === 'vita' && !GIRO; if (q && !cambOn && cambPronto()) cambOn = cambPosa(scene); else if (!q && cambOn) { cambVia(scene); cambOn = false; st.nuota = null; } if (!cambOn) return; cambTick(dt, T, st, bots, phase === 'race', TUFFO, () => { applyTimeK(dayK); dayKShown = dayK; }); const s = st.s; if (phase === 'race' && s > 1780 && s < 2560) { if (cambGiu()) anello('sotto_mare', 0.75); else if (s < 2030) anello('muro_mare', 0.85 * sstep(1790, 1915, s)); } }
+// inside the cell of Evoluzione (cellula.js): a skin of water to go through, then everything is a little muffled; in the nucleus it echoes like in a cathedral. The staircase of glass plays the chords of the music, a note for each step that opens
+let cellZ = 0, cellS = 0, cellP = -1; const cellV = [1, 1], ARPA = [0, 1, 2, 3, 4, 5, 6, 5, 4, 3, 4, 5, 6, 7, 8, 9, 10];
+function cellaCura() { const s = st.s, qui = THEME === 'vita' && !GIRO && phase === 'race' && s > 1380 && s < 1960, z = !qui || s < CEL_M[0] || s > CEL_M[1] ? 0 : s > NUC_M[0] && s < NUC_M[1] ? 2 : 1;
+  if (z !== cellZ) { if (qui && Math.abs(s - cellS) < 20 && (!z || !cellZ)) { suona('cella_pelle', z ? 0.72 : 0.60, z ? 1 : 1.14); bagnaSchermo(z ? 0.35 : 0.2); buzz(18); } cellZ = z; if (eng?.uwLP) { eng.uwLP.frequency.setTargetAtTime([20000, 4200, 7000][z], AC.currentTime, 0.14); eng.ecoW?.gain.setTargetAtTime([0, 0.10, 0.30][z], AC.currentTime, 0.2); } }
+  if (!qui) { cellS = s; cellP = -1; return; }
+  let k = 0, l = 0; for (const [m, u, , g] of CELLA_MITI) { const d = Math.hypot(s + 6 - m, u), q = g * Math.max(0, 1 - d / 120) ** 2; k += q; l -= q * Math.sign(u); } if (k > 0.004) anello('mito_batte', Math.min(0.85, k * 1.1), { pan: clamp(l / k * 0.55, -0.6, 0.6) });
+  const p = cellulaPasso(); if (p !== cellP) { if (p >= 0 && p === cellP + 1) { const d = Math.abs(s - CELLA_FILO) / 150; if (d < 1) suona('filo_passo', 0.62 * (1 - d) ** 1.5, p & 1 ? 1 : 1.122, -cellulaLato(p)); } cellP = p; }
+  for (const i of [0, 1]) { const v = cellulaPoro(i); if (v < 0.94 && cellV[i] >= 0.94 && s < NUC_M[i] + 4) suona('fiore_apre', 0.62, i ? 1.06 : 1); cellV[i] = v; }
+  const a = CELLA_SCALA, n = Math.floor((s - a[0]) / a[1]); if (n >= 0 && n < a[2] && s - cellS > 0 && s - cellS < 20 && Math.floor((cellS - a[0]) / a[1]) < n) suona('arpa_vetro', 0.40 - 0.006 * ARPA[n], intona(ARPA[n], 60) / 523.25, n & 1 ? 0.3 : -0.3); cellS = s; }
 function vermeCura() { const q = THEME === 'deserto' && !GIRO; if (q && !vermeOn && vermePronto()) vermeOn = vermePosa(scene); else if (!q && vermeOn) { vermeVia(scene); vermeOn = false; } }
 // the pirouette of the snow course: how far it has turned, how slowly time runs meanwhile
 const piroGiro = p => { const q = clamp(p.t / p.T, 0, 1); return p.verso * p.giri * Math.PI * 2 * q * q * (3 - 2 * q); }, piroLento = () => { if (!st.piro) return 1; const q = st.piro.t / st.piro.T; return 1 - 0.56 * sstep(0.04, 0.24, q) * sstep(1.0, 0.74, q); }; let piroCam = 0, golCam = 0;
@@ -2824,6 +2835,7 @@ function frame(now) {
   sabbiaCura(dt);
   vermeCura();
   cambCura(dt);
+  cellaCura();
   if (THEME === 'vulcano' && !GIRO) fiumePosa(dt, T, st, bots);
   if (THEME === 'neve' && !GIRO) disgeloPosa(dt, T, st);
   colateTick(dt, T, st, bots, THEME === 'vulcano' || GIRO, phase !== 'menu', phase === 'race', COLATE);

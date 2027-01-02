@@ -1,7 +1,7 @@
 // Liquid lava on the volcano course. Ropes of it spurt from the pools beside the road, thin out as they fly and break into drops; six great jets leap over the road
 // like the arches of a fountain. What lands on the asphalt, and what one does with it, is in colate.js. Everything that flows is worked out in the shaders.
 import * as THREE from 'three';
-import { scene, THEME, GIRO, worldAt, roadY, heightAt, forma, isMobile, clamp, rng, rumoreU, lavaK, lavaY, golaK, balzoDi } from './core.js';
+import { scene, THEME, GIRO, worldAt, roadY, heightAt, forma, isMobile, clamp, rng, rumoreU, lavaK, lavaY, golaK, balzoDi, inNera } from './core.js';
 import { peakAt } from './paesaggi.js';
 import { timeU, NOISE } from './strade.js';
 import { semeDi } from './lesto.js';
@@ -44,7 +44,7 @@ export const boccaG = new THREE.CylinderGeometry(1.0, 2.7, 2.4, 9, 2, true).tran
 // ---------- one stretch of road ----------
 export function* lavaChunk(ci, grp) { const S0 = ci * 160, r = rng(ci * 977 + 5), L = [], P = [], B = [], F = forma(), porta = !GIRO && F && F.porta || 1e9; if (S0 >= porta) return;
   // spurts beside the road, wherever there is lava
-  for (let s = S0 + 8 * r(); s < Math.min(S0 + 160, porta - 14); s += 26 + 16 * r()) for (const d of [-1, 1]) { if (d < 0 ? lavaK(s) < 0.75 : GIRO || golaK(s) < 0.95) continue; if (balzoDi(s, 8) || r() < 0.25) continue; const u = d * (19.5 + 15 * r() * r()), u2 = u + d * (1 + 5 * r()), s2 = s + 7 * (r() - 0.5), y = lavaY(s), a = worldAt(s, u).clone(), b = worldAt(s2, u2).clone(); a.y = y; b.y = Math.max(lavaY(s2), heightAt(s2, u2)) + 0.1; const H = 4.5 + 7 * r(), Tv = 0.55 * Math.sqrt(H); L.push([a, b, H, 0.30 + 0.32 * r(), Tv, 3.6 + 3.4 * r(), r(), 0.8 + 1.2 * r()]); P.push([s, u, 2.6, r() * 20, 2.6, y - 0.02], [s2, u2, 1.9, r() * 20, 1.9, b.y - 0.1]); }
+  for (let s = S0 + 8 * r(); s < Math.min(S0 + 160, porta - 14); s += 26 + 16 * r()) for (const d of [-1, 1]) { if (d < 0 ? lavaK(s) < 0.75 : GIRO || golaK(s) < 0.95) continue; if (balzoDi(s, 8) || r() < 0.25) continue; const u = d * (19.5 + 15 * r() * r()); if (!GIRO && inNera(s, u)) continue; /* (terranera.js has its own things there) */ const u2 = u + d * (1 + 5 * r()), s2 = s + 7 * (r() - 0.5), y = lavaY(s), a = worldAt(s, u).clone(), b = worldAt(s2, u2).clone(); a.y = y; b.y = Math.max(lavaY(s2), heightAt(s2, u2)) + 0.1; const H = 4.5 + 7 * r(), Tv = 0.55 * Math.sqrt(H); L.push([a, b, H, 0.30 + 0.32 * r(), Tv, 3.6 + 3.4 * r(), r(), 0.8 + 1.2 * r()]); P.push([s, u, 2.6, r() * 20, 2.6, y - 0.02], [s2, u2, 1.9, r() * 20, 1.9, b.y - 0.1]); }
   yield;
   // the great arches: jets from one side of the road to the other, high over the karts
   if (!GIRO && porta < 1e9) for (let i = 0; i < 7; i++) { const s = 1322 + i * 25; if (s < S0 || s >= S0 + 160) continue; const d = i % 2 ? 1 : -1, a = worldAt(s, d * 19.5).clone(), b = worldAt(s + 5, -d * 20.5).clone(); a.y = Math.max(heightAt(s, d * 19.5), lavaK(s) > 0.6 && d < 0 ? lavaY(s) : -99) + 1.4; b.y = Math.max(heightAt(s + 5, -d * 20.5), -d < 0 ? lavaY(s) : -99) + 0.1; const H = roadY(s) + 12.6 + 1.5 * Math.sin(i * 2) - (a.y + b.y) / 2; L.push([a, b, H, 0.88, 1.7, -1, i * 0.37, 1]); P.push([s + 5, -d * 20.5, 3.6, i * 3.1, 3.6, b.y - 0.1]); B.push([a, i]); }

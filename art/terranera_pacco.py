@@ -6,8 +6,9 @@
 import sys, os, json, glob, numpy as np, OpenImageIO as oiio
 D, OUT = sys.argv[1:3]; QUI = os.path.dirname(os.path.abspath(__file__)); src = open(QUI + '/batteria_pacco.py', encoding='utf-8').read(); exec(src[src.index('b64 = lambda'):src.index('def leggi(')]); exec(src[src.index('def ordina('):src.index('def forma(')])
 import base64, zlib
-foto = []; PASSI = 8000; g = open(QUI + '/giro_pacco.py', encoding='utf-8').read(); exec(g[g.index('CASE, RETTI = {}, {}'):g.index("foglio('c1', 'c2', 'case')")].replace("'ardesia', 'doghe')", "'ardesia', 'doghe', 'conci', 'muretto', 'coppi')"))
-if os.path.exists(D + '/c1/spec_case.json'): foglio('c1', 'c2', 'case')
+foto = []; PASSI = 8000; g = open(QUI + '/giro_pacco.py', encoding='utf-8').read(); exec(g[g.index('CASE, RETTI = {}, {}'):g.index("foglio('c1', 'c2', 'case')")].replace("'ardesia', 'doghe')", "'ardesia', 'doghe', 'lava', 'secco_n', 'calce_n', 'coppi_n', 'canne_n', 'maiolica')").replace("'erica_b', 'ginestra')", "'erica_b', 'ginestra', 'boug_a', 'boug_b')"))
+if os.path.exists(D + '/c1/spec_case.json'): # (every shape has been made on its own: forme_<name>.npz)
+    X = {}; [X.update(np.load(f, allow_pickle=True)) for f in sorted(glob.glob(D + '/c2/forme_*.npz')) if not f.endswith('forme_case.npz')]; np.savez(D + '/c2/forme_case.npz', **X); foglio('c1', 'c2', 'case')
 exec(g[g.index("for f in sorted(glob.glob(D + '/b*/basalto_*.npz'))"):g.index('FRONDE = None')])
 for f in sorted(glob.glob(D + '/s/*.npz')): # colours as square roots, then how much sky each point sees; aQ: how bright it burns, how far down the drop
     Z = np.load(f)

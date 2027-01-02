@@ -8,7 +8,7 @@ import { inPonte, fiume, fiumeD, PONTE } from './core.js';
 import { facciate, seme, dado, scalaG, serbatoioG, torreG, schermi } from './grattacieli.js';
 const chiuso = (s, m = 0) => nellaVasca(s, m) || inStazione(s, m) || inPonte(s, m + 16); // where a gallery takes the place of the motorway
 import { rng, clamp, lerp, sstep, fbm, vnoise, worldAt, pathAt, squashU, roadY, heightAt, padK, GIRO, quota, forma, chasmK, balzoDi, ensure, PX, PZ, PH, DS, isMobile, GFX, renderer, RUMORE } from './core.js';
-import { ricorda, TOUR, THEME, CUORE, sabbieK } from './core.js'; import { semeDi } from './lesto.js'; import { mantoDi, caldoT, autoU, lavaR, nightU, RWS } from './manto.js';
+import { ricorda, TOUR, THEME, CUORE, PAESE, sabbieK } from './core.js'; import { semeDi } from './lesto.js'; import { mantoDi, caldoT, autoU, lavaR, nightU, RWS } from './manto.js';
 
 export const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), C = h => new THREE.Color(h);
 const ANISO = Math.min(isMobile && GFX !== 'hd' ? 6 : 16, renderer.capabilities.getMaxAnisotropy()), LOW = GFX === 'risparmio';
@@ -20,7 +20,7 @@ export { nightU }; export const timeU = caldoT, carU = autoU;
 
 // ---------- the roads (what they are made of is in manto.js) ----------
 const cittaM = mantoDi('citta'), jazzM = mantoDi('jazz'), romaM = mantoDi('roma'); cittaM.envMapIntensity = 0.7; jazzM.envMapIntensity = 0.4;
-const WILD = { deserto: mantoDi('deserto'), neve: mantoDi('neve'), vulcano: mantoDi('vulcano'), costa: mantoDi('costa'), isola: mantoDi('isola'), faro: mantoDi('faro'), capovolta: mantoDi('capovolta'), cratere: mantoDi('cratere'), ciottoli: mantoDi('ciottoli') }; WILD.capovolta.envMapIntensity = 0.6;
+const WILD = { deserto: mantoDi('deserto'), neve: mantoDi('neve'), vulcano: mantoDi('vulcano'), costa: mantoDi('costa'), isola: mantoDi('isola'), faro: mantoDi('faro'), capovolta: mantoDi('capovolta'), cratere: mantoDi('cratere'), ciottoli: mantoDi('ciottoli'), paese: mantoDi('paese') }; WILD.capovolta.envMapIntensity = 0.6;
 // where two landscapes of the Gran Tour meet each road has a second version that leaves holes: part 1 goes away, part 2 comes in
 const ROADS = {}; export const stradaRoad = (t, part = 0) => { if (t === 'libro') return cartaM; if (t === 'dolci') return stradaDolci(); const m = { citta: cittaM, jazz: jazzM, roma: romaM, ...WILD }[t] || cittaM; if (!part) return m; const id = t + part; if (ROADS[id]) return ROADS[id]; const q = m.clone(); q.map = m.map; q.normalMap = m.normalMap;
   q.onBeforeCompile = sh => { m.onBeforeCompile(sh); sh.vertexShader = 'attribute float tk; varying float vTk; varying vec2 vRu;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n vTk = tk; vRu = vec2(uv.y*16., (0.5-uv.x)*${(2 * RWS).toFixed(2)});`);
@@ -29,8 +29,8 @@ const ROADS = {}; export const stradaRoad = (t, part = 0) => { if (t === 'libro'
 // The natural roads (manto.js: terra). Where the rock comes out of the loose ground [from, to, how much]; the stretches of 160 m whose bed is of pebbles instead of slabs; where a bank of ground closes the road on a side
 const AFFIORA = { vulcano: [[206, 360, 0.72], [2706, 2978, 0.72], [3900, 4600]], deserto: [[-60, 150, 0.86], [336, 600], [656, 925, 0.66], [975, 1245], [1560, 1690, 0.66], [2096, 2224], [2995, 3150], [3368, 3478, 0.66], [3960, 4144], [4225, 4600, 0.72]], giro: [[2190, 2430, 0.72], [2950, 3190, 0.66]] }, CIOTTOLI = new Set([2, 3, 6, 7, 13, 18, 19, 24, 25]);
 export const terrosa = t => t === 'vulcano' || t === 'deserto', affiora = s => { let k = 0; for (const [a, b, f = 1] of AFFIORA[GIRO ? 'giro' : THEME] || []) k = Math.max(k, f * sstep(a - 14, a + 14, s) * sstep(b + 14, b - 14, s)); return k; };
-export const stradaQui = s => GIRO ? THEME : THEME === 'vulcano' && s >= 3840 ? 'cratere' : THEME === 'deserto' && CIOTTOLI.has(Math.floor(s / 160)) ? 'ciottoli' : THEME;
-const bancoSi = (s, sd) => THEME === 'vulcano' ? !(balzoDi(s, 5) || s > CUORE.da - 16 && s < CUORE.a + 4 || s > CUORE.asfalto - 30) : !(pienoSabbia(s, sd * 15) || sabbieK(s) > 0);
+export const stradaQui = s => GIRO ? THEME : THEME === 'vulcano' && s >= 3840 ? 'cratere' : THEME === 'vulcano' && s >= PAESE.da && s < PAESE.a ? 'paese' : THEME === 'deserto' && CIOTTOLI.has(Math.floor(s / 160)) ? 'ciottoli' : THEME;
+const bancoSi = (s, sd) => THEME === 'vulcano' ? !(balzoDi(s, 5) || s > PAESE.da - 8 && s < PAESE.a + 8 || s > CUORE.da - 16 && s < CUORE.a + 4 || s > CUORE.asfalto - 30) : !(pienoSabbia(s, sd * 15) || sabbieK(s) > 0);
 export const bancoK = (s, sd) => { if (GIRO || !bancoSi(s, sd)) return 0; let n = 0; for (const d of [-12, -8, -4, 4, 8, 12]) n += bancoSi(s + d, sd) ? 1 : 0; return sstep(2.5, 6, n); };
 // stones gathered along the edge, in families: a big one, a few small ones, a gap. Each is a ball cut flat here and there, its edges worn round; dust lies on its back
 const pietre = (() => { const r = rng(4021), L = []; for (let k = 0; k < 3; k++) { const n = 3, p = [], ix = [], D = Array.from({ length: 9 }, () => { const a = r() * 6.283, y = r() * 1.5 - 0.5, q = Math.sqrt(Math.max(0, 1 - y * y)); return [q * Math.cos(a), y, q * Math.sin(a), 0.60 + 0.26 * r()]; }), m = new Map(), su = [0.92, 0.66, 0.78][k], lu = [1.25, 1.05, 0.95][k];
@@ -40,7 +40,7 @@ const pietre = (() => { const r = rng(4021), L = []; for (let k = 0; k < 3; k++)
 const PIETRE = { vulcano: [0x3b3334, 0x6a4438, 0x8d7c70], vita: [0x2e2829, 0x51413e, 0x8a7b76], deserto: [0xa9623f, 0xcf8a5c, 0xe6bd8c] }, colorate = {}, pietreDi = t => colorate[t] ||= pietre.map((g0, k) => { const g = g0.clone(), p = g.attributes.position, n = g.attributes.normal, c = [], [A, B, P] = PIETRE[t].map(C), q = new THREE.Color(); for (let i = 0; i < p.count; i++) { q.copy(A).lerp(B, clamp(0.5 + 0.9 * vnoise(p.getX(i) * 2.1 + k * 3, p.getY(i) * 3.3 + p.getZ(i) * 1.7), 0, 1)).lerp(P, sstep(0.35, 0.85, n.getY(i)) * 0.72).multiplyScalar(0.72 + 0.28 * sstep(-0.5, 0.25, p.getY(i))); c.push(q.r, q.g, q.b); } g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); return g; });
 export function pietreBordo(S0, r, add, libero = null, orlo = 15.02, suolo = null) { const G = pietreDi(THEME), passo = GFX === 'risparmio' ? 1.6 : 1; for (const sd of [1, -1]) for (let s = S0 + r() * 2, fam = 0; s < S0 + 160; ) { if (fam <= 0) { fam = 2 + r() * 3 | 0; s += (1.2 + r() * 2.2) * passo; if (s >= S0 + 160) break; var R = 0.50 + 0.46 * r(); } else R *= 0.50 + 0.25 * r(); fam--; const ds = s; s += R * 1.15 + 0.25 + r() * 0.5; if (libero ? !libero(ds, sd) : !bancoSi(ds, sd)) continue;
     const k = suolo ? 0 : bancoK(ds, sd), u = sd * (orlo + (r() - 0.5) * 0.45 + R * 0.35), p = worldAt(ds, u), j = r() * 3 | 0; add('pie' + j, G[j], M4(p.x, (suolo ? suolo(ds, u) : roadY(ds) + 0.24 * k) + R * 0.10, p.z, (r() - 0.5) * 0.3, r() * 6.28, (r() - 0.5) * 0.3, R, R * (0.8 + r() * 0.4), R * (0.85 + r() * 0.3))); } }
-semeDi(96, () => [WILD.ciottoli]); semeDi(98, () => [WILD.cratere]);
+semeDi(96, () => [WILD.ciottoli]); semeDi(98, () => [WILD.cratere, WILD.paese]);
 semeDi(92, () => TOUR.slice(1).flatMap((q, i) => [stradaRoad(TOUR[i][1], 1), stradaRoad(q[1], 2)]));
 
 // ---------- the city: façades ----------

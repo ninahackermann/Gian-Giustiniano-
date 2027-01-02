@@ -3,7 +3,7 @@
 // comes out as flat as a sheet of lasagne), butterflies of pasta flying in the park, skittles made of penne, turning fusilli that drag you along, Nonna Calopsita
 // with her pot, the grater and the pepper mill over the giant carbonara, and the nest of tagliatelle. Models: art/blender/pasta.py
 import * as THREE from 'three';
-import { worldAt, pathAt, roadY, heightAt, clamp, lerp, sstep, isMobile, GFX, camera } from './core.js';
+import { worldAt, pathAt, roadY, heightAt, clamp, lerp, sstep, isMobile, GFX, camera, scene } from './core.js';
 import { mercatoLoad, mercatoPronto, mercatoPosa, mercatoVia, mercatoVarco, mercatoTick } from './mercato.js';
 import { loadModel, build } from './modelli.js';
 import { NOISE, timeU } from './strade.js';
@@ -34,7 +34,8 @@ const inst = (g, m, n, ombra = true) => { const q = new THREE.InstancedMesh(g, m
 const crudaM = materia('cruda', { roughness: 0.55 }, semola + ' diffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.34))),diffuseColor.rgb,.62)*1.5;', 0.30, 0.25);
 export function nidoPasta() { const g = new THREE.Group(); quando(() => g.add(build(D.nido, { mats: { ...MP, pasta: crudaM } }))); return g; }
 // what works by itself over the giant carbonara: the pepper mill that turns and the grater. Coordinates of the model: the dish is centred at x = 16
-export const vivi = (g, tick) => { for (let i = carb.length; i--;) if (!carb[i].g.parent && carb[i].visto) carb.splice(i, 1); carb.push({ g, tick, visto: false }); return g; };
+const nelMondo = o => { while (o.parent) o = o.parent; return o === scene; }; // (a piece of road that is gone keeps its things: their own parent says nothing, one has to climb up to the scene)
+export const vivi = (g, tick) => { for (let i = carb.length; i--;) if (carb[i].visto && !nelMondo(carb[i].g)) carb.splice(i, 1); carb.push({ g, tick, visto: false }); return g; };
 const scaglieM = new THREE.MeshStandardMaterial({ color: 0xfff0c4, roughness: 0.6, emissive: 0x3a3020 });
 export const sopraCarbonara = (dati, mats) => { const g = new THREE.Group(), c = build(dati, { mats }), k = LOW ? 16 : 30, b = inst(new THREE.BoxGeometry(0.80, 0.07, 0.28), scaglieM, k, false), br = c.userData.parts.braccio, y0 = 10.5, X0 = 23, Z0 = 11, RY = -2.74, fx = Math.sin(RY), fz = Math.cos(RY); c.position.set(X0, y0, Z0); c.rotation.y = RY; c.scale.setScalar(9.6); /* on his own column beside the dish, on the side of the road */ g.add(c, b);
     // the arm runs up and down the grater, the whole Caesar leans with it, and the flakes snow on the pasta
@@ -43,7 +44,7 @@ export const sopraCarbonara = (dati, mats) => { const g = new THREE.Group(), c =
       const f = T * 5.2, q = Math.sin(f); if (br) br.rotation.set(0.10 * q, 0, 0.05 * q); c.rotation.set(0, RY + 0.035 * Math.sin(T * 0.7), 0.020 * q); c.position.y = y0 + 0.10 * Math.abs(q);
       for (let i = 0; i < k; i++) { const t = (T * 0.36 + i / k) % 1, a = i * 2.4, av = 9.8 + 6 * t * (0.3 + 0.7 * ((i * 0.618) % 1)) - Math.sin(a) * 1.8 * t, la = Math.cos(a * 1.7) * (0.6 + 4 * t); b.setMatrixAt(i, M.compose(W.set(X0 + fx * av + fz * la, 21.8 - 6 * t * t - 1.6 * t, Z0 + fz * av - fx * la), Q.setFromEuler(E.set(Math.sin(T * 2.2 + i) * 1.2, a + T, Math.cos(T * 1.7 + i))), SC.setScalar(t > 0.96 ? 0 : 1))); } b.instanceMatrix.needsUpdate = true; }); };
 const carb = [], M = new THREE.Matrix4(), M2 = new THREE.Matrix4(), Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), W = V3(), SC = V3(), AX = V3();
-function carbTick(T, st, dt, corre, fai) { for (const c of carb) { if (!c.g.parent) continue; c.visto = true; if (c.tick) { c.tick(T, st, dt, corre, fai); continue; } const te = c.m.userData.parts.testa, f = c.r.userData.parts.forma; if (te) te.rotation.y = T * 2.6; if (f) f.position.y = 2.4 + 1.3 * Math.sin(T * 3.1); c.m.position.y = 26.5 + 0.4 * Math.sin(T * 1.1);
+function carbTick(T, st, dt, corre, fai) { for (const c of carb) { if (!nelMondo(c.g)) continue; c.visto = true; if (c.tick) { c.tick(T, st, dt, corre, fai); continue; } const te = c.m.userData.parts.testa, f = c.r.userData.parts.forma; if (te) te.rotation.y = T * 2.6; if (f) f.position.y = 2.4 + 1.3 * Math.sin(T * 3.1); c.m.position.y = 26.5 + 0.4 * Math.sin(T * 1.1);
   for (let i = 0; i < c.k; i++) { const t = (T * 0.42 + i / c.k) % 1, a = i * 2.4, y = 15.6 + (1 - t * t) * 9; c.a.setMatrixAt(i, M.compose(W.set(11.6 + Math.sin(a) * 2.2 * t + 0.4, y, 6.2 - 4 * t + Math.cos(a) * 1.6 * t), Q.setFromEuler(E.set(T * 3 + i, a, 0)), SC.setScalar(t > 0.96 ? 0 : 1))); c.b.setMatrixAt(i, M.compose(W.set(11.4 + Math.sin(a * 1.7) * 2.4 * t, y - 0.6, -8 + 4.5 * t + Math.cos(a) * 1.8 * t), Q.setFromEuler(E.set(Math.sin(T * 2.2 + i) * 1.2, a + T, Math.cos(T * 1.7 + i))), SC.setScalar(t > 0.96 ? 0 : 1))); } c.a.instanceMatrix.needsUpdate = c.b.instanceMatrix.needsUpdate = true; } }
 
 // ---------- the curtains of fettuccine: every ribbon swings on its own (a spring), the shader bends it ----------

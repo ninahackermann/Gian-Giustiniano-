@@ -55,7 +55,7 @@ fangoMat.onBeforeCompile = sh => { Object.assign(sh.uniforms, U);
       float er=smoothstep(.75,1.55,dh+(r3.g-.5)*1.3)*smoothstep(.45,.8,ny+(cc.g-.5)*.4); vec3 verde=e<4.9?vec3(.115,.150,.042):e<5.1?terra:mix(vec3(.070,.125,.030),vec3(.30,.215,.085),smoothstep(6.1,6.95,e)); if(e>3.05) c=mix(c,verde*(.45+1.1*cc),er*.9*smoothstep(3.05,3.95,e));
       float fondo=smoothstep(.12,-.12,dh+.74+(r3.b-.5)*.34+(H-.5)*.12*near)*smoothstep(.5,1.,e); pud=max(pud,fondo*riva); c*=mix(1.,.62,riva*smoothstep(.45,-.7,dh)*(1.-er)); }
     if(e<1.) c*=mix(1.,.60,smoothstep(13.,18.,a)*(1.-f)); /* the edge of the strip takes the dark of the land of the first age */
-    pud*=smoothstep(.55,1.,e); c=mix(c,acqua*(.8+.4*r1.b),pud*.93);
+    pud*=smoothstep(.55,1.,e)*(1.-smoothstep(2006.,2014.,p.y)*smoothstep(2497.,2490.,p.y)); /* (no puddles at the bottom of the sea) */ c=mix(c,acqua*(.8+.4*r1.b),pud*.93);
     vec2 on=vec2(0.); if(pud>.004) on=vec2(vn(p*1.3+uT*.35)-.5,vn(p.yx*1.3-uT*.3)-.5)*.05; vec2 inc=t*mix(1.,.55,smoothstep(20.,90.,D))-dimp*2.2; vec2 fin=mix(inc,on,pud); fN=vec3(fin,pud);
     fR=mix(mix(.93,.42,bagna*smoothstep(.3,.9,e)*(1.-.5*smoothstep(2.4,2.9,e)*smoothstep(3.7,3.2,e))),.045,pud); diffuseColor.rgb=c*mix(1.,.55,su); }`)
     .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=fR;')

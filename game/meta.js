@@ -5,9 +5,11 @@
 //  - daily challenge with a streak, achievements, golden feathers hidden on each route, best score per route
 import * as THREE from 'three';
 import { paint, driver, passenger, wearCostume, toonAll, setBuddy, setPilot, setKart, setGlider, setHair } from './actors.js';
-import { HAIR } from './personaggi.js';
+import { HAIR, MODEL_OF, inArrivoModello } from './personaggi.js';
+import { soloFile } from './modelli.js';
+import { AUTO } from './auto.js';
 import { fotoDi, inAttesa } from './tessere.js';
-import { sfoglia, PIUMA, MEDAGLIA } from './menu.js';
+import { PIUMA, MEDAGLIA } from './menu.js';
 import { abilita } from './abilita.js';
 import ICONE from './modelli/oggetti.js';
 const C3 = c => new THREE.Color(c);
@@ -147,7 +149,7 @@ const ACH = [
   { id: 'streak7', name: 'Una settimana', txt: 'Completa la sfida del giorno 7 giorni di fila', ok: () => P.streak >= 7, r: 400 },
   { id: 'buy', name: 'Nuovo look', txt: "Compra qualcosa in officina", ok: s => s.buys >= 1, r: 40 },
 ];
-function checkAch(run) { const out = []; for (const a of ACH) if (!P.ach[a.id] && a.ok(P.stats, run)) { P.ach[a.id] = 1; P.piume += a.r; out.push(a); } return out; }
+function checkAch(run = {}) { const out = []; for (const a of ACH) if (!P.ach[a.id] && a.ok(P.stats, run)) { P.ach[a.id] = 1; P.piume += a.r; out.push(a); } return out; }
 
 // ---------- garage ----------
 export const PAINTS = [
@@ -433,12 +435,13 @@ export function renderRouteInfo(sec, track) {
   el.innerHTML = `<b>${nome || ROUTE_NAME[key]}</b><span>${DETTO[sec] || ''}</span>${R.length ? `<em>${R.join(' · ')}</em>` : ''}`;
 }
 
-// the workshop: four groups, each with two or three kinds of things, ten tiles a page
-const CAT = { lei: ['cos', 'hair'], lui: ['cosm', 'hairm'], kart: ['kart', 'paint', 'buddy'], extra: ['glider', 'trail', 'hat'] };
-const TIPO = { cos: 'Costumi', hair: 'Capelli', cosm: 'Costumi', hairm: 'Capelli', kart: 'Modelli', paint: 'Vernici', buddy: 'Vagoncino', glider: 'Deltaplani', trail: 'Scie', hat: 'Cappelli' };
+// the workshop: one list that scrolls with the finger, kind after kind; the four buttons on top are its bookmarks. It is built once: afterwards only frames and prices change, so a touch costs nothing
+const CAT = { chi: ['cos', 'cosm'], pelo: ['hair', 'hairm'], kart: ['kart', 'paint', 'buddy'], extra: ['glider', 'trail', 'hat'] }, DI = {}; for (const c in CAT) for (const t of CAT[c]) DI[t] = c;
+const TIPO = { cos: 'Lei', cosm: 'Lui', hair: 'Capelli di lei', hairm: 'Capelli di lui', kart: 'Modelli', paint: 'Vernici', buddy: 'Vagoncino', glider: 'Deltaplani', trail: 'Scie', hat: 'Cappelli' };
 const MIO = { id: 'mio', name: 'Colore a scelta' }, LISTE = { cos: COS, cosm: COSM, kart: KARTS, paint: PAINTS, buddy: BUDDIES, glider: GLIDERS, trail: TRAILS, hat: HATS, hair: [...HAIR, MIO], hairm: [...HAIR, MIO] };
-const HAIR0 = { hair: '#120f1a', hairm: '#ffb92e' }, hex6 = n => '#' + n.toString(16).padStart(6, '0'), chiaro = v => /^#/.test(v);
-let gTab = 'cos', prova = null; export const garageTab = () => gTab; // prova: something not yet unlocked that is only being tried on
+const HAIR0 = { hair: '#120f1a', hairm: '#ffb92e' }, ARCO = 'conic-gradient(#ff5a5a,#ffe14a,#5ad66a,#4aa8ff,#c86aff,#ff5a5a)', hex6 = n => '#' + n.toString(16).padStart(6, '0'), chiaro = v => /^#/.test(v);
+for (const [i, x] of P.owned.entries()) if (P.owned.indexOf(x) !== i) P.piume += LISTE[x.split(':')[0]]?.find(q => q.id === x.split(':')[1])?.cost || 0; P.owned = [...new Set(P.owned)]; // (for a while a thing could be paid twice: what was paid too much comes back)
+let gTab = 'cos', prova = null; export const garageTab = () => gTab; // gTab: the kind one is choosing among. prova: something not yet unlocked that is only being tried on
 const lista = t => t === 'buddy' && herKid() ? BUDDIES.slice(1) : LISTE[t], mia = (t, it) => !it.cost || P.owned.includes(t + ':' + it.id);
 const scelto = t => t === 'buddy' ? buddyNow() : t === 'hair' || t === 'hairm' ? (v => chiaro(v) ? 'mio' : v)(t === 'hair' ? P.hair : P.hairM) : { cos: P.cos, cosm: P.cosM, kart: P.kart, paint: P.paint, glider: P.glider, trail: P.trail, hat: P.hat || 'nessuno' }[t];
 const NIENTE = '<svg class="no" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.500"/><path d="M6 18 18 6"/></svg>';
@@ -446,26 +449,42 @@ function figura(t, it) { // the photo of the thing, or its colour
   const f = fotoDi(t, it.id); if (f) return `<i class="fo" style="${f}"></i>`;
   if (t === 'paint') return `<i class="tinta" style="background:${it.rainbow ? 'conic-gradient(#ff5a5a,#ffa83a,#ffe14a,#5ad66a,#4aa8ff,#9a6aff,#ff5a5a)' : it.own ? 'conic-gradient(#d8231c 0 33%,#fffaf1 0 66%,#ffc23d 0)' : `radial-gradient(circle at 34% 26%,rgba(255,255,255,.9),rgba(255,255,255,0) 44%),${hex6(it.col)}`}"></i>`;
   if (t === 'trail' && it.cols) return `<i class="scia">${[13, 11, 9, 7, 5, 4].map((d, k) => `<u style="left:${88 - k * 16}%;width:${d}px;height:${d}px;opacity:${1 - k * 0.12};background:${hex6(it.cols[k % it.cols.length])}"></u>`).join('')}</i>`;
-  if (it === MIO) { const v = P[t === 'hair' ? 'hair' : 'hairM']; return `<i class="tinta" style="background:${chiaro(v) ? v : 'conic-gradient(#ff5a5a,#ffe14a,#5ad66a,#4aa8ff,#c86aff,#ff5a5a)'}"></i><input type="color" id="hairPick" aria-label="Scegli il colore dei capelli" value="${chiaro(v) ? v : HAIR0[t]}">`; }
+  if (it === MIO) return `<i class="tinta"></i><input type="color" data-di="${t}" aria-label="Scegli il colore dei capelli" value="${HAIR0[t]}">`;
   if (t === 'hair' || t === 'hairm') return `<i class="tinta" style="background:${it.c ? `linear-gradient(150deg,${it.c[2]},${it.c[1]} 45%,${it.c[0]})` : HAIR0[t]}"></i>`;
   return NIENTE;
 }
-function vesti(t, id) { // puts it on
-  const no = cosa => ok => { if (!ok) toast(cosa + ' non caricato, riprova', '#c8443a'); };
-  if (t === 'cos') { P.cos = id; applyCostume(); applyHair(); applyBuddy(); pairKart(); } else if (t === 'cosm') { P.cosM = id; applyCostume(); pairKart(); }
-  else if (t === 'kart') { P.kart = id; P.kart0 = ''; applyKart(no('Kart')); } else if (t === 'buddy') { P.buddy = id; applyBuddy(no('Vagoncino')); } else if (t === 'glider') { P.glider = id; applyGlider(no('Deltaplano')); }
-  else if (t === 'paint') { P.paint = id; applyPaint(); } else if (t === 'hat') { P.hat = id; applyHat(); } else if (t === 'hair') { P.hair = id; applyHair(); } else if (t === 'hairm') { P.hairM = id; applyHair(); } else P.trail = id;
+const dopo = (metti, cosa) => new Promise(ok => metti(si => { ok(); if (!si) toast(cosa + ' non caricato, riprova', '#c8443a'); }));
+const addosso = (p, id) => new Promise(ok => { const m = MODEL_OF[id] || id, t0 = Date.now(), guarda = () => !p || p.noModel || p.model?.id === m || p.cosId !== id || Date.now() - t0 > 30000 ? ok() : setTimeout(guarda, 50); guarda(); });
+function vesti(t, id) { // puts it on; the answer comes when one can see it
+  if (t === 'cos') { P.cos = id; applyCostume(); applyHair(); applyBuddy(); pairKart(); return addosso(passenger, id); } if (t === 'cosm') { P.cosM = id; applyCostume(); pairKart(); return addosso(driver, id); }
+  if (t === 'kart') { P.kart = id; P.kart0 = ''; return dopo(applyKart, 'Kart'); } if (t === 'buddy') { P.buddy = id; return dopo(applyBuddy, 'Vagoncino'); } if (t === 'glider') { P.glider = id; return dopo(applyGlider, 'Deltaplano'); }
+  if (t === 'paint') { P.paint = id; applyPaint(); } else if (t === 'hat') { P.hat = id; applyHat(); } else if (t === 'hair') { P.hair = id; applyHair(); } else if (t === 'hairm') { P.hairM = id; applyHair(); } else P.trail = id;
 }
 function smetti() { if (!prova) return; const t = prova.tab; prova = null; if (t === 'paint') applyPaint(); if (t === 'hat') applyHat(); } // what was only tried on goes back
 export const garageVia = smetti;
-function tocca(id) {
-  const it = lista(gTab).find(x => x.id === id); if (!it || it === MIO) return; smetti();
-  if (mia(gTab, it)) { vesti(gTab, id); save(); } else { prova = { tab: gTab, id }; const k = gTab === 'paint' ? 'paint' : gTab === 'hat' ? 'hat' : ''; if (k) { const v = P[k]; vesti(gTab, id); P[k] = v; } }
-  renderGarage();
+const rullo = $('gGrid'), pezzi = {}; // kind -> its stretch of the list and its tiles
+function costruisci() { let n = 0;
+  rullo.innerHTML = Object.keys(DI).map(t => `<section data-t="${t}"><h4>${TIPO[t]}</h4><div class="grid">${LISTE[t].map(it => `<button data-id="${it.id}" data-n="${n++}" class="tes" aria-label="${it.name}">${figura(t, it)}${it.cost ? '<small></small>' : ''}</button>`).join('')}</div></section>`).join('');
+  for (const s of rullo.children) { const t = s.dataset.t; pezzi[t] = { s, tes: new Map([...s.querySelectorAll('.tes')].map(b => [b.dataset.id, b])) }; if (FILE[t]) for (const b of pezzi[t].tes.values()) occhi.observe(b); }
+}
+let acceso = ''; const segnala = c => { if (c === acceso) return; acceso = c; for (const b of $('gCat').children) b.classList.toggle('sel', b.dataset.cat === c); };
+function aggiorna() { // frames, prices, who is there
+  for (const t in pezzi) { const { s, tes } = pezzi[t], L = lista(t), sel = scelto(t); s.hidden = t === 'hair' && herKid(); // (Mirtilla keeps her own hair)
+    for (const it of LISTE[t]) { const b = tes.get(it.id), q = b.querySelector('small'), si = it.id === sel, prezzo = mia(t, it) ? '' : P.lvl < it.lvl ? 'Livello ' + it.lvl : PIUMA + it.cost;
+      b.hidden = !L.includes(it); b.classList.toggle('sel', si); b.setAttribute('aria-pressed', si); b.classList.toggle('vista', !!prova && prova.tab === t && prova.id === it.id);
+      if (q && q.dataset.v !== prezzo) { q.dataset.v = prezzo; q.innerHTML = prezzo; q.hidden = !prezzo; } }
+    const m = tes.get('mio'); if (m) { const v = P[t === 'hair' ? 'hair' : 'hairM']; m.firstChild.style.background = chiaro(v) ? v : ARCO; if (chiaro(v)) m.lastChild.value = v; } }
+  segnala(DI[gTab]); renderNome(); renderProfile();
+}
+let inArrivo = null; function attendi(b, p) { inArrivo?.classList.remove('attende'); inArrivo = b; if (!p) return; const q = setTimeout(() => { if (inArrivo === b) b.classList.add('attende'); }, 160); p.then(() => { clearTimeout(q); b.classList.remove('attende'); }); } // while what one has touched is still travelling, its tile beats softly
+function tocca(t, id) {
+  const it = lista(t).find(x => x.id === id); if (!it) return; if (t !== gTab || it !== MIO) smetti(); gTab = t; let p = null;
+  if (it !== MIO) { if (mia(t, it)) { p = vesti(t, id); save(); } else { prova = { tab: t, id }; if (t === 'paint' || t === 'hat') { const v = P[t]; vesti(t, id); P[t] = v; } } }
+  aggiorna(); attendi(pezzi[t].tes.get(id), p);
 }
 function sblocca() {
   if (!prova) return; const { tab, id } = prova, it = lista(tab).find(x => x.id === id); if (P.lvl < it.lvl || P.piume < it.cost) return;
-  P.piume -= it.cost; P.owned.push(tab + ':' + id); P.stats.buys++; checkAch(); prova = null; vesti(tab, id); save(); toast('Sbloccato: ' + it.name + '!'); renderGarage();
+  P.piume -= it.cost; P.owned.push(tab + ':' + id); P.stats.buys++; checkAch(); prova = null; vesti(tab, id); save(); toast('Sbloccato: ' + it.name + '!'); aggiorna();
 }
 function renderNome() { // the name of what one is looking at, and what it does or costs
   const id = prova ? prova.id : scelto(gTab), it = lista(gTab).find(x => x.id === id) || lista(gTab)[0], A = gTab === 'glider' && abilita(id);
@@ -473,26 +492,33 @@ function renderNome() { // the name of what one is looking at, and what it does 
     (gTab === 'cos' && herKid() ? `<button id="gDog" class="tenue">Biscotto nel vagoncino: ${buddyNow() === 'nessuno' ? 'no' : 'sì'}</button>` : '') +
     (!prova ? '' : P.lvl < it.lvl ? `<em>Si sblocca al livello ${it.lvl}</em>` : P.piume < it.cost ? `<em>Costa ${fmtN(it.cost)} piume, te ne mancano ${fmtN(it.cost - P.piume)}</em>` : `<div><button id="gOk" class="oro">Sblocca ${PIUMA}${fmtN(it.cost)}</button></div>`);
 }
-const foglio = sfoglia($('gGrid'), $('gPag'), () => 10, tocca);
-export function renderGarage() {
-  if (herKid() && gTab === 'hair') gTab = 'cos'; // Mirtilla keeps her own hair
-  const cat = Object.keys(CAT).find(k => CAT[k].includes(gTab)), L = lista(gTab), sel = scelto(gTab);
-  for (const b of $('gCat').children) b.classList.toggle('sel', b.dataset.cat === cat);
-  $('gSub').innerHTML = CAT[cat].filter(t => t !== 'hair' || !herKid()).map(t => `<button data-tab="${t}" class="${t === gTab ? 'sel' : ''}">${TIPO[t]}</button>`).join('');
-  foglio.mostra(L.map(it => { const m = mia(gTab, it), v = prova && prova.id === it.id; return `<button data-id="${it.id}" class="tes ${it.id === sel ? 'sel' : ''} ${v ? 'vista' : ''}" aria-label="${it.name}" aria-pressed="${it.id === sel}">${figura(gTab, it)}${m ? '' : `<small>${P.lvl < it.lvl ? 'Livello ' + it.lvl : PIUMA + it.cost}</small>`}</button>`; }), L.findIndex(it => it.id === (prova ? prova.id : sel)));
-  renderNome(); renderProfile();
+// which kind one is looking at: the line of sight goes down from the top of the list to its bottom as the list does, so the first and the last kind can be reached too. The camera follows when the list has rested there for a moment; never while something is being tried on
+let fuoco = 'cos', riposo = 0, vola = false, mosso = -1e9;
+function guardato() { const H = rullo.clientHeight, k = rullo.scrollTop / Math.max(1, rullo.scrollHeight - H), y = rullo.scrollTop + H * (0.14 + 0.72 * Math.min(1, Math.max(0, k))); let t = 'cos'; for (const q in pezzi) { const s = pezzi[q].s; if (!s.hidden && s.offsetTop <= y) t = q; } return t; }
+rullo.addEventListener('scroll', () => { mosso = performance.now(); clearTimeout(riposo); if (vola) { riposo = setTimeout(posata, 170); return; } const t = guardato(); segnala(DI[!prova && t === fuoco ? gTab : t]); riposo = setTimeout(() => { if (t === fuoco) return; fuoco = t; if (!prova && gTab !== t) { gTab = t; renderNome(); } }, 140); }, { passive: true });
+const posata = () => { vola = false; fuoco = guardato(); }; rullo.addEventListener('pointerdown', () => { if (vola) { clearTimeout(riposo); posata(); } }, { passive: true });
+function vaiA(y) { vola = true; clearTimeout(riposo); riposo = setTimeout(posata, 700); rullo.scrollTo({ top: Math.max(0, y), behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); }
+export function renderGarage() { // at every opening: what one is wearing is in sight
+  if (!rullo.firstChild) costruisci(); if (herKid() && gTab === 'hair') gTab = 'cos'; aggiorna();
+  const b = pezzi[gTab].tes.get(scelto(gTab)), H = rullo.clientHeight, y = b ? b.offsetTop : 0; if (b && (y < rullo.scrollTop + 4 || y + b.offsetHeight > rullo.scrollTop + H - 16)) rullo.scrollTop = Math.max(0, y - H * 0.42); posata(); inAnticipo();
 }
-const vaiTab = t => { smetti(); gTab = t; renderGarage(); };
-$('gCat').onclick = e => { const b = e.target.closest('button'); if (b) vaiTab(CAT[b.dataset.cat][0]); };
-$('gSub').onclick = e => { const b = e.target.closest('button'); if (b) vaiTab(b.dataset.tab); };
-$('gNome').onclick = e => { if (e.target.closest('#gOk')) sblocca(); else if (e.target.closest('#gDog')) { P.buddy = buddyNow() === 'nessuno' ? 'mirtilla' : 'nessuno'; applyBuddy(); save(); renderGarage(); } };
-$('gGrid').addEventListener('input', e => { if (e.target.id !== 'hairPick') return; P[gTab === 'hair' ? 'hair' : 'hairM'] = e.target.value; applyHair(); });
-$('gGrid').addEventListener('change', e => { if (e.target.id === 'hairPick') { save(); renderGarage(); } });
+$('gCat').onclick = e => { const b = e.target.closest('button'); if (!b) return; const t = CAT[b.dataset.cat].find(q => !pezzi[q].s.hidden); smetti(); gTab = t; aggiorna(); vaiA(pezzi[t].s.offsetTop - 5); };
+$('gNome').onclick = e => { if (e.target.closest('#gOk')) sblocca(); else if (e.target.closest('#gDog')) { P.buddy = buddyNow() === 'nessuno' ? 'mirtilla' : 'nessuno'; applyBuddy(); save(); aggiorna(); } };
+rullo.addEventListener('click', e => { const b = e.target.closest('.tes'); if (b) tocca(b.closest('section').dataset.t, b.dataset.id); });
+rullo.addEventListener('input', e => { const t = e.target.dataset.di; if (!t) return; P[t === 'hair' ? 'hair' : 'hairM'] = e.target.value; applyHair(); });
+rullo.addEventListener('change', e => { if (e.target.dataset.di) { save(); aggiorna(); } });
+// what one may touch next comes ahead of time: the files of the things in sight, one after the other, while the list rests. So it changes at once under the finger
+const FILE = { cos: inArrivoModello, cosm: inArrivoModello, kart: id => AUTO.includes(id) ? null : soloFile('kart_' + id), glider: id => soloFile('deltaplano_' + id) }, vicini = new Set(), presi = new Set(); let porta = false;
+const occhi = new IntersectionObserver(L => { for (const e of L) if (e.isIntersecting) vicini.add(e.target); else vicini.delete(e.target); inAnticipo(); }, { root: rullo, rootMargin: '100px 0px' });
+async function inAnticipo() {
+  if (porta) return; porta = true; const pausa = ms => new Promise(ok => setTimeout(ok, ms)); let b;
+  try { for (await pausa(400); $('start').dataset.screen === 'garage';) { if (performance.now() - mosso < 260) { await pausa(140); continue; }
+    b = [...vicini].filter(q => !presi.has(q)).sort((x, y) => x.dataset.n - y.dataset.n)[0]; if (!b) break; presi.add(b); await FILE[b.closest('section').dataset.t](b.dataset.id); await pausa(40); } } catch { presi.delete(b); } finally { porta = false; }
+}
 
-const medagliere = sfoglia($('achL'), $('achP'), () => innerWidth > innerHeight && innerHeight < 480 ? 4 : Math.max(6, 2 * Math.floor((innerHeight - 330) / 94)), null);
-export function renderAch() {
+export function renderAch() { // the goals: the same kind of list, those still to reach come first
   $('achN').textContent = ACH.filter(a => P.ach[a.id]).length + ' raggiunti su ' + ACH.length;
-  medagliere.mostra([...ACH].sort((a, b) => !!P.ach[a.id] - !!P.ach[b.id]).map(a => `<div class="${P.ach[a.id] ? 'si' : ''}">${MEDAGLIA}<b>${a.name}</b><span>${a.txt}</span><em>${P.ach[a.id] ? 'Fatto' : PIUMA + a.r}</em></div>`));
+  $('achL').innerHTML = [...ACH].sort((a, b) => !!P.ach[a.id] - !!P.ach[b.id]).map(a => `<div class="${P.ach[a.id] ? 'si' : ''}">${MEDAGLIA}<b>${a.name}</b><span>${a.txt}</span><em>${P.ach[a.id] ? 'Fatto' : PIUMA + a.r}</em></div>`).join(''); $('achL').scrollTop = 0;
 }
 
 // ---------- results ----------

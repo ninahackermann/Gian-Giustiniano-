@@ -8,9 +8,10 @@ import { Vassoio } from './vassoio.js';
 import { formeLoad } from './vassoio_forme.js';
 import { Fuga, fugaPronta } from './fuga.js';
 import { Lago, lagoPronto } from './lago.js';
+import { Fionda, fiondaPronta } from './fionda.js';
 
 const D = {}, MODELLI = { 201: ['fritto_a', 'fritto_b', 'fritto_c', 'rete', 'tappeto', 'isola', 'sedia', 'arbitro'] }, ALTRI = { 201: ['deltaplano_petali'] };
-export const giocoLoad = n => n === 203 ? formeLoad() : n === 208 ? fugaPronta() : n === 207 ? lagoPronto() : Promise.all([...(MODELLI[n] || []).map(id => D[id] || loadModel('gio_' + id).then(d => { D[id] = d; })), ...(ALTRI[n] || []).map(id => D[id] || loadModel(id).then(d => { D[id] = d; }))]);
+export const giocoLoad = n => n === 203 ? formeLoad() : n === 208 ? fugaPronta() : n === 207 ? lagoPronto() : n === 209 ? fiondaPronta() : Promise.all([...(MODELLI[n] || []).map(id => D[id] || loadModel('gio_' + id).then(d => { D[id] = d; })), ...(ALTRI[n] || []).map(id => D[id] || loadModel(id).then(d => { D[id] = d; }))]);
 export const DOVE = { s: 2100, u: 215, verso: 2160 }; // off the beach, with the hill of the balloons in front
 
 const css = `body.gio #hud,body.gio #speedFx,body.gio #manTip{display:none!important}#gio{position:fixed;inset:0;z-index:30;pointer-events:none;font-family:Nunito,system-ui,sans-serif;color:#fffaf1;display:none;user-select:none;-webkit-user-select:none}#gio.on{display:block}
@@ -30,7 +31,7 @@ let dicoT = 0; export const dico = (t, c = '#fffaf1', ms = 900) => { const e = e
 export const chiudi = () => { document.body.classList.remove('gio'); if (el) { el.classList.remove('on'); el.innerHTML = ''; } };
 
 // C: what the game lends us (scene, camera, car, glider, bots, sounds…)
-export function giocoVia(n, C) { if (n === 203 || n === 208 || n === 207) { const G = new THREE.Group(), p = worldAt(DOVE.s, 0); G.position.set(p.x, 40, p.z); C.scene.add(G); G.updateMatrixWorld(true); const g = n === 208 ? new Fuga(G, D, C) : n === 207 ? new Lago(G, D, C) : new Vassoio(G, D, C); g.n = n; g.G = G; return g; } /* (the silver tray and the sea of ice: worlds of their own, courses «sala» and «artico») */ const p = worldAt(DOVE.s, DOVE.u), q = worldAt(DOVE.verso, 0), G = new THREE.Group(); G.position.set(p.x, 0, p.z); G.rotation.y = Math.atan2(p.x - q.x, p.z - q.z); C.scene.add(G); G.updateMatrixWorld(true); // in here -z looks at the coast
+export function giocoVia(n, C) { if (n === 203 || n === 208 || n === 207 || n === 209) { const G = new THREE.Group(), p = worldAt(DOVE.s, 0); G.position.set(p.x, 40, p.z); C.scene.add(G); G.updateMatrixWorld(true); const g = n === 208 ? new Fuga(G, D, C) : n === 207 ? new Lago(G, D, C) : n === 209 ? new Fionda(G, D, C) : new Vassoio(G, D, C); g.n = n; g.G = G; return g; } /* (the silver tray and the sea of ice: worlds of their own, courses «sala» and «artico») */ const p = worldAt(DOVE.s, DOVE.u), q = worldAt(DOVE.verso, 0), G = new THREE.Group(); G.position.set(p.x, 0, p.z); G.rotation.y = Math.atan2(p.x - q.x, p.z - q.z); C.scene.add(G); G.updateMatrixWorld(true); // in here -z looks at the coast
   const g = new Pallavolo(G, D, C); g.n = n; g.G = G; g.conta = 3.99; g.detto = 4; return g; }
 // the count, the frame, the light that follows
 export function giocoTick(g, dt, C) { const ferma = !!rg; /* (one is reading the rules) */ if (g.conta > 0 && !ferma) { g.conta -= dt; const k = Math.ceil(g.conta - 0.99); if (k !== g.detto) { g.detto = k; testo('.conta', k > 0 ? String(k) : k === 0 ? 'Via!' : ''); C.beep(k > 0 ? 520 : 1040, k > 0 ? 520 : 1040, k > 0 ? 0.14 : 0.4, 0.09, 'triangle'); } if (g.conta <= 0) testo('.conta', ''); }
@@ -41,8 +42,9 @@ export const giocoFine = (g, C) => { g.chiudi(); C.scene.remove(g.G); chiudi(); 
 // ---------- the rules ----------
 // The screen that comes before every game, the first time one opens it: the name, what one plays for, three pictures of the game itself with a line each. It stays as long as one likes; a touch, and the game begins.
 // The pictures: foto/regole.webp, three across, one row for each game in the order of RIGHE. A finger on a picture shows the gesture: t a tap, s from side to side, g down and up.
-const RIGHE = [208, 203, 202, 201, 30, 89, 204, 205, 206, 207], VOLI = [['Dito in giù per salire, in su per scendere, di lato per girare', 'g'], ['Passa dentro gli anelli: danno velocità'], ['Atterra proprio in mezzo al nido']];
+const RIGHE = [208, 203, 202, 201, 30, 89, 204, 205, 206, 207, 209], VOLI = [['Dito in giù per salire, in su per scendere, di lato per girare', 'g'], ['Passa dentro gli anelli: danno velocità'], ['Atterra proprio in mezzo al nido']];
 const REGOLE = {
+  209: ['Uova al nido', 'Vince chi fa nascere più pulcini in un minuto', [['Tira giù il dito, mira e lascia: l’uovo vola nel nido', 'g'], ['Due uova tue nello stesso nido, e nascono i pulcini'], ['Più il nido è in alto, più pulcini nascono: uno, due o tre']]],
   207: ['Lago ghiacciato', 'Cinque giri corti: vince chi arriva primo', [['Tieni giù il dito: il kart derapa. Spostalo per stringere o allargare', 's'], ['Più a lungo derapi, più forte è il turbo: alza il dito e parte!', 't'], ['Salta la neve alta con la rampa, e schiva le palle di neve!']]],
   208: ['Fuga sul ghiaccio', 'Vince chi sale per primo sulla nave', [['Tocca per saltare. Tieni il dito giù e muovilo per sterzare, anche in volo', 't'], ['Se il ghiaccio si crepa, scappa: la lastra sta per spaccarsi'], ['Butta in acqua gli altri kart e schiva i pinguini']]],
   203: ['Il vassoio', 'Vince chi resta sul vassoio per ultimo', [['Il vassoio pende dove c’è più peso: guida verso la parte alta', 's'], ['Derapa e poi alza il dito: il turbo butta giù gli altri'], ['Ogni tuffo nella cioccolata ti costa una delle tre zollette']]],

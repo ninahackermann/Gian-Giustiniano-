@@ -1,7 +1,7 @@
 // Made by art/rete.py: do not edit. The files that every course takes from the network, and their KB
 const T = {
-  30: 'foto/album_guglie_1.webp 901 foto/album_prati_1.webp 1004 foto/regole.webp 372 modelli/pacco_isola_1.json 687 modelli/valle.js 2045 modelli/valle_alberi.js 6 modelli/valle_guglie.js 162',
-  89: 'foto/album_prati_1.webp 1004 foto/manto_asfalto.webp 365 foto/manto_sabbia.webp 186 foto/regole.webp 372 modelli/arcipelago.js 5666 modelli/pacco_isola_1.json 687 modelli/valle_alberi.js 6',
+  30: 'foto/album_guglie_1.webp 901 foto/album_prati_1.webp 1004 foto/regole.webp 403 modelli/pacco_isola_1.json 687 modelli/valle.js 2045 modelli/valle_alberi.js 6 modelli/valle_guglie.js 162',
+  89: 'foto/album_prati_1.webp 1004 foto/manto_asfalto.webp 365 foto/manto_sabbia.webp 186 foto/regole.webp 403 modelli/arcipelago.js 5666 modelli/pacco_isola_1.json 687 modelli/valle_alberi.js 6',
   90: 'foto/famiglia_col.webp 420 foto/famiglia_nor.webp 341 foto/famiglia_pcol.webp 153 foto/famiglia_pnor.webp 128 foto/manto_selciato.webp 440 foto/manto_viale.webp 243 modelli/famiglia.js 912 modelli/nido_roma.json 583 modelli/pacco_mercato_1.json 679 modelli/pacco_mercato_2.json 515 modelli/pacco_pasta_1.json 682 modelli/pacco_pasta_2.json 304 modelli/pacco_roma_1.json 1117 modelli/pacco_roma_2.json 702 modelli/pacco_roma_3.json 703 modelli/pacco_roma_4.json 700 modelli/pacco_roma_5.json 700 modelli/pacco_roma_6.json 701 modelli/pacco_roma_7.json 259 modelli/roma_case.json 595 modelli/roma_giganti.json 1418',
   91: 'foto/album_jazz_1.webp 940 foto/facciate_jazz_giorno.webp 821 foto/famiglia_col.webp 420 foto/famiglia_nor.webp 341 foto/famiglia_pcol.webp 153 foto/famiglia_pnor.webp 128 foto/film_giallo.webp 299 foto/manto_selciato.webp 440 modelli/batteria.json 2661 modelli/famiglia.js 912 modelli/jazz_palazzi.js 697 modelli/pacco_jazz_1.json 777 modelli/pacco_jazz_2.json 682 modelli/pacco_jazz_3.json 734 modelli/pacco_jazz_4.json 976 modelli/pacco_jazz_5.json 683 modelli/pacco_jazz_6.json 557',
   92: 'foto/famiglia_col.webp 420 foto/famiglia_nor.webp 341 foto/famiglia_pcol.webp 153 foto/famiglia_pnor.webp 128 foto/manto_arenaria.webp 286 foto/manto_asfalto.webp 365 foto/manto_basalto.webp 307 foto/manto_ghiaia.webp 187 foto/manto_lapilli.webp 249 foto/manto_neve.webp 226 foto/manto_sabbia.webp 186 foto/manto_segni.webp 39 foto/roccia_vera.webp 272 modelli/famiglia.js 912 modelli/giro.json 2847 modelli/lastre.json 259',
@@ -17,11 +17,12 @@ const T = {
   102: 'foto/album_villa_1.webp 681 foto/album_villa_2.webp 682 foto/album_villa_3.webp 683 foto/album_villa_4.webp 683 foto/album_villa_5.webp 175 foto/famiglia_col.webp 420 foto/famiglia_nor.webp 341 foto/famiglia_pcol.webp 153 foto/famiglia_pnor.webp 128 foto/villa_quadri.webp 187 foto/villa_treno.webp 36 modelli/famiglia.js 912 modelli/nido_villa.json 928 modelli/villa_cose.json 223 modelli/villa_festa.json 288 modelli/villa_giardino.json 392 modelli/villa_persone.json 3129 modelli/villa_sala.json 308 modelli/villa_salone.json 301',
   103: 'foto/dolci_col.webp 616 foto/dolci_ril.webp 315 foto/dolci_tinta.webp 14 foto/famiglia_col_perla.webp 248 foto/famiglia_nor_perla.webp 74 foto/famiglia_pcol_perla.webp 152 foto/famiglia_pnor_perla.webp 38 foto/manto_frolla.webp 282 foto/manto_glassa.webp 54 foto/manto_latte.webp 58 modelli/bimbi.json 314 modelli/dolci.json 2747 modelli/famiglia.js 912 modelli/famiglia_perla.js 344 modelli/nido_dolci.json 1001',
   104: 'foto/famiglia_col.webp 420 foto/famiglia_nor.webp 341 foto/famiglia_pcol.webp 153 foto/famiglia_pnor.webp 128 foto/manto_viale.webp 243 modelli/capovolta.json 1483 modelli/famiglia.js 912 modelli/nido_capovolta.json 1292',
-  201: 'foto/regole.webp 372 foto/farfalle.webp 77 foto/manto_lastre.webp 368 foto/manto_sabbia.webp 186 foto/roccia_vera.webp 272 foto/tartaruga_pelle.jpg 71 foto/tartaruga_rilievo.jpg 60 modelli/camaleonte.js 158 modelli/costa_animali.js 302 modelli/delfino.js 58 modelli/pacco_gio_fritto_1.json 119 modelli/pacco_gio_rete_1.json 477 modelli/pavone.js 166 modelli/tartaruga.js 117',
-  202: 'foto/regole.webp 372 modelli/arena.json 462',
-  203: 'foto/regole.webp 372 modelli/vassoio.json 1003',
-  207: 'foto/regole.webp 372 modelli/pacco_nev_1.json 673',
-  208: 'foto/regole.webp 372 modelli/balena.js 122 modelli/lastre.json 259 modelli/pacco_artico_1.json 731 modelli/pinguini.json 257',
+  201: 'foto/regole.webp 403 foto/farfalle.webp 77 foto/manto_lastre.webp 368 foto/manto_sabbia.webp 186 foto/roccia_vera.webp 272 foto/tartaruga_pelle.jpg 71 foto/tartaruga_rilievo.jpg 60 modelli/camaleonte.js 158 modelli/costa_animali.js 302 modelli/delfino.js 58 modelli/pacco_gio_fritto_1.json 119 modelli/pacco_gio_rete_1.json 477 modelli/pavone.js 166 modelli/tartaruga.js 117',
+  202: 'foto/regole.webp 403 modelli/arena.json 462',
+  203: 'foto/regole.webp 403 modelli/vassoio.json 1003',
+  207: 'foto/regole.webp 403 modelli/pacco_nev_1.json 673',
+  208: 'foto/regole.webp 403 modelli/balena.js 122 modelli/lastre.json 259 modelli/pacco_artico_1.json 731 modelli/pinguini.json 257',
+  209: 'foto/regole.webp 403 foto/valle.webp 196',
 };
 const TUTTE = 'foto/cubo_calopsita.webp 252'; // the same for all of them
 export const RETE = {}; for (const k in T) { const q = (T[k] + ' ' + TUTTE).trim().split(' '), o = RETE[k] = {}; for (let i = 0; i + 1 < q.length; i += 2) o[q[i]] = +q[i + 1]; }

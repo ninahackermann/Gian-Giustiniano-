@@ -10,7 +10,7 @@ BONES = ['corpo', 'testa', 'capelli', 'braccioL', 'avambraccioL', 'manoL', 'brac
 BI = {n: i for i, n in enumerate(BONES)}
 S, E, W = np.array([.13, .905, 0]), np.array([.262, .765, -.006]), np.array([.352, .575, .045])
 BACK = ('mantello', 'coda', 'ala_', 'faretra', 'freccia', 'arco', 'corda', 'obi', 'sciarpa', 'zaino', 'tubo', 'cappuccio', 'frangia')
-SKIRT = ('gonna', 'balza', 'kimono_', 'tonaca_', 'stola_gonna', 'tunica_', 'sottogonna', 'orlo', 'bordo_gonna', 'tigratura', 'fascia_coda')
+SKIRT = ('gonna', 'falda', 'balza', 'kimono_', 'tonaca_', 'stola_gonna', 'tunica_', 'sottogonna', 'orlo', 'bordo_gonna', 'tigratura', 'fascia_coda')
 EYES = ('occhio_', 'iride', 'pupilla', 'riflesso', 'ciglia', 'ciglio'); MOUTH = ('bocca', 'denti', 'lingua', 'labb')
 sm = lambda t: (lambda t: t * t * (3 - 2 * t))(np.clip(t, 0, 1))
 unit = lambda v: v / np.linalg.norm(v)
@@ -20,7 +20,7 @@ def weights(n, P):
     w = np.zeros((len(P), len(BONES))); c = (P.min(0) + P.max(0)) / 2; x, y, z = P.T
     if n.startswith(EYES) and c[1] > 1.1 and not n.startswith('occhiali') and not n.startswith('occhialoni'): w[:, BI['occhioL' if c[0] > 0 else 'occhioR']] = 1; return w
     if n.startswith(MOUTH) and c[1] > 1: w[:, BI['bocca']] = 1; return w
-    if n.startswith(('bastone', 'cesto_')): w[:, BI['corpo']] = 1; return w      # il bastone sta sulla schiena anche se la cima arriva sopra la testa, il cestino al fianco non si piega
+    if n.startswith(('bastone', 'cesto_', 'bavero', 'spilla')): w[:, BI['corpo']] = 1; return w      # quello che sta sulla schiena o intorno al collo non segue le braccia, il cestino al fianco non si piega
     if n.startswith('scudo'): w[:, BI['avambraccioL' if c[0] > 0 else 'avambraccioR']] = 1; return w
     if n.startswith('capelli'):
         b = sm((1.10 - y) / .16) * sm((.07 - z) / .10); w[:, BI['capelli']] = b; w[:, BI['testa']] = 1 - b; return w

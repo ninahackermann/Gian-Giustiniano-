@@ -5,7 +5,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from comune import *
 WHO, OUT, RD = sys.argv[sys.argv.index('--') + 1:][:3]; V1 = sys.argv[-1]
 HERE = os.path.dirname(os.path.abspath(__file__)); HIS = ('gabri', 'comandante', 'impiegato', 'stregone', 'elfo', 'laguna'); KID = WHO == 'mirtilla'; BASE = WHO in ('gabri', 'lei')
-HAIR = {'gabri': 'corto', 'lei': 'lisci', 'comandante': 'sotto', 'laguna': 'ricci', 'mezzanotte': 'chignon', 'mirtilla': 'trecce', 'impiegato': 'sotto', 'stregone': 'sotto', 'elfo': 'lisci', 'guerriera': 'cresta', 'monaca': 'raccolti', 'astronauta': 'codini'}.get(WHO, 'lunghi')
+HAIR = {'gabri': 'corto', 'lei': 'lisci', 'comandante': 'sotto', 'laguna': 'ricci', 'mezzanotte': 'chignon', 'mirtilla': 'trecce', 'impiegato': 'sotto', 'stregone': 'onda', 'elfo': 'lisci', 'guerriera': 'cresta', 'monaca': 'raccolti', 'astronauta': 'codini'}.get(WHO, 'lunghi')
 PILOTA = os.environ.get('PILOTA') == '1'      # Mirtilla: PILOTA=1 -> modello intero che guida (personaggio_mirtilla), altrimenti la bimba del vagoncino
 exec(compile(open(os.path.join(HERE, 'volti.py'), encoding='utf-8').read(), 'volti.py', 'exec'))      # la scheda del viso di ognuno
 VO = dict(LUI if WHO in HIS else LEI, **VOLTI.get(WHO, {})) if BASE or WHO in VOLTI else None; VERO = VO is not None
@@ -65,6 +65,7 @@ def face_col(x, y, z):
         if UOMO:      # colorito fresco in alto sugli zigomi, ombra sotto gli zigomi, sotto il labbro e accanto al naso, un'ombra di barba bionda
             alto = -16 - 0.16 * (al - 45); c = mix(sk, hexc('#ff9a86'), 0.30 * e(alto, 46, 5.5, 13) + 0.20 * e(-16, 0, 4, 6)); c = mix(c, lu_('#ffe2cf'), 0.45 * e(-1, 0, 11, 2.2) + 0.35 * e(-9, 44, 3.5, 10) + 0.30 * e(-47, 0, 4, 9))
             c = mix(c, om_('#d98f70'), 0.42 * e(-29 + 0.22 * (al - 50), 52, 4.5, 14) + 0.38 * e(-38.5, 0, 2.2, 10) + 0.30 * e(-14, 9.5, 6, 2.2) + 0.55 * e(-20.5, 5.5, 1.6, 2.4))
+            if VO.get('bello'): c = mix(c, mix(sk, hexc('#ff9a86'), 0.22 * e(-20, 42, 7, 13)), 0.62)      # i giovani belli: niente ombre scavate sotto gli zigomi, solo un po' di rosa
             if y < C.y - 0.05:
                 q = V(x, y, z) - C; _, _, fi, ma, da, fo, *_ = VISO; Q = lambda n, u: (n[0] * u + n[1] * q.y) / n[2]; m = Q(ma, abs(q.x)); alt = max(Q(fi, abs(q.x)), Q(da, q.z))
                 c = mix(c, om_('#cf8464'), 0.46 * smooth((m - alt + 0.03) / 0.10) * smooth((m - 0.86) / 0.12) + 0.50 * smooth((-q.y / fo - max(m, alt) + 0.01) / 0.06))
@@ -155,7 +156,7 @@ def cap(line, off, full=False):
     for j in range(M, -1, -1): rows.append([surf(lerp(line(lo), 89.5, (j / M) ** 0.9), lo, -0.02) for lo in (-180 + 360 * i / N for i in range(N))])
     return mesh('c', *grid(rows + [rows[0]]))
 def lock(pts, r, wide=1.5, tip=0.03): return sweep('l', pts, lambda t: r * (0.7 + 0.45 * math.sin(math.pi * min(1, t * 1.25))) * max(tip, (1 - smooth((t - 0.5) / 0.5)) ** 0.8), None, wide, out)
-hairm = mat('capelli', '#ffffff', 0.50 if HAIR in ('ricci', 'cresta') or WHO == 'stregone' else 0.42 if HAIR == 'corto' else 0.38 if HAIR in ('trecce', 'sotto', 'raccolti') else 0.34 if WHO == 'elfo' else 0.27, 0.12 if HAIR in ('ricci', 'cresta') or WHO == 'stregone' else 0.25 if HAIR == 'corto' else 0.35 if HAIR in ('trecce', 'sotto', 'raccolti') else 0.45 if WHO == 'elfo' else 0.75, vc=True)
+hairm = mat('capelli', '#ffffff', 0.50 if HAIR in ('ricci', 'cresta') else 0.42 if HAIR == 'corto' else 0.38 if HAIR in ('trecce', 'sotto', 'raccolti') else 0.33 if HAIR == 'onda' else 0.34 if WHO == 'elfo' else 0.27, 0.12 if HAIR in ('ricci', 'cresta') else 0.25 if HAIR == 'corto' else 0.35 if HAIR in ('trecce', 'sotto', 'raccolti') else 0.50 if HAIR == 'onda' else 0.45 if WHO == 'elfo' else 0.75, vc=True)
 def hl(tab): return lambda lo: next(lerp(a[1], b[1], smooth((abs(lo) - a[0]) / (b[0] - a[0]))) for a, b in zip(tab, tab[1:]) if abs(lo) <= b[0])
 exec(compile(open(os.path.join(HERE, 'capelli.py'), encoding='utf-8').read(), 'capelli.py', 'exec'))
 
@@ -263,11 +264,12 @@ if KID and not PILOTA:        # bimba: corpo piu' piccolo sotto una testa grande
     dy = 0.985 * (kk - 1)
     for n, p in (('testa', (0, 0.985 + dy, 0)), ('occhi', (0, C.y + dy - 0.012, 0.2)), ('braccio_L', (0.135 * kk, 0.89 * kk, 0)), ('braccio_R', (-0.135 * kk, 0.89 * kk, 0)), ('gambe', (0, 0.5 * kk, 0))): e = bpy.data.objects.new('perno_' + n, None); e.empty_display_size = 0.02; e.location = G(p); bpy.context.scene.collection.objects.link(e)
 col, lo, hi = gather('modello_mirtilla' if KID and not PILOTA else 'personaggio_' + WHO)
-c, r, cam = studio(lo, hi, {'maga': '#ffc84a', 'gattina': '#5fd3e8', 'piratessa': '#3fc9d6', 'kimono': '#8fd6a8', 'fata': '#ffa6cf', 'astronauta': '#5a6cf0', 'guerriera': '#f7d9bb', 'monaca': '#dfeccb', 'felina': '#ffb43a', 'diavoletta': '#ffc0a0', 'dama': '#d8a0e0', 'mezzanotte': '#b9b4ec', 'mirtilla': '#ffdcb4', 'comandante': '#c9e4ee', 'impiegato': '#c6dff0', 'stregone': '#dccff2', 'elfo': '#ffd98a', 'laguna': '#b9e2e8'}.get(WHO, '#35b6f2' if ME else '#ff8fb8'))
+c, r, cam = studio(lo, hi, {'maga': '#ffc84a', 'gattina': '#5fd3e8', 'piratessa': '#3fc9d6', 'kimono': '#8fd6a8', 'fata': '#ffa6cf', 'astronauta': '#5a6cf0', 'guerriera': '#f7d9bb', 'monaca': '#dfeccb', 'felina': '#ffb43a', 'diavoletta': '#ffc0a0', 'dama': '#d8a0e0', 'mezzanotte': '#b9b4ec', 'mirtilla': '#ffdcb4', 'comandante': '#c9e4ee', 'impiegato': '#c6dff0', 'stregone': '#c3cdf0', 'elfo': '#ffd98a', 'laguna': '#b9e2e8'}.get(WHO, '#35b6f2' if ME else '#ff8fb8'))
 bpy.context.scene.render.resolution_percentage = int(os.environ.get('PERC', '100'))
 if os.environ.get('RENDER') != '0':
     if os.environ.get('RENDER') != 'volto':      # RENDER=volto: solo il viso, per provare in fretta
-        shot(cam, c, (0.5, 1, 0.2), r * 4.5, os.path.join(RD, WHO + '_retro.png'), (1000, 1400))
+        ST_ = [o for o in bpy.data.collections['Studio'].objects if o != cam]; giro_ = lambda: [(setattr(o, 'location', Vector((2 * c.x - o.location.x, 2 * c.y - o.location.y, o.location.z)) if o.type == 'LIGHT' else o.location), setattr(o.rotation_euler, 'z', o.rotation_euler.z + math.pi)) for o in ST_]
+        giro_(); shot(cam, c, (0.42, 1, 0.14), r * 4.5, os.path.join(RD, WHO + '_retro.png'), (1400, 1960)); giro_()      # da dietro: fondale e luci girano insieme a noi
         shot(cam, c, (-0.42, -1, 0.12), r * 4.5, os.path.join(RD, WHO + '_fronte.png'), (1400, 1960))
     if os.environ.get('VOLTO'): c2 = Vector(c); c2.z = lo[2] + (hi[2] - lo[2]) * (0.79 if ME else 0.735); shot(cam, c2, (-0.16, -1, 0.03), r * 2.05, os.path.join(RD, WHO + '_volto.png'), (1000, 1000)); ME and shot(cam, c2, (-0.80, -1, 0.04), r * 2.05, os.path.join(RD, WHO + '_trequarti.png'), (1000, 1000))
 save(OUT); print('RISULTATO', WHO, 'mesh', len(col.objects), 'facce', sum(len(o.data.polygons) for o in col.objects if o.type == 'MESH'), 'minZ', round(lo.z, 3), 'alt', round(hi.z, 2))

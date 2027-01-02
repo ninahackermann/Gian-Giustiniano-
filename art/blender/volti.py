@@ -89,10 +89,10 @@ VOLTI = {
     'impiegato': dict(SK='#f2bea6', viso=(6, 17, piano(.260, -.010, .236, -.190), piano(.236, -.190, .134, -.298), piano(.262, -.120, .240, -.292), .298, .016, .020, .022), occhiaia=1, naso=.134, nw=.112, nh=.082, nla=-.280, ponte=.076, pw=.062, fossetta=0.0, barba=0.0,
         EA=12.0, EB=8.4, low=.62, tilt=-1.0, iris=7.8, iy=.3, ix=-.5, EL=1.0, I=('#173a58', '#5fa3cf', '#d8f4ff'), lash='#8d8578', lid='#d98a74', palp='#e9a890', brow='#e9eef3',
         B=((17.6, 8.8), (19.0, 14), (20.2, 22), (18.6, 31), (13.4, 41)), bt=.0095, bw=1.9, W=12.6, YB=-33.6, sor=4.0, sto=.4, su=1.5, giu=2.3, spesse=.8, col='#cc7866', dentro='#8a4034'),
-    # stregone delle stelle: astronomo di mezza eta', pelle ambrata, naso lungo e diritto, sopracciglia ad arco, occhi caldi con una luce d'oro
-    'stregone': dict(SK='#b08064', viso=(6, 18, piano(.258, -.010, .231, -.188), piano(.231, -.188, .126, -.298), piano(.262, -.120, .237, -.294), .300, .022, .018, .036), occhiaia=0, naso=.136, nw=.094, nh=.080, nla=-.290, ponte=.096, pw=.056, fossetta=0.0, barba=0.0,
-        EA=12.8, EB=8.6, low=.60, tilt=1.4, iris=8.0, iy=.4, ix=-.5, EL=1.2, I=('#170a05', '#744114', '#e2a64b'), lash='#120a08', lid='#7d503c', palp='#9f6e54', brow='#1b1420',
-        B=((18.4, 9.4), (20.2, 15), (21.8, 23), (20.2, 32), (15.2, 42)), bt=.0070, bw=1.8, W=13.0, YB=-33.4, sor=4.0, sto=.8, su=1.7, giu=2.5, spesse=.85, col='#93523f', dentro='#54241c'),
+    # astronomo delle comete: giovane e gentile, viso fine, occhi viola grandi con una stellina accesa dentro, sopracciglia morbide, mezzo sorriso
+    'stregone': dict(bello=1, stella=1, SK='#f4c8ac', viso=(5, 9, piano(.248, -.010, .203, -.165), piano(.203, -.165, .036, -.307), piano(.262, -.120, .236, -.300), .309, .027, .022, .012), lar=.935, occhiaia=0, naso=.084, nw=.062, nh=.056, nla=-.266, ponte=.046, pw=.046, fossetta=0.0, barba=0.0,
+        EA=14.4, EB=10.6, low=.68, tilt=2.2, iris=9.9, iy=.4, ix=-.3, EL=-2.6, EO=25.0, I=('#1c1140', '#6a4fb8', '#cbb8f6'), lash='#141226', lid='#cf8f7c', palp='#eeb79d', brow='#222a4c',
+        B=((12.6, 9.4), (15.0, 15.5), (17.6, 24), (17.6, 32), (13.6, 41)), bt=.0056, bw=1.7, coda=(3.4, 2.4), W=10.8, YB=-32.0, sor=3.4, sto=.8, su=1.8, giu=2.5, spesse=.85, col='#cf8076', dentro='#8a4038'),
     # elfo: bello e fine: viso ovale, zigomi alti, naso dritto e sottile con la punta leggera, mento affusolato ma non aguzzo, sguardo calmo verde acqua
     'elfo': dict(SK='#fbd6be', viso=(5, 12, piano(.253, -.010, .225, -.175), piano(.225, -.175, .076, -.300), piano(.262, -.120, .240, -.298), .304, .026, .021, .020), lar=.92, occhiaia=0, naso=.128, nw=.066, nh=.062, nla=-.284, ponte=.082, pw=.047, barba=0,
         EA=13.8, EB=9.3, low=.64, tilt=1.9, iris=9.0, iy=.5, I=('#12353f', '#3f93a3', '#b6e8e6'), lash='#4f331f', lid='#dc9a84', palp='#f4bfa8', brow='#a87c3c',

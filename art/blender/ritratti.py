@@ -1,6 +1,6 @@
 # I visi veri, in versione cartone (eseguito dentro personaggi.py: usa surf, sweep, patch, paint...).
 # Stessa grammatica per tutti (occhio, sopracciglio, labbra), misure diverse per ognuno: stanno in volti.py.
-P_ = VO; EA, EB, EL, EO = P_['EA'], P_['EB'], P_['EL'], P_['EO']
+P_ = VO; EA, EB, EL, EO = P_['EA'], P_['EB'], P_['EL'], P_['EO']; BE = P_.get('bello', 0)      # bello: giovani dal viso fine (occhi grandi, riga scura che finisce in una codina corta, nasino, niente pieghe accanto alla bocca)
 I0, I1, I2 = (hexc(h) for h in P_['I'])
 wet = mat('iride', '#ffffff', 0.12, 1.0, vc=True); eyew = mat('occhio_bianco', '#fbf7f4', 0.12, 1.0); glint = mat('riflesso', '#ffffff', 0.2, 0, emit=1.0)
 lash = mat('ciglia', P_['lash'], 0.35, 0.6); lid = mat('palpebra', P_['lid'], 0.45, 0.2); browm = mat('sopracciglia', P_['brow'], 0.5, 0.2)
@@ -32,10 +32,20 @@ for s in (() if P_.get('cieco') else (-1, 1)):
     ir, ix, iy = P_['iris'], P_['ix'], P_['iy']
     disc('iride' + n, ix, iy, ir, ir * 1.04, 0.0030, wet, lambda r, h: mix(mix(I2, I1, (h + 0.75) / 0.9), I0, max(smooth((r - 0.76) / 0.2), smooth((h - 0.15) / 0.8) * 0.7)))
     disc('pupilla' + n, ix, iy, ir * 0.5, ir * 0.52, 0.0044, dark)
-    gx = -s * ir * 0.34; disc('riflesso_a' + n, ix + gx, iy + ir * 0.36, ir * 0.25, ir * 0.27, 0.0060, glint, cl=False); disc('riflesso_b' + n, ix - gx, iy - ir * 0.42, ir * 0.12, ir * 0.13, 0.0060, glint, cl=False)
+    gx = -s * ir * 0.34
+    if P_.get('stella'):      # al posto della luce tonda, una stellina a quattro punte
+        ro = lambda t: (abs(math.cos(t)) ** 0.62 + abs(math.sin(t)) ** 0.62) ** (-1 / 0.62); mesh('riflesso_a' + n, *grid([[at(ix + gx + ir * 0.44 * q * ro(t) * math.cos(t), iy + ir * 0.35 + ir * 0.48 * q * ro(t) * math.sin(t), 0.0062) for t in (2 * math.pi * j / 64 for j in range(64))] for q in (max(1e-3, i / 7) for i in range(8))]), glint)
+    else: disc('riflesso_a' + n, ix + gx, iy + ir * 0.36, ir * 0.25, ir * 0.27, 0.0060, glint, cl=False)
+    disc('riflesso_b' + n, ix - gx, iy - ir * 0.42, ir * 0.12, ir * 0.13, 0.0060, glint, cl=False)
     def edge(ph, k=1.0, off=0.004): dx, dy = rim(ph, k); return surf(EL + dy, lo0 + s * dx, off)
     fold = lambda ph, up, off: (lambda q: surf(EL + q[1] + up * math.sin(math.radians(ph)), lo0 + s * q[0] * 1.04, off))(rim(ph))
-    if ME:      # palpebra che scende sull'esterno, ciglia chiare, occhiaia sorridente
+    if BE:
+        cx_, cy_ = P_['coda']; sweep('ciglia_piega' + n, [fold(a, 3.5, 0.0005) for a in range(24, 160, 15)], lambda t: 0.0005 + 0.0017 * math.sin(math.pi * t), lid)
+        sweep('ciglia' + n, [surf(EL + rim(0)[1] + cy_, lo0 + s * (EA + cx_), 0.004), surf(EL + rim(0)[1] + 0.42 * cy_, lo0 + s * (EA + 0.40 * cx_), 0.005), edge(9, 1.015, 0.0058)] + [edge(a, 1.0, 0.005) for a in range(23, 179, 13)], lambda t: 0.0008 + P_.get('riga', 0.0064) * max(0, math.sin(math.pi * min(1, t * 0.82 + 0.06))) ** 0.85, lash)
+        for a, l in ((25, 1.20), (42, 1.16)): sweep('ciglio' + n, [edge(a, 0.98), edge(a - 3, 1.07, 0.010), edge(a - 7, l, 0.016)], lambda t: 0.0038 * (1 - t) ** 0.8 + 0.0006, lash)
+        sweep('ciglia_sotto' + n, [edge(a, 1.0, 0.002) for a in range(-118, -3, 16)], lambda t: 0.0005 + 0.0020 * t, lash)
+        th = lambda t: 0.0011 + P_['bt'] * max(0, math.sin(math.pi * (0.24 + 0.72 * t))) ** 0.8
+    elif ME:      # palpebra che scende sull'esterno, ciglia chiare, occhiaia sorridente
         sweep('palpebra' + n, [fold(a, 1.9, 0.0008) for a in range(4, 176, 16)], lambda t: 0.0010 + 0.0052 * math.sin(math.pi * t) ** 0.7, mat('pelle_palpebra', P_['palp'], 0.42, 0.3), 1.5, out)
         sweep('ciglia' + n, [edge(a, 1.0, 0.0045) for a in range(2, 180, 13)], lambda t: 0.0012 + 0.0040 * math.sin(math.pi * min(1, 0.12 + t * 0.85)), lash)
         sweep('ciglia_sotto' + n, [edge(a, 1.0, 0.002) for a in range(-160, -10, 20)], lambda t: 0.0006 + 0.0012 * math.sin(math.pi * t), lid)
@@ -65,10 +75,10 @@ if APE:      # sorriso appena aperto: i denti di sopra e, sotto, l'interno della
     foglio('bocca', 0, 1, 0.0010, mat('bocca_dentro', '#5a1220', 0.4, 0.4), 0.97); foglio('denti', 0.0, 0.78, 0.0022, white, 0.86)
 if P_['canino']: q_ = lambda u, d: surf(line(u) - d, W * u, 0.0066); sweep('denti', [q_(0.52, -0.3), q_(0.515, 1.1), q_(0.51, 2.3)], lambda t: 0.0052 * (1 - t) ** 0.8 + 0.0004, white)
 sweep('bocca', [surf(line(u), W * 1.03 * u, 0.0022 if ME else 0.0034) for u in (-1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1)], lambda t: 0.0010 + 0.0017 * math.sin(math.pi * t) ** 0.6, mat('bocca', P_['dentro'], 0.4, 0.4))
-for s in (-1, 1): sweep('bocca_piega', [surf(line(s) + d, s * (W + e), 0.0006) for d, e in ((2.2, 0.7), (0.6, 1.8), (-1.6, 1.6))], lambda t: 0.0005 + 0.0016 * math.sin(math.pi * t), lid)
+for s in (() if BE else (-1, 1)): sweep('bocca_piega', [surf(line(s) + d, s * (W + e), 0.0006) for d, e in ((2.2, 0.7), (0.6, 1.8), (-1.6, 1.6))], lambda t: 0.0005 + 0.0016 * math.sin(math.pi * t), lid)
 if ME:      # narici: due ombre piccole sotto la punta del naso
     for s in (-1, 1):
-        o = patch('narice', math.degrees(P_['nla']) - 4.04, s * (4.6 + 57 * (P_['nw'] - 0.098)), 1.9, 1.0, 0.0030, mat('narice', '#b0705a', 0.45, 0.2), 0, None, 3, 16); fuori = G(surf(math.degrees(P_['nla']) - 4.04, s * 4.6)) - G(C)
+        o = patch('narice', math.degrees(P_['nla']) - 4.04, s * (4.6 + 57 * (P_['nw'] - 0.098)), 1.5 if BE else 1.9, 0.75 if BE else 1.0, 0.0030, mat('narice', '#%02x%02x%02x' % tuple(int(c * 0.80 + k) for c, k in zip((int(SK[1:3], 16), int(SK[3:5], 16), int(SK[5:7], 16)), (4, -14, -16))) if BE else '#b0705a', 0.45, 0.2), 0, None, 3, 16); fuori = G(surf(math.degrees(P_['nla']) - 4.04, s * 4.6)) - G(C)
         if sum(p.normal.dot(fuori) for p in o.data.polygons) < 0: o.data.flip_normals()      # sotto il naso la pelle rientra: il verso va controllato
 # ---------- segni particolari: lentiggini e neo ----------
 if P_['lent']:

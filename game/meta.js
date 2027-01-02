@@ -217,7 +217,7 @@ export const COSM = [
   { id: 'base', name: 'Gabri', cost: 0, lvl: 1 },
   { id: 'comandante', name: 'Comandante delle mongolfiere', cost: 0, lvl: 1 },
   { id: 'impiegato', name: 'Capitan Brina', cost: 0, lvl: 1 },
-  { id: 'stregone', name: 'Stregone delle stelle', cost: 0, lvl: 1 },
+  { id: 'stregone', name: 'Astronomo delle comete', cost: 0, lvl: 1 },
   { id: 'elfo', name: 'Arciere elfico', cost: 0, lvl: 1 },
   { id: 'laguna', name: 'Agente Laguna', cost: 0, lvl: 1 },
 ];
@@ -281,7 +281,7 @@ export function applyGlider(done) { setGlider(P.glider, done); }
 export function applyHair() { setHair(passenger, herKid() ? 'originale' : P.hair); setHair(driver, kidDrives() ? 'originale' : P.hairM); }
 // the greeting bubbles at the start: each one introduces the look chosen in the garage (no voice)
 // every character introduces itself with its own name
-const SAY = { base: 'Gabri', comandante: 'il Comandante delle mongolfiere', impiegato: 'Capitan Brina', stregone: 'lo Stregone delle stelle', elfo: "l'Arciere elfico", laguna: "l'Agente Laguna",
+const SAY = { base: 'Gabri', comandante: 'il Comandante delle mongolfiere', impiegato: 'Capitan Brina', stregone: "l'Astronomo delle comete", elfo: "l'Arciere elfico", laguna: "l'Agente Laguna",
   calopsita: 'la Calopsita', maga: 'la Maghetta delle stelle', gattina: 'la Gattina arancione', piratessa: 'la Piratessa', kimono: 'la ragazza del Kimono dei fiori', fata: 'la Fata del bosco', astronauta: "l'Astronauta",
   guerriera: 'la Guerriera delle piume', monaca: 'la Strega delle erbe', felina: 'la Ladra felina', diavoletta: 'la Diavoletta in vernice', dama: 'la Dama in nero', abito_nero: 'Rosa di Mezzanotte', mirtilla: 'Mirtilla' };
 // the race music follows the looks in the car: the agents get spy jazz, the others a song of their own world

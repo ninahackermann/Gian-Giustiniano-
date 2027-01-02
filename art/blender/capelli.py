@@ -1,10 +1,56 @@
 # Acconciature (eseguito dentro personaggi.py: usa surf, lock, cap, fuse...)
-PAL = {'gabri': ('#d8b28a', '#edcfa2', '#fdeccb'), 'lei': ('#07060b', '#0f0d14', '#1c1927'), 'comandante': ('#36201a', '#70493a', '#b08a6c'), 'impiegato': ('#9fb4c8', '#dfe8ef', '#ffffff'), 'stregone': ('#131222', '#2f2c44', '#73749a'), 'guerriera': ('#17100f', '#35241f', '#8a5c45'), 'monaca': ('#74392a', '#ae6444', '#e6a880'), 'mirtilla': ('#3d291f', '#6f4c38', '#a98465'), 'elfo': ('#c79f58', '#ebcd88', '#fbecc0'), 'laguna': ('#1c1411', '#43302a', '#7f6252')}.get(WHO, ('#e58a12', '#ffb92e', '#ffdf6e') if ME else ('#07060b', '#120f1a', '#332a5c'))
+PAL = {'gabri': ('#d8b28a', '#edcfa2', '#fdeccb'), 'lei': ('#07060b', '#0f0d14', '#1c1927'), 'comandante': ('#36201a', '#70493a', '#b08a6c'), 'impiegato': ('#9fb4c8', '#dfe8ef', '#ffffff'), 'stregone': ('#10152e', '#25305c', '#7284c2'), 'guerriera': ('#17100f', '#35241f', '#8a5c45'), 'monaca': ('#74392a', '#ae6444', '#e6a880'), 'mirtilla': ('#3d291f', '#6f4c38', '#a98465'), 'elfo': ('#c79f58', '#ebcd88', '#fbecc0'), 'laguna': ('#1c1411', '#43302a', '#7f6252')}.get(WHO, ('#e58a12', '#ffb92e', '#ffdf6e') if ME else ('#07060b', '#120f1a', '#332a5c'))
 def finish(S, vox=0.006, it=4, tips=False):
     h = fuse('capelli', S, vox, it, hairm); a, b, c3 = (hexc(q) for q in PAL)
     if tips: paint(h, lambda x, y, z: mix(mix(a, b, smooth((out((x, y, z)).length - 0.31) / 0.05)), c3, 0.75 * smooth((0.80 - y) / 0.28)))
     else: paint(h, lambda x, y, z: mix(mix(a, b, smooth((out((x, y, z)).length - 0.30) / 0.05)), c3, (1 if ME else 0.3) * smooth((out((x, y, z)).length - 0.375) / 0.07)))
     return h
+# ---- attrezzi per le ciocche scolpite (gennaio 2027)
+import random
+import numpy as np
+def virgola(P0, n_, f0, mano, ro, rt, su=0.018, giri=1.05):      # una virgola di capelli: parte larga, gira su se stessa e si chiude nel centro
+    n_ = n_.normalized(); e2 = V(0, -1, 0.15); e2 = e2 - n_ * e2.dot(n_); e2 = (e2 if e2.length > 0.2 else V(0, 0, 1) - n_ * n_.z).normalized(); e1 = n_.cross(e2).normalized(); f = lambda t: f0 + mano * 2 * math.pi * giri * t; ro_ = lambda t: ro * (1 - 0.82 * t ** 1.3)
+    return sweep('l', [P0 + (e1 * math.cos(f(t)) + e2 * math.sin(f(t))) * ro_(t) + n_ * (su * smooth(t * 1.1) - 1.7 * ro_(t) ** 2 - 0.012 * (1 - smooth(t * 2.6))) for t in (i / 12 for i in range(13))], lambda t: rt * (0.50 + 0.52 * smooth(t * 2.8)) * (1 - 0.42 * smooth((t - 0.60) / 0.40)), None, 1.0, None, 14, 3)
+def solchi(o, giri=18):      # quanto ogni punto sta in un solco (meno di zero) o su una ciocca (piu' di zero): distanza dalla stessa forma ammorbidita
+    me = o.data; n = len(me.vertices); P = np.empty(n * 3); me.vertices.foreach_get('co', P); P = P.reshape(-1, 3); N_ = np.empty(n * 3); me.vertices.foreach_get('normal', N_); N_ = N_.reshape(-1, 3); E = np.empty(len(me.edges) * 2, int); me.edges.foreach_get('vertices', E); E = E.reshape(-1, 2); I = np.concatenate([E[:, 0], E[:, 1]]); J = np.concatenate([E[:, 1], E[:, 0]]); g = np.maximum(1, np.bincount(I, minlength=n)); Q = P.copy()
+    for _ in range(giri): Q = np.stack([np.bincount(I, Q[J, k], n) / g for k in range(3)], 1)
+    return ((P - Q) * N_).sum(1), P
+def tinta_solchi(o, cols=None, s0=0.0040, punte=None, forza=0.62):      # solchi scuri, ciocche chiare; punte(P) -> (quanto 0..1, colore)
+    a, b, c3 = (np.array(hexc(k) if isinstance(k, str) else k) for k in (cols or PAL)); v, P = solchi(o); ss = lambda t: (lambda t: t * t * (3 - 2 * t))(np.clip(t, 0, 1))[:, None]; K = a + (b - a) * ss((v + s0) / (1.15 * s0)); K = K + (c3 - K) * ss((v - 0.15 * s0) / (1.3 * s0)) * forza
+    if punte: q, c_ = punte(P); K = K + (np.array(c_) - K) * q[:, None]
+    me = o.data
+    while me.color_attributes: me.color_attributes.remove(me.color_attributes[0])
+    ca = me.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT'); ca.data.foreach_set('color', np.concatenate([K, np.ones((len(K), 1))], 1).astype('f4').ravel()); return o
+def ang(ps, ph): a, b = math.radians(ps), math.radians(ph); return math.degrees(math.asin(max(-1, min(1, math.cos(a) * math.sin(b))))), math.degrees(math.atan2(math.sin(a), math.cos(a) * math.cos(b)))      # ps: di lato, ph: dalla fronte (0) alla nuca (180) passando per la cima
+so = lambda ps, ph, off: surf(*ang(ps, ph), off)
+vers = lambda la, lo: V(math.cos(math.radians(la)) * math.sin(math.radians(lo)), math.sin(math.radians(la)), math.cos(math.radians(la)) * math.cos(math.radians(lo)))
+def via(la0, lo0, la1, lo1, t, off):      # la strada piu' corta sulla testa da un punto all'altro
+    a, b = vers(la0, lo0), vers(la1, lo1); d = a.slerp(b, t) if a.dot(b) > -0.999 else a.lerp(b, t); d = d.normalized(); return surf(math.degrees(math.asin(max(-1, min(1, d.y)))), math.degrees(math.atan2(d.x, d.z)), off)
+def ciocca(pts, r, w=1.35, punta=0.06, picco=0.30, fine=0.45, n=14, res=6, piatta=None):
+    """una ciocca a foglia: parte stretta, si gonfia, resta piena e si chiude in punta solo alla fine (le punte lunghe e sottili diventano spine); punta = quanto e' tonda"""
+    return sweep('l', pts, lambda t: r * lerp(0.50, 1.0, smooth(t / picco)) * max(0.015, 1 - max(0.0, (t - fine) / (1 - fine)) ** (1.75 + 4 * punta)), None, w, piatta or out, n, res)
+def scorre(A, B, off, onda=0.0, fase=0.0, giri=1.2, n=9):
+    """i punti di una ciocca che corre sulla testa da A a B (lat, lon), alta off(t), con un'onda di lato"""
+    P = []
+    for i in range(n + 1):
+        t = i / n; p = via(*A, *B, t, off(t)); q = via(*A, *B, min(1, t + 0.03), off(t)) - via(*A, *B, max(0, t - 0.03), off(t)); l = q.cross(out(p)); l = l.normalized() if l.length > 1e-9 else V(0, 0, 0); P.append(p + l * (onda * math.sin(2 * math.pi * (giri * t + fase)) * smooth(t * 2.2)))
+    return P
+def gonfia(a, b, c):      # quanto sta alta una ciocca: radice, colmo, punta che si gira in fuori
+    return lambda t: lerp(0.014, a, smooth(t / 0.26)) if t < 0.26 else lerp(a, b, smooth((t - 0.26) / 0.50)) if t < 0.76 else lerp(b, c, ((t - 0.76) / 0.24) ** 1.5)
+def appesa(lo, r, y, z0=-0.015): a = math.radians(lo); return V(r * math.sin(a), y, z0 + r * math.cos(a))      # un punto sotto la testa, intorno al collo
+def pulisci(o, quanti=400):      # butta via le briciole staccate che restano dove le punte sono troppo sottili
+    import bmesh
+    bm = bmesh.new(); bm.from_mesh(o.data); bm.verts.ensure_lookup_table(); visti = set(); via_ = []
+    for v in bm.verts:
+        if v.index in visti: continue
+        g, coda = [], [v]; visti.add(v.index)
+        while coda:
+            q = coda.pop(); g.append(q)
+            for e in q.link_edges:
+                w = e.other_vert(q)
+                if w.index not in visti: visti.add(w.index); coda.append(w)
+        if len(g) < quanti: via_ += g
+    bmesh.ops.delete(bm, geom=via_, context='VERTS'); bm.to_mesh(o.data); bm.free(); return o
 MHL = [(0, 40), (45, 33), (68, 10), (84, 0), (104, 6), (130, -22), (180, -30)]
 
 if HAIR == 'spazzola':      # Gabri: ciocche separate e opache, pettinate in su, indietro e verso la sua sinistra; lati corti e sfumati
@@ -136,21 +182,6 @@ elif HAIR in ('cresta', 'sotto', 'raccolti'):
     import random
     import numpy as np
     q_ = random.Random(len(WHO) * 5 + 2)
-    def virgola(P0, n_, f0, mano, ro, rt, su=0.018, giri=1.05):      # una virgola di capelli: parte larga, gira su se stessa e si chiude nel centro
-        n_ = n_.normalized(); e2 = V(0, -1, 0.15); e2 = e2 - n_ * e2.dot(n_); e2 = (e2 if e2.length > 0.2 else V(0, 0, 1) - n_ * n_.z).normalized(); e1 = n_.cross(e2).normalized(); f = lambda t: f0 + mano * 2 * math.pi * giri * t; ro_ = lambda t: ro * (1 - 0.82 * t ** 1.3)
-        return sweep('l', [P0 + (e1 * math.cos(f(t)) + e2 * math.sin(f(t))) * ro_(t) + n_ * (su * smooth(t * 1.1) - 1.7 * ro_(t) ** 2 - 0.012 * (1 - smooth(t * 2.6))) for t in (i / 12 for i in range(13))], lambda t: rt * (0.50 + 0.52 * smooth(t * 2.8)) * (1 - 0.42 * smooth((t - 0.60) / 0.40)), None, 1.0, None, 14, 3)
-    def solchi(o, giri=18):      # quanto ogni punto sta in un solco (meno di zero) o su una ciocca (piu' di zero): distanza dalla stessa forma ammorbidita
-        me = o.data; n = len(me.vertices); P = np.empty(n * 3); me.vertices.foreach_get('co', P); P = P.reshape(-1, 3); N_ = np.empty(n * 3); me.vertices.foreach_get('normal', N_); N_ = N_.reshape(-1, 3); E = np.empty(len(me.edges) * 2, int); me.edges.foreach_get('vertices', E); E = E.reshape(-1, 2); I = np.concatenate([E[:, 0], E[:, 1]]); J = np.concatenate([E[:, 1], E[:, 0]]); g = np.maximum(1, np.bincount(I, minlength=n)); Q = P.copy()
-        for _ in range(giri): Q = np.stack([np.bincount(I, Q[J, k], n) / g for k in range(3)], 1)
-        return ((P - Q) * N_).sum(1), P
-    def tinta_solchi(o, cols=None, s0=0.0040, punte=None, forza=0.62):      # solchi scuri, ciocche chiare; punte(P) -> (quanto 0..1, colore)
-        a, b, c3 = (np.array(hexc(k) if isinstance(k, str) else k) for k in (cols or PAL)); v, P = solchi(o); ss = lambda t: (lambda t: t * t * (3 - 2 * t))(np.clip(t, 0, 1))[:, None]; K = a + (b - a) * ss((v + s0) / (1.15 * s0)); K = K + (c3 - K) * ss((v - 0.15 * s0) / (1.3 * s0)) * forza
-        if punte: q, c_ = punte(P); K = K + (np.array(c_) - K) * q[:, None]
-        me = o.data
-        while me.color_attributes: me.color_attributes.remove(me.color_attributes[0])
-        ca = me.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT'); ca.data.foreach_set('color', np.concatenate([K, np.ones((len(K), 1))], 1).astype('f4').ravel()); return o
-    def ang(ps, ph): a, b = math.radians(ps), math.radians(ph); return math.degrees(math.asin(max(-1, min(1, math.cos(a) * math.sin(b))))), math.degrees(math.atan2(math.sin(a), math.cos(a) * math.cos(b)))      # ps: di lato, ph: dalla fronte (0) alla nuca (180) passando per la cima
-    so = lambda ps, ph, off: surf(*ang(ps, ph), off)
     if HAIR == 'cresta':      # la guerriera: ai lati treccine sottili e aderenti, in mezzo una cresta alta di ricci morbidi, come il ciuffo di una calopsita
         orlo = hl([(0, 46), (26, 43), (46, 34), (60, 20), (70, 5), (80, -7), (92, -16), (120, -32), (180, -38)]); S = [cap(orlo, 0.0095)]
         for s in (-1, 1):
@@ -170,31 +201,20 @@ elif HAIR in ('cresta', 'sotto', 'raccolti'):
         h = finish(S, 0.0048, 2); tinta_solchi(h, None, 0.0045, None, 0.75)
     elif HAIR == 'sotto':       # chi porta il cappello: corti e aderenti dove il cappello li copre, ciocche morbide sulle tempie e sulla nuca
         orlo = hl([(0, 60), (30, 56), (50, 42), (62, 22), (71, 2), (78, -4), (86, 9), (100, 11), (112, 0), (128, -16), (150, -26), (180, -29)]); S = [cap(orlo, 0.012)]
-        if WHO == 'stregone':      # ricci: escono da sotto il copricapo, piu' lunghi dietro
-            for lo in range(56, 305, 11):
-                lo_ = (lo + 180) % 360 - 180; b_ = orlo(lo_)
-                for r_ in range(5):
-                    la = 30 - 12.5 * r_ + q_.uniform(-2, 2) - (5 if (lo // 11) % 2 else 0)
-                    if la < b_ + (1 if abs(lo_) < 112 else -6): continue
-                    P0 = surf(la, lo_ + q_.uniform(-2, 2), 0.020); S.append(virgola(P0, out(P0), q_.uniform(0, 2 * math.pi), 1 if (r_ + lo) % 2 else -1, q_.uniform(0.031, 0.036), q_.uniform(0.0200, 0.0235), q_.uniform(0.010, 0.020), 1.1))
-        else:
-            tuft = lambda pts, r, w=1.3: sweep('l', pts, lambda t: r * (0.60 + 0.5 * math.sin(math.pi * min(1, 0.10 + t))) * max(0.05, (1 - smooth((t - 0.6) / 0.4)) ** 0.8), None, w, out)
-            for s in (-1, 1):
-                for r_ in range(6):      # i lati: pettinati all'indietro, sopra l'orecchio
-                    for k in range(3):
-                        la = 34 - 5.6 * r_; lo = 60 + 4 * r_ + 32 * k
-                        if la - 5 < orlo(lo + 24) or lo > 112: continue
-                        S.append(tuft([surf(la + 2, s * lo, 0.008), surf(la, s * (lo + 15), 0.026), surf(la - 4, s * (lo + 31), 0.026), surf(max(la - 9, orlo(lo + 45)), s * (lo + 45), 0.010)], 0.0135, 2.0))
-                for k in range(4): S.append(tuft([surf(20, s * (67 + 3.2 * k), 0.010), surf(4, s * (68 + 3.4 * k), 0.022), surf(-13, s * (68 + 3.2 * k), 0.022), surf(-27 + 3 * k, s * (66 + 3.0 * k), 0.012)], 0.0150, 1.5))      # le basette
-            for k in range(30):      # la nuca: ciocche morbide con la punta che gira in fuori
-                lo = 104 + 5.25 * k; q = (k * 7) % 5; w = (1.4, -1.2, 0.6, -0.5, 1.0)[q]; fondo = orlo((lo + 180) % 360 - 180) - 4 - 1.4 * q
-                S.append(sweep('l', [surf(32, lo, 0.012), surf(14, lo + 2 * w, 0.030), surf(lerp(14, fondo, 0.5), lo - 2 * w, 0.032), surf(fondo + 5, lo + w, 0.026), surf(fondo, lo + 4 * w, 0.036)], lambda t: 0.0175 * (0.8 + 0.3 * math.sin(math.pi * min(1, t * 1.2))) * (1 - 0.80 * smooth((t - 0.55) / 0.45)), None, 1.4, out))
+        tuft = lambda pts, r, w=1.3: sweep('l', pts, lambda t: r * (0.60 + 0.5 * math.sin(math.pi * min(1, 0.10 + t))) * max(0.05, (1 - smooth((t - 0.6) / 0.4)) ** 0.8), None, w, out)
+        for s in (-1, 1):
+            for r_ in range(6):      # i lati: pettinati all'indietro, sopra l'orecchio
+                for k in range(3):
+                    la = 34 - 5.6 * r_; lo = 60 + 4 * r_ + 32 * k
+                    if la - 5 < orlo(lo + 24) or lo > 112: continue
+                    S.append(tuft([surf(la + 2, s * lo, 0.008), surf(la, s * (lo + 15), 0.026), surf(la - 4, s * (lo + 31), 0.026), surf(max(la - 9, orlo(lo + 45)), s * (lo + 45), 0.010)], 0.0135, 2.0))
+            for k in range(4): S.append(tuft([surf(20, s * (67 + 3.2 * k), 0.010), surf(4, s * (68 + 3.4 * k), 0.022), surf(-13, s * (68 + 3.2 * k), 0.022), surf(-27 + 3 * k, s * (66 + 3.0 * k), 0.012)], 0.0150, 1.5))      # le basette
+        for k in range(30):      # la nuca: ciocche morbide con la punta che gira in fuori
+            lo = 104 + 5.25 * k; q = (k * 7) % 5; w = (1.4, -1.2, 0.6, -0.5, 1.0)[q]; fondo = orlo((lo + 180) % 360 - 180) - 4 - 1.4 * q
+            S.append(sweep('l', [surf(32, lo, 0.012), surf(14, lo + 2 * w, 0.030), surf(lerp(14, fondo, 0.5), lo - 2 * w, 0.032), surf(fondo + 5, lo + w, 0.026), surf(fondo, lo + 4 * w, 0.036)], lambda t: 0.0175 * (0.8 + 0.3 * math.sin(math.pi * min(1, t * 1.2))) * (1 - 0.80 * smooth((t - 0.55) / 0.45)), None, 1.4, out))
         h = finish(S, 0.0048, 2); tinta_solchi(h)
     else:                       # raccolti: la strega delle erbe, un nodo grande e morbido sulla nuca, ciocche ondulate intorno al viso
         orlo = hl([(0, 47), (26, 41), (48, 28), (64, 14), (80, 7), (96, 1), (112, -20), (135, -33), (180, -37)]); S = [cap(orlo, 0.026)]; RG = 9.0
-        vers = lambda la, lo: V(math.cos(math.radians(la)) * math.sin(math.radians(lo)), math.sin(math.radians(la)), math.cos(math.radians(la)) * math.cos(math.radians(lo)))
-        def via(la0, lo0, la1, lo1, t, off):      # la strada piu' corta sulla testa da un punto all'altro
-            a, b = vers(la0, lo0), vers(la1, lo1); d = a.slerp(b, t) if a.dot(b) > -0.999 else a.lerp(b, t); d = d.normalized(); return surf(math.degrees(math.asin(max(-1, min(1, d.y)))), math.degrees(math.atan2(d.x, d.z)), off)
         NL, NO = 47, 180; B0 = surf(NL, NO, 0.030); AX = vers(NL, NO); BU = B0 + AX * 0.088; u_ = V(1, 0, 0); v_ = AX.cross(u_).normalized()
         for s in (-1, 1):
             for k in range(13):      # dall'attaccatura al nodo, morbidi e un po' gonfi
@@ -210,6 +230,23 @@ elif HAIR in ('cresta', 'sotto', 'raccolti'):
             S.append(sweep('l', [surf(20, s * 62, 0.040), surf(-2, s * 67, 0.044), surf(-20, s * 62, 0.040), surf(-36, s * 64, 0.050), surf(-47, s * 58, 0.060), surf(-56, s * 64, 0.086)], lambda t: 0.0200 * (0.7 + 0.4 * math.sin(math.pi * min(1, 0.1 + t))) * max(0.08, (1 - smooth((t - 0.6) / 0.4)) ** 0.8), None, 1.25, out))      # una ciocca ondulata accanto alla guancia
             S.append(sweep('l', [surf(-20, s * 118, 0.030), surf(-36, s * 122, 0.040), surf(-50, s * 114, 0.052), surf(-60, s * 122, 0.080)], lambda t: 0.0150 * max(0.08, (1 - smooth((t - 0.5) / 0.5)) ** 0.8), None, 1.2, out))
         h = finish(S, 0.0050, 2); tinta_solchi(h, None, 0.0050)
+elif HAIR == 'onda':       # l'astronomo delle comete: mossi e pieni, riga di lato, punte che girano in fuori; da una stellina d'oro parte la ciocca d'argento, come la coda di una cometa
+    orlo = hl([(0, 50), (26, 46), (48, 33), (62, 17), (72, 2), (80, -2), (92, 4), (104, 2), (116, -12), (135, -28), (160, -35), (180, -37)]); S = [cap(orlo, 0.030)]; riga = lambda p: ang(lerp(13, 2, p), lerp(49, 124, p)); q_ = random.Random(4)
+    for k in range(19):      # la nuca: ciocche che si aprono a ventaglio sul collo, lunghezze diverse
+        lo = 96 + 9.3 * k; g = 1 if k % 2 else -1; e = (k * 7) % 5; y1, r1 = (1.094, 1.040, 1.070, 1.026, 1.056)[e], (0.312, 0.300, 0.322, 0.288, 0.306)[e]
+        S.append(ciocca([surf(46, lo, 0.030), surf(26, lo + 4 * g, 0.056), surf(5, lo - 3 * g, 0.062), surf(-14, lo + 3 * g, 0.054), appesa(lo + 2 * g, 0.258, 1.135), appesa(lo - 2 * g, 0.264, lerp(1.135, y1, 0.62)), appesa(lo + 5 * g, r1, y1)], 0.0250, 1.35, 0.17, fine=0.36))
+    for p, lo, la, w in ((0.05, -66, -9, 0.022), (0.15, -81, -20, -0.020), (0.25, -95, -6, 0.022), (0.36, -109, -26, -0.022), (0.47, -123, -10, 0.024), (0.58, -137, -29, -0.022), (0.69, -151, -13, 0.024), (0.80, -165, -31, -0.022), (0.91, -179, -15, 0.024), (0.06, 78, -13, -0.020), (0.18, 92, -24, 0.020), (0.31, 106, -9, -0.022), (0.45, 120, -27, 0.022), (0.59, 134, -12, -0.024), (0.74, 148, -30, 0.022), (0.88, 163, -14, -0.024)):
+        S.append(ciocca(scorre(riga(p), (la, lo), gonfia(0.084, 0.066, 0.104), w, 0.06, 1.25, 11), 0.0310, 1.30, 0.14, fine=0.38))
+    for p, lo, la, w in ((0.10, -74, 12, -0.020), (0.28, -101, 9, 0.022), (0.46, -130, 13, -0.022), (0.64, -158, 8, 0.022), (0.84, 176, 12, -0.022), (0.66, 141, 10, 0.022), (0.38, 113, 13, -0.020), (0.16, 86, 10, 0.020)):      # lo strato di sopra: ciocche piu' sottili e piu' corte, con la punta alzata
+        S.append(ciocca(scorre(riga(p), (la, lo), gonfia(0.102, 0.090, 0.114), w, 0.30, 1.10, 10), 0.0210, 1.30, 0.19, fine=0.34))
+    F = ([(50, 12, .020), (58, 0, .068), (50, -20, .090), (36, -36, .084), (22, -46, .066), (10, -49, .056), (0, -47, .055), (-9, -52, .068), (-13, -61, .088)], 0.0290), ([(51, 11, .020), (58, -4, .072), (48, -16, .092), (34, -27, .082), (22, -31, .064), (13, -29, .055), (6, -33, .058), (2, -41, .072)], 0.0250), ([(50, 11, .020), (55, 1, .066), (45, -7, .080), (33, -14, .070), (23, -15, .057), (16, -12, .050), (11, -15, .052), (8, -21, .062)], 0.0195), ([(49, 12, .020), (52, 7, .058), (42, 2, .068), (31, 0, .060), (22, 3, .051), (16, 5, .048), (11, 2, .050)], 0.0130), \
+        ([(50, 15, .020), (56, 25, .062), (48, 40, .080), (35, 51, .076), (20, 56, .062), (6, 56, .053), (-6, 53, .052), (-16, 57, .063), (-21, 66, .084)], 0.0280), ([(49, 15, .020), (52, 22, .058), (43, 31, .070), (31, 38, .064), (21, 39, .053), (14, 36, .048), (8, 39, .052), (5, 46, .063)], 0.0190), ([(40, -53, .030), (27, -64, .066), (10, -70, .066), (-6, -66, .054), (-20, -63, .052), (-31, -68, .067), (-36, -78, .094)], 0.0245), ([(24, 66, .036), (8, 72, .062), (-8, 68, .054), (-21, 65, .052), (-32, 70, .068), (-37, 80, .096)], 0.0230)
+    for P, r in F: S.append(ciocca([surf(*q) for q in P], r, 1.28, 0.15, fine=0.36))      # la frangia, pettinata di lato e mossa, e le ciocche davanti alle orecchie
+    h = pulisci(finish(S, 0.0042, 2)); tinta_solchi(h, None, 0.0044); h['conta'] = 1.35
+    co_ = lambda da, a_: [(43 + da, 29 + 0.2 * a_, 0.072), (41 + da, 45 + a_, 0.096), (32 + da, 62 + a_, 0.102), (20 + da, 78 + a_, 0.096), (8 + da, 93 + a_, 0.090), (-4 + da, 108 + a_, 0.090), (-15 + da, 123 + a_, 0.086)]; S = []
+    for da, a_, r, (lo1, r1, y1), f_ in ((0, 0, 0.0250, (161, 0.376, 1.058), 0.42), (7.5, 2, 0.0185, (152, 0.392, 1.108), 0.38), (-7.5, -2, 0.0190, (147, 0.330, 1.022), 0.38), (3.5, 1, 0.0165, (172, 0.360, 1.086), 0.40)):      # quattro ciocche vicine che si aprono in quattro punte
+        S.append(ciocca([surf(*q) for q in co_(da, a_)] + [appesa(lerp(123 + a_, lo1, 0.45), 0.296 + 0.0006 * da, 1.130 + 0.0030 * da), appesa(lerp(123 + a_, lo1, 0.78), lerp(0.300, r1, 0.45), lerp(1.128 + 0.003 * da, y1, 0.55)), appesa(lo1, r1, y1)], r, 1.12, 0.16, fine=f_, picco=0.16))
+    co = pulisci(fuse('capelli_cometa', S, 0.0036, 1, hairm)); tinta_solchi(co, ('#7f88b8', '#dde2f3', '#ffffff'), 0.0032); co['conta'] = 1.5
 elif HAIR in ('caschetto', 'codini'):
     S = [cap(hl([(0, 46), (28, 38), (52, 18), (72, -12), (95, -34), (180, -38)]), 0.04)]
     for s in (-1, 1):

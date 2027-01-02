@@ -28,6 +28,7 @@ const DI = {
   capovolta: 'viale piega_pietra gravita specchio_varco aggancio acqua_anello lieve_su lieve_giu case_cric vento riva rintocco st_primavera st_notte st_autunno st_inverno st_fruscio st_grillo st_gelo',
   dolci: 'biscotto cioccolato passetti rotola bosco vento gelatina caramello sportello strega zucchero omino1 omino2 omino3 crac tuffo tonfo scaffale barattoli scivolo monete soffice civetta saltello gnam cespuglio puff splat paracadute risatine evviva ehi_qui grazie molla_pala tonfo_panna colata_ciocco fuoco',
   villa: 'treno ferro pioggia vetri fuoco vento orologio padella strillo rintocco brindisi1 brindisi2 brindisi3 stoviglie porta portone tostapane budino lenzuolo lente indizio tuono_vicino tuono_lontano gufo grilli catena pagina legno schianto goccia1 goccia2 goccia3 tonfo ossa cigolio sussurro sussulto russo etciu molle folla gioiello scatto posate latta rimpicciolisce risatina smascherato',
+  sala: 'argento tintinno pluf_denso blup cricchio cucchiaino sciolto rotola soffice tonfo_panna stoviglie folla', // (the silver tray on the hot chocolate)
   arena: 'scoppio oro_su oro_preso in_testa superato uovone sirena nascita guscio_via folla',
 };
 

@@ -4,9 +4,11 @@ import * as THREE from 'three';
 import { worldAt, clamp } from './core.js';
 import { loadModel } from './modelli.js';
 import { Pallavolo } from './pallavolo.js';
+import { Vassoio } from './vassoio.js';
+import { formeLoad } from './vassoio_forme.js';
 
 const D = {}, MODELLI = { 201: ['fritto_a', 'fritto_b', 'fritto_c', 'rete', 'tappeto', 'isola', 'sedia', 'arbitro'] }, ALTRI = { 201: ['deltaplano_petali'] };
-export const giocoLoad = n => Promise.all([...(MODELLI[n] || []).map(id => D[id] || loadModel('gio_' + id).then(d => { D[id] = d; })), ...(ALTRI[n] || []).map(id => D[id] || loadModel(id).then(d => { D[id] = d; }))]);
+export const giocoLoad = n => n === 203 ? formeLoad() : Promise.all([...(MODELLI[n] || []).map(id => D[id] || loadModel('gio_' + id).then(d => { D[id] = d; })), ...(ALTRI[n] || []).map(id => D[id] || loadModel(id).then(d => { D[id] = d; }))]);
 export const DOVE = { s: 2100, u: 215, verso: 2160 }; // off the beach, with the hill of the balloons in front
 
 const css = `body.gio #hud,body.gio #speedFx,body.gio #manTip{display:none!important}#gio{position:fixed;inset:0;z-index:30;pointer-events:none;font-family:Nunito,system-ui,sans-serif;color:#fffaf1;display:none;user-select:none;-webkit-user-select:none}#gio.on{display:block}
@@ -26,7 +28,7 @@ let dicoT = 0; export const dico = (t, c = '#fffaf1', ms = 900) => { const e = e
 export const chiudi = () => { document.body.classList.remove('gio'); if (el) { el.classList.remove('on'); el.innerHTML = ''; } };
 
 // C: what the game lends us (scene, camera, car, glider, bots, sounds…)
-export function giocoVia(n, C) { const p = worldAt(DOVE.s, DOVE.u), q = worldAt(DOVE.verso, 0), G = new THREE.Group(); G.position.set(p.x, 0, p.z); G.rotation.y = Math.atan2(p.x - q.x, p.z - q.z); C.scene.add(G); G.updateMatrixWorld(true); // in here -z looks at the coast
+export function giocoVia(n, C) { if (n === 203) { const G = new THREE.Group(), p = worldAt(DOVE.s, 0); G.position.set(p.x, 40, p.z); C.scene.add(G); G.updateMatrixWorld(true); const g = new Vassoio(G, D, C); g.n = n; g.G = G; return g; } /* (the silver tray: a room of its own, course «sala») */ const p = worldAt(DOVE.s, DOVE.u), q = worldAt(DOVE.verso, 0), G = new THREE.Group(); G.position.set(p.x, 0, p.z); G.rotation.y = Math.atan2(p.x - q.x, p.z - q.z); C.scene.add(G); G.updateMatrixWorld(true); // in here -z looks at the coast
   const g = new Pallavolo(G, D, C); g.n = n; g.G = G; g.conta = 3.99; g.detto = 4; return g; }
 // the count, the frame, the light that follows
 export function giocoTick(g, dt, C) { if (g.conta > 0) { g.conta -= dt; const k = Math.ceil(g.conta - 0.99); if (k !== g.detto) { g.detto = k; testo('.conta', k > 0 ? String(k) : k === 0 ? 'Via!' : ''); C.beep(k > 0 ? 520 : 1040, k > 0 ? 520 : 1040, k > 0 ? 0.14 : 0.4, 0.09, 'triangle'); } if (g.conta <= 0) testo('.conta', ''); }

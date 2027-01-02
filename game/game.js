@@ -25,8 +25,8 @@ import { rallenta, campoTempo, sottoScena } from './rianima.js'; // Origini: the
 import { edenVarco } from './eden.js'; // Origini: round the mammoths that cross the road
 import { giocoLoad, giocoVia, giocoTick, giocoFine } from './giochi.js';
 import { tavoloTick } from './tavolo.js'; // the card table
-import { pokerParti } from './poker.js'; // 204: the poker with the feathers
-import { coppieParti, ricordiParti } from './coppie.js'; // 205: the pairs that fly away, 206: the game of memory
+import { pokerParti } from './tavolo.js'; // 204: the poker with the feathers
+import { coppieParti, ricordiParti } from './tavolo.js'; // 205: the pairs that fly away, 206: the game of memory
 import { scuolaVia, scuolaTick, scuolaPrima, scuolaAccesa } from './scuola.js'; // the first race, guided
 import { cinemaLoad, cinemaPronto, cinemaPosa, cinemaVia, cinemaTick, cinemaBuio } from './film.js';
 import { aggira } from './ritmo.js'; import { striscione } from './valle.js'; import { mongoLoad, mongoPronta, mongoPosa, mongoVia, mongoTick } from './mongolfiere.js'; import { cade, dona, stellineTick, stellineVia, stellineSpegni, stellineProva, VALE } from './stelline.js'; import { bandaLoad, bandaPronta, bandaPosa, bandaVia, bandaTick } from './banda.js'; import { sognoLoad, sognoPronto, sognoPosa, sognoVia, sognoTick } from './sogno.js'; import { parataLoad, parataPronta, parataPosa, parataVia, parataTick, varco } from './parata.js'; import { vitaLoad, vitaPronto, vitaPosa, vitaVia, vitaTick, largo } from './vita.js'; import { balloLoad, balloPronto, balloPosa, balloVia, balloTick } from './ballo.js';
@@ -140,8 +140,8 @@ function silentWav() { const n = 4410, b = new ArrayBuffer(44 + n * 2), v = new 
   return URL.createObjectURL(new Blob([b], { type: 'audio/wav' })); }
 // the song follows who is in the car; with nobody special, it follows the landscape
 /* every course has its own recorded piece; with a themed look in the car the piece of the character and the piece of the course take turns, one race each (the character begins) */
-const BRANI = { spy: 'spia', magic: 'libro', hero: 'vulcano', mystic: 'deserto', celtic: 'faro', pirate: 'faro', space: 'citta', funky: 'isola', cute: 'giro', lounge: 'costa' }, SUOI = ['jazz', 'libro', 'villa', 'dolci', 'capovolta', 'arena']; let gareM = 0;
-const songOf = () => { if (AEREI()) return 'cine'; const mia = GIRO ? 'giro' : THEME === 'coast' ? 'costa' : THEME, t = SUOI.includes(mia) || !(gareM % 2) ? '' : meta.musicTheme(); return t ? BRANI[t] || t : mia; };
+const BRANI = { spy: 'spia', magic: 'libro', hero: 'vulcano', mystic: 'deserto', celtic: 'faro', pirate: 'faro', space: 'citta', funky: 'isola', cute: 'giro', lounge: 'costa' }, SUOI = ['jazz', 'libro', 'villa', 'dolci', 'capovolta', 'arena', 'sala']; let gareM = 0;
+const songOf = () => { if (AEREI()) return 'cine'; if (THEME === 'sala') return 'dolci'; const mia = GIRO ? 'giro' : THEME === 'coast' ? 'costa' : THEME, t = SUOI.includes(mia) || !(gareM % 2) ? '' : meta.musicTheme(); return t ? BRANI[t] || t : mia; };
 function unlockAudio() {
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
   if (!silentEl) { try { silentEl = new Audio(silentWav()); silentEl.loop = true; silentEl.setAttribute('playsinline', ''); silentEl.volume = 0.01; } catch (e) {} }
@@ -252,16 +252,18 @@ $('go').onclick = () => {
   manual = localStorage.getItem('pulli_drive') === 'manual'; st.stalled = false; st.rehold = 0; $('manTip').style.display = 'none';
 };
 // the two games with the eggs (giochi.js): out at sea, off the Costa. The race stands still, everything else goes on living
-let gioco = null; const GIO = { get car() { return car; }, get glider() { return glider; }, get bots() { return bots; }, get classe() { return classe; }, get scene() { return scene; }, get camera() { return camera; }, get auto() { return window.__auto; }, get keys() { return keys; }, beep, soffio, emit, buzz: ms => buzz(ms), chirp: () => chirp(), ding: () => ding(), premio: n => meta.premio(n),
+let gioco = null; const SALA = () => !!(gioco && gioco.libero), GUIDO = () => SALA() && gioco.guida; /* a game in which one drives the kart, but on no road (vassoio.js): the hand, the drift, the sparks and the turbo are those of the courses; where the kart goes is up to the game */
+const GIO = { renderer, get st() { return st; }, get manuale() { return manual; }, suona: (...a) => suona(...a), festa_: (t = 1.2) => { cheerT = Math.max(cheerT, t); }, botta: k => { st.shake = Math.max(st.shake || 0, k); }, stanza: q => { setStanza(q); if (q) { applyTimeK(0); dayK = dayKShown = 0; } }, turbi: (...t) => { DRIFT_T.splice(0, 3, ...t); }, molla: () => { st.drift = st.dDir = st.charge = st.center = st.presa = st.holdT = st.freddo = 0; st.dSave = null; }, riparti: v => { st.v = v; st.slip = st.slipV = 0; }, ferma: () => { GIO.molla(); tp.id = null; tp.steer = 0; tp.linea = false; st.uv = st.boost = 0; }, musica: k => { if (music) music.duck(k); }, prima: () => { firstCam = true; },
+  get car() { return car; }, get glider() { return glider; }, get bots() { return bots; }, get classe() { return classe; }, get scene() { return scene; }, get camera() { return camera; }, get auto() { return window.__auto; }, get keys() { return keys; }, beep, soffio, emit, buzz: ms => buzz(ms), chirp: () => chirp(), ding: () => ding(), premio: n => meta.premio(n),
   luce(g, x, z) { const p = g.localToWorld(new THREE.Vector3(x, 0, z)); sun.position.copy(p).addScaledVector(sunDir, 150); sun.target.position.copy(p); sun.target.updateMatrixWorld(); }, motore(v) { st.v = v; }, festa() { cheerT = 3; [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, f, 0.22, 0.09, 'triangle'), i * 120)); }, triste() { [392, 349, 311, 262].forEach((f, i) => setTimeout(() => beep(f, f, 0.26, 0.08, 'triangle'), i * 170)); },
-  esci(ancora) { const n = goalSec; st.v = 0; resetRace(false); if (ancora && meta.GIOCHI[n]) setTimeout(giocoParti, 30); } };
+  esci(ancora) { if (ancora && gioco?.inizia) { gioco.inizia(); return; } const n = goalSec; st.v = 0; resetRace(false); if (ancora && meta.GIOCHI[n]) setTimeout(giocoParti, 30); } };
 // the table of the cards (poker.js) opens over the menu: no course is laid, and while one plays only the croupier is drawn
 const CARTE = { 204: pokerParti, 205: coppieParti, 206: ricordiParti }, TAVOLO = { renderer, scene, get profile() { return meta.profile; }, premio: n => meta.premio(n), suona: (...a) => suona(...a), soffio: (...a) => soffio(...a), beep: (...a) => beep(...a), chirp: () => chirp(), ding: () => ding(), buzz: m => buzz(m), festa: () => { if (!suona('festa', 0.6)) GIO.festa(); }, musica(su) { if (!music) return; if (su) { music.prepara('villa'); music.play('race', 'villa'); } else music.play('menu'); }, fine() { firstCam = true; renderDist(); meta.renderProfile(); } };
-function giocoParti() { const b = $('go'); if (b.disabled || phase !== 'menu') return; const t = b.textContent, n = goalSec, su = () => { b.disabled = false; b.textContent = t; }; b.disabled = true; b.textContent = 'Preparo le uova…'; unlockAudio();
-  giocoLoad(n).then(() => { su(); if (phase !== 'menu' || goalSec !== n) return; for (const [, g] of chunks) dropChunk(g); chunks.clear(); boats.length = 0; $('result').classList.add('hide');
+function giocoParti() { const b = $('go'); if (b.disabled || phase !== 'menu') return; const t = b.textContent, n = goalSec, su = () => { b.disabled = false; b.textContent = t; }; b.disabled = true; b.textContent = n === 203 ? 'Scaldo la cioccolata…' : 'Preparo le uova…'; unlockAudio();
+  giocoLoad(n).then(() => { su(); if (phase !== 'menu' || goalSec !== n) return; for (const [, g] of chunks) dropChunk(g); chunks.clear(); boats.length = 0; $('result').classList.add('hide'); if (n === 203) { setTheme('sala'); applyTheme('sala'); manual = localStorage.getItem('pulli_drive') === 'manual'; raceT = 0; preparaLeggero(); stormoConta(); }
     st.s = 2100; st.u = 0; pathAt(st.s, tmp); const w = worldAt(st.s, 0); st.h = tmp.h; st.x = w.x; st.z = w.z; st.y = roadY(st.s); phase = 'gioco'; updateChunks(true); gioco = giocoVia(n, GIO); firstCam = true; giocoTick(gioco, 0.001, GIO); sgombera(); scalda(); rumoriPer(); if (music) music.play('race', songOf()); }).catch(e => { console.error('Gioco', e); su(); meta.toast('Il gioco non si è caricato: riprova', 'rgba(224,53,43,.92)'); }); }
 // the same course once more, at once: the picture closes, the course is laid again behind it, and it opens a moment before the countdown. No menu and no small talk
-let ancora = false; async function daCapo() { if (ancora || phase === 'menu' || phase === 'gioco' && !UOVA()) return; ancora = true; const d = dailyRun; unlockAudio(); if (music) music.duck(0.15);
+let ancora = false; async function daCapo() { if (gioco?.inizia) { setPause(false); gioco.inizia(); return; } if (ancora || phase === 'menu' || phase === 'gioco' && !UOVA()) return; ancora = true; const d = dailyRun; unlockAudio(); if (music) music.duck(0.15);
   try { await sipChiudi(); $('rMore').classList.add('hide'); setPause(false); resetRace(false); dailyRun = d; $('go').onclick(); await new Promise(ok => { const t0 = performance.now(), guarda = () => { if (!scaldando || performance.now() - t0 > 6000) ok(); else setTimeout(guarda, 30); }; setTimeout(guarda, 60); }); } catch (e) { console.error('Ancora', e); }
   if (phase === 'menu') { document.body.classList.remove('sipario'); ancora = false; } if (music) music.duck(1); sipApri(); }
 // a race broken off by a new loading of the page (ripresa.js). What is worth remembering, and how the race is laid again: behind the curtain, at that metre, standing still under the pause. Whoever plays takes it up with a touch, and the countdown goes 3, 2, 1
@@ -381,8 +383,8 @@ function sospendi() { st.dSave = { dir: st.dDir, charge: st.charge, id: tp.id };
 function riprendi() { const d = st.dSave; st.dSave = null; if (!d || phase !== 'race') return; st.drift = 1; st.dDir = d.dir; st.charge = d.charge; st.driftT = 0.6; st.presa = 0.6; st.giro = 0; tp.wasDrift = true; if (tp.id === null || tp.id !== d.id) endDrift(); }
 function endDrift() {
   const lvl = driftLevel(st.charge);
-  if (lvl && phase === 'race') {
-    st.boost = Math.max(st.boost, [0, 1.0, 1.5, 2.1][lvl]); boostKick = 1; meta.ev('drift' + lvl);
+  if (lvl && (phase === 'race' || GUIDO())) {
+    st.boost = Math.max(st.boost, [0, 1.0, 1.5, 2.1][lvl]); boostKick = 1; if (!SALA()) meta.ev('drift' + lvl);
     flash(['', 'Mini-turbo!', 'Super turbo!', 'Ultra turbo!'][lvl], ['', '#7cc8ff', '#ffb347', '#e08bff'][lvl]); beep(300, 900 + lvl * 150, 0.35, 0.08, 'sawtooth'); cheerT = 1.4; scintilleVia(lvl, st, RUOTE_D);
   }
   st.drift = 0; st.dDir = 0; st.charge = 0; st.center = 0; st.presa = 0; st.holdT = 0; st.freddo = 0;
@@ -557,7 +559,7 @@ function trailTick() { trM.visible = phase !== 'menu' && !rotta(); if (!trM.visi
   for (let i = 0; i < TN; i++) { const e = trL[Math.min(i, trL.length - 1)], f = i >= trL.length ? 0 : Math.min(1, i / 25); trP.set(e.w, i * 12); trC.set(e.c, i * 12); for (let q = 0; q < 4; q++) trA[i * 4 + q] = e.a[q] * f; } trG.attributes.position.needsUpdate = trG.attributes.al.needsUpdate = trG.attributes.col.needsUpdate = true; }
 // only the messages that matter; everything else is told by the picture and the sound
 const ZITTO = /^(Decollo|Volo perfetto|Planata|Acrobazia|Atterraggio|Salto turbo|Super salto|Rimbalzo|Sott|Combo|Vortice|Turbo!|Sportellata|Travolta|Colpita|Bum|Cocco in testa|Tempesta|Salta il)/;
-function flash(text, color, ms = 900) { if ((phase === 'race' || phase === 'gioco' && UOVA()) && ZITTO.test(text)) return; const d = $('drift'); d.textContent = text.replace(/[\u{1F000}-\u{1FAFF}\u2600-\u27BF\uFE0F]/gu, '').replace(/ {2,}/g, ' ').trim(); d.style.color = color; d.style.opacity = 1; clearTimeout(flash.t); flash.t = setTimeout(() => d.style.opacity = 0, ms); }
+function flash(text, color, ms = 900) { if ((phase === 'race' || phase === 'gioco' && (UOVA() || SALA())) && ZITTO.test(text)) return; const d = $('drift'); d.textContent = text.replace(/[\u{1F000}-\u{1FAFF}\u2600-\u27BF\uFE0F]/gu, '').replace(/ {2,}/g, ' ').trim(); d.style.color = color; d.style.opacity = 1; clearTimeout(flash.t); flash.t = setTimeout(() => d.style.opacity = 0, ms); }
 
 // (each crowd has a shape of its own: lesto.js)
 const folle = g => g.traverse(o => { if (o.isInstancedMesh) o.geometry = gemella(o.geometry, o); });
@@ -635,7 +637,7 @@ function ripassoVia() { const R = ripasso; ripasso = null; if (R) R.it.return();
 const ripassoCura = () => { if (phase === 'menu') { if (semiPronti() && semiStato().fatto) ripassoTick(3); } else if (ripasso) ripassoVia(); };
 const smetti = () => { if (!pend) return; if (pend.g) dropChunk(pend.g); else pend.it.return(); pend = null; }; // a stretch half built that nobody needs any more
 function updateChunks(buildAll) {
-  if (rotta()) { svelaTick(-9); return; } // the courses that are flown are one piece: no road, no chunks (but whatever the guard has hidden must come back there too)
+  if (rotta() || THEME === 'sala') { svelaTick(-9); return; } // the courses that are flown are one piece: no road, no chunks (but whatever the guard has hidden must come back there too)
   const c0 = Math.floor(st.s / DS / CH);
   const AHEAD = (isMobile ? 5 : 7) + (GFX === 'hd' ? 2 : GFX === 'risparmio' ? -1 : 0) - (cura.lontano > 1 ? 1 : 0);
   if (buildAll) smetti();
@@ -705,7 +707,7 @@ const premi = e => { if (tp.id === null || tp.id < 0) return; let b = null, bd =
   const rad = ((b.radiusX || 0) + (b.radiusY || 0)) / 2, fo = b.force > 0.02 && b.force < 1 ? b.force : 0; if (rad > 1 && (!tp.r0 || performance.now() - tp.t0 < 120)) tp.r0 = Math.max(rad, 6); if (fo && !tp.f0) tp.f0 = Math.max(fo, 0.08);
   tp.pq = clamp(tp.f0 && fo ? 1 + (fo - tp.f0) * 1.6 : tp.r0 && rad > 1 ? rad / tp.r0 : 1, 0.6, 1.8); };
 addEventListener('touchstart', premi, { passive: true }); addEventListener('touchmove', premi, { passive: true });
-renderer.domElement.addEventListener('pointerdown', e => { if (st.air) doTrick(); if (phase === 'race' && tp.id !== null && tp2.id === null && e.pointerId !== tp.id) { Object.assign(tp2, { id: e.pointerId, x0: e.clientX, y0: e.clientY }); return; } if ((phase !== 'race' && phase !== 'count') || tp.id !== null) return; appoggia(e.clientX); Object.assign(tp, { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, x0s: e.clientX, t0: performance.now(), steer: 0, pitch: 0, drift: false, swiped: false, pr: 1, pq: 1, r0: 0, f0: 0 }); });
+renderer.domElement.addEventListener('pointerdown', e => { if (st.air) doTrick(); if (phase === 'race' && tp.id !== null && tp2.id === null && e.pointerId !== tp.id) { Object.assign(tp2, { id: e.pointerId, x0: e.clientX, y0: e.clientY }); return; } if (phase !== 'race' && phase !== 'count' && !SALA() || tp.id !== null) return; appoggia(e.clientX); Object.assign(tp, { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, x0s: e.clientX, t0: performance.now(), steer: 0, pitch: 0, drift: false, swiped: false, pr: 1, pq: 1, r0: 0, f0: 0 }); });
 addEventListener('pointermove', e => {
   if (e.pointerId !== tp.id) return;
   tp.x = e.clientX; tp.y = e.clientY;
@@ -1764,7 +1766,7 @@ const STELLE5 = { costa: 68, jazz: 74, vita: 130, faro: 84, neve: 66, roma: 74, 
 const starsFor = (n, pos = 1) => { const r = n / expMillet; return Math.min(pos === 1 ? 5 : pos < 4 ? 4 : 3, r >= 1 ? 5 : r >= 0.75 ? 4 : r >= 0.5 ? 3 : r >= 0.25 ? 2 : 1); };
 const starStr = k => '★'.repeat(k) + '☆'.repeat(5 - k);
 function renderStars() { $('seedStars').textContent = starStr(starsFor(st.seeds)); }
-const trackOf = sec => ({ 89: 'isola', 90: 'roma', 91: 'jazz', 99: 'vita', 95: 'citta', 96: 'deserto', 97: 'neve', 98: 'vulcano', 93: 'faro', 94: 'isola', 92: 'giro', 100: 'costa', 101: 'libro', 102: 'villa', 103: 'dolci', 104: 'capovolta', 201: 'costa', 202: 'arena', 204: 'costa', 205: 'costa', 206: 'costa' })[sec] || 'coast'; // every route has its own landscape
+const trackOf = sec => ({ 89: 'isola', 90: 'roma', 91: 'jazz', 99: 'vita', 95: 'citta', 96: 'deserto', 97: 'neve', 98: 'vulcano', 93: 'faro', 94: 'isola', 92: 'giro', 100: 'costa', 101: 'libro', 102: 'villa', 103: 'dolci', 104: 'capovolta', 201: 'costa', 202: 'arena', 203: 'costa', 204: 'costa', 205: 'costa', 206: 'costa' })[sec] || 'coast'; // every route has its own landscape
 function renderDist() { renderClasse(); gruppo(gruppoDi(goalSec)); $('go').parentNode.classList.toggle('solo', !!meta.GIOCHI[goalSec]); $('go').parentNode.classList.toggle('carte', !!CARTE[goalSec]); meta.renderRouteInfo(goalSec, trackOf(goalSec)); for (const b of document.querySelectorAll('#dist button')) { const sec = +b.dataset.sec, best = bestOf(sec); b.classList.toggle('sel', sec === goalSec); const bs = +localStorage.getItem('pulli_stars_' + sec) || 0; b.querySelector('small').textContent = best ? '★'.repeat(bs) + '☆'.repeat(5 - bs) : ''; } }
 for (const b of document.querySelectorAll('#cc button')) b.onclick = () => { classe = +b.dataset.cc; localStorage.setItem('pulli_cc', classe); renderDist(); };
 for (const b of document.querySelectorAll('#dist button')) b.onclick = () => { lasciaPista(); goalSec = +b.dataset.sec; localStorage.setItem('pulli_sec', goalSec); renderDist(); switchTrack(trackOf(goalSec)); if (!CARTE[goalSec]) chiediPista(); };
@@ -1943,7 +1945,7 @@ function cartolinaDa(C, q) {
   C.position.copy(da(carW, 6.5, -12, 7.2 + 0.6 * Math.max(0, N.y - carW.y))); for (const p of P) D.add(v.copy(p).sub(C.position).normalize()); C.up.set(0, 1, 0);
   for (let i = 0; i < 4; i++) { C.lookAt(v.copy(C.position).add(D)); C.updateMatrixWorld(); let a = 9, b = -9, c = 9, d = -9; for (const p of P) { v.copy(p).applyMatrix4(C.matrixWorldInverse); const x = v.x / -v.z, y = v.y / -v.z; a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, y); d = Math.max(d, y); } t = Math.max(b - a, d - c) / 2; D.set((a + b) / 2, (c + d) / 2, -1).transformDirection(C.matrixWorld); }
   C.fov = 2 * Math.atan(Math.min(t * 1.03, 0.62) / q) * 57.2958; C.updateProjectionMatrix(); }
-function resetRace(toHome) { RIP = null; ripresaVia(); arena.via(); ghirlandeVia(); postaVia(); giroVia(); canto(0); if (eng && eng.ecoW) eng.ecoW.gain.setTargetAtTime(0, AC.currentTime, 0.1); if (tuboK) { tuboK = false; eng?.uwLP?.frequency.setTargetAtTime(20000, AC.currentTime, 0.1); } /* whoever leaves from inside a cave does not carry its echo along */ compagnieVia(); vistaVia(); ricorda(scene, true); if (gioco) { giocoFine(gioco, GIO); gioco = null; } nuovaGara(); colateVia(); stellineVia(scene);
+function resetRace(toHome) { RIP = null; ripresaVia(); arena.via(); ghirlandeVia(); postaVia(); giroVia(); canto(0); if (eng && eng.ecoW) eng.ecoW.gain.setTargetAtTime(0, AC.currentTime, 0.1); if (tuboK) { tuboK = false; eng?.uwLP?.frequency.setTargetAtTime(20000, AC.currentTime, 0.1); } /* whoever leaves from inside a cave does not carry its echo along */ compagnieVia(); vistaVia(); ricorda(scene, true); if (gioco) { giocoFine(gioco, GIO); gioco = null; if (THEME === 'sala') { setTheme(trackOf(goalSec)); applyTheme(THEME); dayKShown = -1; } } nuovaGara(); colateVia(); stellineVia(scene);
   volPeopleBack();
   planataEsce(); aereiEsce(); tuttiInAereo(false); setRotta(null); st.volRoll = false;
   for (const [, g] of chunks) dropChunk(g);
@@ -1989,7 +1991,7 @@ function vistaBot(b) { const U = b.mesh.userData, d = Math.abs(b.s - st.s), z = 
   if (!U.lod) { if (lodFatti) return; lodFatti = 1; U.tutto = b.mesh.children.filter(o => o.visible); if (isMobile && GFX !== 'hd') { U.vicino = snella(b.mesh, [...U.wings.map(w => w.piv), U.head || U.bird?.userData.head, ...(U.wheels || [])], 0.014, true, null, true); U.vicino(true); } /* on a phone a rival beside you is five or six meshes instead of two hundred; the farther shapes start from that one */ const q = new THREE.Mesh(sagoma(b.mesh, 0.1), lontanoM); q.visible = false; q.userData.keep = true; U.snello = snella(b.mesh, [...U.wings.map(w => w.piv), U.head || U.bird?.userData.head], isMobile ? 0.028 : 0.024, true); U.tutto.push(...b.mesh.children.filter(o => !U.tutto.includes(o))); U.lod = q; b.mesh.add(q); renderer.compileAsync?.(b.mesh, camera, scene).catch(() => {}); }
   if (v === z && U.messo) return; U.messo = true; U.vista = v; U.snello(false); U.vicino?.(v < 2); U.snello(v === 1); if (v === 2 || z === 2) for (const o of U.tutto) if (!o.isMesh) o.visible = v < 2; U.lod.visible = v === 2; }
 // the flock that flies with you is small on the screen: on a phone each cockatiel is a body and two wings
-function stormoConta() { birds.forEach((b, i) => { b.visible = !(THEME === 'vita' && !GIRO && i > 2) && THEME !== 'villa' && THEME !== 'arena'; }); } // on the Origini course there is a lot to look at: three of them are enough
+function stormoConta() { birds.forEach((b, i) => { b.visible = !(THEME === 'vita' && !GIRO && i > 2) && THEME !== 'villa' && THEME !== 'arena' && THEME !== 'sala'; }); } // on the Origini course there is a lot to look at: three of them are enough
 let stormoSnello = false; function stormoLeggero() { if (stormoSnello || !isMobile) return; stormoSnello = true; const L = []; for (const b of [...birds, ...extraBirds]) { const v = b.visible, suo = birds.includes(b); b.visible = true; const f = snella(b, b.userData.wings.map(w => w.piv), 0.022, false, null, false, suo); f(true); if (suo) L.push(...f.pezzi); b.visible = v; } const G = new THREE.Group(); G.name = 'stormo'; scene.add(G); ossa(ossature(G, L, { sempre: true }), true); } /* (the seven that always travel with you are drawn all together) */
 function startGhost() { gRec = []; gT = 0; gJ = 0; try { gPlay = fantasmaOn ? JSON.parse(localStorage.getItem(ghostKey()) || 'null') : null; } catch (e) { gPlay = null; } if (ghost && ghost.userData.firma !== leg.firma) { scene.remove(ghost); ghost.children[0].geometry.dispose(); ghost = null; } if (gPlay && !ghost) ghost = makeGhost(); if (ghost) ghost.visible = false; $('ghostD').textContent = ''; }
 function saveGhost(t) { if (gMezzo) return; /* (a race taken up half way has no beginning to show) */ try { localStorage.setItem(ghostKey(), JSON.stringify({ t, d: gRec })); } catch (e) { } }
@@ -2235,7 +2237,7 @@ function volWalk(dt, t) {
 function volPeopleBack() { if (!vf) return; for (const q of vf.people) { const p = q.p; car.attach(p.P); p.P.position.set(p.o.x, 0.68, -0.38); p.P.rotation.set(0, 0, 0); p.out = false; p.walk = 0; p.wave = 0; poseLegs(p, 0, 0, 0); } vf = null; }
 // ---------- pause ----------
 let paused = false, finalCall = false;
-function setPause(on) { if (on && phase !== 'race' && phase !== 'count') return; paused = on; rumoriFermi(on); $('pauseO').classList.toggle('show', on); if (music) music.duck(on ? 0.15 : 1); if (on) { touches.clear && touches.clear(); for (const k in keys) keys[k] = false; tp.id = null; tp.steer = 0; } }
+function setPause(on) { if (on && phase !== 'race' && phase !== 'count' && !SALA()) return; paused = on; rumoriFermi(on); $('pauseO').classList.toggle('show', on); if (music) music.duck(on ? 0.15 : 1); if (on) { touches.clear && touches.clear(); for (const k in keys) keys[k] = false; tp.id = null; tp.steer = 0; } }
 $('bPause').addEventListener('pointerdown', e => { e.stopPropagation(); setPause(true); });
 $('pResume').onclick = () => setPause(false); $('pCam').onclick = () => { cycleCam(); setPause(false); }; $('pSnd').onclick = () => { toggleSound(); $('pSnd').textContent = 'Audio · ' + (soundOn ? 'sì' : 'no'); }; $('pSnd').textContent = 'Audio · ' + (soundOn ? 'sì' : 'no');
 scattiVia({ renderer, camera, visuale: cycleCam, pausa: setPause, clic: () => { beep(2600, 1500, 0.035, 0.07, 'square'); setTimeout(() => beep(1500, 900, 0.05, 0.06, 'square'), 70); buzz(8); } });
@@ -2276,16 +2278,16 @@ function frame(now) {
   requestAnimationFrame(frame);
   if (tavoloTick(now)) { last = now; return; }
   if (scaldando) { last = now; return; }
-  if (!window.__ts && !battuta(now, phase === 'race' && !paused, st.s, phase === 'menu')) return; // the steady step of the pictures (fluido.js)
+  if (!window.__ts && !battuta(now, (phase === 'race' || SALA()) && !paused, st.s, phase === 'menu')) return; // the steady step of the pictures (fluido.js)
   lavoriTick(phase === 'race' ? 3 : 8);
   ritmo = phase === 'race' ? CLASSI[classe] * piroLento() * capoTempo() : phase === 'finish' ? lerp(CLASSI[classe], 1, sstep(0.1, 2.2, finishT)) /* past the line time does not change its pace in one picture */ : 1; const dt = paused ? 0 : clamp(regolare(now - last, battito()) / 1000, 0, 0.05) * (window.__ts || 1) * ritmo; last = now; T += dt;
   if (bangOra) { // the Big Bang has the screen all for itself
     if (bangOn ||= bangParte(BANG)) { if (!bangTick(dt)) { bangDisegna(renderer); return; } bangOn = false; bangFine(); dopoBang = true; introT = 0; firstCam = true; bagliore('#fff3dc', 1.1); vulcaniScoppio(st, VITA); }
     bangOra = false; if (music) music.play('intro'); }
   // ---- input ----
-  alleggerisci(phase === 'race' || phase === 'count' || phase === 'intro' && (introT < 1.3 || introT > 7.8));
+  alleggerisci(phase === 'race' || SALA() || phase === 'count' || phase === 'intro' && (introT < 1.3 || introT > 7.8));
   if (phase === 'intro') updateIntro(dt); else if (phase === 'count') updateCount(dt); else updateRocket(dt);
-  const racing = phase === 'race';
+  const racing = phase === 'race' || GUIDO();
   if (racing) raceT += dt / CLASSI[classe]; // the clock is the real one (but it holds its breath with everybody else in a pirouette)
   if (phase === 'race' && inStrada()) ripresaSegna(appunto);
   if (stall > 0) stall -= dt;
@@ -2332,6 +2334,7 @@ function frame(now) {
   if (sabbiaOn && phase === 'race') maxV = frenaSabbia(st, maxV);
   if (ossaOn && phase === 'race') maxV = frenaOssa(st, maxV, st.boost > 0 || speedT > 0 || invincibile()); else st.molle = false; // the soft sand under the ribs
   if (neveOn && phase === 'race') maxV += Math.max(7 * concaK(st.s), 4.5 * geloN); // the run of ice is the fastest place of the course; the lake and the cave are faster than the snow too
+  if (SALA()) maxV = gioco.vmax(st);
   if (gas) st.v += (st.boost > 0 || speedT > 0 ? 34 + 20 * boostKick : racing && raceT > 4 ? 15 + 16 * sstep(0.94, 0.6, st.v / maxV) : 15) * dt * clamp(1 - st.v / maxV, -1.5, 1);
   if (gas && speedT > 0 && st.v < maxV) st.v = Math.min(maxV, st.v + 17 * dt); // the push comes at once, not little by little
   boostKick = Math.max(0, boostKick - dt * 1.5);
@@ -2398,7 +2401,7 @@ function frame(now) {
   pathAt(st.s, tmp); const roadH = tmp.h, wp0 = worldAt(st.s, st.u); st.x = wp0.x; st.z = wp0.z;
   st.yawOff = lerp(st.yawOff || 0, prua(st) * (arco ? 1 : 0.8), 1 - Math.exp(-dt * (arco ? 8 : 6))); // the kart points where it is going
   st.h = roadH + st.yawOff + (ossaOn || dolciOn ? st.tgA || 0 : 0);
-  fwd.set(Math.sin(st.h), 0, Math.cos(st.h));
+  fwd.set(Math.sin(st.h), 0, Math.cos(st.h)); if (SALA()) { gioco.passo(dt, st); fwd.set(Math.sin(st.h), 0, Math.cos(st.h)); }
   // ---- height, hop, attitude ----
   const overGap = chasmK(st.s) > 0, gy = (overGap || st.fly || RT) && !(tg && tg.Y) ? roadY(st.s) + 0.02 : suolo(st.s, st.u, tg);
   if (RT && phase === 'race' && !st.air && !st.volRoll && (RT.aereo ? st.v > 9 && st.s < RT.nido - 200 : st.s > RT.pedana - 1.5)) { launch({ glide: true }); st.hopV = RT.aereo ? 1.2 : 5; } // off the ramp: the wings open by themselves
@@ -2442,6 +2445,7 @@ function frame(now) {
   if (isStrada() && st.s - prevS > 0 && st.s - prevS < 6) st.y += roadY(st.s) - roadY(prevS) + (tg && tg.Y ? tg.Y(st.s) - tg.Y(prevS) : 0); prevS = st.s; // the kart keeps to the slope: it never floats on a descent
   st.y = Math.max(lerp(st.y, gy, 1 - Math.exp(-dt * 18)), gy - 0.03);
   if (RT && st.glide) { if (st._py !== undefined) st.hopY = Math.max(fondo || 0.001, st.hopY + st._py - st.y); st._py = st.y; } else st._py = undefined; // in the courses that are flown the height is kept above the sea, not above the ground
+  if (SALA()) st.y = gioco.y0;
   carW.set(st.x, st.y + st.hopY + st.rampY - (st.giu || 0) + (GR.x || 0), st.z); car.position.copy(carW);
   const gF = suolo(st.s + 2, st.u, tg), gB = suolo(st.s - 2, st.u, tg), gL = suolo(st.s, st.u + 0.9, tg), gR = suolo(st.s, st.u - 0.9, tg);
   const pitch = -Math.atan2(gF - gB, 4) * Math.cos(st.h - roadH), conca = concaPiega(st.s, st.u) + ondaPiega(st.s, st.u), roll = conca || concaK(st.s) > 0 ? 0 : Math.atan2(gL - gR, 1.8) * 0.6 + (st.bz && st.bz.posa && st.bz.su ? st.bz.su.tilt || 0 : 0);
@@ -2457,7 +2461,7 @@ function frame(now) {
     for (const w of wheels) { w.w.rotation.x += (st.v + (st.giu || 0) * 80) * dt / 0.36; if (w.front) w.piv.rotation.y = kartDritte() ? 0 : clamp(st.drift ? -st.slip * 0.28 + linea.tira * 0.26 : st.steer * 0.4 - st.slip * 0.6, -STEER_MAX, STEER_MAX); }
   st.wheelA = lerp(st.wheelA, st.drift ? st.slip * 1.6 + linea.tira * 0.8 : st.steer * 1.4 + st.slip * 1.2, dt * 8); // a rubbing finger is seen on the front wheels and in the hands of the driver, not in the way the kart goes
   steeringWheel.rotation.set(-0.5, 0, st.wheelA, 'XYZ'); kartTick(dt, T, frenzyT > 0); kartMove(dt, st.v || 0, st.fly || voloOn && st.glide && st.s < RT?.nido - 240 ? 1 : 0); sidecar.position.y -= sta.giu * 0.8; buddyTick(dt, T, st.v, st.steer, phase !== 'menu' && (st.air || st.glide || cheerT > 0));
-  left.set(Math.cos(st.h), 0, -Math.sin(st.h));
+  left.set(Math.cos(st.h), 0, -Math.sin(st.h)); if (SALA()) gioco.inclina(car);
   car.updateMatrixWorld();
   // ---- sparks, dust, flames ----
   const lvl = st.drift ? driftLevel(st.charge) : 0;
@@ -2619,6 +2623,7 @@ function frame(now) {
     stiff = lerp(9, 1.8, sstep(2.5, 5.5, finishT)); }
   else if (THEME === 'arena' && phase === 'intro') stiff = arena.cam(introT - 3.4, carW, fwd, left, camTarget, lookTarget);
   else if (THEME === 'arena' && phase === 'gioco') stiff = arena.camFine(carW, st.h, camTarget, lookTarget);
+  else if (SALA()) { stiff = gioco.vista(carW, st, dt, camTarget, lookTarget); camYaw = gioco.cy; }
   else if (filmDolci()) stiff = hanselCam(introT, carW, camYaw, st.u, camTarget, lookTarget);
   else if (phase === 'intro') {
     const k = introT;
@@ -2697,7 +2702,7 @@ function frame(now) {
   if (eng && soundOn) { const f = 40 + Math.abs(st.v) * 2.6 + (st.boost > 0 ? 25 : 0) + (phase === 'count' && holdingStart() ? 55 + 15 * Math.sin(T * 30) : 0); eng.o1.frequency.value = f; eng.o2.frequency.value = f * 0.5; eng.lp.frequency.value = 300 + Math.abs(st.v) * 20; // the tyres are heard: a thin whine while they still hold, then a lower hiss that follows the angle
     const terra = !st.air && !st.glide && st.hopY < 0.3; eng.sg.gain.value = lerp(eng.sg.gain.value, terra && st.drift && !nuoto ? 0.035 + 0.02 * st.presa + 0.02 * Math.min(1, st.wigK || 0) : nuoto ? 0.05 * clamp(st.v / 30, 0, 1) : 0, 1 - Math.exp(-dt * 10));
     eng.bp.frequency.value = lerp(eng.bp.frequency.value, nuoto ? 700 + 500 * Math.abs(st.slip) + st.v * 12 : 1500 + 900 * Math.abs(st.slip) + 1000 * (1 - st.presa), 1 - Math.exp(-dt * 10)); }
-  rumoriCura(dt, { st, fase: phase, nuoto: nuoto > 0.5, sotto: underwater, bots, cam: camera, arrivoT: finishT, folle: phase === 'count' && holdingStart() ? 1 + 0.25 * Math.sin(T * 24) : 0 });
+  rumoriCura(dt, { st, fase: SALA() ? 'race' : phase, nuoto: nuoto > 0.5, sotto: underwater, bots, cam: camera, arrivoT: finishT, folle: phase === 'count' && holdingStart() ? 1 + 0.25 * Math.sin(T * 24) : 0 });
   if (eng?.eg && soundOn) { if (sonoro('motore_basso')) eng.eg.gain.value = 0; if (sonoro('corsa')) eng.ng.gain.value = eng.lg.gain.value = 0; if (sonoro('gomme')) eng.sg.gain.value = 0; } // the old tones only fill in until our sounds have arrived
   hudT($('spd').firstChild, 'nodeValue', kmh(st.v));
   if (sGoal) {

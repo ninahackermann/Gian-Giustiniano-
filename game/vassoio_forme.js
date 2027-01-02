@@ -60,7 +60,7 @@ porcM.onBeforeCompile = sh => { Object.assign(sh.uniforms, { tGh: U.tGh, tNz: ru
     .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(roughness,.28,oroP);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=.9*oroP;')
     .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
  { float so=soleTazza(vPo,uSoT); if(vT.z>.5) so*=smoothstep(-.25,.25,dot(normalize(vPo.xz),uSoT.xz)); reflectedLight.directDiffuse*=so; reflectedLight.directSpecular*=so; float g=vT.z<.5?smoothstep(5.,-17.,vPo.y):.25; reflectedLight.indirectDiffuse*=mix(vec3(1.),vec3(.78,.60,.46),g); reflectedLight.indirectSpecular*=mix(vec3(1.),vec3(.45,.30,.20),g);
- float f=vn(vec2(vT.x*9.,3.))*1.1+vn(vec2(vT.x*31.,7.))*.5, cio=vT.z<.5?smoothstep(-14.9+f,-15.5+f,vPo.y):0.; reflectedLight.directDiffuse*=mix(vec3(1.),vec3(.30,.135,.06),cio); reflectedLight.indirectDiffuse*=mix(vec3(1.),vec3(.34,.16,.075),cio); }`); };
+ float f=vn(vec2(vT.x*9.,3.))*1.1+vn(vec2(vT.x*31.,7.))*.5, cio=vT.z<.5?smoothstep(-14.9+f,-15.5+f,vPo.y):0.; reflectedLight.directDiffuse*=mix(vec3(1.),vec3(.235,.135,.082),cio); reflectedLight.indirectDiffuse*=mix(vec3(1.),vec3(.27,.165,.105),cio); }`); };
 // the whipped cream: its top follows the tray, and it swells where the tray goes down
 const uVQ = { value: new THREE.Quaternion() }, pannaM = new THREE.MeshStandardMaterial({ roughness: 0.62 }); pannaM.customProgramCacheKey = () => 'vassoio panna';
 pannaM.onBeforeCompile = sh => { Object.assign(sh.uniforms, { uVQ, uVN, uSoT: { value: DIR } });

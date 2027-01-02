@@ -10,7 +10,7 @@ import { PIANTE, ninfea, ninfM, loto, ROCCE } from './orto.js';
 import { strisce, tendeM } from './scimmie.js';
 import { pietra, pietraLoad } from './roccia.js';
 import { luceNubi, arcobaleno } from './nubi.js';
-import { bagnaSchermo } from './gocce.js';
+import { bagnaSchermo } from './balene.js';
 import { allaScheda } from './mattoni.js';
 import { primaDi } from './lesto.js';
 import { anticipa } from './rete.js';

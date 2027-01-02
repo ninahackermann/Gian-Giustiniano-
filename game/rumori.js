@@ -20,7 +20,7 @@ const DI = {
   citta: 'citta metro folla ingranaggi campana nave clacson vetro ferro catena fischietto frulla tuba fuoco_su fuoco_1 fuoco_2 crepitio bancone schiuma spazzola risciacquo soffiante',
   neve: 'vento bufera valanga valanga_parte ghiaccio neve_ruote pietra neve_tump boato_pinguini oh_pinguini lago_crepa lago_canto lago_tonfo mammut_voce mammut_passo mammut_bomba mammut_getto',
   vulcano: 'lava fuoco sterrato tuono_lontano pietra schianto sbuffo camino goccia1 goccia2 goccia3 fiume_lava zattera_su zattera_tuffo zattera_urto zattera_rompe litofono',
-  deserto: 'vento sterrato pietra vetro schianto sbuffo rotola coccio1 coccio2 coccio3 giara tappeto ossa',
+  deserto: 'vento sterrato pietra vetro schianto sbuffo rotola coccio1 coccio2 coccio3 giara tappeto ossa verme_sorge verme_scaglia verme_lancio verme_scia verme_sotto verme_esce verme_gnam verme_rutto mietitrice mietitrice_corno libellula',
   roma: 'folla riva campana stoviglie',
   jazz: 'citta folla tom_a tom_b tom_c rullante1 rullante2 rullata cassa_grande piatto_grande badumtss bacchette timpano fisa_nota fisa_lunga fisa_apre fisa_sospiro',
   vita: 'mare giungla vento lava sterrato tuono_vicino tuono_lontano pietra ruote_acqua passo_gigante filo guscio guscio_via nascita',

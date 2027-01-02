@@ -64,6 +64,7 @@ const MT = [
   { id: 'vasi', k: 'vaso', txt: n => `Rompi ${n} vasi`, n: (f, t) => Math.min(12, 5 + 2 * t), only: 'deserto' },
   { id: 'scarabeo', k: 'scarabeo', txt: () => 'Resta in scia allo scarabeo', n: () => 1, only: 'deserto' },
   { id: 'balena', k: 'balena', txt: () => 'Entra nella bocca della balena', n: () => 1, only: 'deserto' },
+  { id: 'verme', k: 'verme', txt: () => 'Cavalca il verme gigante fino alla testa', n: () => 1, only: 'deserto' },
   { id: 'primovolo', k: 'primovolo', txt: () => 'Accompagna il primo volo del fenicottero', n: () => 1, only: 's100' },
   { id: 'farfalle', k: 'farfalle', txt: () => 'Fatti sollevare dalle farfalle della serra', n: () => 1, only: 's100' },
   { id: 'strike', k: 'strike', txt: () => 'Fai strike con la lana', n: () => 1, only: 'faro' },

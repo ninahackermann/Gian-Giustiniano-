@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { scene, renderer, rng, clamp, lerp, sstep, isMobile, GFX, worldAt, pathAt, setPlan } from './core.js'; import { dipinta } from './core.js';
 import { cut, PLANTS } from './alberi.js';
 import { timeU } from './strade.js';
-import { ricorda } from './core.js';
+import { ricorda } from './core.js'; import { figuraDi } from './album.js';
 
 const LOW = GFX === 'risparmio', V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), ANISO = Math.min(isMobile && GFX !== 'hd' ? 4 : 8, renderer.capabilities.getMaxAnisotropy());
 export const bytes = s => { const a = atob(s), u = new Uint8Array(a.length); for (let i = 0; i < a.length; i++) u[i] = a.charCodeAt(i); return u.buffer; };
@@ -19,7 +19,7 @@ const lungo = (s, u) => { const f = clamp((s - 1100) / 12, 0, LV.length - 1.001)
 // height of the ground in world coordinates
 export function quota(x, z) { const n = D.h.n, f = clamp((x - D.x0) / D.lato * (n - 1), 0, n - 1.001), g = clamp((z - D.z0) / D.lato * (n - 1), 0, n - 1.001), i = f | 0, j = g | 0, k = j * n + i, a = f - i, b = g - j; return D.h.lo + (D.h.hi - D.h.lo) / 65535 * lerp(lerp(HT[k], HT[k + 1], a), lerp(HT[k + n], HT[k + n + 1], a), b); }
 
-export const pic = (src, srgb, rep = true) => new Promise((ok, no) => { const im = new Image(); im.onload = () => { const t = new THREE.Texture(im); if (srgb) t.colorSpace = THREE.SRGBColorSpace; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = ANISO; t.needsUpdate = true; ok(t); }; im.onerror = no; im.src = src; });
+const pic = async (src, srgb, rep = true) => { const t = new THREE.Texture(await figuraDi(src)); if (srgb) t.colorSpace = THREE.SRGBColorSpace; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = ANISO; t.needsUpdate = true; return t; }; // (src: an address, or the name of a picture of an album)
 const geom = d => { const q = new Uint16Array(bytes(d.p)), p = new Float32Array(d.nv * 3); for (let i = 0; i < p.length; i++) p[i] = d.min[i % 3] + (d.max[i % 3] - d.min[i % 3]) * q[i] / 65535; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setIndex(new THREE.BufferAttribute(d.w ? new Uint32Array(bytes(d.i)) : new Uint16Array(bytes(d.i)), 1)); g.computeVertexNormals(); return g; };
 // the ground away from the river, straight from the map of the heights: cells of 5 m near the course, of 10 m further off; where the modelled ground lies (salta) there is none.
 // On the edge of a fine block the odd points follow the coarse block beside it, so there are no cracks. It joins the modelled ground in one geometry

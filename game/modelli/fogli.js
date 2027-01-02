@@ -18,6 +18,6 @@ export const jazz_tetti = { "giorno": 'jazz_tetti_giorno', "notte": 'jazz_tetti_
 // clouds: made by art/blender/isola/nuvole.py
 export const nuvole = U('nuvole.webp');
 // made in Blender (blend/script/planata)
-export const valle_mappe = {"normali":U('valle_mappe_normali.webp'),"materiali":U('valle_mappe_materiali.webp')};
+export const valle_mappe = {"normali":'valle_mappe_normali',"materiali":'valle_mappe_materiali'}; // (in an album: album.js)
 // made in Blender (blend/script/planata)
-export const valle_suoli = {"roccia":U('valle_suoli_roccia.webp'),"roccia_n":U('valle_suoli_roccia_n.webp'),"prato":U('valle_suoli_prato.webp'),"prato_n":U('valle_suoli_prato_n.webp'),"terra":U('valle_suoli_terra.webp'),"terra_n":U('valle_suoli_terra_n.webp')};
+export const valle_suoli = {"roccia":'valle_suoli_roccia',"roccia_n":'valle_suoli_roccia_n',"prato":'valle_suoli_prato',"prato_n":'valle_suoli_prato_n',"terra":'valle_suoli_terra',"terra_n":'valle_suoli_terra_n'}; // (in an album)

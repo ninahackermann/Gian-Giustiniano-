@@ -5,7 +5,7 @@ Ogni figura resta com'era, byte per byte; dove comincia ognuna lo dice la tavola
 Chi legge: daAlbum('villa_sala_l') -> un Blob."""
 import sys, os, re, json
 G = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'game'); F = os.path.join(G, 'foto'); JS = os.path.join(G, 'album.js'); LIM = 700_000
-GRUPPI = [('verme', r'verme_'), ('villa', r'villa_(?!treno|quadri|indizi)'), ('origini', r'(bigbang_foto|fango|vulcano_origini)_', 745_000), ('jazz', r'(facciate_jazz_(?!giorno)|jazz_tetti_|jazz_insegne_volanti|nido_jazz)', 1_000_000), ('citta', r'nido_citta(_n)?\.')]   # (villa_treno e villa_quadri le aprono anche altri file)
+GRUPPI = [('verme', r'verme_'), ('villa', r'villa_(?!treno|quadri|indizi)'), ('origini', r'(bigbang_foto|fango|vulcano_origini)_', 745_000), ('jazz', r'(facciate_jazz_(?!giorno)|jazz_tetti_|jazz_insegne_volanti|nido_jazz)', 1_000_000), ('citta', r'nido_citta(_n)?\.'), ('prati', r'valle_(suoli_|alberi_foglie)', 1_100_000), ('guglie', r'valle_(mappe_|alberi_abete)', 1_000_000)]   # (villa_treno e villa_quadri le aprono anche altri file)
 t = open(JS, encoding='utf-8', newline='').read(); m = re.search(r'/\*tavola\*/(.*?)/\*fine\*/', t, re.S); T = json.loads(m.group(1) or '{}'); D = {}
 for n, (k, o, l) in T.items():
     with open(os.path.join(F, 'album_%s.webp' % k), 'rb') as f: f.seek(o); D[n] = f.read(l)

@@ -4,7 +4,7 @@
 // The animal is sculpted in art/blender/costa/camaleonte.py; skin, tail, eyes, tongue and movements are here.
 import * as THREE from 'three';
 import { worldAt, pathAt, roadY, clamp, lerp, sstep, rng, isMobile, GFX, rumoreU } from './core.js';
-import { NOISE, timeU } from './strade.js'; import { aggiungi } from './salti_pista.js'; import { maglia } from './fune.js'; import { limb, bark, spray, cut, crown } from './alberi.js'; import { strisce, tendeM } from './salici.js';
+import { NOISE, timeU } from './strade.js'; import { aggiungi } from './salti_pista.js'; import { maglia } from './fune.js'; import { limb, bark, spray, cut, crown } from './alberi.js'; import { strisce, tendeM } from './scimmie.js';
 import { PI, V, mx, palla, unisci, barra } from './mattoni.js'; import { bisM } from './bisarca.js';
 import { anticipa } from './rete.js';
 

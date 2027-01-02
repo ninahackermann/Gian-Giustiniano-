@@ -7,7 +7,7 @@ import { inLucc, nellaRoccia, camera } from './core.js';
 import { NOISE, timeU, inst, M4, V3, merge, plainMat } from './strade.js';
 import { Set2, side, QN } from './paesaggi.js';
 import { PIANTE, ninfea, ninfM, loto, ROCCE } from './orto.js';
-import { strisce, tendeM } from './salici.js';
+import { strisce, tendeM } from './scimmie.js';
 import { pietra, pietraLoad } from './roccia.js';
 import { luceNubi, arcobaleno } from './nubi.js';
 import { bagnaSchermo } from './gocce.js';

@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { balzoDi, ninE, rng, clamp, lerp, sstep, vnoise, worldAt, pathAt, roadY, heightAt, padK, shoreU, wadeK, nestK, ORTO, SERRA, LAGO, lagoCi, lagoY, DS, isMobile, GFX, GIRO } from './core.js';
 import { V3, C, NOISE, tex, WALL, timeU, sweep, inst, points, merge, M4, plainMat, farFrom, TP } from './strade.js';
-import { saliciChunk, salK } from './salici.js'; import { PERGOLA, inPergola } from './pergola.js'; import { inDune, duneChunk } from './mongolfiere_costa.js';
+import { saliciChunk, salK } from './scimmie.js'; import { PERGOLA, inPergola } from './scimmie.js'; import { inDune, duneChunk } from './mongolfiere_costa.js';
 import { Set2, side, foam, shoreStone, QN } from './paesaggi.js';
 import { isolotti, isolottoM } from './monti.js';
 import { cut, flat, palms, frondMat, tuftG, PLANTS, spray, fronds, strip, limb, wood, tree, crown, bark, fustoM } from './alberi.js';

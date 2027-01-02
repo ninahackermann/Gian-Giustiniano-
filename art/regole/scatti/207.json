@@ -1,0 +1,46 @@
+{
+ "sec": 207,
+ "cc": "100",
+ "foto": [
+  {
+   "n": "a1",
+   "ogni": "if(q.finito){q.inizia();m.giu=0;m.su=0;return}const C=q.C;if(!q.via){return}window.__auto=false;const c=g.renderer.domElement,ev=(t,x,y)=>c.dispatchEvent(new PointerEvent(t,{pointerId:7,clientX:x,clientY:y,bubbles:true,cancelable:true,pointerType:'touch',isPrimary:true,button:0,buttons:t==='pointerup'?0:1}));if(m.su>0){m.su--;return}if(!m.giu){m.x=360;m.y=300;ev('pointerdown',m.x,m.y);m.giu=1}const r=((k.s%97.9)+97.9)%97.9,ram=m.rampa&&r>24&&r<49,e=(ram?-2.6:(m.meta??2.3))-k.u,[ax,ay]=q.asse(),L=g.mano,X=q.f?q.f.X:4000,v=Math.max(-70,Math.min(70,e*26)),d=Math.max(-5,Math.min(5,((L.c??X)-v)-X));m.x+=d*ax;m.y+=d*ay;if(m.x<20||m.x>700||m.y<20||m.y>460){ev('pointerup',m.x,m.y);m.giu=0;m.su=3;return}ev('pointermove',m.x,m.y);if(g.st.charge>(m.carica??2.7)&&!m.tieni){ev('pointerup',m.x,m.y);m.giu=0;m.su=8}",
+   "quando": "q.via&&g.st.drift&&g.st.charge>1.5&&(((k.s%97.9)+97.9)%97.9)>64&&(((k.s%97.9)+97.9)%97.9)<88&&q.t<16",
+   "eye": "[k.p.x+Math.sin(k.h)*7.5+Math.cos(k.h)*-7.0, k.p.y+5.4, k.p.z+Math.cos(k.h)*7.5-Math.sin(k.h)*-7.0]",
+   "at": "[k.p.x+Math.sin(k.h)*-0.5+Math.cos(k.h)*0.8, k.p.y+0.9, k.p.z+Math.cos(k.h)*-0.5-Math.sin(k.h)*0.8]",
+   "fov": 50,
+   "max": 6500,
+   "dice": "[+g.st.charge.toFixed(2),g.st.drift,+(((k.s%97.9)+97.9)%97.9).toFixed(1)].join(' ')"
+  },
+  {
+   "n": "b1",
+   "ogni": "if(q.finito){q.inizia();m.giu=0;m.su=0;return}const C=q.C;if(!q.via){return}window.__auto=false;const c=g.renderer.domElement,ev=(t,x,y)=>c.dispatchEvent(new PointerEvent(t,{pointerId:7,clientX:x,clientY:y,bubbles:true,cancelable:true,pointerType:'touch',isPrimary:true,button:0,buttons:t==='pointerup'?0:1}));if(m.su>0){m.su--;return}if(!m.giu){m.x=360;m.y=300;ev('pointerdown',m.x,m.y);m.giu=1}const r=((k.s%97.9)+97.9)%97.9,ram=m.rampa&&r>24&&r<49,e=(ram?-2.6:(m.meta??2.3))-k.u,[ax,ay]=q.asse(),L=g.mano,X=q.f?q.f.X:4000,v=Math.max(-70,Math.min(70,e*26)),d=Math.max(-5,Math.min(5,((L.c??X)-v)-X));m.x+=d*ax;m.y+=d*ay;if(m.x<20||m.x>700||m.y<20||m.y>460){ev('pointerup',m.x,m.y);m.giu=0;m.su=3;return}ev('pointermove',m.x,m.y);if(g.st.charge>(m.carica??2.7)&&!m.tieni){ev('pointerup',m.x,m.y);m.giu=0;m.su=8}",
+   "quando": "q.via&&g.st.boost>0.35&&(((k.s%97.9)+97.9)%97.9)>2&&(((k.s%97.9)+97.9)%97.9)<14&&!k.aria&&q.t<14&&q.K.filter(o=>!o.io&&Math.hypot(o.p.x-k.p.x,o.p.z-k.p.z)<5).length===0",
+   "eye": "[k.p.x+Math.sin(k.h)*-9+Math.cos(k.h)*-3.4, k.p.y+3.4, k.p.z+Math.cos(k.h)*-9-Math.sin(k.h)*-3.4]",
+   "at": "[k.p.x+Math.sin(k.h)*4+Math.cos(k.h)*0.2, k.p.y+1.5, k.p.z+Math.cos(k.h)*4-Math.sin(k.h)*0.2]",
+   "fov": 54,
+   "max": 6500,
+   "dice": "[+g.st.charge.toFixed(2),g.st.drift,+(((k.s%97.9)+97.9)%97.9).toFixed(1)].join(' ')"
+  },
+  {
+   "n": "c5",
+   "ogni": "m.rampa=1;q.tiro=9;if((((k.s%97.9)+97.9)%97.9)>44.4&&(((k.s%97.9)+97.9)%97.9)<45.6&&!m.pa){m.pa=1;q.B.length=0;q.lancia(0);const b=q.B[q.B.length-1];if(b){const h=k.h;b.x=k.x+Math.sin(h)*9.0+Math.cos(h)*1.6;b.z=k.z+Math.cos(h)*9.0-Math.sin(h)*1.6;b.t=b.T*0.56;m.dx=b.x-k.x}}if((((k.s%97.9)+97.9)%97.9)>60)m.pa=0;if(q.finito){q.inizia();m.giu=0;m.su=0;return}m.rampa=1;const C=q.C;if(!q.via){return}window.__auto=false;const c=g.renderer.domElement,ev=(t,x,y)=>c.dispatchEvent(new PointerEvent(t,{pointerId:7,clientX:x,clientY:y,bubbles:true,cancelable:true,pointerType:'touch',isPrimary:true,button:0,buttons:t==='pointerup'?0:1}));if(m.su>0){m.su--;return}if(!m.giu){m.x=360;m.y=300;ev('pointerdown',m.x,m.y);m.giu=1}const r=((k.s%97.9)+97.9)%97.9,ram=m.rampa&&r>24&&r<49,e=(ram?-2.6:(m.meta??2.3))-k.u,[ax,ay]=q.asse(),L=g.mano,X=q.f?q.f.X:4000,v=Math.max(-70,Math.min(70,e*26)),d=Math.max(-5,Math.min(5,((L.c??X)-v)-X));m.x+=d*ax;m.y+=d*ay;if(m.x<20||m.x>700||m.y<20||m.y>460){ev('pointerup',m.x,m.y);m.giu=0;m.su=3;return}ev('pointermove',m.x,m.y);if(g.st.charge>(m.carica??2.7)&&!m.tieni){ev('pointerup',m.x,m.y);m.giu=0;m.su=8}",
+   "quando": "q.via&&k.aria&&(((k.s%97.9)+97.9)%97.9)>46.0&&(((k.s%97.9)+97.9)%97.9)<48.6&&q.t>2&&q.t<11",
+   "eye": "[k.p.x+Math.sin(k.h)*-4.5+Math.cos(k.h)*8.5, k.p.y+4.0, k.p.z+Math.cos(k.h)*-4.5-Math.sin(k.h)*8.5]",
+   "at": "[k.p.x+Math.sin(k.h)*2.6+Math.cos(k.h)*-0.2, k.p.y+1.0, k.p.z+Math.cos(k.h)*2.6-Math.sin(k.h)*-0.2]",
+   "fov": 54,
+   "max": 9000,
+   "dice": "[k.y,k.vy,q.B.length,k.x-k.p.x,k.z-k.p.z]"
+  },
+  {
+   "n": "t2",
+   "ogni": "if(q.finito){q.inizia();m.giu=0;m.su=0;return}const C=q.C;if(!q.via){return}window.__auto=false;const c=g.renderer.domElement,ev=(t,x,y)=>c.dispatchEvent(new PointerEvent(t,{pointerId:7,clientX:x,clientY:y,bubbles:true,cancelable:true,pointerType:'touch',isPrimary:true,button:0,buttons:t==='pointerup'?0:1}));if(m.su>0){m.su--;return}if(!m.giu){m.x=360;m.y=300;ev('pointerdown',m.x,m.y);m.giu=1}const r=((k.s%97.9)+97.9)%97.9,ram=m.rampa&&r>24&&r<49,e=(ram?-2.6:(m.meta??2.3))-k.u,[ax,ay]=q.asse(),L=g.mano,X=q.f?q.f.X:4000,v=Math.max(-70,Math.min(70,e*26)),d=Math.max(-5,Math.min(5,((L.c??X)-v)-X));m.x+=d*ax;m.y+=d*ay;if(m.x<20||m.x>700||m.y<20||m.y>460){ev('pointerup',m.x,m.y);m.giu=0;m.su=3;return}ev('pointermove',m.x,m.y);if(g.st.charge>(m.carica??2.7)&&!m.tieni){ev('pointerup',m.x,m.y);m.giu=0;m.su=8}",
+   "quando": "q.via&&g.st.drift&&g.st.charge>1.3&&(((k.s%97.9)+97.9)%97.9)>62&&(((k.s%97.9)+97.9)%97.9)<90&&q.t<14",
+   "eye": "[k.p.x+Math.sin(k.h)*7.0+Math.cos(k.h)*-8.0, k.p.y+3.8, k.p.z+Math.cos(k.h)*7.0-Math.sin(k.h)*-8.0]",
+   "at": "[k.p.x+Math.sin(k.h)*-2.4+Math.cos(k.h)*2.4, k.p.y+0.9, k.p.z+Math.cos(k.h)*-2.4-Math.sin(k.h)*2.4]",
+   "fov": 56,
+   "max": 9000,
+   "dice": "[+g.st.charge.toFixed(2),g.st.drift,+(((k.s%97.9)+97.9)%97.9).toFixed(1)].join(' ')"
+  }
+ ]
+}

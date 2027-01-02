@@ -1,4 +1,4 @@
-# the sheet of the pictures for the screen with the rules: 3 x 9 cells of 330 x 220 -> foto/regole.webp
+# the sheet of the pictures for the screen with the rules: 3 x 10 cells of 330 x 220 -> foto/regole.webp
 import numpy as np, sys
 from PIL import Image, ImageFilter, ImageDraw
 import os
@@ -22,8 +22,9 @@ R=[[foto('208a',(30,95,580)),foto('208e',(40,30,640)),foto('208c',(130,45,560))]
    [foto('89a',(10,40,640)),foto('89b0',(90,120,540)),foto('89c1',(90,90,580))],
    [foto('p204_2',(36*D,612*D,330*D)),foto('p204_2',(72*D,559*D,244*D)),foto('p204_5',(70*D,484*D,300*D))],
    [foto('p205_0a',(77*D,431*D,235*D)),foto('p205_v430',(8*D,246*D,300*D)),foto('p205_f',(10*D,258*D,345*D))],
-   [foto('p206_0a',(0*D,394*D,390*D)),foto('p206_y',(96*D,392*D,290*D)),foto('p206_0b',(96*D,710*D,198*D))]]
-im=Image.new('RGB',(L*3,A*9))
+   [foto('p206_0a',(0*D,394*D,390*D)),foto('p206_y',(96*D,392*D,290*D)),foto('p206_0b',(96*D,710*D,198*D))],
+   [foto('207a',(24,8,690)),foto('207b',(30,40,660)),foto('207c',(20,10,690))]]
+im=Image.new('RGB',(L*3,A*len(R)))
 for r,riga in enumerate(R):
     for c,f in enumerate(riga): im.paste(f,(c*L,r*A))
 im.save(QUI+'../../game/foto/regole.webp',quality=77,method=6)

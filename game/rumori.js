@@ -19,7 +19,7 @@ const DI = {
   faro: 'vento mare fuoco pecora1 pecora2 pecora3 cane campanello balena1 balena2 gabbiano1 gabbiano2 fischio sbuffo treno catena ferro pietra nave ingranaggi campana fune campanaccio litofono',
   citta: 'citta metro folla ingranaggi campana nave clacson vetro ferro catena fischietto frulla tuba fuoco_su fuoco_1 fuoco_2 crepitio bancone schiuma spazzola risciacquo soffiante ala_grande',
   neve: 'vento bufera valanga valanga_parte ghiaccio neve_ruote pietra neve_tump boato_pinguini oh_pinguini lago_crepa lago_canto lago_tonfo mammut_voce mammut_passo mammut_bomba mammut_getto',
-  vulcano: 'lava fuoco sterrato tuono_lontano pietra schianto sbuffo camino goccia1 goccia2 goccia3 fiume_lava zattera_su zattera_tuffo zattera_urto zattera_rompe litofono canna crepa1 crepa2',
+  vulcano: 'lava fuoco sterrato tuono_lontano pietra schianto sbuffo camino goccia1 goccia2 goccia3 fiume_lava zattera_su zattera_tuffo zattera_urto zattera_rompe litofono canna crepa1 crepa2 campana_nera',
   deserto: 'vento sterrato pietra vetro schianto sbuffo rotola coccio1 coccio2 coccio3 giara tappeto ossa verme_sorge verme_scaglia verme_lancio verme_scia verme_sotto verme_esce verme_gnam verme_rutto mietitrice mietitrice_corno libellula voce_sabbia gong mostrino1 mostrino2 cammello etciu',
   roma: 'folla riva campana stoviglie raviolo fettuccine gnocco matterello sfoglia gonfia penne1 penne2 penne_tutte fusillo rigatone pomodoro1 pomodoro2 ape trombetta venditore1 venditore2 venditore3 nonna mestolo sugo mandolino grattugia macinapepe',
   jazz: 'citta folla tom_a tom_b tom_c rullante1 rullante2 rullata cassa_grande piatto_grande badumtss bacchette timpano fisa_nota fisa_lunga fisa_apre fisa_sospiro proiettore tacco1 tacco2 metro_tic metro_toc',
@@ -28,7 +28,7 @@ const DI = {
   capovolta: 'viale piega_pietra gravita specchio_varco aggancio acqua_anello lieve_su lieve_giu case_cric vento riva rintocco st_primavera st_notte st_autunno st_inverno st_fruscio st_grillo st_gelo',
   dolci: 'biscotto cioccolato passetti rotola bosco vento gelatina caramello sportello strega zucchero omino1 omino2 omino3 crac tuffo tonfo scaffale barattoli scivolo monete soffice civetta saltello gnam cespuglio puff splat paracadute risatine evviva ehi_qui grazie molla_pala tonfo_panna colata_ciocco fuoco',
   villa: 'treno ferro pioggia vetri fuoco vento orologio padella strillo rintocco brindisi1 brindisi2 brindisi3 stoviglie porta portone tostapane budino lenzuolo lente indizio tuono_vicino tuono_lontano gufo grilli catena pagina legno schianto goccia1 goccia2 goccia3 tonfo ossa cigolio sussurro sussulto russo etciu molle folla gioiello scatto posate latta rimpicciolisce risatina smascherato',
-  artico: 'mare vento neve_ruote lago_crepa oh_pinguini saltello lastra_tocco lastra_rotta ponte_legno balena_sbuffo campana_nave corno_nave motore_nave', // (the steamer that breaks the pack)
+  artico: 'mare vento neve_ruote lago_crepa oh_pinguini saltello lastra_tocco lastra_rotta ponte_legno balena_sbuffo campana_nave corno_nave motore_nave scia_ghiaccio neve_scoppia neve_alta campanella', // (the steamer that breaks the pack; the frozen lake)
   sala: 'argento tintinno pluf_denso blup cricchio cucchiaino sciolto rotola soffice tonfo_panna stoviglie folla', // (the silver tray on the hot chocolate)
   arena: 'scoppio oro_su oro_preso in_testa superato uovone sirena nascita guscio_via folla',
 };
@@ -140,7 +140,7 @@ const VARCHI = {
   roma: [[170, 0, 0.8], [1224, 0, 0.7], [1303, 0, 0.4], [1383, 0, 0.7], [1948, 0, 0.8], [2948, 0, 0.7]],
   villa: [52, 440, 1006, 1583, 2572, 3636, 3880].map(s => [s, 0, 0.7]),
   dolci: [[1046, 0, 0.75], [3440, 0, 0.7], [3652, 0, 0.6]],
-  vulcano: [[236, 0, 0.8], ...[247.5, 267, 286, 305.5, 324, 341].map(s => [s, 1, 0.6]), [1205, -1, 0.9, 'camino'], [1241, -1, 1.1, 'camino'], [1278, -1, 1, 'camino']], // the six pillars of the cave, on the side of the sea; the chimneys of lava
+  vulcano: [[236, 0, 0.8], ...[247.5, 267, 286, 305.5, 324, 341].map(s => [s, 1, 0.6]), [1205, -1, 0.9, 'camino'], [1241, -1, 1.1, 'camino'], [1278, -1, 1, 'camino'], [1600, 0, 1.1], [2872, 0, 0.9], [3036, 0, 1]], // the six pillars of the cave, on the side of the sea; the chimneys of lava
 };
 let soglia = null; // where the kart will be when the air is at its loudest
 const SCADE = new Map(), TEMPI = new Map();
@@ -158,7 +158,7 @@ export function rumoriCura(dt, q) { // q: { st, fase, nuoto, sotto, bots, cam, f
     // the air that rushes past
     anello('corsa', 0.75 * clamp(v / 50, 0, 1.15) ** 2 * (st.air || st.glide ? 1.25 : 1) * arrivo, { rate: 0.85 + 0.3 * clamp(v / 50, 0, 1.2) });
     // the wheels: what they roll on, and how they slide
-    const terra = !q.vola && !st.air && !st.glide && !(st.hopY > 0.3), T = THEME === 'isola' && inMolo(st.s) ? 'assi' : q.zattera ? null : TERRA[THEME], striscia = terra && st.drift && !q.nuoto ? 0.55 + 0.30 * (st.presa || 0) + 0.25 * Math.min(1, st.wigK || 0) : 0;
+    const terra = !q.vola && !st.air && !st.glide && !(st.hopY > 0.3), T = THEME === 'isola' && inMolo(st.s) ? 'assi' : q.zattera ? null : q.suolo || TERRA[THEME], striscia = terra && st.drift && !q.nuoto ? 0.55 + 0.30 * (st.presa || 0) + 0.25 * Math.min(1, st.wigK || 0) : 0;
     if (T) anello(T, terra && !q.nuoto && corre ? 0.30 * clamp(v / 38, 0, 1) + 0.75 * striscia : 0, { rate: 0.75 + 0.4 * clamp(v / 45, 0, 1.2) });
     else anello('gomme', striscia * 0.62, { rate: 0.86 + 0.16 * Math.min(1, Math.abs(st.slip || 0) * 1.6) + 0.10 * clamp(v / 50, 0, 1) });
     anello('ruote_acqua', q.nuoto ? 0.62 * clamp(v / 30, 0, 1) : 0);

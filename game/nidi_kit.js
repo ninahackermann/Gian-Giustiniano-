@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { luceNido } from './calopsite.js';
 import { segnaposto } from './lesto.js';
 import { ombraM } from './leggero.js';
-import { renderer, SOLO_OMBRA } from './core.js';
+import { renderer, SOLO_OMBRA } from './core.js'; import { figuraDi, inAlbum } from './album.js';
 
 export const PI = Math.PI, P2 = PI * 2, S = Math.sin, C = Math.cos;
 // where things are for who looks at the last scene: lat = to the right in the picture, dep = towards the eye, g = degrees from the front, to the right
@@ -66,7 +66,7 @@ export function terra(L, y = 0.03) { const p = [], c = [], I = []; for (const [x
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 4)); g.setIndex(I); const o = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })); o.userData = { keep: true, vivo: true }; o.renderOrder = 1; return o; }
 
 // ---------- the sheet of pictures. Its colours are how much lighter or darker than the substance (0.5 = the same), its transparency is the relief ----------
-export function foglio(nome, dati = false) { const u = { value: segnaposto }; let p = null; return { u, carica: () => p ||= new Promise((ok, no) => { const im = new Image(); im.onload = () => { const t = new THREE.Texture(im); t.colorSpace = dati ? THREE.NoColorSpace : THREE.SRGBColorSpace; t.premultiplyAlpha = false; t.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy()); t.needsUpdate = true; u.value = t; ok(t); }; im.onerror = () => { p = null; no(new Error(nome)); }; im.src = './foto/' + nome; }) }; }
+export function foglio(nome, dati = false) { const u = { value: segnaposto }; let p = null; return { u, carica: () => p ||= figuraDi(inAlbum(nome.slice(0, -5)) ? nome.slice(0, -5) : './foto/' + nome).then(im => { const t = new THREE.Texture(im); t.colorSpace = dati ? THREE.NoColorSpace : THREE.SRGBColorSpace; t.premultiplyAlpha = false; t.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy()); t.needsUpdate = true; return u.value = t; }, () => { p = null; throw new Error(nome); }) }; }
 
 // ---------- the surface. studio: GLSL `vec3 studio(vec3 r, float b)`, what a polished thing sees in the direction r (x = to the right in the picture, y = up, z = towards who
 // looks: the studio turns with the camera, so the gold is well lit from every side); b = how blurred; uAc = how much the lights are on. uNo: a second sheet with the relief photographed in Blender (red and green = where the surface looks), instead of the relief in the transparency ----------

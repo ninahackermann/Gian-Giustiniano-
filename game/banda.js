@@ -5,7 +5,7 @@
 // Models: art/blender/ballo_jazz.py (sign, trumpet), insegne_volanti.py (the face of the sign), orchestra_jazz.py (hoop)
 import * as THREE from 'three';
 import { worldAt, pathAt, roadY, heightAt, isMobile, lerp, clamp } from './core.js';
-import { loadModel, build, cartoon } from './modelli.js';
+import { loadModel, build, cartoon } from './modelli.js'; import { figuraDi } from './album.js';
 import { TASTI, LT, NT, corda, orchestraLoad, orchestraPosa, orchestraVia, orchestraTick } from './orchestra.js';
 import { noteLoad, notePosa, noteVia, noteTick } from './note.js';
 import { chitarraLoad, chitarraPosa, chitarraVia, chitarraTick } from './chitarra.js';
@@ -15,7 +15,7 @@ const VOLO = [84]; // the only sign that flies: from which metre
 const ARRIVA = 0.75, RESTA = 1.25, PARTE = 2.6; // seconds: it swoops in, stays just long enough to be read, and flies far away
 export const TROMBE = [1790, 4066]; const V = THREE.Vector3, morbido = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
 const Eu = new THREE.Euler(0, 0, 0, 'YXZ'), Qa = new THREE.Quaternion(), Ma = new THREE.Matrix4(), va = new V(), vb = new V(), nulla = new THREE.Matrix4().makeScale(0, 0, 0), D = {}; let chiesto = null, pronta = false, G = null, X = null, T = 0, foglio = null;
-export const bandaLoad = () => chiesto ||= Promise.all([...['insegna', 'tromba', 'cerchio'].map(id => loadModel('jazz_' + id).then(d => { D[id] = d; })), orchestraLoad(), noteLoad(), chitarraLoad(), ritmoLoad(), incontriLoad(), import('./modelli/fogli.js').then(async m => { const im = new Image(); im.src = m.jazz_insegne_volanti; await im.decode(); foglio = new THREE.Texture(im); foglio.colorSpace = THREE.SRGBColorSpace; foglio.anisotropy = 8; foglio.needsUpdate = true; })]).then(() => { pronta = true; }).catch(e => { chiesto = null; throw e; });
+export const bandaLoad = () => chiesto ||= Promise.all([...['insegna', 'tromba', 'cerchio'].map(id => loadModel('jazz_' + id).then(d => { D[id] = d; })), orchestraLoad(), noteLoad(), chitarraLoad(), ritmoLoad(), incontriLoad(), import('./modelli/fogli.js').then(async m => { foglio = new THREE.Texture(await figuraDi(m.jazz_insegne_volanti)); foglio.colorSpace = THREE.SRGBColorSpace; foglio.anisotropy = 8; foglio.needsUpdate = true; })]).then(() => { pronta = true; }).catch(e => { chiesto = null; throw e; });
 export const bandaPronta = () => pronta;
 export function bandaVia(sc) { if (!G) return; orchestraVia(sc); noteVia(sc); chitarraVia(sc); ritmoVia(sc); incontriVia(sc); sc.remove(G); G.traverse(o => { if (o.isInstancedMesh) o.dispose(); }); G = X = null; }
 

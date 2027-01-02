@@ -8,11 +8,13 @@ export const cascata = U('cascata.webp');
 // the crystal boxes with the cockatiel inside: nx by ny pictures in one sheet, made in Blender (art/blender/cubo_calopsita.py); lato: how many metres one picture covers
 export const cubo_vetro = {"nx": 8, "ny": 5, "lato": 1.95, "img": U('cubo_calopsita.webp')};
 // made in Blender (art/blender/parigi_jazz.py, insegne da insegne_jazz.py)
-export const facciate_jazz = {"giorno": U('facciate_jazz_giorno.webp'), "notte": U('facciate_jazz_notte.webp'), "insegne": U('facciate_jazz_insegne.webp'), "locandine": U('facciate_jazz_locandine.webp'), "ringhiere": U('facciate_jazz_ringhiere.webp')};
+export const facciate_jazz = {"giorno": U('facciate_jazz_giorno.webp'), "notte": 'facciate_jazz_notte', "insegne": 'facciate_jazz_insegne', "locandine": 'facciate_jazz_locandine', "ringhiere": 'facciate_jazz_ringhiere'}; // (the last four are in an album: album.js)
 // "La piuma nera", the mystery film projected on the houses of the Jazz course: 72 pictures on one sheet, black and white (art/blender/film.py)
 export const film_giallo = { w: 480, h: 204, col: 6, n: 72, src: U('film_giallo.webp') };
-// made in Blender (art/blender/insegne_volanti.py)
-export const jazz_insegne_volanti = U('jazz_insegne_volanti.webp');
+// made in Blender (art/blender/insegne_volanti.py); in an album
+export const jazz_insegne_volanti = 'jazz_insegne_volanti';
+// the roofs of Paris, by day and by night, made in Blender (art/blender/panorama_jazz.py); in an album
+export const jazz_tetti = { "giorno": 'jazz_tetti_giorno', "notte": 'jazz_tetti_notte' };
 // clouds: made by art/blender/isola/nuvole.py
 export const nuvole = U('nuvole.webp');
 // made in Blender (blend/script/planata)

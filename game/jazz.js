@@ -7,11 +7,11 @@ import { rng, worldAt, pathAt, roadY, heightAt, padK, forma, ensure, BALLO, CHIT
 import { loadModel, build } from './modelli.js';
 import { V3, C, nightU, timeU, haloMat, points, inst, merge, M4, plainMat, sweep, altrove } from './strade.js';
 
-import { palazzi, palazziLoad } from './palazzi.js'; import { TERRAZZA } from './sogno.js'; import { cordoloM, BRACCIO } from './ritmo.js'; import { boulevard, boulevardLoad } from './boulevard.js'; import { TROMBE } from './banda.js'; import { TASTI, GIGANTI } from './orchestra.js';
+import { figuraDi } from './album.js'; import { palazzi, palazziLoad } from './palazzi.js'; import { TERRAZZA } from './sogno.js'; import { cordoloM, BRACCIO } from './ritmo.js'; import { boulevard, boulevardLoad } from './boulevard.js'; import { TROMBE } from './banda.js'; import { TASTI, GIGANTI } from './orchestra.js';
 const corde = (s, m) => s > TASTI[0] - m && s < TASTI[1] + m; // here the left side belongs to the open piano, on the whole stretch: no lamps, no houses in the first row
 const STR = ['contrabbasso', 'sassofono', 'pianoforte', 'calopsax'], MOD = {}; let chiesto = null, pronto = false;
 const insM = new THREE.MeshBasicMaterial({ toneMapped: false, side: THREE.DoubleSide }), locM = new THREE.MeshStandardMaterial({ roughness: 0.6, emissive: 0xffffff, emissiveIntensity: 0.5 });
-async function foto(src) { const im = new Image(); im.src = src; await im.decode(); const t = new THREE.Texture(im); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.needsUpdate = true; return t; }
+async function foto(src) { const im = await figuraDi(src), t = new THREE.Texture(im); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.needsUpdate = true; return t; }
 export const jazzLoad = () => chiesto ||= Promise.all([boulevardLoad(), import('./modelli/fogli.js').then(async m => { const d = m.facciate_jazz; [insM.map, locM.map] = await Promise.all([...[d.insegne, d.locandine].map(foto), palazziLoad(d)]); locM.emissiveMap = locM.map; insM.needsUpdate = locM.needsUpdate = true; }),
   ...STR.map(id => loadModel('jazz_' + id).then(d => { MOD[id] = d; }))]).then(() => { pronto = true; }).catch(e => { chiesto = null; throw e; });
 export const jazzPronto = () => pronto;

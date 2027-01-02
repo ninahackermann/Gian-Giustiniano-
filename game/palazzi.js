@@ -5,16 +5,16 @@
 // neutral, and the transparency of the picture says where it is (art/foglio_jazz.py): the colour is given here, and shops, doors and white cornices keep theirs.
 import * as THREE from 'three';
 import { rng, worldAt, roadY, isMobile } from './core.js';
-import { nightU, tettiU } from './strade.js'; import { segnaposto } from './lesto.js'; import { cambioDi } from './velo.js';
+import { nightU, tettiU } from './strade.js'; import { segnaposto } from './lesto.js'; import { cambioDi } from './velo.js'; import { figuraDi } from './album.js';
 
 const vuota = new THREE.DataTexture(new Uint8Array([200, 196, 190, 255]), 1, 1); vuota.needsUpdate = true;
 const U = { g: { value: vuota }, n: { value: vuota } }, CASE = {}; let PASSO = 400;
 async function foto(src, max) { // the sheet of the fronts is very sharp: phones get it a little smaller
-  const im = new Image(); im.src = src; await im.decode(); let q = im; if (max && im.width > max) { q = document.createElement('canvas'); q.width = max; q.height = Math.round(im.height * max / im.width); const g = q.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, max, q.height); }
+  const im = await figuraDi(src); let q = im; if (max && im.width > max) { q = document.createElement('canvas'); q.width = max; q.height = Math.round(im.height * max / im.width); const g = q.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, max, q.height); }
   const t = new THREE.Texture(q); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.needsUpdate = true; return t; }
 const apri = a => { if (!a) return null; const [nv, ni, b] = a, raw = atob(b), u8 = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) u8[i] = raw.charCodeAt(i); let o = nv * 6; const P = new Int16Array(u8.buffer, 0, nv * 3), Q = new Uint16Array(u8.buffer, o, nv * 2); o += nv * 4; const I = new Uint16Array(u8.buffer, o, ni); return { nv, ni, P, Q, I, N: new Int8Array(u8.buffer, o + ni * 2, nv * 3) }; };
 export async function palazziLoad(d) { // d: the sheets, read by jazz.js together with the signs and the posters
-  const [m, g, n, f, [tg, tn]] = await Promise.all([import('./modelli/jazz_palazzi.js'), foto(d.giorno, isMobile ? 2048 : 0), foto(d.notte), foto(d.ringhiere), import('./modelli/jazz_tetti.js').then(q => Promise.all([foto(q.default.giorno, isMobile ? 6144 : 0), foto(q.default.notte)]))]);
+  const [m, g, n, f, [tg, tn]] = await Promise.all([import('./modelli/jazz_palazzi.js'), foto(d.giorno, isMobile ? 2048 : 0), foto(d.notte), foto(d.ringhiere), import('./modelli/fogli.js').then(q => Promise.all([foto(q.jazz_tetti.giorno, isMobile ? 6144 : 0), foto(q.jazz_tetti.notte)]))]);
   PASSO = m.default.passo; for (const [k, c] of Object.entries(m.default.case)) CASE[k] = { w: c.w, h: c.h, m: apri(c.m), f: apri(c.f), l: apri(c.l) };
   U.g.value = g; U.n.value = n; tg.wrapS = tn.wrapS = THREE.RepeatWrapping; tettiU.g.value = tg; tettiU.n.value = tn; f.wrapS = THREE.RepeatWrapping; ferroM.map = f; ferroM.needsUpdate = true;
 }

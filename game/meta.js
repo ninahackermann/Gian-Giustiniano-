@@ -68,6 +68,7 @@ const MT = [
   { id: 'farfalle', k: 'farfalle', txt: () => 'Fatti sollevare dalle farfalle della serra', n: () => 1, only: 's100' },
   { id: 'strike', k: 'strike', txt: () => 'Fai strike con la lana', n: () => 1, only: 'faro' },
   { id: 'soffioni', k: 'soffioni', txt: () => 'Soffia via tutti e sette i soffioni', n: () => 1, only: 'faro' },
+  { id: 'disgelo', k: 'disgelo', txt: () => 'Attraversa il lago che si rompe senza bagnarti', n: () => 1, only: 'neve' },
   { id: 'gol', k: 'gol', txt: n => n > 1 ? `Segna ${n} gol al pinguino` : 'Segna un gol al pinguino', n: (f, t) => Math.min(2, 1 + (t >> 1)), only: 'neve' },
   { id: 'lavaggio', k: 'lavaggio', txt: () => 'Passa tutte e tre le spazzole dell’autolavaggio', n: () => 1, only: 'citta' },
   { id: 'indizi', k: 'indizi', txt: () => 'Trova tutti e cinque gli indizi', n: () => 1, only: 'villa' },

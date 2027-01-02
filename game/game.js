@@ -11,7 +11,6 @@ import { vistaTick, vistaPronta, vistaVia, vistaScorda, vistaConta } from './vis
 import { battito, battuta, cura, misura, misuraCambia, misuraConti, misuraVia, passoOra, passoSalva, reteConti, riprendi as rimetti } from './fluido.js';
 import { segui, inViaggio, chiamate, conta, ferma as reteFerma } from './rete.js';
 import { gemella, sciogli } from './lesto.js';
-import { lontaniDi } from './stormo.js';
 import { daVedere, daVedereUno, giaVisti, occhiata, occhiate, occhiateVia, occhiateQuante, nuova } from './occhiata.js';
 import { aheadPronti, aheadSolo } from './paesaggi.js';
 import { horizonSolo } from './strade.js';
@@ -52,7 +51,6 @@ import { greggeTick } from './fune.js';
 import { lanaTick, lanaVerso, lanaStato } from './mulino.js';
 import { soffioniTick, soffioniVerso, soffioniStato } from './mulino.js';
 import { fenicotteriTick, fenicotteriVerso, fenicotteriStato } from './pavone.js';
-import { ghirlandeTick, ghirlandePara, ghirlandeVia, ghirlandeStato } from './ghirlande.js';
 import { postaTick, postaVia, postaStato, postaPresi, POSTE } from './postina.js';
 import { luceMix } from './core.js';
 import { giroTick, giroVia, BUSTE, luceFaro } from './giro.js';
@@ -112,7 +110,7 @@ import { libroLoad, libroPronto, libroPosa, libroVia, libroTick, libroLuce, libr
 import { sabbiaLoad, sabbiaPronta, sabbiaPosa, sabbiaVia, sabbiaTick, frenaSabbia, sabbiaUovo, sabbiaVarco, tempestaK, raffica } from './sabbia.js'; import { sabbieK, SABBIE, DUNE } from './core.js'; import { setBufera } from './world.js';
 import { neveLoad, nevePronta, nevePosa, neveVia, neveTick, neveVarco, neveUovo } from './ghiaccio.js'; import { geloK } from './core.js';
 import './pinguini.js';
-import { golVerso, golVista, golStato } from './gol.js';
+import { golVerso, golVista, golStato, lontaniDi, ghirlandeTick, ghirlandePara, ghirlandeVia, ghirlandeStato, stormoVola, stormoVia, doniPronti, doniVia, doniTick, doniUsa, portato, doniStato } from './gol.js'; // (the snowball and its goal; the flock that lifts the kart and the gifts on the road; the garlands of the Costa)
 import { dueLoad, duePronta, duePosa, dueVia, dueTick, dueVarco, muroGiara, voloTappeto } from './deserto_due.js'; // the Desert: rugs, jar, vases, scarab
 import { ossaLoad, ossaPronte, ossaPosa, ossaVia, ossaTick, taglio, frenaOssa, ossaRivale } from './ossa.js'; // the Desert: the whale
 import { vieDentro, vieRivale, casaVolo } from './dolci_vie.js'; // the witch's house: up, down, or through the shelf
@@ -121,8 +119,6 @@ import { scintilleTick, scintilleVia, cerchio } from './scintille.js';
 import { capoLuce, capoRiflette, capoVerso, capoLoad, capoPronta, capoPosa, capoVia, capoTick, capoVista, capoVarca, capoOra, capoSu, capoGira, capoTempo } from './capovolta.js';
 import { sagoma, semplifica, fantasmaM, ombraM, soloOmbra, lontanoM, snella, fondi } from './leggero.js';
 import { razzaDi } from './razze.js';
-import { stormoVola, stormoVia } from './stormo.js';
-import { doniPronti, doniVia, doniTick, doniUsa, portato, doniStato } from './stormo.js';
 import { sfuma, svanisce, resta, scambia, veloMare, veloTick, veloStato } from './velo.js';
 import { compagnieTick, compagnieVia, compagnieConta, compagnieAccese } from './compagnie.js';
 import { ossature, ossa, ossatureVia } from './ossatura.js';
@@ -260,12 +256,12 @@ $('go').onclick = () => {
 // the two games with the eggs (giochi.js): out at sea, off the Costa. The race stands still, everything else goes on living
 let gioco = null; const SALA = () => !!(gioco && gioco.libero), GUIDO = () => SALA() && gioco.guida; /* a game in which one drives the kart, but on no road (vassoio.js): the hand, the drift, the sparks and the turbo are those of the courses; where the kart goes is up to the game */
 const GIO = { renderer, get st() { return st; }, get manuale() { return manual; }, suona: (...a) => suona(...a), festa_: (t = 1.2) => { cheerT = Math.max(cheerT, t); }, botta: k => { st.shake = Math.max(st.shake || 0, k); }, stanza: q => { setStanza(q); if (q) { applyTimeK(0); dayK = dayKShown = 0; } }, turbi: (...t) => { DRIFT_T.splice(0, 3, ...t); }, molla: () => { st.drift = st.dDir = st.charge = st.center = st.presa = st.holdT = st.freddo = 0; st.dSave = null; }, riparti: v => { st.v = v; st.slip = st.slipV = 0; }, ferma: () => { GIO.molla(); tp.id = null; tp.steer = 0; tp.linea = false; st.uv = st.boost = 0; }, musica: k => { if (music) music.duck(k); }, prima: () => { firstCam = true; },
-  get car() { return car; }, get glider() { return glider; }, get bots() { return bots; }, get classe() { return classe; }, get scene() { return scene; }, get camera() { return camera; }, get auto() { return window.__auto; }, get keys() { return keys; }, beep, soffio, emit, buzz: ms => buzz(ms), chirp: () => chirp(), ding: () => ding(), premio: n => meta.premio(n),
+  get car() { return car; }, get glider() { return glider; }, get bots() { return bots; }, get classe() { return classe; }, get scene() { return scene; }, get camera() { return camera; }, get auto() { return window.__auto; }, get dito() { return tp.id !== null; }, get tasto() { return keys.Space || keys.ShiftLeft || keys.ShiftRight || keys.KeyZ; }, derapa: d => { if (!st.drift) startDrift(d); }, get keys() { return keys; }, beep, soffio, emit, buzz: ms => buzz(ms), chirp: () => chirp(), ding: () => ding(), premio: n => meta.premio(n),
   luce(g, x, z) { const p = g.localToWorld(new THREE.Vector3(x, 0, z)); sun.position.copy(p).addScaledVector(sunDir, 150); sun.target.position.copy(p); sun.target.updateMatrixWorld(); }, motore(v) { st.v = v; }, festa() { cheerT = 3; if (!suona('traguardo', 0.62)) [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, f, 0.22, 0.09, 'triangle'), i * 120)); }, triste() { [392, 349, 311, 262].forEach((f, i) => setTimeout(() => beep(f, f, 0.26, 0.08, 'triangle'), i * 170)); },
   esci(ancora) { if (ancora && gioco?.inizia) { gioco.inizia(); return; } const n = goalSec; st.v = 0; resetRace(false); if (ancora && meta.GIOCHI[n]) setTimeout(() => giocoParti(true), 30); } };
 // the table of the cards (poker.js) opens over the menu: no course is laid, and while one plays only the croupier is drawn
 const CARTE = { 204: pokerParti, 205: coppieParti, 206: ricordiParti }, TAVOLO = { renderer, scene, get profile() { return meta.profile; }, premio: n => meta.premio(n), regole: () => regole(goalSec, suona), suona: (...a) => suona(...a), soffio: (...a) => soffio(...a), beep: (...a) => beep(...a), chirp: () => chirp(), ding: () => ding(), buzz: m => buzz(m), festa: () => { if (!suona('festa', 0.6)) GIO.festa(); }, musica(su) { if (!music) return; if (su) { music.prepara('villa'); music.play('race', 'villa'); } else music.play('menu'); }, fine() { firstCam = true; renderDist(); meta.renderProfile(); } };
-function giocoParti(dritto) { const b = $('go'); if (b.disabled || phase !== 'menu') return; const t = b.textContent, n = goalSec, stanza = { 203: 'sala', 208: 'artico' }[n], su = () => { b.disabled = false; b.textContent = t; }; b.disabled = true; b.textContent = n === 203 ? 'Scaldo la cioccolata…' : n === 208 ? 'Rompo il ghiaccio…' : 'Preparo le uova…'; unlockAudio();
+function giocoParti(dritto) { const b = $('go'); if (b.disabled || phase !== 'menu') return; const t = b.textContent, n = goalSec, stanza = { 203: 'sala', 208: 'artico', 207: 'artico' }[n], su = () => { b.disabled = false; b.textContent = t; }; b.disabled = true; b.textContent = n === 203 ? 'Scaldo la cioccolata…' : n === 208 ? 'Rompo il ghiaccio…' : n === 207 ? 'Liscio il ghiaccio…' : 'Preparo le uova…'; unlockAudio();
   giocoLoad(n).then(() => { su(); if (phase !== 'menu' || goalSec !== n) return; for (const [, g] of chunks) dropChunk(g); chunks.clear(); boats.length = 0; $('result').classList.add('hide'); if (stanza) { setTheme(stanza); applyTheme(stanza); manual = localStorage.getItem('pulli_drive') === 'manual'; raceT = 0; preparaLeggero(); stormoConta(); }
     st.s = 2100; st.u = 0; pathAt(st.s, tmp); const w = worldAt(st.s, 0); st.h = tmp.h; st.x = w.x; st.z = w.z; st.y = roadY(st.s); phase = 'gioco'; updateChunks(true); gioco = giocoVia(n, GIO); firstCam = true; if (!dritto) regole(n, suona).then(si => { if (!si && gioco) GIO.esci(false); }); giocoTick(gioco, 0.001, GIO); sgombera(); scalda(); rumoriPer(); if (music) music.play('race', songOf()); }).catch(e => { console.error('Gioco', e); su(); meta.toast('Il gioco non si è caricato: riprova', 'rgba(224,53,43,.92)'); }); }
 // the same course once more, at once: the picture closes, the course is laid again behind it, and it opens a moment before the countdown. No menu and no small talk
@@ -447,6 +443,8 @@ const PASTA = {
   sugo: () => { st.boost = Math.max(st.boost, 1.3); st.v = Math.max(st.v, 40); boostKick = 1; cheerT = 1.8; segna('sugo', 250); spighe(4); flash('Sugo pronto!', '#ff9a62', 1500); if (suona('sugo', 0.62)) { for (let i = 0; i < 5; i++) mando(i + 1, 0.38, 0.12 + 0.09 * i); suona('gioia', 0.3, 1, 0, 0.6); } else [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, f, 0.16, 0.06, 'triangle'), 120 + 90 * i)); } };
 // and what one hears beside the road: two rigatoni as long as galleries, the rolling pins on the dough, the potatoes that come down the steps, the three-wheeled van
 let apeK = 0, apeT = -9; const gnoH = [0, 0, 0, 0, 0, 0], matD = [9, 9];
+// the town of black stone: its two bells, and the voice that comes back from under the two gates and the bridge of basalt
+let neraE = 0, neraS = 0; function neraCura() { const s = st.s, ora = THEME === 'vulcano' && !GIRO && phase === 'race', e = !ora ? 0 : s > 1590 && s < 1612 ? 0.34 : s > 3027 && s < 3046 ? 0.30 : s > 2862 && s < 2882 ? 0.24 : 0; if (e !== neraE) { const su = e > neraE; neraE = e; eng?.ecoW?.gain.setTargetAtTime(e, AC.currentTime, su ? 0.05 : 0.30); } if (ora && s > neraS && s - neraS < 20) for (const [m, v, r, p] of [[1618, 0.62, 1, 0.45], [3104, 0.50, 0.82, 0.4]]) if (neraS <= m && s > m) { suona('campana_nera', v, r, p); suona('campana_nera', v * 0.72, r, p * 0.4, r < 1 ? 1.5 : 1.15); } neraS = s; }
 let funeT = -9, funeK = 1, proT = -9; function giriCura() { if (T - funeT < 0.25) anello('fune', 0.62, { rate: clamp(0.62 + 0.42 * funeK, 0.6, 1.3) }); if (T - proT < 0.3) anello('proiettore', 0.55); } // the pulley on its rope, the projector of the open-air cinema
 function romaCura() { if (THEME !== 'roma' || GIRO || !pastaOn || phase === 'menu') return; const s = st.s, v = Math.abs(st.v), corre = phase === 'race', alto = st.hopY + st.rampY;
   if (s > 1190 && s < 1410) anello('rigatone', 0.62 * sstep(1220, 1240, s) * sstep(1388, 1372, s) * Math.min(1, v / 14) * (alto > 0.4 ? 0.3 : 1), { rate: 0.55 + v / 84 });
@@ -620,7 +618,7 @@ let scorta = null; function faiScorta() { if (scorta) { scene.add(scorta); retur
 function provaTutto() { const L = []; scene.traverse(o => { if (o.frustumCulled && (o.isMesh || o.isPoints || o.isSprite || o.isLine)) { o.frustumCulled = false; L.push(o); } }); try { for (const k of [0, 1]) renderer.render(scene, camera); const ac = renderer.autoClear; renderer.autoClear = false; renderer.render(gocceScena(), camera); renderer.autoClear = ac; /* (the drops on the lens too: nothing of them shows, but their programs are ready) */ } finally { for (const o of L) o.frustumCulled = true; scene.remove(scorta); } giaVisti(scene); occhiateVia(); daVedere(scene); }
 // another course: what the one before has left in the hands of the phone, and is not in this scene, gives its place back. Twelve courses one after the other would be a gigabyte, and the phone would close the page. (Whatever is needed again is drawn and sent again by itself.)
 veloMare(water);
-const vistaSalta = g => g.name === 'semi' || g.name === 'veli' || g.name === 'compagnie' || g === car || g === ghost || g === nest || g === volNest || bots.some(b => b.mesh === g) || [...chunks.values()].includes(g);
+const vistaSalta = g => g.userData.intera || g.name === 'semi' || g.name === 'veli' || g.name === 'compagnie' || g === car || g === ghost || g === nest || g === volNest || bots.some(b => b.mesh === g) || [...chunks.values()].includes(g);
 // the seeds of the course that is being looked at: all the surfaces it will need are made ready while somebody is choosing (semi.js)
 function buttaSemi(G) { const M = new Set(), T = new Set(); scene.traverse(o => { for (const m of [].concat(o.material || [], o.customDepthMaterial || [])) M.add(m); }); for (const m of M) figure(m, T); G.traverse(o => { if (!o.geometry) return; o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); const m = o.customDepthMaterial || o.material; if (M.has(m)) return; M.add(m); const S = new Set(); figure(m, S); for (const t of S) if (!T.has(t) && !t.isRenderTargetTexture && !t.isVideoTexture) rendi(t); m.dispose(); }); }
 const semiPronti = () => acceso && !pend && !inViaggio(goalSec, false) && !(THEME === 'vita' && !GIRO && !vitaOn) && !(THEME === 'jazz' && !GIRO && !parataOn), semiCura = () => { if (phase === 'menu') semiTick(goalSec, semiPronti(), (g, G) => { notati.add(G); scopri(1e6, g); }, buttaSemi); };
@@ -715,7 +713,7 @@ const tpVolante = () => Math.min(tpRange(), 125 * sensK()); // on the road, wher
 // it is a stick, with the same middle
 const cloche = () => st.air || st.glide || st.fly || st.bz;
 function tpSteer(dt) { // once per frame, with the real time: the hand does not know about the speed class
-  const volo = st.air || st.glide || st.fly, range = tpRange() * (volo ? 1 : 1.3), dz = volo ? 7 : 4, slack = 14, x = leggi(dt, tp.x, tpVolante(), innerWidth); if (!cloche()) { tp.x0 = mano.a; tp.steer = linea.tira; return; } let dx = x - tp.x0;
+  const volo = st.air || st.glide || st.fly, range = tpRange() * (volo ? 1 : 1.3), dz = volo ? 7 : 4, slack = 14, x = SALA() && gioco.dito ? gioco.dito(dt, tp.x, tp.y, tpVolante()) : leggi(dt, tp.x, tpVolante(), innerWidth); if (!cloche()) { tp.x0 = mano.a; tp.steer = linea.tira; return; } let dx = x - tp.x0;
   if (!st.drift) { if (dx > range + slack) tp.x0 = x - range - slack; else if (dx < -range - slack) tp.x0 = x + range + slack; } // well past the end the start point follows
   dx = clamp(x - tp.x0, -range, range);
   const m = Math.max(0, Math.abs(dx) - dz) / (range - dz); tp.steer = -Math.sign(dx) * Math.pow(m, volo ? 1.2 : 1.05); // the further the finger slides, the harder the turn
@@ -1844,7 +1842,7 @@ const STELLE5 = { costa: 68, jazz: 74, vita: 130, faro: 84, neve: 75, roma: 74, 
 const starsFor = (n, pos = 1) => { const r = n / expMillet; return Math.min(pos === 1 ? 5 : pos < 4 ? 4 : 3, r >= 1 ? 5 : r >= 0.75 ? 4 : r >= 0.5 ? 3 : r >= 0.25 ? 2 : 1); };
 const starStr = k => '★'.repeat(k) + '☆'.repeat(5 - k);
 function renderStars() { $('seedStars').textContent = starStr(starsFor(st.seeds)); }
-const trackOf = sec => ({ 89: 'isola', 90: 'roma', 91: 'jazz', 99: 'vita', 95: 'citta', 96: 'deserto', 97: 'neve', 98: 'vulcano', 93: 'faro', 94: 'isola', 92: 'giro', 100: 'costa', 101: 'libro', 102: 'villa', 103: 'dolci', 104: 'capovolta', 201: 'costa', 202: 'arena', 203: 'costa', 208: 'costa', 204: 'costa', 205: 'costa', 206: 'costa' })[sec] || 'coast'; // every route has its own landscape
+const trackOf = sec => ({ 89: 'isola', 90: 'roma', 91: 'jazz', 99: 'vita', 95: 'citta', 96: 'deserto', 97: 'neve', 98: 'vulcano', 93: 'faro', 94: 'isola', 92: 'giro', 100: 'costa', 101: 'libro', 102: 'villa', 103: 'dolci', 104: 'capovolta', 201: 'costa', 202: 'arena', 203: 'costa', 207: 'costa', 208: 'costa', 204: 'costa', 205: 'costa', 206: 'costa' })[sec] || 'coast'; // every route has its own landscape
 function renderDist() { renderClasse(); gruppo(gruppoDi(goalSec)); $('go').parentNode.classList.toggle('solo', !!meta.GIOCHI[goalSec]); $('go').parentNode.classList.toggle('carte', !!CARTE[goalSec]); meta.renderRouteInfo(goalSec, trackOf(goalSec)); for (const b of document.querySelectorAll('#dist button')) { const sec = +b.dataset.sec, best = bestOf(sec); b.classList.toggle('sel', sec === goalSec); const bs = +localStorage.getItem('pulli_stars_' + sec) || 0; b.querySelector('small').textContent = best ? '★'.repeat(bs) + '☆'.repeat(5 - bs) : ''; } }
 for (const b of document.querySelectorAll('#cc button')) b.onclick = () => { classe = +b.dataset.cc; localStorage.setItem('pulli_cc', classe); renderDist(); };
 for (const b of document.querySelectorAll('#dist button')) b.onclick = () => { lasciaPista(); goalSec = +b.dataset.sec; localStorage.setItem('pulli_sec', goalSec); renderDist(); switchTrack(trackOf(goalSec)); if (!CARTE[goalSec]) chiediPista(); };
@@ -2322,7 +2320,7 @@ scattiVia({ renderer, camera, visuale: cycleCam, pausa: setPause, clic: () => { 
 $('pRestart').onclick = daCapo;
 $('pHome').onclick = () => { setPause(false); resetRace(true); };
 document.addEventListener('visibilitychange', () => { if (document.hidden) setPause(true); });
-addEventListener('keydown', e => { if ((e.code === 'Escape' || e.code === 'KeyP') && (phase === 'race' || phase === 'count')) setPause(!paused); });
+addEventListener('keydown', e => { if ((e.code === 'Escape' || e.code === 'KeyP') && (phase === 'race' || phase === 'count' || SALA() && !gioco.finito)) setPause(!paused); });
 meta.onCombo(c => { barra(Math.min(c - 1, 13), 0.17) || beep(520 + Math.min(c, 40) * 18, 780 + Math.min(c, 40) * 22, 0.12, 0.045, 'triangle'); if (c % 10 === 0) { flash('Combo ' + c + '!', c >= 20 ? '#e08bff' : '#ffb347'); cheerT = Math.max(cheerT, 1); } });
 // ---------- menus of the meta game ----------
 let dailyRun = false;
@@ -2386,7 +2384,7 @@ function frame(now) {
   if (st.drift) {
     st.driftT += dt; if (held && racing && !st.detto && st.driftT > 0.5) { st.detto = 1; const n = +localStorage.getItem('pulli_strofina') || 0; if (n < 4) { localStorage.setItem('pulli_strofina', n + 1); flash('Strofina il dito: scintille più veloci!', '#7cc8ff', 2600); } }
     if (st.glide && racing) sospendi(); else if (!racing || (!held && !keyDrift)) endDrift();
-    else if (held && versoN < 3 && svolta(0, 24) * st.dDir < -0.14 && linea.vuole * st.dDir < -0.3) { if ((versoT += dt) > 0.35) { versoT = -30; localStorage.setItem('pulli_verso', ++versoN); flash('Alza il dito per cambiare verso', '#7cc8ff', 1900); } } // the finger asks for the other side: how it is done, said three times in all
+    else if (held && !SALA() && versoN < 3 && svolta(0, 24) * st.dDir < -0.14 && linea.vuole * st.dDir < -0.3) { if ((versoT += dt) > 0.35) { versoT = -30; localStorage.setItem('pulli_verso', ++versoN); flash('Alza il dito per cambiare verso', '#7cc8ff', 1900); } } // the finger asks for the other side: how it is done, said three times in all
   }
   if (st.dSave && racing && st.air && !st.glide && !st.fly && !st.porta && !st.piro && !rotta() && !vuoto(st.s)) riprendi(); // let go of in the middle of the air: it goes on from there
   if (!st.drift) {
@@ -2753,8 +2751,8 @@ function frame(now) {
   if (vitaOn) { const k = sottoScena(cp.s); if (k > 0) camPos.y = Math.min(camPos.y, roadY(cp.s) + lerp(7, 3.3, k)); }
   camera.position.copy(camPos); if (st.shake > 0) st.shake -= dt; { const b = sobbalzo(inStairs(st.s, 14) ? 0 : Math.max(0, st.shake || 0), dt); /* on the Roman stairs the view stays still */ camera.position.y += b; camera.lookAt(lookB.copy(camLook).setY(camLook.y + b)); } // a blow: the eye dips once and comes back, it never trembles
   concaCam = lerp(concaCam, phase === 'race' && !st.fly && camMode === 0 ? concaPiega(st.s, st.u) * (st.air ? 0.5 : 1) : 0, 1 - Math.exp(-dt * 4)); if (Math.abs(concaCam) > 0.002) camera.rotateZ(-0.36 * concaCam); // on the curved walls the view leans with the kart
-  { const m = phase !== 'menu' && phase !== 'finish' && innerWidth < innerHeight * 0.8 ? st.glide || st.fly || rotta() ? 0.03 : 0.10 + (phase === 'race' || phase === 'count' ? 0.10 * camSu : 0) + (vitaOn ? 0.09 * campoTempo(st.s) : 0) : 0; alzaVista = molla(alzaM, m, phase === 'finish' ? 2.2 : 4, dt); if (alzaVista > 0.001) camera.rotateX(alzaVista); } // on an upright phone the kart sits lower: less asphalt under it, more of the world above
-  if (phase !== 'menu') { if (Math.abs(camera.fov - fovM.x) > 0.01) { fovM.x = camera.fov; fovM.v = 0; } camera.fov = molla(fovM, 60 + Math.abs(st.v) * 0.2 + (st.boost > 0 ? 8 + 6 * boostKick : speedT > 0 ? 7 + 5 * boostKick : 0) + 4 * geloN + (THEME === 'capovolta' && !GIRO ? 8 * capoVista() : 0), 6, dt); } incornicia(dt); camera.updateProjectionMatrix();
+  { const m = phase !== 'menu' && phase !== 'finish' && !(SALA() && gioco.fov) && innerWidth < innerHeight * 0.8 ? st.glide || st.fly || rotta() ? 0.03 : 0.10 + (phase === 'race' || phase === 'count' ? 0.10 * camSu : 0) + (vitaOn ? 0.09 * campoTempo(st.s) : 0) : 0; alzaVista = molla(alzaM, m, phase === 'finish' ? 2.2 : 4, dt); if (alzaVista > 0.001) camera.rotateX(alzaVista); } // on an upright phone the kart sits lower: less asphalt under it, more of the world above
+  if (phase !== 'menu') { if (Math.abs(camera.fov - fovM.x) > 0.01) { fovM.x = camera.fov; fovM.v = 0; } camera.fov = molla(fovM, 60 + Math.abs(st.v) * 0.2 + (st.boost > 0 ? 8 + 6 * boostKick : speedT > 0 ? 7 + 5 * boostKick : 0) + 4 * geloN + (THEME === 'capovolta' && !GIRO ? 8 * capoVista() : 0), 6, dt); } incornicia(dt); if (SALA() && gioco.fov) camera.fov = gioco.fov; camera.updateProjectionMatrix();
   posaVista(camera, carW, st.h, (x, z) => { const q = project(x, z, st.s); return Math.max(groundAt(q.s, q.u), roadY(q.s) - 60); }); // the photographer walks round the kart
   { const o = (st.boost > 0 && phase === 'race' ? Math.min(1, st.boost * 1.5) * 0.75 : 0).toFixed(2); if (o !== speedO) { speedO = o; $('speedFx').style.opacity = o; } }
   // ---- world followers ----
@@ -2788,7 +2786,7 @@ function frame(now) {
   if (eng && soundOn) { const f = 40 + Math.abs(st.v) * 2.6 + (st.boost > 0 ? 25 : 0) + (phase === 'count' && holdingStart() ? 55 + 15 * Math.sin(T * 30) : 0); eng.o1.frequency.value = f; eng.o2.frequency.value = f * 0.5; eng.lp.frequency.value = 300 + Math.abs(st.v) * 20; // the tyres are heard: a thin whine while they still hold, then a lower hiss that follows the angle
     const terra = !st.air && !st.glide && st.hopY < 0.3; eng.sg.gain.value = lerp(eng.sg.gain.value, terra && st.drift && !nuoto ? 0.035 + 0.02 * st.presa + 0.02 * Math.min(1, st.wigK || 0) : nuoto ? 0.05 * clamp(st.v / 30, 0, 1) : 0, 1 - Math.exp(-dt * 10));
     eng.bp.frequency.value = lerp(eng.bp.frequency.value, nuoto ? 700 + 500 * Math.abs(st.slip) + st.v * 12 : 1500 + 900 * Math.abs(st.slip) + 1000 * (1 - st.presa), 1 - Math.exp(-dt * 10)); }
-  rumoriCura(dt, { st, vola: SALA() && gioco.vola, zattera: THEME === 'vulcano' && !GIRO && fiumeSu() > 0, fase: SALA() ? 'race' : phase, nuoto: nuoto > 0.5, sotto: underwater, bots, cam: camera, arrivoT: finishT, folle: phase === 'count' && holdingStart() ? 1 + 0.25 * Math.sin(T * 24) : 0 });
+  rumoriCura(dt, { st, vola: SALA() && gioco.vola, suolo: SALA() && gioco.suolo, zattera: THEME === 'vulcano' && !GIRO && fiumeSu() > 0, fase: SALA() ? 'race' : phase, nuoto: nuoto > 0.5, sotto: underwater, bots, cam: camera, arrivoT: finishT, folle: phase === 'count' && holdingStart() ? 1 + 0.25 * Math.sin(T * 24) : 0 });
   if (eng?.eg && soundOn) { if (sonoro('motore_basso')) eng.eg.gain.value = 0; if (sonoro('corsa')) eng.ng.gain.value = eng.lg.gain.value = 0; if (sonoro('gomme')) eng.sg.gain.value = 0; } // the old tones only fill in until our sounds have arrived
   hudT($('spd').firstChild, 'nodeValue', kmh(st.v));
   if (sGoal) {
@@ -2802,6 +2800,7 @@ function frame(now) {
   { const q = THEME === 'roma' && !GIRO; if (q && !pastaOn && pastaPronta()) pastaOn = pastaPosa(scene); else if (!q && pastaOn) { pastaVia(scene); pastaOn = false; car.scale.setScalar(1); } pastaTick(dt, T, st, bots, q && phase !== 'menu', phase === 'race', sunDir, sun, PASTA); }
   romaCura();
   giriCura();
+  neraCura();
   sabbiaCura(dt);
   vermeCura();
   cambCura(dt);

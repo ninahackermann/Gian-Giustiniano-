@@ -19,7 +19,7 @@ const DI = {
   faro: 'vento mare fuoco pecora1 pecora2 pecora3 cane campanello balena1 balena2 gabbiano1 gabbiano2 fischio sbuffo treno catena ferro pietra nave ingranaggi campana',
   citta: 'citta metro folla ingranaggi campana nave clacson vetro ferro catena fischietto frulla tuba fuoco_su fuoco_1 fuoco_2 crepitio bancone schiuma spazzola risciacquo soffiante',
   neve: 'vento bufera valanga valanga_parte ghiaccio neve_ruote pietra neve_tump boato_pinguini oh_pinguini',
-  vulcano: 'lava fuoco sterrato tuono_lontano pietra schianto sbuffo camino goccia1 goccia2 goccia3',
+  vulcano: 'lava fuoco sterrato tuono_lontano pietra schianto sbuffo camino goccia1 goccia2 goccia3 fiume_lava zattera_su zattera_tuffo zattera_urto zattera_rompe litofono',
   deserto: 'vento sterrato pietra vetro schianto sbuffo rotola coccio1 coccio2 coccio3 giara tappeto ossa',
   roma: 'folla riva campana stoviglie',
   jazz: 'citta folla tom_a tom_b tom_c rullante1 rullante2 rullata cassa_grande piatto_grande badumtss bacchette timpano fisa_nota fisa_lunga fisa_apre fisa_sospiro',
@@ -101,7 +101,7 @@ const LETTI = {
   faro: s => ({ vento: 0.42 + 0.42 * tra(s, 300, 790) + 0.25 * tra(s, 2700, 3100), mare: 0.20 + 0.42 * tra(s, 2660, 3620, 160) + 0.25 * tra(s, 3620, 4500) }),
   citta: s => ({ citta: 0.95 * (1 - 0.8 * tra(s, 420, 600, 30)) * (1 - 0.85 * tra(s, 3350, 3680, 30)), folla: 0.30 * tra(s, 430, 600, 30) + 0.42 * tra(s, 2960, 3260) }),
   neve: s => ({ vento: 0.62, bufera: 0.40 * tra(s, 2950, 3950, 200), valanga: 0.85 * tra(s, 1385, 1590, 60) }), // the avalanche of snowballs is between 1398 and 1606
-  vulcano: s => ({ lava: 0.30 + 0.45 * sstep(1600, 4100, s) + 0.34 * tra(s, 244, 338, 24) + 0.22 * tra(s, 1190, 1300, 60), fuoco: 0.10 + 0.40 * sstep(3000, 4200, s) + 0.22 * tra(s, 244, 338, 24) }), // (the pools at the foot of the walls of the cave, and the shore of the chimneys)
+  vulcano: s => ({ lava: 0.30 + 0.45 * sstep(1600, 4100, s) + 0.34 * tra(s, 244, 338, 24) + 0.22 * tra(s, 1190, 1260, 60), fiume_lava: 0.95 * tra(s, 1215, 1500, 26), fuoco: 0.10 + 0.40 * sstep(3000, 4200, s) + 0.22 * tra(s, 244, 338, 24) }), // (the pools at the foot of the walls of the cave, and the shore of the chimneys)
   deserto: s => ({ vento: 0.60 }),
   roma: s => ({ folla: 0.34 }),
   jazz: s => ({ citta: 0.30 }),
@@ -151,7 +151,7 @@ export function rumoriCura(dt, q) { // q: { st, fase, nuoto, sotto, bots, cam, f
     // the air that rushes past
     anello('corsa', 0.75 * clamp(v / 50, 0, 1.15) ** 2 * (st.air || st.glide ? 1.25 : 1) * arrivo, { rate: 0.85 + 0.3 * clamp(v / 50, 0, 1.2) });
     // the wheels: what they roll on, and how they slide
-    const terra = !st.air && !st.glide && !(st.hopY > 0.3), T = THEME === 'isola' && inMolo(st.s) ? 'assi' : TERRA[THEME], striscia = terra && st.drift && !q.nuoto ? 0.55 + 0.30 * (st.presa || 0) + 0.25 * Math.min(1, st.wigK || 0) : 0;
+    const terra = !st.air && !st.glide && !(st.hopY > 0.3), T = THEME === 'isola' && inMolo(st.s) ? 'assi' : q.zattera ? null : TERRA[THEME], striscia = terra && st.drift && !q.nuoto ? 0.55 + 0.30 * (st.presa || 0) + 0.25 * Math.min(1, st.wigK || 0) : 0;
     if (T) anello(T, terra && !q.nuoto && corre ? 0.30 * clamp(v / 38, 0, 1) + 0.75 * striscia : 0, { rate: 0.75 + 0.4 * clamp(v / 45, 0, 1.2) });
     else anello('gomme', striscia * 0.62, { rate: 0.86 + 0.16 * Math.min(1, Math.abs(st.slip || 0) * 1.6) + 0.10 * clamp(v / 50, 0, 1) });
     anello('ruote_acqua', q.nuoto ? 0.62 * clamp(v / 30, 0, 1) : 0);

@@ -15,7 +15,7 @@ import { cut, flat, palms, frondMat, tuftMat, tuftG, PLANTS, fustoM } from './al
 import { monteIsola, monteCosta, isolotti, isolottoM } from './monti.js';
 import { moloChunk, salitaChunk, fontiChunk } from './isola.js'; import { inMolo, inSalita, inFonti } from './core.js';
 import { ricorda } from './core.js';
-import { SOLO_OMBRA, inBorgo, BORGO, inRicordi, inBasalto, inAlbero, ALBERO, inFaro } from './core.js';
+import { SOLO_OMBRA, inBorgo, BORGO, inRicordi, inBasalto, inNera, inAlbero, ALBERO, inFaro } from './core.js';
 
 const LOW = GFX === 'risparmio', QN = LOW ? 0.5 : isMobile ? 0.75 : 1;
 export const lightU = { uSd: { value: V3(0, 1, 0) }, uSc: { value: C(0xffffff) }, uAm: { value: C(0x8899aa) }, uHz2: { value: C(0xffffff) }, uNt: { value: 0 } };
@@ -132,15 +132,15 @@ export function foam(grp, i0, i1, sd, mat) { const p = [], uv = [], ix = [], riv
 
 export function* vulcanoChunk(ci, grp, foamMat) {
   const PORTA = !GIRO && forma().porta || 1e9; if (ci * 160 >= PORTA) return; // from the gate on: cuore.js
-  const S = new Set2(grp, ci * 6121 + 17), r = S.r, i0 = ci * 40, i1 = i0 + 40, S0 = ci * 160, halos = [], pianta = S.put.bind(S); S.put = (x, s, u, ...a) => (GIRO ? inBasalto(s, u) || s > 2084 && s < 2452 && /^(tuft|pl)/.test(x[0][0]) : s > 222 && s < 352) ? false : pianta(x, s, u, ...a); /* nothing grows in the cave of basalt (canne.js), nor between the pipes of the Gran Tour (giro.js) */ const KL = lavaK(S0 + 80), hot = lavaK(S0 + 160) > 0; if (GIRO || golaK(S0 + 160) <= 0) foam(grp, i0, i1, 1, foamMat); if (KL < 0.15) foam(grp, i0, i1, -1, foamMat);
-  pietreBordo(S0, r, (k, g, m) => S.add(k, g, m, plainMat, false), GIRO ? (s, sd) => !inBasalto(s, sd * 15.6) : null); yield;
+  const S = new Set2(grp, ci * 6121 + 17), r = S.r, i0 = ci * 40, i1 = i0 + 40, S0 = ci * 160, halos = [], pianta = S.put.bind(S); S.put = (x, s, u, ...a) => (GIRO ? inBasalto(s, u) || s > 2084 && s < 2452 && /^(tuft|pl)/.test(x[0][0]) : s > 222 && s < 352 || inNera(s, u)) ? false : pianta(x, s, u, ...a); /* nothing grows in the cave of basalt (canne.js), nor between the pipes of the Gran Tour (giro.js) */ const KL = lavaK(S0 + 80), hot = lavaK(S0 + 160) > 0; if (GIRO || golaK(S0 + 160) <= 0) foam(grp, i0, i1, 1, foamMat); if (KL < 0.15) foam(grp, i0, i1, -1, foamMat);
+  pietreBordo(S0, r, (k, g, m) => S.add(k, g, m, plainMat, false), GIRO ? (s, sd) => !inBasalto(s, sd * 15.6) : (s, sd) => !inNera(s, sd * 15.6)); yield;
   for (const lato of !hot ? [] : !GIRO && golaK(S0 + 160) > 0 ? [1, -1] : [1]) { const p = [], uv = [], ix = [], U = [-15.8, -30, -45, -60, -78, -98].map(u => u * lato); let n = 0; for (let i = i0; i <= i1; i += 2) { const s = i * DS, y = lavaY(s); for (const u of U) { const q = worldAt(s, u); p.push(q.x, y - (lato < 0 ? 14 * (1 - golaK(s)) : 0), q.z); uv.push(s, u); } if (n++) for (let j = 0; j < 5; j++) { const a = (n - 2) * 6 + j, b = a + 1, c = a + 6, d = c + 1; ix.push(a, b, c, b, d, c, a, c, b, b, c, d); } if (i % 6 === 0) for (const u of [-28 - r() * 12, -48 - r() * 16].map(u => u * lato)) if ((lato > 0 || golaK(s) >= 1) && heightAt(s, u) < y) { const q = worldAt(s, u); halos.push([V3(q.x, y + 1.2, q.z), [0.42, 0.11, 0.03]]); } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix); grp.add(new THREE.Mesh(g, lavaMat)); if (halos.length) grp.add(points(halos, lavaHalo)); }
   const put = (parts, s, u, ...a) => { if ((u < 0 || !GIRO && golaK(s) > 0) && heightAt(s, u) < lavaY(s) + 0.15) return; if (u > 0 && heightAt(s, u) < -0.6) return; S.put(parts, s, u, ...a); };
   if (KL < 0.4) { for (let i = 0; i < 60 * QN; i++) S.put([['tuft', tuftG, tuftMat, false]], S0 + r() * 160, side(r) * (17 + Math.pow(r(), 1.5) * 20), 0.6 + r() * 0.7); for (let i = 0; i < 6; i++) { const k = (r() * 3) | 0, s = S0 + r() * 160, u = side(r) * (20 + r() * 14), sc = 0.8 + r() * 0.4; if (heightAt(s, u) > 0.4) S.put([['pl' + k, palms[k].leaf, frondMat], ['pt' + k, palms[k].trunk, fustoM]], s, u, sc, sc, -0.1); } }
   for (let i = 0; i < 22 * QN * KL; i++) { const k = (r() * 2) | 0, sd = side(r); put([['bas' + k, basalt[k]]], S0 + r() * 160, sd * (20 + r() * (sd > 0 ? 34 : 72)), 0.6 + r() * 1.3, 0.6 + r() * 1.5, -0.2); }
   for (let i = 0; i < 54 * QN * (0.12 + 0.88 * KL); i++) { const k = (r() * 2) | 0, sd = side(r); put([['st' + k, ashStone[k]]], S0 + r() * 160, sd * (17.5 + r() * (sd > 0 ? 36 : 66)), 0.3 + Math.pow(r(), 3) * 3); }
-  for (let i = 0; i < 6 * QN * KL; i++) put([['dead', deadTree]], S0 + r() * 160, -(18 + r() * 9), 0.8 + r() * 0.7, 0.8 + r() * 0.8, -0.1);
+  if (GIRO || S0 + 160 < 2230 || S0 > 2704) for (let i = 0; i < 6 * QN * KL; i++) put([['dead', deadTree]], S0 + r() * 160, -(18 + r() * 9), 0.8 + r() * 0.7, 0.8 + r() * 0.8, -0.1); // (between the chimneys of lava the burnt trees are those of terranera.js)
   yield; S.flush();
 }
 const poleTex = merge([[new THREE.CylinderGeometry(0.07, 0.07, 2.6, 7), M4(0, 1.3, 0), 0xc7402a], [new THREE.CylinderGeometry(0.074, 0.074, 0.3, 7), M4(0, 2.1, 0), 0xf6f2ea], [new THREE.CylinderGeometry(0.074, 0.074, 0.16, 7), M4(0, 1.6, 0), 0xffc64a]]);

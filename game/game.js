@@ -55,6 +55,7 @@ import { ghirlandeTick, ghirlandePara, ghirlandeVia, ghirlandeStato } from './gh
 import { postaTick, postaVia, postaStato, postaPresi, POSTE } from './postina.js';
 import { luceMix } from './core.js';
 import { giroTick, giroVia, BUSTE, luceFaro } from './giro.js';
+import { neraTick } from './terranera.js';
 import { farfalleTick, farfalleVola, farfalleVista, farfalleVerso, farfalleStato } from './farfalle.js';
 import { funeTick } from './fune.js';
 import { trenoTick } from './mulino.js';
@@ -2790,6 +2791,7 @@ function frame(now) {
   if (THEME === 'neve' && !GIRO) disgeloPosa(dt, T, st);
   colateTick(dt, T, st, bots, THEME === 'vulcano' || GIRO, phase !== 'menu', phase === 'race', COLATE);
   basaltoTick(dt, st, (THEME === 'vulcano' || GIRO) && phase !== 'menu', phase === 'race', LAVA);
+  neraTick(dt, st, THEME === 'vulcano' && !GIRO && phase !== 'menu' && !gioco);
   cinemaCura(dt);
   libroCura(dt);
   dolciCura(dt);

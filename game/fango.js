@@ -46,7 +46,7 @@ fangoMat.onBeforeCompile = sh => { Object.assign(sh.uniforms, U);
     // cracks: of the dry earth, or of the crust over the lava
     float cr=0.; if(cp>.02){ float k1=texture2D(tO,p/5.6).r, k2=texture2D(tO,p.yx/2.3+.3).r; cr=(1.-smoothstep(.06,.42,k1))*.95+(1.-smoothstep(.05,.45,k2))*.35*near; cr=clamp(cr,0.,1.)*cp*mix(1.,smoothstep(.75,.35,bagna),step(3.,e)); }
     vec3 c=terra*(.42+1.20*cc)*(.80+.42*r2.g)*mix(1.,.52,bagna*smoothstep(.3,.9,e)); c=mix(c,c*vec3(1.28,1.17,1.02),smoothstep(.55,.9,H)*.6*(1.-bagna)); c*=1.-.28*solco; c*=1.+clamp(imp*3.2,-.55,.4); c*=1.-.72*cr;
-    fE=vec3(0.); if(e<1.){ float br=.55+.45*sin(uT*1.3+vn(p*.22)*9.); fE=vec3(1.9,.42,.05)*pow(cr,1.6)*br*(1.-f)*1.5; }
+    fE=vec3(0.); if(e<1.){ float br=.55+.45*sin(uT*1.3+vn(p*.22)*9.); fE=vec3(1.5,.27,.030)*pow(cr,1.9)*br*(1.-f)*(.16+.84*smoothstep(.42,.74,r2.g)); } /* embers only in some patches of the road */
     if(e>.5&&e<2.){ float b=smoothstep(.80,.96,vn(p*2.1+vec2(0.,uT*.05))); c=mix(c,c*vec3(1.1,1.9,1.4),b*.5*smoothstep(.5,1.,e)*smoothstep(2.,1.4,e)); }
     if(e>1.&&e<3.){ float v=abs(vn(p*.55+vn(p*.3)*2.)-.5); c=mix(c,c*vec3(1.5,1.1,1.2),smoothstep(.06,.0,v)*(1.-abs(e-2.))); }
     // the ditch and the bank: bare earth in layers where it is steep, grass on the edge, muddy water at the bottom
@@ -54,6 +54,7 @@ fangoMat.onBeforeCompile = sh => { Object.assign(sh.uniforms, U);
       vec3 lato=mix(terra*.85,terra*vec3(1.75,1.60,1.45)+.02,smoothstep(.35,.75,st))*(.62+.55*st2)*(.55+.9*cc); lato*=.50+.50*smoothstep(-1.2,.9,dh); float sas=smoothstep(.80,.88,vn(p.yx*vec2(1.3,1.)+vec2(0.,dh*2.6))); lato=mix(lato,vec3(.30,.27,.23)*(.6+.8*cc),sas*.75*smoothstep(3.2,3.9,e)); c=mix(c,lato,rip);
       float er=smoothstep(.75,1.55,dh+(r3.g-.5)*1.3)*smoothstep(.45,.8,ny+(cc.g-.5)*.4); vec3 verde=e<4.9?vec3(.115,.150,.042):e<5.1?terra:mix(vec3(.070,.125,.030),vec3(.30,.215,.085),smoothstep(6.1,6.95,e)); if(e>3.05) c=mix(c,verde*(.45+1.1*cc),er*.9*smoothstep(3.05,3.95,e));
       float fondo=smoothstep(.12,-.12,dh+.74+(r3.b-.5)*.34+(H-.5)*.12*near)*smoothstep(.5,1.,e); pud=max(pud,fondo*riva); c*=mix(1.,.62,riva*smoothstep(.45,-.7,dh)*(1.-er)); }
+    if(e<1.) c*=mix(1.,.60,smoothstep(13.,18.,a)*(1.-f)); /* the edge of the strip takes the dark of the land of the first age */
     pud*=smoothstep(.55,1.,e); c=mix(c,acqua*(.8+.4*r1.b),pud*.93);
     vec2 on=vec2(0.); if(pud>.004) on=vec2(vn(p*1.3+uT*.35)-.5,vn(p.yx*1.3-uT*.3)-.5)*.05; vec2 inc=t*mix(1.,.55,smoothstep(20.,90.,D))-dimp*2.2; vec2 fin=mix(inc,on,pud); fN=vec3(fin,pud);
     fR=mix(mix(.93,.42,bagna*smoothstep(.3,.9,e)*(1.-.5*smoothstep(2.4,2.9,e)*smoothstep(3.7,3.2,e))),.045,pud); diffuseColor.rgb=c*mix(1.,.55,su); }`)
@@ -67,6 +68,25 @@ fangoMat.onBeforeCompile = sh => { Object.assign(sh.uniforms, U);
 #endif
 #include <opaque_fragment>`);
   sh.vertexShader = 'attribute float rh; varying float vFgH;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vFgH=rh;'); sh.fragmentShader = 'varying float vFgH;\n' + sh.fragmentShader; };
+
+// the lakes of lava that have gone cold on the young Earth: big dark slabs, a little tilted, thin cracks; in some of them the fire still breathes, slowly. (The cracks are those of the road's own picture, much larger)
+export const crostaM = new THREE.MeshStandardMaterial({ roughness: 0.78, metalness: 0 });
+crostaM.customProgramCacheKey = () => 'crosta della prima era';
+crostaM.onBeforeCompile = sh => { Object.assign(sh.uniforms, { tO: U.tO, tN4: U.tN4, uT: U.uT });
+  sh.vertexShader = 'varying vec3 vWp;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vWp=(modelMatrix*vec4(position,1.)).xyz;');
+  sh.fragmentShader = `uniform sampler2D tO; uniform float uT; varying vec3 vWp;\n` + RUMORE4 + `float gC, gA;\n` + sh.fragmentShader.replace('#include <map_fragment>', `
+  { vec2 p=vWp.xz; vec4 r=vn4(p*.045+3.), r1=vn4(p*.31+9.); vec2 q=p+(r1.rg-.5)*1.6; float D=length(cameraPosition-vWp);
+    float k1=texture2D(tO,q/31.).r, k2=texture2D(tO,q.yx/11.3+.37).r; /* the same cracks at two sizes: the great slabs, and the splits inside them */
+    float c1=1.-smoothstep(.10,.46,k1), c2=(1.-smoothstep(.06,.34,k2))*smoothstep(170.,40.,D); gC=max(c1,c2*.55);
+    float liscia=smoothstep(.30,.72,r.g), grana=.72+.56*vn(p*1.9)*smoothstep(120.,30.,D);
+    vec3 c=mix(vec3(.050,.043,.045),vec3(.112,.088,.082),liscia)*grana; c*=.84+.34*smoothstep(.45,.95,k1); /* the slabs are paler in the middle, where the ash lies */
+    diffuseColor.rgb=c*(1.-.80*gC);
+    float viva=smoothstep(.40,.66,r.b)*smoothstep(.15,.55,r1.b*.5+r.a*.7); gA=pow(c1,1.5)*viva*(.66+.34*sin(uT*.55+r.a*17.)); }`)
+   .replace('#include <aomap_fragment>', 'reflectedLight.directSpecular*=.12; reflectedLight.indirectSpecular*=.4; /* old crust, dull: no glare of the low sun on it */')
+   .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+  { float alto=-.55*gC; vec3 X=dFdx(-vViewPosition), Y=dFdy(-vViewPosition), a=cross(Y,normal), b=cross(normal,X); float e=dot(X,a); if (abs(e)>1e-8) normal=normalize(abs(e)*normal-sign(e)*(dFdx(alto)*a+dFdy(alto)*b)*.8); }`)
+   .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+ totalEmissiveRadiance+=mix(vec3(.42,.026,.004),vec3(1.10,.22,.022),smoothstep(.25,.8,gA))*gA*1.5;`); };
 
 // the strip of one chunk, bank included: a row every two metres, narrow columns where the ground bends
 const COL = [18.4, 17.9, 17.4, 16.9, 16.4, 15.9, 15.4, 14.9, 14.4, 13.8, 13.2, 12.6, 12, 11.4, 10.8, 7.5, 3.8, 0], COLU = [...COL, ...COL.slice(0, -1).reverse().map(u => -u)];

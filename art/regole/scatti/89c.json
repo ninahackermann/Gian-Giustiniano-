@@ -1,0 +1,28 @@
+{
+ "sec": 89,
+ "cc": "100",
+ "foto": [
+  {
+   "n": "89c0",
+   "ogni": "if(g.st.s>3815){g.tp.pitch=g.st.s>4015?-1:0;g.st.u+=(0-g.st.u)*.05;g.st.hopY=Math.max(g.st.hopY,Math.min(17,(4075-g.st.s)*0.30));}",
+   "quando": "g.st.s>4048||g.phase()==='finish'",
+   "max": 9000,
+   "veri": 1,
+   "eye": "(()=>{const p=g.car.position,h=g.car.rotation.y;return [p.x+Math.sin(h)*(-9.5)+Math.cos(h)*(-5),p.y+(5.2),p.z+Math.cos(h)*(-9.5)-Math.sin(h)*(-5)]})()",
+   "at": "(()=>{const p=g.car.position,h=g.car.rotation.y;return [p.x+Math.sin(h)*(13)+Math.cos(h)*(2.2),p.y+(-4.6),p.z+Math.cos(h)*(13)-Math.sin(h)*(2.2)]})()",
+   "fov": 54,
+   "dice": "JSON.stringify({s:+g.st.s.toFixed(0),u:+g.st.u.toFixed(1),hop:+g.st.hopY.toFixed(1),rx:+g.car.rotation.x.toFixed(2),fase:g.phase(),glide:!!g.st.glide})"
+  },
+  {
+   "n": "89c1",
+   "ogni": "if(g.st.s>3815){g.tp.pitch=g.st.s>4015?-1:0;g.st.u+=(0-g.st.u)*.05;g.st.hopY=Math.max(g.st.hopY,Math.min(17,(4075-g.st.s)*0.30));}",
+   "quando": "g.st.s>4055||g.phase()==='finish'",
+   "max": 600,
+   "veri": 1,
+   "eye": "(()=>{const p=g.car.position,h=g.car.rotation.y;return [p.x+Math.sin(h)*(-9.5)+Math.cos(h)*(-5),p.y+(5.2),p.z+Math.cos(h)*(-9.5)-Math.sin(h)*(-5)]})()",
+   "at": "(()=>{const p=g.car.position,h=g.car.rotation.y;return [p.x+Math.sin(h)*(11)+Math.cos(h)*(2.2),p.y+(-4),p.z+Math.cos(h)*(11)-Math.sin(h)*(2.2)]})()",
+   "fov": 54,
+   "dice": "JSON.stringify({s:+g.st.s.toFixed(0),u:+g.st.u.toFixed(1),hop:+g.st.hopY.toFixed(1),rx:+g.car.rotation.x.toFixed(2),fase:g.phase(),glide:!!g.st.glide})"
+  }
+ ]
+}

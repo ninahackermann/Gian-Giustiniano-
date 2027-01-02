@@ -1,0 +1,28 @@
+{
+ "sec": 89,
+ "cc": "100",
+ "foto": [
+  {
+   "n": "89b0",
+   "ogni": "const a=(()=>{const R=[];for(const c of g.chunksMap.values()){const L=(c.userData||c.grp?.userData||{}).items||[];for(const it of L)if(it.kind==='anello')R.push(it);}return R.filter(r=>r.s>g.st.s+2).sort((a,b)=>a.s-b.s)[0]})(); m.a=a; if(a&&a.s-g.st.s<160){const k=Math.min(1,0.10);g.st.u+=(a.u-g.st.u)*k;}",
+   "quando": "g.phase()==='race'&&g.st.s>640&&m.a&&m.a.s-g.st.s<16&&m.a.s-g.st.s>9",
+   "max": 6000,
+   "veri": 1,
+   "eye": "(()=>{const p=g.car.position,h=g.car.rotation.y;return [p.x+Math.sin(h)*(-10.5)+Math.cos(h)*(-4.5),p.y+(3.0),p.z+Math.cos(h)*(-10.5)-Math.sin(h)*(-4.5)]})()",
+   "at": "(()=>{const p=g.car.position,h=g.car.rotation.y;return [p.x+Math.sin(h)*(9)+Math.cos(h)*(0.5),p.y+(1.6),p.z+Math.cos(h)*(9)-Math.sin(h)*(0.5)]})()",
+   "fov": 55,
+   "dice": "JSON.stringify({s:+g.st.s.toFixed(0),u:+g.st.u.toFixed(1),h:+(g.st.h||0).toFixed(1),y:+g.car.position.y.toFixed(1),a:m.a&&[m.a.s,+m.a.u.toFixed(1),m.a.m&&[m.a.m.position.y.toFixed(1)]]})"
+  },
+  {
+   "n": "89b1",
+   "ogni": "const a=(()=>{const R=[];for(const c of g.chunksMap.values()){const L=(c.userData||c.grp?.userData||{}).items||[];for(const it of L)if(it.kind==='anello')R.push(it);}return R.filter(r=>r.s>g.st.s+2).sort((a,b)=>a.s-b.s)[0]})(); m.a=a; if(a&&a.s-g.st.s<160){const k=Math.min(1,0.10);g.st.u+=(a.u-g.st.u)*k;}",
+   "quando": "g.phase()==='race'&&g.st.s>2100&&m.a&&m.a.s-g.st.s<16&&m.a.s-g.st.s>9",
+   "max": 6000,
+   "veri": 1,
+   "eye": "(()=>{const p=g.car.position,h=g.car.rotation.y;return [p.x+Math.sin(h)*(-10.5)+Math.cos(h)*(-4.5),p.y+(3.0),p.z+Math.cos(h)*(-10.5)-Math.sin(h)*(-4.5)]})()",
+   "at": "(()=>{const p=g.car.position,h=g.car.rotation.y;return [p.x+Math.sin(h)*(9)+Math.cos(h)*(0.5),p.y+(1.6),p.z+Math.cos(h)*(9)-Math.sin(h)*(0.5)]})()",
+   "fov": 55,
+   "dice": "JSON.stringify({s:+g.st.s.toFixed(0),u:+g.st.u.toFixed(1),h:+(g.st.h||0).toFixed(1),y:+g.car.position.y.toFixed(1),a:m.a&&[m.a.s,+m.a.u.toFixed(1),m.a.m&&[m.a.m.position.y.toFixed(1)]]})"
+  }
+ ]
+}

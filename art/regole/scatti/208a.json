@@ -1,0 +1,35 @@
+{
+ "sec": 208,
+ "cc": "150",
+ "foto": [
+  {
+   "n": "208a",
+   "quando": "k.su==='aria' && k.t>0.34 && k.t<0.5 && k.verso && !k.spinto && k.da && k.da.pz===undefined && q.t>1 && q.K.filter(o=>!o.io&&o.z>k.z&&o.z<k.z+26).length>=2",
+   "eye": "[q.P.x+k.x-5.5, q.P.y+6.2, q.P.z+k.z-8.5]",
+   "at": "[q.P.x+k.x+0.6, q.P.y+2.0, q.P.z+k.z+4.5]",
+   "fov": 58
+  },
+  {
+   "n": "208b",
+   "quando": "q.L.some(L=>L.st===1&&L.t>0.55&&L.t<1.2&&Math.abs(L.z-k.z)<16) && k.su==='su' && k.L.pz!==undefined",
+   "eye": "[q.P.x+k.x+3, q.P.y+10.5, q.P.z+k.z-11]",
+   "at": "[q.P.x+k.x-0.5, q.P.y+0.5, q.P.z+k.z+5]",
+   "fov": 62
+  },
+  {
+   "n": "208c",
+   "quando": "q.pin.some(p=>p.giro_>1.1 && Math.hypot(p.x-k.x,p.z-k.z)<7)||(k.su==='su'&&k.L.file&&q.pin.filter(p=>p.L===k.L&&Math.hypot(p.x-k.x,p.z-k.z)<7).length>=3)",
+   "eye": "[q.P.x+k.x-6, q.P.y+6.4, q.P.z+k.z-8.5]",
+   "at": "[q.P.x+k.x+0.8, q.P.y+1.6, q.P.z+k.z+4]",
+   "fov": 58
+  },
+  {
+   "n": "208d",
+   "quando": "q.K.some(o=>!o.io&&o.su==='giu'&&o.t<0.2&&Math.abs(o.z-k.z)<30)",
+   "max": 2500,
+   "eye": "(()=>{const o=q.K.find(o=>!o.io&&(o.su==='giu'||o.su==='getto'))||k;return [q.P.x+o.x-5, q.P.y+6.5, q.P.z+o.z-9]})()",
+   "at": "(()=>{const o=q.K.find(o=>!o.io&&(o.su==='giu'||o.su==='getto'))||k;return [q.P.x+o.x+0.5, q.P.y+1, q.P.z+o.z+3]})()",
+   "fov": 58
+  }
+ ]
+}
